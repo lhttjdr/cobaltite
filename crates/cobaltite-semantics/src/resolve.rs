@@ -262,10 +262,11 @@ impl Resolver<'_> {
             }
         }
         if found.len() > 1 && self.model.programs[self.id].settings.completes_qualifiers {
-            // All names of the containing items given: that one is meant, even
-            // if others have the same names among theirs.
+            // All names of the containing items given, which for an item of level
+            // 01 is none: that one is meant, even if others have the same names
+            // among theirs. "QUALIFY" in the Programming Guide of IBM.
             let exact: Vec<Target> = found.iter().copied().filter(|t| self.chain(*t).len() == wanted.len()).collect();
-            if exact.len() == 1 && !wanted.is_empty() {
+            if exact.len() == 1 {
                 found = exact;
             }
         }

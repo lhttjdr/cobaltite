@@ -152,6 +152,12 @@ impl<'a> World<'a> {
         self.called.contains(&program)
     }
 
+    /// Whether a program of IBM is called with a literal and NODYNAM, so that its class
+    /// keeps how it was called.
+    pub fn is_called_statically(&self, program: usize) -> bool {
+        self.called_statically.contains(&program)
+    }
+
     /// Which program a name stands for in another one: one in that, a COMMON
     /// one in those around it, or one which is not in another.
     /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
@@ -167,9 +173,16 @@ impl<'a> World<'a> {
         around.map(Some).chain([None]).find_map(one)
     }
 
-    /// All programs which can be called by their names in an item in another one.
+    /// All programs which can be called by their names in an item in another one. For IBM
+    /// that is also one which is not in another program, whose module has the name of one in
+    /// this program: another name can become that of the module.
     fn seen_from(&self, program: usize) -> Vec<usize> {
-        (0..self.all.len()).filter(|&i| self.find(program, self.names[i].as_bytes(), true) == Some(i)).collect()
+        let is_hidden = |i: usize| {
+            self.parents[i].is_none()
+                && is_ibm(self.all[i].1)
+                && self.find(program, self.names[i].as_bytes(), true).is_some_and(|j| self.parents[j].is_some())
+        };
+        (0..self.all.len()).filter(|&i| self.find(program, self.names[i].as_bytes(), true) == Some(i) || is_hidden(i)).collect()
     }
 
     /// Those which a CALL in a program can be for.
@@ -334,11 +347,11 @@ impl<'a> Translator<'a> {
         self.note(note + ". Programs which were not given are not found");
 
         let text = self.text_of(name)?.code;
-        let named = self.as_called(&text, &seen_all)?;
+        let (named, label) = self.as_called(&text, &seen_all);
         self.method.open(&format!("switch ({named})"));
         self.method.switches += 1;
         for &id in &here {
-            self.method.open(&format!("case \"{}\" ->", self.world.names[id]));
+            self.method.open(&format!("case \"{}\" ->", label(id)));
             // Each has its own variables.
             let names = self.method.names.clone();
             self.called_as(id, true);
@@ -347,7 +360,7 @@ impl<'a> Translator<'a> {
             self.method.close("");
         }
         let fail = |why: &str| format!("throw new IllegalStateException({text} + \" {why}\");");
-        let cases = not_here.iter().map(|&i| format!("\"{}\"", self.world.names[i])).collect::<Vec<_>>().join(", ");
+        let cases = not_here.iter().map(|&i| format!("\"{}\"", label(i))).collect::<Vec<_>>().join(", ");
         if !cases.is_empty() {
             self.method.line(format!("case {cases} -> {}", fail("cannot be called here")));
         }
@@ -369,26 +382,35 @@ impl<'a> Translator<'a> {
         Ok(if other.is_some() { Reach::Yes.or(reach) } else { after })
     }
 
-    /// The name of a program in an item, as it is in the cases for it, which are `programs`.
-    /// For IBM it is that of a module for those which are not in another one.
-    fn as_called(&self, text: &str, programs: &[usize]) -> Result<String> {
+    /// The name of a program in an item, as it is in the cases for it, which are `programs`,
+    /// and the case of each program. For IBM it is that of a module for those which are not in
+    /// another one. If one in this program has the same name, those of modules get a "/"
+    /// before them: the item finds the one in this program only by its own name, as the
+    /// interpreter does.
+    fn as_called(&self, text: &str, programs: &[usize]) -> (String, impl Fn(usize) -> String + use<'a>) {
+        let world = self.world;
         let names = self.ir.rules.program_names;
+        let (inner, outer): (Vec<usize>, Vec<usize>) = programs.iter().partition(|&&i| world.parents[i].is_some());
+        let inner: Vec<&str> = inner.iter().map(|&i| world.names[i].as_str()).collect();
+        let is_apart = is_ibm(self.ir) && outer.iter().any(|&i| inner.contains(&world.names[i].as_str()));
+        let label = move |i: usize| match is_apart && world.parents[i].is_none() {
+            true => format!("/{}", world.names[i]),
+            false => world.names[i].clone(),
+        };
         if !is_ibm(self.ir) {
-            return Ok(if names.has_case() { format!("{text}.trim()") } else { format!("Cobol.upperCase({text}.trim())") });
-        }
-        let (inner, outer): (Vec<usize>, Vec<usize>) = programs.iter().partition(|&&i| self.world.parents[i].is_some());
-        let inner: Vec<&str> = inner.iter().map(|&i| self.world.names[i].as_str()).collect();
-        if let Some(&i) = outer.iter().find(|&&i| inner.contains(&self.world.names[i].as_str())) {
-            return self.no(format!("CANCEL or CALL by a name in an item, which can be {} in this program and the one of that name outside", self.world.names[i]));
+            let named = if names.has_case() { format!("{text}.trim()") } else { format!("Cobol.upperCase({text}.trim())") };
+            return (named, label);
         }
         let quoted: String = inner.iter().map(|n| format!(", \"{n}\"")).collect();
-        Ok(format!("Cobol.calledName({text}, {}{quoted})", !names.has_case()))
+        let function = if is_apart { "calledApart" } else { "calledName" };
+        (format!("Cobol.{function}({text}, {}{quoted})", !names.has_case()), label)
     }
 
     /// Notes how a program of IBM is called, if it is also called with a literal and NODYNAM.
     fn called_as(&mut self, id: usize, is_dynamic: bool) {
         if self.world.called_statically.contains(&id) {
-            self.method.line(format!("Cobol.calledAs(\"{}\", {is_dynamic});", self.world.names[id]));
+            let class = &self.world.classes[id];
+            self.method.line(format!("{class}.calledDynamically = Cobol.calledAs(\"{}\", {class}.calledDynamically, {is_dynamic});", self.world.names[id]));
         }
     }
 
@@ -396,7 +418,7 @@ impl<'a> Translator<'a> {
     /// one, was not called dynamically: see the CANCEL statement in its Language Reference.
     fn cancel_one(&mut self, id: usize) {
         if self.world.called_statically.contains(&id) {
-            self.method.open(&format!("if (Cobol.wasCalledDynamically(\"{}\"))", self.world.names[id]));
+            self.method.open(&format!("if (Boolean.TRUE.equals({}.calledDynamically))", self.world.classes[id]));
             self.start_anew(id);
             self.method.close("");
         } else {
@@ -646,18 +668,17 @@ impl<'a> Translator<'a> {
 
     /// A `switch` with all programs whose name the item can have.
     fn cancel_by_item(&mut self, name: &Place) -> Result<()> {
-        let names = &self.world.names;
         let seen = self.world.seen_from(self.id);
         let (active, others): (Vec<usize>, Vec<usize>) = seen.iter().partition(|&&i| self.can_be_active(i));
         let text = self.text_of(name)?.code;
-        let named = self.as_called(&text, &seen)?;
+        let (named, label) = self.as_called(&text, &seen);
         self.method.open(&format!("switch ({named})"));
         for &id in &others {
-            self.method.open(&format!("case \"{}\" ->", names[id]));
+            self.method.open(&format!("case \"{}\" ->", label(id)));
             self.cancel_one(id);
             self.method.close("");
         }
-        let cases = active.iter().map(|&i| format!("\"{}\"", names[i])).collect::<Vec<_>>().join(", ");
+        let cases = active.iter().map(|&i| format!("\"{}\"", label(i))).collect::<Vec<_>>().join(", ");
         if !cases.is_empty() {
             self.method.line(format!("case {cases} -> throw new IllegalStateException({text} + \" cannot be cancelled here\");"));
         }

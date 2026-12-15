@@ -550,6 +550,11 @@ impl<'a> Translator<'a> {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));
+            if self.world.is_called_statically(self.id) {
+                // As long as the program is there: see Cobol.calledAs.
+                fields.push("    /** How it was called, if at all: true if dynamically. */".into());
+                fields.push("    static Boolean calledDynamically;".into());
+            }
             fields.push(String::new());
         }
         let mut local = Vec::new();

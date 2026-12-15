@@ -702,11 +702,13 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
   same way.
 - With `PGMNAME(COMPAT)`, the default of IBM, the name of a program which is not in another one is that of its module: in
   upper case, cut after 8 characters, with `0` for each hyphen, and a letter for a first character which is no letter.
-  `PGMNAME(LONGUPPER)` does not cut it, and `PGMNAME(LONGMIXED)` takes it as it is written. A dynamic call and `CANCEL`
+  `PGMNAME(LONGUPPER)` does not cut it, and `PGMNAME(LONGMIXED)` takes it as it is written, from a literal: a `PROGRAM-ID`
+  which is a word is refused there. A dynamic call and `CANCEL`
   find such a program by the name of its module, whatever the option. Names of programs in others are only in upper case.
-- With `QUALIFY(COMPAT)`, the default of IBM, a name must be unique by the rules of the standard of 1985. With
-  `QUALIFY(EXTEND)`, and for the others, a name with the names of all the groups which it is in is the one meant, even
-  if another one has these names among more.
+- With `QUALIFY(COMPAT)`, the default of IBM, a name must be unique by the rules of the standard of 1985, and so it
+  must for the other compilers; cobc 3.2 does so with any `-std`. With `QUALIFY(EXTEND)` a name with the names of all
+  the groups which it is in is the one meant, even if another one has these names among more. For an item of level 01
+  that is the name alone.
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.

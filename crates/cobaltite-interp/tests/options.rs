@@ -104,7 +104,8 @@ fn ibm_others() {
     // PGMNAME(COMPAT) does not care for the case.
     let called = program("B", "01 N PIC 9.", "DISPLAY 'B'");
     shows(IBM, &format!("{}{called}", program("A", "01 N PIC 9.", "CALL 'b'")), "B\n");
-    let mixed = lowered(IBM, &format!("       CBL PGMNAME(LM)\n{}{called}", program("A", "01 N PIC 9.", "CALL 'b'"))).unwrap();
+    let called = program("'B'", "01 N PIC 9.", "DISPLAY 'B'");
+    let mixed = lowered(IBM, &format!("       CBL PGMNAME(LM)\n{}{called}", program("'A'", "01 N PIC 9.", "CALL 'b'"))).unwrap();
     assert!(matches!(run(&mixed, &mut Vec::new(), &mut Vec::new()), Err(Failure::Program { .. })));
 }
 
@@ -145,14 +146,26 @@ fn ibm_program_names() {
     shows(IBM, &upper("CALL 'LONG-PROGRAM-OTHER'"), "there is no program \"LONG-PROGRAM-OTHER\"");
     shows(IBM, &upper("CALL W"), "there is no program \"long-program-xyz\"");
     // Nor with LONGMIXED, where the case counts.
-    let mixed = |procedure: &str| format!("       CBL PGMNAME(LM)\n{}       CBL PGMNAME(LM)\n{}", caller(procedure), program("'Mixed'", "01 N PIC 9.", "DISPLAY 'MIXED'"));
+    let mixed_caller = |procedure: &str| program("'A'", "01 N PIC 9.", procedure);
+    let mixed = |procedure: &str| format!("       CBL PGMNAME(LM)\n{}       CBL PGMNAME(LM)\n{}", mixed_caller(procedure), program("'Mixed'", "01 N PIC 9.", "DISPLAY 'MIXED'"));
     shows(IBM, &mixed("CALL 'Mixed'"), "MIXED\n");
     shows(IBM, &mixed("CALL 'MIXED'"), "there is no program \"MIXED\"");
+    // There "all program-name definitions must be specified using the literal format".
+    let word = format!("       CBL PGMNAME(LM)\n{}", program("Mixed", "01 N PIC 9.", "DISPLAY 'MIXED'"));
+    refused(IBM, &word, &["2:MIXED is not a literal, which PROGRAM-ID needs with PGMNAME(LONGMIXED)"]);
     // Programs in another one are only in upper case.
     let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER-PROGRAM-NAME.\nPROCEDURE DIVISION.\n    DISPLAY 'INNER'.\nEND PROGRAM INNER-PROGRAM-NAME.\n";
     let outer = |procedure: &str| caller(procedure).replace("       END PROGRAM A.", &format!("{}       END PROGRAM A.", nested.lines().map(|l| format!("       {l}\n")).collect::<String>()));
     shows(IBM, &outer("CALL 'inner-program-name'"), "INNER\n");
     shows(IBM, &outer("CALL 'INNER-PROGRAM-OTHER'"), "there is no program \"INNER-PROGRAM-OTHER\"");
+    // A name in an item finds a program in this one by its own name, and one outside by the
+    // name of its module, even if that is the same.
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S170LONG.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n    ADD 1 TO N DISPLAY 'INNER ' N.\nEND PROGRAM S170LONG.\n";
+    let calls = "CALL W.\nMOVE 's17-long-name' TO W.\nCALL W. CALL W.\nMOVE 'S170LONG' TO W. CANCEL W. CALL W.\nMOVE 's17-long-name' TO W.\nCANCEL W. CALL W.";
+    let a = program("A", "01 W PIC X(20) VALUE 'S170LONG'.", calls)
+        .replace("       END PROGRAM A.", &format!("{}       END PROGRAM A.", inner.lines().map(|l| format!("       {l}\n")).collect::<String>()));
+    let outside = program("S17-LONG-NAME", "01 N PIC 9 VALUE 0.", "ADD 1 TO N DISPLAY 'OUTER ' N");
+    shows(IBM, &format!("{a}{outside}"), "INNER 1\nOUTER 1\nOUTER 2\nINNER 1\nOUTER 1\n");
 }
 
 /// "Batch compiling" in the guide: a program without options has those of the one before it, and

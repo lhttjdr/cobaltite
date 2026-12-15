@@ -200,6 +200,12 @@ fn program<'a>(
     let Some(heading) = heading else {
         return Err(wrong(format!("not supported: {} is not a program", p.name)));
     };
+    // "PGMNAME(LONGMIXED)" in the Programming Guide of IBM: "all program-name definitions must be
+    // specified using the literal format of the program-name in the PROGRAM-ID paragraph".
+    let is_literal = || below(&heading, "programName").or_else(|| below(&heading, "name")).is_some_and(|n| text_of(&n).starts_with(['"', '\'']));
+    if unit.is_none() && rules.program_names == cobaltite_rules::ProgramNames::IbmLongMixed && !is_literal() {
+        return Err(wrong(format!("{} is not a literal, which PROGRAM-ID needs with PGMNAME(LONGMIXED)", p.name)));
+    }
     // A class, and its factory and object definitions, only have data.
     let is_data = matches!(unit, Some("class" | "factory" | "object"));
     let division = below(&p.node, "procedureDivision").filter(|_| !is_data);
