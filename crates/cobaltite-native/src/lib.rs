@@ -18,6 +18,7 @@ mod meta;
 pub mod outside;
 mod pointers;
 mod programs;
+pub mod sql;
 mod strings;
 mod undefined;
 
@@ -249,6 +250,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         undefined: Default::default(),
     };
     let mut ctx = Box::new(ctx);
+    ctx.needs_description();
     ctx.switches = ctx.first_switches();
     ctx.debugging = ctx.first_debugging(debugging);
     ctx.started = ctx.time_now().ok();

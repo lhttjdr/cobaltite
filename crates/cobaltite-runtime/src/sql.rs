@@ -246,3 +246,139 @@ pub enum SqlOutcome {
     Error,
     Warning,
 }
+
+// -- the same with other places ------------------------------------------------------
+
+impl<P> Sql<P> {
+    /// The same statement with the places which `f` gives for those of this one, in the order
+    /// of the fields.
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Sql<Q> {
+        Sql {
+            text: self.text.clone(),
+            action: self.action.map(f),
+            uses: self.uses.iter().map(|h| h.map(f)).collect(),
+            into: self.into.iter().map(|h| h.map(f)).collect(),
+            rows: self.rows.as_ref().map(|r| SqlRows { most: r.most, wanted: r.wanted.as_ref().map(|n| n.map(f)) }),
+            describes: self.describes.as_ref().map(|d| Box::new(d.map(f))),
+            through: self.through.as_ref().map(|(d, is_into)| (Box::new(d.map(f)), *is_into)),
+            step: self.step,
+        }
+    }
+}
+
+impl<P> SqlAction<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlAction<Q> {
+        match self {
+            SqlAction::Execute => SqlAction::Execute,
+            SqlAction::Call => SqlAction::Call,
+            SqlAction::Prepare { name, from } => SqlAction::Prepare { name: name.clone(), from: from.map(f) },
+            SqlAction::ExecutePrepared { name } => SqlAction::ExecutePrepared { name: name.clone() },
+            SqlAction::ExecuteImmediate { from } => SqlAction::ExecuteImmediate { from: from.map(f) },
+            SqlAction::Open { cursor } => SqlAction::Open { cursor: *cursor },
+            SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
+            SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
+            SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
+        }
+    }
+
+    /// The cursor which it is for: an index into the cursors of the program.
+    pub fn cursor(&self) -> Option<usize> {
+        match self {
+            SqlAction::Open { cursor } | SqlAction::Fetch { cursor, .. } | SqlAction::Close { cursor } => Some(*cursor),
+            _ => None,
+        }
+    }
+}
+
+impl<P> FetchFrom<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> FetchFrom<Q> {
+        match self {
+            FetchFrom::Next => FetchFrom::Next,
+            FetchFrom::Prior => FetchFrom::Prior,
+            FetchFrom::First => FetchFrom::First,
+            FetchFrom::Last => FetchFrom::Last,
+            FetchFrom::Current => FetchFrom::Current,
+            FetchFrom::Before => FetchFrom::Before,
+            FetchFrom::After => FetchFrom::After,
+            FetchFrom::Absolute(n) => FetchFrom::Absolute(n.map(f)),
+            FetchFrom::Relative(n) => FetchFrom::Relative(n.map(f)),
+        }
+    }
+}
+
+impl<P> SqlNumber<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlNumber<Q> {
+        match self {
+            SqlNumber::Constant(n) => SqlNumber::Constant(*n),
+            SqlNumber::Host(h) => SqlNumber::Host(h.map(f)),
+        }
+    }
+}
+
+impl<P> Descriptor<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Descriptor<Q> {
+        Descriptor {
+            id: f(&self.id),
+            length: f(&self.length),
+            room: f(&self.room),
+            count: f(&self.count),
+            kind: f(&self.kind),
+            size: f(&self.size),
+            name: self.name.map(f),
+            data: self.data.as_ref().map(|(d, i)| (f(d), f(i))),
+            codes: self.codes.as_ref().map(&mut *f),
+        }
+    }
+}
+
+impl<P> SqlText<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlText<Q> {
+        match self {
+            SqlText::Literal(t) => SqlText::Literal(t.clone()),
+            SqlText::Host(h) => SqlText::Host(h.map(f)),
+        }
+    }
+}
+
+impl<P> Host<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Host<Q> {
+        Host { name: self.name.clone(), value: self.value.map(f), indicator: self.indicator.as_ref().map(&mut *f), occurs: self.occurs }
+    }
+}
+
+impl<P> HostValue<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> HostValue<Q> {
+        match self {
+            HostValue::Item(p) => HostValue::Item(f(p)),
+            HostValue::Varying { length, text } => HostValue::Varying { length: f(length), text: f(text) },
+        }
+    }
+}
+
+impl<P> Cursor<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Cursor<Q> {
+        let query = match &self.query {
+            Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
+            Query::Prepared(name) => Query::Prepared(name.clone()),
+        };
+        let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, .. } = *self;
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign }
+    }
+}
+
+impl<P> SqlArea<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlArea<Q> {
+        SqlArea {
+            code: self.code.as_ref().map(&mut *f),
+            state: self.state.as_ref().map(&mut *f),
+            count: self.count.as_ref().map(&mut *f),
+            total: self.total.as_ref().map(&mut *f),
+            message: self.message.as_ref().map(|(l, t)| (f(l), f(t))),
+            warnings: self.warnings.as_ref().map(&mut *f),
+            uses_state: self.uses_state,
+            uses_count: self.uses_count,
+            reads_total: self.reads_total,
+            reads_first: self.reads_first,
+        }
+    }
+}

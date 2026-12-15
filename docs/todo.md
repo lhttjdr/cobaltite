@@ -276,11 +276,21 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
-  `sql`, `cics` and `ims`.
+  `cics` and `ims`. CICS needs its own flow of control in the code (`LINK`, `XCTL` and `RETURN`
+  between programs, `HANDLE CONDITION`, `HANDLE AID` and `HANDLE ABEND` which go to a label,
+  abends), and the storage of what each level of `LINK` has, as `cobaltite-interp/src/cics.rs`
+  does with its frames; DL/I the PCBs which the first program is called with, `EXEC DLI`, which
+  ends a block, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` as calls of programs which are not there.
+  What the interpreter does there is to be moved into shared code first, as for `EXEC SQL`
+  (`cobaltite_description::sql`).
+- Host variables of `EXEC SQL` which are subscripted by an item, reference-modified or moved by
+  `OCCURS DEPENDING ON` (the runtime would have to find them as the statement uses them), of
+  hexadecimal floating point (the value as the arithmetic of the program computes it), where a
+  pointer says, or parameters of a program around the one of the statement.
 - Files whose name, FILE STATUS, record area or keys are subscripted, reference-modified or moved
   by `OCCURS DEPENDING ON`: the interpreter finds where they are only when it uses them, after
   what the statement did before, so compiled programs would have to do so as well.
-- Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL.
+- Screens, CICS, DL/I, XML and JSON, object-oriented COBOL.
 - Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
   check.
 - Speed: numbers which fit in 64 bits could be computed inline, where that is provably the

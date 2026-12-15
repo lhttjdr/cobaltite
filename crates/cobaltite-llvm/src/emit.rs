@@ -15,6 +15,7 @@ use cobaltite_runtime::{Class, Decimal};
 
 use crate::{Error, Tables};
 
+mod sql;
 mod undefined;
 
 /// The functions of the runtime, as `cobaltite-native` has them.
@@ -471,6 +472,7 @@ impl<'a> Gen<'a> {
         for (g, size) in records.into_iter().enumerate() {
             let _ = writeln!(self.globals, "@x{g} = internal global [{} x i8] zeroinitializer, align 16", size.max(1));
         }
+        self.sql_needs();
         for i in 0..programs.len() {
             self.program_function(i);
         }
@@ -583,11 +585,10 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 5] = [
+        let checks: [(bool, &str); 4] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.cics.is_some(), "EXEC CICS"),
-            (!p.cursors.is_empty(), "EXEC SQL"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
         ];
         for (is_there, what) in checks {
@@ -1221,10 +1222,7 @@ impl<'a> Gen<'a> {
                 v
             }
             Condition::Debugging => self.call("i1", "cbl_debugs", "ptr %perf"),
-            Condition::Sql(_) => {
-                self.refuse("EXEC SQL");
-                "false".into()
-            }
+            Condition::Sql(outcome) => self.sql_ended(*outcome),
         };
         self.line(format!("br i1 {holds}, label %{yes}, label %{no}"));
     }
@@ -1610,7 +1608,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_switch_paths(ptr %ctx, i32 {program}, i32 {cd}, ptr {area}, i1 {on}, i32 {paths})"));
             }
             Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => self.refuse("screens"),
-            Operation::Sql(_) => self.refuse("EXEC SQL"),
+            Operation::Sql(s) => self.sql(s),
             Operation::Markup(_) => self.refuse("XML and JSON"),
             Operation::Outside(what) => self.outside(what),
             Operation::Point { to, at } => {
@@ -2713,6 +2711,7 @@ impl<'a> Gen<'a> {
         let _ = writeln!(out, "; Compiled by cobaltite from COBOL. The runtime is cobaltite-native.\n");
         out.push_str(DECLARATIONS);
         out.push_str(undefined::DECLARATIONS);
+        out.push_str(sql::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);

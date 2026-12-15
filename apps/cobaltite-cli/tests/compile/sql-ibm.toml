@@ -1,0 +1,59 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT NAME, PRICE ... FROM CUST WHERE ..."
+rows = [["ABC", -12.50]]
+
+[[sql]]
+statement = "SELECT NAME, PRICE ... FROM CUST WHERE ..."
+rows = [["DE", { null = true }]]
+
+[[sql]]
+statement = "SELECT A INTO :V FROM T"
+rows = [["a b "]]
+
+[[sql]]
+statement = "SELECT NAME FROM CUST WHERE N = :N"
+with = { N = 7 }
+rows = [["A"], ["B"]]
+
+[[sql]]
+statement = "SELECT A, B FROM ITEMS"
+repeat = true
+rows = [["A", 1], ["B", { null = true }], ["C", 3], ["D", 4], ["E", 5]]
+
+[[sql]]
+statement = "DELETE FROM T1 ..."
+sqlcode = 0
+row-count = 4
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+repeat = true
+columns = [{ name = "NAME", type = 452, length = 5, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
+
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"
+rows = [["XY", -3.25], ["Z", { null = true }]]
+
+[[sql]]
+statement = "CALL P1 ..."
+sqlcode = 0
+[sql.sets]
+NAME = "out"
+
+[[sql]]
+statement = "SELECT X ... FROM T4"
+rows = [["x"]]
+sqlcode = 5
+sqlstate = "01000"
+message = "warn"
+
+[[sql]]
+statement = "DELETE FROM T2"
+sqlcode = 100
+
+[[sql]]
+statement = "INSERT INTO NOWHERE ..."
+sqlcode = 0

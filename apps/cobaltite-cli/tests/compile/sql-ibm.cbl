@@ -1,0 +1,144 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SQLMAIN.
+      * EXEC SQL with the answers of a description of the input: a row
+      * with NULL, a VARCHAR, cursors, rows into tables, rowsets,
+      * dynamic statements, DESCRIBE, an SQLDA with pointers, CALL,
+      * WHENEVER, an SQLCA which a program is called with, and at the
+      * end a statement for which there is no answer.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA GLOBAL.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+          05 SQLEXT.
+             10 SQLSTATE PIC X(5).
+       01 N PIC S9(4) COMP.
+       01 NAME PIC X(5).
+       01 PRICE PIC S9(5)V99 COMP-3.
+       01 I PIC S9(4) COMP.
+       01 Q PIC X(80).
+       01 V.
+          49 V-L PIC S9(4) COMP.
+          49 V-T PIC X(20).
+       01 HOSTS.
+          05 NAMES PIC X(3) OCCURS 3.
+          05 NUMS PIC S9(4) COMP OCCURS 3.
+          05 NUM-INDS PIC S9(4) COMP OCCURS 3.
+       01 SQLDA.
+          05 SQLDAID PIC X(8).
+          05 SQLDABC PIC S9(9) BINARY.
+          05 SQLN PIC S9(4) BINARY.
+          05 SQLD PIC S9(4) BINARY.
+          05 SQLVAR OCCURS 0 TO 750 DEPENDING ON SQLN.
+             10 SQLTYPE PIC S9(4) BINARY.
+             10 SQLLEN PIC S9(4) BINARY.
+             10 SQLDATA POINTER.
+             10 SQLIND POINTER.
+             10 SQLNAME.
+                49 SQLNAMEL PIC S9(4) BINARY.
+                49 SQLNAMEC PIC X(30).
+       PROCEDURE DIVISION.
+           MOVE 7 TO N
+           PERFORM 2 TIMES
+             EXEC SQL SELECT NAME, PRICE INTO :NAME, :PRICE:I
+               FROM CUST WHERE N = :N END-EXEC
+             DISPLAY NAME '|' PRICE '|' I '|' SQLCODE '|' SQLSTATE
+           END-PERFORM
+           EXEC SQL SELECT A INTO :V FROM T END-EXEC
+           DISPLAY V-L '[' V-T(1:V-L) ']'
+           EXEC SQL DECLARE C1 CURSOR FOR
+             SELECT NAME FROM CUST WHERE N = :N END-EXEC
+           EXEC SQL OPEN C1 END-EXEC
+           PERFORM UNTIL SQLCODE NOT = 0
+             EXEC SQL FETCH C1 INTO :NAME END-EXEC
+             IF SQLCODE = 0 DISPLAY NAME END-IF
+           END-PERFORM
+           DISPLAY SQLCODE SQLSTATE
+           EXEC SQL CLOSE C1 END-EXEC
+           EXEC SQL DECLARE C2 CURSOR FOR SELECT A, B FROM ITEMS
+             END-EXEC
+           EXEC SQL OPEN C2 END-EXEC
+           PERFORM 2 TIMES
+             EXEC SQL FETCH C2 INTO :NAMES, :NUMS:NUM-INDS END-EXEC
+             DISPLAY NAMES(1) NAMES(2) NAMES(3) NUMS(1) NUM-INDS(2)
+                     SQLCODE SQLERRD(3)
+           END-PERFORM
+           EXEC SQL DECLARE C3 SCROLL CURSOR WITH ROWSET POSITIONING
+             FOR SELECT A, B FROM ITEMS END-EXEC
+           EXEC SQL OPEN C3 END-EXEC
+           MOVE ALL '-' TO HOSTS(1:9)
+           EXEC SQL FETCH LAST ROWSET FROM C3 FOR 2 ROWS
+             INTO :NAMES, :NUMS:NUM-INDS END-EXEC
+           DISPLAY NAMES(1) NAMES(2) NAMES(3) SQLCODE SQLERRD(3)
+           MOVE 1 TO N
+           EXEC SQL FETCH ROWSET STARTING AT ABSOLUTE :N FROM C3
+             INTO :NAMES, :NUMS:NUM-INDS END-EXEC
+           DISPLAY NAMES(1) NAMES(2) SQLCODE SQLERRD(3)
+           MOVE 'DELETE FROM T1 WHERE A = ?' TO Q
+           EXEC SQL PREPARE S1 FROM :Q END-EXEC
+           EXEC SQL EXECUTE S1 USING :N END-EXEC
+           DISPLAY SQLCODE SQLERRD(3)
+           EXEC SQL EXECUTE IMMEDIATE 'COMMIT' END-EXEC
+           EXEC SQL DECLARE C4 CURSOR FOR S2 END-EXEC
+           EXEC SQL PREPARE S2 FROM 'SELECT NAME, PRICE FROM CUST'
+             END-EXEC
+           MOVE 1 TO SQLN
+           EXEC SQL DESCRIBE S2 INTO :SQLDA END-EXEC
+           DISPLAY SQLDAID SQLDABC SQLN SQLD
+           MOVE SQLD TO SQLN
+           EXEC SQL DESCRIBE S2 INTO :SQLDA END-EXEC
+           DISPLAY SQLTYPE(1) SQLNAMEC(1)(1:SQLNAMEL(1)) SQLTYPE(2)
+                   SQLLEN(2) SQLNAMEC(2)(1:5)
+           MOVE 2 TO SQLN SQLD
+           MOVE 452 TO SQLTYPE(1) MOVE 5 TO SQLLEN(1)
+           SET SQLDATA(1) TO ADDRESS OF NAME
+           MOVE 485 TO SQLTYPE(2) COMPUTE SQLLEN(2) = 7 * 256 + 2
+           SET SQLDATA(2) TO ADDRESS OF PRICE
+           SET SQLIND(2) TO ADDRESS OF I
+           EXEC SQL OPEN C4 END-EXEC
+           PERFORM 2 TIMES
+             EXEC SQL FETCH C4 USING DESCRIPTOR :SQLDA END-EXEC
+             DISPLAY NAME '|' PRICE '|' I '|' SQLCODE
+           END-PERFORM
+           MOVE 3 TO N
+           EXEC SQL CALL P1 (:N, :NAME) END-EXEC
+           DISPLAY N NAME
+           CALL 'SQLSUB' USING SQLCA
+           EXEC SQL WHENEVER NOT FOUND GO TO NONE END-EXEC
+           EXEC SQL DELETE FROM T2 END-EXEC
+           DISPLAY 'FOUND'
+           STOP RUN.
+       NONE.
+           DISPLAY 'NONE' SQLCODE
+           EXEC SQL WHENEVER NOT FOUND CONTINUE END-EXEC
+           EXEC SQL SELECT Y INTO :NAME FROM T5 END-EXEC
+           DISPLAY 'NOT HERE'
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SQLSUB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(3).
+       LINKAGE SECTION.
+       01 SQLCA.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+          05 SQLEXT.
+             10 SQLSTATE PIC X(5).
+       PROCEDURE DIVISION USING SQLCA.
+           EXEC SQL SELECT X INTO :X FROM T4 END-EXEC
+           DISPLAY X SQLCODE SQLERRML SQLERRMC(1:5)
+           GOBACK.
+       END PROGRAM SQLSUB.
+       END PROGRAM SQLMAIN.

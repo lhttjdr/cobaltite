@@ -28,8 +28,10 @@ time with `tick`, the switches (instead of those which the program was compiled 
 module (`communication`), what the first program is called with (`parm` and `parameters`), and
 what programs which are not there do (`calls`). As with `--input`, there cannot be arguments or
 `COBALTITE_DEBUGGING` then, and what was in the description but not needed is reported at the
-end. Compiled programs refuse a description with `keys` (they have no screens), `cics`, `ims`
-or `sql`, before the program starts. `COBALTITE_MCS` gives the message control system as
+end. With `sql` the description has the answers to `EXEC SQL`, as for `cobaltite run`; a program
+with `EXEC SQL` needs a description, or else it ends before it starts, as `cobaltite run` does.
+Compiled programs refuse a description with `keys` (they have no screens), `cics` or `ims`,
+before the program starts. `COBALTITE_MCS` gives the message control system as
 `--mcs` does: a file, or a host with a port; `COBALTITE_STARTED_BY` and
 `COBALTITE_STARTED_BY_TERMINAL` are `--started-by` and `--started-by-terminal`.
 
@@ -144,6 +146,22 @@ writes LLVM IR as text. What the generated code does itself:
   the runtime. Whether the sizes and descriptions go together depends on which program is
   called first, so the runtime checks that when a program is called for the first time, with
   what the compiler found for each two descriptions, as the interpreter does.
+- **EXEC SQL.** The runtime executes a statement (`cbl_sql`) with `cobaltite_description::sql`,
+  which the interpreter uses too: the statement and its parts are `cobaltite_runtime::sql`, generic
+  over the place of a host variable, and the shared code reaches storage through its `Memory`
+  trait. The metadata has each statement with its cursor and the SQLCA of its program, whose
+  places are an index into a table of the statement: the name, the description, the place in its
+  area, and the innermost subscript, which a host variable of a table changes for each row. The
+  code gives where the area of each place starts, and for a parameter its length, or a null
+  pointer for one which the program was not called with: the runtime ends the run when the
+  statement uses it, as the interpreter does. As the interpreter finds a place only when the
+  statement uses it, which can be after it put something into storage, a host variable which is
+  subscripted by an item, reference-modified or moved by `OCCURS DEPENDING ON` is refused; so is
+  one of hexadecimal floating point, whose value the interpreter computes by the rules of
+  arithmetic of the program, one where a pointer says and a parameter of a program around the one
+  of the statement. The places which an `SQLDA` points to are found as the interpreter finds
+  them, with the addresses of `cobaltite_runtime::pointer`. `WHENEVER` asks how the last
+  statement ended (`cbl_sql_ended`).
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
@@ -225,6 +243,7 @@ too).
 | `cbl_get_address`, `cbl_put_address`, `cbl_address_of`, `cbl_based`, `cbl_based_address`, `cbl_moved_address`, `cbl_allocate`, `cbl_free`, `cbl_forget_copy`, `cbl_beyond_address`, `cbl_storage_gone` | Pointers, see above. |
 | `cbl_caller`, `cbl_caller_back` | Around a `CALL` and a `GLOBAL` declarative of an outer program: the stack of callers, as the interpreter's, for `MODULE-CALLER-ID`. |
 | `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
+| `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with an array of where the area of each of its places starts and one of the lengths of the parameters among them; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:

@@ -21,6 +21,13 @@ pub(crate) struct Storage {
     allocations: HashMap<usize, Box<[u8]>>,
 }
 
+impl Storage {
+    /// The storage at an address, from there to its end.
+    pub(crate) fn storage_at(&self, address: u64, name: &str) -> Result<Range<usize>, String> {
+        self.addresses.storage_at(address, name)
+    }
+}
+
 impl Ctx {
     /// The piece of storage which `at` is in, as the interpreter's `piece`.
     fn piece(&self, at: usize) -> Option<Range<usize>> {
