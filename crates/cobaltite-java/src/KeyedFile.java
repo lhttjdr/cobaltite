@@ -92,9 +92,10 @@ final class KeyedFile extends CobolFile {
     private boolean isVarying;
     /** What the length before a record counts of itself. */
     private int ownLength;
-    private boolean isGnuCobol;
+    /** What {@link #keepsRest} says. */
+    private boolean keepsRest;
     private Content kept = new Content();
-    /** The length of each record in a relative file for GnuCOBOL, which also keeps what is after it in the area. */
+    /** The length of each record in a relative file which also keeps what is after it in the area. */
     private Map<String, Integer> lengths = kept.lengths;
     /** The program tells which record it wants, so it does not need to go through all of them in order. */
     private boolean isDirect;
@@ -170,12 +171,19 @@ final class KeyedFile extends CobolFile {
 
     /**
      * The FILE STATUS is never "02" for a value which several records have, and "21" if there is no record which can be
-     * replaced. Any number of a record can be written, whatever room the program has for it. A relative file has all of
-     * the record area for each record, and the room of those which were deleted stays there. Deleting or replacing one
-     * which is not there does nothing then, and is no error.
+     * replaced. Any number of a record can be written, whatever room the program has for it. In a relative file the
+     * room of records which were deleted stays there. Deleting or replacing one which is not there does nothing then,
+     * and is no error.
      */
+    @Override
     KeyedFile asGnuCobol() {
-        isGnuCobol = true;
+        super.asGnuCobol();
+        return this;
+    }
+
+    /** A relative file has all of the record area for each record, so what is after a shorter one is kept. */
+    KeyedFile keepsRest() {
+        keepsRest = true;
         return this;
     }
 
@@ -258,7 +266,7 @@ final class KeyedFile extends CobolFile {
     }
 
     private boolean keepsArea() {
-        return isGnuCobol && isRelative;
+        return keepsRest && isRelative;
     }
 
     /** Whether there was no such record, or one already. */

@@ -541,7 +541,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC` 的几乎全部规则。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.data-without-value = "spaces"`：参见 [todo.md](../todo.md#translating-to-java)。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC` 和 `--dialect ISO:1985` 的几乎全部规则。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.data-without-value = "spaces"`：参见 [todo.md](../todo.md#translating-to-java)。
 
 | | 状态 |
 | --- | --- |

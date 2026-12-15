@@ -139,8 +139,12 @@ impl Translator<'_> {
                 continue;
             }
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
-            let keeps_rest = self.ir.rules.keeps_rest_of_area() || self.ir.rules.has_gnucobol_statuses;
-            let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && keeps_rest { ".onlyWhole()" } else { "" };
+            let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
+                ".onlyWhole()"
+            } else {
+                ""
+            };
+            let gnucobol = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".asGnuCobol()" } else { "" };
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
@@ -156,7 +160,7 @@ impl Translator<'_> {
             }
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{optional}{modes}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{directories}{optional}{modes}{status};",
                 quoted(assigned),
             ));
         }

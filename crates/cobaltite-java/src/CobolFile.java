@@ -48,6 +48,8 @@ class CobolFile {
     /** The length of the shortest record. */
     int smallest;
     private boolean hasStatus;
+    /** What {@link #asGnuCobol} says. */
+    boolean isGnuCobol;
     private boolean hasOnlyWhole;
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
@@ -153,6 +155,15 @@ class CobolFile {
     /** For a program which looks at {@link #status}. */
     CobolFile withStatus() {
         hasStatus = true;
+        return this;
+    }
+
+    /**
+     * The statuses are those of GnuCOBOL: "39" for a length before a record which is not one, and "00" for a fixed
+     * record which is not complete.
+     */
+    CobolFile asGnuCobol() {
+        isGnuCobol = true;
         return this;
     }
 
@@ -623,11 +634,11 @@ class CobolFile {
             }
             length = header.length < 4 ? -1 : ((header[0] & 255) << 8 | header[1] & 255) - ownLength();
             boolean isWrong = length < 0 || header[2] != 0 || header[3] != 0;
-            if (isWrong && kind == Kind.COUNTED) {
+            if (isWrong && isGnuCobol) {
                 status = "39";
                 return null;
             }
-            if (length < 0 || header[2] != 0 || header[3] != 0) {
+            if (isWrong) {
                 throw new IOException("there is no record");
             }
         }
@@ -640,7 +651,7 @@ class CobolFile {
         }
         lastRead = bytes.length;
         lengthRead = lastRead;
-        status = bytes.length < size ? "04" : "00";
+        status = bytes.length < size && !isGnuCobol ? "04" : "00";
         if (hasOnlyWhole && area == null && bytes.length < size) {
             fail("reading a whole record of");
         }

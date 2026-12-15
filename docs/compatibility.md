@@ -963,7 +963,7 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
-`--dialect IBM`, and nearly all of those of `--dialect GC`. A program which needs another one
+`--dialect IBM`, and nearly all of those of `--dialect GC` and `--dialect ISO:1985`. A program which needs another one
 is refused with the name of the rule, such as `run.data-without-value = "spaces"`: see
 [todo.md](todo.md#translating-to-java).
 

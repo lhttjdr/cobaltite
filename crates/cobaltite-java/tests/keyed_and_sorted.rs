@@ -264,7 +264,7 @@ fn files_without_names() {
 
 /// A record which one description of a relative file wrote, read by another one whose area is
 /// smaller: cobc 3.2 gives the part which fits, with 00, and IBM gives 04, as for a record of
-/// another length. Java refuses the files of the other compilers.
+/// another length. The standard has the statuses of IBM, and the area of GnuCOBOL.
 #[test]
 fn records_longer_than_the_area() {
     let select = "SELECT C ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
@@ -272,8 +272,36 @@ fn records_longer_than_the_area() {
     let files = "FD C.\n01 CR PIC X(8).\nFD D.\n01 DR PIC X(4).";
     let program = "OPEN OUTPUT C. MOVE 1 TO N. WRITE CR FROM 'ABCDEFGH'. DISPLAY FS. CLOSE C. OPEN I-O C. OPEN INPUT D. DISPLAY FS.
         MOVE 'WXYZ' TO DR. READ D. DISPLAY FS ' ' DR. CLOSE D C.";
-    for (dialect, by) in [(Dialect::GnuCobol, "gc"), (Dialect::Ibm, "ibm")] {
+    for (dialect, by) in [(Dialect::GnuCobol, "gc"), (Dialect::Ibm, "ibm"), (Dialect::Iso1985, "iso")] {
         let groups = [vec![with_files("LONGREC", select, files, DATA, program)]];
         check_groups_by(&format!("longer-{by}"), &groups, &[], dialect);
     }
+}
+
+/// The standard has the statuses of IBM, lengths before records which count only the record,
+/// and the rest of the area kept after a shorter record, as GnuCOBOL has them.
+#[test]
+fn rules_of_the_standard() {
+    let select = "SELECT K ASSIGN TO '@/k' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT X ASSIGN TO '@/x' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS FS.\n\
+                  SELECT S ASSIGN TO '@/s' FILE STATUS FS.\n\
+                  SELECT B ASSIGN TO '@/bad' FILE STATUS FS.";
+    let files = "FD K RECORD VARYING FROM 2 TO 8 DEPENDING ON L.\n01 KR PIC X(8).\n\
+                 FD X RECORD VARYING FROM 2 TO 8 DEPENDING ON L.\n01 XR.\n 05 XK PIC X(2).\n 05 XT PIC X(6).\n\
+                 FD S RECORD VARYING FROM 2 TO 8 DEPENDING ON L.\n01 SR PIC X(8).\n\
+                 FD B RECORD VARYING FROM 2 TO 8 DEPENDING ON L.\n01 BR PIC X(8).";
+    let data = "01 FS PIC XX.\n01 N PIC 99.\n01 L PIC 99.";
+    let program = "OPEN OUTPUT K. MOVE 1 TO N MOVE 8 TO L WRITE KR FROM 'ABCDEFGH'. MOVE 2 TO N MOVE 3 TO L WRITE KR FROM 'XYZ'.
+        DISPLAY FS. CLOSE K. OPEN I-O K. MOVE ALL '*' TO KR. MOVE 2 TO N. READ K. DISPLAY FS ' ' L ' ' KR.
+        MOVE 1 TO N. READ K. DISPLAY FS ' ' L ' ' KR. MOVE 5 TO L. REWRITE KR. DELETE K. DISPLAY FS. MOVE 3 TO N. DELETE K.
+        DISPLAY FS. MOVE 2 TO N. READ K. DISPLAY FS ' ' KR. CLOSE K.
+        OPEN OUTPUT X. MOVE 8 TO L. WRITE XR FROM 'B1LONGER'. MOVE 2 TO L. WRITE XR FROM 'A1'. DISPLAY FS. CLOSE X.
+        OPEN INPUT X. MOVE ALL '-' TO XR. MOVE 'A1' TO XK. READ X. DISPLAY FS ' ' L ' ' XR. READ X NEXT. DISPLAY FS ' ' L ' ' XR.
+        CLOSE X.
+        OPEN OUTPUT S. MOVE 8 TO L. WRITE SR FROM 'SEQUENCE'. MOVE 2 TO L. WRITE SR FROM 'AB'. CLOSE S.
+        OPEN INPUT S. READ S. DISPLAY FS ' ' L ' ' SR. READ S. DISPLAY FS ' ' L ' ' SR. READ S. DISPLAY FS. CLOSE S.
+        OPEN INPUT B. READ B. DISPLAY FS. CLOSE B. STOP RUN.";
+    let groups = [vec![with_files("STANDARD", select, files, data, program)]];
+    // A length before a record which cannot be one.
+    check_groups_by("standard", &groups, &[("bad", b"\x00\x03\x01\x00ABC")], Dialect::Iso1985);
 }

@@ -122,6 +122,11 @@ interpreter decides what is right, and the tests compare with it.
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
   interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
+- **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
+  statuses of GnuCOBOL (`files.status`), `counted()` or `varying()` for the length before a record
+  (`files.length-of-record`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the
+  area (`files.rest-of-area`). So the standard has the statuses of IBM with the lengths and the area of
+  GnuCOBOL.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.
