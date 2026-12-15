@@ -7,6 +7,7 @@
 //! Whatever else should happen has to be chosen in the file.
 
 mod cics;
+mod clock;
 pub mod dli;
 
 use std::collections::BTreeMap;
@@ -22,6 +23,8 @@ use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::Decimal;
 pub use cics::{Cics, DataSet, Entered, Forced, Input, Queue};
 use toml_edit::{Document, Item, TableLike, Value as Toml};
+
+pub use clock::Time;
 
 /// The date and time for the message control system.
 pub fn moment(now: &Now) -> cobaltite_mcs::Moment {
