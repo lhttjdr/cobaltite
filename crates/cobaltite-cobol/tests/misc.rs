@@ -61,6 +61,14 @@ fn copybook_lookup() {
 
     assert_eq!(locate_sql_include_file("SQLCA", Some(&prog), project.copybook_paths()), Some(lib.join("SQLCA")));
     assert_eq!(locate_sql_include_file("SQLCA", Some(&prog), None), None);
+    // As Pro*COBOL looks for it: in the current directory, taken to be that of the program,
+    // then in the folders of INCLUDE in their order; the built-in copybooks are last.
+    let last = root.join("last");
+    std::fs::write(last.join("SQLCA.cob"), "").unwrap();
+    let paths = [last.clone(), lib.clone()];
+    assert_eq!(locate_sql_include_file("SQLCA", Some(&prog), Some(&paths)), Some(last.join("SQLCA.cob")));
+    std::fs::write(src.join("SQLCA.cob"), "").unwrap();
+    assert_eq!(locate_sql_include_file("SQLCA", Some(&prog), Some(&paths)), Some(src.join("SQLCA.cob")));
 
     let _ = std::fs::remove_dir_all(&root);
 }

@@ -78,6 +78,40 @@ fn the_name_in_an_item() {
     check("ACCEPT W. CALL W USING A. DISPLAY A.", "DISPLAY P.", &[]);
 }
 
+/// The programs which a CALL with an item can call: from its VALUE, MOVE of a literal and
+/// MOVE from another item of which that is known. Else a remark tells why they are not known.
+#[test]
+fn the_programs_an_item_names() {
+    let of = |data: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 W PIC X(8) VALUE 'SUB'.\n01 X PIC X(8).\n01 Y PIC X(3).\n01 N PIC 9.\n{data}\n\
+             LINKAGE SECTION.\n01 L PIC X(8).\nPROCEDURE DIVISION USING L.\n{procedure}\n"
+        );
+        let m = model(&source, Dialect::default());
+        let p = &m.programs[0];
+        let remarks: Vec<String> = p.issues.iter().filter(|i| i.text.starts_with("the programs")).map(|i| i.text.clone()).collect();
+        (p.calls.last().map(|c| c.to.join(" ")).unwrap_or_default(), remarks)
+    };
+    let known = |procedure: &str, to: &str| assert_eq!(of("", procedure), (to.to_string(), Vec::new()), "{procedure}");
+    known("CALL W.", "SUB");
+    known("MOVE 'P1' TO X. MOVE 'P2' TO X. CALL X.", "P1 P2");
+    known("MOVE W TO X. CALL X.", "SUB");
+    known("MOVE 'P1' TO W. MOVE W TO X. CALL X.", "P1 SUB");
+    // A shorter item cuts the text off; items moved to each other.
+    known("MOVE 'ABCDE' TO X. MOVE X TO Y. CALL Y.", "ABC");
+    known("MOVE 'P1' TO X. MOVE X TO W. MOVE W TO X. CALL X.", "P1 SUB");
+    let unknown = |data: &str, procedure: &str, why: &str| {
+        assert_eq!(of(data, procedure), (String::new(), vec![format!("the programs which {} names are not known: {why}", "X")]), "{procedure}");
+    };
+    unknown("", "ACCEPT X. CALL X.", "X is set by ACCEPT");
+    unknown("", "MOVE L TO X. CALL X.", "X is given the value of L, and L is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION");
+    unknown("", "MOVE 'A' TO W. STRING W 'B' DELIMITED BY SIZE INTO X. CALL X.", "X is set by STRING");
+    unknown("", "CALL 'SUB' USING X. CALL X.", "X is passed to a program, which may change it");
+    unknown("01 Z PIC X(8) VALUE ZERO.", "MOVE Z TO X. CALL X.", "X is given the value of Z, and the VALUE of Z is not an alphanumeric literal");
+    assert_eq!(of("", "CALL L.").1, ["the programs which L names are not known: L is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"]);
+}
+
 #[test]
 fn passed_on() {
     let of = |last: &str| {

@@ -126,6 +126,21 @@ fn embedded() {
     check("M. EXEC CICS HANDLE CONDITION ERROR(P) END-EXEC. MOVE 1 TO A. EXEC CICS SYNCPOINT END-EXEC. GOBACK.\nP. DISPLAY A.", &[]);
 }
 
+/// Pro*COBOL takes a host variable without its colon in the INTO clause; other precompilers
+/// do not, and there it is no name.
+#[test]
+fn host_variables_without_a_colon() {
+    let issues = |procedure: &str, pro_cobol: bool| {
+        let m = analyzed(ITEMS, procedure, Options { pro_cobol, ..Options::default() });
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let select = "EXEC SQL SELECT X, Y INTO A, B:V FROM T END-EXEC. DISPLAY A.";
+    assert_eq!(issues(select, true), ["B is given a value, but it is never used", "V is given a value, but it is never used"]);
+    assert!(issues(select, false).contains(&NEVER.to_string()));
+    assert_eq!(issues("EXEC SQL FETCH C1 INTO A END-EXEC.", true), [UNUSED]);
+    assert_eq!(issues("EXEC SQL SELECT X INTO NOPE FROM T END-EXEC.", true), ["NOPE is not defined"]);
+}
+
 /// The variables in the declaration of a cursor are used by OPEN.
 #[test]
 fn cursors() {

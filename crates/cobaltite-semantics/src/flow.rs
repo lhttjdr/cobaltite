@@ -379,7 +379,8 @@ impl Builder<'_> {
     /// The labels in an embedded statement.
     fn labels(&mut self, exec: &Rc<Tree>) -> Vec<usize> {
         let mut out = Vec::new();
-        for n in embedded::names(exec).into_iter().filter(|n| n.is_procedure) {
+        // A name without a colon is never a label.
+        for n in embedded::names(exec, false).into_iter().filter(|n| n.is_procedure) {
             let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
             self.flow.complete &= found.is_some();
             out.extend(found.unwrap_or_default());

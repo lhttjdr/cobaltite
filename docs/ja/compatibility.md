@@ -146,7 +146,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 未定義の名前とあいまいな名前、誤ったデータ記述 | `check` | ✔ |
 | 決して実行されないコード | `check` | ✔ |
 | 決して使われない値、値を持たない項目 | `check` | ✔ |
-| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う | 複数ファイルでの `check` | ✔ プロジェクト内で |
+| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、リテラルの `MOVE`、および先の分かる他の項目からの `MOVE` で決まるプログラムとする。それ以外は、`ACCEPT` やパラメーターなど、分からない理由を `check` が示す | 複数ファイルでの `check` | ✔ プロジェクト内で |
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
@@ -165,7 +165,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 固定、自由、可変、TANDEM 形式 | ✔ |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
-| `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` は扱わない |
+| `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` は扱わない。`sql = "oracle"`（`--sql oracle`）では、`SELECT` と `FETCH` の `INTO` にあるコロンのない名前は、データ項目であればホスト変数とする。Pro\*COBOL がそう扱うためで、Precompilers 1.8 から 26ai までのマニュアルはすべて、FIPS フラガーがこれを Oracle の拡張として挙げている（FIPS オプション）。11.1 以降の統合パーサー（`COMMON_PARSER=YES`）はこれを受け付けないが、cobaltite はプリコンパイラのオプションを知らないので、既定値の `NO` とする。他のプリコンパイラでは扱わない。`EXEC SQL INCLUDE` のコピー句は、Pro\*COBOL のマニュアルの INCLUDE オプションの順に探す：プリコンパイラのカレント・ディレクトリに当たるプログラムのフォルダー、コピー句のフォルダーを順に、最後に標準ファイルのディレクトリに当たる内蔵のコピー句 |
 | `EXEC CICS` | ✔ コマンドとそのオプション；EIB のフィールド |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ データの流れについては他と同じ呼び出し；`--input` 付きで実行される。[dli.md](dli.md) を参照 |

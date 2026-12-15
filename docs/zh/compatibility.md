@@ -146,7 +146,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | 未定义和有歧义的名称、错误的数据描述 | `check` | ✔ |
 | 永远不会执行的代码 | `check` | ✔ |
 | 从未使用的值、没有值的数据项 | `check` | ✔ |
-| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据 | 对多个文件使用 `check` | ✔ 在项目中 |
+| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数 | 对多个文件使用 `check` | ✔ 在项目中 |
 | 类型或长度错误的数据项和常量 | `check` | ✔ |
 | 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
 | 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
@@ -165,7 +165,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | 固定、自由、可变、TANDEM 格式 | ✔ |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
-| `EXEC SQL` | ◐ 常用语句；其余被跳过。注释 `/* ... */`，包括 Oracle 的提示，按其 SQL Language Reference 为注释，不在语句的文本中；`--` 不是 |
+| `EXEC SQL` | ◐ 常用语句；其余被跳过。注释 `/* ... */`，包括 Oracle 的提示，按其 SQL Language Reference 为注释，不在语句的文本中；`--` 不是。在 `sql = "oracle"`（`--sql oracle`）下，`SELECT` 和 `FETCH` 的 `INTO` 中没有冒号的名称，若是数据项，就是宿主变量，因为 Pro\*COBOL 接受它：从 Precompilers 1.8 到 26ai 的所有手册中，FIPS 标记器都把它列为 Oracle 的扩展（FIPS 选项）。从 11.1 起，其统一解析器（`COMMON_PARSER=YES`）不接受它；cobaltite 不知道预编译器的选项，所以取默认值 `NO`。其他预编译器不接受。`EXEC SQL INCLUDE` 的 copybook 按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在程序的文件夹（代表预编译器的当前目录），再按顺序在 copybook 文件夹中，最后在内置 copybook 中（代表其标准文件的目录） |
 | `EXEC CICS` | ✔ 命令及其选项；EIB 字段 |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ 对数据流而言与其他调用无异；使用 `--input` 时执行，参见 [dli.md](dli.md) |

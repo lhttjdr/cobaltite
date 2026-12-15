@@ -20,11 +20,13 @@ pub(crate) struct HostName {
 }
 
 /// The names in an EXEC statement which need their own rules. Those in DL/I
-/// commands are the same nodes as elsewhere in a program.
-pub(crate) fn names(exec: &Rc<Tree>) -> Vec<HostName> {
+/// commands are the same nodes as elsewhere in a program. `pro_cobol`: the SQL
+/// is for Pro*COBOL, which takes a host variable without its colon in the INTO
+/// clause, as `bareHostParameterSpecification` in the grammar tells.
+pub(crate) fn names(exec: &Rc<Tree>, pro_cobol: bool) -> Vec<HostName> {
     let mut out = Vec::new();
     match exec.name().unwrap_or_default() {
-        "execSQLStatement" => sql(exec, &mut Vec::new(), &mut out),
+        "execSQLStatement" => sql(exec, pro_cobol, &mut Vec::new(), &mut out),
         "execHTMLStatement" => html(exec, &mut out),
         "execCICSStatement" => {
             if let Some(command) = first_below(exec, "cicsStatement") {
@@ -38,12 +40,14 @@ pub(crate) fn names(exec: &Rc<Tree>) -> Vec<HostName> {
 
 // -- SQL ---------------------------------------------------------------------
 
-fn sql(node: &Rc<Tree>, within: &mut Vec<String>, out: &mut Vec<HostName>) {
+fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec<HostName>) {
     // In `SET :A = :B` only the first one gets a value.
     let target = node.child_named("hostParameterSpecification").filter(|_| node.is_node_named("hostAssignment"));
     for c in node.children() {
         match c.name().unwrap_or_default() {
             "" => {}
+            // For another precompiler it is not a name.
+            "bareHostParameterSpecification" if !pro_cobol => {}
             "hostLabel" => out.push(HostName {
                 node: c.clone(),
                 qualifiers: Vec::new(),
@@ -51,8 +55,8 @@ fn sql(node: &Rc<Tree>, within: &mut Vec<String>, out: &mut Vec<HostName>) {
                 name: None,
                 is_procedure: true,
             }),
-            // `:GROUP.ITEM`
-            "hostParameterName" => {
+            // `:GROUP.ITEM`, or `GROUP.ITEM` without the colon
+            "hostParameterName" | "bareHostParameterName" => {
                 let mut parts = c.children_named("identifier");
                 let Some(node) = parts.pop() else { continue };
                 parts.reverse();
@@ -61,7 +65,7 @@ fn sql(node: &Rc<Tree>, within: &mut Vec<String>, out: &mut Vec<HostName>) {
             name => {
                 let is_assigned = target.as_ref().is_some_and(|t| !Rc::ptr_eq(t, &c));
                 within.push(if is_assigned { "assigned" } else { name }.to_string());
-                sql(&c, within, out);
+                sql(&c, pro_cobol, within, out);
                 within.pop();
             }
         }
@@ -70,7 +74,7 @@ fn sql(node: &Rc<Tree>, within: &mut Vec<String>, out: &mut Vec<HostName>) {
 
 fn sql_access(within: &[String]) -> Access {
     let is = |name: &str| within.iter().any(|w| w == name);
-    let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "indicator"));
+    let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "bareHostParameterSpecification" | "indicator"));
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
         _ if is("executeInto") => Access::Write,

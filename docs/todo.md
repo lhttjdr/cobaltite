@@ -15,10 +15,6 @@ Still open:
 A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
 cobaltite was found not to have, checked here as noted:
 
-- Host variables without a colon, as `INTO CNT-01`: whether Pro*COBOL accepts them depends on its options
-  (`MODE=ANSI` or Oracle, and others). Its manual has to tell first; then a name without a colon is a host
-  variable only if it is a COBOL item, which the data division tells. Not checked how cobaltite parses this
-  now; the other tool says the `INTO` is skipped.
 - The command line has no export of the whole project, as their tool writes the calls, the graph of calls,
   external programs, missing copybooks and where copybooks are used (and the reverse) as CSV files; the index
   is only in the desktop application and the language server. Neither are there queries such as callers,
@@ -27,12 +23,6 @@ cobaltite was found not to have, checked here as noted:
 - Not checked yet:
   - `REPLACING` which splits words as Micro Focus does: a word with hyphens kept as one word, and pseudo-text
     in parentheses such as `==(AB1234)==`.
-  - The order in which the copybook of `EXEC SQL INCLUDE` is looked for: their tool looks first in a folder
-    `include` next to the program, up to three folders up, then in all copybook folders.
-  - The programs which a `CALL` with an item may call, from `VALUE`, `MOVE` of a literal and `MOVE` from
-    another item, and a list of those which cannot be found out. `cobaltite` checks the arguments of calls
-    against `USING`; the desktop application wants the programs which are called by a name that is read or
-    put together added by hand.
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.

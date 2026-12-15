@@ -50,7 +50,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, entries, in_type: None, provided: None, locals: HashSet::new(), references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, entries, in_type: None, provided: None, locals: HashSet::new(), references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -85,6 +85,8 @@ struct Resolver<'a> {
     dli: bool,
     /// Whether the file is for the preprocessor of HiRDB.
     hirdb: bool,
+    /// Whether the SQL is for Pro*COBOL.
+    pro_cobol: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
     /// The TYPEDEF whose description we are in.
@@ -124,7 +126,7 @@ impl Resolver<'_> {
                 | "execTextDataStatement" | "cicsValue" | "unknown" | "water" => continue,
 
                 "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
-                    for n in embedded::names(&c) {
+                    for n in embedded::names(&c, self.pro_cobol) {
                         if n.is_procedure {
                             self.procedure(&n.node, None, place);
                         } else {

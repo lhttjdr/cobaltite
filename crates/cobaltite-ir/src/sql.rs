@@ -491,7 +491,12 @@ impl Lowerer<'_> {
     fn hosts(&self, node: &Rc<Tree>, is_target: bool, uses: &mut Vec<Host>, into: &mut Vec<Host>) -> Result<()> {
         for c in node.children().into_iter().filter(|c| c.is_node()) {
             match c.name().unwrap_or_default() {
-                "hostParameterSpecification" | "hostParameterName" => {
+                // The semantics resolve it only for Pro*COBOL.
+                "bareHostParameterSpecification" if !self.is_resolved_bare(&c) => {
+                    let why = "as a host variable without its colon is one only for Pro*COBOL";
+                    return error(&c, format!("not supported: INTO {}, {why}", text_of(&c)));
+                }
+                "hostParameterSpecification" | "bareHostParameterSpecification" | "hostParameterName" => {
                     let all = self.host(&c)?;
                     // In `SET :A = :B` only the first one is set.
                     let is_first = || std::ptr::eq(&*nodes(node)[0], &*c);
@@ -506,6 +511,11 @@ impl Lowerer<'_> {
             }
         }
         Ok(())
+    }
+
+    fn is_resolved_bare(&self, spec: &Rc<Tree>) -> bool {
+        let name = spec.child_named("bareHostParameterName").and_then(|n| n.children_named("identifier").pop());
+        name.is_some_and(|n| self.outcome(&n).is_some())
     }
 
     /// The item of a `hostParameterName`, and its name without the groups.
@@ -538,7 +548,11 @@ impl Lowerer<'_> {
     /// The host variables which a `hostParameterSpecification` stands for. There
     /// are several if it is a group: a host structure.
     fn host(&self, spec: &Rc<Tree>) -> Result<Vec<Host>> {
-        let name = if spec.is_node_named("hostParameterName") { spec.clone() } else { part(spec, "hostParameterName")? };
+        let name = match spec.name() {
+            Some("hostParameterName") => spec.clone(),
+            Some("bareHostParameterSpecification") => part(spec, "bareHostParameterName")?,
+            _ => part(spec, "hostParameterName")?,
+        };
         let (node, target) = self.host_item(&name)?;
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
         let Some(indicator) = spec.child_named("indicator") else {
@@ -678,9 +692,9 @@ impl Lowerer<'_> {
     }
 }
 
-/// `:GROUP.ITEM`, without the indicator.
+/// `:GROUP.ITEM`, or `GROUP.ITEM` without the colon, without the indicator.
 fn host_name(spec: &Rc<Tree>) -> String {
-    let name = spec.child_named("hostParameterName").unwrap_or_else(|| spec.clone());
+    let name = spec.child_named("hostParameterName").or_else(|| spec.child_named("bareHostParameterName")).unwrap_or_else(|| spec.clone());
     text_of(&name).replace(' ', "")
 }
 
