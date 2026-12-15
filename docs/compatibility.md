@@ -957,7 +957,7 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM; cobc 3.2 does not have them |
 | Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm) |
-| `RECURSIVE` | ✔ for IBM, but not with pointers |
+| `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
 

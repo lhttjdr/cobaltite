@@ -158,13 +158,26 @@ impl<'a> Lowerer<'a> {
         self.program.node.is_node_named("methodDefinition")
     }
 
-    /// RECURSIVE, and a method, which is recursive by itself.
-    pub fn recursion(&self, node: &Tree) -> Result<()> {
+    /// RECURSIVE, and a method, which is recursive by itself; for Micro Focus also a program with
+    /// a LOCAL-STORAGE SECTION, or in a recursive one, which `by_storage` tells (methods too).
+    pub fn recursion(&self, node: &Tree, by_storage: bool) -> Result<()> {
+        use cobaltite_rules::Recursion;
         self.needs("run.recursion", node)?;
-        if !self.rules.has_recursion {
-            return error(node, format!("not supported: {} is RECURSIVE", self.program.name));
+        match self.rules.recursion {
+            Recursion::None => error(node, format!("not supported: {} is RECURSIVE", self.program.name)),
+            Recursion::Recursive => Ok(()),
+            // RECURSIVE makes it recursive (HRLHLHPDFX02), but "the COBOL system allows recursion
+            // in programs if and only if a Local-Storage Section appears in the program"
+            // (HRLHLHPDF306, and lrpdf3 of Net Express 3.0).
+            Recursion::MicroFocus if !by_storage => error(
+                node,
+                format!(
+                    "not supported: {} is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again",
+                    self.program.name
+                ),
+            ),
+            Recursion::MicroFocus => Ok(()),
         }
-        Ok(())
     }
 
     /// Classes and methods are refused unless the rules have them.

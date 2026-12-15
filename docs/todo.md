@@ -350,11 +350,12 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 6 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 5 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which tells which manuals were searched
 (all Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0,
 Object COBOL 4.1, Server Express 2.0 and 5.0, COBOL for UNIX on HP MPE/iX 5.0). Not found: `sort.sort-return`,
-`files.declaratives-after-close`, `files.advancing-names` (what `C01` to `C12` do), `objects` and `recursion`.
+`files.declaratives-after-close`, `files.advancing-names` (what `C01` to `C12` do). `objects` is not a value
+we have: the classes of Micro Focus are not those of IBM.
 `files.first-declarative` is only told for `USE BEFORE REPORTING` (HRLHLHRWRI1C), as `innermost`; it does not matter
 until `files.declaratives-after-close` is known, as every declarative for a mode needs that.
 The most important is how `DISPLAY` shows `COMP-3` with a sign, `SIGN LEADING` which is not separate, and

@@ -574,3 +574,29 @@ fn pointers_into_records_of_files() {
     let _ = std::fs::remove_file(&path);
     assert_eq!(String::from_utf8(out).unwrap(), "cdef\nabcd\nP would point outside the record which it points into");
 }
+
+/// A program with a LOCAL-STORAGE SECTION is recursive, also without RECURSIVE (HRLHLHPDFX02,
+/// HRLHLHPDF306), and each call has its own; WORKING-STORAGE is shared.
+#[test]
+fn recursion_by_local_storage() {
+    let program = |heading: &str, local: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(2) VALUE 4.\n01 R PIC 9(4).\nPROCEDURE DIVISION.\n\
+             CALL 'F' USING N R\nDISPLAY R\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. {heading}.\nDATA DIVISION.\n\
+             WORKING-STORAGE SECTION.\n01 CALLS PIC 9(2) VALUE 0.\n{local}\
+             LINKAGE SECTION.\n01 K PIC 9(2).\n01 V PIC 9(4).\n\
+             PROCEDURE DIVISION USING K V.\nADD 1 TO CALLS\n\
+             IF K = 1\n  MOVE 1 TO V\n  DISPLAY CALLS\nELSE\n  \
+             MOVE K TO L\n  SUBTRACT 1 FROM L GIVING L1\n  CALL 'F' USING L1 V\n  \
+             MULTIPLY L BY V\nEND-IF\nGOBACK.\nEND PROGRAM F.\n"
+        )
+    };
+    let local = "LOCAL-STORAGE SECTION.\n01 L PIC 9(2).\n01 L1 PIC 9(2).\n";
+    assert_eq!(shown(lowered_source(&program("F", local))), "04\n0024\n");
+    // With RECURSIVE but without a LOCAL-STORAGE SECTION the pages do not agree.
+    let shared = program("F IS RECURSIVE", "01 L PIC 9(2).\n01 L1 PIC 9(2).\n");
+    let e = lowered_source(&shared).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("RECURSIVE without a LOCAL-STORAGE SECTION")), "{e:?}");
+}

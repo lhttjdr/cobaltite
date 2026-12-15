@@ -22,7 +22,10 @@
 # - display-numbers: not for all items, see below.
 # - files.advancing-names: TAB and FORMFEED are told (HRLHLHPDF205, and lhpdf205 of Server
 #   Express 5.0), and C01 to C12 are in the list of names of the mainframe compilers there, but
-#   not what they do.
+#   not what they do. WRITE AFTER POSITIONING puts 1 to 9 and A to C in the record for channels
+#   1 to 12 (HRLHLHPDFC0E), which does not tell what ADVANCING C01 does either.
+# - objects: classes of Micro Focus are its own (native, .NET and JVM COBOL), not as IBM has
+#   them for Java, which is the only other value.
 format = 1
 name = "MF-run"
 
@@ -124,6 +127,13 @@ by-value = "system-area"
 # ALLOCATE is for the LINKAGE SECTION, and FREE of an
 # address which ALLOCATE did not give does what cannot be foretold (the pages ALLOCATE and FREE).
 pointers = "micro-focus"
+# A program with RECURSIVE or a LOCAL-STORAGE SECTION is recursive, and so are the programs in
+# it and methods (HRLHLHPDFX02, HRLHLHCPRO01U042). Each call has its own LOCAL-STORAGE
+# (HRLHLHPDF306, HRLHLHCPRO01U955). But "the COBOL system allows recursion in programs if and
+# only if a Local-Storage Section appears in the program" (lrpdf3 of Net Express 3.0, and
+# HRLHLHPDF306 in 8.0), so the pages do not agree for one with RECURSIVE and without it, which
+# is refused.
+recursion = "micro-focus"
 # COMP-5 has the bytes in the order of the operating system (HRLHLHCLANU943), and pointers as
 # well, as they are those of other languages (HRLHLHCLANU944); POINTER redefined as COMP is treated
 # as COMP-5 (the directive RDEFPTR of Object COBOL 4.1). Windows on Intel is assumed.
@@ -229,6 +239,7 @@ tables = "by-sequence"
 "run.on-exception-after-display" = "manual"
 "run.by-value" = "manual"
 "run.pointers" = "assumed"
+"run.recursion" = "manual"
 "run.byte-order" = "assumed"
 "run.quote" = "assumed"
 "run.integer-dates" = "manual"
