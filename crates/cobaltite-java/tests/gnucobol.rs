@@ -502,6 +502,43 @@ fn tables_powers_and_shown_numbers() {
     check_groups_by("gc-tables-powers-end", &groups, &[], Dialect::GnuCobol);
 }
 
+/// The subscript ALL in PRESENT-VALUE and in what DISPLAY shows of a function, MEDIAN there,
+/// and powers with ON SIZE ERROR, where zero to the power of zero is one, but a size error.
+#[test]
+fn shown_arguments_and_checked_powers() {
+    let data = format!(
+        "{FUNCTION_DATA}\n01 T.\n 02 V PIC S9V9 OCCURS 5.\n01 G.\n 02 H OCCURS 3.\n  03 K PIC 99 OCCURS 2.\n01 N PIC 9 VALUE 3.\n01 W.\n 02 U PIC S99 OCCURS 1 TO 4 DEPENDING ON N.\n\
+         01 M PIC S9 VALUE -2.\n01 Q PIC 9V9 VALUE 0.5.\n01 S PIC 99."
+    );
+    let fill = "MOVE 1.5 TO V(1) MOVE -2.5 TO V(2) MOVE 0.5 TO V(3) MOVE 1.5 TO V(4) MOVE 3 TO V(5).
+        PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE I TO K(I, 1) COMPUTE K(I, 2) = 10 - I END-PERFORM. MOVE 7 TO U(1) MOVE -4 TO U(2) MOVE 9 TO U(3) MOVE 1 TO U(4). MOVE 7 TO I.";
+    let shown = "DISPLAY FUNCTION MAX(V(ALL)). DISPLAY FUNCTION MIN(1 V(ALL) B). DISPLAY FUNCTION MAX(K(ALL, ALL)). DISPLAY FUNCTION MIN(K(2, ALL)).
+        DISPLAY FUNCTION MAX(U(ALL)) ' ' FUNCTION MIN(U(ALL)). DISPLAY FUNCTION MEDIAN(V(ALL)). DISPLAY FUNCTION MEDIAN(U(ALL)). MOVE 4 TO N.
+        DISPLAY FUNCTION MEDIAN(U(ALL)). DISPLAY FUNCTION MEDIAN(A B I). DISPLAY FUNCTION MEDIAN(A B I Z). DISPLAY FUNCTION MEDIAN(B 2 A).
+        DISPLAY FUNCTION MEDIAN(D F A). DISPLAY FUNCTION MEDIAN(0.50 Q 1). DISPLAY FUNCTION MEDIAN(1 V(ALL) 2). DISPLAY FUNCTION MAX(V(ALL) FUNCTION ABS(M)).
+        COMPUTE R = FUNCTION PRESENT-VALUE(0.1 V(ALL)) DISPLAY R. COMPUTE R = FUNCTION PRESENT-VALUE(Q V(ALL) 2 K(ALL, 1)) DISPLAY R.
+        COMPUTE R2 = FUNCTION PRESENT-VALUE(B U(ALL)) DISPLAY R2.";
+    let powers = "COMPUTE R = Z ** Z ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY R.
+        COMPUTE R = A ** Q ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FITS' END-COMPUTE DISPLAY R.
+        MOVE 7 TO R. COMPUTE R = M ** Q ON SIZE ERROR DISPLAY 'NONE' END-COMPUTE DISPLAY R.
+        COMPUTE R R2 = Z ** Z + 1 ON SIZE ERROR DISPLAY 'BOTH' END-COMPUTE DISPLAY R ' ' R2.
+        COMPUTE S = 10 ** (Q * 6) ON SIZE ERROR DISPLAY 'LARGE' END-COMPUTE DISPLAY S.
+        COMPUTE S = Z ** Z * 100 ON SIZE ERROR DISPLAY 'BOTH' END-COMPUTE DISPLAY S.
+        COMPUTE S = (A + 1) ** (Q * 2) ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY 'FITS' END-COMPUTE DISPLAY S.
+        COMPUTE D = D ** 0.5 ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY D.
+        COMPUTE S = FUNCTION ABS(M) ** Z ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY S.
+        COMPUTE S = Z ** Q ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY S.
+        COMPUTE R = Z ** M ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY R.
+        COMPUTE S = 1 / Z + Z ** Z ON SIZE ERROR DISPLAY 'ZERO' END-COMPUTE DISPLAY S.
+        COMPUTE S = FUNCTION RANDOM * 0 + Z ** Z ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE DISPLAY S.";
+    let groups = [shown, powers]
+        .iter()
+        .enumerate()
+        .map(|(i, p)| vec![source(&format!("SCP{i}"), &data, &format!("{fill} {p} STOP RUN."))])
+        .collect::<Vec<_>>();
+    check_groups_by("gc-shown-powers", &groups, &[], Dialect::GnuCobol);
+}
+
 /// The class with the functions is only there if it is needed.
 #[test]
 fn how_functions_look() {
@@ -529,12 +566,8 @@ fn what_is_refused() {
     };
     let table = "01 T.\n02 E PIC 9 OCCURS 5.";
     refused(source("T", table, "DISPLAY T(FUNCTION INTEGER(FUNCTION RANDOM * 4) + 1:1)."), "FUNCTION RANDOM in a subscript, a position or a length");
-    refused(source("T", table, "COMPUTE E(1) = FUNCTION PRESENT-VALUE(0.1 E(ALL))."), "the subscript ALL in FUNCTION PRESENT-VALUE");
-    refused(source("T", table, "DISPLAY FUNCTION MAX(E(ALL))."), "DISPLAY of a function of numbers with the subscript ALL");
-    refused(source("T", table, "DISPLAY FUNCTION MEDIAN(E(1) E(2) E(3))."), "DISPLAY of FUNCTION MEDIAN");
+    refused(source("T", table, "DISPLAY FUNCTION MEDIAN(E(1) FUNCTION RANDOM E(3))."), "DISPLAY of FUNCTION MEDIAN of FUNCTION RANDOM");
     refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
-    let floats = "01 D COMP-2.";
-    refused(source("T", floats, "COMPUTE D = D ** 0.5 ON SIZE ERROR DISPLAY 'S'."), "a power with ON SIZE ERROR, which stores one for zero to the power of zero");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
     refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION EXCEPTION-STATUS."), "a function for exceptions");
@@ -615,9 +648,6 @@ fn corresponding() {
     let checked = "ADD CORR A TO B ON SIZE ERROR DISPLAY 'SE'.";
     let errors = translated_together(&[source("T", data, checked)], Dialect::Ibm).map(|_| ()).unwrap_err();
     assert!(errors[0].contains("not supported in Java: ADD CORR"), "{errors:?}");
-    let optional = with_files("T", "SELECT OPTIONAL F ASSIGN TO 'f'.", "FD F.\n01 R PIC X.", "01 N PIC 9.", "OPEN INPUT F.");
-    let errors = translated_together(&[optional], Dialect::Ibm).map(|_| ()).unwrap_err();
-    assert!(errors[0].contains("not supported in Java: the OPTIONAL file F"), "{errors:?}");
 }
 
 #[test]

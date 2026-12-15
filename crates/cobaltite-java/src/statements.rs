@@ -479,17 +479,17 @@ impl<'a> Translator<'a> {
             return self.compute_hexadecimal_checked(value, stores, failed, succeeded);
         }
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
-        if all().any(|e| self.has_hexadecimal_parts(e)) {
+        // Except for GnuCOBOL a sum for the subscript ALL can be too large in one of its steps.
+        if all().any(|e| self.has_hexadecimal_parts(e) || (!self.ir.rules.is_exact() && has_every(e))) {
             return self.compute_parts_checked(value, stores, s, failed, succeeded);
         }
         // There zero in MOD and REM ends the program, even with ON SIZE ERROR.
         let is_exact = self.ir.rules.is_exact();
-        if is_exact && all().any(has_power) {
-            return self.no("a power with ON SIZE ERROR, which stores one for zero to the power of zero");
-        }
         let mut divisors = Vec::new();
         all().for_each(|e| find_divisors(e, !is_exact, &mut divisors));
-        if is_exact && !divisors.is_empty() && all().any(has_function_to_call_once) {
+        // A power can have no result, which is a size error, and zero to the power of zero is one, but
+        // also a size error.
+        if is_exact && (all().any(has_power) || (!divisors.is_empty() && all().any(has_function_to_call_once))) {
             return self.catching_zero(true, |t| t.compute_parts_checked(value, stores, s, failed, succeeded));
         }
         self.set_value(value, stores)?;
@@ -561,6 +561,10 @@ impl<'a> Translator<'a> {
         }
         let flag = self.method.names.add("sizeError");
         self.method.line(format!("boolean {flag} = false;"));
+        let has_powers = is_exact && all().any(has_power);
+        if has_powers {
+            self.method.line("Functions.zeroPower = false;");
+        }
         self.is_checked = true;
         let done = self.attempt(&flag, |t| {
             t.set_value(value, stores)?;
@@ -577,13 +581,19 @@ impl<'a> Translator<'a> {
                     Ok(())
                 };
                 // The others are stored in any case.
-                let can_fail = !is_exact || one.with.as_ref().is_some_and(|e| !divisors(e).is_empty());
+                let can_fail = !is_exact || one.with.as_ref().is_some_and(|e| !divisors(e).is_empty() || has_power(e));
                 if stores.len() > 1 && can_fail { t.attempt(&flag, store)? } else { store(t)? }
             }
             Ok(())
         });
         self.is_checked = false;
         done?;
+        // The one of zero to the power of zero is stored all the same.
+        if has_powers {
+            self.method.open("if (Functions.zeroPower)");
+            self.method.line(format!("{flag} = true;"));
+            self.method.close("");
+        }
         // What comes then is not in the `try`.
         self.catching_zero(false, |t| t.branch(&flag, &format!("!{flag}"), failed, succeeded))
     }
@@ -1298,4 +1308,14 @@ pub(crate) fn contains_division(e: &Expression) -> bool {
     let mut all = Vec::new();
     find_divisors(e, true, &mut all);
     !all.is_empty()
+}
+
+/// Whether a function in it has the subscript ALL.
+fn has_every(e: &Expression) -> bool {
+    match e {
+        Expression::Negate(e) => has_every(e),
+        Expression::Binary { left, right, .. } => has_every(left) || has_every(right),
+        Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::Every(_)) || matches!(n, Given::One(e) if has_every(e))),
+        _ => false,
+    }
 }

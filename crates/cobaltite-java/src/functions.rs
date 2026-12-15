@@ -5,7 +5,7 @@ use cobaltite_ir::style;
 use cobaltite_runtime::{Decimal, Elementary, Style, MAX_DIGITS};
 
 use crate::numbers::{limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
-use crate::places::{floating_of, literal};
+use crate::places::{floating_of, literal, number_of};
 use crate::statements::is_not_zero;
 use crate::syntax::Result;
 use crate::texts::Text;
@@ -128,17 +128,32 @@ impl Translator<'_> {
                 None => format!("Cobol.shownComputed({value}, {readable})"),
             }));
         }
-        let mut texts = Vec::new();
-        for a in &call.arguments {
-            let Given::One(a) = a else { return self.no("DISPLAY of a function of numbers with the subscript ALL") };
-            texts.push(self.displayed(a)?);
-        }
         Ok(shown(match number {
-            Some(Expression::Function(f)) if f.function == NumberFunction::Median => return self.no("DISPLAY of FUNCTION MEDIAN"),
-            Some(place) => format!("new String[] {{{}}}[{}]", texts.join(", "), self.index(place)?),
+            // It is one of them if there is not an even number, the first which is the same.
+            Some(Expression::Function(f)) if f.function == NumberFunction::Median => {
+                // The interpreter computes them twice, with the same random numbers.
+                if f.numbers.iter().any(|n| matches!(n, Given::One(e) if is_random(e))) {
+                    return self.no("DISPLAY of FUNCTION MEDIAN of FUNCTION RANDOM");
+                }
+                let texts = self.shown_arguments(&call.arguments)?;
+                let numbers = match self.every_argument(&f.numbers)? {
+                    Some((array, _, _)) => array,
+                    None => {
+                        let mut all = Vec::new();
+                        for n in &f.numbers {
+                            let Given::One(e) = n else { unreachable!("has no subscript ALL") };
+                            all.push(self.exact(e)?);
+                        }
+                        format!("new BigDecimal[] {{{}}}", all.join(", "))
+                    }
+                };
+                format!("Functions.shownMedian({numbers}, {texts}, {readable})")
+            }
+            Some(place) => format!("{}[{}]", self.shown_arguments(&call.arguments)?, self.index(place)?),
             None => {
-                let is_floating = matches!(&call.arguments[0], Given::One(Operand::Item(p)) if p.is_float());
-                format!("Cobol.shownAbsolute({}, {is_floating})", texts[0])
+                let [Given::One(a)] = &call.arguments[..] else { unreachable!("ABS has one argument") };
+                let is_floating = matches!(a, Operand::Item(p) if p.is_float());
+                format!("Cobol.shownAbsolute({}, {is_floating})", self.displayed(a)?)
             }
         }))
     }
@@ -320,17 +335,59 @@ impl Translator<'_> {
                 (one, value)
             }
         };
-        let (mut code, mut count) = (value, 1u128);
+        let (code, count) = self.each(every, &at, value)?;
+        Ok((code, one, count))
+    }
+
+    /// A `Stream` of what `code` gives for each occurrence, where `at` has the index of each table
+    /// with ALL. With how many there can be.
+    fn each(&mut self, every: &Every, at: &[String], mut code: String) -> Result<(String, u128)> {
+        let mut count = 1u128;
         for (k, t) in every.tables.iter().enumerate().rev() {
             let n = self.integer(&t.count)?;
-            let range = format!("java.util.stream.IntStream.range(0, Functions.occurrences({}, {}, \"{}\"))", n.code, t.max, p.name);
+            let range = format!("java.util.stream.IntStream.range(0, Functions.occurrences({}, {}, \"{}\"))", n.code, t.max, every.place.name);
             code = match k + 1 == every.tables.len() {
                 true => format!("{range}.mapToObj({} -> {code})", at[k]),
                 false => format!("{range}.boxed().flatMap({} -> {code})", at[k]),
             };
             count = count.saturating_mul(t.max as u128);
         }
-        Ok((code, one, count))
+        Ok((code, count))
+    }
+
+    /// What DISPLAY shows of each argument, as a `String[]`, also of each one which the subscript
+    /// ALL stands for.
+    fn shown_arguments(&mut self, arguments: &[Given<Operand>]) -> Result<String> {
+        let mut texts = Vec::new();
+        for a in arguments {
+            match a {
+                Given::One(a) => texts.push(self.displayed(a)?),
+                Given::Every(_) => texts.push(String::new()),
+            }
+        }
+        if arguments.iter().all(|a| matches!(a, Given::One(_))) {
+            return Ok(format!("new String[] {{{}}}", texts.join(", ")));
+        }
+        let mut parts = Vec::new();
+        for (a, text) in arguments.iter().zip(texts) {
+            let Given::Every(every) = a else {
+                parts.push(format!("java.util.stream.Stream.of({text})"));
+                continue;
+            };
+            let p = &every.place;
+            let Some(item) = p.item.filter(|_| number_of(p).is_some() || p.is_float()) else {
+                return self.no(format!("DISPLAY of a function with {}(ALL), which is not a number", p.name));
+            };
+            let at: Vec<String> = every.tables.iter().map(|_| self.method.names.add("i")).collect();
+            let path = self.every_path(every, &at)?;
+            // It is shown as the item is, at that occurrence.
+            let before = self.occurrence.replace((item, path));
+            let shown = self.displayed(&Operand::Item(p.clone()));
+            self.occurrence = before;
+            parts.push(self.each(every, &at, shown?)?.0);
+        }
+        let joined = parts.into_iter().reduce(|a, b| format!("java.util.stream.Stream.concat({a}, {b})")).expect("at least one");
+        Ok(format!("{joined}.toArray(String[]::new)"))
     }
 
     /// The arguments of a function as a `BigDecimal[]` with the values which COBOL computes with, if
@@ -339,13 +396,17 @@ impl Translator<'_> {
         if !numbers.iter().any(|n| matches!(n, Given::Every(_))) {
             return Ok(None);
         }
-        // Others compute a sum with the digits of each step.
-        if !self.ir.rules.is_exact() {
-            return self.no("the subscript ALL, except by the rules of GnuCOBOL");
-        }
+        let is_exact = self.ir.rules.is_exact();
         let (mut parts, mut all, mut count) = (Vec::new(), Vec::new(), 0u128);
         for n in numbers {
             match n {
+                // Others compute it with the digits of each step.
+                Given::One(e) if !is_exact && !is_given(e) => {
+                    return self.no("the subscript ALL with an argument which is computed, except by the rules of GnuCOBOL");
+                }
+                Given::Every(every) if !is_exact && floating_of(&every.place).is_some() => {
+                    return self.no(format!("the subscript ALL for {}, which is in floating point, except by the rules of GnuCOBOL", every.place.name));
+                }
                 Given::One(e) => {
                     let number = self.number(e)?;
                     parts.push(format!("java.util.stream.Stream.of({})", self.exact(e)?));
@@ -371,10 +432,34 @@ impl Translator<'_> {
         let negative = all.iter().any(|n| n.can_be_negative);
         let big = |method: &str, max: u128, negative: bool| Num::new(format!("Functions.{method}({array})"), PRIMARY, Type::Big, max, decimals, negative);
         let integer = |method: &str| Num::new(format!("Cobol.{method}({array})"), PRIMARY, Type::Int, count, 0, false);
+        // Except for GnuCOBOL each step of a sum has no more digits than the compiler computes with,
+        // before the point those which the decimals leave, as in the interpreter.
+        let most = self.ir.rules.most_digits().unwrap_or(MAX_DIGITS);
+        let before = most - call.form.decimals.min(most);
+        let limit = 10u128.checked_pow(before + decimals).unwrap_or(u128::MAX);
+        let can_be_too_large = |max: u128| !self.ir.rules.is_exact() && max >= limit;
+        let limits = match call.function {
+            NumberFunction::Sum => can_be_too_large(largest.saturating_mul(count)),
+            NumberFunction::Range => can_be_too_large(largest.saturating_mul(2)),
+            _ => false,
+        };
+        // That is a size error, which ends the program, except with ON SIZE ERROR.
+        if limits && self.ir.rules.ignores_division_by_zero && !self.is_checked {
+            return self.no(format!("{} with the subscript ALL, which can have more than {most} digits, without ON SIZE ERROR", function_name(call.function)));
+        }
+        let largest_of = |max: u128| if limits { max.min(limit - 1) } else { max };
         Ok(match call.function {
+            NumberFunction::Sum if limits => {
+                let code = format!("HexFloat.limitedSum({before}, {array})");
+                Num::new(code, PRIMARY, Type::Big, largest_of(largest.saturating_mul(count)), decimals, negative)
+            }
             NumberFunction::Sum => big("sum", largest.saturating_mul(count), negative),
             NumberFunction::Maximum => big("maximum", largest, negative),
             NumberFunction::Minimum => big("minimum", largest, negative),
+            NumberFunction::Range if limits => {
+                let code = format!("HexFloat.limited(Functions.range({array}), {before})");
+                Num::new(code, PRIMARY, Type::Big, largest_of(largest.saturating_mul(2)), decimals, false)
+            }
             NumberFunction::Range => big("range", largest.saturating_mul(2), false),
             NumberFunction::PlaceOfMaximum => integer("placeOfMaximum"),
             NumberFunction::PlaceOfMinimum => integer("placeOfMinimum"),
@@ -396,7 +481,7 @@ impl Translator<'_> {
     /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL. Nothing for
     /// others.
     fn approximated(&mut self, call: &NumberCall) -> Result<Option<Num>> {
-        let (method, needs_decimals) = match call.function {
+        let (mut method, needs_decimals) = match call.function {
             NumberFunction::Elementary(e) => (elementary(e), false),
             NumberFunction::Pi => ("pi", false),
             NumberFunction::Random => ("random", false),
@@ -411,10 +496,14 @@ impl Translator<'_> {
         };
         let (mut all, mut codes) = (Vec::new(), Vec::new());
         if let Some((array, numbers, _)) = self.every_argument(&call.numbers)? {
-            if !needs_decimals || matches!(call.function, NumberFunction::Annuity | NumberFunction::PresentValue) {
+            if !needs_decimals || call.function == NumberFunction::Annuity {
                 return self.no(format!("the subscript ALL in {}", function_name(call.function)));
             }
             (all, codes) = (numbers, vec![array]);
+            // The first one is the rate.
+            if call.function == NumberFunction::PresentValue {
+                method = "presentValueOfAll";
+            }
         }
         let given = if codes.is_empty() { &call.numbers[..] } else { &[] };
         for n in given {
@@ -566,4 +655,15 @@ fn extreme(method: &str, all: &[Num]) -> Num {
         Num::new(code, PRIMARY, kind, max, scale, negative)
     };
     all.iter().cloned().reduce(one).expect("at least one")
+}
+
+/// Whether it is an item in fixed point or a literal, maybe negated, which every compiler computes
+/// with as it is.
+fn is_given(e: &Expression) -> bool {
+    match e {
+        Expression::Item(p) => floating_of(p).is_none(),
+        Expression::Number(_) => true,
+        Expression::Negate(e) => is_given(e),
+        _ => false,
+    }
 }

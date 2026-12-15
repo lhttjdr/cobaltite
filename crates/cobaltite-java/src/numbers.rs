@@ -421,9 +421,6 @@ impl Translator<'_> {
         if !self.ir.rules.is_exact() {
             return self.no(POWER);
         }
-        if self.is_checked {
-            return self.no("a power with ON SIZE ERROR, which stores one for zero to the power of zero");
-        }
         Ok(format!("Functions.power({}, {})", self.exact(base)?, self.exact(exponent)?))
     }
 

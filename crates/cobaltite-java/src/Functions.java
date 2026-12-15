@@ -25,6 +25,12 @@ final class Functions {
     /** What RANDOM goes on from. */
     private static long random;
 
+    /**
+     * Whether a power was zero to the power of zero, which is one but a size error for ON SIZE ERROR, as for
+     * GnuCOBOL. COMPUTE with ON SIZE ERROR sets it to false before.
+     */
+    static boolean zeroPower;
+
     private Functions() {
     }
 
@@ -56,7 +62,11 @@ final class Functions {
     /** A power by the rules of GnuCOBOL, the same as in the interpreter. Zero to the power of zero is one. */
     static BigDecimal power(BigDecimal base, BigDecimal exponent) {
         if (base.signum() == 0) {
-            return exponent.signum() == 0 ? BigDecimal.ONE : BigDecimal.ZERO;
+            if (exponent.signum() == 0) {
+                zeroPower = true;
+                return BigDecimal.ONE;
+            }
+            return BigDecimal.ZERO;
         }
         BigDecimal b = withoutZeros(base);
         BigDecimal e = withoutZeros(exponent);
@@ -285,6 +295,25 @@ final class Functions {
             sum = sum.add(Cobol.quotient(amount, factor));
         }
         return sum;
+    }
+
+    /** The same for the subscript ALL, where the first one is the rate. */
+    static BigDecimal presentValueOfAll(BigDecimal[] all) {
+        return presentValue(all[0], Arrays.copyOfRange(all, 1, all.length));
+    }
+
+    /**
+     * What DISPLAY shows of MEDIAN, as GnuCOBOL does: the argument which it is, the first of those which are the
+     * same, if there is not an even number of them. Otherwise the number.
+     */
+    static String shownMedian(BigDecimal[] all, String[] shown, boolean readable) {
+        BigDecimal median = median(all);
+        for (int i = 0; i < all.length && all.length % 2 == 1; i++) {
+            if (all[i].compareTo(median) == 0) {
+                return shown[i];
+            }
+        }
+        return Cobol.shownComputed(median, readable);
     }
 
     // -- RANDOM and NUMVAL-F ------------------------------------------------

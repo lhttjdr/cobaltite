@@ -127,8 +127,7 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- For IBM the subscript `ALL`, and for GnuCOBOL in `PRESENT-VALUE` and in `DISPLAY`. Powers with `ON SIZE ERROR`, and
-  `DISPLAY` of `MEDIAN`.
+- For IBM the subscript `ALL` with arguments which are computed, or in floating point.
 - It was only tried on programs written for the tests, on none from practice. With
   `--dialect ISO:1985` hardly anything was tried.
 - All files which are translated together need the same dialect, rules and encoding in the project.
