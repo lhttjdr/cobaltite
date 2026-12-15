@@ -470,7 +470,7 @@ impl<'a> Machine<'a> {
         };
         match self.parameter(id, n) {
             Some(p) if *p == pointers::GONE => {
-                Err(Problem::Text(format!("{} is used, but its storage is gone", self.programs[id].parameters[n])))
+                Err(Problem::Text(cobaltite_runtime::pointer::storage_gone(&self.programs[id].parameters[n])))
             }
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
@@ -1136,7 +1136,7 @@ impl<'a> Machine<'a> {
             let (last, all) = (offset + size, end - start);
             let text = match place.area {
                 Area::Based(_) | Area::OuterBased(..) | Area::Address(_) => {
-                    format!("{} goes up to byte {last}, but there are only {all} bytes from the address of its record on", place.name)
+                    cobaltite_runtime::pointer::beyond_address(&place.name, last, all)
                 }
                 _ => statements::beyond_parameter(&place.name, last, all),
             };

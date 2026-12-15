@@ -1,4 +1,190 @@
 //! Pointers: items with the address of data, or of a program.
+//!
+//! An address is a number which the program can keep, move and calculate with, but it does not
+//! tell where something is. A piece of storage, such as a record, gets one when it is first
+//! asked for. There is always something free after it, and no address is given twice. So one
+//! which goes beyond its piece, or is of something which is gone, is found out when it is used.
+//! [`Addresses`] keeps them for the interpreter, where storage is at positions of its memory,
+//! and for compiled programs, where it is at addresses of the machine.
+
+use std::collections::BTreeMap;
+use std::ops::Range;
+
+use crate::Decimal;
+
+/// All which ALLOCATE can give at the same time, in bytes.
+pub const MAX_ALLOCATED: usize = 1 << 30;
+
+/// So that small numbers are no addresses.
+pub const FIRST: u64 = 0x1_0000;
+
+/// The addresses which were given, and the storage of ALLOCATE. Storage is at positions, which
+/// [`Addresses::give`] and the like take; `P` is what a program which has an address is.
+pub struct Addresses<P> {
+    next: u64,
+    /// The pieces which have one, by where they start.
+    given: BTreeMap<usize, u64>,
+    /// Where they are, by their addresses.
+    pieces: BTreeMap<u64, Range<usize>>,
+    /// What ALLOCATE gave and is not free, by where it starts, and the storage which is kept for
+    /// each.
+    blocks: BTreeMap<usize, (Range<usize>, usize)>,
+    allocated: usize,
+    /// Storage which was given back, by its size, for the interpreter to use again.
+    pub free: BTreeMap<usize, Vec<usize>>,
+    pub programs: BTreeMap<u64, P>,
+}
+
+impl<P> Default for Addresses<P> {
+    fn default() -> Addresses<P> {
+        Addresses { next: FIRST, given: BTreeMap::new(), pieces: BTreeMap::new(), blocks: BTreeMap::new(), allocated: 0, free: BTreeMap::new(), programs: BTreeMap::new() }
+    }
+}
+
+impl<P: PartialEq> Addresses<P> {
+    /// A new address, with `size` bytes after it.
+    pub fn take(&mut self, size: usize) -> u64 {
+        let address = self.next;
+        // At least 16 bytes after it are not used.
+        self.next = (address + size as u64).next_multiple_of(16) + 16;
+        address
+    }
+
+    /// The address of a piece of storage.
+    pub fn give(&mut self, piece: Range<usize>) -> u64 {
+        if let Some(&address) = self.given.get(&piece.start) {
+            return address;
+        }
+        let address = self.take(piece.len());
+        self.given.insert(piece.start, address);
+        self.pieces.insert(address, piece);
+        address
+    }
+
+    /// The storage of ALLOCATE which `at` is in.
+    pub fn block_with(&self, at: usize) -> Option<Range<usize>> {
+        let (_, (block, _)) = self.blocks.range(..=at).next_back()?;
+        block.contains(&at).then(|| block.clone())
+    }
+
+    /// The storage from an address to the end of its piece. `name` is for what is there.
+    pub fn storage_at(&self, address: u64, name: &str) -> Result<Range<usize>, String> {
+        if address == 0 {
+            return Err(format!("{name} is used, but it has no address"));
+        }
+        let found = self.pieces.range(..=address).next_back();
+        match found.map(|(first, piece)| (piece, address - first)).filter(|(piece, offset)| *offset <= piece.len() as u64) {
+            Some((piece, offset)) => Ok(piece.start + offset as usize..piece.end),
+            None => Err(format!("{name} is used, but its address is not that of any storage, or of storage which is gone")),
+        }
+    }
+
+    /// The storage there is gone, or is to be used for something else: its addresses are not
+    /// good any more.
+    pub fn forget(&mut self, gone: &Range<usize>) {
+        let all: Vec<usize> = self.given.range(gone.clone()).map(|g| *g.0).collect();
+        for start in all {
+            if let Some(address) = self.given.remove(&start) {
+                self.pieces.remove(&address);
+            }
+        }
+    }
+
+    /// How much storage ALLOCATE keeps for `size` bytes, if there is room for them.
+    pub fn room_for(&self, size: Decimal) -> Option<(usize, usize)> {
+        let size = allocated_size(size);
+        // As if there was no room for more.
+        let kept = usize::try_from(size).ok().filter(|&n| n > 0 && n <= MAX_ALLOCATED).map(|n| n.next_power_of_two())?;
+        (self.allocated + kept <= MAX_ALLOCATED).then_some((size as usize, kept))
+    }
+
+    /// ALLOCATE gave this storage, and keeps `kept` bytes for it: its address.
+    pub fn allocated(&mut self, block: Range<usize>, kept: usize) -> u64 {
+        self.allocated += kept;
+        self.blocks.insert(block.start, (block.clone(), kept));
+        self.give(block)
+    }
+
+    /// FREE of the storage of ALLOCATE at this address, if it is that: the storage, and how
+    /// much was kept for it. Its addresses are not good any more.
+    pub fn freed(&mut self, address: u64) -> Option<(Range<usize>, usize)> {
+        let start = self.pieces.get(&address).map(|p| p.start)?;
+        let (block, kept) = self.blocks.remove(&start)?;
+        self.allocated -= kept;
+        self.forget(&block);
+        Some((block, kept))
+    }
+
+    /// The storage from `start` on is not there any more.
+    pub fn give_up(&mut self, start: usize) {
+        self.forget(&(start..usize::MAX));
+        for (_, kept) in self.blocks.split_off(&start).into_values() {
+            self.allocated -= kept;
+        }
+        self.free.values_mut().for_each(|all| all.retain(|s| *s < start));
+    }
+
+    /// The address of a program.
+    pub fn of_program(&mut self, program: P) -> u64 {
+        if let Some((&address, _)) = self.programs.iter().find(|p| *p.1 == program) {
+            return address;
+        }
+        let address = self.take(1);
+        self.programs.insert(address, program);
+        address
+    }
+}
+
+/// The bytes which ALLOCATE gives for a number of them: what is after the point counts as one
+/// more.
+fn allocated_size(size: Decimal) -> i128 {
+    if size.scale > 0 {
+        let one = 10i128.pow(size.scale as u32);
+        size.value.div_euclid(one) + (size.value.rem_euclid(one) > 0) as i128
+    } else {
+        size.to_integer().unwrap_or(i128::MAX)
+    }
+}
+
+/// SET … UP BY and DOWN BY: what is after the point is cut off.
+pub fn moved_by(address: u64, by: Decimal) -> u64 {
+    let by = if by.scale > 0 { by.value / 10i128.pow(by.scale as u32) } else { by.to_integer().unwrap_or(0) };
+    address.wrapping_add(by as u64)
+}
+
+/// Why a pointer cannot have an address.
+pub fn no_more_addresses(name: &str) -> String {
+    format!("there are no more addresses for {name}, as each is only used once")
+}
+
+/// Why something has no address.
+pub fn no_address(name: &str) -> String {
+    format!("not supported: the address of {name}")
+}
+
+/// Why something in a record without an address has none, unless the rules of GnuCOBOL give
+/// it one all the same: then it is its offset in the record.
+pub fn without_address(offset: usize, name: &str, has_gnucobol_pointers: bool) -> Result<u64, String> {
+    match offset > 0 && !has_gnucobol_pointers {
+        true => Err(format!("there is no address of {name}, as the record which it is in has none")),
+        false => Ok(offset as u64),
+    }
+}
+
+/// Why FREE cannot give back what a pointer has.
+pub fn not_allocated(name: &str) -> String {
+    format!("FREE for {name}, which does not have the address of storage from ALLOCATE")
+}
+
+/// Why a parameter cannot be used.
+pub fn storage_gone(name: &str) -> String {
+    format!("{name} is used, but its storage is gone")
+}
+
+/// Why an item in storage at an address does not fit.
+pub fn beyond_address(name: &str, last: usize, all: usize) -> String {
+    format!("{name} goes up to byte {last}, but there are only {all} bytes from the address of its record on")
+}
 
 /// How one is kept. Its length is that of the item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

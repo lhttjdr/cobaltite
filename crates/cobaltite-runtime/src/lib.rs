@@ -32,7 +32,7 @@ pub mod keyed;
 mod moves;
 mod national;
 mod number;
-mod pointer;
+pub mod pointer;
 pub mod output;
 pub mod outside;
 pub mod programs;
