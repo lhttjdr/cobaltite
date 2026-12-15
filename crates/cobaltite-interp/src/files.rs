@@ -87,6 +87,7 @@ impl Opened {
             has_gnucobol_statuses: rules.has_gnucobol_statuses,
             pages_have_whole_lines: rules.pages_have_whole_lines,
             report_pages_are_lines: rules.report_pages_are_lines,
+            lines_of_micro_focus: rules.lines_of_micro_focus,
         };
         match &f.keyed {
             _ if f.is_for_sort => Opened::Sort(None),
@@ -254,6 +255,11 @@ impl<'a> Machine<'a> {
     /// any. An error ends the program without both of them, unless it is the
     /// end of the file, or an invalid key, and that is `handled`.
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+        let file = &self.programs[self.current.program].files[id];
+        if let Some(case) = files::not_known(status) {
+            let text = format!("not supported: {what} {}, as it is not known what Micro Focus does with {case}", file.name);
+            return Err(Problem::Text(text));
+        }
         self.note_status(id, status);
         let file = &self.programs[self.current.program].files[id];
         self.outcome = match status[0] {

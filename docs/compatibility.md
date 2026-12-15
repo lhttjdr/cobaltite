@@ -753,6 +753,16 @@ Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
   condition on integers, literals of characters and constants, such as `IF K < 16` with `78 K VALUE 115`.
   `check` has a remark for it, and `run` refuses it.
 
+### LINE SEQUENTIAL files of Micro Focus
+
+By its manual, with the default run-time switches N (on) and T (off): a NUL is written before each
+character up to x"1F", and taken away again when read; a tab without one becomes spaces up to the next
+column after a multiple of 8; spaces are not written as tabs. Lines end with x"0D0A" on Windows and
+x"0A" elsewhere. Such files can be opened `I-O`, and `REWRITE` replaces the line which was read last
+with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
+as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
+whose rest the next `READ` gets, and a control character without a NUL before it. Java is refused for these files.
+
 ### What can be executed
 
 | | State |
@@ -764,7 +774,7 @@ Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
-| `DISPLAY` | ✔ for Micro Focus not of numbers with a sign, or which are binary or in floating point |
+| `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning); not for Micro Focus |

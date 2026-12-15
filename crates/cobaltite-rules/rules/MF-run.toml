@@ -118,6 +118,18 @@ length-of-record = "micro-focus"
 rest-of-area = "spaces"
 # (HRLHLHPDFC0E)
 write-without-advancing = "next-line"
+# With the default run-time switches N (on, HRRTRHRTSW0N) and T (off, HRRTRHRTSW0P): a NUL before
+# each character up to x"1F" when written, which is taken away when read; no tabs are written
+# for spaces, but tabs which are read become spaces up to the next tab stop, every 8 columns.
+# Lines end with x"0D0A" on Windows and x"0A" on UNIX (BKFHFHORGSS005). Such files can be opened
+# I-O (HRLHLHPDFA07). REWRITE gives 44 if the new line, without the spaces at its end and with
+# its NULs, is longer on disk than the one which was read; it may be shorter (HRLHLPDF613U908,
+# HRLHLHPDFB05), but what then becomes of the rest of the old line is not told, and so it ends
+# the program as not known. Nor is it told with which status a line which is longer than the
+# record is read, of which the rest comes with the next READ (BKFHFHORGSS005), nor what
+# becomes of a control character without a NUL before it which is read: these end the program
+# too.
+line-sequential = "micro-focus"
 # (HRLHLHPDF40I)
 too-large-length = "error"
 # The codes of COBOL 85, with 02 for duplicates as IBM has it (HRLHLHASTA02, HRLHLHASTA03). But
@@ -177,6 +189,7 @@ tables = "by-sequence"
 "run.files.length-of-record" = "manual"
 "run.files.rest-of-area" = "open"
 "run.files.write-without-advancing" = "manual"
+"run.files.line-sequential" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "assumed"
 "run.files.external-after-cancel" = "manual"

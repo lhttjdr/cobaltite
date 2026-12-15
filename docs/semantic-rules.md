@@ -372,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 54 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 55 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -396,12 +396,12 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 43 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 9 are not known, and the file
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 44 of them, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 11 are not known, and the file
 says why. Few programs depend on these, such as those with reports or `SAME AREA`. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
-Seven rules have values which are only for Micro Focus:
+Eight rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
@@ -411,6 +411,10 @@ Seven rules have values which are only for Micro Focus:
 - `screens = "micro-focus"`: `ACCEPT` and `DISPLAY` for places on the screen, and the `SCREEN SECTION`.
   See [what is known of them](compatibility.md#the-screen-of-micro-focus).
 - `environment = "micro-focus"`: [the command line and the environment](compatibility.md#the-command-line-and-the-environment).
+- `files.line-sequential = "micro-focus"`: `LINE SEQUENTIAL` files as with its default run-time switches, which put a NUL
+  before each control character; tabs which are read become spaces; and such files can be opened `I-O`, see
+  [compatibility](compatibility.md#line-sequential-files-of-micro-focus). The others have `as-bytes`: control
+  characters are data, as the manual of IBM tells.
 
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
 [tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and

@@ -83,6 +83,9 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         if f.organization == Organization::Headed {
             add(&start, &format!("the file {}", f.name), "files.length-of-record", "micro-focus");
         }
+        if f.organization == Organization::Lines && rules.lines_of_micro_focus {
+            add(&start, &format!("the file {}", f.name), "files.line-sequential", "micro-focus");
+        }
         let has_lengths = matches!(f.organization, Organization::Varying | Organization::Counted);
         if let Some((key, value)) = different(&together).filter(|_| !f.is_for_sort && (has_lengths || f.keyed.is_some())) {
             add(&start, &format!("the file {}", f.name), key, value);

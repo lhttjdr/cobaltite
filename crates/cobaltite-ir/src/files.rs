@@ -16,7 +16,7 @@ use crate::*;
 type Part = crate::syntax::Part;
 
 /// What can only be told when all statements are known. `rewrites_lines`: lines can be opened
-/// I-O, as GnuCOBOL does it.
+/// I-O, as GnuCOBOL and Micro Focus have it.
 pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option<&'a File>, rewrites_lines: bool) -> Vec<Error> {
     let mut errors = Vec::new();
     for (operation, at) in blocks.iter().flat_map(|b| &b.operations) {
@@ -178,7 +178,10 @@ impl Lowerer<'_> {
                 "assignClause" => assigned = Some(self.assigned(&c)?),
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
-                    "LINE SEQUENTIAL" => organization = Organization::Lines,
+                    "LINE SEQUENTIAL" => {
+                        self.needs("run.files.line-sequential", &c)?;
+                        organization = Organization::Lines;
+                    }
                     "INDEXED" => is_indexed = true,
                     "RELATIVE" => is_relative = true,
                     _ => return unsupported(&c),

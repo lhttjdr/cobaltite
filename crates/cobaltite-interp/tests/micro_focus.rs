@@ -168,3 +168,36 @@ fn what_the_manual_does_not_tell() {
     refused(data, "IF F > 1 DISPLAY 'X' END-IF.", "computing with F");
     refused(data, "ADD 1 TO F.", "computing with F");
 }
+
+/// The manual: with the run-time switch N, which is on, a NUL is written before a control
+/// character. Lines can be opened I-O and replaced by lines as long on disk.
+#[test]
+fn lines_of_micro_focus() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-lines", std::process::id()));
+    let source = |procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let execute = |procedure: &str| {
+        let mut out = Vec::new();
+        match run(&lowered_source(&source(procedure)).unwrap(), &mut out, &mut Vec::new()) {
+            Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+            other => other.map(|_| ()).unwrap(),
+        }
+        String::from_utf8(out).unwrap()
+    };
+    let end = if cfg!(windows) { "\r\n" } else { "\n" };
+    let written = execute("OPEN OUTPUT F MOVE 'ABCD' TO R WRITE R MOVE X'41094243' TO R WRITE R CLOSE F.");
+    assert_eq!(written, "");
+    assert_eq!(std::fs::read(&path).unwrap(), format!("ABCD{end}A\0\tBC{end}").into_bytes());
+    let replaced = execute("OPEN I-O F READ F MOVE 'WXYZ' TO R REWRITE R DISPLAY S READ F MOVE X'09090909' TO R REWRITE R DISPLAY S CLOSE F.");
+    assert_eq!(replaced, "00\n44\n");
+    assert_eq!(std::fs::read(&path).unwrap(), format!("WXYZ{end}A\0\tBC{end}").into_bytes());
+    let shorter = execute("OPEN I-O F READ F MOVE 'Q' TO R REWRITE R.");
+    assert!(shorter.contains("not supported: rewriting F, as it is not known what Micro Focus does with REWRITE of a line"), "{shorter}");
+    let _ = std::fs::remove_file(&path);
+}
