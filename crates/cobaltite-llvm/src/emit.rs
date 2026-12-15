@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
-    Passing, Place, Position, Program, Reading, Relation, TextCall, TextFunction, Unit,
+    Passing, Place, Position, Program, Reading, Relation, Start, TextCall, TextFunction, Unit,
 };
 use cobaltite_native::{CallMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
@@ -52,10 +52,20 @@ declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
 declare void @cbl_display_end(ptr, i1 zeroext, i1 zeroext)
 declare void @cbl_accept(ptr, i32, i32, ptr, i64, i32, i64)
-declare void @cbl_open(ptr, i32, ptr, i32, i1 zeroext)
+declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext)
+declare void @cbl_open_page(ptr, i32, ptr)
+declare void @cbl_page(ptr, i32, i32, i32, i32)
 declare void @cbl_close(ptr, i32, ptr, i32)
-declare void @cbl_read(ptr, i32, ptr, i1 zeroext)
-declare void @cbl_write(ptr, i32, ptr, ptr, i64, i32, i32, i1 zeroext, i1 zeroext)
+declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext)
+declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
+declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
+declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
+declare void @cbl_delete(ptr, i32, ptr, i1 zeroext)
+declare void @cbl_start_key(ptr, i32, ptr, i32, i64, i32, i1 zeroext)
+declare void @cbl_unlock(ptr, i32, ptr)
+declare i32 @cbl_declared(ptr)
+declare void @cbl_perform_declarative(ptr, i32, i32, i32)
+declare zeroext i1 @cbl_performing(ptr, i32)
 declare ptr @cbl_performs()
 declare void @cbl_performs_end(ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
@@ -134,6 +144,9 @@ pub(crate) struct Gen<'a> {
     position: Position,
     /// The index in [`cobaltite_native::Meta::files`] of each file of each program which has it.
     files: HashMap<(usize, FileId), u32>,
+    /// The index in [`cobaltite_native::Meta::declaratives`] of the declaratives of each file
+    /// of each program which has some.
+    declaratives: HashMap<(usize, FileId), u32>,
     /// Programs which can be made anew, as they are INITIAL or in one which is.
     renewed: Vec<bool>,
 }
@@ -177,6 +190,7 @@ impl<'a> Gen<'a> {
             program: 0,
             position: Position::default(),
             files: HashMap::new(),
+            declaratives: HashMap::new(),
             renewed,
         }
     }
@@ -270,20 +284,25 @@ impl<'a> Gen<'a> {
             self.t.meta.programs.push(ProgramMeta { name: p.name.clone(), rules: p.rules, comma_is_point: p.comma_is_point, collation: p.collation.as_deref().cloned() });
             self.check_program(i, p);
         }
+        // The first has no declaratives.
+        self.t.meta.declaratives.push(Vec::new());
         for (i, p) in programs.iter().enumerate() {
             for (id, f) in p.files.iter().enumerate() {
+                if !f.declaratives.is_empty() {
+                    let modes = f.declaratives.iter().map(|d| d.mode.map_or(cobaltite_native::ANY_MODE, mode_number)).collect();
+                    self.declaratives.insert((i, id), self.t.meta.declaratives.len() as u32);
+                    self.t.meta.declaratives.push(modes);
+                }
                 if f.outer.is_none() {
                     let index = self.t.meta.files.len() as u32;
                     self.files.insert((i, id), index);
-                    let rules = cobaltite_ir::file_rules(&p.rules);
                     self.t.meta.files.push(FileMeta {
                         name: f.name.clone(),
-                        organization: f.organization,
-                        record: f.record.size,
-                        smallest: f.smallest,
-                        is_optional: f.is_optional,
-                        rules,
+                        shape: cobaltite_ir::shape(f, &p.rules),
                         closed_files_have_modes: p.rules.closed_files_have_modes,
+                        cuts_lengths: p.rules.cuts_lengths,
+                        has_control_byte: f.has_control_byte && f.organization == cobaltite_runtime::files::Organization::Print,
+                        has_linage: f.linage.is_some(),
                     });
                 }
             }
@@ -330,14 +349,14 @@ impl<'a> Gen<'a> {
         for f in &p.files {
             let checks = [
                 (f.external.is_some(), "EXTERNAL files"),
-                (f.keyed.is_some(), "indexed and relative files"),
                 (f.is_for_sort, "SORT and MERGE"),
-                (f.linage.is_some(), "LINAGE"),
-                (f.length.is_some() || f.length_read.is_some(), "records whose length is given by an item"),
-                (!f.declaratives.is_empty(), "declaratives for files"),
+                (f.declaratives.iter().any(|d| d.outer > 0), "declaratives of a program around the one of the file"),
                 (f.has_reports, "the report writer"),
                 (f.status.as_ref().is_some_and(|s| !is_fixed(s)), "a FILE STATUS which is not at a fixed place"),
                 (!is_fixed(&f.record), "a record area which is not at a fixed place"),
+                (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_fixed(n)), "a RELATIVE KEY which is not at a fixed place"),
+                (f.length.as_ref().is_some_and(|n| !is_fixed(n)) || f.length_read.as_ref().is_some_and(|n| !is_fixed(n)), "a length of records in an item which is not at a fixed place"),
+                (f.linage.as_ref().is_some_and(|l| !is_fixed(&l.counter)), "a LINAGE-COUNTER which is not at a fixed place"),
             ];
             for (is_there, what) in checks {
                 if is_there {
@@ -377,7 +396,14 @@ impl<'a> Gen<'a> {
         for paragraph in paragraphs {
             let _ = writeln!(self.globals, "@alt{i}.{paragraph} = internal global i32 -1");
         }
-        let mut thens: BTreeSet<BlockId> = p.blocks.iter().filter_map(|b| if let End::Perform { then, .. } = b.end { Some(then) } else { None }).collect();
+        let mut thens: BTreeSet<BlockId> = p
+            .blocks
+            .iter()
+            .filter_map(|b| match b.end {
+                End::Perform { then, .. } | End::Declare { then, .. } => Some(then),
+                _ => None,
+            })
+            .collect();
         let nexts: Vec<BlockId> = p.blocks.iter().filter_map(|b| if let End::Return { next, .. } = b.end { Some(next) } else { None }).collect();
         let returns = !nexts.is_empty();
         thens.extend(nexts);
@@ -916,7 +942,17 @@ impl<'a> Gen<'a> {
                     OpenMode::Both => cobaltite_native::BOTH,
                     OpenMode::Extend => cobaltite_native::EXTEND,
                 };
-                self.line(format!("call void @cbl_open(ptr %ctx, i32 {index}, ptr {areas}, i32 {mode}, i1 {no_rewind})"));
+                let linage = self.programs[program].files[*file].linage.as_ref();
+                let pending = self.call("i1", "cbl_open", &format!("ptr %ctx, i32 {index}, ptr {areas}, i32 {mode}, i1 {no_rewind}"));
+                if let Some(l) = linage {
+                    let (page, after) = (self.label(), self.label());
+                    self.line(format!("br i1 {pending}, label %{page}, label %{after}"));
+                    self.start(&page);
+                    self.page(l);
+                    self.line(format!("call void @cbl_open_page(ptr %ctx, i32 {index}, ptr {areas})"));
+                    self.line(format!("br label %{after}"));
+                    self.start(&after);
+                }
             }
             Operation::Close { file, how } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
@@ -929,12 +965,13 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
             }
             Operation::Read { file, by, handled } => {
-                if *by != Reading::Next {
-                    self.refuse("READ of a record by its key");
-                    return;
-                }
+                let (by, key) = match by {
+                    Reading::Next => (cobaltite_native::NEXT, 0),
+                    Reading::Previous => (cobaltite_native::PREVIOUS, 0),
+                    Reading::Key(k) => (cobaltite_native::BY_KEY, *k),
+                };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i1 {handled})"));
+                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
                 let (kind, lines) = match advance {
@@ -942,12 +979,41 @@ impl<'a> Gen<'a> {
                     Some(Advance::Page) => (cobaltite_native::PAGE, "0".to_string()),
                     Some(Advance::Lines(e)) => (cobaltite_native::LINES, self.evaluate(e)),
                 };
+                let Some(&index) = self.files.get(&(program, *file)) else {
+                    self.refuse("this file");
+                    return;
+                };
+                self.line(format!("call void @cbl_write_begin(ptr %ctx, i32 {index}, i32 {kind}, i32 {lines}, i1 {before})"));
+                if let Some(l) = self.programs[program].files[*file].linage.as_ref() {
+                    self.page(l);
+                }
                 let a = self.place(record);
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                self.line(format!(
-                    "call void @cbl_write(ptr %ctx, i32 {index}, ptr {areas}, ptr {}, i64 {}, i32 {kind}, i32 {lines}, i1 {before}, i1 {handled})",
-                    a.ptr, a.len
-                ));
+                self.line(format!("call void @cbl_write(ptr %ctx, i32 {index}, ptr {areas}, ptr {}, i64 {}, i1 {handled})", a.ptr, a.len));
+            }
+            Operation::Rewrite { file, record, handled } => {
+                let a = self.place(record);
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.line(format!("call void @cbl_rewrite(ptr %ctx, i32 {index}, ptr {areas}, ptr {}, i64 {}, i1 {handled})", a.ptr, a.len));
+            }
+            Operation::Delete { file, handled } => {
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.line(format!("call void @cbl_delete(ptr %ctx, i32 {index}, ptr {areas}, i1 {handled})"));
+            }
+            Operation::Start { file, key, length, relation, handled } => {
+                let relation = match relation {
+                    Start::Less => 0,
+                    Start::LessOrEqual => 1,
+                    Start::Equal => 2,
+                    Start::GreaterOrEqual => 3,
+                    Start::Greater => 4,
+                };
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.line(format!("call void @cbl_start_key(ptr %ctx, i32 {index}, ptr {areas}, i32 {key}, i64 {length}, i32 {relation}, i1 {handled})"));
+            }
+            Operation::Unlock { file } => {
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.line(format!("call void @cbl_unlock(ptr %ctx, i32 {index}, ptr {areas})"));
             }
             Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref()),
             Operation::Unstring { from, delimiters, into, pointer, tally } => self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref()),
@@ -983,9 +1049,6 @@ impl<'a> Gen<'a> {
             Operation::Cancel { .. } => self.refuse("CANCEL"),
             Operation::Pause { .. } => self.refuse("STOP with a literal"),
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
-            Operation::Unlock { .. } | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } => {
-                self.refuse("REWRITE, DELETE, START and UNLOCK")
-            }
             Operation::SortBegin { .. }
             | Operation::SortUsing { .. }
             | Operation::SortRecords { .. }
@@ -1306,13 +1369,41 @@ impl<'a> Gen<'a> {
             None => "null".into(),
         };
         let record = self.place(&f.record).ptr;
-        let areas = self.alloca("{ ptr, i64, ptr, ptr }");
-        for (i, (ty, v)) in [("ptr", assigned), ("i64", length), ("ptr", status), ("ptr", record)].into_iter().enumerate() {
+        let mut fields = vec![("ptr", assigned), ("i64", length), ("ptr", status), ("ptr", record)];
+        let number = f.keyed.as_ref().and_then(|k| k.number.as_ref());
+        let counter = f.linage.as_ref().map(|l| &l.counter);
+        for item in [number, f.length.as_ref(), f.length_read.as_ref(), counter] {
+            let (ptr, len, kind, name) = match item {
+                Some(p) => {
+                    let a = self.place(p);
+                    (a.ptr, a.len, self.t.kind(&p.kind), self.text(&p.name))
+                }
+                None => ("null".to_string(), "0".to_string(), 0, 0),
+            };
+            fields.extend([("ptr", ptr), ("i64", len), ("i32", kind.to_string()), ("i32", name.to_string())]);
+        }
+        let declaratives = self.declaratives.get(&(self.program, file)).copied().unwrap_or(0);
+        fields.push(("i32", declaratives.to_string()));
+        let ty = format!("{{ {} }}", fields.iter().map(|f| f.0).collect::<Vec<_>>().join(", "));
+        let areas = self.alloca(&ty);
+        for (i, (field_ty, v)) in fields.into_iter().enumerate() {
             let field = self.value();
-            self.line(format!("{field} = getelementptr {{ ptr, i64, ptr, ptr }}, ptr {areas}, i32 0, i32 {i}"));
-            self.line(format!("store {ty} {v}, ptr {field}"));
+            self.line(format!("{field} = getelementptr {ty}, ptr {areas}, i32 0, i32 {i}"));
+            self.line(format!("store {field_ty} {v}, ptr {field}"));
         }
         Some((index, areas))
+    }
+
+    /// What LINAGE has now, for the OPEN or WRITE which follows, in the order of the interpreter.
+    fn page(&mut self, l: &cobaltite_ir::Linage) {
+        let footing = match &l.footing {
+            Some(e) => self.evaluate(e),
+            None => "0".to_string(),
+        };
+        let lines = self.evaluate(&l.lines);
+        let top = self.evaluate(&l.top);
+        let bottom = self.evaluate(&l.bottom);
+        self.line(format!("call void @cbl_page(ptr %ctx, i32 {lines}, i32 {footing}, i32 {top}, i32 {bottom})"));
     }
 
     // -- the end of a block -------------------------------------------------------
@@ -1363,7 +1454,26 @@ impl<'a> Gen<'a> {
                 self.line("unreachable");
             }
             End::Debug { .. } => self.unsupported("USE FOR DEBUGGING"),
-            End::Declare { .. } => self.unsupported("declaratives for files"),
+            End::Declare { file, then, otherwise } => {
+                let declaratives = &self.programs[program].files[*file].declaratives;
+                let d = self.call("i32", "cbl_declared", "ptr %ctx");
+                let labels: Vec<String> = declaratives.iter().map(|_| self.label()).collect();
+                let cases: String = labels.iter().enumerate().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
+                self.line(format!("switch i32 {d}, label %b{otherwise} [{cases} ]"));
+                for (declarative, label) in declaratives.iter().zip(labels) {
+                    let (first, last) = (declarative.first, declarative.last);
+                    self.start(&label);
+                    let again = self.call("i1", "cbl_performing", &format!("ptr %perf, i32 {last}"));
+                    let (fails, goes) = (self.label(), self.label());
+                    self.line(format!("br i1 {again}, label %{fails}, label %{goes}"));
+                    self.start(&fails);
+                    let name = &self.programs[program].procedures[last];
+                    self.fail(&format!("the declarative {name} is needed again before it has come to its end"));
+                    self.start(&goes);
+                    self.line(format!("call void @cbl_perform_declarative(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
+                    self.line(format!("br label %b{first}"));
+                }
+            }
             End::StopSort { .. } => self.unsupported("SORT and MERGE"),
             End::XmlEvent(_) => self.unsupported("XML PARSE"),
             End::Cics { .. } => self.unsupported("EXEC CICS"),
@@ -1544,6 +1654,16 @@ impl<'a> Gen<'a> {
             rc.size
         );
         out
+    }
+}
+
+/// How a mode of OPEN is told to the runtime.
+fn mode_number(mode: OpenMode) -> u8 {
+    match mode {
+        OpenMode::Input => cobaltite_native::INPUT as u8,
+        OpenMode::Output => cobaltite_native::OUTPUT as u8,
+        OpenMode::Both => cobaltite_native::BOTH as u8,
+        OpenMode::Extend => cobaltite_native::EXTEND as u8,
     }
 }
 

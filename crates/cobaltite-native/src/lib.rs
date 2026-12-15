@@ -18,7 +18,9 @@ mod strings;
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
 
-use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, SequentialFile, Status};
+use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
+use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
+use cobaltite_runtime::keyed::Start;
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
@@ -59,12 +61,8 @@ enum Outcome {
     Error,
 }
 
-/// A file, as the interpreter's connector has it.
-struct Connector {
-    opened: SequentialFile,
-    mode: Option<OpenMode>,
-    is_locked: bool,
-}
+/// A file, as the interpreter's connector has it. There is no SORT.
+type Connector = Connection<std::convert::Infallible>;
 
 /// What a run of compiled programs has.
 pub struct Ctx {
@@ -88,6 +86,14 @@ pub struct Ctx {
     /// What a DISPLAY has so far.
     shown: Vec<u8>,
     files: Vec<Connector>,
+    /// The declarative which a file needs, of those of the description of the file in the
+    /// operation, as `declared` of the interpreter.
+    declared: Option<usize>,
+    /// What OPEN does when the program has worked out the LINAGE of the file.
+    opening: Option<(Status, bool)>,
+    /// The ADVANCING of the WRITE which goes on, and the LINAGE of its file now.
+    advance: Option<(Advance, bool)>,
+    page: Option<Page>,
     /// The text statement which goes on.
     stringing: Option<cobaltite_runtime::strings::Stringing>,
     unstringing: Option<cobaltite_runtime::strings::Unstringing>,
@@ -119,7 +125,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
     let stderr = io::stderr();
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
-    let files = meta.files.iter().map(|f| Connector { opened: opened(f), mode: None, is_locked: false }).collect();
+    let files = meta.files.iter().map(|f| Connection::new(Opened::new(&f.shape))).collect();
     let ctx = Ctx {
         meta,
         input: Box::new(io::stdin().lock()),
@@ -136,6 +142,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         moved_from: (0, 0, 0),
         shown: Vec::new(),
         files,
+        declared: None,
+        opening: None,
+        advance: None,
+        page: None,
         stringing: None,
         unstringing: None,
         inspecting: None,
@@ -146,10 +156,6 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         random: std::cell::Cell::new(0),
     };
     Box::into_raw(Box::new(ctx))
-}
-
-fn opened(f: &FileMeta) -> SequentialFile {
-    SequentialFile::new(f.organization, f.record, f.rules).with_shortest(f.smallest).optional(f.is_optional)
 }
 
 fn end_before(text: &str) -> ! {
@@ -843,6 +849,17 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
 
 // -- files ---------------------------------------------------------------------
 
+/// An item which an operation with a file sets or reads, or none if `ptr` is null.
+#[repr(C)]
+pub struct Item {
+    pub ptr: *mut u8,
+    pub len: u64,
+    /// The index of its description in [`Meta::kinds`].
+    pub kind: u32,
+    /// Its name, in [`Meta::texts`].
+    pub name: u32,
+}
+
 /// The FILE STATUS of a file, and its record area: the program gives them with each operation.
 #[repr(C)]
 pub struct Areas {
@@ -853,7 +870,19 @@ pub struct Areas {
     pub status: *mut u8,
     /// The area of the records, with the longest.
     pub record: *mut u8,
+    /// The RELATIVE KEY.
+    pub number: Item,
+    /// The item of RECORD VARYING DEPENDING ON, and the one which is only set by READ.
+    pub length: Item,
+    pub length_read: Item,
+    /// LINAGE-COUNTER.
+    pub counter: Item,
+    /// The modes of the declaratives of the description of the file, in [`Meta::declaratives`].
+    pub declaratives: u32,
 }
+
+/// How a mode is told in [`Meta::declaratives`]: one of the modes of OPEN, or this for any.
+pub const ANY_MODE: u8 = 4;
 
 impl Ctx {
     fn path(&self, areas: &Areas) -> PathBuf {
@@ -863,22 +892,26 @@ impl Ctx {
         files::assigned_path(name.trim_end_matches([' ', '\0']), |n| std::env::var_os(n))
     }
 
-    /// As `done` of the interpreter, without declaratives, which are not compiled yet.
+    /// As `done` of the interpreter.
     fn done(&mut self, what: &str, file: u32, areas: &Areas, status: Status, handled: bool) {
-        if let Some(case) = files::not_known(status) {
-            let text = files::not_known_text(what, &self.meta.files[file as usize].name, case);
-            self.fail(&text);
-        }
-        self.outcome = match files::ending(status) {
+        let modes = self.meta.declaratives[areas.declaratives as usize].iter().map(|&m| mode_of(m));
+        let done = match connection::done(status, handled, modes, self.files[file as usize].mode) {
+            Ok(done) => done,
+            Err(case) => {
+                let text = files::not_known_text(what, &self.meta.files[file as usize].name, case);
+                self.fail(&text)
+            }
+        };
+        self.outcome = match done.ending {
             Ending::Succeeded => Outcome::Succeeded,
             Ending::Failed => Outcome::Failed,
             Ending::Error => Outcome::Error,
         };
-        let is_open = self.outcome != Outcome::Succeeded && !(handled && self.outcome == Outcome::Failed);
+        self.declared = done.declared;
         if !areas.status.is_null() {
             // SAFETY: a FILE STATUS has two bytes.
             unsafe { bytes_mut(areas.status, 2) }.copy_from_slice(&status);
-        } else if is_open {
+        } else if done.is_open && self.declared.is_none() {
             let path = self.path(areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);
             self.fail(&text);
@@ -889,11 +922,83 @@ impl Ctx {
     /// it than it looks like.
     fn check_print(&mut self, file: u32, what: &str, is_possible: bool) {
         let f = &self.meta.files[file as usize];
-        if f.organization == Organization::Print && !is_possible {
+        if f.shape.organization == Organization::Print && !is_possible {
             let text = files::print_only_text(what, &f.name);
             self.fail(&text);
         }
     }
+
+    /// The value of an item which counts, as `integer` of the interpreter.
+    fn integer_of(&mut self, item: &Item) -> i128 {
+        // SAFETY: the program gives the item with its length.
+        let bytes = unsafe { bytes(item.ptr, item.len) };
+        match statements::integer_of(self.kind(item.kind), bytes, self.text(item.name)) {
+            Ok(n) => n,
+            Err(text) => self.fail(&text),
+        }
+    }
+
+    /// As `set_integer` of the interpreter.
+    fn set_integer(&mut self, item: &Item, value: i128) {
+        // SAFETY: as above.
+        let bytes = unsafe { bytes_mut(item.ptr, item.len) };
+        let kind = self.kind(item.kind).clone();
+        if let Err(text) = statements::put_integer(&kind, bytes, value, self.text(item.name)) {
+            self.fail(&text);
+        }
+    }
+
+    /// The number in the RELATIVE KEY, if the file has one.
+    fn record_number(&mut self, areas: &Areas) -> Option<u64> {
+        (!areas.number.ptr.is_null()).then(|| connection::record_number(self.integer_of(&areas.number)))
+    }
+
+    /// Sets the RELATIVE KEY, as `set_number` of the interpreter.
+    fn set_number(&mut self, areas: &Areas, number: Option<u64>) {
+        let (Some(n), false) = (number, areas.number.ptr.is_null()) else { return };
+        // SAFETY: the program gives the item with its length.
+        let target = unsafe { bytes_mut(areas.number.ptr, areas.number.len) };
+        let kind = self.kind(areas.number.kind).clone();
+        match statements::put_number(&kind, target, Decimal::new(n as i128, 0), false, false) {
+            Ok(true) => {}
+            Ok(false) => self.outcome = Outcome::Failed,
+            Err(fault) => self.fault(fault),
+        }
+    }
+
+    /// Sets LINAGE-COUNTER after OPEN and WRITE.
+    fn set_line(&mut self, file: u32, areas: &Areas, status: Status, line: usize) {
+        let f = &self.meta.files[file as usize];
+        if status == files::WRONG_PAGE && !f.shape.rules.has_gnucobol_statuses {
+            let text = connection::wrong_page_text(&f.name);
+            self.fail(&text);
+        }
+        self.set_integer(&areas.counter, line as i128);
+    }
+
+    /// The record area of a keyed file and its RELATIVE KEY, for a record which is written.
+    fn keyed_operands(&mut self, file: u32, areas: &Areas, is_written: bool) -> (Vec<u8>, Option<u64>) {
+        let f = &self.meta.files[file as usize];
+        if f.shape.keyed.is_none() || !is_written {
+            return (Vec::new(), None);
+        }
+        // SAFETY: the area of the records has the longest.
+        let area = unsafe { bytes(areas.record, f.shape.largest as u64) }.to_vec();
+        (area, self.record_number(areas))
+    }
+
+    /// What WRITE and REWRITE write of the record at `from`.
+    fn record_bytes(&mut self, file: u32, areas: &Areas, from: *const u8, length: u64, rewrites: bool) -> Option<Vec<u8>> {
+        let given = (!areas.length.ptr.is_null()).then(|| usize::try_from(self.integer_of(&areas.length)).ok());
+        let f = &self.meta.files[file as usize];
+        // SAFETY: the program gives the record and the area with their lengths.
+        let (record, area) = unsafe { (bytes(from, length), bytes(areas.record, f.shape.largest as u64)) };
+        connection::record_bytes(record, area, &f.shape, given, f.cuts_lengths, rewrites)
+    }
+}
+
+fn mode_of(m: u8) -> Option<OpenMode> {
+    [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend].get(m as usize).copied()
 }
 
 pub const INPUT: u32 = 0;
@@ -901,26 +1006,53 @@ pub const OUTPUT: u32 = 1;
 pub const BOTH: u32 = 2;
 pub const EXTEND: u32 = 3;
 
+/// OPEN. If it gives `true` the file has LINAGE, and the program calls [`cbl_page`] and then
+/// [`cbl_open_page`], which end it.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool) {
+pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool) -> bool {
     let (ctx, areas) = (&mut *ctx, &*areas);
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
     let path = ctx.path(areas);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
-    let c = &mut ctx.files[file as usize];
-    // It stays open as it was if it is already.
-    if !c.opened.is_open() {
-        c.mode = Some(mode);
+    let status = ctx.files[file as usize].open(&path, mode);
+    if status[0] == b'0' && ctx.meta.files[file as usize].has_linage {
+        ctx.opening = Some((status, no_rewind));
+        return true;
     }
-    let mut status = if c.is_locked { *b"38" } else { c.opened.open(&path, mode) };
+    opened(ctx, file, areas, status, no_rewind);
+    false
+}
+
+/// The end of an OPEN of a file with LINAGE, see [`cbl_open`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_open_page(ctx: *mut Ctx, file: u32, areas: *const Areas) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let (mut status, no_rewind) = ctx.opening.take().expect("OPEN was started");
+    let page = ctx.page.take().expect("the program gave it");
+    let (started, line) = ctx.files[file as usize].opened.start_page(page);
+    if started != files::OK {
+        status = started;
+    }
+    ctx.set_line(file, areas, status, line);
+    opened(ctx, file, areas, status, no_rewind);
+}
+
+fn opened(ctx: &mut Ctx, file: u32, areas: &Areas, mut status: Status, no_rewind: bool) {
     if no_rewind && status == files::OK {
         status = files::NO_TAPE;
     }
     ctx.done("opening", file, areas, status, false);
-    let (c, f) = (&mut ctx.files[file as usize], &ctx.meta.files[file as usize]);
-    if !c.opened.is_open() && !f.closed_files_have_modes {
-        c.mode = None;
-    }
+    let has_modes = ctx.meta.files[file as usize].closed_files_have_modes;
+    ctx.files[file as usize].forget_mode(has_modes);
+}
+
+/// What LINAGE has now, for the OPEN or WRITE which follows: numbers, and 0 for a footing which
+/// it does not have.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_page(ctx: *mut Ctx, lines: u32, footing: u32, top: u32, bottom: u32) {
+    let ctx = &mut *ctx;
+    let footing = (footing != 0).then(|| integer(ctx, footing));
+    ctx.page = Some(connection::page(integer(ctx, lines), footing, integer(ctx, top), integer(ctx, bottom)));
 }
 
 pub const SIMPLE: u32 = 0;
@@ -931,53 +1063,65 @@ pub const REEL: u32 = 3;
 #[no_mangle]
 pub unsafe extern "C" fn cbl_close(ctx: *mut Ctx, file: u32, areas: *const Areas, how: u32) {
     let (ctx, areas) = (&mut *ctx, &*areas);
-    let forgives_locked = ctx.meta.files[file as usize].rules.has_gnucobol_statuses;
-    let c = &mut ctx.files[file as usize];
-    let how = match how {
-        // GnuCOBOL does not look for a tape then.
-        REEL | NO_REWIND if forgives_locked && c.opened.is_missing() => SIMPLE,
-        _ => how,
-    };
-    let closed = match how {
-        REEL if c.opened.is_open() => files::OK,
-        // With GnuCOBOL one which is locked can be closed again, and is not
-        // locked any more if that is without LOCK.
-        _ if c.is_locked && forgives_locked => files::OK,
-        _ => c.opened.close(),
-    };
-    if closed == files::OK && how != REEL {
-        c.is_locked = how == LOCK;
-    }
-    let is_tape_only = closed == files::OK && matches!(how, NO_REWIND | REEL);
-    ctx.done("closing", file, areas, if is_tape_only { files::NO_TAPE } else { closed }, false);
-    if how != REEL && !ctx.meta.files[file as usize].closed_files_have_modes {
-        ctx.files[file as usize].mode = None;
-    }
+    let how = [Closing::Simple, Closing::Lock, Closing::NoRewind, Closing::Reel][how as usize];
+    let forgives_locked = ctx.meta.files[file as usize].shape.rules.has_gnucobol_statuses;
+    let (status, how) = ctx.files[file as usize].close(how, forgives_locked);
+    ctx.done("closing", file, areas, status, false);
+    let has_modes = ctx.meta.files[file as usize].closed_files_have_modes;
+    ctx.files[file as usize].closed(how, has_modes);
 }
 
-/// READ of the next record of a sequential file.
+pub const NEXT: u32 = 0;
+pub const PREVIOUS: u32 = 1;
+pub const BY_KEY: u32 = 2;
+
+/// READ: the next record, the one before, or by the key `key`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas, handled: bool) {
+pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas, by: u32, key: u32, handled: bool) {
     let (ctx, areas) = (&mut *ctx, &*areas);
-    let size = ctx.meta.files[file as usize].record;
+    let by = match by {
+        NEXT => Reading::Next,
+        PREVIOUS => Reading::Previous,
+        _ => Reading::Key(key as usize),
+    };
+    let number = match by {
+        Reading::Key(_) | Reading::Previous => ctx.record_number(areas),
+        Reading::Next => None,
+    };
+    let size = ctx.meta.files[file as usize].shape.largest;
     let area = bytes_mut(areas.record, size as u64);
     let mut record = area.to_vec();
-    let (status, _) = ctx.files[file as usize].opened.read(&mut record);
+    let (status, length, number) = ctx.files[file as usize].opened.read(&mut record, by, number);
     // Otherwise the record stays as it is.
     if status[0] == b'0' {
         area.copy_from_slice(&record);
+        if !areas.length.ptr.is_null() {
+            ctx.set_integer(&areas.length, length as i128);
+        }
+        if !areas.length_read.ptr.is_null() {
+            ctx.set_integer(&areas.length_read, length.min(size) as i128);
+        }
+        if !matches!(by, Reading::Key(_)) {
+            ctx.set_number(areas, number);
+        }
     }
-    ctx.done("reading", file, areas, status, handled);
+    // With GnuCOBOL this is the end of a file which is not there. INVALID KEY is not for that.
+    let is_end = connection::is_end_of_missing(status, by);
+    ctx.done("reading", file, areas, status, handled && !is_end);
+    if is_end {
+        ctx.outcome = Outcome::Error;
+    }
 }
 
 pub const NO_ADVANCING: u32 = 0;
 pub const LINES: u32 = 1;
 pub const PAGE: u32 = 2;
 
-/// WRITE of a record of a sequential file. `lines` is a decimal for ADVANCING lines.
+/// The start of WRITE: its ADVANCING, with `lines` a decimal for ADVANCING lines. The program
+/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`].
 #[no_mangle]
-pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas, from: *const u8, length: u64, advance: u32, lines: u32, before: bool, handled: bool) {
-    let (ctx, areas) = (&mut *ctx, &*areas);
+pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool) {
+    let ctx = &mut *ctx;
     let advance = match advance {
         NO_ADVANCING => None,
         PAGE => Some(Advance::Page),
@@ -987,23 +1131,81 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
         },
     };
     let f = &ctx.meta.files[file as usize];
-    let is_print = f.organization == Organization::Print;
+    let is_print = f.shape.organization == Organization::Print;
     // For IBM the first byte could then be one which tells how to advance.
-    ctx.check_print(file, "writing without ADVANCING to", is_print || f.rules.writes_without_line);
-    let f = &ctx.meta.files[file as usize];
-    let record = bytes(from, length);
-    let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
-    let written = match record.len() < f.smallest && !is_text {
-        // They belong to the file as they are, whatever is there.
-        true if f.smallest == f.record => Some(bytes(areas.record, f.record as u64).to_vec()),
-        true => None,
-        false => Some(record.to_vec()),
-    };
-    let status = match written {
-        Some(bytes) => ctx.files[file as usize].opened.write(&bytes, advance.map(|a| (a, before))),
-        None => *b"44",
-    };
-    ctx.done("writing", file, areas, status, handled);
+    ctx.check_print(file, "writing without ADVANCING to", is_print || f.shape.rules.writes_without_line);
+    ctx.advance = advance.map(|a| (a, before));
+}
+
+/// WRITE of the record at `from`, after [`cbl_write_begin`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas, from: *const u8, length: u64, handled: bool) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let (advance, page) = (ctx.advance.take(), ctx.page.take());
+    let bytes = ctx.record_bytes(file, areas, from, length, false);
+    let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
+    let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
+    let wrote = ctx.files[file as usize].opened.write(bytes.as_deref(), has_control_byte, advance, page, &area, number);
+    if let Some(line) = wrote.line {
+        ctx.set_line(file, areas, wrote.status, line);
+    }
+    if wrote.number.is_some() {
+        ctx.set_number(areas, wrote.number);
+    }
+    ctx.done("writing", file, areas, wrote.status, handled);
+    // For the phrases it is the same as another end.
+    if wrote.at_end_of_page && wrote.status[0] == b'0' {
+        ctx.outcome = Outcome::Failed;
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Areas, from: *const u8, length: u64, handled: bool) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let bytes = ctx.record_bytes(file, areas, from, length, true);
+    let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
+    let status = ctx.files[file as usize].opened.rewrite(bytes.as_deref(), &area, number);
+    ctx.done("rewriting", file, areas, status, handled);
+}
+
+/// The record area of a keyed file, and its RELATIVE KEY, for DELETE and START.
+fn keyed_area(ctx: &mut Ctx, file: u32, areas: &Areas) -> (Vec<u8>, Option<u64>) {
+    let size = ctx.meta.files[file as usize].shape.largest;
+    // SAFETY: the area of the records has the longest.
+    let area = unsafe { bytes(areas.record, size as u64) }.to_vec();
+    (area, ctx.record_number(areas))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_delete(ctx: *mut Ctx, file: u32, areas: *const Areas, handled: bool) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let (area, number) = keyed_area(ctx, file, areas);
+    let status = ctx.files[file as usize].opened.delete(&area, number);
+    ctx.done("deleting from", file, areas, status, handled);
+}
+
+/// START by the key `key`, of which `length` bytes count; `relation` as [`Start`], from 0.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_start_key(ctx: *mut Ctx, file: u32, areas: *const Areas, key: u32, length: u64, relation: u32, handled: bool) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let relation = [Start::Less, Start::LessOrEqual, Start::Equal, Start::GreaterOrEqual, Start::Greater][relation as usize];
+    let (area, number) = keyed_area(ctx, file, areas);
+    let status = ctx.files[file as usize].opened.start(&area, key as usize, length as usize, relation, number);
+    ctx.done("starting", file, areas, status, handled);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn cbl_unlock(ctx: *mut Ctx, file: u32, areas: *const Areas) {
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    ctx.done("unlocking", file, areas, files::OK, false);
+}
+
+/// The declarative which the last operation with a file needs, of those of the description of
+/// the file, or -1; and it is not needed any more.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_declared(ctx: *mut Ctx) -> i32 {
+    let ctx = &mut *ctx;
+    ctx.declared.take().map_or(-1, |i| i as i32)
 }
 
 // -- PERFORM ---------------------------------------------------------------------
@@ -1032,6 +1234,19 @@ pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then:
         all.truncate(i);
     }
     all.push((by, last, then));
+}
+
+/// A declarative, after the block `by`. It is not one which is performed already.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_perform_declarative(p: *mut Performs, by: u32, last: u32, then: u32) {
+    (*p).0.push((by, last, then));
+}
+
+/// Whether a PERFORM which ends with `last` has not come to its end yet, as a declarative
+/// must not be performed again then.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_performing(p: *mut Performs, last: u32) -> bool {
+    (*p).0.iter().any(|x| x.1 == last)
 }
 
 /// The end of the procedure `procedure`: gives the block where the PERFORM goes on, or `next` if
