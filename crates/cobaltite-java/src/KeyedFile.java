@@ -500,14 +500,18 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    void closing() {
+    String closing() {
         if (!isOpen()) {
-            done("closing", "42");
-            return;
+            return "42";
         }
         mode = null;
         OPEN.remove(this);
-        done("closing", isChanged ? save() : "00");
+        return isChanged ? save() : "00";
+    }
+
+    @Override
+    boolean isNotThere() {
+        return isOpen() && isMissing;
     }
 
     private String save() {

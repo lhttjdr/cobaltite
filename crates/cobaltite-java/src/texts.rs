@@ -685,6 +685,10 @@ impl Translator<'_> {
         let path = self.path(first)?;
         let owner = path.rfind('.').map_or("", |i| &path[..=i]);
         let code = format!("{owner}{}()", self.fields.condition_names[&id]);
+        // Its method compares the characters of a group, which are found before the method is written.
+        if self.program.items[condition.item].is_group() {
+            self.fields.read_as_text.insert(condition.item);
+        }
         self.conditions.insert(id, c.clone());
         Ok(Some(Test::simple(code, negated)))
     }

@@ -36,11 +36,22 @@ impl Translator<'_> {
         self.keeps_rest(f) && (f.is_for_sort || f.keyed.as_ref().is_some_and(|k| k.keys.is_empty()))
     }
 
+    /// The area of the records of a file, and only as much of it as the file has: files
+    /// with the same record area can have records of other lengths.
+    fn record_area(&self, file: FileId) -> Option<(String, usize)> {
+        let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r))?;
+        let size = self.ir.files[file].record.size;
+        Some(match area.size > size {
+            true => (format!("{}.part(1, {size})", area.name), size),
+            false => (area.name.clone(), area.size),
+        })
+    }
+
     /// All of the record area, whichever record is named.
     fn area_text(&mut self, file: FileId) -> Result<Text> {
         let r = self.fields.file_records[file].expect("has one which is used");
-        match self.fields.areas.with(r) {
-            Some(area) => Ok(Text::known(format!("{}.text()", area.name), area.size)),
+        match self.record_area(file) {
+            Some((area, size)) => Ok(Text::known(format!("{area}.text()"), size)),
             None => self.bytes_of(&self.place_of_item(r)),
         }
     }
@@ -219,15 +230,24 @@ impl Translator<'_> {
     pub fn open_or_close(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
             let (file, method) = match o {
-                Operation::Open { file, mode: OpenMode::Input, no_rewind: false } => (*file, "openInput"),
-                Operation::Open { file, mode: OpenMode::Output, no_rewind: false } => (*file, "openOutput"),
-                Operation::Open { file, mode: OpenMode::Extend, no_rewind: false } => (*file, "openExtend"),
-                Operation::Open { file, mode: OpenMode::Both, no_rewind: false } => (*file, "openInputOutput"),
-                Operation::Close { file, how: Closing::Simple } => (*file, "close"),
+                Operation::Open { file, mode, .. } => (*file, match mode {
+                    OpenMode::Input => "openInput",
+                    OpenMode::Output => "openOutput",
+                    OpenMode::Extend => "openExtend",
+                    OpenMode::Both => "openInputOutput",
+                }),
+                Operation::Close { file, how } => (*file, match how {
+                    Closing::Simple => "close",
+                    Closing::Lock => "closeWithLock",
+                    Closing::NoRewind => "closeNoRewind",
+                    Closing::Reel => "closeReel",
+                }),
                 _ => return unsupported(s),
             };
-            let file_code = if method == "close" { self.fields.files[file].clone() } else { self.to_open(file)? };
-            self.method.line(format!("{file_code}.{}{method}();", self.declaring(file)));
+            let is_open = matches!(o, Operation::Open { .. });
+            let file_code = if is_open { self.to_open(file)? } else { self.fields.files[file].clone() };
+            let no_rewind = if matches!(o, Operation::Open { no_rewind: true, .. }) { "noRewind()." } else { "" };
+            self.method.line(format!("{file_code}.{}{no_rewind}{method}();", self.declaring(file)));
             self.set_status(file)?;
             if self.declares(file) {
                 self.method.line(format!("{}.declare();", self.fields.files[file]));
@@ -387,10 +407,9 @@ impl Translator<'_> {
     /// What was read goes to the record, and to the item of INTO. `after` is
     /// done between them.
     fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String]) -> Result<()> {
-        let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r));
-        if let Some(area) = area {
-            let line = format!("{}.set({text});", area.name);
-            let marks = self.read_to(file, &area.name);
+        if let Some((area, _)) = self.record_area(file) {
+            let line = format!("{area}.set({text});");
+            let marks = self.read_to(file, &area);
             self.method.line(line);
             marks.into_iter().for_each(|m| self.method.line(m));
         } else if let Some(record) = self.fields.file_records[file] {

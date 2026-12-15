@@ -198,6 +198,61 @@ pub(crate) fn without(max: u128, digits: u32) -> u128 {
     if max == u128::MAX { max } else { max / power(digits) }
 }
 
+/// Whether its PICTURE has `P`: it has fewer digits than its value, as with `99P`
+/// or `PP99`.
+pub(crate) fn is_scaled(n: &Number) -> bool {
+    n.scale < 0 || n.scale > n.digits as i32
+}
+
+/// What is stored of a number: for one with `P` only its digits, as an integer.
+/// Its value is that times `10^-scale`. Its field has these digits, and only reading
+/// and storing a value know of the scale.
+pub(crate) fn storage(n: Number) -> Number {
+    if is_scaled(&n) { Number { scale: 0, ..n } } else { n }
+}
+
+/// What its field or method tells of a number with `P` in its PICTURE.
+pub(crate) fn scale_note(n: &Number) -> Option<String> {
+    let factor = power(n.scale.unsigned_abs());
+    match is_scaled(n) {
+        true if n.scale < 0 => Some(format!("Its value is this times {factor}, as its PICTURE has P.")),
+        true => Some(format!("Its value is this divided by {factor}, as its PICTURE has P.")),
+        false => None,
+    }
+}
+
+/// The same value times `10^by`.
+fn shifted(v: Num, by: i32) -> Num {
+    if by == 0 {
+        return v;
+    }
+    let negative = v.can_be_negative;
+    if by < 0 || v.kind == Type::Big || v.scale > 0 {
+        // A BigDecimal with the same digits; the decimals change.
+        let code = match v.kind {
+            Type::Int | Type::Long if v.scale == 0 && by < 0 => format!("BigDecimal.valueOf({}, {})", v.code, -by),
+            _ if by < 0 => format!("{}.movePointLeft({})", v.big(), -by),
+            _ => format!("{}.movePointRight({by})", v.big()),
+        };
+        let scale = v.scale as i32 - by;
+        let (max, scale) = match scale < 0 {
+            true => (v.max.saturating_mul(power(scale.unsigned_abs())), 0),
+            false => (v.max, scale as u32),
+        };
+        return Num::new(code, PRIMARY, Type::Big, max, scale, negative);
+    }
+    let factor = power(by as u32);
+    let max = v.max.saturating_mul(factor);
+    let kind = Type::holding(max);
+    let code = match kind {
+        Type::Int => format!("{} * {factor}", v.at(MULTIPLICATIVE)),
+        Type::Long => format!("{} * {factor}L", v.at(MULTIPLICATIVE)),
+        Type::Big => format!("{}.movePointRight({by})", v.big()),
+    };
+    let precedence = if kind == Type::Big { PRIMARY } else { MULTIPLICATIVE };
+    Num::new(code, precedence, kind, max, 0, negative)
+}
+
 /// The type of a field, and the largest value it can have, without its
 /// decimal point. `None` if there is nothing for it in Java yet.
 pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
@@ -350,6 +405,12 @@ impl Translator<'_> {
             Expression::Number(n) => return Ok(Num::literal(*n)),
             Expression::Float(_) => return self.no("a floating-point literal"),
             Expression::Item(p) if floating_of(p).is_some() => return Ok(of_floating(format!("Cobol.exact({})", self.path(p)?))),
+            Expression::Item(p) if number_of(p).is_some_and(|n| is_scaled(&n)) => {
+                let n = number_of(p).expect("a number");
+                let (kind, max) = field_type(&storage(n), p.size).map_or_else(|| self.no(format!("the PICTURE of {}", p.name)), Ok)?;
+                let digits = Num::new(self.path(p)?, PRIMARY, kind, max, 0, n.signed);
+                return Ok(shifted(digits, -n.scale));
+            }
             Expression::Item(p) => {
                 let (n, kind, mut max) = self.type_of(p)?;
                 let path = self.path(p)?;
@@ -572,7 +633,39 @@ impl Translator<'_> {
 
     /// What a number is when it is stored in an item.
     pub fn stored(&mut self, value: Num, p: &Place, rounded: bool) -> Result<String> {
+        if let Some(n) = number_of(p).filter(is_scaled) {
+            return self.stored_scaled(value, p, n, rounded);
+        }
         let (n, kind, max) = self.type_of(p)?;
+        self.stored_as(value, p, n, kind, max, rounded)
+    }
+
+    /// The same for a number with `P` in its PICTURE: its digits, those of the value times
+    /// `10^scale`.
+    fn stored_scaled(&mut self, value: Num, p: &Place, n: Number, rounded: bool) -> Result<String> {
+        let digits = storage(n);
+        let Some((kind, max)) = field_type(&digits, p.size) else { return self.no(format!("the PICTURE of {}", p.name)) };
+        if let Some(literal) = value.literal {
+            let mut bytes = vec![0; p.size];
+            n.put(&mut bytes, literal, rounded, false);
+            let stored = n.get(&bytes).expect("what was stored");
+            if !stored.compare(literal).is_eq() {
+                self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
+            }
+            return Ok(constant(digits.get(&bytes).expect("what was stored"), kind));
+        }
+        // An integer loses its last digits by a division, which cuts off as COBOL does.
+        if n.scale < 0 && !rounded && value.kind != Type::Big && value.scale == 0 {
+            let factor = power(n.scale.unsigned_abs());
+            let suffix = if value.kind == Type::Long { "L" } else { "" };
+            let code = format!("{} / {factor}{suffix}", value.at(MULTIPLICATIVE));
+            let quotient = Num::new(code, MULTIPLICATIVE, value.kind, value.max / factor, 0, value.can_be_negative);
+            return self.stored_as(quotient, p, digits, kind, max, rounded);
+        }
+        self.stored_as(shifted(value, n.scale), p, digits, kind, max, rounded)
+    }
+
+    fn stored_as(&mut self, value: Num, p: &Place, n: Number, kind: Type, max: u128, rounded: bool) -> Result<String> {
         if let Some(literal) = value.literal {
             let mut bytes = vec![0; p.size];
             n.put(&mut bytes, literal, rounded, false);
@@ -670,8 +763,11 @@ impl Translator<'_> {
         };
         // As the result of a sum is the same in this case.
         let is_simple = |e: &Expression| !matches!(e, Expression::Binary { .. } | Expression::Negate(_));
-        let (n, kind, _) = self.type_of(to)?;
-        let decimals = n.scale as u32 + rounded as u32;
+        let (n, kind) = match number_of(to).filter(is_scaled) {
+            Some(n) => (n, field_type(&storage(n), to.size).map_or(Type::Big, |t| t.0)),
+            None => self.type_of(to).map(|(n, kind, _)| (n, kind))?,
+        };
+        let decimals = n.scale.max(0) as u32 + rounded as u32;
         self.wraps = is_native(&n)
             && n.signed
             && n.scale == 0

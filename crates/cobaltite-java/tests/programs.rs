@@ -72,6 +72,9 @@ const PROGRAMS: &[(&str, &str)] = &[
     ("01 T.\n 05 E PIC 9 OCCURS 3 VALUE 0.\n  88 OK VALUE 1 THRU 3 7.\n01 S PIC X(3) VALUE 'AB'.\n 88 NONE VALUE SPACES.\n 88 SOME VALUES 'A' THRU 'B' 'X'.",
      "IF SOME DISPLAY 1. SET OK(2) TO TRUE SET NONE TO TRUE MOVE 4 TO E(1) MOVE 7 TO E(3)
       IF OK(2) AND OK(3) AND NOT OK(1) AND NONE AND NOT SOME DISPLAY E(1) E(2) E(3) '|' S '|' END-IF."),
+    // A condition of a group which is not used otherwise.
+    ("01 T86.\n 88 A86 VALUE 'ABC'.\n 88 B86 VALUE 'ABCABC'.\n 02 D86 PIC XXX VALUE 'ABC'.\n 02 E86.\n  03 FILLER PIC X VALUE 'A'.\n  03 FILLER PIC XX VALUE 'BC'.",
+     "IF A86 DISPLAY 1. IF B86 DISPLAY 2. IF NOT A86 DISPLAY 3."),
     (N, "PERFORM VARYING N FROM 0 BY 1 UNTIL N > 7 EVALUATE N ALSO TRUE WHEN ZERO ALSO ANY DISPLAY 'ZERO' WHEN 1 ALSO N > 5
          DISPLAY 'NEVER' WHEN 2 ALSO TRUE WHEN 3 THRU 4 ALSO N < 4 DISPLAY '2-3' WHEN NOT 5 ALSO NOT N = 6 DISPLAY 'NOT 5'
          WHEN OTHER DISPLAY 'OTHER' END-EVALUATE END-PERFORM."),
@@ -466,7 +469,6 @@ fn what_is_refused() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
-    refused("01 G.\n 05 A PIC 9(3)PP VALUE 100.", "DISPLAY G.", "a group with this item is used as a whole");
     refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
     refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
@@ -485,9 +487,6 @@ fn what_is_refused() {
     };
     let sequence = "CONFIGURATION SECTION.\nOBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE S.\nSPECIAL-NAMES. ALPHABET S IS 'BA'.";
     assert!(environment(sequence, "").contains("not supported in Java: PROGRAM COLLATING SEQUENCE"));
-    let files = "INPUT-OUTPUT SECTION.\nFILE-CONTROL. SELECT F ASSIGN 'F'. SELECT G ASSIGN 'G'.\nI-O-CONTROL. SAME RECORD AREA F G.";
-    let records = "FILE SECTION.\nFD F.\n01 R PIC X.\nFD G.\n01 Q PIC X.";
-    assert!(environment(files, records).contains("not supported in Java: the file F, whose record is also that of another file"));
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
     refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
@@ -584,4 +583,29 @@ fn whole_tables() {
     let ends = "MOVE 999999999999 TO A(1) A(2). COMPUTE R = FUNCTION SUM(A(ALL) B). DISPLAY R.";
     let programs = [("WHOLE", tables), ("WHOLEEND", ends)].map(|(name, p)| source(name, data, &format!("{fill} {p} STOP RUN.")));
     check_all("whole-tables", &programs);
+}
+
+/// Numbers with P in their PICTURE: the field has only their digits.
+#[test]
+fn scaled_pictures() {
+    let data = "01 A PIC S99P VALUE -990.\n01 B PIC PP99 VALUE .0012.\n01 C PIC 9(3)P(4).\n01 D PIC SP(8)9 VALUE .000000001.\n\
+                01 E PIC 99PP.\n01 F PIC SVPP9 COMP-3.\n01 R PIC S9(9)V9(9).\n01 I PIC S9(9) COMP-5.\n01 G.\n 05 GA PIC 9(3)PP VALUE 100.\n 05 GB PIC SPP9 VALUE -.003.";
+    let procedure = "MOVE A TO R DISPLAY R. MOVE B TO R DISPLAY R. COMPUTE C = A * -1000 + 1234567. MOVE C TO R DISPLAY R.
+        MOVE 12345 TO E MOVE E TO R DISPLAY R. COMPUTE E ROUNDED = 12350. MOVE E TO R DISPLAY R.
+        MULTIPLY D BY 1000000000 GIVING R. DISPLAY R. MOVE 7 TO I. COMPUTE F = I / 1000. MOVE F TO R DISPLAY R.
+        COMPUTE R = A + B + C + D + E + F. DISPLAY R. IF A < -900 AND B > .001 DISPLAY 'LESS'.
+        MOVE ZERO TO A. ADD 15 TO A. MOVE A TO R DISPLAY R. SUBTRACT 1000 FROM A. MOVE A TO R DISPLAY R.
+        MOVE 1.5 TO B. MOVE B TO R DISPLAY R. ADD .00991 TO B. MOVE B TO R DISPLAY R. DISPLAY G. ADD 1234 TO GA. DISPLAY G.";
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc")] {
+        check_groups_by(&format!("scaled-{by}"), &[vec![source("SCALED", data, procedure)]], &[], dialect);
+    }
+}
+
+#[test]
+fn what_scaled_pictures_look_like() {
+    let data = "01 A PIC S99P VALUE -990.\n01 B PIC PP99 VALUE .0012.\n01 C PIC 9(3)P(4).\n01 R PIC S9(9)V9(9).";
+    let java = translated(&source("T", data, "COMPUTE C = A * -1000 + 1234567. MOVE B TO R. ADD 15 TO A. DISPLAY R.")).unwrap().source;
+    for expected in ["Its value is this times 10, as its PICTURE has P.", "Its value is this divided by 10000, as its PICTURE has P.", "private int a = -99;", "c = Math.abs((a * 10 * -1000 + 1234567) / 10000);", "r = BigDecimal.valueOf(b, 4);", "a = (a * 10 + 15) / 10 % 100;"] {
+        assert!(java.contains(expected), "{expected}\n{java}");
+    }
 }

@@ -129,7 +129,18 @@ impl Translator<'_> {
                 true => records.iter().copied().filter(|&r| self.has_numbers(r)).collect(),
                 false => Vec::new(),
             };
-            if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() {
+            if file.shares_record {
+                // SAME RECORD AREA: one area has the records of all of them.
+                let at = (&file.record.area, file.record.address);
+                let together = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.outer.is_none() && l.shares_record && (&l.record.area, l.record.address) == at);
+                let (mut all, mut size, mut first) = (Vec::new(), 0, None);
+                for (g, l) in together {
+                    first = first.or(g.records.first().copied());
+                    all.extend(g.records.iter().copied().filter(|r| used.contains(r)));
+                    size = size.max(l.record.size);
+                }
+                self.add_area(first.expect("a file with records"), all, size);
+            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() {
                 self.add_area(f.records[0], records, file.record.size);
             }
             let mut numbers = HashSet::new();
@@ -516,6 +527,7 @@ impl Translator<'_> {
         let (index, more) = if count.is_some() { ("int i", "int i, ") } else { ("", "") };
         let mut about = self.comments_of(item);
         about.extend(self.fields.areas.unset.get(&item).map(|u| u.text().to_string()));
+        about.extend(number_of_item(self.program, item).and_then(|n| crate::numbers::scale_note(&n)));
         let mut method = |about: &[String], head: String, body: String| {
             out.push(String::new());
             comments::javadoc(about, indent, out);

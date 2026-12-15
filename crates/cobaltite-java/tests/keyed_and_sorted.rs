@@ -305,3 +305,40 @@ fn rules_of_the_standard() {
     // A length before a record which cannot be one.
     check_groups_by("standard", &groups, &[("bad", b"\x00\x03\x01\x00ABC")], Dialect::Iso1985);
 }
+
+/// CLOSE WITH LOCK, WITH NO REWIND, REEL and UNIT, and OPEN WITH NO REWIND, by the rules of each.
+#[test]
+fn closing_as_tapes() {
+    let select = "SELECT S ASSIGN TO '@/s' FILE STATUS FS.\n\
+                  SELECT K ASSIGN TO '@/k' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.";
+    let files = "FD S.\n01 SR PIC X(4).\nFD K.\n01 KR PIC X(4).";
+    let data = "01 FS PIC XX.\n01 N PIC 99 VALUE 1.";
+    let program = "OPEN OUTPUT S WITH NO REWIND. DISPLAY FS. WRITE SR FROM 'ONE'. WRITE SR FROM 'TWO'. CLOSE S WITH NO REWIND. DISPLAY FS.
+        OPEN INPUT S. READ S. DISPLAY FS ' ' SR. CLOSE S REEL. DISPLAY FS. READ S. DISPLAY FS ' ' SR. CLOSE S UNIT FOR REMOVAL.
+        DISPLAY FS. CLOSE S WITH LOCK. DISPLAY FS. OPEN INPUT S. DISPLAY FS. CLOSE S. DISPLAY FS. OPEN INPUT S. DISPLAY FS.
+        CLOSE S WITH LOCK. DISPLAY FS.
+        OPEN OUTPUT K. WRITE KR FROM 'REL'. CLOSE K WITH LOCK. DISPLAY FS. OPEN I-O K. DISPLAY FS. CLOSE K. DISPLAY FS. STOP RUN.";
+    let groups = [vec![with_files("TAPES", select, files, data, program)]];
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc"), (Dialect::Iso1985, "iso")] {
+        check_groups_by(&format!("tapes-{by}"), &groups, &[], dialect);
+    }
+}
+
+/// SAME RECORD AREA: the records of the files are at the same place, also if they are not
+/// as long.
+#[test]
+fn same_record_area() {
+    let select = "SELECT A ASSIGN TO '@/a' FILE STATUS FS.\n\
+                  SELECT B ASSIGN TO '@/b' FILE STATUS FS.\n\
+                  SELECT K ASSIGN TO '@/k' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KK FILE STATUS FS.\n\
+                  I-O-CONTROL.\n SAME RECORD AREA FOR A B K.";
+    let files = "FD A.\n01 AR PIC X(4).\nFD B.\n01 BR.\n 05 B1 PIC X(2).\n 05 B2 PIC 9(4).\nFD K.\n01 KR.\n 05 KK PIC X(3).\n 05 KT PIC X(5).";
+    let data = "01 FS PIC XX.";
+    let program = "MOVE 'ABCDEFGH' TO KR. DISPLAY AR '|' BR. OPEN OUTPUT A B K. MOVE 'WXYZ' TO AR. WRITE AR. WRITE BR. DISPLAY KR.
+        MOVE '0012' TO B2. WRITE BR. WRITE KR. CLOSE A B K. OPEN INPUT A B K. MOVE ALL '-' TO KR. READ B. DISPLAY KR '|' B2.
+        READ A. DISPLAY KR '|' BR. MOVE 'WXY' TO KK. READ K. DISPLAY FS ' ' AR '|' KR. CLOSE A B K. STOP RUN.";
+    let groups = [vec![with_files("SAMEAREA", select, files, data, program)]];
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc"), (Dialect::Iso1985, "iso")] {
+        check_groups_by(&format!("same-{by}"), &groups, &[], dialect);
+    }
+}

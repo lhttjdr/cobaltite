@@ -8,7 +8,7 @@ use cobaltite_semantics::{ItemId, Usage};
 use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
-use crate::numbers::{constant, field_type, shown, Type};
+use crate::numbers::{constant, field_type, shown, storage, Type};
 use crate::places::{floating_of, number_of};
 use crate::hexadecimal;
 use crate::rules::{has_floats, has_hexadecimal_floats};
@@ -72,7 +72,8 @@ pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
     form(n, size).map(|(kind, picture)| format!("Cobol.from{kind}({text}, {picture})"))
 }
 
-/// How an item is stored, if it is a number.
+/// How an item is stored, if it is a number. Of one with `P` in its PICTURE only the
+/// digits, see [`storage`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Format {
     Fixed(Number),
@@ -81,7 +82,7 @@ pub(crate) enum Format {
 
 impl Format {
     pub fn of(p: &Place) -> Option<Format> {
-        number_of(p).map(Format::Fixed).or_else(|| floating_of(p).map(Format::Floating))
+        number_of(p).map(|n| Format::Fixed(storage(n))).or_else(|| floating_of(p).map(Format::Floating))
     }
 
     pub fn of_item(rules: &Rules, p: &Program, item: ItemId) -> Option<Format> {
@@ -94,7 +95,7 @@ impl Format {
             Usage::Double if has_floats(rules) => Some(Format::Floating(Floating::Long)),
             Usage::Float if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalShort)),
             Usage::Double if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalLong)),
-            _ => number_of_item(p, item).map(Format::Fixed),
+            _ => number_of_item(p, item).map(|n| Format::Fixed(storage(n))),
         }
     }
 

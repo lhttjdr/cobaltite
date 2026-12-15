@@ -746,6 +746,7 @@ impl<'a> Translator<'a> {
                 Err(e) => return self.fail(e),
             }
         }
+        about.extend(number_of_item(self.program, item).and_then(|n| crate::numbers::scale_note(&n)));
         match beside {
             Some(b) if about.is_empty() && lines.len() == 1 && !is_set_later => lines[0].push_str(&format!(" // {b}")),
             other => about.extend(other),

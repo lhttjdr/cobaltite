@@ -161,13 +161,19 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 294, 292 and 293 are translated, and all of them
-  have the same report (before the rules for files were followed each alone: 294, 292 and 210; before
+  programs for `GC`, `IBM` and `ISO:1985`, 323, 322 and 322 are translated, and all of them
+  have the same report (before pictures with `P`, `CLOSE` with more than the name of the file and
+  `SAME RECORD AREA`: 294, 292 and 293; before the rules for files were followed each alone: 294, 292 and 210; before
   `DECLARATIVES` were translated: 230, 228 and 180). What is still missing, most first, with the programs of
   `GC`:
-  - Pictures with `P`, and some edited ones (20 programs, NC), `CLOSE ... UNIT`, `WITH NO REWIND` and
-    `WITH LOCK` (11), a record which is also that of another file, `SAME RECORD AREA` (8),
-    `PROGRAM COLLATING SEQUENCE` (5), `LINAGE` (4), switches (3), `EXTERNAL` (2), reports, `ALTER`.
+  - Single statements, which the message names (NC programs): `SEARCH` (9), arithmetic with `ROUNDED`,
+    `REMAINDER` or `ON SIZE ERROR`, some of it into pictures with `P` (10), `ADD` and `SUBTRACT CORRESPONDING` (2),
+    `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a number with a sign, `INITIALIZE ... REPLACING ALPHABETIC`,
+    `MOVE` of an edited item to a number, an index as characters (2), `WHEN-COMPILED`.
+  - `ALTER` (6), `PROGRAM COLLATING SEQUENCE` (5), switches (4), `LINAGE` (4), reports (4), the record of a
+    `SORT` file which is also that of another file (2), `EXTERNAL` (2), the characters of a number which are not a
+    number (2), `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
+    `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
   - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A, 2), and `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.

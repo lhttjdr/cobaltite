@@ -50,6 +50,10 @@ class CobolFile {
     private boolean hasStatus;
     /** What {@link #asGnuCobol} says. */
     boolean isGnuCobol;
+    /** It was closed WITH LOCK. */
+    private boolean isLocked;
+    /** What {@link #noRewind} says. */
+    private boolean isNoRewind;
     private boolean hasOnlyWhole;
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
@@ -315,22 +319,86 @@ class CobolFile {
         opening(OpenMode.BOTH, this::openingInputOutput);
     }
 
-    /** It keeps the mode in which it is open already. */
+    /** For the next OPEN: WITH NO REWIND, after which the status "07" tells that it is not a tape. */
+    final CobolFile noRewind() {
+        isNoRewind = true;
+        return this;
+    }
+
+    /** It keeps the mode in which it is open already. One which was closed WITH LOCK cannot be opened. */
     private void opening(OpenMode newMode, Runnable open) {
+        boolean noRewind = isNoRewind;
+        isNoRewind = false;
         if (!isOpen()) {
             mode = newMode;
         }
-        open.run();
+        if (isLocked) {
+            done("opening", "38");
+        } else {
+            open.run();
+            if (noRewind && status.equals("00")) {
+                done("opening", "07");
+            }
+        }
         if (!isOpen() && !hasModes) {
             mode = null;
         }
     }
 
+    /** How CLOSE closes a file. */
+    private enum Closing {
+        SIMPLE,
+        /** It cannot be opened again. */
+        LOCK,
+        /** Only the status "07" tells that it is not a tape. */
+        NO_REWIND,
+        /** REEL and UNIT: the same, and the file stays open. */
+        REEL,
+    }
+
     final void close() {
-        closing();
-        if (!hasModes) {
+        closeAs(Closing.SIMPLE);
+    }
+
+    final void closeWithLock() {
+        closeAs(Closing.LOCK);
+    }
+
+    final void closeNoRewind() {
+        closeAs(Closing.NO_REWIND);
+    }
+
+    final void closeReel() {
+        closeAs(Closing.REEL);
+    }
+
+    private void closeAs(Closing how) {
+        // GnuCOBOL does not look for a tape then.
+        if ((how == Closing.REEL || how == Closing.NO_REWIND) && isGnuCobol && isNotThere()) {
+            how = Closing.SIMPLE;
+        }
+        String result;
+        if (how == Closing.REEL && isOpen()) {
+            result = "00";
+        } else if (isLocked && isGnuCobol) {
+            // GnuCOBOL closes one which is locked again, and it is not locked any more without LOCK.
+            result = "00";
+        } else {
+            result = closing();
+        }
+        if (result.equals("00") && how != Closing.REEL) {
+            isLocked = how == Closing.LOCK;
+        }
+        boolean isTapeOnly = result.equals("00") && (how == Closing.NO_REWIND || how == Closing.REEL);
+        done("closing", isTapeOnly ? "07" : result);
+        if (how != Closing.REEL && !hasModes) {
             mode = null;
         }
+    }
+
+    /** An OPTIONAL file which was not there when it was opened. */
+    boolean isNotThere() {
+        return isMissing || isUncreated;
     }
 
     void openingInput() {
@@ -525,10 +593,10 @@ class CobolFile {
         return assigned;
     }
 
-    void closing() {
+    /** Closes it, and gives the status. */
+    String closing() {
         if (!isOpen()) {
-            done("closing", "42");
-            return;
+            return "42";
         }
         String result = "00";
         try {
@@ -554,7 +622,7 @@ class CobolFile {
         isMissing = false;
         isUncreated = false;
         OPEN.remove(this);
-        done("closing", result);
+        return result;
     }
 
     /** At the end of the program: for the files which it left open. */

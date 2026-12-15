@@ -548,7 +548,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 | `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 不包括将编辑型数据项 `MOVE` 到数字，也不包括 `INITIALIZE REPLACING`；指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数 |
 | `CORRESPONDING` | ◐ 带 `ON SIZE ERROR` 的 `ADD` 和 `SUBTRACT` 只适用于单对数据项 |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY` | ✔ |
-| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表 | ✔ |
+| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED` |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法 |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
 | 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area` |
@@ -564,7 +564,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ◐ 与 `cobaltite run` 相同，但不包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程。说明性过程在执行到结束之前再次被需要，只在它因错误而被执行时才能发现，`PERFORM` 执行它时发现不了 |
-| `ALTER`、除文件名外还有其他内容的 `CLOSE`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、开关、`CLASS`、`EXTERNAL`、用于表的 `SORT`、`SORT-RETURN`、`COLLATING SEQUENCE`、`SAME RECORD AREA`、`LINAGE`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块 | ✘ |
+| `ALTER`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、开关、`CLASS`、`EXTERNAL`、用于表的 `SORT`、`SORT-RETURN`、`COLLATING SEQUENCE`、`LINAGE`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块 | ✘ |
 | `JSON` 和 `XML` 语句 | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ `INSPECT` 不能用于带符号的数字；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外 |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` 只能用于单个字符，不能对 `TRIM` 和 `SUBSTITUTE` 的结果做引用修饰，且不能用于国家字符；字符函数不能使用下标 `ALL` |

@@ -548,7 +548,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 編集項目から数値への `MOVE`、`INITIALIZE REPLACING` は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数 |
 | `CORRESPONDING` | ◐ `ON SIZE ERROR` を伴う `ADD` と `SUBTRACT` は項目の組が一つだけの場合のみ |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY` | ✔ |
-| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表 | ✔ |
+| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE | ✔ `P` を含む編集項目への `ROUNDED` は除く |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可 |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
@@ -564,7 +564,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ただし、ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは不可。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
-| `ALTER`、ファイル名以外を伴う `CLOSE`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、スイッチ、`CLASS`、`EXTERNAL`、表の `SORT`、`SORT-RETURN`、`COLLATING SEQUENCE`、`SAME RECORD AREA`、`LINAGE`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール | ✘ |
+| `ALTER`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、スイッチ、`CLASS`、`EXTERNAL`、表の `SORT`、`SORT-RETURN`、`COLLATING SEQUENCE`、`LINAGE`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール | ✘ |
 | `JSON` と `XML` の文 | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ `INSPECT` は符号付きの数値では不可；IBM では 80 文字を超える `ACCEPT` は不可。ただし `FROM CONSOLE` は除く |
 | `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` は 1 文字だけ、`TRIM` と `SUBSTITUTE` の結果の部分参照は不可、国別文字、および文字の関数に対する添字 `ALL` は不可 |

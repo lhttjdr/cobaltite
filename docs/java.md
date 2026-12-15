@@ -127,6 +127,11 @@ interpreter decides what is right, and the tests compare with it.
   (`files.length-of-record`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the
   area (`files.rest-of-area`). So the standard has the statuses of IBM with the lengths and the area of
   GnuCOBOL.
+- **`CLOSE`** with `LOCK`, `NO REWIND`, `REEL` or `UNIT` is `closeWithLock()`, `closeNoRewind()` or
+  `closeReel()`, and `OPEN … NO REWIND` is `noRewind()`. They give the statuses of the interpreter: a file
+  closed with `LOCK` gives 38 when it is opened again, and one which is not a tape gives 07.
+- **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
+  largest of them; a smaller record is a part of it.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.
