@@ -551,6 +551,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表 | ✔ |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法 |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
+| 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area` |
 | 作为整体使用的组项 | ◐ 数字中的空格变为零，其他任何不是数字的内容使程序终止 |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序，且不能递归 |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |

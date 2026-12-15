@@ -407,7 +407,7 @@ fn what_it_looks_like() {
         "01 WS-DATE PIC 9(8).\n01 WS-PARTS REDEFINES WS-DATE.\n 05 P-YEAR PIC 9(4).\n 05 P-MONTH PIC 99.\n 05 P-DAY PIC 99 OCCURS 1.",
         "ACCEPT WS-DATE FROM DATE YYYYMMDD. ADD 1 TO P-YEAR. DISPLAY P-YEAR P-MONTH.",
         &[
-            "private final Cobol.Area dateArea = new Cobol.Area(8, \"00000000\");",
+            "private final Cobol.Area dateArea = new Cobol.Area(8, \"\\000\\000\\000\\000\\000\\000\\000\\000\");",
             "private final Parts parts = new Parts(dateArea);",
             "private void setDate(int value) {\n        dateArea.put(1, 8, Cobol.digits(value, 8));",
             "setDate(Integer.parseInt(Cobol.now(\"yyyyMMdd\")));\n        parts.setYear((parts.year() + 1) % 10000);",
@@ -418,7 +418,7 @@ fn what_it_looks_like() {
     assert!(!all.contains("setMonth"), "nothing sets it:\n{all}");
     // Only what is redefined is like that.
     has(
-        "01 G.\n 05 A PIC 9(4).\n 05 B REDEFINES A PIC X(4).\n 05 C PIC 9(4).\n01 D PIC 9(3).",
+        "01 G.\n 05 A PIC 9(4).\n 05 B REDEFINES A PIC X(4).\n 05 C PIC 9(4) VALUE 0.\n01 D PIC 9(3) VALUE 0.",
         "ADD 1 TO A C D. DISPLAY B. IF D NUMERIC DISPLAY 'D'.",
         &["g.c = (g.c + 1) % 10000;", "g.setA((g.a() + 1) % 10000);", "if (Cobol.isNumeric(dText())) {"],
     );

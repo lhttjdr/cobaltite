@@ -16,6 +16,7 @@
 //! is not supported is an [`Error`]; nothing is left out of the Java code.
 
 mod areas;
+mod assigned;
 mod calls;
 mod comments;
 mod data;
