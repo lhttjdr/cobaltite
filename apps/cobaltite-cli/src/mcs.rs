@@ -99,7 +99,7 @@ impl<'a> Given<'a> {
 
 /// Whether `--mcs` of `run` has an address. Anything else is a file.
 pub fn is_address(text: &str) -> bool {
-    text.rsplit_once(':').is_some_and(|(host, port)| !host.is_empty() && port.parse::<u16>().is_ok()) && !Path::new(text).exists()
+    cobaltite_mcs::is_address(text)
 }
 
 fn serve(args: &[String]) -> Done {

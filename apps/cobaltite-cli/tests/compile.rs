@@ -2,7 +2,8 @@
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
 //! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
-//! for the switch for USE FOR DEBUGGING.
+//! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
+//! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -61,7 +62,9 @@ fn compiled_programs_do_what_run_does() {
         let described = Path::new(PROGRAMS).join(format!("{name}.toml"));
         let described = described.exists().then_some(described);
         let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
-        let ran = cobaltite().arg("run").args(input_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        let mcs = words(name, "mcs").first().map(|m| Path::new(PROGRAMS).join(m));
+        let mcs_option = mcs.iter().flat_map(|m| [std::ffi::OsStr::new("--mcs"), m.as_os_str()]);
+        let ran = cobaltite().arg("run").args(input_option).args(mcs_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
         let program = work.join(name).join("program");
         let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
@@ -72,6 +75,7 @@ fn compiled_programs_do_what_run_does() {
             .args(&arguments)
             .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
             .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
+            .envs(mcs.iter().map(|m| ("COBALTITE_MCS", m.as_os_str())))
             .current_dir(&folders[1])
             .stdin(input(name))
             .output()
