@@ -65,8 +65,14 @@ pub fn cobol_tokens(
     let preprocessing = project.is_preprocessing(file);
     let grammar = cobaltite_grammars::COBOL;
 
+    let words = |source: Box<dyn Source>| -> Box<dyn Source> {
+        match dialect {
+            Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(source, d)),
+            None => source,
+        }
+    };
     if !preprocessing {
-        return Box::new(ContinuationOfLines::new(comments));
+        return words(Box::new(ContinuationOfLines::new(comments)));
     }
 
     let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
@@ -79,7 +85,7 @@ pub fn cobol_tokens(
     let continuations = ContinuationOfLines::new(Box::new(sql));
     let replaced = replacing(Box::new(continuations));
     let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines);
-    Box::new(replacing(Box::new(replace)))
+    words(Box::new(replacing(Box::new(replace))))
 }
 
 /// How wide characters, and tabs above all, are in a file of the project.

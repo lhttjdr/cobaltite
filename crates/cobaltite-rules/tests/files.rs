@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Rules, Sizes, Shown};
+use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Rules, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -244,4 +244,20 @@ fn example_in_the_documentation() {
     assert_eq!(r.storage.address, Some(8));
     let run = f.load(&["our-run.toml"]).unwrap().run.for_programs().unwrap().0;
     assert!(run.shown == Shown::DigitsAndSign && !run.inspects_by_phrase);
+}
+
+/// As -freserved and -fnot-reserved of cobc: each word is a rule, and the last file wins.
+#[test]
+fn reserved_words() {
+    let f = Folder::new("words");
+    f.write("a.toml", "format = 1\nname = 'a'\n[names.words]\nexamine = 'reserved'\nFILE = 'not-reserved'\nCOMP-1 = { alias = 'display' }\n");
+    f.write("b.toml", "format = 1\nname = 'b'\n[names.words]\nFILE = 'reserved'\nEXAMINE = 'unknown'\n");
+    let rules = f.load(&["GC", "a.toml", "b.toml"]).unwrap();
+    let words: Vec<(&str, &Word)> = rules.words.iter().map(|(w, x)| (w.as_str(), x)).collect();
+    assert_eq!(words, [("COMP-1", &Word::Alias("DISPLAY".into())), ("FILE", &Word::Reserved)]);
+    assert_eq!(rules.warns_after_constant_conditions, Some(true));
+    for wrong in ["FOO = 'yes'", "FOO = { alias = 'A B' }", "'-FOO' = 'reserved'"] {
+        f.write("c.toml", &format!("format = 1\nname = 'c'\n[names.words]\n{wrong}\n"));
+        assert!(f.load(&["c.toml"]).is_err(), "{wrong}");
+    }
 }

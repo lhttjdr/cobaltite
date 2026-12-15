@@ -225,6 +225,9 @@ fn gnucobol() {
     let table = "01 G.\n  05 N PIC 9 VALUE 3.\n  05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n  05 A PIC X.";
     let show = "MOVE 5 TO N MOVE '5abcdez' TO G\nMOVE 3 TO N MOVE 'A' TO A MOVE 5 TO N DISPLAY G";
     with(GC, "      $SET ODOSLIDE", table, show, "5abcAez\n");
+    // Measured with cobc 3.2: COMP-1 is BINARY-SHORT SIGNED, and its picture does not count.
+    let comp_1 = "MOVE 1.75 TO X MOVE LENGTH OF X TO L DISPLAY X ' ' L\nMOVE -5 TO X DISPLAY X";
+    with(GC, "      $SET COMP1\"BINARY\"", "01 X PIC 9V99 COMP-1.\n01 L PIC 9.", comp_1, "+00001 2\n-00005\n");
     let files = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO A-B-N1.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 R PIC X.\n       PROCEDURE DIVISION.\n           OPEN OUTPUT F.\n";
     let name = |option: &str| match lowered(GC, &format!("{option}{files}")).unwrap().remove(0).files.remove(0).assigned {
         cobaltite_ir::Operand::Text(name) => String::from_utf8(name).unwrap(),

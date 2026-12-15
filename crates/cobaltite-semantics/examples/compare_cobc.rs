@@ -5,7 +5,8 @@
 //!
 //! With `--names` it lists instead what our check with the rules of GnuCOBOL says
 //! about the names and data of those programs which cobc compiles, with the options
-//! which they have in the test suite.
+//! which they have in the test suite: `-std=ibm`, `-std=mf`, `-fintrinsics`, `-freserved` and
+//! `-fnot-reserved` are taken as rules.
 //!
 //! The files are lists of constructs like those in `tests/understood/` (the
 //! default), `.at` files of GnuCOBOL's own test suite, or COBOL sources in fixed
@@ -15,11 +16,13 @@
 //! something to look up in the manual and not necessarily an error. Constructs
 //! use names which they do not define; what cobc says about names is ignored.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+use cobaltite_grammars::dialects::Word;
 use cobaltite_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
 use cobaltite_semantics::{analyze, not_understood, Certainty, Options};
 
@@ -261,6 +264,35 @@ fn issues(parser: &CobolParser, case: &Case, folder: &Path) -> Vec<String> {
     issues.map(|i| format!("{}: {}", i.node.start_position().map_or(0, |p| p.linenumber), i.text)).collect()
 }
 
+/// `-freserved=WORD`, `-freserved=ALIAS=WORD` (or `:`) and `-fnot-reserved=WORD`, several
+/// separated by commas. The last one for a word counts. cobc ignores an asterisk after the
+/// word an alias stands for; one after a word makes it reserved only where it is a keyword,
+/// which is taken as reserved here.
+fn words_of(options: &[String]) -> BTreeMap<String, Word> {
+    let mut words = BTreeMap::new();
+    for o in options {
+        let (list, reserved) = match (o.strip_prefix("-freserved="), o.strip_prefix("-fnot-reserved=")) {
+            (Some(l), _) => (l, true),
+            (_, Some(l)) => (l, false),
+            _ => continue,
+        };
+        // A word with * is an alias only where its target is a keyword; that is not modelled.
+        for item in list.trim_matches('"').split(',') {
+            let item = item.trim();
+            if item.split_once(['=', ':']).is_some_and(|(alias, _)| alias.trim().ends_with('*')) {
+                continue;
+            }
+            let (word, what) = match item.split_once(['=', ':']).filter(|_| reserved) {
+                Some((alias, target)) => (alias.trim(), Word::Alias(target.trim().trim_end_matches('*').to_uppercase())),
+                None if reserved => (item.trim_end_matches('*'), Word::Reserved),
+                None => (item.trim_end_matches('*'), Word::NotReserved),
+            };
+            words.insert(word.to_uppercase(), what);
+        }
+    }
+    words
+}
+
 /// The rules of cobc with these options. A long of C has 4 bytes on Windows, else 8.
 fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
     let mut names: Vec<String> = vec!["GC".into(), if cfg!(windows) { "GC-LLP64" } else { "GC-LP64" }.into()];
@@ -271,9 +303,18 @@ fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltit
         _ => {}
     }
     let intrinsics: Vec<String> = options.iter().filter_map(|o| o.strip_prefix("-fintrinsics=")).flat_map(|o| o.split(',')).map(|n| format!("{:?}", n.to_uppercase())).collect();
-    if !intrinsics.is_empty() {
+    let words = words_of(options);
+    if !intrinsics.is_empty() || !words.is_empty() {
         let file = folder.join("options.toml");
-        let text = format!("format = 1\nname = \"options\"\n\n[names]\nintrinsics = [{}]\n", intrinsics.join(", "));
+        let mut text = format!("format = 1\nname = \"options\"\n\n[names]\nintrinsics = [{}]\n\n[names.words]\n", intrinsics.join(", "));
+        for (word, what) in &words {
+            let value = match what {
+                Word::Reserved => "\"reserved\"".to_string(),
+                Word::NotReserved => "\"not-reserved\"".to_string(),
+                Word::Alias(target) => format!("{{ alias = {target:?} }}"),
+            };
+            text.push_str(&format!("{word:?} = {value}\n"));
+        }
         std::fs::write(&file, text).map_err(|e| e.to_string())?;
         names.push(file.to_string_lossy().into_owned());
     }
@@ -285,11 +326,13 @@ fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
         let format = if case.free { SourceFormat::FREE } else { SourceFormat::FIXED };
         let given = case.options.iter().filter_map(|o| o.strip_prefix("-I")).map(|f| folder.join(f));
         let copybook_paths: Vec<PathBuf> = given.chain(folder_of(program, "copy")).collect();
-        let dialect = Dialect::from_name("GC");
-        (copybook_paths.clone(), ParserConfig { format, preprocessing: true, copybook_paths, dialect, ..Default::default() })
+        let words = words_of(&case.options);
+        // cobc does not compile anything with a wrong alias, and this is only for what it compiles.
+        let dialect = Dialect::from_name("GC").map(|d| d.with_words(&words).unwrap_or(d));
+        ((copybook_paths.clone(), words), ParserConfig { format, preprocessing: true, copybook_paths, dialect, ..Default::default() })
     };
     // Making one takes time, so each thread keeps the last one of each format.
-    type Parsers = std::cell::RefCell<[Option<(Vec<PathBuf>, CobolParser)>; 2]>;
+    type Parsers = std::cell::RefCell<[Option<((Vec<PathBuf>, BTreeMap<String, Word>), CobolParser)>; 2]>;
     let found = for_each(cases, scratch, Parsers::default, |parsers, case, folder| {
         let compiles = matches!(cobc(program, &case.options, case, folder), Cobc::Compiles);
         compiles.then(|| {

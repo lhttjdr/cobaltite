@@ -1,7 +1,22 @@
-//! Statements in a branch which is never taken, by a condition on literals and constants.
-//! cobc 3.2 only warns about a name which is not defined in such a statement. That holds
-//! for the statements directly in the branch, with their conditions, and not for those in
-//! them: measured with cobc 3.2.
+//! Where cobc 3.2 only warns about a name which is not defined: after a condition on
+//! literals and constants. It keeps a flag for that while it reads a sentence, which works
+//! so by measurements with cobc 3.2:
+//!
+//! - A sentence starts without it.
+//! - The condition of an `IF` sets it if it is never true, and clears it otherwise. `ELSE`
+//!   sets it if that condition is always true, and clears it otherwise.
+//! - `EVALUATE` clears it. Then each object of a `WHEN` sets it if it is a condition on
+//!   constants which never has the value of its subject `TRUE` or `FALSE`, leaves it for
+//!   `ANY`, and clears it otherwise. `WHEN OTHER` leaves it.
+//! - An `UNTIL` of `PERFORM` sets it if its condition is always true, except `WITH TEST
+//!   AFTER`, and leaves it otherwise.
+//! - `IF`, `EVALUATE` and `PERFORM` with `UNTIL` count from where they start. An `IF`, and a
+//!   `PERFORM` with statements of its own, no longer count where they end; if nothing counts
+//!   then, the flag is cleared. An `EVALUATE`, or a `PERFORM` of procedures, counts until the
+//!   end of the sentence.
+//!
+//! So the flag also holds after the statement which set it, and a name in a condition comes
+//! before the condition takes effect. `SEARCH ... WHEN` has no effect.
 
 use std::cmp::Ordering;
 use std::rc::Rc;
@@ -16,49 +31,112 @@ enum Value {
     Text(String),
 }
 
-/// Whether the statement around `node` is directly in a branch which is never taken.
-/// `constant` gives the source text of the value of a constant, by its name in upper case.
-pub(crate) fn is_never_executed(node: &Rc<Tree>, constant: &dyn Fn(&str) -> Option<String>) -> bool {
-    let mut statement = node.parent();
-    while let Some(s) = statement.as_ref().filter(|s| !s.is_node_named("statement")) {
-        statement = s.parent();
-    }
-    let Some(statement) = statement else { return false };
-    let Some(nested) = statement.parent().filter(|p| p.is_node_named("nestedStatements")) else { return false };
-    let Some(branch) = nested.parent() else { return false };
-    let Some(owner) = branch.parent() else { return false };
-    if owner.is_node_named("ifStatement") {
-        let Some(condition) = owner.child_named("condition") else { return false };
-        let truth = truth(&condition, constant);
-        return match () {
-            _ if branch.is_node_named("thenBranch") => truth == Some(false),
-            _ if branch.is_node_named("elseBranch") => truth == Some(true),
-            _ => false,
-        };
-    }
-    if owner.is_node_named("evaluateStatement") && branch.is_node_named("when") {
-        // EVALUATE TRUE or FALSE, with one condition after WHEN. A WHEN before it without
-        // statements of its own would lead to the same ones.
-        let subjects = owner.children_named("subject");
-        let [subject] = subjects.as_slice() else { return false };
-        let Some(wanted) = subject.child_named("condition").and_then(|c| match c.children().iter().filter(|c| !c.is_token()).collect::<Vec<_>>().as_slice() {
-            [only] if only.is_node_named("true") => Some(true),
-            [only] if only.is_node_named("false") => Some(false),
-            _ => None,
-        }) else {
-            return false;
-        };
-        let whens = owner.children_named("when");
-        let Some(at) = whens.iter().position(|w| Rc::ptr_eq(w, &branch)) else { return false };
-        if at > 0 && whens[at - 1].child_named("nestedStatements").is_none() {
-            return false;
+/// Whether cobc only warns about an undefined name at `node`. `constant` gives the source
+/// text of the value of a constant, by its name in upper case.
+pub(crate) fn is_only_warned(node: &Rc<Tree>, constant: &dyn Fn(&str) -> Option<String>) -> bool {
+    let Some(sentence) = node.ancestor("sentence") else { return false };
+    let mut walk = Walk { target: node, constant, warns: false, open: 0, performs: Vec::new() };
+    walk.visit(&sentence).is_some() && walk.warns
+}
+
+struct Walk<'a> {
+    target: &'a Rc<Tree>,
+    constant: &'a dyn Fn(&str) -> Option<String>,
+    warns: bool,
+    /// How many statements count, see above.
+    open: usize,
+    /// For each `PERFORM` which is open: whether it had an `UNTIL`.
+    performs: Vec<bool>,
+}
+
+impl Walk<'_> {
+    /// `Some` once the target is reached, where the walk stops.
+    fn visit(&mut self, node: &Rc<Tree>) -> Option<()> {
+        if Rc::ptr_eq(node, self.target) {
+            return Some(());
         }
-        let objects = branch.children_named("object");
-        let [object] = objects.as_slice() else { return false };
-        let Some(condition) = object.child_named("condition") else { return false };
-        return truth(&condition, constant).is_some_and(|t| t != wanted);
+        if !node.is_node() {
+            return None;
+        }
+        match node.name() {
+            Some("ifStatement") => self.open += 1,
+            Some("evaluateStatement") => (self.open, self.warns) = (self.open + 1, false),
+            Some("performStatement") => self.performs.push(false),
+            Some("elseBranch") => {
+                let condition = node.parent().and_then(|p| p.child_named("condition"));
+                self.warns = condition.and_then(|c| truth(&c, self.constant)) == Some(true);
+            }
+            _ => {}
+        }
+        let mut objects = 0;
+        for child in node.children() {
+            if self.visit(&child).is_some() {
+                return Some(());
+            }
+            match child.name() {
+                Some("condition") if node.is_node_named("ifStatement") => self.warns = truth(&child, self.constant) == Some(false),
+                Some("object") if node.is_node_named("when") => {
+                    self.object(node, &child, objects);
+                    objects += 1;
+                }
+                Some("until") => self.until(&child),
+                _ => {}
+            }
+        }
+        match node.name() {
+            Some("ifStatement") => self.close(),
+            Some("performStatement") => {
+                let had_until = self.performs.pop() == Some(true);
+                if had_until && node.child_named("procedureName").is_none() {
+                    self.close();
+                }
+            }
+            _ => {}
+        }
+        None
     }
-    false
+
+    fn close(&mut self) {
+        self.open = self.open.saturating_sub(1);
+        if self.open == 0 {
+            self.warns = false;
+        }
+    }
+
+    /// The object at `index` of a `WHEN`.
+    fn object(&mut self, when: &Rc<Tree>, object: &Rc<Tree>, index: usize) {
+        if text_of(object).trim().eq_ignore_ascii_case("ANY") {
+            return;
+        }
+        let subject = when.parent().and_then(|e| e.children_named("subject").get(index).cloned());
+        let wanted = subject.and_then(|s| boolean(&s));
+        let value = object.child_named("condition").and_then(|c| truth(&c, self.constant));
+        self.warns = matches!((wanted, value), (Some(w), Some(v)) if w != v);
+    }
+
+    fn until(&mut self, until: &Rc<Tree>) {
+        if let Some(had) = self.performs.last_mut().filter(|had| !**had) {
+            *had = true;
+            self.open += 1;
+        }
+        // TEST AFTER is in the UNTIL phrase, or before VARYING.
+        let varying = || std::iter::successors(until.parent(), |p| p.parent()).take(2).find(|p| p.is_node_named("varying"));
+        let test = until.child_named("testPosition").or_else(|| varying().and_then(|v| v.child_named("testPosition")));
+        let is_after = |t: &Rc<Tree>| t.children().iter().any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("AFTER")));
+        if !test.is_some_and(|t| is_after(&t)) && until.child_named("condition").and_then(|c| truth(&c, self.constant)) == Some(true) {
+            self.warns = true;
+        }
+    }
+}
+
+/// `TRUE` or `FALSE` as the subject of `EVALUATE`.
+fn boolean(subject: &Rc<Tree>) -> Option<bool> {
+    let condition = subject.child_named("condition")?;
+    match condition.children().iter().filter(|c| !c.is_token()).collect::<Vec<_>>().as_slice() {
+        [only] if only.is_node_named("true") => Some(true),
+        [only] if only.is_node_named("false") => Some(false),
+        _ => None,
+    }
 }
 
 /// What the condition always is, if it only compares integer literals, literals of characters

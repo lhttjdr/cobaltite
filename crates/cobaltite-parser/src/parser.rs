@@ -445,6 +445,17 @@ impl CobolParser {
             parse.messages().error(None, msg);
         }
 
+        let problems: Vec<String> = parse
+            .source_mut()
+            .find_source::<cobaltite_grammars::reserved::ReservedWords>()
+            .map(|w| w.problems().to_vec())
+            .unwrap_or_default();
+        // cobc does not compile anything then.
+        accepts &= problems.is_empty();
+        for problem in problems {
+            parse.messages().error(None, problem);
+        }
+
         let dialect_uses = if accepts { parse.dialect_uses().to_vec() } else { Vec::new() };
         if let Some(dialect) = self.strict {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);

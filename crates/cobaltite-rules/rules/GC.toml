@@ -57,6 +57,9 @@ usage = { COMP-6 = 1 }
 assign-to-items = true
 assign-defines-items = true
 rename-records = true
+# Only a warning for a name which is not defined after a condition on constants, measured
+# with cobc 3.2: see never.rs in cobaltite-semantics.
+warn-after-constant-conditions = true
 # What cobc --list-registers has and the others do not.
 registers = ["COB-CRT-STATUS", "NUMBER-OF-CALL-PARAMETERS"]
 file-registers = ["FH--FCD", "FH--KEYDEF"]

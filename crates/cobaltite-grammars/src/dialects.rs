@@ -11,13 +11,15 @@
 //! Syntax without a mark is syntax which all dialects have, or of which we do
 //! not know who lacks it.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::Mutex;
 
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
 use cobaltite_core::trees::Tree;
+pub use cobaltite_rules::Word;
 
 /// A dialect, or a version of one: the name it has in grammar files, and what
 /// it stands for.
@@ -30,14 +32,16 @@ pub struct Dialect {
     /// The version this is, one of `versions`; the latest unless asked for
     /// another. `None` if there are none.
     pub version: Option<&'static str>,
+    /// Words which are reserved otherwise than by the dialect, see [`Dialect::with_words`].
+    pub words: Option<&'static BTreeMap<String, Word>>,
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None }
+    Dialect { name, title, versions: &[], version: None, words: None }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]) }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -139,9 +143,125 @@ impl Dialect {
         found
     }
 
+    /// The dialect with these words reserved otherwise, as the options `-freserved` and
+    /// `-fnot-reserved` of cobc do. An alias has to stand for a word which the dialect
+    /// itself reserves, else cobc 3.2 does not compile anything. Syntax which the dialect does
+    /// not have is not made its own by reserving its first word.
+    pub fn with_words(self, words: &BTreeMap<String, Word>) -> Result<Dialect, String> {
+        for (alias, word) in words {
+            match word {
+                Word::Alias(target) if self.reserves_itself(target) == Some(false) => {
+                    return Err(format!("{alias} cannot stand for {target}, which is not a reserved word of {}", self.full_title()));
+                }
+                _ => {}
+            }
+        }
+        Ok(self.changed(words))
+    }
+
+    /// The same words are kept once, so that a dialect can be copied.
+    fn changed(self, words: &BTreeMap<String, Word>) -> Dialect {
+        static KEPT: Mutex<Vec<&'static BTreeMap<String, Word>>> = Mutex::new(Vec::new());
+        if words.is_empty() {
+            return Dialect { words: None, ..self };
+        }
+        let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        let found = match kept.iter().find(|k| **k == words) {
+            Some(k) => *k,
+            None => {
+                let new: &'static BTreeMap<String, Word> = Box::leak(Box::new(words.clone()));
+                kept.push(new);
+                new
+            }
+        };
+        Dialect { words: Some(found), ..self }
+    }
+
+    /// With what `$SET` and `>>SET` in these directives do to the reserved words, see
+    /// [`Dialect::set_words`].
+    pub fn with_directives(self, directives: impl IntoIterator<Item = Rc<Tree>>) -> Dialect {
+        if self.name != "GC" {
+            return self;
+        }
+        let mut words = self.words.cloned().unwrap_or_default();
+        for text in directives.into_iter().filter_map(|d| set_text(&d)) {
+            self.set_words(&text, &mut words);
+        }
+        if self.words.map_or(words.is_empty(), |w| *w == words) { self } else { self.changed(&words) }
+    }
+
+    /// What `$SET` or `>>SET` of GnuCOBOL with this text after `SET` does to the reserved
+    /// words, from where it is on. Gives what cobc objects to. Measured with cobc 3.2:
+    /// `ADDRSV "word"` reserves a word, without the syntax which starts with it;
+    /// `ADDSYN "reserved" = "word"` makes a word which is not reserved stand for a word which the
+    /// dialect reserves; `OVERRIDE` does so too, and the reserved word is no longer reserved;
+    /// `MAKESYN "reserved" = "reserved"` makes the second stand for the first. cobc does not
+    /// compile anything with `REMOVE`, and some forms of these which are not supported here.
+    pub fn set_words(&self, text: &str, words: &mut BTreeMap<String, Word>) -> Vec<String> {
+        let mut problems = Vec::new();
+        let parts = set_parts(text);
+        let is_reserved = |w: &str, words: &BTreeMap<String, Word>| match words.get(w) {
+            Some(Word::NotReserved) => false,
+            Some(_) => true,
+            None => self.reserves_itself(w) == Some(true),
+        };
+        let mut i = 0;
+        while i < parts.len() {
+            let SetPart::Name(name) = &parts[i] else {
+                i += 1;
+                continue;
+            };
+            i += 1;
+            let name = name.replace('-', "");
+            if !["ADDRSV", "ADDSYN", "MAKESYN", "OVERRIDE"].contains(&name.as_str()) {
+                continue;
+            }
+            match (&parts[i..], name.as_str()) {
+                ([SetPart::Text(word), SetPart::Text(_), ..], "ADDRSV") => {
+                    problems.push(format!("not supported: ADDRSV with more than \"{word}\""));
+                    break;
+                }
+                ([SetPart::Text(word), ..], "ADDRSV") => {
+                    words.insert(word.clone(), Word::Reserved);
+                    i += 1;
+                }
+                ([SetPart::Text(first), SetPart::Equals, SetPart::Text(second), ..], _) => {
+                    i += 3;
+                    let default = self.reserves_itself(first) != Some(false);
+                    if !default {
+                        problems.push(format!("'{first}' is not a default reserved word, so cannot be aliased"));
+                    } else if name == "MAKESYN" && !is_reserved(second, words) {
+                        problems.push(format!("'{second}' is not a reserved word"));
+                    } else if name != "MAKESYN" && is_reserved(second, words) {
+                        problems.push(format!("'{second}' is already reserved"));
+                    } else {
+                        words.insert(second.clone(), Word::Alias(first.clone()));
+                        if name == "OVERRIDE" {
+                            words.insert(first.clone(), Word::NotReserved);
+                        }
+                    }
+                }
+                _ => {
+                    problems.push(format!("not supported: {name} in this form"));
+                    break;
+                }
+            }
+        }
+        problems
+    }
+
     /// Whether the dialect reserves the word; `None` if its reserved words are
     /// not known. Words which are only reserved in some contexts do not count.
     pub fn reserves(&self, word: &str) -> Option<bool> {
+        match self.words.and_then(|w| w.get(&word.to_ascii_uppercase())) {
+            Some(Word::NotReserved) => Some(false),
+            Some(_) => Some(true),
+            None => self.reserves_itself(word),
+        }
+    }
+
+    /// As [`Dialect::reserves`], by the list of the dialect alone.
+    fn reserves_itself(&self, word: &str) -> Option<bool> {
         // From the manuals: the Enterprise COBOL Language References 4.2 to
         // 6.4, ILE COBOL 7.3 Reference, GnuCOBOL 3.2 Programmer's Guide, the HP
         // COBOL Manual for TNS/E, the RM/COBOL 12 Language Reference, and those of NetCOBOL V10.2 to V12.2 (what V13
@@ -183,14 +303,25 @@ impl Dialect {
     /// of other dialects, the names are meant.
     pub fn names(&self, grammars: &Grammars, source: &[Data]) -> Option<Names> {
         let grammar = grammars.grammar_id(crate::COBOL)?;
-        let is_one = |w: &String| grammars.has_word(w) && self.reserves(w) == Some(false);
+        let directives = source.iter().filter_map(|d| match d {
+            Data::Tree(t) => as_directive(t),
+            _ => None,
+        });
+        let this = self.with_directives(directives);
+        let this = &this;
+        let is_one = |w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
         let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
-        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !self.allows(m)))
+        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)))
     }
 
     /// All which this dialect does not have: the syntax, and names which are
     /// reserved words. Each with where it is.
     pub fn check(&self, uses: &[DialectUse], tree: Option<&Rc<Tree>>) -> Vec<(TokenRef, String)> {
+        let mut directives = Vec::new();
+        if let Some(t) = tree {
+            directives_in(t, &mut directives);
+        }
+        let this = self.with_directives(directives);
         let all_words = tree.map(Words::new).unwrap_or_default();
         let syntax = self.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
@@ -202,7 +333,7 @@ impl Dialect {
             let text = text.trim();
             // GnuCOBOL takes any word for the name of a program.
             let any_word = self.name == "GC" && name.name() == Some("programName");
-            let objects = self.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
+            let objects = this.reserves(text) == Some(true) && !any_word && !text.eq_ignore_ascii_case("FILLER");
             let say = || format!("{} is a reserved word of {}.", text, self.full_title());
             objects.then(|| Some((all_words.starting_with(&name.start_token()?), say()))).flatten()
         });
@@ -227,6 +358,88 @@ impl Dialect {
         };
         format!("{}: {} does not have this {}, {}.", word, self.full_title(), rule, when)
     }
+}
+
+/// The directives in a tree.
+fn directives_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().into_iter().filter(|c| c.is_node()) {
+        if c.is_node_named("directive") {
+            out.push(c);
+        } else {
+            directives_in(&c, out);
+        }
+    }
+}
+
+/// The directive in a tree of the stream of data, which can be below its root.
+pub fn as_directive(tree: &Rc<Tree>) -> Option<Rc<Tree>> {
+    if tree.is_node_named("directive") {
+        return Some(tree.clone());
+    }
+    tree.children().iter().filter(|c| c.is_node()).find_map(as_directive)
+}
+
+/// What is after `SET` in `$SET` or `>>SET`, if the directive is one.
+pub fn set_text(directive: &Rc<Tree>) -> Option<String> {
+    let text = directive.all_text();
+    let number = directive.descendant(&["mf", "sequenceNumber"]).map_or(0, |n| n.all_text().len());
+    let text = text.get(number..)?.trim_start();
+    let text = text.strip_prefix('$').or_else(|| text.strip_prefix(">>")).unwrap_or(text).trim_start();
+    let rest = text.get(3..).filter(|_| text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET")))?;
+    rest.starts_with(|c: char| c.is_whitespace() || c == '"' || c == '\'').then(|| rest.trim().to_string())
+}
+
+#[derive(Debug, PartialEq)]
+enum SetPart {
+    /// In upper case.
+    Name(String),
+    /// Between quotes, in upper case.
+    Text(String),
+    Equals,
+    /// Something else, such as what is in parentheses.
+    Other,
+}
+
+fn set_parts(text: &str) -> Vec<SetPart> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut parts = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let start = i;
+        i += 1;
+        if c.is_whitespace() || c == ',' {
+            continue;
+        }
+        if c == '=' {
+            parts.push(SetPart::Equals);
+        } else if c == '"' || c == '\'' {
+            while i < chars.len() && chars[i] != c {
+                i += 1;
+            }
+            parts.push(SetPart::Text(chars[start + 1..i].iter().collect::<String>().trim().to_uppercase()));
+            i += 1;
+        } else if c.is_alphanumeric() {
+            while i < chars.len() && (chars[i].is_alphanumeric() || matches!(chars[i], '-' | '_')) {
+                i += 1;
+            }
+            parts.push(SetPart::Name(chars[start..i].iter().collect::<String>().to_uppercase()));
+        } else if c == '(' {
+            let mut depth = 1;
+            while i < chars.len() && depth > 0 {
+                depth += match chars[i] {
+                    '(' => 1,
+                    ')' => -1,
+                    _ => 0,
+                };
+                i += 1;
+            }
+            parts.push(SetPart::Other);
+        } else {
+            parts.push(SetPart::Other);
+        }
+    }
+    parts
 }
 
 /// The words of a source. Those with digits are several tokens: `POINTER-32` is

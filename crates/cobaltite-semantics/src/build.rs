@@ -10,7 +10,7 @@ use crate::syntax::*;
 use crate::*;
 
 pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>) {
-    let mut options = OptionsSoFar::new(rules);
+    let mut options = OptionsSoFar::new(rules, tree);
     units(tree, None, &mut Vec::new(), model, &mut options);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
@@ -933,8 +933,14 @@ impl DataBuilder<'_> {
                 Err(e) => self.p.issue(Certainty::Unsure, &s, e.to_string()),
             }
         }
-        let own_usage =
-            clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| Usage::from_text(&name_of(&u)));
+        let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| name_of(&u));
+        let mut own_usage = operand.as_deref().map(Usage::from_text);
+        // cobc 3.2 with COMP1"BINARY": it does not look at the picture.
+        let is_comp_1 = matches!(operand.as_deref(), Some("COMP-1" | "COMPUTATIONAL-1"));
+        if is_comp_1 && self.p.settings.rules.storage.comp_1_is_binary == Some(true) {
+            own_usage = Some(Usage::Other("BINARY-SHORT SIGNED".into()));
+            picture = None;
+        }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
         let national_group = match clause("groupUsageClause") {
             Some(c) => name_of(&c).ends_with("NATIONAL"),
