@@ -54,7 +54,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::is_little;
+pub use calls::{check_returning, is_little, passed, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::{ProgramNames, Screens, Surroundings};
@@ -130,7 +130,9 @@ pub struct Program {
     /// Where its records are in that, in this order. Each is a piece of storage of its own
     /// for pointers.
     pub records: Vec<Range<usize>>,
-    /// The parts of the memory which are as at first in every call.
+    /// The parts of the memory which are as at first in every call, and which each call has of
+    /// its own: LOCAL-STORAGE, the item after RETURNING, the parameters of a method, and the
+    /// copies for programs which a RECURSIVE program calls.
     pub local: Vec<Range<usize>>,
     pub blocks: Vec<Block>,
     pub entry: BlockId,
@@ -146,6 +148,14 @@ pub struct Program {
     /// LOW-VALUE are already what they are by it.
     pub collation: Option<Rc<Collation>>,
     pub rules: Rules,
+}
+
+impl Program {
+    /// Whether what is at this address of its memory is one of [`Program::local`]: each call
+    /// has it of its own, also one before the program came back.
+    pub fn is_local(&self, address: usize) -> bool {
+        self.local.iter().any(|r| r.contains(&address))
+    }
 }
 
 /// An EXTERNAL record.

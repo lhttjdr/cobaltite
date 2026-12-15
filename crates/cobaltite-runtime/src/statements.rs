@@ -179,6 +179,11 @@ pub fn called_again(name: &str) -> String {
     format!("{name} is called again before it came back, but it is not RECURSIVE")
 }
 
+/// Why a RECURSIVE program cannot be called again before it came back.
+pub fn called_again_with_pointers(name: &str) -> String {
+    format!("not supported: {name} is called again before it came back, and it uses pointers")
+}
+
 /// Why a CALL with a literal cannot be executed.
 pub fn no_program(name: &str) -> String {
     format!("there is no program {name:?}")

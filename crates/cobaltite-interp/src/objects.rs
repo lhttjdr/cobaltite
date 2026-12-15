@@ -275,11 +275,13 @@ impl<'a> Machine<'a> {
         if m.is_factory {
             self.load_once(program.parent.expect("it is in a factory definition"))?;
         }
-        let saved = self.saved(id)?;
+        let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
+        let local = if is_called_again { self.activation(id) } else { base };
+        // The parameters are what each call has of its own.
         for ((place, value), sent) in program.by_value.iter().zip(values).zip(&invoke.arguments) {
             let place = place.as_ref().expect("the parameters of methods are BY VALUE");
-            let range = base + place.address..base + place.address + place.size;
+            let range = local + place.address..local + place.address + place.size;
             if range.len() != value.len() {
                 return wrong(format!("{} is not described as the parameter {} of the method {:?}", sent.place.name, place.name, m.name));
             }
@@ -293,7 +295,8 @@ impl<'a> Machine<'a> {
             }
         }
         if let Some(myself) = &m.myself {
-            self.put_object(base + myself.address..base + myself.address + myself.size, object);
+            let at = if program.is_local(myself.address) { local } else { base };
+            self.put_object(at + myself.address..at + myself.address + myself.size, object);
         }
         let frame = Frame {
             program: id,
@@ -305,37 +308,10 @@ impl<'a> Machine<'a> {
             declarative: None,
             copies: Vec::new(),
             object,
-            saved,
+            local,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(program.entry)
-    }
-
-    /// For a program which is called again before it came back: what its LOCAL-STORAGE and its
-    /// parameters have, to be put back when this call comes back.
-    pub(crate) fn saved(&self, id: usize) -> Result1<Option<Vec<u8>>> {
-        if !self.is_active(id) {
-            return Ok(None);
-        }
-        let p = &self.programs[id];
-        if !p.is_recursive {
-            return wrong(cobaltite_runtime::statements::called_again(&p.name));
-        }
-        if p.uses_pointers || !p.based.is_empty() {
-            return wrong(format!("not supported: {} is called again before it came back, and it uses pointers", p.name));
-        }
-        let base = self.loaded[id].as_ref().expect("it is active").base;
-        Ok(Some(p.local.iter().flat_map(|part| self.memory[base + part.start..base + part.end].to_vec()).collect()))
-    }
-
-    /// Puts back what [`Self::saved`] gave.
-    pub(crate) fn restore(&mut self, id: usize, base: usize, saved: Vec<u8>) {
-        let mut at = 0;
-        for part in &self.programs[id].local {
-            let n = part.len();
-            self.memory[base + part.start..base + part.end].copy_from_slice(&saved[at..at + n]);
-            at += n;
-        }
     }
 }

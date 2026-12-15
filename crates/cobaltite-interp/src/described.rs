@@ -212,7 +212,7 @@ impl Machine<'_> {
                 return wrong(format!("{} needs {} subscripts, not {}", name.text, d.tables.len(), name.subscripts.len()));
             }
             let area = seen_from(d.area, inside);
-            let mut start = self.area_of(area)?.0 + d.address;
+            let mut start = self.area_at(area, d.address)?.0 + d.address;
             for (&(stride, max), &n) in d.tables.iter().zip(&name.subscripts) {
                 if n < 1 || n > max {
                     return wrong(format!("a subscript of {} has to be from 1 to {max}", name.text));

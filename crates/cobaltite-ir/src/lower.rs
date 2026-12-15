@@ -62,6 +62,8 @@ pub(crate) struct Lowerer<'a> {
     /// What is after RETURNING in the header.
     pub returning: Option<ItemId>,
     pub local: Vec<Range<usize>>,
+    /// See [`Program::is_recursive`].
+    pub is_recursive: bool,
     /// For each file of the program; `None` if it is not supported. Then
     /// `outer_files`, which are those of programs around it.
     pub files: Vec<Option<File>>,
@@ -234,6 +236,7 @@ fn program<'a>(
         by_value: Vec::new(),
         returning: None,
         local: Vec::new(),
+        is_recursive,
         files: Vec::new(),
         indexes: Vec::new(),
         size: 0,

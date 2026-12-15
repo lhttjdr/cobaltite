@@ -39,6 +39,66 @@ pub fn is_little(n: &Number) -> Option<bool> {
     }
 }
 
+/// What a program which is called gets for an argument, by its header.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Passed {
+    /// The storage of the argument.
+    AsIs,
+    /// The first `size` bytes of the copy which was made BY VALUE, after their order was turned
+    /// around if `reverses`.
+    Value { size: usize, reverses: bool },
+}
+
+/// How the program `called` gets the argument `a` for its parameter `i`, or why it cannot get it.
+/// `passes_integers` is of the program which calls, see [`Rules::passes_integers`];
+/// `has_storage`: the argument is not OMITTED, nor without storage.
+pub fn passed(passes_integers: bool, called: &Program, i: usize, a: &Argument, has_storage: bool) -> std::result::Result<Passed, String> {
+    let text = |how: &str, wants: &str| Err(format!("{} is passed {how}, but {} has the parameter {} {wants}", a.place.name, called.name, called.parameters[i]));
+    match (&a.passing, called.by_value.get(i)) {
+        (Passing::Value(_), Some(Some(to))) if has_storage => by_value(passes_integers, &a.place, to),
+        (Passing::Value(_), Some(None)) => text("BY VALUE", "BY REFERENCE"),
+        (Passing::Reference, Some(Some(_))) => text("BY REFERENCE or BY CONTENT", "BY VALUE"),
+        (Passing::Omitted, Some(Some(_))) => text("as nothing", "BY VALUE"),
+        _ => Ok(Passed::AsIs),
+    }
+}
+
+/// A copy BY VALUE in `from` for the parameter `to`: its bytes are in the other order if one
+/// of the two binary numbers has the first byte last, and the other not.
+fn by_value(passes_integers: bool, from: &Place, to: &Place) -> std::result::Result<Passed, String> {
+    let is_shorter = passes_integers && to.size < from.size;
+    let has_order = match (&*from.kind, &*to.kind) {
+        (Kind::Number(a), Kind::Number(b)) => is_little(a).zip(is_little(b)).map(|(a, b)| a == b),
+        (Kind::Text, Kind::Text | Kind::RightText) | (Kind::National, Kind::National | Kind::RightNational) => Some(true),
+        (Kind::Floating(a), Kind::Floating(b)) => (a == b).then_some(true),
+        (Kind::Pointer(a), Kind::Pointer(b)) => (a == b).then_some(true),
+        (Kind::Object, Kind::Object) => Some(true),
+        _ => None,
+    };
+    let Some(has_order) = has_order.filter(|_| to.size == from.size || is_shorter) else {
+        return Err(format!("{} is passed BY VALUE, but is not described as the parameter {}", from.name, to.name));
+    };
+    // With one byte there is no order.
+    Ok(Passed::Value { size: to.size, reverses: !has_order && !is_shorter })
+}
+
+/// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
+/// it, and give their RETURN-CODE. `passes_integers` is of the program which calls.
+pub fn check_returning(passes_integers: bool, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
+    if passes_integers {
+        return Ok(());
+    }
+    let name = &called.name;
+    match (returning, &called.returning) {
+        (Some(Returning::Item(to)), Some(from)) if to.size != from.size || to.kind != from.kind => {
+            Err(format!("{name} gives back {}, which is not described as {}", from.name, to.name))
+        }
+        (Some(_), None) => Err(format!("{name} is called with RETURNING, but does not have it")),
+        (None, Some(_)) => Err(format!("{name} has RETURNING, but is called without it")),
+        _ => Ok(()),
+    }
+}
+
 impl Lowerer<'_> {
     pub fn header(&self, division: &Rc<Tree>) -> Result<Header> {
         let mut out = Header::default();
@@ -275,8 +335,17 @@ impl Lowerer<'_> {
     /// With a copy for the program.
     fn copied(&mut self, node: &Tree, size: usize, kind: Rc<Kind>, from: Operand, passing: Passing, s: &Tree) -> Argument {
         let place = Place { kind, ..self.temporary(&text_of(node), size) };
+        self.for_the_call(&place);
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
         Argument { end: self.end_of(&place), place, passing, is_copy: true }
+    }
+
+    /// A copy for a program which is called is what each call of a RECURSIVE program has of
+    /// its own, as the program which is called uses it until it comes back.
+    fn for_the_call(&mut self, copy: &Place) {
+        if self.is_recursive && copy.size > 0 {
+            self.local.push(copy.address..copy.address + copy.size);
+        }
     }
 
     /// A pointer, ADDRESS OF or NULL.
@@ -313,6 +382,7 @@ impl Lowerer<'_> {
             (Number { repr: Repr::Binary, signed: !is_length, ..Number::counter(9) }, 4, 9)
         };
         let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), size) };
+        self.for_the_call(&place);
         let from = Operand::Number(Decimal::new(n.value, if self.rules.passes_integers { 0 } else { n.scale }), digits);
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
         Ok(place)
