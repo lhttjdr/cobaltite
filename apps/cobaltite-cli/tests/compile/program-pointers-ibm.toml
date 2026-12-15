@@ -1,0 +1,8 @@
+format = 1
+name = "program-pointers-ibm"
+
+[[calls]]
+program = "GIVEN"
+return-code = 4
+[calls.sets]
+V = "SET"

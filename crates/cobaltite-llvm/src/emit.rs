@@ -108,7 +108,7 @@ declare ptr @cbl_parameter_lengths(ptr)
 declare void @cbl_memories(ptr, ptr, ptr, i64)
 declare zeroext i1 @cbl_described(ptr, i32, ptr, i64, i32, i32)
 declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32, ptr, i64, i32, i32)
-declare void @cbl_calls(ptr, i32, i1)
+declare void @cbl_calls(ptr, i32, i1, i1)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
 declare ptr @cbl_local(ptr, i32, ptr)
@@ -129,7 +129,9 @@ declare void @cbl_forget_copy(ptr, ptr, i64)
 @cbl_gone = external global i8
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
-declare void @cbl_cancel(ptr, i32)
+declare void @cbl_cancel(ptr, i32, i32)
+declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1)
+declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
 declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
@@ -916,9 +918,22 @@ impl<'a> Gen<'a> {
                 let current = self.program;
                 self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
             }
-            cobaltite_ir::Address::Program(_) => {
-                self.refuse("a pointer to a program");
-                "0".into()
+            cobaltite_ir::Address::Program(name) => {
+                // As the interpreter's `address_of_program`: the program is found when the
+                // statement is executed.
+                let program = self.program;
+                let (ptr, len, is_dynamic) = match name {
+                    Operand::Text(bytes) => (self.bytes_global(bytes), bytes.len().to_string(), !self.programs[program].calls_statically),
+                    Operand::Item(p) => {
+                        let at = self.place(p);
+                        (at.ptr, at.len, true)
+                    }
+                    _ => {
+                        self.refuse("the name of a program which is not alphanumeric");
+                        return "0".into();
+                    }
+                };
+                self.call("i64", "cbl_program_address", &format!("ptr %ctx, i32 {program}, ptr {ptr}, i64 {len}, i1 {is_dynamic}"))
             }
         }
     }
@@ -2416,7 +2431,7 @@ impl<'a> Gen<'a> {
                 let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
                 let is_dynamic = !programs[program].calls_statically;
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
-                    Ok(Some(id)) => self.call_found(id, is_dynamic, arguments, returning, then),
+                    Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
                     Ok(None) => {
                         let g = self.bytes_global(name.as_bytes());
                         self.described(&g, &name.len().to_string(), arguments, returning, then);
@@ -2442,7 +2457,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
-                    self.call_found(i, true, arguments, returning, then);
+                    self.call_found(i, true, true, arguments, returning, then);
                 }
                 self.start(&none);
                 self.described(&name.ptr, &name.len, arguments, returning, then);
@@ -2457,7 +2472,38 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
-            _ => self.unsupported("CALL of a program whose name is in an item which is not alphanumeric, or a pointer"),
+            Operand::Item(p) if matches!(&*p.kind, cobaltite_runtime::Kind::Pointer(_)) => {
+                // As the interpreter's `callable`: the program which the pointer has the address
+                // of, or one which is only described.
+                let at = self.place(p);
+                let name = self.text(&p.name);
+                let (called, called_len) = (self.alloca("ptr"), self.alloca("i64"));
+                let id = self.call("i32", "cbl_called", &format!("ptr %ctx, ptr {}, i64 {}, i1 {}, i32 {name}, ptr {called}, ptr {called_len}", at.ptr, at.len, is_little(p)));
+                let none = self.label();
+                let cases: Vec<(usize, String)> = (0..programs.len()).map(|i| (i, self.label())).collect();
+                let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
+                self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
+                for (i, label) in cases {
+                    self.start(&label);
+                    self.call_found(i, true, false, arguments, returning, then);
+                }
+                self.start(&none);
+                let (name, length) = (self.value(), self.value());
+                self.line(format!("{name} = load ptr, ptr {called}"));
+                self.line(format!("{length} = load i64, ptr {called_len}"));
+                self.described(&name, &length, arguments, returning, then);
+                match otherwise {
+                    Some(o) => {
+                        let o = self.to(o);
+                        self.line(format!("br label %{o}"))
+                    }
+                    None => {
+                        self.line(format!("call void @cbl_no_program(ptr %ctx, ptr {name}, i64 {length})"));
+                        self.line("unreachable");
+                    }
+                }
+            }
+            _ => self.unsupported("CALL of a program whose name is in an item which is not alphanumeric"),
         }
     }
 
@@ -2468,7 +2514,7 @@ impl<'a> Gen<'a> {
             Operand::Text(bytes) => {
                 let name = String::from_utf8_lossy(bytes).trim_matches([' ', '\0']).to_string();
                 match cobaltite_ir::programs::find_program(self.programs, program, &name, true) {
-                    Ok(Some(id)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {id})")),
+                    Ok(Some(id)) => self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})")),
                     Ok(None) => {}
                     Err(text) => {
                         // The run ends there; what comes after it in the block is never reached.
@@ -2481,9 +2527,9 @@ impl<'a> Gen<'a> {
                 let name = self.place(p);
                 let id = self.value();
                 self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true)", name.ptr, name.len));
-                self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {id})"));
+                self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
             }
-            _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric, or a pointer"),
+            _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric"),
         }
     }
 
@@ -2538,13 +2584,14 @@ impl<'a> Gen<'a> {
         self.start(&no);
     }
 
-    /// The CALL of program `id`, which was found by its name, and on to `then`.
-    fn call_found(&mut self, id: usize, is_dynamic: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+    /// The CALL of program `id`, which was found by its name or through a pointer (`by_name` is
+    /// false then), and on to `then`.
+    fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
         let programs = self.programs;
         let program = self.program;
         let callee = &programs[id];
         let passes_integers = self.rules().passes_integers;
-        self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
+        self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
         if let Err(text) = cobaltite_ir::check_returning(passes_integers, callee, returning) {
             return self.fail(&text);
         }

@@ -135,6 +135,47 @@ impl<P: PartialEq> Addresses<P> {
     }
 }
 
+/// What a pointer to a program has the address of.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Callable {
+    /// Which of the programs it is.
+    Program(usize),
+    /// One which is only described, by the description of the input.
+    Described(String),
+}
+
+/// SET … TO ENTRY of the program `name`: what it has the address of, or `None` for NULL.
+/// `found` is the program which the name stands for, if there is one, with whether it is in
+/// another one; `is_described`: whether the description of the input tells of a program by that
+/// name.
+pub fn entry(name: &str, found: Option<(usize, bool)>, is_described: bool, has_gnucobol_pointers: bool) -> Result<Option<Callable>, String> {
+    match found {
+        Some((_, true)) => Err(format!("not supported: the address of {name}, which is in another program")),
+        Some((id, false)) => Ok(Some(Callable::Program(id))),
+        None if is_described => Ok(Some(Callable::Described(name.to_string()))),
+        None if has_gnucobol_pointers => Ok(None),
+        None => Err(format!("there is no program {name:?}")),
+    }
+}
+
+impl Addresses<Callable> {
+    /// The program which a CALL through the pointer `name`, which has `address`, calls.
+    pub fn called(&self, address: u64, name: &str) -> Result<&Callable, String> {
+        match self.programs.get(&address) {
+            Some(c) => Ok(c),
+            None if address == 0 => Err(format!("the program in {name} is called, but it is NULL")),
+            None => Err(format!("{name} is called, but it does not have the address of a program, or of one which was cancelled")),
+        }
+    }
+
+    /// CANCEL of program `id`: its addresses are not good any more, but for GnuCOBOL they are.
+    pub fn cancelled(&mut self, id: usize, has_gnucobol_pointers: bool) {
+        if !has_gnucobol_pointers {
+            self.programs.retain(|_, c| *c != Callable::Program(id));
+        }
+    }
+}
+
 /// The bytes which ALLOCATE gives for a number of them: what is after the point counts as one
 /// more.
 fn allocated_size(size: Decimal) -> i128 {
