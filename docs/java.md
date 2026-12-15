@@ -162,6 +162,13 @@ interpreter decides what is right, and the tests compare with it.
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
   as it was, for which each `READ` would have to look at it.
+- **Bytes which READ left undefined** for IBM, after a shorter record, end the program where the
+  interpreter ends it, by the rules of `cobaltite_ir::undefined` (`undefined.rs`). The records of such
+  a file are an area, and `Cobol` keeps the undefined bytes of areas: `Cobol.readTo` after `READ`,
+  `Cobol.used` for what a statement uses, checked at its start, `Cobol.defined` in a condition,
+  `checking` before `WRITE` and `REWRITE`, and `Cobol.forget` at the start of a statement which the
+  interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
+  a `MOVE` to a part of such an item puts only that part.
 - **The date and time** come from `Cobol.clock`, so that tests can set it.
 - **Spaces in a number** of a group which is set as a whole become zeros. Other
   characters which are not digits end the program. There is a note for each.

@@ -650,6 +650,24 @@ class CobolFile {
         return this;
     }
 
+    /**
+     * Before WRITE or REWRITE of the record `name` in `record`: the part of it which is written
+     * must not be undefined, as the interpreter's record_bytes has it.
+     */
+    CobolFile checking(Cobol.Area record, String name) {
+        long length = Integer.MAX_VALUE;
+        if (hasLength) {
+            if (wantedLength < smallest || wantedLength > size) {
+                return this;
+            }
+            length = wantedLength;
+        } else if (Cobol.sizeOf(record) < smallest && smallest != size) {
+            return this;
+        }
+        Cobol.used(record, (int) length, name);
+        return this;
+    }
+
     /** The same, where this has to be the length of the record which is named, as for REWRITE by GnuCOBOL. */
     CobolFile withLength(long length, int named) {
         return withLength(length == named ? length : -1);

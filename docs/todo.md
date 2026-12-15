@@ -260,10 +260,10 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   not in its lists in `options.rs`.
 - GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
 
-For IBM, using the rest of the record area after a shorter record is told only by the interpreter, and only up to a
-statement which it does not follow, such as `ACCEPT`, `STRING` or `CALL`; Java and compiled programs have spaces
-there. After a `READ` which fails the whole record area is undefined as well ("READ statement notes" in the Language
-Reference of 6.4); that is not told.
+For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,
+such as `ACCEPT`, `STRING` or `CALL`, not through items which point into the area, and not for a file whose records
+all have the length of the area by their descriptions, though one which is read can be shorter. After a `READ` which fails
+the whole record area is undefined as well ("READ statement notes" in the Language Reference of 6.4); that is not told.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

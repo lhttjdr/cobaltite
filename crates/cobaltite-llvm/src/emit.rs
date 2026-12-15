@@ -15,6 +15,8 @@ use cobaltite_runtime::{Class, Decimal};
 
 use crate::{Error, Tables};
 
+mod undefined;
+
 /// The functions of the runtime, as `cobaltite-native` has them.
 const DECLARATIONS: &str = "\
 declare ptr @cbl_start(ptr, i64)
@@ -460,17 +462,21 @@ impl<'a> Gen<'a> {
         self.body.clear();
         self.allocas.clear();
         self.next = 0;
+        let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
             for (operation, position) in &block.operations {
                 self.position = position.clone();
                 let pos = self.t.position(position, &self.sources[i]);
                 self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
+                self.before_operation(operation, position, tracked.as_ref());
                 self.operation(operation);
+                self.after_operation(operation, tracked.is_some());
             }
             self.position = block.end_position.clone();
             let pos = self.t.position(&block.end_position, &self.sources[i]);
             self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
+            self.before_end(&block.end, tracked.is_some());
             self.segment = block.segment;
             self.end(at, &block.end, &altered);
         }
@@ -713,6 +719,7 @@ impl<'a> Gen<'a> {
     // -- conditions ---------------------------------------------------------------
 
     fn condition(&mut self, c: &Condition, yes: &str, no: &str) {
+        self.before_condition(c);
         let holds = match c {
             Condition::Always(b) => {
                 self.line(format!("br label %{}", if *b { yes } else { no }));
@@ -1881,6 +1888,7 @@ impl<'a> Gen<'a> {
         let mut out = String::new();
         let _ = writeln!(out, "; Compiled by cobaltite from COBOL. The runtime is cobaltite-native.\n");
         out.push_str(DECLARATIONS);
+        out.push_str(undefined::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);
