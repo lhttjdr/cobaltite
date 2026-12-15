@@ -117,11 +117,31 @@ impl<P: PartialEq> Addresses<P> {
 
     /// The storage from `start` on is not there any more.
     pub fn give_up(&mut self, start: usize) {
-        self.forget(&(start..usize::MAX));
-        for (_, kept) in self.blocks.split_off(&start).into_values() {
-            self.allocated -= kept;
+        self.give_up_but(start, |_| false);
+    }
+
+    /// The same, but the blocks which start where `keeps` says stay, as well as all storage
+    /// before the end of the last one. Gives what is kept for each of them, in their order.
+    pub fn give_up_but(&mut self, start: usize, keeps: impl Fn(usize) -> bool) -> Vec<Range<usize>> {
+        let mut out: Vec<Range<usize>> = Vec::new();
+        for (at, (block, kept)) in self.blocks.split_off(&start) {
+            if keeps(at) {
+                out.push(at..at + kept);
+                self.blocks.insert(at, (block, kept));
+            } else {
+                self.allocated -= kept;
+            }
         }
-        self.free.values_mut().for_each(|all| all.retain(|s| *s < start));
+        let mut from = start;
+        for r in &out {
+            self.forget(&(from..r.start));
+            from = r.end;
+        }
+        self.forget(&(from..usize::MAX));
+        for (size, all) in self.free.iter_mut() {
+            all.retain(|s| *s < start || s + size <= from);
+        }
+        out
     }
 
     /// The address of a program.

@@ -297,7 +297,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 地址是解释器的地址，而不是计算机的地址：是数据项字节中的一个数，因此组项或文件的 `MOVE` 会将其保留下来。地址从不重复分配，因此指向已不存在的存储的指针，例如已结束的程序的 `LOCAL-STORAGE`、已被取消的程序的存储，或 `FREE` 已归还的存储，在使用时都是错误；同样，没有地址的 `LINKAGE` 数据项、`CALL` `NULL`，以及 `FREE` 一个不是 `ALLOCATE` 给出的地址，也都是错误。 IBM 的手册说此时发生的事情是未定义的；cobc 3.2 会读取其他存储、崩溃或什么都不做。对 GnuCOBOL，这是我们所知的唯一差异，除此之外只是地址的数值不同。不带 `INITIALIZED` 的 `ALLOCATE` 给出零。调用者没有给出的形参，对 IBM 而言没有地址，与其手册所述相同；对 GnuCOBOL，其 `ADDRESS OF` 为 `NULL`，与 cobc 3.2 的做法相同。
 
-使用 [CICS](cics.md) 时，`ADDRESS OF DFHCOMMAREA` 是 COMMAREA 的地址，`LINK` 执行的程序的存储在该程序结束后即不复存在。
+使用 [CICS](cics.md) 时，`ADDRESS OF DFHCOMMAREA` 以及 `EXEC CICS ADDRESS COMMAREA` 给出的都是 COMMAREA 的地址，`LINK` 执行的程序的存储在该程序结束后即不复存在，但 `GETMAIN` 得到的除外。
 
 ### Micro Focus 的屏幕
 

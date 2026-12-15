@@ -246,6 +246,30 @@ fn addresses() {
     assert!(result.unwrap_err().contains("W is used, but its address is not that of any storage, or of storage which is gone"));
 }
 
+/// What GETMAIN gives stays after the program which got it, until FREEMAIN.
+#[test]
+fn storage_of_the_task() {
+    let data = "01 I PIC X VALUE '*'. 01 PTR POINTER. 01 P2 POINTER. 01 R PIC S9(8) COMP. 01 R2 PIC S9(8) COMP. 01 A PIC X(4).";
+    let linkage = "01 DFHCOMMAREA. 05 CA PIC X(4).\n01 W PIC X(20).\n01 V PIC X(4).\n01 E. 05 FILLER PIC X(8). 05 TR PIC X(4).";
+    let main = program("P", data, linkage,
+        "CICS{GETMAIN SET(ADDRESS OF W) FLENGTH(LENGTH OF W) INITIMG(I)}. DISPLAY W.
+         CICS{GETMAIN SET(PTR) LENGTH(0) RESP(R) RESP2(R2)}. DISPLAY R R2. IF PTR = NULL DISPLAY 'null'.
+         CICS{ADDRESS EIB(P2) COMMAREA(PTR)}. SET ADDRESS OF E TO P2. SET ADDRESS OF V TO PTR. DISPLAY TR V.
+         CICS{LINK PROGRAM('Q') COMMAREA(PTR)}. SET ADDRESS OF V TO PTR. DISPLAY V.
+         CICS{FREEMAIN DATA(A) RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{FREEMAIN DATAPOINTER(PTR)}. CICS{FREEMAIN DATA(W)}. DISPLAY 'freed'. CICS{FREEMAIN DATAPOINTER(PTR)}.");
+    let sub = program("Q", "", "01 DFHCOMMAREA. 05 P1 POINTER.\n01 V PIC X(4).",
+        "CICS{GETMAIN SET(P1) FLENGTH(4)}. SET ADDRESS OF V TO P1. MOVE 'kept' TO V. CICS{RETURN}.");
+    let both = format!("{main}END PROGRAM P.\n{sub}END PROGRAM Q.\n");
+    let (out, result, _) = outcome("[cics]\ntransaction = 'CU01'\ncommarea = { value = 'wxyz' }", &both);
+    assert_eq!(out, "********************\n+00000022+00000001\nnull\nCU01wxyz\nkept\n+00000016+00000001\nfreed\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("as what it gives back was given back before"), "{error}");
+    // Without a COMMAREA its address is the null value of CICS.
+    let none = program("P", "01 PTR POINTER. 01 N REDEFINES PTR PIC X(4).", "", "CICS{ADDRESS COMMAREA(PTR)}. DISPLAY FUNCTION HEX-OF(N).");
+    check_all("[cics]", &none, "FF000000\n");
+}
+
 #[test]
 fn the_length_of_the_commarea_and_the_end_of_the_run() {
     let linkage = "01 DFHCOMMAREA. 05 CHARS PIC X OCCURS 1 TO 32767 DEPENDING ON EIBCALEN.";
@@ -318,7 +342,11 @@ fn time() {
 
 #[test]
 fn refusals() {
-    refused("CICS{GETMAIN SET(R) LENGTH(5)}.", "not supported: EXEC CICS GETMAIN");
+    refused("CICS{GETMAIN SET(R) LENGTH(5)}.", "R has to be a pointer to data, or ADDRESS OF a record");
+    refused("CICS{GETMAIN SET(ADDRESS OF A) FLENGTH(5)}.", "the address of A cannot be set");
+    refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
+    refused("CICS{ADDRESS CWA(R)}.", "not supported: the option CWA of EXEC CICS ADDRESS");
+    refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
     refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') CHANNEL('C')}.", "not supported: the option CHANNEL of EXEC CICS LINK");

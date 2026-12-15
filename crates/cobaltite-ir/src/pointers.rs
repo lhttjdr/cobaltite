@@ -48,7 +48,7 @@ pub(crate) fn addressed(model: &sem::Model) -> HashSet<(ProgramId, ItemId)> {
     for p in &model.programs {
         let mut names = Vec::new();
         with_address(&p.node, &mut names);
-        let names: HashSet<*const Tree> = names.iter().filter_map(|n| below(n, "dataName")).map(|n| Rc::as_ptr(&n)).collect();
+        let names: HashSet<*const Tree> = names.iter().map(Rc::as_ptr).collect();
         for r in p.references.iter().filter(|r| names.contains(&Rc::as_ptr(&r.node))) {
             if let sem::Outcome::Resolved(Target { program, definition: Definition::Item(i) }) = r.outcome {
                 out.insert((program, model.programs[program].record_of(i)));
@@ -60,8 +60,20 @@ pub(crate) fn addressed(model: &sem::Model) -> HashSet<(ProgramId, ItemId)> {
 
 fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     match node.name().unwrap_or_default() {
-        "addressOf" | "dataAddressIdentifier" => out.push(node.clone()),
-        "allocateStatement" => out.extend(node.child_named("qualifiedDataName")),
+        "addressOf" | "dataAddressIdentifier" => out.extend(below(node, "dataName")),
+        "allocateStatement" => out.extend(node.child_named("qualifiedDataName").and_then(|n| below(&n, "dataName"))),
+        // ADDRESS OF X in an option of EXEC CICS, whose words are all of it.
+        "execCICSStatement" => {
+            for option in node.children_named("cicsStatement").iter().flat_map(|s| s.children_named("option")) {
+                let inner = option.children().into_iter().filter(|c| c.is_node()).filter_map(|c| c.child_named("value"));
+                for v in option.child_named("value").into_iter().chain(inner) {
+                    let words = v.children_named("cobolWord");
+                    for w in words.windows(3).filter(|w| upper(&w[0]) == "ADDRESS" && upper(&w[1]) == "OF") {
+                        out.push(w[2].clone());
+                    }
+                }
+            }
+        }
         _ => {}
     }
     node.children().iter().filter(|c| c.is_node()).for_each(|c| with_address(c, out));
@@ -133,7 +145,12 @@ impl Lowerer<'_> {
     /// the name of it.
     fn register_of(&self, node: &Rc<Tree>) -> Result<(Place, Place)> {
         self.needs_pointers(node)?;
-        let place = self.any_place(node)?;
+        self.register_for(self.any_place(node)?, node)
+    }
+
+    /// The same for a record which is at `place`.
+    pub(crate) fn register_for(&self, place: Place, node: &Rc<Tree>) -> Result<(Place, Place)> {
+        self.needs_pointers(node)?;
         let wrong = || {
             let what = if self.rules.has_gnucobol_pointers() { "a BASED one or one of the LINKAGE SECTION" } else { "one of the LINKAGE SECTION" };
             error(node, format!("the address of {} cannot be set: it has to be a whole record, {what}", place.name))

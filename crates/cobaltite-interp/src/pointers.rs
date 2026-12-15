@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers};
 use cobaltite_runtime::pointer as addresses;
-use cobaltite_runtime::{move_to, Kind};
+use cobaltite_runtime::{move_to, Decimal, Kind};
 
 use crate::{constant, Machine, Problem, Result1};
 
@@ -94,11 +94,17 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// The memory from there on is not needed any more.
+    /// The memory from there on is not needed any more, but what GETMAIN of CICS gave,
+    /// which is there until the task ends.
     pub(crate) fn give_up_memory(&mut self, start: usize) {
-        self.forget(start..usize::MAX);
-        self.addresses.get_mut().give_up(start);
-        self.memory.truncate(start);
+        let kept = self.addresses.get_mut().give_up_but(start, |at| self.cics.is_task_storage(at));
+        let mut from = start;
+        for r in kept {
+            self.forget(from..r.start);
+            from = r.end;
+        }
+        self.forget(from..usize::MAX);
+        self.memory.truncate(from);
     }
 
     /// The special registers ADDRESS OF of parameters get what the program was called with.
@@ -141,7 +147,7 @@ impl<'a> Machine<'a> {
         })
     }
 
-    fn put_address(&mut self, to: &Place, address: u64) -> Result1<()> {
+    pub(crate) fn put_address(&mut self, to: &Place, address: u64) -> Result1<()> {
         let range = self.range(to)?;
         let Kind::Pointer(p) = &*to.kind else { unreachable!("it is a pointer") };
         match p.put(&mut self.memory[range], address) {
@@ -169,9 +175,6 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn allocate(&mut self, size: &Expression, first: Option<&Operand>, pieces: &[(usize, Vec<u8>)], to: &[Place]) -> Result1<()> {
         let size = self.evaluate(size)?;
-        let Some((size, kept)) = self.addresses.get_mut().room_for(size) else {
-            return to.iter().try_for_each(|p| self.put_address(p, 0));
-        };
         let first = match first {
             Some(first) => {
                 let settled = self.settled(first)?;
@@ -180,6 +183,22 @@ impl<'a> Machine<'a> {
             }
             None => None,
         };
+        let Some((block, address)) = self.new_storage(size) else {
+            return to.iter().try_for_each(|p| self.put_address(p, 0));
+        };
+        if let Some(first) = &first {
+            move_to(&Kind::Text, &mut self.memory[block.clone()], constant(first))?;
+        }
+        for (offset, bytes) in pieces {
+            self.memory[block.start + offset..block.start + offset + bytes.len()].copy_from_slice(bytes);
+        }
+        to.iter().try_for_each(|p| self.put_address(p, address))
+    }
+
+    /// Storage of so many bytes for ALLOCATE or GETMAIN, with zeros in it, and its address.
+    /// `None` if there is no room for it.
+    pub(crate) fn new_storage(&mut self, size: Decimal) -> Option<(Range<usize>, u64)> {
+        let (size, kept) = self.addresses.get_mut().room_for(size)?;
         // A program which LINK started only uses memory which goes with it.
         let lowest = self.cics.start();
         let free = self.addresses.get_mut().free.get_mut(&kept);
@@ -192,28 +211,31 @@ impl<'a> Machine<'a> {
         };
         let block = start..start + size;
         self.memory[block.clone()].fill(0);
-        if let Some(first) = &first {
-            move_to(&Kind::Text, &mut self.memory[block.clone()], constant(first))?;
-        }
-        for (offset, bytes) in pieces {
-            self.memory[start + offset..start + offset + bytes.len()].copy_from_slice(bytes);
-        }
-        let address = self.addresses.get_mut().allocated(block, kept);
-        to.iter().try_for_each(|p| self.put_address(p, address))
+        Some((block.clone(), self.addresses.get_mut().allocated(block, kept)))
+    }
+
+    /// Gives back the storage of ALLOCATE or GETMAIN which is at that address, if there is
+    /// such: the storage.
+    pub(crate) fn give_back(&mut self, address: u64) -> Option<Range<usize>> {
+        let (block, kept) = self.addresses.get_mut().freed(address)?;
+        self.cics.not_task_storage(block.start);
+        self.forget(block.clone());
+        self.addresses.get_mut().free.entry(kept).or_default().push(block.start);
+        Some(block)
     }
 
     pub(crate) fn free(&mut self, pointer: &Place) -> Result1<()> {
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
-        let Some((block, kept)) = self.addresses.get_mut().freed(address) else {
+        let range = self.range(pointer)?;
+        if self.give_back(address).is_none() {
             if self.rules().has_gnucobol_pointers() {
                 return Ok(());
             }
             return wrong(addresses::not_allocated(&pointer.name));
-        };
-        // This can be in the storage itself.
-        self.put_address(pointer, 0)?;
-        self.forget(block.clone());
-        self.addresses.get_mut().free.entry(kept).or_default().push(block.start);
+        }
+        // This can be in the storage itself, which is still in the memory.
+        let Kind::Pointer(p) = &*pointer.kind else { unreachable!("it is a pointer") };
+        p.put(&mut self.memory[range], 0);
         Ok(())
     }
 

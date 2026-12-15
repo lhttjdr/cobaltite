@@ -4,11 +4,12 @@
 //! What commands do is after the API reference of CICS Transaction Server for
 //! z/OS. There is one task, so nothing is ever locked by another one.
 
+mod storage;
 mod store;
 mod terminal;
 mod time;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ops::Range;
 
 use cobaltite_ir::{
@@ -39,6 +40,10 @@ pub(crate) struct Session<'a> {
     unknown: Vec<&'static str>,
     /// Where HANDLE AID goes to after what was just received.
     key: Option<BlockId>,
+    /// Where the storage of GETMAIN is which is not given back.
+    task_storage: BTreeSet<usize>,
+    /// The addresses of that which FREEMAIN gave back.
+    freed: HashSet<u64>,
 }
 
 /// A program which LINK started, or XCTL from such a one, and all which it calls.
@@ -176,6 +181,7 @@ fn name(c: CicsCommand) -> &'static str {
     use CicsCommand::*;
     match c {
         Abend => "ABEND",
+        Address => "ADDRESS",
         AskTime => "ASKTIME",
         Assign => "ASSIGN",
         Delay => "DELAY",
@@ -186,6 +192,8 @@ fn name(c: CicsCommand) -> &'static str {
         EndBrowse => "ENDBR",
         Enq => "ENQ",
         FormatTime => "FORMATTIME",
+        FreeMain => "FREEMAIN",
+        GetMain => "GETMAIN",
         HandleAbend => "HANDLE ABEND",
         HandleAid => "HANDLE AID",
         HandleCondition => "HANDLE CONDITION",
@@ -247,6 +255,16 @@ impl<'a> Session<'a> {
     /// Where the memory of the program which LINK started begins.
     pub fn start(&self) -> usize {
         self.levels.last().map_or(0, |l| l.start)
+    }
+
+    /// Whether GETMAIN gave the storage which starts there, which it has not given back.
+    pub fn is_task_storage(&self, at: usize) -> bool {
+        self.task_storage.contains(&at)
+    }
+
+    /// The storage which starts there is given back.
+    pub fn not_task_storage(&mut self, at: usize) {
+        self.task_storage.remove(&at);
     }
 }
 
@@ -504,6 +522,7 @@ impl<'a> Machine<'a> {
             Retrieve => self.retrieves(c)?,
             Start => self.starts(c)?,
             AskTime | FormatTime | Delay => self.time_command(c)?,
+            GetMain | FreeMain | Address => self.storage_command(c)?,
             Assign => self.assigns(c)?,
             Enq | Deq => {
                 // Nobody else has it.
@@ -724,8 +743,10 @@ impl<'a> Machine<'a> {
         self.give_up_memory(start);
         let commarea = match copy {
             Some(copy) => {
+                // What GETMAIN gave can be there after the start.
+                let at = self.memory.len();
                 self.memory.extend(&copy);
-                Some(start..start + copy.len())
+                Some(at..at + copy.len())
             }
             None => commarea,
         };

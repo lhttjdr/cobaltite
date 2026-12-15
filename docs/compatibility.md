@@ -534,8 +534,9 @@ For GnuCOBOL that is the only difference we know of, except that the numbers of 
 `ALLOCATE` without `INITIALIZED` gives zeros. A parameter which the caller did not give has no address for IBM, as its
 manual says, and for GnuCOBOL its `ADDRESS OF` is `NULL`, as cobc 3.2 does it.
 
-With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and the storage of a program which `LINK`
-executed is gone after it.
+With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and so is what `EXEC CICS ADDRESS COMMAREA`
+gives. The storage of a program which `LINK`
+executed is gone after it, but not what `GETMAIN` gave.
 
 ### The screen of Micro Focus
 

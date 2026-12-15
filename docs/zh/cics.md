@@ -85,7 +85,9 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `START`、`RETRIEVE` | ✔ 被启动的任务不执行 |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ 不支持 `DATESTRING` 和 `DAYCOUNT` |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
-| `GETMAIN`、`FREEMAIN`、`ADDRESS`、`CANCEL`、容器，以及所有其他命令 | ✘ |
+| `GETMAIN`、`FREEMAIN` | ✔ |
+| `ADDRESS` | ✔ `COMMAREA` 和 `EIB`，不支持 `ACEE`、`CWA`、`TCTUA` 和 `TWA` |
+| `CANCEL`、容器，以及所有其他命令 | ✘ |
 
 不支持的命令和选项在执行任何东西之前按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC CICS`。
 
@@ -96,6 +98,9 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - 程序所处理的条件不适用于它所调用的程序，与 `CBLPSHPOP(ON)` 相同。如果被包含的程序有一个只由其外层程序处理的条件，则被拒绝（报错）。
 - 未被处理的条件以其异常终止码结束任务，例如 `NOTFND` 对应 `AEIM`。这种情况和 `ABEND` 都转到该程序的 `HANDLE ABEND LABEL`，或用 `LINK` 启动它的那些程序的 `HANDLE ABEND LABEL`。COBOL 本身的错误，例如不是数字的数字项，与没有 CICS 时一样结束程序，不会转到那里。
 - `DELAY` 不等待：所描述的时间继续流逝。
+- `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。其长度与 CICS 一样向上取整为
+  16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。由于不知道 CICS 存储的上限，可能没有足够空间的
+  `GETMAIN` 会被拒绝，对已归还的存储执行 `FREEMAIN` 也会被拒绝。
 - `RESP2` 是 API 参考中为该条件给出的值。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC。所以文件按这种顺序排列，`DFHAID` 的键与 3270 上是相同的字符，但字节不同。`PF22` 和 `CLRPARTN` 在 ASCII 中没有对应字节。
 - 内置的拷贝簿没有 `DFHBMSCA` 的值。使用其中某个值的程序需要 IBM 的拷贝簿。
