@@ -1,7 +1,7 @@
 //! Compares record layouts for GnuCOBOL with where its programs have the data.
 //!
 //!     cargo run --release -p cobaltite-semantics --example compare_layouts -- \
-//!         [--cobc <path>] [--seed <n>] [--programs <n>] [--std <name>] [--rules <names>]
+//!         [--cobc <path>] [--seed <n>] [--programs <n>] [--std <name>] [--rules <names>] [--words default]
 //!
 //! The first program has an item of each kind in a record of its own. The others
 //! have random records with groups, tables, REDEFINES and SYNCHRONIZED. Some end with
@@ -10,6 +10,10 @@
 //!
 //! `--std ibm --rules GC,GC+IBM` compares other rules with what cobc does with
 //! `-std=ibm`.
+//!
+//! `--words default` gives cobc the reserved words of `-std=default` instead of those of the
+//! `-std`, as `cobol85` and `xopen` do not have `ADDRESS OF`. Which usages are tried still
+//! depends on the `-std`.
 //!
 //! Without `--cobc`, `cobc` has to be on the path. On Windows it may need
 //! `COB_CONFIG_DIR` as well.
@@ -130,18 +134,18 @@ impl<'a> Records<'a> {
     fn program(&self) -> String {
         let mut s = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-             01 PTR POINTER.\n01 ADDR REDEFINES PTR PIC 9(18) COMP-5.\n01 START-ADDR PIC 9(18) COMP-5.\n\
+             01 PTR POINTER.\n01 AT-NUMBER REDEFINES PTR BINARY-DOUBLE UNSIGNED.\n01 AT-START BINARY-DOUBLE UNSIGNED.\n\
              01 D PIC 9(9).\n01 L PIC 9(9).\n01 N PIC 9 VALUE 4.\n{}PROCEDURE DIVISION.\n",
             self.data
         );
         for (name, record, subscripts) in &self.items {
             let ones = if *subscripts > 0 { format!("({})", vec!["1"; *subscripts].join(" ")) } else { String::new() };
             if name == record {
-                writeln!(s, "SET PTR TO ADDRESS OF {name}\nMOVE ADDR TO START-ADDR").unwrap();
+                writeln!(s, "SET PTR TO ADDRESS OF {name}\nMOVE AT-NUMBER TO AT-START").unwrap();
             }
             writeln!(
                 s,
-                "SET PTR TO ADDRESS OF {name}{ones}\nCOMPUTE D = ADDR - START-ADDR\n\
+                "SET PTR TO ADDRESS OF {name}{ones}\nCOMPUTE D = AT-NUMBER - AT-START\n\
                  MOVE LENGTH OF {name} TO L\nDISPLAY \"{name} \" D \" \" L"
             )
             .unwrap();
@@ -150,12 +154,32 @@ impl<'a> Records<'a> {
     }
 }
 
+/// The configuration of cobc for the programs: that of the `-std`, but DISPLAY does not go to
+/// the screen, as it does with `acu` and `realia`. The words of the program which finds the
+/// places are added with `-freserved`, as those of the `-std` can make other usages of words
+/// such as `COMP`, as with `gcos`. `cobol85` and `xopen` do not have `ADDRESS OF`, which only
+/// the default words give them: theirs differ from these only in what they reserve.
+fn configuration(folder: &Path, std: &str, default_words: bool) -> String {
+    let words = if default_words { "reserved-words: default\n" } else { "" };
+    let text = format!("include \"{std}.conf\"\nname: \"{std}, measured\"\nconsole-is-crt: no\n{words}");
+    std::fs::write(folder.join("measured.conf"), text).expect("a configuration");
+    "-conf=measured.conf".to_string()
+}
+
+/// Whether cobc with this `-std` has an item of this kind.
+fn has_kind(cobc: &str, std: &str, folder: &Path, kind: &str) -> bool {
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. K.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X {kind}.\nPROCEDURE DIVISION.\nSTOP RUN.\n");
+    std::fs::write(folder.join("k.cob"), source).expect("a program");
+    let checked = Command::new(cobc).args(["-fsyntax-only", "-free", "-w", &format!("-std={std}"), "k.cob"]).current_dir(folder).output();
+    checked.is_ok_and(|o| o.status.success())
+}
+
 /// The offset and length of each item, by its name.
-fn run(cobc: &str, std: &str, folder: &Path, source: &str) -> Result<HashMap<String, (u64, u64)>, String> {
+fn run(cobc: &str, conf: &str, folder: &Path, source: &str) -> Result<HashMap<String, (u64, u64)>, String> {
     std::fs::write(folder.join("p.cob"), source).map_err(|e| e.to_string())?;
     let program = folder.join(format!("p{}", std::env::consts::EXE_SUFFIX));
     let compiled = Command::new(cobc)
-        .args(["-x", "-free", "-w", "-flarger-redefines=ok", &format!("-std={std}"), "-o"])
+        .args(["-x", "-free", "-w", "-flarger-redefines=ok", conf, "-freserved=BINARY-DOUBLE", "-freserved=UNSIGNED", "-o"])
         .arg(&program)
         .arg("p.cob")
         .current_dir(folder)
@@ -164,7 +188,7 @@ fn run(cobc: &str, std: &str, folder: &Path, source: &str) -> Result<HashMap<Str
     if !compiled.status.success() {
         return Err(String::from_utf8_lossy(&compiled.stderr).into_owned());
     }
-    let output = Command::new(&program).output().map_err(|e| e.to_string())?;
+    let output = Command::new(&program).stdin(std::process::Stdio::null()).output().map_err(|e| e.to_string())?;
     if !output.status.success() {
         return Err(format!("the program failed: {}", String::from_utf8_lossy(&output.stderr)));
     }
@@ -183,6 +207,7 @@ fn main() -> ExitCode {
     let mut cobc = "cobc".to_string();
     let (mut seed, mut programs) = (1u64, 10u64);
     let (mut std, mut rules) = ("default".to_string(), "GC".to_string());
+    let mut default_words = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         let v = args.next().unwrap_or_else(|| panic!("missing value for {a}"));
@@ -192,6 +217,7 @@ fn main() -> ExitCode {
             "--std" => std = v,
             "--rules" => rules = v,
             "--programs" => programs = v.parse().expect("a number"),
+            "--words" => default_words = v == "default",
             _ => panic!("unknown option: {a}"),
         }
     }
@@ -199,16 +225,18 @@ fn main() -> ExitCode {
     let options = Options { rules: Arc::new(Rules::load(&names, Path::new("")).unwrap()), ..Default::default() };
     let folder = std::env::temp_dir().join(format!("cobaltite-layouts-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder for the programs");
-    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let conf = configuration(&folder, &std, default_words);
+    // With the words of the rules, which can make one usage stand for another.
+    let dialect = cobaltite_parser::Dialect::from_name("GC").unwrap().with_rules(&options.rules).expect("words which cobc has");
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() }).unwrap();
     let mut random = Random(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     // With another -std, cobc does not have all usages.
     let mut kinds = Vec::new();
     for &kind in KINDS {
-        let mut one = Records::new(&[]);
-        one.data = format!("01 X {kind}.\n");
-        match run(&cobc, &std, &folder, &one.program()) {
-            Ok(_) => kinds.push(kind),
-            Err(_) => println!("left out, as it does not compile: {kind}"),
+        if has_kind(&cobc, &std, &folder, kind) {
+            kinds.push(kind);
+        } else {
+            println!("left out, as it does not compile: {kind}");
         }
     }
     if kinds.is_empty() {
@@ -224,7 +252,7 @@ fn main() -> ExitCode {
             (0..40).for_each(|_| records.record(&mut random));
         }
         let source = records.program();
-        let theirs = match run(&cobc, &std, &folder, &source) {
+        let theirs = match run(&cobc, &conf, &folder, &source) {
             Ok(t) => t,
             Err(e) => {
                 println!("program {n}: {e}\n{source}");

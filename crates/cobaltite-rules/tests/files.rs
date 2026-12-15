@@ -191,10 +191,10 @@ fn keys() {
         f.write("x.toml", &format!("format = 1\nname = 'x'\n{key} = 'unknown'\n"));
         f.load(&["x.toml"]).unwrap_or_else(|e| panic!("{e}"));
     }
-    // Usages can have any name.
+    // Usages and words can have any name.
     for (name, _) in built_in() {
         let rules = Rules::load(&[name.to_string()], Path::new("")).unwrap();
-        for key in rules.known.keys().filter(|k| !k.contains(".usage.")) {
+        for key in rules.known.keys().filter(|k| !k.contains(".usage.") && !k.starts_with("names.words.")) {
             assert!(all.contains(&key.as_str()), "{key}");
         }
     }
@@ -259,5 +259,15 @@ fn reserved_words() {
     for wrong in ["FOO = 'yes'", "FOO = { alias = 'A B' }", "'-FOO' = 'reserved'"] {
         f.write("c.toml", &format!("format = 1\nname = 'c'\n[names.words]\n{wrong}\n"));
         assert!(f.load(&["c.toml"]).is_err(), "{wrong}");
+    }
+}
+
+#[test]
+fn other_standards_of_cobc() {
+    // Only their layouts of records were measured: programs are not executed with them.
+    for name in ["GC+COBOL85", "GC+MVS", "GC+ACU", "GC+RM", "GC+GCOS"] {
+        let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
+        let missing = rules.run.for_programs().err().unwrap_or_default();
+        assert_eq!(missing, ["run.data-without-value", "run.screens"], "{name}");
     }
 }

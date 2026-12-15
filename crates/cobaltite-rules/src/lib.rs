@@ -338,6 +338,11 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("ISO1985", include_str!("../rules/ISO1985.toml")),
     ("GC+IBM", include_str!("../rules/GC+IBM.toml")),
     ("GC+MF", include_str!("../rules/GC+MF.toml")),
+    ("GC+COBOL85", include_str!("../rules/GC+COBOL85.toml")),
+    ("GC+MVS", include_str!("../rules/GC+MVS.toml")),
+    ("GC+ACU", include_str!("../rules/GC+ACU.toml")),
+    ("GC+RM", include_str!("../rules/GC+RM.toml")),
+    ("GC+GCOS", include_str!("../rules/GC+GCOS.toml")),
     ("GC-LP64", include_str!("../rules/GC-LP64.toml")),
     ("GC-LLP64", include_str!("../rules/GC-LLP64.toml")),
 ];

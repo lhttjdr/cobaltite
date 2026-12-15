@@ -40,8 +40,10 @@ Open:
 The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.md).
 Still open:
 
-- The other `-std` than `ibm` and `mf`, and 32-bit, have no rules. For these two:
-  `--rules GC,GC+IBM` and `GC,GC+MF`.
+- 32-bit has no rules: there was no cobc for it to measure.
+- With `-std` other than `default`, `ibm` and `mf` only the layout of records is known, so
+  `GC+COBOL85`, `GC+MVS`, `GC+ACU`, `GC+RM` and `GC+GCOS` refuse to execute programs. Their
+  configurations change `defaultbyte`, screens and more, which have not been measured.
 
 ## TYPEDEF and SAME AS
 

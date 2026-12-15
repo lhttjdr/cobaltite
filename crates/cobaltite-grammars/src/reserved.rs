@@ -83,10 +83,14 @@ impl ReservedWords {
         };
         let (first, last) = (tokens[0], tokens[tokens.len() - 1]);
         let tags: Vec<Tag> = first.tags().iter().filter(|t| !matches!(t, Tag::WORD | Tag::NUMBER | Tag::SEPARATOR)).collect();
-        let whole = Token::new(target.as_str(), first.start().clone(), last.end().clone(), &tags);
-        let whole = whole.as_replacing(first.replaced());
+        // The word can be longer than the text which stands for it (COMP for COMP-3): each part
+        // of the word is where all of that text is. It is split as if it were in the text.
+        let end = first.start().offset_by(target.chars().count() as i32 - 1);
+        let whole = Token::new(target.as_str(), first.start().clone(), end, &tags);
         for t in TokenSeparationLogic::apply(&whole).into_iter().rev() {
-            self.pending.push_front(Data::Token(t));
+            let tags: Vec<Tag> = t.tags().iter().collect();
+            let part = Token::new(t.text(), first.start().clone(), last.end().clone(), &tags);
+            self.pending.push_front(Data::Token(part.as_replacing(first.replaced())));
         }
         self.pending.pop_front()
     }
