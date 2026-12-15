@@ -89,7 +89,7 @@ pub(crate) fn pointer_in(place: &Place) -> Option<Pointer> {
 }
 
 /// What of data a pointer is to, or whether it is one to a program. NULL is both.
-fn is_of_program(address: &Address) -> Option<bool> {
+pub(crate) fn is_of_program(address: &Address) -> Option<bool> {
     match address {
         Address::Null => None,
         Address::In(p) => pointer_in(p).map(|p| p.of_program),

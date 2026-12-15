@@ -54,7 +54,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_returning, is_little, is_of_type, not_of_type, passed, Passed};
+pub use calls::{check_returning, is_little, is_of_type, not_of_type, passed, system_area, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::{ByValue, Pointers, ProgramNames, Screens, Surroundings};
@@ -140,6 +140,10 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
     pub asks_exceptions: bool,
+    /// For Micro Focus, the number of bytes of the system area, which is where a program
+    /// without RETURNING gives back its value: those of an address (HRLHLHPDF804). `None` for
+    /// others, or if the length of addresses is not known.
+    pub system_area: Option<usize>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.

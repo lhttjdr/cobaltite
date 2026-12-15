@@ -19,6 +19,10 @@ const MOST_MOVES: usize = 100_000;
 /// Which categories INITIALIZE REPLACING is for, and what their items get.
 type Replacing = Vec<(String, Operand, Rc<Tree>)>;
 
+/// For Micro Focus, the addresses which INITIALIZE ... REPLACING DATA-POINTER or
+/// PROGRAM-POINTER gives: whether they are for program pointers, and the address.
+type Addresses = Vec<(bool, Address, Rc<Tree>)>;
+
 impl Lowerer<'_> {
     /// An item or literal of which the characters are used.
     pub fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
@@ -75,7 +79,8 @@ impl Lowerer<'_> {
     // -- INITIALIZE ----------------------------------------------------------
 
     pub fn initialize(&mut self, s: &Rc<Tree>) -> Result<()> {
-        let (mut targets, mut replacing) = (Vec::new(), None);
+        let (mut targets, mut replacing, mut addresses) = (Vec::new(), None, Addresses::new());
+        let is_mf = self.rules.pointers == Pointers::MicroFocus;
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "INITIALIZE" => continue,
@@ -88,26 +93,55 @@ impl Lowerer<'_> {
                     let mut all = Replacing::new();
                     for e in n.children_named("entry") {
                         let [category, node] = nodes(&e).try_into().or_else(|_| unsupported(&e))?;
-                        // These would be a SET of each such item (HRLHLHPDF90B).
-                        if matches!(upper(&category).as_str(), "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE") {
-                            return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
+                        match upper(&category).as_str() {
+                            // A SET of each such item to identifier-2, which has to be valid
+                            // (HRLHLHPDF90B).
+                            c @ ("DATA-POINTER" | "PROGRAM-POINTER") if is_mf => {
+                                let of_program = c == "PROGRAM-POINTER";
+                                let at = match self.as_address(&self.value(&node)?) {
+                                    Some(at @ (Address::In(_) | Address::Of(_))) => at,
+                                    _ => return error(&node, format!("{} is not a pointer, which REPLACING {c} needs", upper(&node))),
+                                };
+                                if crate::pointers::is_of_program(&at).is_some_and(|x| x != of_program) {
+                                    return error(&node, format!("an item of the category {c} cannot be set to {}", upper(&node)));
+                                }
+                                addresses.push((of_program, at, node));
+                            }
+                            "OBJECT-REFERENCE" if is_mf => {
+                                return error(&e, "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE, as there are no object references for Micro Focus");
+                            }
+                            "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE" => {
+                                return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
+                            }
+                            c => all.push((c.to_string(), self.operand(&node)?, node)),
                         }
-                        all.push((upper(&category), self.operand(&node)?, node));
                     }
                     replacing = Some(all);
                 }
                 _ => return unsupported(&n),
             }
         }
+        // For Micro Focus pointers are set from MF15 on, which DIALECT"MF" is, with the
+        // directive INITPTR, its default; with NOINITPTR they are left as they are
+        // (HRLHLHPDF90B and the page INITPTR).
+        let sets_pointers = !is_mf || self.program.settings.initializes_pointers;
+        let is_fast = is_mf && self.program.settings.fast_init;
         for t in targets {
             if let Some(p) = self.pointer_target(&t)? {
-                // For Micro Focus they are made NULL from MF15 on, which DIALECT"MF" is, as
-                // the directive INITPTR is on by default (HRLHLHPDF90B and its page).
-                if self.rules.pointers == cobaltite_rules::Pointers::Ibm {
+                if self.rules.pointers == Pointers::Ibm {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
                 }
-                if replacing.is_none() {
-                    self.add(Operation::Point { to: vec![p], at: Address::Null }, s);
+                if !sets_pointers {
+                    continue;
+                }
+                let is_of_program = crate::pointers::pointer_in(&p).is_some_and(|p| p.of_program);
+                match &replacing {
+                    None => self.add(Operation::Point { to: vec![p], at: Address::Null }, s),
+                    Some(_) => {
+                        if let Some((_, at, node)) = addresses.iter().find(|a| a.0 == is_of_program) {
+                            self.point(vec![p], at.clone(), node, s)?;
+                        }
+                    }
                 }
                 continue;
             }
@@ -125,13 +159,130 @@ impl Lowerer<'_> {
                 place.part.is_none() && item.renames.is_none() && item.usage != Usage::Index
             });
             let Some(item) = item else { return unsupported(&t) };
+            if is_fast {
+                self.spread_first_elements(&place, item, s)?;
+            }
             if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_))) {
-                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), s)?;
+                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), sets_pointers, s)?;
+            } else {
+                let pieces = self.owner(&place).initial(item, &replacing, sets_pointers)?;
+                if !pieces.is_empty() {
+                    self.add(Operation::Fill { to: place.clone(), pieces }, s);
+                }
+            }
+            if sets_pointers && !addresses.is_empty() {
+                self.set_pointers_in(&place, item, &addresses, s)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// REPLACING DATA-POINTER or PROGRAM-POINTER: a SET of each pointer of the category in
+    /// the group (HRLHLHPDF90B).
+    fn set_pointers_in(&mut self, place: &Place, item: ItemId, addresses: &Addresses, s: &Rc<Tree>) -> Result<()> {
+        if place.cut.is_some() {
+            return error(s, format!("not supported: INITIALIZE with REPLACING of pointers for {}, which is of variable length", place.name));
+        }
+        let mut all = Vec::new();
+        self.owner(place).elementary(item, 0, true, &mut all)?;
+        for (of_program, at, node) in addresses {
+            let mut to = Vec::new();
+            for &(offset, id) in &all {
+                let owner = self.owner(place);
+                let kind = owner.kind_of(id)?;
+                if matches!(kind, Kind::Pointer(p) if p.of_program == *of_program) {
+                    to.push(owner.part_of(place, id, offset, kind)?);
+                }
+            }
+            if !to.is_empty() {
+                self.point(to, at.clone(), node, s)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The elementary item `id` of the group at `place`, `offset` bytes after its start.
+    fn part_of(&self, place: &Place, id: ItemId, offset: usize, kind: Kind) -> Result<Place> {
+        let item = &self.program.items[id];
+        Ok(Place {
+            name: item.name.clone().unwrap_or_else(|| "FILLER".into()),
+            address: place.address + offset,
+            size: self.layout(id, &item.node)?.size as usize,
+            kind: kind.into(),
+            item: Some(id),
+            ..place.clone()
+        })
+    }
+
+    /// FASTINIT of Micro Focus: in each table of groups in the item, the first element gives
+    /// what is in its FILLER items, pointers and object references to the other elements
+    /// (HRLHLHPDF90B). A table in a table does so in the first element of the outer one first,
+    /// which then gives all of it to the others. This is before the items are set.
+    fn spread_first_elements(&mut self, place: &Place, item: ItemId, s: &Rc<Tree>) -> Result<()> {
+        let mut copies = Vec::new();
+        self.owner(place).first_elements(item, 0, &mut copies, s)?;
+        if copies.is_empty() {
+            return Ok(());
+        }
+        if place.cut.is_some() {
+            return error(s, format!("not supported: INITIALIZE with FASTINIT of {}, which is of variable length", place.name));
+        }
+        for (from, to, size) in copies {
+            let bytes = |address: usize| Place { name: "FILLER".into(), address: place.address + address, size, kind: Rc::new(Kind::Text), item: None, ..place.clone() };
+            self.add(Operation::Move { from: Operand::Item(bytes(from)), to: vec![bytes(to)] }, s);
+        }
+        Ok(())
+    }
+
+    /// The bytes which FASTINIT copies in item `id`, which is `at` bytes after the start of what
+    /// INITIALIZE goes through: from where, to where, and how many.
+    fn first_elements(&self, id: ItemId, at: usize, out: &mut Vec<(usize, usize, usize)>, s: &Tree) -> Result<()> {
+        let item = &self.program.items[id];
+        let start = self.layout(id, &item.node)?.offset;
+        for &c in item.children.iter().filter(|&&c| self.program.items[c].redefines.is_none() && self.program.items[c].is_group()) {
+            let l = self.layout(c, &self.program.items[c].node)?;
+            if l.moves {
+                return error(s, "not supported: INITIALIZE with FASTINIT of a table after one with OCCURS DEPENDING ON");
+            }
+            let first = at + (l.offset - start) as usize;
+            self.first_elements(c, first, out, s)?;
+            if l.occurrences < 2 {
                 continue;
             }
-            let pieces = owner.initial(item, &replacing)?;
-            if !pieces.is_empty() {
-                self.add(Operation::Fill { to: place, pieces }, s);
+            let mut kept = Vec::new();
+            self.kept(c, first, &mut kept)?;
+            for n in 1..l.occurrences as usize {
+                for &(from, size) in &kept {
+                    if out.len() >= MOST_MOVES {
+                        return error(s, format!("not supported: INITIALIZE with FASTINIT which copies more than {MOST_MOVES} pieces"));
+                    }
+                    out.push((from, from + n * l.size as usize, size));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Where the FILLER items, pointers and object references of one occurrence of the group
+    /// `id` are, which is `at` bytes after the start of what INITIALIZE goes through. Those next
+    /// to each other are one.
+    fn kept(&self, id: ItemId, at: usize, out: &mut Vec<(usize, usize)>) -> Result<()> {
+        let item = &self.program.items[id];
+        let start = self.layout(id, &item.node)?.offset;
+        for &c in item.children.iter().filter(|&&c| self.program.items[c].redefines.is_none()) {
+            let child = &self.program.items[c];
+            let l = self.layout(c, &child.node)?;
+            let is_kept = child.name.is_none() || self.pointer_usage(&child.usage).is_some() || child.usage == Usage::ObjectReference;
+            for n in 0..l.occurrences as usize {
+                let first = at + (l.offset - start) as usize + n * l.size as usize;
+                if child.is_group() {
+                    self.kept(c, first, out)?;
+                } else if is_kept {
+                    match out.last_mut() {
+                        Some((from, size)) if *from + *size == first => *size += l.size as usize,
+                        _ => out.push((first, l.size as usize)),
+                    }
+                }
             }
         }
         Ok(())
@@ -139,36 +290,30 @@ impl Lowerer<'_> {
 
     /// With items after BY: a MOVE for each elementary item, as their values
     /// are only known then.
-    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>)], s: &Rc<Tree>) -> Result<()> {
+    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>)], sets_pointers: bool, s: &Rc<Tree>) -> Result<()> {
         if place.cut.is_some() {
             return error(s, format!("not supported: INITIALIZE with an item after BY for {}, which is of variable length", place.name));
         }
         let mut all = Vec::new();
-        self.owner(place).elementary(item, 0, &mut all)?;
+        self.owner(place).elementary(item, 0, sets_pointers, &mut all)?;
         for (offset, id) in all {
             let owner = self.owner(place);
             let (item, kind) = (&owner.program.items[id], owner.kind_of(id)?);
-            // Pointers are only changed without REPLACING.
-            if let Kind::Pointer(_) = kind {
+            // Pointers get a SET, see set_pointers_in.
+            if let Kind::Pointer(_) | Kind::Object = kind {
                 continue;
             }
             let category = category(item, &kind);
             let Some((_, value, node)) = replacing.iter().find(|r| r.0 == category) else { continue };
-            let to = Place {
-                name: item.name.clone().unwrap_or_else(|| "FILLER".into()),
-                address: place.address + offset,
-                size: owner.layout(id, &item.node)?.size as usize,
-                kind: kind.into(),
-                item: Some(id),
-                ..place.clone()
-            };
+            let to = owner.part_of(place, id, offset, kind)?;
             self.move_to(value.clone(), vec![(to, node.clone())], s)?;
         }
         Ok(())
     }
 
-    /// The items of one occurrence which INITIALIZE sets, and where they are.
-    fn elementary(&self, id: ItemId, at: usize, out: &mut Vec<(usize, ItemId)>) -> Result<()> {
+    /// The items of one occurrence which INITIALIZE sets, and where they are. Pointers are
+    /// among them if `sets_pointers`, see [`Self::is_initialized`].
+    fn elementary(&self, id: ItemId, at: usize, sets_pointers: bool, out: &mut Vec<(usize, ItemId)>) -> Result<()> {
         let item = &self.program.items[id];
         if !item.is_group() {
             if out.len() >= MOST_MOVES {
@@ -178,32 +323,36 @@ impl Lowerer<'_> {
             return Ok(());
         }
         let start = self.layout(id, &item.node)?.offset;
-        for &c in item.children.iter().filter(|&&c| self.is_initialized(c)) {
+        for &c in item.children.iter().filter(|&&c| self.is_initialized(c, sets_pointers)) {
             let l = self.layout(c, &self.program.items[c].node)?;
             for n in 0..l.occurrences {
-                self.elementary(c, at + (l.offset - start + n * l.size) as usize, out)?;
+                self.elementary(c, at + (l.offset - start + n * l.size) as usize, sets_pointers, out)?;
             }
         }
         Ok(())
     }
 
-    /// Whether INITIALIZE of a group is also for this item in it.
-    fn is_initialized(&self, id: ItemId) -> bool {
+    /// Whether INITIALIZE of a group is also for this item in it. Pointers are left out for IBM,
+    /// and for Micro Focus unless `sets_pointers`; object references are only there for IBM,
+    /// which leaves them out (HRLHLHPDF90B: for Micro Focus they are set as pointers are).
+    fn is_initialized(&self, id: ItemId, sets_pointers: bool) -> bool {
         let item = &self.program.items[id];
         let is_unnamed = item.name.is_none() && !item.is_group();
-        let is_left =
-            self.pointer_usage(&item.usage).is_some() && self.rules.pointers == cobaltite_rules::Pointers::Ibm || item.usage == Usage::ObjectReference;
+        let is_ibm = self.rules.pointers == Pointers::Ibm;
+        let is_pointer = self.pointer_usage(&item.usage).is_some() || item.usage == Usage::ObjectReference && !is_ibm;
+        let is_left = is_pointer && (is_ibm || !sets_pointers) || item.usage == Usage::ObjectReference && is_ibm;
         item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
     }
 
     /// What one occurrence of an item gets.
-    fn initial(&self, id: ItemId, replacing: &Option<Replacing>) -> Result<Vec<(usize, Vec<u8>)>> {
+    fn initial(&self, id: ItemId, replacing: &Option<Replacing>, sets_pointers: bool) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let layout = self.layout(id, &item.node)?;
         let mut out: Vec<(usize, Vec<u8>)> = Vec::new();
         if !item.is_group() {
             let kind = self.kind_of(id)?;
-            if let Kind::Pointer(_) = kind {
+            // NULL; with REPLACING they get a SET, see set_pointers_in.
+            if let Kind::Pointer(_) | Kind::Object = kind {
                 return Ok(if replacing.is_none() { vec![(0, vec![0; layout.size as usize])] } else { out });
             }
             let value = match replacing {
@@ -229,10 +378,10 @@ impl Lowerer<'_> {
         }
         for &c in &item.children {
             let child = &self.program.items[c];
-            if !self.is_initialized(c) {
+            if !self.is_initialized(c, sets_pointers) {
                 continue;
             }
-            let pieces = self.initial(c, replacing)?;
+            let pieces = self.initial(c, replacing, sets_pointers)?;
             let l = self.layout(c, &child.node)?;
             for n in 0..l.occurrences {
                 let start = (l.offset - layout.offset + n * l.size) as usize;

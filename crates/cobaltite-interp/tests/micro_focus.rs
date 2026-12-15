@@ -13,12 +13,38 @@ fn lowered(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Ve
 }
 
 fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    lowered_as(source, SourceFormat::FREE, None)
+}
+
+/// With `address`, addresses have so many bytes.
+fn lowered_as(source: &str, format: SourceFormat, address: Option<u64>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules = Rules::of(Dialect::MicroFocus);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    if address.is_some() {
+        rules.storage.address = address;
+    }
+    let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// What the programs show, or how they fail.
+fn shown(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>) -> String {
+    let mut out = Vec::new();
+    match run(&programs.unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// A program in fixed format, after a line with `$SET` if there are `options`.
+fn fixed(options: &str, data: &str, procedure: &str) -> String {
+    let set = if options.is_empty() { String::new() } else { format!("      $SET {options}\n") };
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    set + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN."))
 }
 
 #[track_caller]
@@ -403,6 +429,83 @@ fn giving_by_type() {
     assert!(errors.iter().any(|e| e.contains("the address of W cannot be set")), "{errors:?}");
 }
 
+/// HRLHLHPDF804, HRLHLHPDF907: the system area has the size of an address, here 8 bytes, and
+/// not that of RETURN-CODE. Without GIVING a program puts its RETURN-CODE there as a MOVE to
+/// COMP-5 of that size would, and the program which called gets it so in its RETURN-CODE.
+#[test]
+fn system_area_of_addresses() {
+    let source = |main: &str, sub: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 R PIC S9(9) COMP-5.\n01 D PIC S9(18) COMP-5.\n01 E PIC -9(4).\n\
+             LINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{main}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. GIVEADDR.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'abcd'.\n\
+             PROCEDURE DIVISION.\nGOBACK GIVING ADDRESS OF W.\nEND PROGRAM GIVEADDR.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC X(8) VALUE 'abcdefgh'.\n01 H PIC X(4).\n\
+             PROCEDURE DIVISION.\n{sub}\nEND PROGRAM SUB.\n"
+        )
+    };
+    let execute = |main: &str, sub: &str| shown(lowered_as(&source(main, sub), SourceFormat::FREE, Some(8)));
+    let main = "CALL 'GIVEADDR' GIVING ADDRESS OF L DISPLAY L \
+                CALL 'SUB' GIVING D MOVE D TO E DISPLAY E CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E";
+    assert_eq!(execute(main, "MOVE -6 TO RETURN-CODE GOBACK."), "abcd\n-0006\n-0006\n");
+    assert_eq!(execute("CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E", "GOBACK GIVING 42."), " 0042\n");
+    assert_eq!(execute("CALL 'SUB' GIVING R", "GOBACK."), "SUB gives back 8 bytes, but R after RETURNING has 4");
+    // The program which runs first gives the system the area as a number.
+    let first = source("GOBACK GIVING 7", "GOBACK.");
+    assert_eq!(run(&lowered_as(&first, SourceFormat::FREE, Some(8)).unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap(), 7);
+
+    let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING H."), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("H after GIVING has to have the 8 bytes of the system area")), "{errors:?}");
+    let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING K."), SourceFormat::FREE, Some(8)).map(|_| ());
+    assert!(errors.is_ok(), "{errors:?}");
+}
+
+/// HRLHLHPDF90B: REPLACING DATA-POINTER and PROGRAM-POINTER is a SET of each such item; the
+/// directive NOINITPTR leaves pointers as they are (its page). With FASTINIT, the default, the
+/// first element of a table of groups gives its FILLER items and pointers to the others (the
+/// page FASTINIT).
+#[test]
+fn initialize_of_micro_focus() {
+    let data = "01 G.\n  05 GP USAGE POINTER.\n  05 GX PIC XX.\n01 P USAGE POINTER.\n01 Q USAGE POINTER.\n01 R PIC X(4).\n\
+                01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n\
+                01 N.\n  05 NO OCCURS 2.\n    10 FILLER PIC X.\n    10 NI OCCURS 2.\n      15 FILLER PIC X.\n      15 NX PIC X.\n\
+                01 NV REDEFINES N PIC X(10).\n\
+                01 U.\n  05 UE OCCURS 2.\n    10 UPT USAGE POINTER.\n    10 UX PIC X.";
+    // Each statement on a line of its own, in area B.
+    let execute = |options: &str, statements: &[&str]| {
+        let procedure: Vec<String> = statements.iter().map(|s| format!("    {s}")).collect();
+        shown(lowered_as(&fixed(options, data, &procedure.join("\n")), SourceFormat::FIXED, None))
+    };
+    let replacing = [
+        "SET P TO ADDRESS OF R",
+        "MOVE 'qq' TO GX",
+        "INITIALIZE G REPLACING DATA-POINTER BY P",
+        "IF GP = ADDRESS OF R DISPLAY GX END-IF",
+        "INITIALIZE G Q REPLACING ALPHANUMERIC BY 'zz'",
+        "    DATA-POINTER BY P",
+        "IF GP = ADDRESS OF R AND Q = P DISPLAY GX END-IF",
+    ];
+    assert_eq!(execute("", &replacing), "qq\nzz\n");
+    let left = ["SET GP Q TO ADDRESS OF R", "MOVE 'qq' TO GX", "INITIALIZE G Q", "IF GP = ADDRESS OF R AND Q = ADDRESS OF R", "    DISPLAY '[' GX ']'", "END-IF"];
+    assert_eq!(execute("NOINITPTR", &left), "[  ]\n");
+    assert_eq!(execute("", &left), "");
+    let tables = ["MOVE 'abcdef' TO TV", "INITIALIZE T", "DISPLAY TV", "MOVE 'abcdefghij' TO NV", "INITIALIZE N", "DISPLAY NV"];
+    assert_eq!(execute("", &tables), "a a a \nab b ab b \n");
+    assert_eq!(execute("NOFASTINIT", &tables), "a c e \nab d fg i \n");
+    // The pointer which NOINITPTR leaves in the first element is given to the second as well.
+    let pointers = ["SET UPT(1) TO ADDRESS OF R", "INITIALIZE U", "IF UPT(2) = ADDRESS OF R DISPLAY 'COPIED' END-IF"];
+    assert_eq!(execute("NOINITPTR", &pointers), "COPIED\n");
+    assert_eq!(execute("NOINITPTR NOFASTINIT", &pointers), "");
+
+    let refused = |statement: &str, expected: &str| {
+        let errors = lowered_as(&fixed("", data, &format!("    {statement}")), SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("INITIALIZE G REPLACING DATA-POINTER BY GX", "GX is not a pointer, which REPLACING DATA-POINTER needs");
+    refused("INITIALIZE G REPLACING PROGRAM-POINTER BY P", "an item of the category PROGRAM-POINTER cannot be set to P");
+}
+
 /// The manual: pointers go up and down within a record, are only equal or not, are made NULL
 /// by INITIALIZE without REPLACING, and cannot be in MOVE or DISPLAY.
 #[test]
@@ -442,7 +545,7 @@ fn pointers() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused("DISPLAY P.", "P is a pointer, which can only be in SET, a condition, CALL or USING, not in DISPLAY");
-    refused("INITIALIZE G REPLACING DATA-POINTER BY P.", "not supported: INITIALIZE with REPLACING DATA-POINTER");
+    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE, as there are no object references");
     // HRLHLHPDFC03: other sections are only for the dialect OS390.
     refused("SET ADDRESS OF R TO NULL.", "the address of R cannot be set: it has to be a whole record, one of the LINKAGE SECTION");
     refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");

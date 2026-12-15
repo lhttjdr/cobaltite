@@ -339,22 +339,21 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
-- The system area of `GIVING` has the size of `RETURN-CODE`, 4 bytes, but 804 and 907 give it the size of a
-  pointer, as `BY VALUE` already does for literals. With addresses of 8 bytes `GIVING ADDRESS OF` of `GOBACK`
-  is refused, and `CALL ... GIVING ADDRESS OF` fails as the area is too short. To fix it, the area needs its
-  own size, and `RETURN-CODE` gets it as a `MOVE` of `COMP-5` (804, 907).
+- `GOBACK GIVING` of an item smaller than the system area is refused: 804 says the value can be smaller than
+  the area, but no page tells what the rest of the area then has, which `RETURN-CODE` of the caller would get.
+  The compiled programs were only tested with addresses of 4 bytes (test `system_area_of_addresses` has 8).
 - The type and usage of the item after `CALL ... GIVING` are checked by usage only for numbers (not their
   sign or digits), as 804 names only "type and usage". `COMP-5` and `COMP-X` are told apart by the order of
   their bytes, so not on a machine with the highest byte first.
 
-Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` in `crates/cobaltite-interp/tests/micro_focus.rs`):
+Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
 - No page tells the size of `FUNCTION-POINTER`, so the rules of MF do not have it, and such items are refused.
-- `INITIALIZE` leaves object references out; from the level MF15 on they are made `NULL`, as pointers are.
-  `INITIALIZE ... REPLACING DATA-POINTER`, `PROGRAM-POINTER` or `OBJECT-REFERENCE` is refused: it would be a
-  `SET` of each such item. With `FASTINIT`, which `DIALECT"MF"` sets, the first element of a table gives its
-  `FILLER` items, pointers and object references to the others; this is not done.
-- `NOINITPTR` is refused; it would leave pointers as they are.
+- Object references are not executed for Micro Focus, so `INITIALIZE` of them (made `NULL` from the level MF15
+  on, as pointers are, or copied by `FASTINIT`) and `REPLACING OBJECT-REFERENCE` are refused. They need classes
+  of Micro Focus first.
+- `FASTINIT` is refused after a table with `OCCURS DEPENDING ON` and in an item of variable length, where the
+  elements are not at fixed places.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).

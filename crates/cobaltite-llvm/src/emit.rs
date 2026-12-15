@@ -626,8 +626,16 @@ impl<'a> Gen<'a> {
         if self.has_first(i) {
             let _ = writeln!(self.globals, "@first{i} = private unnamed_addr constant {memory}, align 16");
         }
+        if has_area(p) {
+            // It has the size of an address (HRLHLHPDF804).
+            match cobaltite_ir::system_area(p) {
+                Ok((size, _)) => {
+                    let _ = writeln!(self.globals, "@sa{i} = internal global [{size} x i8] zeroinitializer, align 8");
+                }
+                Err(text) => self.refuse(text),
+            }
+        }
         if gives(p) {
-            let _ = writeln!(self.globals, "@sa{i} = internal global [{} x i8] zeroinitializer, align 8", p.return_code.size);
             // Which End::Leave filled it, for its type and usage: 1 and the number of its block,
             // or 0 for RETURN-CODE.
             let _ = writeln!(self.globals, "@sak{i} = internal global i32 0");
@@ -2398,10 +2406,26 @@ impl<'a> Gen<'a> {
                     self.start(&leave);
                 }
                 // What is in the system area, for the program which called this one or for @main.
-                if gives(&self.programs[program]) {
-                    let area = given.clone().unwrap_or_else(|| self.programs[program].return_code.clone());
-                    let a = self.place(&area);
-                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr @sa{program}, ptr {}, i64 {}, i1 false)", a.ptr, area.size));
+                // GIVING filled it; else it gets RETURN-CODE as COMP-5 of its size (HRLHLHPDF907).
+                let programs = self.programs;
+                if has_area(&programs[program]) {
+                    match given {
+                        Some(area) => {
+                            let a = self.place(area);
+                            self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr @sa{program}, ptr {}, i64 {}, i1 false)", a.ptr, area.size));
+                        }
+                        // Refused with @sa if its size is not known.
+                        None => {
+                            if let Some(area) = area_of(&programs[program]) {
+                                let (tag, id, ptr, len, name) = self.source(&Operand::Item(programs[program].return_code.clone()));
+                                self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
+                                let kind = self.t.kind(&area.kind);
+                                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @sa{program}, i64 {})", area.size));
+                            }
+                        }
+                    }
+                }
+                if gives(&programs[program]) {
                     self.line(format!("store i32 {}, ptr @sak{program}", if given.is_some() { at + 1 } else { 0 }));
                 }
                 if !self.outer_declaratives[program].is_empty() || self.frames {
@@ -2801,21 +2825,34 @@ impl<'a> Gen<'a> {
             }
         }
         match returning {
-            Some(Returning::Item(to)) if is_area => match self.system_area(id) {
-                Some(source) => {
-                    let a = self.place(to);
-                    self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr {source}, i64 {}, i1 false)", a.ptr, callee.return_code.size));
-                }
-                None => self.refuse("a RETURN-CODE which is not at a fixed place"),
-            },
+            // The bytes of the system area, which has the size of `to`, as check_returning wants.
+            Some(Returning::Item(to)) if is_area => {
+                let a = self.place(to);
+                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, to.size));
+            }
             Some(Returning::Item(to)) => {
                 let a = self.place(to);
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
             }
             Some(Returning::Nothing) => {}
+            // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
+            None if is_area => match (area_of(callee), self.fixed(program, &programs[program].return_code)) {
+                (Some(area), Some((to_of, to))) => {
+                    let at = self.value();
+                    self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
+                    let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
+                    self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
+                    let return_code = &programs[program].return_code;
+                    let kind = self.t.kind(&return_code.kind);
+                    self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
+                }
+                // Refused with @sa.
+                (None, _) => {}
+                (_, None) => self.refuse("a RETURN-CODE which is not at a fixed place"),
+            },
             // Its RETURN-CODE is that of the program which called it.
-            None => match (self.system_area(id), self.fixed(program, &programs[program].return_code)) {
+            None => match (self.return_code_at(id), self.fixed(program, &programs[program].return_code)) {
                 (Some(source), Some((to_of, to))) => {
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
@@ -2836,8 +2873,11 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let little = callee.rules.is_little_endian;
         let wrong = |area: &Place| (!cobaltite_ir::is_of_type(&area.kind, &to.kind, little)).then(|| cobaltite_ir::not_of_type(&callee.name, area, to));
+        // Without GIVING the area has the RETURN-CODE as COMP-5. Its size is not known if that
+        // of addresses is not, which is refused with @sa.
+        let Some(code) = area_of(callee) else { return true };
         if !gives(callee) {
-            return match wrong(&callee.return_code) {
+            return match wrong(&code) {
                 Some(text) => {
                     self.fail(&text);
                     false
@@ -2849,7 +2889,7 @@ impl<'a> Gen<'a> {
             End::Leave { given: Some(area), .. } => Some((b + 1, area)),
             _ => None,
         });
-        let cases: Vec<(usize, String)> = [(0, &callee.return_code)].into_iter().chain(leaves).filter_map(|(n, area)| Some((n, wrong(area)?))).collect();
+        let cases: Vec<(usize, String)> = [(0, &code)].into_iter().chain(leaves).filter_map(|(n, area)| Some((n, wrong(area)?))).collect();
         if cases.is_empty() {
             return true;
         }
@@ -2867,13 +2907,10 @@ impl<'a> Gen<'a> {
         true
     }
 
-    /// Where the system area of a program is when it came back: `@sa` if GIVING can put
-    /// something there, otherwise its RETURN-CODE. `None` if that is not at a fixed place.
-    fn system_area(&mut self, id: usize) -> Option<String> {
+    /// Where the RETURN-CODE of a program is, which it gives back if it has no system area.
+    /// `None` if that is not at a fixed place.
+    fn return_code_at(&mut self, id: usize) -> Option<String> {
         let programs = self.programs;
-        if gives(&programs[id]) {
-            return Some(format!("@sa{id}"));
-        }
         let (of, from) = self.fixed(id, &programs[id].return_code)?;
         let source = self.value();
         self.line(format!("{source} = getelementptr i8, ptr @m{of}, i64 {from}"));
@@ -2930,11 +2967,13 @@ impl<'a> Gen<'a> {
     pub fn finish(&mut self) -> String {
         self.t.meta.version = VERSION;
         let programs = self.programs;
-        let rc = &programs[0].return_code;
+        // The first program which ends with GIVING gives the system area to the system
+        // (HRLHLHPDF908), as COMP-5 of its size, as RETURN-CODE would get it.
+        let (area, rc) = match area_of(&programs[0]).filter(|_| gives(&programs[0])) {
+            Some(given) => ("@sa0", Place { address: 0, ..given }),
+            None => ("@m0", programs[0].return_code.clone()),
+        };
         let kind = self.t.kind(&rc.kind);
-        // The first program which ends with GIVING gives that to the system (HRLHLHPDF908); its
-        // bytes are those of RETURN-CODE.
-        let area = if gives(&programs[0]) { "@sa0" } else { "@m0" };
         let meta = postcard::to_allocvec(&self.t.meta).expect("can be written");
         let mut out = String::new();
         let _ = writeln!(out, "; Compiled by cobaltite from COBOL. The runtime is cobaltite-native.\n");
@@ -2962,7 +3001,7 @@ impl<'a> Gen<'a> {
             meta.len(),
             self.external_count,
             self.initial_cds(0, true, "%cd"),
-            if gives(&programs[0]) { 0 } else { rc.address },
+            rc.address,
             rc.size
         );
         out
@@ -2977,6 +3016,19 @@ fn mode_number(mode: OpenMode) -> u8 {
         OpenMode::Both => cobaltite_native::BOTH as u8,
         OpenMode::Extend => cobaltite_native::EXTEND as u8,
     }
+}
+
+/// Whether a program has a system area of Micro Focus, `@sa`: it has no RETURNING in its header
+/// (HRLHLHPDF804). Its RETURN-CODE goes there when it comes back without GIVING.
+fn has_area(program: &Program) -> bool {
+    program.rules.by_value == cobaltite_ir::ByValue::SystemArea && program.returning.is_none()
+}
+
+/// The system area of a program as COMP-5 of its size, as it is with the RETURN-CODE of the
+/// program. `None` if its size is not known.
+fn area_of(program: &Program) -> Option<Place> {
+    let (size, number) = cobaltite_ir::system_area(program).ok()?;
+    Some(Place { kind: std::rc::Rc::new(cobaltite_runtime::Kind::Number(number)), size, ..program.return_code.clone() })
 }
 
 /// Whether GIVING of GOBACK or EXIT PROGRAM can put something else than RETURN-CODE into the

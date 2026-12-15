@@ -1296,16 +1296,18 @@ impl Lowerer<'_> {
         if self.returning.is_some() {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
-        let size = self.return_code.size;
-        // COMP-5 of the size of the area, whatever the picture of RETURN-CODE.
-        let digits = if size == 4 { 10 } else { 19 };
+        // The area has the size of an address (HRLHLHPDF804), and is COMP-5 of that size,
+        // whatever the picture of RETURN-CODE.
+        let Some(size) = self.address_size() else { return error(given, "the length of addresses is not known") };
+        let digits = match size {
+            4 => 10,
+            8 => 19,
+            _ => return error(given, format!("not supported: a system area of {size} bytes")),
+        };
         let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
         let from = match self.value(given)? {
             // SET of the area, as USAGE POINTER, to the address.
             Value::Address(at @ Address::Of(_)) => {
-                if self.address_size() != Some(size) {
-                    return error(given, format!("not supported: {} after GIVING, as an address does not have the {size} bytes of the system area", text_of(given)));
-                }
                 let pointer = Pointer { is_little: self.rules.has_little_pointers(), of_program: false };
                 let area = Place { kind: Rc::new(Kind::Pointer(pointer)), ..area };
                 self.point(vec![area.clone()], at, given, s)?;

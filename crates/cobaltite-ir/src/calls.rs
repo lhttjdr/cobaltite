@@ -94,9 +94,22 @@ fn by_value(rule: ByValue, a: &Argument, to: &Place) -> std::result::Result<Pass
     Ok(Passed::Value { size: to.size, reverses: !has_order && !is_shorter })
 }
 
+/// The system area of a program of Micro Focus as a number: COMP-5 with a sign, of the size of
+/// the area. So it gets the RETURN-CODE of a program which does not give anything else, and so
+/// the program which called gets it in its own RETURN-CODE (HRLHLHPDF804, HRLHLHPDF907).
+pub fn system_area(program: &Program) -> std::result::Result<(usize, Number), String> {
+    let (size, digits) = match program.system_area {
+        Some(4) => (4, 10),
+        Some(8) => (8, 19),
+        Some(size) => return Err(format!("not supported: a system area of {size} bytes")),
+        None => return Err(format!("the size of the system area of {} is not known, as that of addresses is not", program.name)),
+    };
+    Ok((size, Number { repr: Repr::Native { is_little: program.rules.is_little_endian }, ..Number::counter(digits) }))
+}
+
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
 /// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
-/// system area, which is its RETURN-CODE here, to an item of the same size (HRLHLHPDF804).
+/// system area, which has the size of an address, to an item of the same size (HRLHLHPDF804).
 /// Whether that item also has the type and usage of what is given back is only known when the
 /// program comes back: see [`is_of_type`].
 /// `rule` is the [`ByValue`] of the program which calls.
@@ -105,9 +118,9 @@ pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Retur
     match rule {
         ByValue::Integers => return Ok(()),
         ByValue::SystemArea if called.returning.is_none() => {
+            let (size, _) = system_area(called)?;
             return match returning {
-                Some(Returning::Item(to)) if to.size != called.return_code.size => {
-                    let size = called.return_code.size;
+                Some(Returning::Item(to)) if to.size != size => {
                     Err(format!("{name} gives back {size} bytes, but {} after RETURNING has {}", to.name, to.size))
                 }
                 _ => Ok(()),
