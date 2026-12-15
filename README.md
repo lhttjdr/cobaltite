@@ -64,6 +64,10 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `cobaltite run` does. This has begun: calculations, conditions, loops, paragraphs, `CALL` and
   sequential files, the rest is refused; [what is supported](docs/compatibility.md#compiling-programs)
   and [how it works](docs/native.md).
+- Exports the calls, external programs, missing copybooks and the users of copybooks of a project
+  to CSV (`cobaltite export`), and finds callers, callees, a path between two programs, the
+  programs which use a table, and who copies a copybook (`cobaltite find`), with the index of the
+  desktop application; [the columns](docs/compatibility.md#exporting-a-project-and-finding-in-it).
 
 - Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1,
   Dialog System of Micro Focus and Language Environment, for when the vendor's are not at hand. Those of a project

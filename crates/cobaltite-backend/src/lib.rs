@@ -33,7 +33,7 @@ use std::time::Instant;
 use cobaltite_api::{
     ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
-    ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry,
+    ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry, TableEntry,
 };
 use cobaltite_parser::KeptParse;
 use cobaltite_rules::Rules;
@@ -334,6 +334,7 @@ struct Found {
     calls: Vec<CallEntry>,
     copies: Vec<CopyEntry>,
     skipped: Vec<SkippedEntry>,
+    tables: Vec<TableEntry>,
     names: Vec<Message>,
     custom: Vec<Option<String>>,
     units: Vec<Unit<Place>>,
@@ -346,6 +347,7 @@ fn find(retained: &Retained, model: &Model, settings: &ParserSettings) -> Result
         calls: index::calls(retained, model),
         copies: index::copies(retained, settings),
         skipped: index::skipped(retained),
+        tables: index::tables(retained, model),
         names: semantics::messages(retained, model),
         custom: values(retained, settings),
         units: summarize(model).iter().map(|u| u.at(&|n| semantics::place(retained, n))).collect(),
@@ -361,6 +363,7 @@ impl Found {
             calls: self.calls,
             copies: self.copies,
             skipped: self.skipped,
+            tables: self.tables,
             names: self.names,
             between: Vec::new(),
             row: row(&result.file, settings, Ok((result, self.custom))),
@@ -387,6 +390,7 @@ fn index_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Place>
             calls: Vec::new(),
             copies: Vec::new(),
             skipped: Vec::new(),
+            tables: Vec::new(),
             names: Vec::new(),
             between: Vec::new(),
         };

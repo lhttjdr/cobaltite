@@ -62,6 +62,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
                 Err(why) => {
                     c.to.clear();
                     unknown.push((c.place.clone(), format!("the programs which {} names are not known: {why}", c.text)));
+                    c.unknown = Some(why);
                 }
             }
         }

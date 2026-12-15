@@ -316,7 +316,7 @@ fn programs_which_are_called() {
     let path = |name: &str| f.0.join(name).to_string_lossy().into_owned();
     let mut add = |file: &str, programs: &[(&str, bool)], calls: &[&[&str]]| {
         let entry = |(name, is_nested): &(&str, bool)| ProgramEntry { name: name.to_string(), is_nested: *is_nested, place: Place::default() };
-        let call = |c: &&[&str]| CallEntry { programs: c.iter().map(|n| n.to_string()).collect(), text: String::new(), place: Place::default() };
+        let call = |c: &&[&str]| CallEntry { programs: c.iter().map(|n| n.to_string()).collect(), text: String::new(), place: Place::default(), caller: String::new(), unknown: None };
         let row = BatchRow {
             file: path(file),
             name: file.into(),
@@ -336,6 +336,7 @@ fn programs_which_are_called() {
             calls: calls.iter().map(call).collect(),
             copies: Vec::new(),
             skipped: Vec::new(),
+            tables: Vec::new(),
             names: Vec::new(),
             between: Vec::new(),
         });

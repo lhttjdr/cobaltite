@@ -744,6 +744,12 @@ pub struct CallEntry {
     /// The program as in the statement: a literal or an identifier.
     pub text: String,
     pub place: Place,
+    /// The program the statement is in, upper case.
+    #[serde(default)]
+    pub caller: String,
+    /// Why the programs are not known, if they are not.
+    #[serde(default)]
+    pub unknown: Option<String>,
 }
 
 /// A COPY or EXEC SQL INCLUDE statement.
@@ -753,6 +759,19 @@ pub struct CopyEntry {
     pub library: Option<String>,
     /// The copybook; `None` if it was not found.
     pub path: Option<String>,
+    pub place: Place,
+}
+
+/// A table which an EXEC SQL statement names, see
+/// `cobaltite_semantics::dataflow::sql_tables`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableEntry {
+    /// The program the statement is in, upper case.
+    pub program: String,
+    /// Upper case, as it is written, also with its schema.
+    pub table: String,
+    /// As `SELECT` or `INSERT`.
+    pub operation: String,
     pub place: Place,
 }
 
@@ -778,6 +797,9 @@ pub struct FileIndex {
     pub calls: Vec<CallEntry>,
     pub copies: Vec<CopyEntry>,
     pub skipped: Vec<SkippedEntry>,
+    /// The tables which the EXEC SQL statements name.
+    #[serde(default)]
+    pub tables: Vec<TableEntry>,
     /// Problems with names and data descriptions, as in [`Semantics`].
     pub names: Vec<Message>,
     /// What only shows together with other files, see [`crate::Backend::link`].

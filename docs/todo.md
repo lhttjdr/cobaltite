@@ -15,11 +15,6 @@ Still open:
 A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
 cobaltite was found not to have, checked here as noted:
 
-- The command line has no export of the whole project, as their tool writes the calls, the graph of calls,
-  external programs, missing copybooks and where copybooks are used (and the reverse) as CSV files; the index
-  is only in the desktop application and the language server. Neither are there queries such as callers,
-  callees, a path between two programs, the programs which use a table with an operation, and who copies a
-  copybook (checked: none in `apps/cobaltite-cli`).
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.
