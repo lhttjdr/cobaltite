@@ -69,9 +69,7 @@ impl Described {
             out.push(format!("{} of the {} values of keys", all.len() - self.typed, all.len()));
         }
         out.extend(self.calls.unused(&self.description));
-        for (a, _) in self.description.sql.iter().zip(&self.answers).filter(|(_, n)| **n == 0) {
-            out.push(format!("the answer in line {}", a.line));
-        }
+        out.extend(cobaltite_description::sql::unused(&self.description, &self.answers));
         if let Some(cics) = &self.description.cics {
             let (inputs, retrieves) = (cics.inputs.iter().flatten(), cics.retrieves.iter().flatten().count());
             out.extend(inputs.skip(self.inputs).map(|i| format!("the input in line {}", i.line)));

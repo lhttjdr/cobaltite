@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Number, Repr};
-use cobaltite_semantics::flow::{StepId, StepKind};
+use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
 
 use crate::lower::Lowerer;
@@ -15,126 +15,22 @@ use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Part, Result};
 use crate::*;
 
-#[derive(Clone, Debug)]
-pub struct Sql {
-    /// As it is written, without EXEC SQL, and with single spaces.
-    pub text: String,
-    pub action: SqlAction,
-    /// What it uses. Not the text of a dynamic statement, nor what is in the
-    /// declaration of a cursor.
-    pub uses: Vec<Host>,
-    /// What it puts a row into, or several ones if these are tables.
-    pub into: Vec<Host>,
-    /// If it is for several rows at once.
-    pub rows: Option<SqlRows>,
-    /// What gets to know the columns of a prepared statement.
-    pub describes: Option<Box<Descriptor>>,
-    /// Where OPEN and EXECUTE find their host variables, or where FETCH puts a row, which
-    /// is `true` then.
-    pub through: Option<(Box<Descriptor>, bool)>,
-    /// Its step in the flow of the program, see [`cobaltite_semantics::Flow`].
-    pub step: StepId,
-}
+pub use cobaltite_runtime::sql::{AreasUse, Occurrence, SqlOutcome};
 
-#[derive(Clone, Debug)]
-pub enum SqlAction {
-    /// What is written.
-    Execute,
-    /// CALL, which can set the host variables it is given.
-    Call,
-    Prepare { name: String, from: SqlText },
-    ExecutePrepared { name: String },
-    ExecuteImmediate { from: SqlText },
-    /// An index into [`Program::cursors`]; so in the next ones.
-    Open { cursor: usize },
-    /// `is_rowset`: as Db2 does it, with ROWSET.
-    Fetch { cursor: usize, from: FetchFrom, is_rowset: bool },
-    Close { cursor: usize },
-    /// DESCRIBE
-    Describe { name: String },
-}
-
-/// Which row a FETCH gets, or which rowset.
-#[derive(Clone, Debug)]
-pub enum FetchFrom {
-    Next,
-    Prior,
-    First,
-    Last,
-    Current,
-    /// These two do not get any row.
-    Before,
-    After,
-    Absolute(SqlNumber),
-    Relative(SqlNumber),
-}
-
-#[derive(Clone, Debug)]
-pub enum SqlNumber {
-    Constant(i64),
-    Host(Host),
-}
-
-/// How many rows a statement is for.
-#[derive(Clone, Debug)]
-pub struct SqlRows {
-    /// The occurrences of the shortest of its tables, if it has any.
-    pub most: Option<u64>,
-    /// What the statement says itself.
-    pub wanted: Option<SqlNumber>,
-}
-
-/// An SQLDA of Db2. Its variables are given for the first column.
-#[derive(Clone, Debug)]
-pub struct Descriptor {
-    /// SQLDAID, SQLDABC and SQLN
-    pub id: Place,
-    pub length: Place,
-    pub room: Place,
-    /// SQLD
-    pub count: Place,
-    /// SQLTYPE, SQLLEN and SQLNAME
-    pub kind: Place,
-    pub size: Place,
-    pub name: HostValue,
-    /// SQLDATA and SQLIND, the addresses of a host variable and of its indicator. Only for
-    /// OPEN, EXECUTE and FETCH.
-    pub data: Option<(Place, Place)>,
-    /// SQLDATA of whatever type, where DESCRIBE puts the CCSID of a string column.
-    pub codes: Option<Place>,
-}
-
-/// Where the text of a dynamic statement is.
-#[derive(Clone, Debug)]
-pub enum SqlText {
-    Literal(String),
-    Host(Host),
-}
-
-/// A host variable.
-#[derive(Clone, Debug)]
-pub struct Host {
-    /// As it is written, with the colon.
-    pub name: String,
-    pub value: HostValue,
-    /// Is negative for NULL.
-    pub indicator: Option<Place>,
-    /// How many there are, if it is a table. The last subscript of its places tells
-    /// which one it is, and is 1 here.
-    pub occurs: Option<u64>,
-}
-
-impl Host {
-    /// One of a table.
-    pub fn occurrence(&self, n: u64) -> Host {
-        Host {
-            name: format!("{}({n})", self.name),
-            value: self.value.occurrence(n),
-            indicator: self.indicator.as_ref().map(|p| occurrence(p, n)),
-            occurs: None,
-        }
-    }
-}
+/// The statement, and its parts, as the interpreter and compiled programs both have them, with
+/// places in storage: see [`cobaltite_runtime::sql`].
+pub type Sql = cobaltite_runtime::sql::Sql<Place>;
+pub type SqlAction = cobaltite_runtime::sql::SqlAction<Place>;
+pub type FetchFrom = cobaltite_runtime::sql::FetchFrom<Place>;
+pub type SqlNumber = cobaltite_runtime::sql::SqlNumber<Place>;
+pub type SqlRows = cobaltite_runtime::sql::SqlRows<Place>;
+pub type Descriptor = cobaltite_runtime::sql::Descriptor<Place>;
+pub type SqlText = cobaltite_runtime::sql::SqlText<Place>;
+pub type Host = cobaltite_runtime::sql::Host<Place>;
+pub type HostValue = cobaltite_runtime::sql::HostValue<Place>;
+pub type Cursor = cobaltite_runtime::sql::Cursor<Place>;
+pub type Query = cobaltite_runtime::sql::Query<Place>;
+pub type SqlArea = cobaltite_runtime::sql::SqlArea<Place>;
 
 /// The same place in another occurrence of its innermost table.
 pub fn occurrence(place: &Place, n: u64) -> Place {
@@ -145,79 +41,27 @@ pub fn occurrence(place: &Place, n: u64) -> Place {
     place
 }
 
-#[derive(Clone, Debug)]
-pub enum HostValue {
-    Item(Place),
-    /// VARCHAR: a group of two items, for the length and the text.
-    Varying { length: Place, text: Place },
-}
-
-impl HostValue {
-    pub fn occurrence(&self, n: u64) -> HostValue {
-        match self {
-            HostValue::Item(p) => HostValue::Item(occurrence(p, n)),
-            HostValue::Varying { length, text } => HostValue::Varying { length: occurrence(length, n), text: occurrence(text, n) },
-        }
+impl Occurrence for Place {
+    fn occurrence(&self, n: u64) -> Place {
+        occurrence(self, n)
     }
 }
 
-/// DECLARE CURSOR
-#[derive(Clone, Debug)]
-pub struct Cursor {
-    pub name: String,
-    pub query: Query,
-    /// WITH HOLD: COMMIT does not close it.
-    pub holds: bool,
-    /// SCROLL
-    pub scrolls: bool,
-    /// Whether a FETCH after the last row tells how many rows there are, in SQLERRD(1) and
-    /// SQLERRD(2): for INSENSITIVE and SENSITIVE STATIC. An ASENSITIVE one can be either,
-    /// so it is not known. See FETCH and DECLARE CURSOR in the SQL Reference of Db2 for z/OS.
-    pub counts_rows: Option<bool>,
-    /// WITH ROWSET POSITIONING
-    pub has_rowsets: bool,
-    /// Another program of the same source declares it.
-    pub is_foreign: bool,
-}
-
-#[derive(Clone, Debug)]
-pub enum Query {
-    /// What is used by it gets its value when the cursor is opened. It is only opened in
-    /// another program than the one which declares it if it does not use anything.
-    Text { text: String, uses: Vec<Host> },
-    /// The name of a prepared statement.
-    Prepared(String),
-}
-
-/// The SQL communications area of a program, as far as it has one.
-#[derive(Clone, Debug, Default)]
-pub struct SqlArea {
-    pub code: Option<Place>,
-    /// SQLSTATE
-    pub state: Option<Place>,
-    /// SQLERRD(3), the number of rows.
-    pub count: Option<Place>,
-    /// SQLERRD(2), the rows of the result table of a scrollable cursor.
-    pub total: Option<Place>,
-    /// SQLERRML and SQLERRMC
-    pub message: Option<(Place, Place)>,
-    /// SQLWARN
-    pub warnings: Option<Place>,
-    /// The program has these names in it, so they have to be right. It can be
-    /// for the area of another one.
-    pub uses_state: bool,
-    pub uses_count: bool,
-    /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
-    pub reads_total: bool,
-    pub reads_first: bool,
-}
-
-/// How a statement ended, for WHENEVER.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SqlOutcome {
-    NotFound,
-    Error,
-    Warning,
+/// The host variables of the query of a cursor which an OPEN of program `id` opens, where
+/// the cursor is declared: in that program, or in another of the same source.
+pub fn declared_uses(programs: &[Program], id: usize, cursor: usize) -> Option<&[Host]> {
+    let c = &programs[id].cursors[cursor];
+    if !c.is_foreign {
+        return match &c.query {
+            Query::Text { uses, .. } => Some(uses),
+            Query::Prepared(_) => None,
+        };
+    }
+    let source = programs[id].source;
+    programs.iter().filter(|p| p.source == source).flat_map(|p| &p.cursors).find_map(|d| match &d.query {
+        Query::Text { uses, .. } if d.name == c.name && !d.is_foreign => Some(&uses[..]),
+        _ => None,
+    })
 }
 
 const OUTCOMES: [(&str, SqlOutcome); 3] =

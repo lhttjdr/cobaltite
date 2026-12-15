@@ -12,8 +12,6 @@ use cobaltite_runtime::{display_as, display_computed, move_to, Arithmetic, Colla
 use crate::exceptions::Exception;
 use crate::{Machine, Problem, Result1};
 
-pub(crate) use cobaltite_runtime::calls::written;
-
 fn wrong(p: Problem) -> Wrong {
     match p {
         Problem::Text(t) => Wrong::Text(t),
