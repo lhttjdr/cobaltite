@@ -776,7 +776,8 @@ impl Lowerer<'_> {
                 if self.rules.shown == Shown::MicroFocus && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
                     return error(node, "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown");
                 }
-                let mut text = text_of(node);
+                // An octal literal shows its number in decimal digits, measured with cobc 3.2.
+                let mut text = if text_of(node).starts_with('%') { n.value.to_string() } else { text_of(node) };
                 if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
                     text.retain(|c| !matches!(c, '.' | ','));
                 }

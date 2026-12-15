@@ -55,10 +55,6 @@ The rules are in [typedef.md](typedef.md). Still open:
 test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 [corpus.md](corpus.md). What is left:
 
-- `%47` is an octal literal with `-fhp-octal-literals`. The test suite expects that test to
-  fail, as cobc takes every such literal for a number.
-- `$SET ASSIGN "EXTERNAL"` between two `SELECT` is only for the second; we take
-  `ASSIGN` only before a program.
 - `@OPTIONS` of Fujitsu, with `-std=default`.
 - A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
   the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing
@@ -67,10 +63,10 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
   keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
   passes anyway.
 
-Reserved words of GnuCOBOL, still open: `-freserved-words=` (a whole list), `-fregister`;
-the keyword use of a word which `not-reserved` frees is not reported; `[names.words]` does
-not give another dialect GnuCOBOL's syntax for a word; two directives on one line, which
-cobc refuses, are taken; `REMOVE` is refused, as cobc 3.2 crashes with it.
+Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
+`-freserved-words` with a file of one's own is refused. A second directive on the line of one
+is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
+The corpus count above was not measured again after these changes.
 
 ## Calls
 

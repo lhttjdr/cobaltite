@@ -88,6 +88,14 @@ pub(crate) fn is_unit(node: &Tree) -> bool {
     UNITS.iter().any(|u| node.is_node_named(u))
 }
 
+/// The number which an octal literal of HP COBOL stands for, in decimal digits: `%377` is
+/// "255". `None` if cobc 3.2 does not take it: it has up to 22 octal digits.
+pub fn octal_literal(text: &str) -> Option<String> {
+    let digits = text.trim().strip_prefix('%')?;
+    let is_octal = !digits.is_empty() && digits.len() <= 22 && digits.bytes().all(|b| (b'0'..=b'7').contains(&b));
+    is_octal.then(|| u128::from_str_radix(digits, 8).ok()).flatten().map(|n| n.to_string())
+}
+
 /// The text of a name.
 pub(crate) fn name_of(node: &Tree) -> String {
     text_of(node).to_uppercase()

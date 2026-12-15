@@ -797,7 +797,9 @@ What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH
 does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
 stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as
 `BINARY-SHORT SIGNED`, whose picture does not count; the last `COMP1` in a file counts for all of it, wherever it is
-(the rule `storage.comp-1`, `"float"` or `"binary-short"`).
+(the rule `storage.comp-1`, `"float"` or `"binary-short"`). `ASSIGN"EXTERNAL"` and `ASSIGN"DYNAMIC"` count for the
+names in the `ASSIGN` clauses after them, also in the same program, even between `ASSIGN` and the name, and for the
+programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item where it is not declared.
 
 ### Options of cobc
 
@@ -809,9 +811,24 @@ Some options of cobc are rules, which `--rules` and the `rules` of a project giv
 | A `long` of C of 8 bytes, as on Linux, or of 4, as on Windows | `GC,GC-LP64`, `GC,GC-LLP64` |
 | `-fintrinsics=PI,E`, `-fintrinsics=ALL` | `intrinsics = ["PI", "E"]` or `["ALL"]` under `[names]`, in a rule file |
 | `-freserved=EXAMINE`, `-fnot-reserved=FILE`, `-freserved=FOO=DISPLAY` | `EXAMINE = "reserved"`, `FILE = "not-reserved"`, `FOO = { alias = "DISPLAY" }` under `[names.words]` |
+| `-freserved-words=ibm`, and the other lists which cobc has | `reserved-words = "ibm"` under `[names]` |
+| `-fregister=LIN,COL` | `"LIN"` and `"COL"` added to `registers` under `[names]`, after those of the dialect |
+| `-fhp-octal-literals=ok` (or `warning`, `archaic`, `obsolete`) | `hp-octal-literals = true` under `[types]` |
+
+With `hp-octal-literals` `%377` is the number 255, as cobc 3.2 takes it: also where characters are wanted, and
+`DISPLAY %17` shows `15`. It has up to 22 octal digits. Without the rule such a literal is an error, as with cobc.
+`-fhp-octal-literals=skip` and `ignore`, with which cobc takes it for 0, are not modelled.
 
 An alias must stand for a word which the dialect reserves. A reserved word whose syntax the dialect does not have
 can then not be a name, but is not understood either.
+
+The reserved words of GnuCOBOL, and the lists of `-freserved-words` (`acu`, `bs2000`, `cobol85`, `cobol2002`,
+`cobol2014`, `gcos`, `ibm`, `mf`, `mvs`, `realia`, `rm`, and `default`, which is as without it), are what
+`cobc --list-reserved` of 3.2 gives with them, without those which it calls context sensitive. A list in a file of
+one's own is not supported. `[names.words]` changes the words of the list. A word which GnuCOBOL reserves and these
+do not is a name where the source declares it; used as a keyword, strict mode reports it, as cobc does not compile
+anything then. What `$SET` with `OVERRIDE` frees is not looked at there. `names.reserved-words` and
+`[names.words]` are refused for other dialects: they are options of cobc, whose syntax only GnuCOBOL has.
 
 With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
 the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in

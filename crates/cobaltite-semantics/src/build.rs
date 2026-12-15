@@ -29,11 +29,14 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let settings = match parent {
-                Some(p) => model.programs[p].settings.clone(),
-                None => options.of_unit(&c),
+            let (settings, assigned) = match parent {
+                Some(p) => (model.programs[p].settings.clone(), model.programs[p].assigned.clone()),
+                None => {
+                    let (settings, assigned) = options.of_unit(&c);
+                    (settings, Rc::new(assigned))
+                }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings);
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
             p.refused = options.refused();
             model.programs.push(p);
             units(&c, Some(id), directives, model, options);
@@ -65,8 +68,15 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     })
 }
 
-/// `before`: the programs of the file which come before this one.
-fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], before: &[Program], settings: Arc<Settings>) -> Program {
+/// `before`: the programs of the file which come before this one. `assigned`: see [`Program::assigned`].
+fn program(
+    unit: &Rc<Tree>,
+    parent: Option<ProgramId>,
+    directives: &[Rc<Tree>],
+    before: &[Program],
+    settings: Arc<Settings>,
+    assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+) -> Program {
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
@@ -85,6 +95,7 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], 
         // The configuration section applies to contained programs.
         pictures: parent.map_or_else(|| pictures(&settings), |p| before[p].pictures.clone()),
         settings,
+        assigned,
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),
@@ -123,9 +134,7 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], 
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
     }
-    if rules.assign_defines_items == Some(true) {
-        p.names_of_files(before);
-    }
+    p.names_of_files(before);
     p
 }
 
@@ -151,8 +160,10 @@ impl Program {
         for f in 0..self.files.len() {
             let file = &self.files[f];
             let assigned = file.select.as_ref().and_then(|s| first_below(s, "assignToClause")).and_then(|a| assigned_item(&a));
+            let assigned = assigned.filter(|a| self.rules_of_assigned(a).assign_defines_items == Some(true));
             let id = || first_below(&first_below(file.description.as_ref()?, "valueOfFileId")?, "dataName");
-            for node in [assigned, id()].into_iter().flatten() {
+            let id = id().filter(|_| self.settings.rules.assign_defines_items == Some(true));
+            for node in [assigned, id].into_iter().flatten() {
                 let name = name_of(&node);
                 if is_word(&name) && !self.names.contains_key(&name) && !is_global_around(self.parent, before, &name) {
                     self.others.push(OtherName { name: name.clone(), name_node: node, kind: "name of a file", switch: None, global: false });

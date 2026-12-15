@@ -221,8 +221,6 @@ fn refused_options() {
     refused(IBM, &format!("       CBL NSYMBOL(DBCS)\n{}", program("T", "01 N PIC 9.", "DISPLAY N\"AB\"")), &[
         "8:not supported: the DBCS literal N\"AB\", which NSYMBOL(DBCS) makes it, as its code page is not known",
     ]);
-    let inside = program("T", "01 N PIC 9.", ">>SET ASSIGN\"EXTERNAL\"\nDISPLAY N");
-    refused(GC, &inside, &["7:not supported: the option ASSIGN\"EXTERNAL\", which is not before a program"]);
 }
 
 #[test]
@@ -259,6 +257,31 @@ fn gnucobol() {
         other => panic!("{other:?}"),
     };
     assert_eq!((name("       >>SET ASSIGN\"EXTERNAL\"\n"), name("")), ("N1".into(), "A-B-N1".into()));
+}
+
+/// Measured with cobc 3.2: ASSIGN in a program counts for the names in the ASSIGN clauses after
+/// it, also between ASSIGN and its name, and for the programs after it.
+#[test]
+fn gnucobol_assign_between_files() {
+    let select = |name: &str, to: &str| format!("           SELECT {name} ASSIGN TO {to}.\n");
+    let fd = |name: &str| format!("       FD {name}.\n       01 {name}-R PIC X.\n");
+    let unit = |id: &str, selects: &str, fds: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {id}.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n{selects}       DATA DIVISION.\n       FILE SECTION.\n{fds}       WORKING-STORAGE SECTION.\n       01 N1 PIC X(8) VALUE \"a.txt\".\n       PROCEDURE DIVISION.\n           GOBACK.\n       END PROGRAM {id}.\n")
+    };
+    let external = "      $SET ASSIGN\"EXTERNAL\"\n";
+    let selects = [select("F", "N1"), external.into(), select("G", "A-B-N1"), "      $SET ASSIGN\"DYNAMIC\"\n".into(), select("H", "N1")].concat();
+    let last = format!("           SELECT K ASSIGN TO\n{external}               N1.\n");
+    let source = [unit("A", &selects, &[fd("F"), fd("G"), fd("H")].concat()), unit("B", &last, &fd("K")), unit("C", &select("M", "N1"), &fd("M"))].concat();
+    let assigned = |p: &cobaltite_ir::Program| -> Vec<String> {
+        p.files.iter().map(|f| match &f.assigned {
+            cobaltite_ir::Operand::Text(name) => String::from_utf8(name.clone()).unwrap(),
+            cobaltite_ir::Operand::Item(_) => "item".into(),
+            other => panic!("{other:?}"),
+        }).collect()
+    };
+    let programs = lowered(GC, &source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let all: Vec<Vec<String>> = programs.iter().map(assigned).collect();
+    assert_eq!(all, [vec!["item", "N1", "item"], vec!["N1"], vec!["N1"]], "{source}");
 }
 
 /// "ZWB" in the Programming Guide of 6.4, and "Alphanumeric comparisons" in the Language
@@ -376,4 +399,31 @@ fn ibm_rest_of_area() {
     // It is forgotten after a statement which is not followed.
     let read = read.replace("\nDISPLAY R", "\nACCEPT S FROM DATE DISPLAY R(6:1) '|'");
     with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
+}
+
+/// `-fhp-octal-literals=ok` of cobc 3.2: `%377` is the number 255. What cobc 3.2 shows, measured.
+#[test]
+fn gnucobol_octal_literals() {
+    let data = "01 ITEM-ALPHA PIC XX.\n01 ITEM-NUMERIC PIC 99 BINARY VALUE %47.\n01 ITEM-NUM PIC 9(5) VALUE %30462.\n01 X5 PIC X(5).\n01 N9 PIC 9(12).";
+    let procedure = "DISPLAY %54131\nDISPLAY ITEM-NUMERIC ' ' ITEM-NUM\nADD %23 TO ITEM-NUM DISPLAY ITEM-NUM\n\
+                     MOVE %101 TO ITEM-ALPHA DISPLAY '[' ITEM-ALPHA ']'\nMOVE %101 TO X5 DISPLAY '[' X5 ']'\n\
+                     MOVE %37777777777 TO N9 DISPLAY N9\nCOMPUTE N9 = %17 * 2 + %0 DISPLAY N9\nDISPLAY %0 ' ' %7 ' ' %10 ' ' %00017\n\
+                     IF %10 = 8 DISPLAY 'EQ' END-IF\nIF ITEM-NUMERIC = %47 DISPLAY 'EQ47' END-IF";
+    let source = program("T", data, procedure);
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let tree = results.tree.unwrap();
+    let lower = |octal: bool| {
+        let rules = std::sync::Arc::new(Rules { hp_octal_literals: Some(octal), ..Rules::clone(&Rules::of(GC)) });
+        let model = cobaltite_semantics::analyze(&tree, Options { rules, ..Options::of(GC) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true })
+    };
+    let programs = lower(true).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut out = Vec::new();
+    run(&programs, &mut out, &mut Vec::new()).unwrap();
+    let shown = "22617\n39 12594\n12613\n[65]\n[65   ]\n004294967295\n000000000030\n0 7 8 15\nEQ\nEQ47\n";
+    assert_eq!(String::from_utf8(out).unwrap(), shown);
+    let refused = lower(false).map(|_| ()).unwrap_err();
+    assert!(refused.iter().all(|e| e.text.contains("hp-octal-literals")), "{refused:?}");
 }

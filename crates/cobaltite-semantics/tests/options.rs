@@ -95,3 +95,19 @@ fn qualifiers() {
     let told: Vec<String> = told(&m.programs[0]).into_iter().map(|(_, t)| t.to_string()).collect();
     assert_eq!(told, ["C OF A is ambiguous: it has 2 definitions", "A is ambiguous: it has 2 definitions"]);
 }
+
+/// The test "ASSIGN directive" of cobc 3.2, which it compiles. A name in ASSIGN is made an item if it is
+/// not declared, but not after ASSIGN"EXTERNAL", measured with cobc 3.2.
+#[test]
+fn assign_of_gnucobol() {
+    let source = |first: &str, second: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. prog.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{first}\n    SELECT f ASSIGN whatever\n        ORGANIZATION LINE SEQUENTIAL.\n{second}\n    SELECT g ASSIGN whatever\n        ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD  f.\n01  f-rec PIC XXX.\nFD  g.\n01  g-rec PIC XXX.\nPROCEDURE DIVISION.\n    MOVE \"out.txt\" TO whatever\n    OPEN OUTPUT f\n    CLOSE f.\nEND PROGRAM prog."
+        );
+        text.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect::<String>()
+    };
+    let issues = |text: String| model(Dialect::GnuCobol, &text).programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
+    assert_eq!(issues(source("", "$SET ASSIGN \"EXTERNAL\"")), [""; 0]);
+    let undefined = issues(source("$SET ASSIGN \"EXTERNAL\"", ""));
+    assert!(undefined.iter().any(|i| i == "WHATEVER is not defined"), "{undefined:?}");
+}

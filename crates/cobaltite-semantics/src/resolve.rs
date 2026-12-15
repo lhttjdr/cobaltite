@@ -150,6 +150,10 @@ impl Resolver<'_> {
                     continue;
                 }
                 "qualifier" if is("recordKeyDefinition") || is("diskClause") => continue,
+                "octalLiteral" => {
+                    self.octal_literal(&c);
+                    continue;
+                }
                 "mnemonicName" => {
                     self.provided = Some(if is("callStatement") { Provided::CallConvention } else { Provided::Device });
                     self.walk(&c, place);
@@ -222,7 +226,7 @@ impl Resolver<'_> {
                 // It can also be a name of the operating system.
                 // If it is not known whether it can be an item, it can.
                 "name" if is("assignToClause") => {
-                    if self.rules.assign_to_items != Some(false) && !self.candidates(&name_of(&c), &[]).is_empty() {
+                    if self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) && !self.candidates(&name_of(&c), &[]).is_empty() {
                         self.data(&c, &[], None);
                     }
                     continue;
@@ -240,6 +244,18 @@ impl Resolver<'_> {
             }
             self.walk(&c, place);
         }
+    }
+
+    /// `%377`, with `-fhp-octal-literals` of cobc 3.2.
+    fn octal_literal(&mut self, node: &Rc<Tree>) {
+        let text = text_of(node);
+        let told = match (self.rules.hp_octal_literals, octal_literal(&text)) {
+            (Some(true), Some(_)) => return,
+            (Some(true), None) => (Certainty::Sure, format!("{text} is no octal literal, which has up to 22 digits from 0 to 7")),
+            (Some(false), _) => (Certainty::Sure, format!("{text} is an octal literal of HP COBOL, which needs -fhp-octal-literals")),
+            (None, _) => (Certainty::Unsure, format!("not supported: the octal literal {text}, as the rules do not tell whether there are such literals")),
+        };
+        self.issues.push(Issue { certainty: told.0, text: told.1, node: node.clone() });
     }
 
     // -- data names ----------------------------------------------------------

@@ -51,7 +51,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
 pub use storage::{Sign, Usage};
 pub use uses::{correspond, Access, Use};
-pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
+pub use syntax::{not_understood, octal_literal, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -108,6 +108,10 @@ pub struct Program {
     pub node: Rc<Tree>,
     /// The rules for it, and what else the options in the source say.
     pub settings: Arc<Settings>,
+    /// The rules for the names in ASSIGN clauses after a directive in the program which changed
+    /// them, by the node of the name: `$SET ASSIGN` of GnuCOBOL counts for those after it, also
+    /// in the same program, measured with cobc 3.2. The programs in it have the same list.
+    pub assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,
@@ -379,6 +383,11 @@ pub struct Issue {
 }
 
 impl Program {
+    /// The rules for the name in an ASSIGN clause: see [`Program::assigned`].
+    pub fn rules_of_assigned(&self, name: &Rc<Tree>) -> &Rules {
+        self.assigned.iter().find(|(n, _)| Rc::ptr_eq(n, name)).map_or(&self.settings.rules, |(_, rules)| rules)
+    }
+
     /// An item's name with that of the items and the file containing it, for
     /// display: `A OF B OF C`.
     pub fn qualified_name(&self, item: ItemId) -> String {

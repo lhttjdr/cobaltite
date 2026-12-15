@@ -19,7 +19,7 @@ use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, Tok
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
 use cobaltite_core::trees::Tree;
-pub use cobaltite_rules::Word;
+pub use cobaltite_rules::{Rules, Word};
 
 /// A dialect, or a version of one: the name it has in grammar files, and what
 /// it stands for.
@@ -34,14 +34,17 @@ pub struct Dialect {
     pub version: Option<&'static str>,
     /// Words which are reserved otherwise than by the dialect, see [`Dialect::with_words`].
     pub words: Option<&'static BTreeMap<String, Word>>,
+    /// The list of reserved words of cobc which is used in place of that of GnuCOBOL, as with
+    /// `-freserved-words`; see [`Dialect::with_rules`].
+    pub list: Option<&'static str>,
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -143,11 +146,29 @@ impl Dialect {
         found
     }
 
+    /// The dialect with the reserved words of the rules: the list of cobc which
+    /// `names.reserved-words` names, as `-freserved-words` does, and then `[names.words]`, see
+    /// [`Dialect::with_words`]. Only GnuCOBOL has these.
+    pub fn with_rules(self, rules: &Rules) -> Result<Dialect, String> {
+        if rules.reserved_words.is_some() && self.name != "GC" {
+            return Err(self.only_gnucobol("names.reserved-words"));
+        }
+        let list = rules.reserved_words.filter(|l| *l != "default");
+        Dialect { list, ..self }.with_words(&rules.words)
+    }
+
+    fn only_gnucobol(&self, rule: &str) -> String {
+        format!("not supported: {rule} for {}, as these are options of cobc, and only GnuCOBOL has its syntax", self.full_title())
+    }
+
     /// The dialect with these words reserved otherwise, as the options `-freserved` and
     /// `-fnot-reserved` of cobc do. An alias has to stand for a word which the dialect
-    /// itself reserves, else cobc 3.2 does not compile anything. Syntax which the dialect does
-    /// not have is not made its own by reserving its first word.
+    /// itself reserves, else cobc 3.2 does not compile anything. Only GnuCOBOL has these:
+    /// cobc has syntax for the words which they reserve, which other dialects need not have.
     pub fn with_words(self, words: &BTreeMap<String, Word>) -> Result<Dialect, String> {
+        if !words.is_empty() && self.name != "GC" {
+            return Err(self.only_gnucobol("[names.words]"));
+        }
         for (alias, word) in words {
             match word {
                 Word::Alias(target) if self.reserves_itself(target) == Some(false) => {
@@ -262,8 +283,10 @@ impl Dialect {
 
     /// As [`Dialect::reserves`], by the list of the dialect alone.
     fn reserves_itself(&self, word: &str) -> Option<bool> {
-        // From the manuals: the Enterprise COBOL Language References 4.2 to
-        // 6.4, ILE COBOL 7.3 Reference, GnuCOBOL 3.2 Programmer's Guide, the HP
+        // Those of GnuCOBOL are what `cobc --list-reserved` of 3.2 gives, with
+        // `-freserved-words` for the other lists, without those which it calls context
+        // sensitive. From the manuals: the Enterprise COBOL Language References 4.2 to
+        // 6.4, ILE COBOL 7.3 Reference, the HP
         // COBOL Manual for TNS/E, the RM/COBOL 12 Language Reference, and those of NetCOBOL V10.2 to V12.2 (what V13
         // added is not known). Those of Micro Focus are from the tables of
         // Server Express 4.0, Net Express 6.0 and Visual COBOL 2.1 to 11.0, without
@@ -282,7 +305,21 @@ impl Dialect {
             "MF" => include_str!("../words/MF.txt"),
             "FUJITSU" => include_str!("../words/FUJITSU.txt"),
             "ILE" => include_str!("../words/ILE.txt"),
-            "GC" => include_str!("../words/GC.txt"),
+            "GC" => match self.list {
+                None => include_str!("../words/GC.txt"),
+                Some("acu") => include_str!("../words/gnucobol/acu.txt"),
+                Some("bs2000") => include_str!("../words/gnucobol/bs2000.txt"),
+                Some("cobol2002") => include_str!("../words/gnucobol/cobol2002.txt"),
+                Some("cobol2014") => include_str!("../words/gnucobol/cobol2014.txt"),
+                Some("cobol85") => include_str!("../words/gnucobol/cobol85.txt"),
+                Some("gcos") => include_str!("../words/gnucobol/gcos.txt"),
+                Some("ibm") => include_str!("../words/gnucobol/ibm.txt"),
+                Some("mf") => include_str!("../words/gnucobol/mf.txt"),
+                Some("mvs") => include_str!("../words/gnucobol/mvs.txt"),
+                Some("realia") => include_str!("../words/gnucobol/realia.txt"),
+                Some("rm") => include_str!("../words/gnucobol/rm.txt"),
+                Some(_) => return None,
+            },
             "TANDEM" => include_str!("../words/TANDEM.txt"),
             "RM" => include_str!("../words/RM.txt"),
             _ => return None,
@@ -311,7 +348,9 @@ impl Dialect {
         let this = &this;
         let is_one = |w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
         let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
-        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)))
+        let has_own = this.name == "GC" && (this.list.is_some() || this.words.is_some());
+        let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
+        (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))
     }
 
     /// All which this dialect does not have: the syntax, and names which are
@@ -337,7 +376,23 @@ impl Dialect {
             let say = || format!("{} is a reserved word of {}.", text, self.full_title());
             objects.then(|| Some((all_words.starting_with(&name.start_token()?), say()))).flatten()
         });
-        syntax.chain(names).collect()
+        // cobc 3.2 does not compile anything with these.
+        let has_own = self.name == "GC" && (self.list.is_some() || self.words.is_some());
+        let keywords = tree.filter(|_| has_own).map(keywords).unwrap_or_default().into_iter().filter_map(|t| {
+            let word = all_words.starting_with(&t);
+            let text = word.text().to_string();
+            let say = format!("{text} is no reserved word of {} with these rules, so it cannot be used as one.", self.full_title());
+            self.frees(&text).then_some((word, say))
+        });
+        syntax.chain(names).chain(keywords).collect()
+    }
+
+    /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
+    /// the rules: as with `-freserved-words` and `-fnot-reserved`, measured with cobc 3.2.
+    /// What directives change is not taken into account.
+    fn frees(&self, word: &str) -> bool {
+        let default = Dialect { list: None, words: None, ..*self };
+        self.reserves(word) == Some(false) && default.reserves_itself(word) == Some(true)
     }
 
     /// What to say about an objection, to what starts with this word.
@@ -358,6 +413,29 @@ impl Dialect {
         };
         format!("{}: {} does not have this {}, {}.", word, self.full_title(), rule, when)
     }
+}
+
+/// The words of the program text which are not names: keywords, outside of directives.
+fn keywords(tree: &Rc<Tree>) -> Vec<TokenRef> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children().into_iter().rev() {
+            if c.is_node() {
+                if !c.is_node_named("cobolWord") && !c.is_node_named("directive") {
+                    todo.push(c);
+                }
+                continue;
+            }
+            let Some(token) = c.token().filter(|_| !c.is_water()) else { continue };
+            let is_word = token.text().starts_with(|c: char| c.is_alphabetic());
+            let is_text = token.has_tag(Tag::PROGRAM_TEXT_AREA) && !token.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::STRING]);
+            if is_word && is_text {
+                found.push(token.clone());
+            }
+        }
+    }
+    found
 }
 
 /// The directives in a tree.

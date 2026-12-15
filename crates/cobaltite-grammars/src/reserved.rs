@@ -4,9 +4,11 @@
 
 use std::any::Any;
 use std::collections::{BTreeMap, VecDeque};
+use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, TokenSeparationLogic, Unseen};
 use cobaltite_core::data::{Data, Tag, Token, TokenRef};
+use cobaltite_core::trees::Tree;
 use cobaltite_rules::Word;
 
 use crate::dialects::{as_directive, set_text, Dialect};
@@ -18,15 +20,20 @@ pub struct ReservedWords {
     unseen: Unseen,
     pending: VecDeque<Data>,
     problems: Vec<String>,
+    /// The file and the line of the last directive.
+    last_directive: Option<(Option<Rc<str>>, i32)>,
+    /// The line of the last `$` in the indicator area.
+    dollar_line: Option<i32>,
 }
 
 impl ReservedWords {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> ReservedWords {
         let words = dialect.words.cloned().unwrap_or_default();
-        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new() }
+        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None }
     }
 
-    /// What cobc objects to in the directives which change reserved words.
+    /// What cobc objects to in the directives which change reserved words, and in where
+    /// directives are.
     pub fn problems(&self) -> &[String] {
         &self.problems
     }
@@ -38,12 +45,18 @@ impl ReservedWords {
         let d = self.source.next()?;
         if let Data::Tree(t) = &d {
             if self.dialect.name == "GC" {
+                if let Some(d) = as_directive(t) {
+                    self.check_line(&d);
+                }
                 if let Some(text) = as_directive(t).and_then(|d| set_text(&d)) {
                     let problems = self.dialect.set_words(&text, &mut self.words);
                     self.problems.extend(problems);
                 }
             }
             return Some(d);
+        }
+        if let Some(t) = d.as_token().filter(|_| self.dialect.name == "GC") {
+            self.check_comment(&t.clone());
         }
         if !self.words.values().any(|w| matches!(w, Word::Alias(_))) || part(&d).is_none() {
             return Some(d);
@@ -77,6 +90,64 @@ impl ReservedWords {
         }
         self.pending.pop_front()
     }
+}
+
+impl ReservedWords {
+    /// cobc 3.2 does not compile anything with two directives on one line, measured: neither
+    /// with one after the other, nor with `>>` or `$` before a word in the text of one.
+    fn check_line(&mut self, directive: &Rc<Tree>) {
+        let tokens: Vec<TokenRef> = directive.tokens().into_iter().filter(|t| !t.has_tag(Tag::COMMENT)).collect();
+        let Some(first) = tokens.iter().position(|t| matches!(t.text(), ">" | "$")) else { return };
+        let place = (tokens[first].start().resource().cloned(), tokens[first].start().linenumber);
+        let start = if tokens.get(first + 1).is_some_and(|t| t.text() == ">") { first + 2 } else { first + 1 };
+        let rest = tokens.get(start..).unwrap_or_default();
+        let is_second = |(i, t): (usize, &TokenRef)| match t.text() {
+            ">" => rest.get(i + 1).is_some_and(|n| n.text() == ">"),
+            "$" => rest.get(i + 1).is_some_and(|n| n.text().starts_with(char::is_alphabetic)),
+            _ => false,
+        };
+        if self.last_directive.as_ref() == Some(&place) || rest.iter().enumerate().any(is_second) {
+            self.problems.push(format!("line {}: a second directive on the line of one, which cobc 3.2 does not compile", place.1));
+        }
+        self.last_directive = Some(place);
+    }
+
+    /// A line with `$` in the indicator area is a comment here if it is not understood as a
+    /// directive. cobc 3.2 ignores such a line with a warning, but not `$SET` with a second
+    /// directive after it on the line, measured.
+    fn check_comment(&mut self, token: &TokenRef) {
+        let line = token.start().linenumber;
+        if token.text() == "$" && token.has_tag(Tag::INDICATOR_AREA) {
+            self.dollar_line = Some(line);
+            return;
+        }
+        if self.dollar_line != Some(line) {
+            self.dollar_line = None;
+            return;
+        }
+        let text = token.text().trim_start();
+        let is_set = text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET"));
+        if token.has_tag(Tag::COMMENT) && is_set && has_second_directive(&text[3..]) {
+            self.problems.push(format!("line {line}: a second directive on the line of one, which cobc 3.2 does not compile"));
+        }
+    }
+}
+
+/// Whether there is `>>`, or `$` before a letter, outside of literals.
+fn has_second_directive(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let mut quote = None;
+    for (i, &c) in chars.iter().enumerate() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '>' && chars.get(i + 1) == Some(&'>') => return true,
+            None if c == '$' && chars.get(i + 1).is_some_and(|n| n.is_alphabetic()) => return true,
+            None => {}
+        }
+    }
+    false
 }
 
 /// A token of program text which is (part of) a word.

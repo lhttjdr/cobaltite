@@ -249,7 +249,7 @@ impl Settings {
             _ => false,
         };
         let is_late = place == Place::InProgram || is_for_all && place != Place::BeforeAll;
-        if is_late && (s.is_definition() || !self.does_same(&before)) {
+        if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
             return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
@@ -272,6 +272,13 @@ impl Settings {
         let plain = |s: &Settings| Settings { rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }), ..s.clone() };
         plain(self) == plain(other)
     }
+}
+
+/// Measured with cobc 3.2: ASSIGN counts for the names in the ASSIGN clauses after it, also in the
+/// same program and between those of one SELECT. The settings of the program are not changed by
+/// one in it, but those of the programs after it are: see `Program::assigned` in cobaltite-semantics.
+fn is_for_clauses_after(family: Family, s: &Setting) -> bool {
+    family == Family::GnuCobol && s.name.replace('-', "") == "ASSIGN"
 }
 
 /// Measured with cobc 3.2: see [`Settings::apply_to_file`].
@@ -539,8 +546,8 @@ fn only(s: &Setting, known: &[&str]) -> Effect {
 fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
     let measured = |all: &[(&'static str, &'static str)]| Effect::Rules(all.to_vec(), Evidence::Measured);
     match (s.name.replace('-', "").as_str(), s.argument()) {
-        ("ASSIGN", Some("DYNAMIC")) => measured(&ASSIGN_DYNAMIC),
-        ("ASSIGN", Some("EXTERNAL")) => measured(&ASSIGN_EXTERNAL),
+        ("ASSIGN", Some("DYNAMIC")) => measured(&GNUCOBOL_ASSIGN_DYNAMIC),
+        ("ASSIGN", Some("EXTERNAL")) => measured(&GNUCOBOL_ASSIGN_EXTERNAL),
         ("ASSIGN", _) => Refused(""),
         ("ODOSLIDE", _) => measured(&[("storage.after-variable-table", "\"moves-as-gnucobol\"")]),
         // Then there cannot be anything after such a table.
@@ -559,6 +566,10 @@ fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
 
 const ASSIGN_DYNAMIC: [(&str, &str); 2] = [("names.assign-to-items", "true"), ("run.files.assigned-name", "\"item-or-name\"")];
 const ASSIGN_EXTERNAL: [(&str, &str); 2] = [("names.assign-to-items", "false"), ("run.files.assigned-name", "\"after-last-hyphen\"")];
+/// Measured with cobc 3.2: with ASSIGN"EXTERNAL" the name in an ASSIGN clause is not made an item,
+/// and with ASSIGN"DYNAMIC" it is if it is not declared.
+const GNUCOBOL_ASSIGN_DYNAMIC: [(&str, &str); 3] = [ASSIGN_DYNAMIC[0], ASSIGN_DYNAMIC[1], ("names.assign-defines-items", "true")];
+const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_EXTERNAL[1], ("names.assign-defines-items", "false")];
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
@@ -765,6 +776,10 @@ mod tests {
         assert_eq!(late("APOST", Place::InProgram), ["not supported: the option APOST, which is not before a program"]);
         let late = refusals(Dialect::Ibm, Line::Process("DEFINE(A)".into()), Place::BetweenPrograms);
         assert_eq!(late, ["not supported: the option DEFINE(A), which is not before the first program"]);
+        // For the ASSIGN clauses after it.
+        let mut s = Settings::new(Rules::of(Dialect::GnuCobol));
+        assert_eq!(s.apply(&Line::Set("ASSIGN\"EXTERNAL\"".into()), Place::InProgram), [""; 0]);
+        assert_eq!((s.rules.assign_to_items, s.rules.assign_defines_items), (Some(false), Some(false)));
     }
 
     #[test]

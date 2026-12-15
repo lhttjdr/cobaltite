@@ -431,7 +431,8 @@ impl Lowerer<'_> {
 
     /// A literal as it is, and of a name what the JCL calls the file: what is
     /// after the last hyphen. For GnuCOBOL it is an item which has the name,
-    /// or if there is none, the name itself.
+    /// or if there is none, the name itself. A directive before the name can
+    /// change that, see [`cobaltite_semantics::Program::assigned`].
     fn assigned(&self, clause: &Rc<Tree>) -> Result<Operand> {
         let to = part(clause, "assignToClause")?;
         if parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w != "TO")) {
@@ -439,12 +440,14 @@ impl Lowerer<'_> {
         }
         let name = only(&to)?;
         let text = |t: &str| Ok(Operand::Text(t.as_bytes().to_vec()));
+        // The directive sets it, else it is as for the program.
+        let to_items = self.program.rules_of_assigned(&name).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items);
         match name.name().unwrap_or_default() {
             "literal" => match self.literal(&name)? {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            "name" if self.rules.assigns_to_items => {
+            "name" if to_items => {
                 let word = upper(&name);
                 let items = &self.program.items;
                 let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)));
