@@ -60,6 +60,7 @@ pub enum CicsValue {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CicsCommand {
     Abend,
+    Address,
     AskTime,
     Assign,
     Delay,
@@ -70,6 +71,8 @@ pub enum CicsCommand {
     EndBrowse,
     Enq,
     FormatTime,
+    FreeMain,
+    GetMain,
     HandleAbend,
     HandleAid,
     HandleCondition,
@@ -117,6 +120,8 @@ enum Want {
     OptBytes,
     OptCount,
     OptLabel,
+    /// A pointer, or ADDRESS OF a record whose address can be set.
+    Pointer,
 }
 
 use Want::*;
@@ -139,6 +144,8 @@ macro_rules! form {
 
 const COMMANDS: &[Form] = &[
     form!(["ABEND"], Abend, [0x0e, 0x0c], [("ABCODE", Named(4)), ("CANCEL", Bare), ("NODUMP", Bare)], []),
+    // Not ACEE, CWA, TCTUA and TWA, which nothing here describes.
+    form!(["ADDRESS"], Address, [0x02, 0x02], [("COMMAREA", Pointer), ("EIB", Pointer)], []),
     form!(["ASKTIME"], AskTime, [0x10, 0x02], [("ABSTIME", Out)], []),
     form!(["ASSIGN"], Assign, [0x02, 0x08], [
         ("ABCODE", Out), ("ABDUMP", Out), ("ABPROGRAM", Out), ("APPLID", Out), ("CWALENG", Out), ("FACILITY", Out),
@@ -165,6 +172,11 @@ const COMMANDS: &[Form] = &[
         ("MMDDYYYY", Out), ("MONTHOFYEAR", Out), ("TIME", Out), ("TIMESEP", OptBytes), ("YEAR", Out), ("YYDDD", Out),
         ("YYDDMM", Out), ("YYMMDD", Out), ("YYYYDDD", Out), ("YYYYDDMM", Out), ("YYYYMMDD", Out),
     ], ["ABSTIME"]),
+    form!(["FREEMAIN"], FreeMain, [0x0c, 0x04], [("DATA", Bytes), ("DATAPOINTER", Pointer)], []),
+    form!(["GETMAIN"], GetMain, [0x0c, 0x02], [
+        ("SET", Pointer), ("FLENGTH", Count), ("LENGTH", Count), ("BELOW", Bare), ("INITIMG", Bytes), ("SHARED", Bare), ("NOSUSPEND", Bare),
+        ("USERDATAKEY", Bare), ("CICSDATAKEY", Bare), ("EXECUTABLE", Bare),
+    ], ["SET"]),
     form!(["HANDLE", "ABEND"], HandleAbend, [0x0e, 0x0e], [
         ("ABEND", Bare), ("LABEL", OptLabel), ("CANCEL", Bare), ("RESET", Bare),
     ], []),
@@ -274,6 +286,9 @@ const EITHER: &[&[&str]] = &[
     &["DEFAULT", "ALTERNATE"],
     &["L40", "L64", "L80", "HONEOM"],
     &["LABEL", "CANCEL", "RESET"],
+    &["USERDATAKEY", "CICSDATAKEY"],
+    &["DATA", "DATAPOINTER"],
+    &["LENGTH", "BELOW"],
 ];
 
 pub use cobaltite_runtime::cics::{CONDITIONS, KEYS};
@@ -596,6 +611,7 @@ impl Lowerer<'_> {
                         (_, None) => return error(node, format!("{option} of EXEC CICS {name} needs a value")),
                         (OptLabel, Some(v)) => CicsValue::Label(self.cics_label(v, context)?),
                         (Out, v) => CicsValue::Target(self.cics_target(v.as_ref(), node)?),
+                        (Pointer, Some(v)) => CicsValue::Target(self.cics_pointer(v)?),
                         (want, Some(v)) => self.cics_option(want, v, exec)?,
                     };
                     out.push((option, value));
@@ -610,6 +626,14 @@ impl Lowerer<'_> {
             if let [a, b, ..] = group.iter().filter(|n| given(n)).collect::<Vec<_>>()[..] {
                 return error(&s, format!("EXEC CICS {name} cannot have both {a} and {b}"));
             }
+        }
+        let needs_one = match form.command {
+            CicsCommand::GetMain => Some(("FLENGTH", "LENGTH")),
+            CicsCommand::FreeMain => Some(("DATA", "DATAPOINTER")),
+            _ => None,
+        };
+        if let Some((a, b)) = needs_one.filter(|(a, b)| !given(a) && !given(b)) {
+            return error(&s, format!("EXEC CICS {name} needs {a} or {b}"));
         }
         if resp2.is_some() && !handled {
             return error(&s, "RESP2 needs RESP or NOHANDLE");
@@ -682,6 +706,27 @@ impl Lowerer<'_> {
         let mut reader = Reader { l: self, node: v, all: &all, at: 0 };
         let place = reader.place()?;
         if reader.at < all.len() { unsupported(v) } else { Ok(place) }
+    }
+
+    /// A pointer to data, or the special register ADDRESS OF of a record whose
+    /// address can be set.
+    fn cics_pointer(&self, value: &Rc<Tree>) -> Result<Place> {
+        let all = tokens(value)?;
+        let mut reader = Reader { l: self, node: value, all: &all, at: 0 };
+        let is_register = reader.word(0) == Some("ADDRESS") && reader.word(1) == Some("OF") && reader.word(2).is_some();
+        reader.at += if is_register { 2 } else { 0 };
+        let place = reader.place()?;
+        if reader.at < all.len() {
+            return unsupported(value);
+        }
+        if is_register {
+            return self.register_for(place, value).map(|(pointer, _)| pointer);
+        }
+        self.needs_pointers(value)?;
+        match &*place.kind {
+            Kind::Pointer(p) if !p.of_program && place.part.is_none() => Ok(place),
+            _ => error(value, format!("{} has to be a pointer to data, or ADDRESS OF a record", place.name)),
+        }
     }
 
     fn cics_label(&self, value: &Rc<Tree>, context: Context) -> Result<BlockId> {

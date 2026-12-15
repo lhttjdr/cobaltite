@@ -90,7 +90,9 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `START`, `RETRIEVE` | ✔ the task which is started is not executed |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
-| `GETMAIN`, `FREEMAIN`, `ADDRESS`, `CANCEL`, containers, and all others | ✘ |
+| `GETMAIN`, `FREEMAIN` | ✔ |
+| `ADDRESS` | ✔ `COMMAREA` and `EIB`, not `ACEE`, `CWA`, `TCTUA` and `TWA` |
+| `CANCEL`, containers, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
 refuses `EXEC CICS`.
@@ -106,6 +108,10 @@ refuses `EXEC CICS`.
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
   is not one, end the program as without CICS and do not go there.
 - `DELAY` does not wait: the described time goes on.
+- What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it. Its length is
+  rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
+  for which there might not be room is refused, as the limits of the storage of CICS are not known, and so is
+  `FREEMAIN` of storage which was given back already.
 - `RESP2` is what the API reference has for the condition.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.

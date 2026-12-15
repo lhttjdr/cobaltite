@@ -297,7 +297,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。 GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。 `INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
 
-[CICS](cics.md) では、`ADDRESS OF DFHCOMMAREA` は COMMAREA のアドレスであり、`LINK` が実行したプログラムの記憶域はその後なくなります。
+[CICS](cics.md) では、`ADDRESS OF DFHCOMMAREA` と `EXEC CICS ADDRESS COMMAREA` が与えるものは COMMAREA のアドレスであり、`LINK` が実行したプログラムの記憶域はその後なくなります（`GETMAIN` が与えたものは除く）。
 
 ### Micro Focusの画面
 

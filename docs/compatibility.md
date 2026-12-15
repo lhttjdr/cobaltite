@@ -537,8 +537,9 @@ manual says, and for GnuCOBOL its `ADDRESS OF` is `NULL`, as cobc 3.2 does it.
 For Micro Focus, `INITIALIZE` sets pointers to `NULL` as the directive `INITPTR` is on by default; `NOINITPTR` is refused.
 `INITIALIZE ... REPLACING DATA-POINTER`, `PROGRAM-POINTER`, `FUNCTION-POINTER` or `OBJECT-REFERENCE` is refused for all.
 
-With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and the storage of a program which `LINK`
-executed is gone after it.
+With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and so is what `EXEC CICS ADDRESS COMMAREA`
+gives. The storage of a program which `LINK`
+executed is gone after it, but not what `GETMAIN` gave.
 
 ### The screen of Micro Focus
 

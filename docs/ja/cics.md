@@ -85,7 +85,9 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `START`、`RETRIEVE` | ✔ 開始されたタスクは実行されません |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
-| `GETMAIN`、`FREEMAIN`、`ADDRESS`、`CANCEL`、コンテナ、その他すべて | ✘ |
+| `GETMAIN`、`FREEMAIN` | ✔ |
+| `ADDRESS` | ✔ `COMMAREA` と `EIB`；`ACEE`、`CWA`、`TCTUA`、`TWA` は除きます |
+| `CANCEL`、コンテナ、その他すべて | ✘ |
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。 Java への変換は `EXEC CICS` を拒否します。
 
@@ -96,6 +98,9 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
 - `DELAY` は待ちません：記述された時刻が進みます。
+- `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。長さは CICS と同じく
+  16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。記憶域の上限は
+  分からないため、領域が足りないかもしれない `GETMAIN` は拒否され、すでに返された記憶域の `FREEMAIN` も拒否されます。
 - `RESP2` は、その条件について API リファレンスにあるものです。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
 - 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。
