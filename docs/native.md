@@ -199,9 +199,12 @@ The statements on files take `Areas`, a structure of what the file needs of the 
 the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as
 pointer, length, index of the `Kind` and position of the name (the RELATIVE KEY, the item of
 `RECORD VARYING DEPENDING ON`, the item which receives the length read, and LINAGE-COUNTER),
-with a null pointer for those which the file does not have. After the FILE STATUS come four
-fields for one which is a parameter: whether the program was called with all of it, the name
-for the message, the end of the item and the length of the parameter. The last field is the index of
+with a null pointer for those which the file does not have. After the name, the FILE STATUS and
+each of the four items comes a `Reach`, for one which is in a parameter: whether the program was
+called with all of it, the name for the message, the end of the item and the length of the
+parameter. The runtime ends the run when it uses such an item and cannot, as the interpreter
+finds where an item is only when it uses it; for the same reason an item which is subscripted,
+reference-modified or moved by `OCCURS DEPENDING ON` is refused. The last field is the index of
 the declaratives for the statement in the metadata: the declarative of each mode of `OPEN`,
 which `connection::done` chooses from. What the runtime does with a file is in
 `cobaltite_runtime::connection`, which the interpreter uses too: `Connection` is the file of

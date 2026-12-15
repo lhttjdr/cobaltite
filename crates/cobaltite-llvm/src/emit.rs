@@ -570,11 +570,12 @@ impl<'a> Gen<'a> {
         }
         for f in &p.files {
             let checks = [
-                (f.status.as_ref().is_some_and(|s| !is_fixed(s) && !(matches!(s.area, Area::Parameter(_)) && is_plain(s))), "a FILE STATUS which is not at a fixed place"),
+                (matches!(&f.assigned, Operand::Item(n) if !is_reached(n)), "a name of a file in an item which is not at a fixed place"),
+                (f.status.as_ref().is_some_and(|s| !is_reached(s)), "a FILE STATUS which is not at a fixed place"),
                 (!is_fixed(&f.record), "a record area which is not at a fixed place"),
-                (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_fixed(n)), "a RELATIVE KEY which is not at a fixed place"),
-                (f.length.as_ref().is_some_and(|n| !is_fixed(n)) || f.length_read.as_ref().is_some_and(|n| !is_fixed(n)), "a length of records in an item which is not at a fixed place"),
-                (f.linage.as_ref().is_some_and(|l| !is_fixed(&l.counter)), "a LINAGE-COUNTER which is not at a fixed place"),
+                (f.keyed.as_ref().and_then(|k| k.number.as_ref()).is_some_and(|n| !is_reached(n)), "a RELATIVE KEY which is not at a fixed place"),
+                (f.length.as_ref().is_some_and(|n| !is_reached(n)) || f.length_read.as_ref().is_some_and(|n| !is_reached(n)), "a length of records in an item which is not at a fixed place"),
+                (f.linage.as_ref().is_some_and(|l| !is_reached(&l.counter)), "a LINAGE-COUNTER which is not at a fixed place"),
             ];
             for (is_there, what) in checks {
                 if is_there {
@@ -1765,41 +1766,47 @@ impl<'a> Gen<'a> {
             return None;
         };
         let f = &programs[self.program].files[file];
-        let (assigned, length) = match &f.assigned {
+        let mut fields = Vec::new();
+        let reach = |fields: &mut Vec<(&str, String)>, [wrong, name, last, all]: [String; 4]| fields.extend([("i32", wrong), ("i32", name), ("i64", last), ("i64", all)]);
+        match &f.assigned {
             Operand::Text(t) => {
                 let g = self.bytes_global(t);
-                (g, t.len().to_string())
+                fields.extend([("ptr", g), ("i64", t.len().to_string())]);
+                reach(&mut fields, zero());
             }
             Operand::Item(p) => {
-                let a = self.place(p);
-                (a.ptr, a.len)
+                let (ptr, len, why) = self.reached(p);
+                fields.extend([("ptr", ptr), ("i64", len)]);
+                reach(&mut fields, why);
             }
             _ => {
                 self.refuse("what this file is assigned to");
                 return None;
             }
-        };
-        let zero = || ["0".to_string(), "0".to_string(), "0".to_string(), "0".to_string()];
-        let (status, [wrong, name, last, all]) = match &f.status {
-            Some(p) => match p.area {
-                Area::Parameter(n) => self.status_parameter(p, n),
-                _ => (self.place(p).ptr, zero()),
-            },
+        }
+        let (status, why) = match &f.status {
+            Some(p) => {
+                let (ptr, _, why) = self.reached(p);
+                (ptr, why)
+            }
             None => ("null".into(), zero()),
         };
+        fields.push(("ptr", status));
+        reach(&mut fields, why);
         let record = self.place(&f.record).ptr;
-        let mut fields = vec![("ptr", assigned), ("i64", length), ("ptr", status), ("i32", wrong), ("i32", name), ("i64", last), ("i64", all), ("ptr", record)];
+        fields.push(("ptr", record));
         let number = f.keyed.as_ref().and_then(|k| k.number.as_ref());
         let counter = f.linage.as_ref().map(|l| &l.counter);
         for item in [number, f.length.as_ref(), f.length_read.as_ref(), counter] {
-            let (ptr, len, kind, name) = match item {
+            let (ptr, len, kind, name, why) = match item {
                 Some(p) => {
-                    let a = self.place(p);
-                    (a.ptr, a.len, self.t.kind(&p.kind), self.text(&p.name))
+                    let (ptr, len, why) = self.reached(p);
+                    (ptr, len, self.t.kind(&p.kind), self.text(&p.name), why)
                 }
-                None => ("null".to_string(), "0".to_string(), 0, 0),
+                None => ("null".to_string(), "0".to_string(), 0, 0, zero()),
             };
             fields.extend([("ptr", ptr), ("i64", len), ("i32", kind.to_string()), ("i32", name.to_string())]);
+            reach(&mut fields, why);
         }
         let declaratives = self.declaratives.get(&(self.program, file)).copied().unwrap_or(0);
         fields.push(("i32", declaratives.to_string()));
@@ -1813,10 +1820,25 @@ impl<'a> Gen<'a> {
         Some((index, areas))
     }
 
-    /// A FILE STATUS which is the parameter `n`: where it is, or null if the program was not
-    /// called with it or it is not all in what it was called with, and the fields of `Areas`
-    /// which tell which, for the runtime to end the run when it puts the status there.
-    fn status_parameter(&mut self, p: &Place, n: usize) -> (String, [String; 4]) {
+    /// An item of a file: where it is and how long, and the fields of `Reach`. For one in a
+    /// parameter this is null if the program was not called with it or it is not all in what it
+    /// was called with, and `Reach` tells which, for the runtime to end the run when it uses the
+    /// item, as the interpreter finds where it is only then.
+    fn reached(&mut self, p: &Place) -> (String, String, [String; 4]) {
+        match p.area {
+            Area::Parameter(n) if is_plain(p) => {
+                let (ptr, why) = self.reached_parameter(p, n);
+                (ptr, p.size.to_string(), why)
+            }
+            _ => {
+                let a = self.place(p);
+                (a.ptr, a.len, zero())
+            }
+        }
+    }
+
+    /// An item in parameter `n`, see [`Gen::reached`].
+    fn reached_parameter(&mut self, p: &Place, n: usize) -> (String, [String; 4]) {
         let (ptr, len, present) = self.parameter_if_present(n);
         let end = p.address + p.size;
         let fits = self.value();
@@ -1862,9 +1884,11 @@ impl<'a> Gen<'a> {
             }
             None => ("null".to_string(), "0".to_string(), 0, 0),
         };
-        let ty = "{ ptr, i64, i32, i32 }";
+        let ty = "{ ptr, i64, i32, i32, i32, i32, i64, i64 }";
         let item = self.alloca(ty);
-        for (i, (field_ty, v)) in [("ptr", ptr), ("i64", len), ("i32", kind.to_string()), ("i32", name.to_string())].into_iter().enumerate() {
+        let [wrong, missing, last, all] = zero();
+        let fields = [("ptr", ptr), ("i64", len), ("i32", kind.to_string()), ("i32", name.to_string()), ("i32", wrong), ("i32", missing), ("i64", last), ("i64", all)];
+        for (i, (field_ty, v)) in fields.into_iter().enumerate() {
             let field = self.value();
             self.line(format!("{field} = getelementptr {ty}, ptr {item}, i32 0, i32 {i}"));
             self.line(format!("store {field_ty} {v}, ptr {field}"));
@@ -2354,6 +2378,17 @@ fn mode_number(mode: OpenMode) -> u8 {
 /// Whether a place is always at the same address, as the areas of files have to be for now.
 fn is_fixed(p: &Place) -> bool {
     matches!(p.area, Area::Own | Area::Outer(_) | Area::External(_)) && is_plain(p)
+}
+
+/// Whether the runtime can be given a place with each statement on a file: it is at a fixed
+/// place, or in a parameter at the same offset each time.
+fn is_reached(p: &Place) -> bool {
+    is_fixed(p) || (matches!(p.area, Area::Parameter(_)) && is_plain(p))
+}
+
+/// The fields of `Reach` for an item which can be used.
+fn zero() -> [String; 4] {
+    ["0".to_string(), "0".to_string(), "0".to_string(), "0".to_string()]
 }
 
 /// Whether a place is at the same offset of its area each time.
