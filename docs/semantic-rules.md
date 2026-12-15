@@ -396,8 +396,8 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 46 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 9 are not known, and the file
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 47 of them, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 8 are not known, and the file
 says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
