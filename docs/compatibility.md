@@ -399,7 +399,10 @@ floating-point approximation", page 605). So the whole expression is in floating
 "Fixed-point contrasted with floating-point arithmetic", page 62), with the number nearest to the one
 in the text. Enterprise COBOL 6.4 has no `FRACTION-PART`, `CONCATENATE`, `SUBSTITUTE` and
 `SUBSTITUTE-CASE`. Their names are then those of functions of the user, as its Language Reference has
-it, and the program is refused.
+it, and the program is refused. So are the functions which the version of IBM in `syntax` of the rules
+does not have yet, by the Language Reference of that version: `TRIM` with `IBM:6.1`, for example. 5.1 has
+those of 5.2, as the Migration Guide of 6.4 tells what 5.1 changed. Of a version which is not among these,
+the functions are not known, and every one is refused.
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too

@@ -373,9 +373,10 @@ What `cobaltite run` does not support is in the table of
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
-   IBM: there only those of the Language Reference of 6.4 (`OF_IBM` in `crates/cobaltite-ir/src/functions.rs`),
-   also for older versions, which have fewer. Without `--strict` the parser takes the functions of all
-   dialects, so the marks of the grammar do not help there.
+   IBM: there only those which the Language Reference of its version has (`OF_IBM` in
+   `crates/cobaltite-ir/src/functions.rs`). Without `--strict` the parser takes the functions of all
+   dialects, so the marks of the grammar do not help there. The version of IBM is that of `syntax` in the
+   rules (`syntax = "IBM:6.2"`): `--dialect IBM:6.2` with `--rules` does not change it.
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
