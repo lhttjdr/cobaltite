@@ -454,7 +454,6 @@ fn what_is_refused() {
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
     refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");
     let table = "01 X PIC X(5).\n01 N PIC 999.\n01 T.\n 05 E PIC 9 OCCURS 3.";
-    refused(table, "COMPUTE N = FUNCTION SUM(E(ALL) N / 2).", "not supported in Java: the subscript ALL with an argument which is computed");
     refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
     refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
     refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
@@ -529,7 +528,13 @@ fn whole_tables() {
         MOVE 999999999999 TO A(1) A(2). COMPUTE R = FUNCTION SUM(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY R END-COMPUTE.
         DISPLAY R. COMPUTE R = FUNCTION RANGE(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE. DISPLAY R.
         MOVE 1000000000000 TO A(3). COMPUTE R = FUNCTION RANGE(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE. DISPLAY R.
-        COMPUTE R I = FUNCTION SUM(A(ALL) B) ON SIZE ERROR DISPLAY 'BOTH' END-COMPUTE. DISPLAY R ' ' I.";
+        COMPUTE R I = FUNCTION SUM(A(ALL) B) ON SIZE ERROR DISPLAY 'BOTH' END-COMPUTE. DISPLAY R ' ' I.
+        COMPUTE R = FUNCTION SUM(F(ALL) N / 3) DISPLAY R. COMPUTE R = FUNCTION SUM(U(ALL) F(1) * F(2) - N) DISPLAY R.
+        COMPUTE R = FUNCTION MAX(F(ALL) 1.5 * (N - 4)) DISPLAY R. COMPUTE R = FUNCTION MIN(U(ALL) N / 7 F(ALL)) DISPLAY R.
+        COMPUTE R = FUNCTION RANGE(F(ALL) N ** 3) DISPLAY R. COMPUTE I = FUNCTION ORD-MAX(F(ALL) N / 3 + 1) DISPLAY I.
+        COMPUTE I = FUNCTION ORD-MIN(U(ALL) N * 2 - 9) DISPLAY I. COMPUTE R = FUNCTION SUM(F(ALL) FUNCTION ABS(F(2)) + 1) * 2 DISPLAY R.
+        COMPUTE R = FUNCTION SUM(A(ALL) B * 2) ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY R END-COMPUTE.
+        COMPUTE R = FUNCTION MAX(A(ALL) A(1) + A(3)) ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY R END-COMPUTE.";
     // Without ON SIZE ERROR that ends the program.
     let ends = "MOVE 999999999999 TO A(1) A(2). COMPUTE R = FUNCTION SUM(A(ALL) B). DISPLAY R.";
     let programs = [("WHOLE", tables), ("WHOLEEND", ends)].map(|(name, p)| source(name, data, &format!("{fill} {p} STOP RUN.")));

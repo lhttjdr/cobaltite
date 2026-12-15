@@ -344,6 +344,19 @@ impl Translator<'_> {
         Ok((code, one, count))
     }
 
+    /// The same as a `Stream<HexFloat>`, for a function which IBM computes in floating point. With
+    /// how many there can be.
+    pub(crate) fn every_hexadecimal(&mut self, every: &Every) -> Result<(String, u128)> {
+        let p = &every.place;
+        let at: Vec<String> = every.tables.iter().map(|_| self.method.names.add("i")).collect();
+        let path = self.every_path(every, &at)?;
+        let value = match floating_of(p) {
+            Some(_) => path,
+            None => format!("HexFloat.of({path})"),
+        };
+        self.each(every, &at, value)
+    }
+
     /// A `Stream` of what `code` gives for each occurrence, where `at` has the index of each table
     /// with ALL. With how many there can be.
     fn each(&mut self, every: &Every, at: &[String], mut code: String) -> Result<(String, u128)> {
@@ -401,20 +414,24 @@ impl Translator<'_> {
         if !numbers.iter().any(|n| matches!(n, Given::Every(_))) {
             return Ok(None);
         }
-        let is_exact = self.ir.rules.is_exact();
+        let (is_exact, is_limited) = (self.ir.rules.is_exact(), self.ir.rules.is_limited());
         let (mut parts, mut all, mut count) = (Vec::new(), Vec::new(), 0u128);
         for n in numbers {
             match n {
-                // Others compute it with the digits of each step.
-                Given::One(e) if !is_exact && !is_given(e) => {
-                    return self.no("the subscript ALL with an argument which is computed, except by the rules of GnuCOBOL");
+                // Others compute it with the digits of each step, which is not translated.
+                Given::One(e) if !is_exact && !is_limited && !is_given(e) => {
+                    return self.no("the subscript ALL with an argument which is computed, except by the rules of GnuCOBOL and IBM");
                 }
+                // For IBM a function with one in floating point is computed in floating point.
                 Given::Every(every) if !is_exact && floating_of(&every.place).is_some() => {
                     return self.no(format!("the subscript ALL for {}, which is in floating point, except by the rules of GnuCOBOL", every.place.name));
                 }
                 Given::One(e) => {
                     let number = self.number(e)?;
-                    parts.push(format!("java.util.stream.Stream.of({})", self.exact(e)?));
+                    // By the rules of IBM each argument is computed as it would be anywhere else, as the
+                    // interpreter does, with the digits of each step.
+                    let value = if is_exact { self.exact(e)? } else { number.big() };
+                    parts.push(format!("java.util.stream.Stream.of({value})"));
                     all.push(number);
                     count = count.saturating_add(1);
                 }
