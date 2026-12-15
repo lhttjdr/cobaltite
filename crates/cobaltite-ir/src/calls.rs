@@ -34,7 +34,8 @@ enum By {
 pub fn is_little(n: &Number) -> Option<bool> {
     match n.repr {
         Repr::Binary | Repr::WholeBinary => Some(false),
-        Repr::Native | Repr::Integer => Some(true),
+        Repr::Native { is_little } => Some(is_little),
+        Repr::Integer => Some(true),
         Repr::Wrapped { is_little } => Some(is_little),
         Repr::Zoned(_) | Repr::Packed | Repr::National(_) => None,
     }
@@ -412,11 +413,13 @@ impl Lowerer<'_> {
             }
             let is_short = !is_value && n.scale <= 0 && i32::try_from(n.value).is_ok();
             let (digits, size) = if is_short { (9, 4) } else { (18, 8) };
-            (Number::counter(digits), size, digits)
+            (self.native(digits), size, digits)
         } else if is_integer {
             // One paragraph of the manual has signed BINARY in place of COMP-5, but the syntax
             // rules tell COMP-5, and that a program which describes it without a sign gets a
-            // large number for a negative one: that is the order of the bytes of COMP-5.
+            // large number for a negative one: that is the order of the bytes of COMP-5. The
+            // example HRLHLHEXAM02 passes 99 to 9(4) COMP-5, and older manuals, such as that of
+            // Net Express 3.0, tell COMP-5 also where they tell of integers.
             let Some(area) = self.address_size() else { return error(node, "the length of addresses is not known") };
             let fits = match area {
                 4 => i32::try_from(n.value).is_ok(),
@@ -427,7 +430,7 @@ impl Lowerer<'_> {
                 return error(node, format!("{} does not fit in the {area} bytes in which it is passed BY VALUE", text_of(node)));
             }
             let digits = if area == 4 { 10 } else { 19 };
-            (Number::counter(digits), area, digits)
+            (self.native(digits), area, digits)
         } else {
             if n.scale > 0 || digits > 9 {
                 return error(node, format!("{} cannot be passed BY VALUE: it has to be an integer with at most 9 digits", text_of(node)));
@@ -511,7 +514,7 @@ impl Lowerer<'_> {
                         self.add(Operation::Move { from: Operand::Item(from), to: vec![short.clone()] }, s);
                         from = short;
                     }
-                    (8, Rc::new(Kind::Number(Number::counter(18))), Operand::Item(from))
+                    (8, Rc::new(Kind::Number(self.native(18))), Operand::Item(from))
                 }
                 // cobc takes it as BY CONTENT, and says so.
                 (_, true) => {

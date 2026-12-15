@@ -42,6 +42,8 @@ pub(crate) struct Program {
     /// Items which are used without a statement which names them.
     pub implicit: Vec<sem::ItemId>,
     pub pictures: sem::PictureSettings,
+    /// Whether COMP-5 and indexes have the lowest byte first, by the rule `run.byte-order`.
+    pub is_little_endian: bool,
 }
 
 #[derive(Clone)]
@@ -166,6 +168,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                     .collect(),
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
                 pictures: p.pictures.clone(),
+                is_little_endian: lowered[m].rules.is_little_endian,
             });
         }
     }

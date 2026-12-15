@@ -295,7 +295,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         }
         digits
     } else {
-        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. });
+        let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. });
         let value = n.get(bytes)?.value.unsigned_abs();
         match style {
             // Those which are not cut to their picture have one digit more, whatever fits.

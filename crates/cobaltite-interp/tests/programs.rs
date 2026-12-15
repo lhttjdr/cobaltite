@@ -1294,6 +1294,15 @@ fn signs_in_lists() {
     check(data, "DISPLAY G(A -3:2) T(1 1)(C -1:1) FUNCTION TRIM(G(A -3:2)).", "04004\n");
 }
 
+/// COMP-5 is binary data of the mainframe, with the highest byte first, as are COMP and
+/// indexes; cobc has the lowest byte first.
+#[test]
+fn bytes_of_comp_5() {
+    let data = "01 G. 05 N PIC S9(4) COMP-5 VALUE 258. 01 H REDEFINES G PIC X(2).\n\
+                01 I PIC S9(8) COMP-5. 01 J REDEFINES I PIC S9(8) COMP. 01 K PIC X(2) VALUE X'0003'.";
+    check(data, "DISPLAY FUNCTION HEX-OF(H) ' ' FUNCTION HEX-OF(N). MOVE -2 TO I. DISPLAY J. MOVE K TO H. DISPLAY N.", "0102 0102\n-00000002\n+00003\n");
+}
+
 /// By the Language Reference of IBM, as GnuCOBOL does this in another way.
 #[test]
 fn by_value_and_returning() {

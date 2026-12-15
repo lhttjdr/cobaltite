@@ -523,12 +523,6 @@ impl Lowerer<'_> {
             Operand::Number(n, digits) if n.scale == 0 && !n.is_negative() => {
                 Ok(Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes()))
             }
-            // These have the last byte first, not as on the mainframe.
-            Operand::Item(Place { kind, .. })
-                if self.rules.is_limited() && matches!(&*kind, Kind::Number(Number { repr: Repr::Native | Repr::Integer, .. })) =>
-            {
-                error(node, "not supported: the bytes of COMP-5 for IBM")
-            }
             Operand::Number(..) | Operand::Figurative(_) => unsupported(node),
             operand => Ok(operand),
         }

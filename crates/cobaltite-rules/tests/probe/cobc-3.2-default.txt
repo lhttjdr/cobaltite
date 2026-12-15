@@ -265,3 +265,4 @@ RULE run.files.record-contains longest
 RULE run.debug-item last-statement
 RULE run.reports gnucobol
 RULE run.debug-subjects all
+RULE run.byte-order little-endian

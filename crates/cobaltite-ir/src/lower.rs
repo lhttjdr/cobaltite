@@ -704,6 +704,11 @@ impl<'a> Lowerer<'a> {
         crate::rules::index(&self.rules)
     }
 
+    /// COMP-5 with a sign and so many digits, in the order of the bytes of the machine.
+    pub(crate) fn native(&self, digits: u32) -> Number {
+        Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, ..Number::counter(digits) }
+    }
+
     /// What items have which are without a VALUE. Those which redefine others
     /// do not count, nor do the records of files.
     fn cleared(&mut self) -> Vec<(usize, Vec<u8>)> {
@@ -1194,7 +1199,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
-            return Ok(Kind::Number(Number { repr: Repr::Native, digits, scale: 0, signed }));
+            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed }));
         }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
@@ -1224,8 +1229,10 @@ impl<'a> Lowerer<'a> {
             Usage::Packed => Repr::Packed,
             Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
             Usage::Binary => Repr::WholeBinary,
-            Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped { is_little: item.usage == Usage::NativeBinary },
-            Usage::NativeBinary => Repr::Native,
+            Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped {
+                is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
+            },
+            Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes.

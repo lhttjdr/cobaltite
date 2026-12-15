@@ -583,7 +583,12 @@ impl Lowerer<'_> {
             ));
         }
         match &*place.kind {
-            Kind::Number(n) if n.repr == Repr::Native => self.needs("run.display-comp-5", node),
+            // These would be shown as an integer with the lowest byte first.
+            Kind::Number(Number { repr: Repr::Native { is_little: false }, .. }) if self.rules.shows_native_integers => error(
+                node,
+                format!("not supported: DISPLAY of {}, as COMP-5 with the highest byte first is not shown as an integer", place.name),
+            ),
+            Kind::Number(Number { repr: Repr::Native { .. }, .. }) => self.needs("run.display-comp-5", node),
             _ => Ok(()),
         }
     }
@@ -596,7 +601,7 @@ impl Lowerer<'_> {
                 Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
             }
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
-                Kind::Number(n) if n.repr == Repr::Native => {
+                Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
                     let digits = cobaltite_runtime::binary_digits(p.size) as u32;
                     let n = Number { repr: Repr::Integer, digits, scale: 0, signed: n.signed };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
@@ -1302,7 +1307,7 @@ impl Lowerer<'_> {
                 }
                 // COMP-5 of the size of the area, whatever the picture of RETURN-CODE.
                 let digits = if area.size == 4 { 10 } else { 19 };
-                (Operand::Number(n, digits), Place { kind: Rc::new(Kind::Number(Number::counter(digits))), ..area })
+                (Operand::Number(n, digits), Place { kind: Rc::new(Kind::Number(self.native(digits))), ..area })
             }
             Value::Operand(Operand::Item(p)) => {
                 if p.part.is_some() || matches!(&*p.kind, Kind::Pointer(_)) {

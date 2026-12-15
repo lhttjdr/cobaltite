@@ -29,8 +29,8 @@ pub enum Repr {
     /// Big-endian, and holds whatever fits its bytes, as GnuCOBOL has it without
     /// `binary-truncate`.
     WholeBinary,
-    /// COMP-5: little-endian, holds whatever fits its bytes.
-    Native,
+    /// COMP-5: in the order of the bytes of the machine, and holds whatever fits its bytes.
+    Native { is_little: bool },
     /// What GnuCOBOL has for indexes, lengths and RETURN-CODE: as `Native`,
     /// but displayed with the digits of the description, or more if needed.
     Integer,
@@ -54,12 +54,12 @@ pub(crate) const MINUS: u8 = 0x40; // 'p' is '0' with this bit.
 impl Number {
     /// A signed integer for the program's own use: an index or a counter.
     pub const fn counter(digits: u32) -> Number {
-        Number { repr: Repr::Native, digits, scale: 0, signed: true }
+        Number { repr: Repr::Native { is_little: true }, digits, scale: 0, signed: true }
     }
 
     /// Whether it can have all numbers which fit its bytes, whatever the picture.
     pub fn holds_bytes(&self) -> bool {
-        matches!(self.repr, Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. })
+        matches!(self.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. })
     }
 
     /// For one with USAGE NATIONAL: the same with USAGE DISPLAY.
@@ -68,7 +68,7 @@ impl Number {
     }
 
     fn is_big_endian(&self) -> bool {
-        matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Wrapped { is_little: false })
+        matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { is_little: false } | Repr::Wrapped { is_little: false })
     }
 
     /// The digits which the largest number in so many bytes has.
@@ -78,7 +78,7 @@ impl Number {
 
     pub fn form(&self) -> Form {
         // Only how many are shown is another matter for these.
-        let repr = if self.repr == Repr::WholeBinary { Repr::Native } else { self.repr };
+        let repr = if self.repr == Repr::WholeBinary { Repr::Native { is_little: false } } else { self.repr };
         let digits = Number { repr, ..*self }.all_digits(if self.digits <= 4 { 2 } else if self.digits <= 9 { 4 } else { 8 });
         Form { integer: (digits as i32 - self.scale).max(0) as u32, decimals: self.scale.max(0) as u32 }
     }
@@ -86,10 +86,10 @@ impl Number {
     /// The digits it can have with this many bytes.
     pub(crate) fn all_digits(&self, size: usize) -> u32 {
         match (self.repr, size) {
-            (Repr::Native, 1) => 3,
-            (Repr::Native, 2) => 5,
-            (Repr::Native, 4) => 10,
-            (Repr::Native, 8) => 19 + !self.signed as u32,
+            (Repr::Native { .. }, 1) => 3,
+            (Repr::Native { .. }, 2) => 5,
+            (Repr::Native { .. }, 4) => 10,
+            (Repr::Native { .. }, 8) => 19 + !self.signed as u32,
             (Repr::Wrapped { .. }, n) => Number::digits_of_bytes(n),
             _ => self.digits,
         }
@@ -128,7 +128,7 @@ impl Number {
                 }
             }
             Repr::National(_) => unreachable!("is narrow"),
-            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. } => {
                 let mut all = [0; 16];
                 all[..bytes.len()].copy_from_slice(bytes);
                 if self.is_big_endian() {
@@ -260,7 +260,7 @@ impl Number {
                 self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
             }
             Repr::National(_) => unreachable!("is narrow"),
-            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => true,
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. } => true,
         }
     }
 
@@ -318,7 +318,7 @@ impl Number {
         let n = bytes.len();
         match self.repr {
             Repr::National(_) => unreachable!("is narrow"),
-            Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Integer | Repr::Wrapped { .. } => {
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer | Repr::Wrapped { .. } => {
                 bytes.copy_from_slice(&value.to_le_bytes()[..n]);
                 if self.is_big_endian() {
                     bytes.reverse();
@@ -393,7 +393,8 @@ mod tests {
             assert_eq!(n(repr).get(bytes).unwrap().value, -123, "{repr:?}");
             assert!(n(repr).is_valid(bytes));
         }
-        assert_eq!(stored(n(Repr::Native), 2, "-12.34"), [0x85, 0xFF]);
+        assert_eq!(stored(n(Repr::Native { is_little: true }), 2, "-12.34"), [0x85, 0xFF]);
+        assert_eq!(stored(n(Repr::Native { is_little: false }), 2, "-12.34"), [0xFF, 0x85]);
     }
 
     #[test]
@@ -401,11 +402,11 @@ mod tests {
         let mut n = Number { repr: Repr::Binary, digits: 3, scale: 0, signed: false };
         assert_eq!(stored(n, 2, "-1234"), [0, 234]);
         assert!(!n.put(&mut [0; 2], Decimal::new(1000, 0), false, true));
-        n.repr = Repr::Native;
+        n.repr = Repr::Native { is_little: true };
         assert_eq!(stored(n, 2, "65537"), [1, 0]);
         n.repr = Repr::WholeBinary;
         assert_eq!(stored(n, 2, "65537"), [0, 1]);
-        n.repr = Repr::Native;
+        n.repr = Repr::Native { is_little: true };
         n.signed = true;
         assert_eq!(stored(n, 2, "32768"), [0, 0x80]);
         assert!(n.put(&mut [0; 2], Decimal::new(-32768, 0), false, true));

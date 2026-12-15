@@ -24,7 +24,7 @@ pub(crate) fn most_digits(rules: &Rules) -> u32 {
 /// How an index is kept.
 pub(crate) fn index(rules: &Rules) -> Number {
     let repr = match rules.return_code {
-        ReturnCode::Binary4 => Repr::Native,
+        ReturnCode::Binary4 => Repr::Native { is_little: rules.is_little_endian },
         ReturnCode::Integer9 => Repr::Integer,
     };
     Number { repr, ..Number::counter(9) }

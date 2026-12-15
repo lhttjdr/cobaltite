@@ -1374,6 +1374,31 @@ final class Cobol {
         return fromBytes(new StringBuilder(pad(text, size)).reverse().toString(), picture, size);
     }
 
+    /** COMP-5 with the highest byte first, as on the mainframe. */
+    static String bigNativeBinary(long value, String picture) {
+        return bigNativeBinary(BigDecimal.valueOf(value), picture);
+    }
+
+    static String bigNativeBinary(BigDecimal value, String picture) {
+        return bigNativeBinary(value, picture, binarySize(picture));
+    }
+
+    static String bigNativeBinary(long value, String picture, int size) {
+        return bigNativeBinary(BigDecimal.valueOf(value), picture, size);
+    }
+
+    static String bigNativeBinary(BigDecimal value, String picture, int size) {
+        return binary(value, picture, size);
+    }
+
+    static BigDecimal fromBigNativeBinary(String text, String picture) {
+        return fromBigNativeBinary(text, picture, binarySize(picture));
+    }
+
+    static BigDecimal fromBigNativeBinary(String text, String picture, int size) {
+        return fromBytes(pad(text, size), picture, size);
+    }
+
     /** COMP-1 as 4 bytes, the lowest one first. */
     static String comp1(float value) {
         return lowestFirst(Float.floatToRawIntBits(value), 4);

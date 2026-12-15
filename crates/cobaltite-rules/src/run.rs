@@ -77,7 +77,7 @@ impl RunRules {
 
     /// The first byte of a pointer is the last one of the address.
     pub fn has_little_pointers(&self) -> bool {
-        self.pointers != Pointers::Ibm
+        self.is_little_endian
     }
 
     /// See [`ByValue::Integers`].
@@ -165,8 +165,7 @@ pub enum Pointers {
     /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items.
     GnuCobol,
     /// As for IBM, but they go up and down within a record (HRLHLHPDFC03), and INITIALIZE
-    /// leaves them out also if it names them (HRLHLHPDF90B, without the dialect MF15). The
-    /// bytes are in the order of those of Intel.
+    /// leaves them out also if it names them (HRLHLHPDF90B, without the dialect MF15).
     MicroFocus,
 }
 
@@ -466,6 +465,9 @@ run_rules! {
     by_value: ByValue = "by-value", |v| {
         choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea)])
     };
+    /// COMP-5 and pointers have the lowest byte first, as on Intel. Otherwise the highest, as on
+    /// the mainframe.
+    is_little_endian: bool = "byte-order", |v| choice(v, &[("big-endian", false), ("little-endian", true)]);
     pointers: Pointers = "pointers", |v| choice(v, &[("ibm", Pointers::Ibm), ("gnucobol", Pointers::GnuCobol), ("micro-focus", Pointers::MicroFocus)]);
     /// Classes, methods, INVOKE and object references, as IBM has them for Java: classes written
     /// in COBOL, with java.lang.Object at the root of each hierarchy. Otherwise the compiler does

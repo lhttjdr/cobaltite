@@ -94,11 +94,12 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
         return number_of_item(p, first);
     }
+    let native = Repr::Native { is_little: p.is_little_endian };
     if i.usage == Usage::Index {
-        return Some(Number::counter(9));
+        return Some(Number { repr: native, ..Number::counter(9) });
     }
     if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
-        return Some(Number { repr: Repr::Native, digits, scale: 0, signed });
+        return Some(Number { repr: native, digits, scale: 0, signed });
     }
     let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
     let repr = match i.usage {
@@ -110,7 +111,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         }),
         Usage::Packed => Repr::Packed,
         Usage::Binary => Repr::Binary,
-        Usage::NativeBinary => Repr::Native,
+        Usage::NativeBinary => native,
         _ => return None,
     };
     Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })

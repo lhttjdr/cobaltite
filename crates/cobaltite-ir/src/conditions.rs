@@ -155,7 +155,7 @@ impl Lowerer<'_> {
             return error(node, format!("not supported: a class condition for {}, which is in floating point", place.name));
         }
         if let Kind::Number(n) = &*place.kind {
-            if class != Class::Numeric || matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native | Repr::Wrapped { .. }) {
+            if class != Class::Numeric || matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. }) {
                 return error(node, format!("{} cannot have this class condition", place.name));
             }
         }

@@ -317,6 +317,12 @@ mainframe not after digits without a sign were moved to its group. To read them 
 `display-numbers = "readable"` under `[run]` in a rule file. This is what GnuCOBOL does. With
 `-std=ibm` (`--rules GC,GC+IBM`) it shows `122-`.
 
+The rule `run.byte-order` says in which order `COMP-5`, pointers and indexes of IBM have their bytes:
+`big-endian`, the highest byte first, or `little-endian`, the lowest. IBM has `big-endian`, as its Language
+Reference says of all binary data; cobc 3.2 `little-endian`, also with `-std=ibm`, as on Intel. For Micro
+Focus the manual leaves it to the system, and `little-endian` is taken, for Windows. `BINARY` and `COMP`
+are always `big-endian`.
+
 `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG`, `BINARY-DOUBLE` and the like are the same as `COMP-5`
 items with 2, 4, 9 and 18 digits, also with cobc 3.2. If `ADD` or `SUBTRACT` gives an unsigned one of
 these, or of `COMP-5`, a number below zero, cobc keeps the bits, so that -1 is 255 in one byte. `cobaltite run` drops the
@@ -501,12 +507,12 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 ### Pointers
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
-`gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. That manual
-leaves the bytes of an address to the system; those of Intel are taken, for Windows.
+`gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. The order of
+their bytes is that of `COMP-5` (see below).
 
 | | IBM | GnuCOBOL | Micro Focus |
 | --- | --- | --- | --- |
-| `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes, little endian | 4 bytes, little endian |
+| `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes | 4 bytes |
 | `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4 for `PROCEDURE-POINTER` |
 | `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items | also of the `FILE SECTION` |
 | `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
