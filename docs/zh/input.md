@@ -1,0 +1,236 @@
+# 描述程序的输入
+
+本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+
+`cobaltite run --input case.toml PROG.cbl` 按一个文件的描述执行程序：`ACCEPT` 得到什么、文件在哪里、程序以什么参数被调用、日期和时间、各开关的初始状态，以及不存在的程序会做什么。
+
+**文件中没有说明的内容，一旦程序需要它就是错误。** 不会臆造任何东西。如果应当发生别的情况，文件必须如下所述明确写出。
+
+```toml
+format = 1                            # has to be there
+name = "a customer with one order"    # for reports; else the path of this file
+
+accept = ["4711", "Y"]                # one for each ACCEPT
+now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
+switches = "101"                      # UPSI-0 and UPSI-2 are on
+debugging = false                     # no USE FOR DEBUGGING
+
+[files]                               # by the name after ASSIGN, from the folder of this file
+CUSTIN = "data/customers.dat"
+REPORT = "out/report.txt"
+
+[[parameters]]                        # in the order of PROCEDURE DIVISION USING
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-CUSTOMER" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]                             # of a program which is not there
+program = "GETRATE"
+return-code = 0
+[calls.sets]
+WS-RATE = 1.0825
+```
+
+键 `format` 是格式的版本，与[规则文件](../semantic-rules.md)中的相同。任何未知的键都是错误。程序结束后，会报告文件中有但未被用到的内容，因为那可能是写错了。
+
+| 键 | 没有它时 | 可以写什么 |
+| --- | --- | --- |
+| `accept` | `ACCEPT` 是错误 | 文本的列表，或 `"standard-input"`；此时带字面量的 `STOP` 也从中读取一行 |
+| `keys` | 屏幕上的 `ACCEPT` 需要终端 | 文本的列表，屏幕上的每个 `ACCEPT` 一个，见[下文](#按键) |
+| `arguments` | 使用命令行是错误 | 文本的列表，用于从 `ARGUMENT-VALUE`、`ARGUMENT-NUMBER` 和 `COMMAND-LINE` 进行的 `ACCEPT` |
+| `environment` | 读取环境变量是错误，除非程序已设置了它 | 一个表，给出每个变量的文本，或对不存在的变量给出 `false`：`environment = { HOME = "/home/me", DEBUG = false }` |
+| `now` | 读取日期或时间是错误 | 带有与格林尼治时差的日期和时间，或 `"computer"` |
+| `tick` | 时间保持不变 | 程序每次读取日期或时间时经过多少秒，用于靠此等待的程序；仅当 `now` 是日期和时间时可用 |
+| `switches` | 测试开关是错误，除非程序已设置了它 | 一个文本，从 `UPSI-0` 或 `SWITCH-0` 起每个开关一个 0 或 1；其后的开关为关 |
+| `debugging` | 一旦可能执行带 `USE FOR DEBUGGING` 的节就是错误 | `true` 或 `false`：是否执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG` 和 IBM 的运行时选项 `DEBUG` |
+| `files` | 打开不在其中的文件是错误 | 各文件的路径 |
+| `other-files` | | `"environment"`：不在 `files` 中的文件按没有描述时的方式查找 |
+| `parm` | | 作业控制中 `PARM` 的文本。程序得到两个字节的长度，然后是文本 |
+| `parameters` | 使用参数是错误 | 见下文；不能与 `parm` 同时使用 |
+| `calls` | 调用不存在的程序是错误，带 `ON EXCEPTION` 也是 | 见下文 |
+| `communication` | 带 `CD` 的程序需要 `--mcs` | 见下文 |
+| `sql` | 执行 SQL 是错误 | 见下文 |
+| `other-sql` | 在 `sql` 中没有答复的 SQL 是错误 | 见下文 |
+| `not-found` | 100 | 没有行（剩余）时的 `SQLCODE`，例如 Oracle 的 1403 |
+
+程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
+
+## 按键
+
+`keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](compatibility.md#micro-focus-的屏幕)， `--dialect GC` [也支持](compatibility.md#gnucobol-的屏幕)：
+
+```toml
+keys = ["4711{Tab}Smith{Enter}", "{F3}"]
+```
+
+字符按原样键入。`{{}` 表示一个左花括号，其他的有 `{Enter}`、`{Tab}`、`{BackTab}`、`{Left}`、`{Right}`、 `{Up}`、`{Down}`、`{Home}`、`{End}`、`{Backspace}`、`{Delete}`、`{Insert}`、`{ClearField}`、`{ClearToEnd}`、`{Undo}`、`{Esc}`、 `{PgUp}`、`{PgDn}` 以及 `{F1}` 到 `{F12}`。如果 `ACCEPT` 在全部键入之前就结束，或者不结束，都是错误。
+
+此时屏幕有 25 行、每行 80 列。在每个 `ACCEPT` 处和结束时，屏幕的当前内容以文本形式写到标准输出。其中不含颜色。使用 `keys = []` 可以执行只显示内容的程序。
+
+## 值
+
+数据项的命名与 COBOL 中相同：`A`、`"A OF B"`、`"A(1, 2)"`。如果多于一个单词，TOML 需要引号。数字项需要数字，其他所有数据项需要文本。文本像 `MOVE` 那样在其后补空格。编辑数据项按原样得到其字符。
+
+值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
+
+## 参数
+
+每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容， `rest` 说明其余部分的内容：`"spaces"`、`"low-values"`，或 `"initialized"`（数字为零，其他为空格）。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数。
+
+如果程序在 `USING` 之后有 `COMMAREA`，它也以同样方式描述。对于带 `EXEC CICS` 的程序，它改为写在 `cics.commarea` 中。
+
+## CICS
+
+表 `cics` 给出 `EXEC CICS` 所提供的内容：文件、队列、来自终端的内容等。见 [cics.md](cics.md)。
+
+## IMS
+
+表 `ims` 给出 DL/I 提供给 `EXEC DLI`、`CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 的内容：PCB、数据库及其段和记录，以及输入消息。见 [dli.md](dli.md)。PCB 就是程序的参数，所以这样的描述没有 `parameters` 或 `parm`。
+
+## 调用
+
+给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。
+
+`sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。 `return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
+
+## 消息
+
+对于使用[通信模块](communication.md)的程序，给出程序启动前已存在的消息：
+
+```toml
+[communication]
+configuration = "mcs.toml"            # the queues, terminals and destinations
+started-by-queue = ["ORDERS", "EAST"] # only for a CD with INITIAL; or started-by-terminal
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]            # all names of the queue; or terminal = "T1" for a CD FOR I-O
+source = "T1"                         # the terminal which it is from; not known without it
+text = "ONE ORDER"
+times = 3                             # three of them; one without it
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]
+segments = ["A MESSAGE ", "WITH TWO SEGMENTS"]
+ends-group = true
+```
+
+这需要 `now`，因为消息带有到达时的日期和时间。发往已禁用的队列或来自已禁用终端的消息，在程序启用它时到达。程序结束后会报告程序未接收的内容，以及发往没有文件或队列的目的地的内容。
+
+## SQL
+
+这里没有数据库，也没有任何部分知道语句做什么：`EXEC SQL` 得到文件中为其文本给出的内容。没有描述时，不执行使用 SQL 的程序。
+
+```toml
+other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
+
+[[sql]]
+statement = "SELECT TABNAME INTO ... FROM CONFIG WHERE ..."
+rows = [["CUST2024"]]
+
+[[sql]]                                      # opens a cursor
+statement = "SELECT NAME, CITY FROM CUST2024"
+rows = [["SMITH", "BERN"], ["MEIER", { null = true }]]
+
+[[sql]]
+statement = "DELETE FROM CUST2024 ..."
+sqlcode = -911
+sqlstate = "40001"
+```
+
+`statement` 逐词比较，不区分大小写，不计空格和换行；`...` 代表任意若干词。它可以是程序中原样的语句，例如 `OPEN C1` 或 `EXECUTE S1 ...`，也可以是该语句所执行的语句：游标的查询，或交给 `PREPARE` 或 `EXECUTE IMMEDIATE` 的文本。每个条目对应一次执行，按文件中的顺序；使用 `repeat = true` 时适用于从那时起的所有执行。
+
+| 语句 | 需要什么 |
+| --- | --- |
+| `SELECT ... INTO`、`VALUES ... INTO`、`SET :A = ...` | 含一行的 `rows`，或不含行表示“未找到” |
+| `OPEN` | `rows`，由各 `FETCH` 语句依次取得 |
+| `FETCH`、`CLOSE` | 游标已打开时无需任何内容；但也可以有自己的条目 |
+| `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
+| 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
+| 其他任何语句 | `sqlcode`；没有条目时，按 `other-sql` 所述 |
+
+有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。还可以有以下内容：
+
+- `sqlstate`：没有它时，对 0 和“未找到”分别为 `00000` 或 `02000`。对任何其他 `SQLCODE`，如果没有它而某个程序使用了 `SQLSTATE`，就是错误。
+- `row-count`：用于 `SQLERRD(3)`，规则相同，在 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 之后。
+- `message`：用于 `SQLERRM`，没有它时为空。
+
+一个条目可以只针对语句所用宿主变量的特定值，对 `OPEN` 还包括游标查询中的宿主变量。文本相同的其他条目针对其他值：
+
+```toml
+[[sql]]
+statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
+with = { WS-ID = 5 }                         # a text, a number or { null = true }
+rows = [["SMITH"]]
+```
+
+`with` 中的名字按语句中的写法书写；表中的一个写作 `"NAMES(2)"`，结构中的一个写作 `"REC.ID"`。如果语句没有使用它，就是错误。
+
+### 多行，以及非下一行
+
+带 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE` 和 `RELATIVE` 的 `FETCH` 需要带 `SCROLL` 的游标。越过两端的 `FETCH` 之后游标所在的位置，按 Db2 的 SQL Reference 处理。该文档对最后一行之后的 `NEXT` 和第一行之前的 `PRIOR` 给出了两种说法，所以此时与之相关的 `FETCH` 需要自己的条目。
+
+| | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle 和 HiRDB：带表的 `FETCH C INTO ...` |
+| --- | --- | --- |
+| 行数 | 按 `FOR` 所述，否则与上一个行集相同 | 与最短的表相同，或按 `FOR :N FETCH` 所述 |
+| 剩余行少于此数 | 放入表中，并且结果为“未找到” | 相同 |
+| `SQLERRD(3)` | 本次 `FETCH` 的行数 | 游标到目前为止的全部行数 |
+
+由语句的形式决定，而不是由 `--sql` 决定。行集需要游标上的 `WITH ROWSET POSITIONING`。如果之前的行数不足，`PRIOR ROWSET` 给出 `SQLCODE` 20237。
+
+在最后一行之后以及 `FETCH LAST` 之后，Db2 在 `SQLERRD(1)` 和 `SQLERRD(2)` 中给出带 `INSENSITIVE` 或 `SENSITIVE STATIC` 的游标有多少行。这里只把 `SQLERRD(2)` 设为该数字。此时查看 `SQLERRD(1)` 的程序会被停止：SQL Reference 说它也含有该数字，而其他文档说两者合为一个双字。在不清楚 Db2 是否在那里给出该数字时，查看其中任何一个的程序也会被停止：
+
+- 在另一个停在最后一行上的 `FETCH` 之后；
+- 对于没有 `INSENSITIVE` 和 `SENSITIVE STATIC` 的游标，此时取决于 Db2；
+- 在有自己条目的 `FETCH` 之后。
+
+带表的 `SELECT ... INTO` 在行数少于出现次数时需要 `sqlcode`，因为文档没有说明这种情况。带表的 `INSERT`、 `UPDATE`、`DELETE` 和 `EXECUTE` 是一次执行，行数取最短的表，或按 `FOR :N INSERT`、`FOR :N ROWS`（Db2）或 `BY :N ROWS`（HiRDB 的 `EXECUTE`）所述。对 `INSERT ... VALUES`，如果其条目没有 `row-count`，则 `row-count` 就是该数字。`statement` 可以省略语句前的 `FOR :N`。
+
+### DESCRIBE
+
+只填写 Db2 的 `SQLDA`，并带有列名：
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
+columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
+```
+
+`type` 和 `length` 是 `SQLTYPE` 和 `SQLLEN`，对十进制数是精度和小数位数。不是查询的语句有 `columns = []`。带 `columns` 的条目只用于 `DESCRIBE`，所以 `OPEN` 需要另一个带 `rows` 的条目。如果 `SQLN` 小于列数，只有 `SQLD` 说明这一点；如果数据库会这样做，请加上 `sqlcode = 236`。字符或图形字符的列（`SQLTYPE` 448 到 473）需要其 `ccsid`，它放入 `SQLDATA` 的最后两个字节；对 `FOR BIT DATA` 为 65535。大对象被拒绝（报错）。带描述符的 `OPEN`、`FETCH` 和 `EXECUTE` 需要作为指针的 `SQLDATA` 和 `SQLIND`。
+
+### 同一源文件的程序
+
+游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。
+
+### COMMIT 之后，以及 SQLCA
+
+在 `COMMIT` 之后，不带 `WITH HOLD` 的游标，以及在 `ROLLBACK` 之后的任何游标，可能关闭也可能不关闭，取决于数据库。所以此时 `FETCH` 需要自己的条目。出于同样的原因，打开已打开的游标是错误。
+
+`SQLCA` 的拷贝簿必须能被找到，需要 `--preprocess`，内置的则需要 `--sql`。使用 `--sql hirdb` 时，不需要拷贝簿它也存在，因为 HiRDB 的预处理器会加入它；所有程序中是同一个。对于地址为 64 位的方言，它被拒绝（报错），因为其中的数字取决于操作系统。
+
+## 查找动态 SQL
+
+桌面应用程序在 **Data** 下的 **Execute to find SQL…** 中做同样的事，并在其图中显示表。在命令行上， `cobaltite sql --input a.toml --input b.toml PROG.cbl` 为每个描述执行一次程序，并打印程序拼出的语句及其表：
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+前一组表总是成立。后一组只是这些输入所导致的结果：其他输入可能导致其他 SQL，所以未知的部分仍标为未知。程序显示的内容不会列出。程序写的文件会被写出，并供下一个输入使用。
+
+如果某个描述缺少内容，程序就在那里以错误结束。到那时为止找到的内容仍会打印，退出状态为 3。这往往正是编写描述的方法：错误会说明下一步需要什么。使用 `--all` 时，还会按执行顺序打印每个 SQL 语句，以及其宿主变量的值。

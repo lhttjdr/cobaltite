@@ -1,0 +1,101 @@
+# EXEC CICS を持つプログラムの実行
+
+> これは英語の `docs/cics.md` の翻訳です。正となるのは英語版です。コミット `50744e7` から翻訳しました。英語版：[cics.md](../cics.md)
+
+`EXEC CICS` を持つプログラムは、CICS なしで、一つのタスクとして実行されます。CICS がプログラムに与えるものは [入力の記述](input.md)のテーブル `cics` に書き、タスクから出ていくものは標準出力に書き出します。記述にないものは、それを名指しするエラーになり、推測で補うことは決してありません。
+
+```
+cobaltite run --input inquiry.toml INQUIRY.cbl PRICES.cbl
+```
+
+```toml
+format = 1
+now = 2024-12-31T08:30:05+01:00       # for ASKTIME, EIBDATE and EIBTIME
+
+[cics]
+transaction = "CU01"                  # EIBTRNID
+terminal = "T001"                     # EIBTRMID
+task = 42                             # EIBTASKN
+commarea = { value = "0042" }         # without it EIBCALEN is 0
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 4 }
+record-length = 20
+records = ["0042SMITH           "]
+
+[[cics.input]]
+aid = "PF3"
+```
+
+これらはいずれも、プログラムがそれを使う場合にだけ必要です。使われなかったものは、記述のほかの部分と同じく、最後に報告されます。根拠は CICS Transaction Server for z/OS の API リファレンスとプログラミングガイドです。 CICS と比較したものは何もありません。
+
+## 記述
+
+文字は、テキスト、`{ hex = "00FF" }`、またはそれらを順に並べたリストです。
+
+| `cics` の中 | |
+| --- | --- |
+| `transaction`、`terminal`、`task` | EIB 用 |
+| `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
+| `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
+| `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
+| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです |
+| `ts` | 一時記憶域キュー：`name` と `items`。存在するのはこれですべてです。一つもなければ `ts = []` |
+| `td` | 一時データキュー：`name` と `records` |
+| `input` | 各 `RECEIVE` が受け取るもの。ファイル中の順です：`aid`、`cursor`、そして `text` か、マップのフィールドに対する `values`（`values = { NAMEI = "BOB" }` など）のどちらか。特定のマップだけのものなら `map` も |
+| `retrieve` | 各 `RETRIEVE` が受け取るもの：`data`、`rtransid`、`rtermid`、`queue`。何もなければ `[]` |
+| `assign` | `ASSIGN` が返すもの。そのオプションごとに書きます：`APPLID = "PROD"` |
+| `conditions` | 条件で終わるコマンド。後述を参照してください |
+
+ファイルとキューは、プログラムがそれを変更した後で `SYNCPOINT ROLLBACK` を使う場合、 `recoverable = true` か `false` も必要です。
+
+```toml
+[[cics.conditions]]
+command = "READ FILE('CUST') ..."     # `...` stands for anything, as for SQL
+condition = "NOTOPEN"
+resp2 = 60                            # only needed if the program looks at it
+repeat = true                         # each time, not only once
+```
+
+そのようなコマンドはほかに何もしません。`LINK`、`XCTL`、`CALL` が開始させるプログラムは、与えられたソースの中にあれば実行されます。そうでなければ `[[calls]]` がそれが何をするかを[記述します](input.md#呼び出し)。`missing = true` の場合は `PGMIDERR` です。
+
+## 書き出されるもの
+
+何かを書き出す、送信する、開始させる、返すコマンドは、オプションの値とともに1行で書き出されます。マップの場合、`LOW-VALUES` でないフィールドがその下に続きます：
+
+```
+EXEC CICS SEND MAP('M1') MAPSET('S') CURSOR ERASE
+    NAMEL = -0001
+    NAMEO = 'SMITH'
+EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
+```
+
+## コマンド
+
+| | 状態 |
+| --- | --- |
+| EIB、`DFHCOMMAREA`、`DFHRESP`、`DFHVALUE` | ✔ `EIBSIG` など APPC 用のフィールドを除きます |
+| `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
+| `ABEND`、`HANDLE ABEND` | ✔ `PROGRAM` 付きは除きます |
+| `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` 付き。チャネル付きやほかのシステムへのものは除きます |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイルに対して。`SET`、`TOKEN`、`RBA`、`RRN` 付きは除きます |
+| `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ |
+| `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
+| `START`、`RETRIEVE` | ✔ 開始されたタスクは実行されません |
+| `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
+| `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
+| `GETMAIN`、`FREEMAIN`、`ADDRESS`、`CANCEL`、コンテナ、その他すべて | ✘ |
+
+サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。 Java への変換は `EXEC CICS` を拒否します。
+
+## 仕組み
+
+- タスクに EIB は一つです。`LINK` の後、プログラムは再び自分の `EIBCALEN` を持ちます。
+- `LINK` と `XCTL` はそれぞれ、新しい記憶域を持つプログラムを得ます。`CALL` が開始させるプログラムは、CICS なしの場合と同じく記憶域を保持します。そのプログラムも `EXEC CICS` を持つ場合、トランスレータがそれを必要とするので、最初に `DFHEIBLK` と `DFHCOMMAREA` を伴って呼び出さなければなりません。
+- プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
+- 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
+- `DELAY` は待ちません：記述された時刻が進みます。
+- `RESP2` は、その条件について API リファレンスにあるものです。
+- バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
+- 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。

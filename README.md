@@ -1,5 +1,7 @@
 # Cobaltite
 
+English · [简体中文](docs/zh/README.md) · [日本語](docs/ja/README.md)
+
 Reads, analyses, executes and translates COBOL programs, on the command line and
 in a desktop application. The parser began as a Rust port of
 [Koopa](https://sourceforge.net/projects/koopa/); the rest is built on top of it.

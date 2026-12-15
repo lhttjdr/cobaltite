@@ -1,0 +1,111 @@
+# 方言的版本：工作原理及来源
+
+本文是英文版 [`docs/dialect-versions.md`](../dialect-versions.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+
+面向从事这部分工作的人。可以选择哪些版本见 [README](README.md#版本)，支持哪些内容见 [compatibility.md](compatibility.md)。各版本的发布时间见 [dialect-history.md](../dialect-history.md)。
+
+## 在代码中
+
+- `crates/cobaltite-grammars/src/dialects.rs`：各方言及其版本，从最旧的开始。没有版本时，名字表示最新版本。
+- `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、 `%only(IBM>=6.1)`。比较符之后的版本必须是 `dialects.rs` 列表中的一个。
+- `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
+- `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
+- 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。布局不依赖于版本。
+
+无论版本如何，一切都会被解析；版本只对严格模式有意义。只有在该方言的各版本有差异时，警告才指出版本。
+
+语法包含所有方言的语法，所以一个词可能在一种方言中是关键字，在另一种中是名字：例如 IBM 的 `COLOR`。一个词在以下情况下被视为名字：
+
+- 源程序在层号、`FD`、`SD`、`SELECT` 或 `INDEXED BY` 之后声明了它，并且
+- 已知该方言不保留它。
+
+此时，标记为其他方言的语法不能以这样的词开头。所以在没有同名数据项的源程序中，`WAIT` 仍是语句，严格模式会对它给出警告。拷贝簿只有在被展开时才算数。
+
+## detect 如何判定
+
+`cobaltite detect`（`crates/cobaltite-parser/src/detect.rs`）有三类证据，不带任何权重：
+
+1. 排除方言或版本的：按语法中的标记，它们没有的语法，以及它们保留的名字。
+2. 只有一种方言才有的：这样的语法、某些指令，以及 Visual COBOL 的项目文件（`.cblproj`、`.cobolProj`、`.project`），它们说明源程序用什么编译。
+3. 提示，即在某个编译器中常见、但在其他编译器中也可能出现的：注释、库例程、计算机的名字，或 makefile、脚本或 JCL 中编译器的命令。
+
+只有给出了文件夹时，项目文件和脚本才算数。按 `cobc --list-system`，GnuCOBOL 也有的例程是对两者的提示，其余的 `CBL_` 例程是对 Micro Focus 的提示。
+
+| 回答 | 何时 |
+| --- | --- |
+| 该方言 | 源程序中有某些内容只属于这种方言 |
+| 很可能 | 其他方言都被排除，或者提示指向它 |
+| 不明确 | 剩下多种方言，会将它们列出 |
+| 通用 COBOL | 没有任何东西能区分编译器 |
+
+一个文件夹得到一个回答，所以请给它一个项目。面向多种编译器的源程序集合没有正确的回答。结果只与标记一样好：语法错误地限定于某一方言的内容会导致错误的方言。所以会列出所找到的内容，以及每项的第一个位置。
+
+## 来源
+
+我们拥有的这些资料见 [compatibility.md](compatibility.md#方言和版本) 中的表。
+
+
+| 方言 | 来源 | 未说明的内容 |
+| --- | --- | --- |
+| ISO | 2014 年标准的草案及其变更列表；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2023：只有已发布的新特性列表，没有保留字 |
+| IBM | Enterprise COBOL 语言参考 4.2、5.2、6.1 到 6.4，以及 6.4 的迁移指南 | 5.1 只有变更列表。PTF 增加的内容视为从其版本开始时就有 |
+| Micro Focus | Net Express 6.0（`lhares01.htm`）、Server Express 4.0 和 Visual COBOL 2.1 到 11.0 的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | 级别 23 和 24 的词 |
+| ACUCOBOL-GT | Reference Manual 8.1.3 | 函数和保留字，它们在另一本书中；GnuCOBOL 3.2 的 `-std=acu` 知道其中一些词，但那不是证据 |
+| RM/COBOL | Language Reference Manual 12 及其补充 12.14 | 无；即使只有 2.0 版本的选项才使其成为名字，它的词也是保留的 |
+| Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），Linux 版 V12 和 Windows 版 V13 的发行说明 | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话） |
+
+关于 NetCOBOL 已知的情况：
+
+- 按发行说明，`LOCAL-STORAGE` 和 `RECURSIVE` 随 V10.4 出现（用于其他系统的 V10.5 两者都没有：它的词与 V10.2 的相同）。V11.0 多了五个词，我们认为它们属于该版本，因为它们与 UTF-32 和字符转换相关。V10.4 本身的列表没有找到。
+- `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。 V12.0 和 V12.2 的列表相同。
+- V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项， `INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
+
+`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`）：
+
+| 级别 | 产品 | 级别 | 产品 |
+| --- | --- | --- | --- |
+| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
+| 11 | Net Express 3.0 | 19 | 3.0 |
+| 12 | Net Express 4.0 到 5.1 | 20 | 5.0 |
+| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0 |
+| 14 | Net Express 6.0 | 22 | 8.0 |
+| 15 | 带 service pack 1 的 6.0，带 WrapPack 5 的 5.1，Visual COBOL R1 | 23 | 10.0 |
+| 16 | Visual COBOL R3 | 24 | 11.0 |
+| 17 | Visual COBOL 2.2 Update 1 | | |
+
+23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。
+
+Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。 `TRANSACTION` 自 3.0 起已不存在。
+
+手册的位置（2026-12）：
+
+- Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`，包括 `HRLHLHARES01U005.html`（保留字）、`HRLHLHARES04.html`（上下文相关词）和 `HRCDRHCDIR4E.html`（级别）；产品为 `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` 等。所有版本的变更在 docs-be.rocketsoftware.com 的 "Cumulative Changes from Server Express to Visual COBOL" 中。这些可以由程序读取。
+- Fujitsu：`https://resources.global.fujitsu/software/manual/<number>/<edition>/`，例如 `b1wd-3477/04enz000/b1wd-3477-04enz0.pdf`。这些也可以。
+
+继续工作之前值得了解的：
+
+- IBM 的 PDF 中的词表会丢失列，除非用 `pdftotext -table` 提取。
+- Micro Focus 的表把 SQL 类型的名字（`CHAR`、`BLOB` 等）给了所有方言。它们被略去了，因为 NIST 程序中把它们用作名字。
+- microfocus.com 和 docs.rocketsoftware.com（Visual COBOL 的手册）不希望被程序读取，software.fujitsu.com 会检查机器人。所有这些都可以用浏览器阅读。
+- Fujitsu 词表中各系统的列，只有用 `pdftotext -table` 才在正确的位置。CODASYL 和 ANSI 列中的标记不是 NetCOBOL 的词。
+- GnuCOBOL 的 NEWS 说 3.2 修改了保留字，但没有列出任何一个。gnucobol.sourceforge.io/guides 上有一份 2.2 的 Programmer's Guide，其中的列表可以拿来比较。
+- GnuCOBOL 采用 GPL：从中获取事实，而不是其文本或代码。
+
+## 比较了什么
+
+在加入其他方言的版本之前，用 GnuCOBOL 3.2 对其测试套件中的程序做了比较。数字是程序数。
+
+| 标准 | 两者都接受 | 两者都拒绝 | 只有 Cobaltite 接受 | 只有 GnuCOBOL 接受 |
+| --- | --- | --- | --- | --- |
+| 1985 | 364 | 1004 | 191 | 30 |
+| 2002 | 811 | 485 | 243 | 48 |
+| 2014 | 862 | 476 | 195 | 54 |
+
+COBOL 85 的 NIST 测试套件的 510 个文件在严格模式下：使用 `ISO:1985` 时只报告占位符（`XXXXX`），使用 `IBM:4.2` 时还报告通信功能，使用 `FUJITSU:10.2` 和 `MF:12` 时什么也不报告。
+
+510 个文件中有 18 个未被完整解析，没有一个是因为缺少语法：
+
+- 459 个程序中有 5 个（`IX302M`、`RL302M`、`SQ302M`、`NC174A`、`NC254A`）在子句或字面量的位置有 `XXXXX053` 这样的占位符，需要为每个编译器填写。
+- 51 个拷贝簿中有 13 个单独来看不是 COBOL：它们在数据描述、文件描述或 `IF` 之中开始或结束（`K101A`、`K1FDA`、 `K1P01`、`K1PRC`、`K1W01`、`K1W02`、`K1W03`、`K3SML`、`K5SDA`、`K5SDB`、`KP009`），或者含有由 `REPLACING` 去掉的无意义内容（`KP004`、`KP010`）。在复制它们的程序中（`--preprocess -I`），它们的全部文本都会被解析。
+
+IBM、Micro Focus 或 Fujitsu 的任何版本都没有与编译器本身比较过。这一点 [不会去做](compatibility.md#不做比较的编译器)，因为厂商不允许。

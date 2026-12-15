@@ -1,0 +1,236 @@
+# プログラムの入力の記述
+
+> これは英語の `docs/input.md` の翻訳です。正となるのは英語版です。コミット `50744e7` から翻訳しました。英語版：[input.md](../input.md)
+
+`cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、 `ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
+
+**ファイルが記述していないことは、プログラムがそれを必要とした時点でエラーになります。** 何かを勝手に作り出すことはしません。別の動作をさせたい場合は、以下のようにファイルにそれを書く必要があります。
+
+```toml
+format = 1                            # has to be there
+name = "a customer with one order"    # for reports; else the path of this file
+
+accept = ["4711", "Y"]                # one for each ACCEPT
+now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
+switches = "101"                      # UPSI-0 and UPSI-2 are on
+debugging = false                     # no USE FOR DEBUGGING
+
+[files]                               # by the name after ASSIGN, from the folder of this file
+CUSTIN = "data/customers.dat"
+REPORT = "out/report.txt"
+
+[[parameters]]                        # in the order of PROCEDURE DIVISION USING
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-CUSTOMER" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]                             # of a program which is not there
+program = "GETRATE"
+return-code = 0
+[calls.sets]
+WS-RATE = 1.0825
+```
+
+キー `format` は、[規則ファイル](../semantic-rules.md)と同じく、形式のバージョンです。知らないキーはすべてエラーになります。プログラムの終了後、ファイルにあったのに使われなかったものを報告します。間違いの可能性があるからです。
+
+| キー | ない場合 | 書けるもの |
+| --- | --- | --- |
+| `accept` | `ACCEPT` はエラーになります | テキストのリスト、または `"standard-input"`。後者の場合、リテラル付きの `STOP` も標準入力から1行を受け取ります |
+| `keys` | 画面に対する `ACCEPT` には端末が必要です | テキストのリスト。画面に対する `ACCEPT` ごとに一つです。[後述](#キー)を参照してください |
+| `arguments` | コマンド行を使うとエラーになります | テキストのリスト。`ARGUMENT-VALUE`、`ARGUMENT-NUMBER`、`COMMAND-LINE` からの `ACCEPT` 用です |
+| `environment` | 環境変数を問い合わせるとエラーになります。ただしプログラム自身が設定した場合を除きます | 各変数のテキストを持つテーブル。存在しない変数には `false` を書きます：`environment = { HOME = "/home/me", DEBUG = false }` |
+| `now` | 日付や時刻を問い合わせるとエラーになります | グリニッジとの時差付きの日付と時刻、または `"computer"` |
+| `tick` | 時刻は変わりません | プログラムが日付や時刻を問い合わせるたびに経過する秒数。それによって待つプログラムのためのものです。`now` が日付と時刻の場合だけ使えます |
+| `switches` | スイッチを調べるとエラーになります。ただしプログラム自身が設定した場合を除きます | `UPSI-0` または `SWITCH-0` から順に、各スイッチの 0 か 1 を並べたテキスト。それより後のスイッチはオフです |
+| `debugging` | `USE FOR DEBUGGING` を持つ節が実行されうる時点でエラーになります | `true` または `false`：デバッグが有効かどうか。GnuCOBOL の `COB_SET_DEBUG`、IBM の実行時オプション `DEBUG` に相当します |
+| `files` | ここにないファイルを開くとエラーになります | パス |
+| `other-files` | | `"environment"`：`files` にないファイルは、記述がない場合と同じ方法で探します |
+| `parm` | | ジョブ制御の `PARM` のテキスト。プログラムはその長さを2バイトで受け取り、続いてテキストを受け取ります |
+| `parameters` | パラメータを使うとエラーになります | 後述を参照してください。`parm` とは併用できません |
+| `calls` | 存在しないプログラムを呼び出すと、`ON EXCEPTION` があってもエラーになります | 後述を参照してください |
+| `communication` | `CD` を持つプログラムには `--mcs` が必要です | 後述を参照してください |
+| `sql` | SQL を実行するとエラーになります | 後述を参照してください |
+| `other-sql` | `sql` に応答のない SQL はエラーになります | 後述を参照してください |
+| `not-found` | 100 | 行がない（残っていない）場合の `SQLCODE`。たとえば Oracle では 1403 です |
+
+プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
+
+## キー
+
+`keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focusの画面)、`--dialect GC` にも[あります](compatibility.md#gnucobolの画面)：
+
+```toml
+keys = ["4711{Tab}Smith{Enter}", "{F3}"]
+```
+
+文字はそのまま打ち込まれます。`{{}` は波括弧で、ほかに `{Enter}`、`{Tab}`、`{BackTab}`、`{Left}`、`{Right}`、 `{Up}`、`{Down}`、`{Home}`、`{End}`、`{Backspace}`、`{Delete}`、`{Insert}`、`{ClearField}`、`{ClearToEnd}`、`{Undo}`、`{Esc}`、 `{PgUp}`、`{PgDn}`、`{F1}` から `{F12}` があります。すべてを打ち込む前に `ACCEPT` が終わった場合や、`ACCEPT` が終わらない場合はエラーになります。
+
+このとき画面は 80 桁 25 行です。画面は各 `ACCEPT` の時点と終了時の状態のまま、テキストとして標準出力に書き出されます。色は含まれません。`keys = []` とすれば、表示するだけのプログラムを実行できます。
+
+## 値
+
+データ項目は COBOL と同じように名前で指定します：`A`、`"A OF B"`、`"A(1, 2)"`。複数の語からなる場合、 TOML では引用符が必要です。数値項目には数値を、それ以外には必ずテキストを書きます。テキストには、 `MOVE` と同じように後ろに空白が補われます。編集項目には文字がそのまま入ります。
+
+値は収まらなければなりません。文字や桁が失われる場合はエラーになります。`{ hex = "000C" }` はどのデータ項目にもバイトをそのまま与え、その項目の長さとちょうど同じバイト数が必要です。
+
+## パラメータ
+
+各パラメータには、パラメータの名前と、その全体に対する `value` か、その中のデータ項目に対する `values` のどちらかを書きます。後者で全体を覆わない場合は、残りの部分の内容を `rest` で指定します： `"spaces"`、`"low-values"`、または数値に 0、それ以外に空白を入れる `"initialized"` です。指定がなければエラーになります。末尾のパラメータは省略でき、その場合プログラムはそれらなしで呼び出されます。
+
+プログラムが `USING` の後に `COMMAREA` を持つ場合も、同じように記述します。 `EXEC CICS` を持つプログラムでは、代わりに `cics.commarea` に書きます。
+
+## CICS
+
+テーブル `cics` には、`EXEC CICS` が与えるもの（ファイル、キュー、端末からの入力など）を書きます。[cics.md](cics.md) を参照してください。
+
+## IMS
+
+テーブル `ims` には、DL/I が `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` に与えるものを書きます：PCB、セグメントとレコードを持つデータベース、入力メッセージです。[dli.md](dli.md) を参照してください。PCB はプログラムのパラメータなので、このような記述には `parameters` も `parm` もありません。
+
+## 呼び出し
+
+与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの1回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。
+
+`sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。 `return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
+
+## メッセージ
+
+[通信モジュール](communication.md)を使うプログラムのために、プログラムの開始前から存在するメッセージを書きます：
+
+```toml
+[communication]
+configuration = "mcs.toml"            # the queues, terminals and destinations
+started-by-queue = ["ORDERS", "EAST"] # only for a CD with INITIAL; or started-by-terminal
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]            # all names of the queue; or terminal = "T1" for a CD FOR I-O
+source = "T1"                         # the terminal which it is from; not known without it
+text = "ONE ORDER"
+times = 3                             # three of them; one without it
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]
+segments = ["A MESSAGE ", "WITH TWO SEGMENTS"]
+ends-group = true
+```
+
+メッセージは到着した日付と時刻を持つので、これには `now` が必要です。使用不可のキューに対するメッセージや、使用不可の端末からのメッセージは、プログラムがそれを使用可能にした時点で到着します。プログラムが受信しなかったものは終了後に報告されます。ファイルもキューも持たない宛先に送信したものも同様です。
+
+## SQL
+
+データベースはなく、ここには文が何をするかを知るものもありません。`EXEC SQL` は、その文のテキストに対してファイルに書かれたものを受け取ります。記述がなければ、`EXEC SQL` を持つプログラムは実行されません。
+
+```toml
+other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
+
+[[sql]]
+statement = "SELECT TABNAME INTO ... FROM CONFIG WHERE ..."
+rows = [["CUST2024"]]
+
+[[sql]]                                      # opens a cursor
+statement = "SELECT NAME, CITY FROM CUST2024"
+rows = [["SMITH", "BERN"], ["MEIER", { null = true }]]
+
+[[sql]]
+statement = "DELETE FROM CUST2024 ..."
+sqlcode = -911
+sqlstate = "40001"
+```
+
+`statement` は、大文字と小文字、空白、行末を区別せずに、語ごとに比較されます。`...` は任意の語を表します。`OPEN C1` や `EXECUTE S1 ...` のようにプログラム中の文そのものでも、それが実行する文（カーソルの問い合わせ、または `PREPARE` や `EXECUTE IMMEDIATE` に与えたテキスト）でもかまいません。各エントリはファイル中の順に1回の実行に対応し、`repeat = true` の場合はそれ以降のすべての実行に対応します。
+
+| 文 | 必要なもの |
+| --- | --- |
+| `SELECT ... INTO`、`VALUES ... INTO`、`SET :A = ...` | 1行の `rows`、または「見つからない」場合は行なしの `rows` |
+| `OPEN` | `rows`。`FETCH` 文が順に1行ずつ受け取ります |
+| `FETCH`、`CLOSE` | カーソルが開いていれば何も要りません。ただし専用のエントリを持つこともできます |
+| `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
+| ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
+| その他 | `sqlcode`。エントリがなければ `other-sql` の指定に従います |
+
+`rows` がある場合、`sqlcode` を書かなければ 0 です。1行は各ホスト変数に対する値を持ち、構造の場合はその中の各データ項目に対する値を持ちます。表は各出現に1行ずつ受け取ります。`{ null = true }` には標識変数が必要で、ホスト変数は元の値のままです。次のものも書けます：
+
+- `sqlstate`：なければ、0 に対しては `00000`、「見つからない」に対しては `02000` です。それ以外の `SQLCODE` では、これがなく、かついずれかのプログラムが `SQLSTATE` を使う場合はエラーになります。
+- `row-count`：`SQLERRD(3)` 用です。`INSERT`、`UPDATE`、`DELETE`、`MERGE` の後について、同じ規則に従います。
+- `message`：`SQLERRM` 用です。なければ空です。
+
+エントリは、文が使うホスト変数の特定の値に対するものにでき、`OPEN` ではカーソルの問い合わせのホスト変数の値に対するものにもできます。同じテキストを持つほかのエントリは、ほかの値に対するものです：
+
+```toml
+[[sql]]
+statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
+with = { WS-ID = 5 }                         # a text, a number or { null = true }
+rows = [["SMITH"]]
+```
+
+`with` の中の名前は文中と同じように書きます。表の要素は `"NAMES(2)"`、構造の中のものは `"REC.ID"` です。文がそれを使わない場合はエラーになります。
+
+### 複数の行と、次でない行
+
+`PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、 `SCROLL` 付きのカーソルが必要です。両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。 SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について2通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
+
+| | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle と HiRDB：表を使う `FETCH C INTO ...` |
+| --- | --- | --- |
+| 行数 | `FOR` の指定どおり。なければ直前の行セットと同じ数 | 最も短い表の出現数、または `FOR :N FETCH` の指定どおり |
+| 残りがそれより少ない場合 | 残りの行を表に入れ、「見つからない」になります | 同じです |
+| `SQLERRD(3)` | この `FETCH` の行数 | これまでのカーソルの全行数 |
+
+決めるのは文の形式であり、`--sql` ではありません。行セットにはカーソルに `WITH ROWSET POSITIONING` が必要です。 `PRIOR ROWSET` は、その前の行が足りない場合 `SQLCODE` 20237 を返します。
+
+最後の行の後と `FETCH LAST` の後、Db2 は `INSENSITIVE` または `SENSITIVE STATIC` のカーソルが持つ行数を `SQLERRD(1)` と `SQLERRD(2)` で知らせます。ここでその数を設定するのは `SQLERRD(2)` だけです。そのときに `SQLERRD(1)` を参照するプログラムは停止させます。SQL Reference はそこにも行数が入ると述べていますが、ほかの文書は両者で一つのダブルワードだとしているからです。Db2 がそこで行数を知らせるかどうかが明らかでないときに、どちらかを参照する場合も停止させます：
+
+- 最後の行で終わる、それ以外の `FETCH` の後。
+- `INSENSITIVE` でも `SENSITIVE STATIC` でもないカーソル。これは Db2 次第です。
+- 専用のエントリを持つ `FETCH` の後。
+
+表を使う `SELECT ... INTO` は、行数が出現数より少ない場合、`sqlcode` が必要です。文書がそれを述べていないからです。表を使う `INSERT`、`UPDATE`、`DELETE`、`EXECUTE` は1回の実行であり、行数は、最も短い表の出現数、`FOR :N INSERT`、`FOR :N ROWS`（Db2）、`BY :N ROWS`（HiRDB の `EXECUTE`）の指定に従います。 `INSERT ... VALUES` では、専用のエントリが `row-count` を持たなければ、その行数が `row-count` になります。 `statement` では、文の前の `FOR :N` を省略できます。
+
+### DESCRIBE
+
+列の名前とともに埋めるのは、Db2 の `SQLDA` だけです：
+
+```toml
+[[sql]]
+statement = "SELECT NAME, PRICE FROM CUST"   # or "DESCRIBE S1 ..."
+columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRICE", type = 485, length = [7, 2] }]
+```
+
+`type` と `length` は `SQLTYPE` と `SQLLEN` で、10進数では精度と位取りです。問い合わせでない文は `columns = []` です。`columns` を持つエントリは `DESCRIBE` 専用なので、`OPEN` には `rows` を持つ別のエントリが必要です。`SQLN` が列の数より小さい場合、それを知らせるのは `SQLD` だけです。データベースがそうするなら `sqlcode = 236` を加えてください。文字または図形文字の列（`SQLTYPE` 448 から 473）には `ccsid` が必要で、`SQLDATA` の最後の2バイトに入ります。`FOR BIT DATA` では 65535 です。ラージオブジェクトは拒否します（エラーにします）。記述子を使う `OPEN`、`FETCH`、`EXECUTE` には、ポインタである `SQLDATA` と `SQLIND` が必要です。
+
+### 一つのソースのプログラム
+
+カーソルと準備された文は、同じソースファイル中のすべてのプログラムで使え、カーソルの宣言はその中で 1回しかできません。3つのプリコンパイラの文書がいずれもそう述べています。 `DECLARE` を持つプログラムとは別のプログラムでの `OPEN` は、問い合わせがホスト変数を持つ場合、拒否します。そこでどのホスト変数を指すのかが述べられていないからです。ただし `OPEN` が `USING` を持つ場合は除きます。そのホスト変数は、Db2 の SQL Reference の `DECLARE CURSOR` と同じく、問い合わせのホスト変数の値を一対一で与えます。エントリでは、ホスト変数は引き続き問い合わせ中の名前で書きます。
+
+### COMMIT の後と SQLCA
+
+`COMMIT` の後の `WITH HOLD` のないカーソル、および `ROLLBACK` の後のすべてのカーソルは、データベースによって閉じられることも閉じられないこともあります。そのため、その時点の `FETCH` には専用のエントリが必要です。同じ理由で、開いているカーソルを開くとエラーになります。
+
+`SQLCA` の登録集は、`--preprocess` で見つからなければならず、組み込みのものには `--sql` が必要です。 `--sql hirdb` では、HiRDB のプリプロセッサが追加するので、登録集なしで存在し、すべてのプログラムで同じものです。アドレスが 64 ビットの方言では拒否します。そこでは数値がオペレーティングシステムに依存するからです。
+
+## 動的 SQL を見つける
+
+デスクトップアプリケーションでは、**Data** の下の **Execute to find SQL…** が同じことを行い、図の中に表を示します。コマンド行では、 `cobaltite sql --input a.toml --input b.toml PROG.cbl` が記述ごとにプログラムを1回ずつ実行し、組み立てられた文とその表を出力します：
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+最初の表は常に成り立ちます。最後の表は、これらの入力から導かれるものにすぎません。ほかの入力からはほかの SQL が導かれうるので、わからないものはわからないものとして残ります。プログラムが表示するものは示しません。プログラムが書き出すファイルは実際に書き出され、次の入力のときにも存在します。
+
+記述に何かが欠けていると、プログラムはそこでエラーで終了します。それまでに見つかったものは出力され、終了ステータスは 3 です。多くの場合、これが記述を書く方法になります：エラーが次に必要なものを教えてくれます。`--all` を付けると、すべての SQL 文も、実行された順に、そのホスト変数の値とともに出力されます。

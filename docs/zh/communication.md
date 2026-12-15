@@ -1,0 +1,133 @@
+# 消息：通信模块
+
+本文是英文版 [`docs/communication.md`](../communication.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+
+带 `--dialect GC` 或 `--dialect ISO:1985` 的 `cobaltite run` 执行 COBOL 85 的通信模块：`CD` 条目、 `RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE` 和 `ACCEPT ... MESSAGE COUNT`。后来的标准没有它。 cobc 3.2 能编译这些语句，但它们在那里什么也不做，所以这一点不予遵循。IBM 的编译器没有它们，对 `--dialect IBM` 它们被拒绝（报错）。这是规则 `run.communication`。
+
+Micro Focus 只有在使用指令 `COMS85` 时才有该模块，而该指令不是默认的，Visual COBOL 8.0 则不再有它。带 `communication = "standard"` 的规则文件用于需要它的程序。
+
+带 `CD` 的程序需要一个消息控制系统（MCS），它拥有存放消息的队列。这里它是 Cobaltite 的一部分，即 crate `cobaltite-mcs`。
+
+## 有哪些东西
+
+一个文件说明有哪些队列、终端和目的地：
+
+```toml
+format = 1                    # has to be there
+capacity = 100000             # the most messages in each queue; this is what it is without it
+
+[[queues]]
+name = ["ORDERS", "EAST"]     # a queue and its sub-queues, at most four names; or one name as a text
+key = "SECRET"                # what ENABLE and DISABLE need after KEY
+
+[[queues]]
+name = ["ORDERS", "WEST"]
+
+[[terminals]]
+name = "T1"
+enabled = false               # until a program enables it
+
+[[destinations]]
+name = "REPLIES"              # somebody at a terminal takes the messages
+
+[[destinations]]
+name = "PRINTER"
+file = "printer.txt"          # they are written to a file, from the folder of this one
+width = 72                    # the characters of a line; 80 without it
+
+[[destinations]]
+name = "FORWARD"
+queue = ["ORDERS", "WEST"]    # they arrive in a queue
+source = "T1"                 # as if they were from this terminal; without it no source is known
+```
+
+名字最多 12 个字符，键最多 10 个。没有 `key` 时接受任何键；没有 `enabled` 时为已启用。未知的键是错误。键决不会显示在消息中。
+
+## 运行一个程序
+
+`cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` 拥有只属于本次运行的队列。它们在开始时为空，目的地的文件重新开始。如果程序把消息发送到带 `queue` 的目的地，或者[输入的描述](input.md#消息)中有消息，队列中就有消息。`--started-by ORDERS/EAST` 用于带 `INITIAL INPUT` 的 `CD`：程序为之启动的那条消息所在队列的名字。 `--started-by-terminal T1` 对 `INITIAL I-O` 起同样作用。
+
+程序结束后，会报告哪些消息没有人收到。
+
+没有 `NO DATA` 的 `RECEIVE` 会等待消息。如果没有其他人能发送消息（在这样的运行中正是如此），程序改为以错误结束。
+
+## 同时运行多个程序
+
+`cobaltite mcs --config mcs.toml` 是供其他进程中的程序使用的 MCS。它一直运行，直到用 Ctrl+C 停止。
+
+```
+cobaltite run --dialect GC --mcs 127.0.0.1:7585 PROG.cbl        # any number of them
+cobaltite mcs send --queue ORDERS/EAST --source T1 "ONE ORDER"  # somebody at a terminal types a message
+cobaltite mcs receive --destination REPLIES --wait              # and another one reads what is sent
+```
+
+`--mcs` 接受带端口的主机，否则接受文件。此时 `RECEIVE` 真正等待，直到有消息，或 Ctrl+C 结束程序。消息带有服务所在计算机的时间。端口号是我们选定的。
+
+`mcs send` 放入一条消息，每个文本一个段。没有任何文本时，标准输入的每一行是一条消息。 `--ends-group` 结束一个组。用 `--terminal T1` 代替 `--queue` 用于带 `CD FOR I-O` 的程序。`mcs receive` 像设备的行那样显示消息，每行 `--width` 个字符。没有 `--wait` 时，它显示已有的消息。地址是上面那个，除非 `--mcs` 给出另一个。
+
+### 消息会被保存
+
+服务在答复之前把每个变化写入日志。日志是配置旁边的 `mcs.toml.journal`，或 `--journal` 所指定的文件。重新启动后，它拥有所有没有人接收的完整消息，崩溃之后也是如此。启用状态重新按配置所说的设置。目的地的文件从结束处继续。
+
+如果服务在写入时停止，最后一个条目不完整。它会被略去，并报告这一点：没有人得到过对它的答复。如果日志中其他任何内容损坏，或者配置中不再有日志中仍有消息的某个队列，服务不会启动。一个日志同一时间只能由一个服务使用，文件 `mcs.toml.journal.lock` 就是为此而设。如果日志无法写入，服务结束。
+
+一条消息交给一个程序，并且只交一次。如果该程序在得到它的那一刻结束，或在接收完整条消息之前结束，消息就丢失了。
+
+### 谁可以连接
+
+只有同一台计算机上的程序，因为服务在 127.0.0.1 上监听。`--listen 0.0.0.0:7585` 让网络中的其他机器可以连接。 **连接不加密，也没有人需要证明自己的身份**：任何能连接的人都能读取和发送消息，并能看到其他人发送的键。只在你信任其中每个人的网络中这样使用。`ENABLE` 和 `DISABLE` 的键只保护这两个语句所做的事，这正是标准的要求。它们既不显示，也不在日志中。
+
+### 协议
+
+它用于 TCP。发送的每样东西前面都有四个字节的长度，高位字节在前，最长 4 MiB。双方都以文本 `COBALTITE-MCS` 和一个表示版本的字节（值为 1）开始。然后程序发送一个请求，得到答复，依此类推。最多可以有 1000 个连接。连接的结束就是运行单元的结束。
+
+数字占一个字节，未另行说明时占四个字节。文本和列表前面有其长度，是和否分别为 1 和 0。一个队列是四个文本。可能是不同东西的内容以一个说明它是哪一种的字节开头：
+
+| | |
+| --- | --- |
+| 请求 | 0 接收：来源，是否只要一个段，最多字符数，是否等待 · 1 计数：队列 · 2 发送：去向，是否有文本，有则为文本，是否过长，结束，位置 · 3 清除：去向 · 4 启用或禁用：是否启用，对象，键 · 5 作为终端放入：去向（作为“来源”），来源，段的列表，是否结束一个组 · 6 作为终端取出：来源（作为“去向”），是否等待 |
+| 来源 | 0 队列 · 1 终端的名字 |
+| 去向 | 0 目的地的列表 · 1 终端的名字 |
+| 启用的对象 | 0 队列 · 1 作为来源的终端 · 2 `CD FOR I-O` 的终端 · 3 目的地的列表 |
+| 结束 | 0 无 · 1 `ESI` · 2 `EMI` · 3 `EGI` |
+| 位置 | 是否在前，是否替换，以及 0 加行数，或 1 表示换页 |
+| 答复 | 1、一个字节的状态、错误键的列表和数据；或者 0 和错误的文本，此时连接结束 |
+| 数据 | 0 无 · 1 无消息 · 2 已接收：队列，日期，时间，来源，文本，一个字节的结束键 · 3 计数 · 4 一条完整的消息：来源，日期，时间，带位置的段的列表，是否结束一个组 · 5 被拒绝的原因文本 |
+
+日志对消息使用相同的格式，在写有其名字的一行之后。每个条目有其长度、其内容的 CRC-32，以及这八个字节的 CRC-32。
+
+## 规则
+
+它们是标准的规则，按 Micro Focus 的 *Object COBOL 4.1 Language Reference* 中“Communication Module”一章的描述：三种 `CD` 的区域，以及 `STATUS KEY`、`ERROR KEY` 和 `END KEY` 的值。它们用 COBOL 85 测试套件的程序 CM101M 到 CM105M、CM201M 和 CM202M 检查过。没有其他实现可供比较。 [标准的文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)在第 XIV 部分有这些内容；它是后来才找到的，这里的内容尚未全部与之比较。
+
+标准把很多事留给实现者决定，那本手册也没有说明一切。以下是我们的选择：
+
+| 情况 | 这里的做法 |
+| --- | --- |
+| 队列的名字代表多个队列 | 按配置文件中的顺序，取第一个有消息的（CM105M 期望如此）。如果程序已在其中一个队列中接收了某条消息的一部分，则该消息优先 |
+| `MESSAGE COUNT` | 所有这些队列中的完整消息，加上本程序已接收一部分的那条消息 |
+| 未知的队列 | `STATUS KEY` 20。此时 `RECEIVE` 不等待，并像有数据那样继续 |
+| 没有消息，带 `NO DATA` | `STATUS KEY` 00；区域中其他内容都不变 |
+| 未接收到结尾的消息的其余部分 | 在运行单元结束时丢失。消息在第一次 `RECEIVE` 时离开其队列，所以没有人会得到它两次 |
+| 发送时没有 `EMI` 或 `EGI` 的内容 | 对其他人不存在，运行单元结束时消失 |
+| 多处出错 | 先是 30（目的地数），然后是 50（长度）、60（无可发送的内容），然后才是未知的目的地。其他目的地得到消息。对 `ENABLE` 和 `DISABLE`，未知的名字先于错误的键，对其中某一个错误的键不改变任何一个。65 和 70 先于 10 和 20，80 用于多种其他情况 |
+| `STATUS KEY` 15 | 仅当它们全都已经启用或已经禁用时 |
+| 被指定两次的目的地 | 只得到一次消息 |
+| 单独的结束（`SEND O WITH EMI`） | 结束已开始的消息。在 `ESI` 之后它不添加空段；之前没有任何内容时，它是一条空消息 |
+| 队列或终端已禁用 | 发往它的消息在外面等待，在它被启用时到达。这就是程序得到的时间。已在队列中的消息仍可被接收 |
+| 目的地已禁用 | `STATUS KEY` 10，消息等待到它被启用 |
+| 限制 | 一次 `RECEIVE` 或 `SEND` 9999 个字符，一条消息 1 MiB 和 100000 个段，以及 `capacity`；超过时 `STATUS KEY` 为 65 |
+| `ADVANCING` | 0 到 9999 行；其他数字以错误结束程序 |
+| 对 `CD` 的 `USE FOR DEBUGGING ON` | 在每条带该 `CD` 的语句之后执行该节，但带 `NO DATA` 继续的 `RECEIVE` 之后不执行。`DEBUG-CONTENTS` 是语句之后 `CD` 的区域（DB205A 期望如此） |
+
+`CD` 之后的第一个记录可以有 `VALUE`。带 `DESTINATION TABLE` 的 `CD FOR OUTPUT` 的描述有 10 个字符，每个目的地再加 13 个，其他长度的记录是错误。
+
+### 目的地的文件
+
+按 `ADVANCING` 所说，在文本之前或之后换行；没有 `ADVANCING` 时在文本之前换一行。所以第一行在大多数情况下是空的。 `PAGE` 是换行加换页符。长于一行的文本在下一行继续。写在已有内容的行上的文本覆盖原有内容，空格保留原有内容。使用 `REPLACING LINE` 时先清空该行。
+
+### 没有的东西
+
+- 在消息到达时启动程序的 MCS。`--started-by` 只是告诉程序它是这样启动的。
+- 翻译为 Java 会拒绝（报错）带 `CD` 的程序。
+- 包含另一个程序的程序的 `CD` 不能在被包含的程序中使用。

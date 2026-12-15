@@ -1,0 +1,627 @@
+# 版本与支持情况
+
+本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+
+截至 2026 年 12 月 13 日的状态。[README](README.md) 中有概要。
+
+| 符号 | 含义 |
+| --- | --- |
+| ✔ | 支持 |
+| ◐ | 部分支持；对于版本：支持，但依据的是另一版本的规则或不完整的列表，因此可能有偏差 |
+| ✘ | 不支持 |
+| – | 不适用 |
+
+## 方言和版本
+
+查找你的编译器及其版本。表中给出了**名称**的版本，严格模式按该版本的规则进行，例如 `--dialect IBM:6.2`；不指定版本时为最新版本。某方言的其他所有版本都使用同一套规则，这些规则来自表中有来源的那些版本。记录布局从不依赖于版本。未列出的版本的程序同样会被解析，文法不认识的文本会被跳过并报告。各版本的年代见 [dialect-history.md](../dialect-history.md)。
+
+- **语法依据**：我们对其语法的了解从何而来；如果我们没有查看该版本，则为*无*。
+- **严格模式**：对该方言没有的语法发出警告。
+- **保留字**：严格模式也报告属于保留字的名称。
+- **布局**：数据项的偏移量和长度。
+- **已比较**：与编译器本身的结果做过比较。`–` 表示厂商[不允许这样做](#不做比较的编译器)，或者没有编译器。
+- **参考资料**：我们是否有该版本的手册，并附链接：✔ 完整， ◐ 部分、草案或其他类型的文档，✘ 没有。它可能比编写语法时所依据的版本更新。文件及其版次见 [reference](../../reference/README.md)。
+
+| 方言 | 版本（名称） | 语法依据 | 严格模式 | 保留字 | 布局 | 已比较 | 参考资料 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **IBM** | | | | | | | |
+| Enterprise COBOL for z/OS | 3.x、4.1 | 无 | ◐ | ◐ | ◐ | – | ✘ |
+| `IBM` | 4.2（`IBM:4.2`） | 手册 | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy3lr50.pdf) |
+| | 5.1（`IBM:5.1`） | 变更列表 | ✔ | ✔ | ◐ | – | ✘，只有 [6.4 的迁移指南](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf) |
+| | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 保留字、变更列表 ⁵ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
+| | 6.4（`IBM:6.4`） | 手册（部分）；变更列表 ⁵ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
+| | 6.5 | 无 | ◐ | ◐ | ◐ | – | ✘ |
+| ILE COBOL | IBM i 7.3 | 手册 | ✔ | ✔ | ✘ | – | ✔ [语言参考](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
+| `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
+| OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
+| **Micro Focus** | | | | | | | |
+| Micro Focus COBOL | 至 Net Express 5.1、Server Express（`MF:1` 至 `MF:12`） ⁶ | 手册（部分） ¹ | ◐ | ✔ | ✔ | – | ✘ |
+| `MF` | 带 WrapPack 的 Net Express 5.1、6.0（`MF:13` 至 `MF:15`） | 手册（部分） ¹ | ◐ | ◐ | ✔ | – | ✘ |
+| | Visual COBOL、Enterprise Developer 至 9.0（`MF:16` 至 `MF:22`） | 保留字、手册（部分） ¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的页面 |
+| ACUCOBOL-GT | 6 | 手册（部分） ¹ | ◐ | ✘ | ✘ | – | ✘ |
+| `ACU` | 8.1.3 | 手册 ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
+| | 9.0 至 10.2 | 无 | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
+| RM/COBOL、`RM` | 12 ² | 手册 ¹⁰ | ✔ | ✔ | ✘ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
+| **Fujitsu** | | | | | | | |
+| NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ² | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
+| `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 保留字、发行说明 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
+| | 13（`FUJITSU:13`） | 用户指南 ² | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
+| NetCOBOL for .NET | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
+| **Hitachi** | | | | | | | |
+| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ² | 手册 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| **HP** | | | | | | | |
+| NonStop COBOL | TNS/E | 手册 | ✔ | ✔ | ✘ | ✘ | ✔ [手册](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
+| `TANDEM` | TNS、TNS/X | 无 | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同一手册；✘ TNS |
+| **开源** | | | | | | | |
+| GnuCOBOL | OpenCOBOL 1.1、GnuCOBOL 2.0 | 手册（部分） | ◐ | ◐ | ◐ | ✘ | ◐ [1.1](https://gnucobol.sourceforge.io/guides/OpenCOBOL%20Programmers%20Guide.pdf)、[早期 2.0 的文法](https://gnucobol.sourceforge.io/guides/grammar.pdf) |
+| `GC` | 3.2 | 手册和编译器 | ✔ | ✔ | ✔ | ✔ ³ | ✔ [手册](https://gnucobol.sourceforge.io/)，3.2-dev 版 |
+| | 其他 | 无 | ◐ | ◐ | ◐ | ✘ | ✘ |
+| **标准** | | | | | | | |
+| ISO COBOL | 1968、1974 | 无 | ✘ | ✘ | – | – | ✘ |
+| `ISO` | 1985（`ISO:1985`） ⁹ | NIST 测试套件、2014 年的草案 | ✔ | ◐ ⁷ | ◐ ⁹ | ◐ ⁸ | ✔ [作为 FIPS 21-2](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) |
+| | 2002（`ISO:2002`） | 2014 年的草案 | ✔ | ✔ | – | ◐ ⁸ | ◐ [2001 年的草案](http://web.archive.org/web/2002/http://www.ncits.org/tc_home/j4htm/iso_iec_fcd1989.pdf) |
+| | 2014（`ISO:2014`） | 草案 | ✔ | ✔ | – | ◐ ⁸ | ◐ [2009 年的草案](http://web.archive.org/web/20110721193009/http://www.cobolstandard.info/j4/files/std.zip) |
+| | 2023（`ISO:2023`） | 已公布的变更列表 | ◐ | ✘ | – | ✘ | ◐ [样本](https://cdn.standards.iteh.ai/samples/74527/8c3bd1fa28cd4ba8b3786298facf714a/ISO-IEC-1989-2023.pdf)，仅目录 |
+
+`IBM` 之类是 `--dialect` 接受的值。
+
+¹ 其余部分属于常识，因此警告比应有的要少。
+
+² 所依据的手册：RM/COBOL 为 Language Reference Manual 第二版，以及 Micro Focus 的 Syntax Summary；Fujitsu 为 NetCOBOL V10.2 的 COBOL文法書（B1WD-1361-03Z0）和 V13 的 ユーザーズガイド（B1WD-3698）；Hitachi 为 言語 拡張仕様編（3021-3-605-60）和 使用の手引。
+
+¹⁰ 手册中未提及的内容被标记为缺失。ACUCOBOL-GT 的函数和保留字在另一本书中，我们没有这本书，因此对这些没有警告。ACUCOBOL-GT 的窗口和控件只认识一部分。
+
+³ 在其默认配置下，64 位。不适用于 `-std=ibm`、`-std=mf` 等选项，这些选项以其他大小存储二进制数据项。
+
+⁵ 来自语言参考和迁移指南，包括更新（PTF）为各版本添加的内容。随某次更新引入的内容被视为从该版本一开始就有。
+
+⁶ 这些数字是指令 `MFLEVEL` 的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）的保留字未知。
+
+⁷ GnuCOBOL 与 IBM 手册一致的那些。
+
+⁸ 使用 GnuCOBOL 3.2 及其选项 `-std=cobol85`、`-std=cobol2002` 和 `-std=cobol2014`，在其测试套件的程序上比较。大多数差异是标准中没有、而严格模式未报告的语法。
+
+⁹ 程序可以按此标准执行。标准将布局留给编译器决定，因此布局采用 GnuCOBOL 的，`cobaltite layout` 用 `!` 标出依赖于此的内容。这些规则以及每条规则的依据，见 [ISO1985.toml](../../crates/cobaltite-rules/rules/ISO1985.toml)。
+
+### 不做比较的编译器
+
+有些厂商不允许为了与其他产品比较结果而执行其编译器。我们认为 IBM、Micro Focus（包括 ACUCOBOL-GT 和 RM/COBOL）、Fujitsu 和 Hitachi 的编译器属于这种情况。因此 Cobaltite 没有与它们做过比较，今后也不会。这并不是尚待填补的空白。我们对这些方言的了解来自手册和其他已公开的文档。
+
+GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=ibm` 和 `-std=mf`。这些选项反映的是 GnuCOBOL 为模仿其他编译器所做的事，而不是那些编译器本身所做的事。因此，用这些选项测得的规则属于 `GC+IBM` 或 `GC+MF`，不能作为 `IBM` 或 `MF` 的证据。
+
+### 关于记录布局的补充
+
+| | IBM | Micro Focus | Fujitsu | Hitachi | GnuCOBOL |
+| --- | --- | --- | --- | --- | --- |
+| 32 位 | ✔（31 位） | ✔ | ✔ | ✔ | ✘ |
+| 64 位 | ✘ | ✘ | ✔ | ✔ | ✔ |
+| `SYNCHRONIZED` | ✔ | ✘ ⁴ | ✔ | ✘ ⁴ | ✔ |
+| `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
+
+⁴ 这类数据项被报告为不确定，且没有偏移量。
+
+### 与方言无关的内容
+
+- 名称、控制流和数据使用对所有方言都会求出。
+- 项目和桌面应用程序提供有记录布局的方言供选择，严格模式则提供所有方言和版本。
+
+程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见 [下文](#执行程序)。对 Micro Focus，54 条规则中已知 43 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](../semantic-rules.md#run-time-rules)。
+
+### 作为 CALL 实参的数值字面量
+
+只有在已知其传递方式的情况下，才将其与形参做比较：
+
+| 方言 | `CALL 'SUB' USING 5` |
+| --- | --- |
+| IBM | 一条备注：其 Language Reference 只允许 `BY VALUE` 这样做 |
+| GnuCOBOL | 能放下则为 4 字节的 `COMP-5`，否则为 8 字节；带小数点时总是 8 字节，且去掉小数点。用 cobc 3.2 测得 |
+| 其他 | 未知 |
+
+### 程序所用的产品
+
+| 产品 | 版本 | 从中获得的内容 |
+| --- | --- | --- |
+| CICS Transaction Server | 5.2 | 命令 |
+| Language Environment | z/OS 1.13 | 符号反馈码 |
+| Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
+| Micro Focus Dialog System | 2；字符模式为 Net Express 3.0 所带的版本 | 控制块 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。两个同名控制块包含不同的数据项。具体指哪一个，由程序本身使用的名称决定，例如字符模式的 `DS-SYSTEM-ERROR-NO` 或 `DS-PANEL-NAME`。没有任何这类名称时，为用于图形屏幕的那个。`--dialog-system graphical` 或 `character`，以及 `cobaltite.toml` 中的 `dialog-system`，可以指定它。 |
+| Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ、OpenTP1 | 我们没有记录 | 拷贝簿，以及预编译器对数据项的处理 |
+
+## 功能
+
+| 功能 | 命令行 | 桌面应用程序 |
+| --- | --- | --- |
+| 语法树、XML | `parse` | ✔ |
+| XPath 1.0 | `query` | ✔ |
+| 每个文件的统计 | `batch` | ✔ 概览，导出为 CSV |
+| 文法不认识的文本 | `unknown` | ✔ |
+| 并非所有方言都有的语法 | `dialects` | ✘ |
+| 源程序是为哪个编译器编写的 | `detect`，[判断方式](dialect-versions.md#detect-如何判定) | ✘ |
+| 严格模式 | `--strict` | ✔ |
+| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| 条件编译的变量 | `-D` | ✘ |
+| 内置拷贝簿 | `--preprocess`、`--sql` | ✔ |
+| 记录布局 | `layout` | ✔ |
+| 某方言的规则，以及每条规则的出处 | `rules` | ✘ |
+| 未定义和有歧义的名称、错误的数据描述 | `check` | ✔ |
+| 永远不会执行的代码 | `check` | ✔ |
+| 从未使用的值、没有值的数据项 | `check` | ✔ |
+| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据 | 对多个文件使用 `check` | ✔ 在项目中 |
+| 类型或长度错误的数据项和常量 | `check` | ✔ |
+| 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
+| 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
+| 流向文件、表、屏幕和程序的数据流 | ✘ | ✔ 以图的形式 |
+| 定义、引用、在项目中搜索 | ✘ | ✔ |
+| 执行程序 | `run`、`ir` | ✔ 在终端中，带输入描述（`--input`）或参数；不含 `--switches`、`--mcs` 和 `--debugging` |
+| 通过执行程序找出程序拼接的 SQL | `sql` | ✔ 在数据图中 |
+| 同时运行的程序之间的消息，参见 [communication.md](communication.md) | `mcs`，以及 `run` 的 `--mcs` | ✘ |
+| 翻译为 Java | ◐ `java` | ◐ 同左 |
+| 编辑源程序 | – | ✘ |
+
+## 源格式和嵌入语言
+
+| | 状态 |
+| --- | --- |
+| 固定、自由、可变、TANDEM 格式 | ✔ |
+| 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
+| 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
+| `EXEC SQL` | ◐ 常用语句；其余被跳过 |
+| `EXEC CICS` | ✔ 命令及其选项；EIB 字段 |
+| `EXEC DLI` | ✔ |
+| `CALL 'CBLTDLI'` | ◐ 对数据流而言与其他调用无异；使用 `--input` 时执行，参见 [dli.md](dli.md) |
+| `EXEC HTML` 等 | ◐ 保留文本，但不分析其内容 |
+
+## 执行程序
+
+`cobaltite run` 会拒绝（报错）含有任何不支持内容的程序。它遵循 `--dialect IBM`（默认）、`--dialect MF`、`--dialect GC` 或 `--dialect ISO:1985` 的规则，拒绝其他方言。 IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](#方言和版本)的 ⁹。 IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止， `USING` 或 `GIVING` 的文件无法读取或写入时也是如此。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
+
+使用 `--input` 时，输入来自描述它的文件，参见 [input.md](input.md)。该文件没有说明的内容即为错误。不使用它时，`CALL` 一个不在给定源程序之中的程序也是错误，除非有 `ON EXCEPTION`。
+
+### BY VALUE 和 RETURNING
+
+这是规则 `by-value`。凡 IBM 的手册或 cobc 未作定义之处，一律不作猜测：程序会被拒绝，或在 `CALL` 处出错终止。
+
+| | IBM，依据其 Language Reference | GnuCOBOL，按 cobc 3.2 的做法 |
+| --- | --- | --- |
+| `BY VALUE` | 二进制数据项、`COMP-1`、`COMP-2`、单个字符（包括国家字符）、`LENGTH OF`、最多 9 位的整数作为 4 字节、浮点字面量作为 `COMP-2` | 任何数字，作为去掉小数点的 8 字节整数：-1.25 传递为 -125。对 `COMP-3` 和 `DISPLAY` 数据项，只使用其中的最后 4 个字节。`COMP-1` 和 `COMP-2` 按原样传递。其他任何数据项按 `BY CONTENT` 传递 |
+| 形参 | 同样为 `BY VALUE`，大小和种类相同 | 同样为 `BY VALUE`，且为 `COMP-5`（可以更短），或相同的 `COMP-1` 或 `COMP-2` |
+| `BY REFERENCE` 或 `BY CONTENT` 的数值字面量 | 拒绝 | 4 字节的 `COMP-5` 数据项，有小数或更大时为 8 字节 |
+| `CALL ... RETURNING` | 另一程序头部中 `RETURNING` 之后的数据项，其描述须相同 | 另一程序的 `RETURN-CODE` |
+| 头部中的 `RETURNING` | 在被调用且非嵌套的程序中 | 拒绝：cobc 不为该数据项分配存储，使用它会导致崩溃 |
+
+使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。在另一程序设置之前，其返回值为 `LOW-VALUES`，因为 IBM 的手册未对此作定义。使用 `OMITTED` 的形参是错误；用 `IF X OMITTED` 检查它不受支持， `CALL` 中的 `SIZE` 和 `UNSIGNED` 也不受支持。
+
+`SORT` 总是保持键相同的记录和表元素的原有顺序。cobc 3.2 对表不这样做，即使有 `DUPLICATES` 也是如此。如果程序的两个 `SORT` 使用同一个工作文件，而只有第二个有 `COLLATING SEQUENCE`， cobc 对两者都使用它。
+
+在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`， `cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。
+
+带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。 IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
+
+- cobc 的 `LENGTH OF DEBUG-ITEM` 总是 86，即使对某个数据项而言 `DEBUG-CONTENTS` 更长。
+- `DEBUG-SUB-1` 至 `DEBUG-SUB-3` 和 `DEBUG-NAME` 中的限定名对 `PERFORM` 中的数据项同样存在。 cobc 会略去它们，或给出之前某条语句的下标。没有下标时，它们为空格，`DISPLAY` 会照样显示为空格。
+- 如果节执行调试用节之外的段落，下一次 `DEBUG-LINE` 仍然是语句本身的行。对 cobc 而言则是该段落中的某一行。
+- `ON SIZE ERROR` 和其他短语以语句本身为准。对 cobc 而言，调试用节中的错误也算在它们头上。
+- `WRITE` 和 `DELETE` 的 `INVALID KEY` 短语中的语句与其他地方一样计入。
+
+`DEBUG-SUB-1` 和 `DEBUG-CONTENTS` 在语句之后取值。如果语句改变了自己的下标，使其不再位于表内，例如 `MOVE T (I) TO I` 可能做到的那样，程序会出错终止。
+
+字符采用 ASCII，对 IBM 也是如此。因此没有 `COLLATING SEQUENCE` 时的顺序为 ASCII 的顺序， `ALPHABET` 子句中的数字是 ASCII 字符的编号。
+
+国家字符数据项（`USAGE NATIONAL`、`N"…"`、`NX"…"`、`GROUP-USAGE NATIONAL`）只按 IBM 的规则执行，采用高字节在前的 UTF-16，与其手册所述相同。其他字符在转换为国家字符时被视为 UTF-8，转换回来后又成为 UTF-8：ASCII 和 UTF-8 源程序中的字面量本来就是如此。因此，一个字符可能在字母数字数据项中占多个字节，而在 EBCDIC 代码页中只占一个。
+- 不是有效 UTF-8 的文本，以及代理对的一半，会使程序出错终止；如果是字面量，则会被拒绝。在大型机上会有替换字符，具体取决于代码页。
+- `NATIONAL-OF` 和 `DISPLAY-OF` 的第二个实参只能是 1208，即 UTF-8。
+- `DISPLAY` 按原样以 UTF-16 输出国家字符。只有 `UPON CONSOLE` 会转换它们，与手册相同。 `ACCEPT` 在 `FROM CONSOLE` 时也会转换，从其他设备则被拒绝。
+- 源程序中没有 `NSYMBOL` 时，没有 `USAGE` 的 `PIC N` 对 IBM 而言是国家字符，因为 IBM 的默认值是 `NSYMBOL(NATIONAL)`。对 Micro Focus 而言是 DBCS，因为那里的默认值是 `NSYMBOL"DBCS"`（Visual COBOL 8.0，HRCDRHCDIR8A）， `N"…"` 字面量也是如此。
+- `HIGH-VALUE` 为 `NX"FFFF"`。在有 `PROGRAM COLLATING SEQUENCE` 的程序中，它和 `LOW-VALUE` 用于国家字符时会被拒绝。该子句对国家字符的比较没有影响。
+
+以下内容会被拒绝：用于国家字符的 `ORD`、`SUBSTITUTE`、`CONCATENATE`、`STORED-CHAR-LENGTH`、`HEX-TO-CHAR` 和 `BIT-TO-CHAR`， `LINE SEQUENTIAL` 文件和报表中的国家字符数据项，以及对带符号的国家字符数字使用 `STRING`、`UNSTRING` 和 `INSPECT`。 `USAGE DISPLAY-1` 数据项的代码页未知。因此它们只能移动到不比它更长的其他数据项，只能在长度相同时比较，只能用于组项、文件和 `CALL`；`VALUE`、`DISPLAY`、空格以及 `G"…"` 之类的字面量会被拒绝。带 `PIC U` 的数据项也会被拒绝。
+
+对 GnuCOBOL，以上全部会被拒绝：cobc 3.2 警告其国家字符数据项尚未完成，并且在从其他数据项 `MOVE` 时向其中放入单字节字符，而从 `N"…"` 则放入双字节字符。对 Micro Focus，其行为未知。
+
+`DISPLAY` 显示 IBM 的带符号数字时，与 `DISPSIGN(COMPAT)`（其编译器的默认值）相同：没有小数点，符号在最后一位数字中，因此 `-12.2` 显示为 `12K`。正数只有在是区位十进制时才有这样的字母（`12B`）。这里区位十进制数总是带有该字母；而在大型机上，向其所属组项移入无符号数字之后则不带。为便于阅读，可在规则文件的 `[run]` 下设置 `display-numbers = "readable"`。这是 GnuCOBOL 的做法。使用 `-std=ibm`（`--rules GC,GC+IBM`）时显示为 `122-`。
+
+`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` 等与 2、4、9 和 18 位的 `COMP-5` 数据项相同，对 cobc 3.2 也是如此。如果 `ADD` 或 `SUBTRACT` 给这类无符号数据项或 `COMP-5` 数据项一个小于零的数，cobc 保留其位模式，因此 -1 在一个字节中为 255。`cobaltite run` 则去掉符号，与 cobc 对 `COMPUTE` 和 `MOVE` 的做法相同。
+
+按 GnuCOBOL 的规则，`SYNCHRONIZED` 在没有 `VALUE` 的数据之后留出的空闲字节，与这些数据一样填充：填空格或 `0`。在组项的表中，cobc 3.2 对第一个元素中的少数这类字节填充方式不同，这一点不予遵循。
+
+使用 `-std=ibm` 和 `-std=mf` 时，cobc 不会将 `BINARY` 和 `COMP` 中的数字截断为 `PICTURE` 的位数：它们可以容纳其字节所能放下的任何数，与 `COMP-5` 一样。这是 `[run]` 下的规则 `binary = "bytes"`。上文关于 `COMP-5` 的 `ADD` 和 `SUBTRACT` 的说明同样适用于它们。
+
+程序也可以按 cobc 3.2 的 `-std=mf` 方式执行，即 `--rules GC,GC+MF`。此时所有没有 `VALUE` 的数据开始时都是空格，包括任何 `USAGE` 的数字和索引。只有带 `SIGN SEPARATE` 的数据项为零， `EXTERNAL` 数据和文件记录为 `LOW-VALUES`。Micro Focus 本身是否也这样做，尚不清楚。重定义另一数据项且带 `SIGN SEPARATE` 的 01 层或 77 层数据项，在 cobc 3.2 中一开始就为零，即使另一数据项有 `VALUE`。这被视为错误，不予遵循。
+
+`SEARCH ALL` 每次将表中剩余部分对半分。表必须有序，且最多只能有一个元素具有这些键；否则找到哪一个（如果能找到的话）是未定义的。IBM 的手册没有说明找不到时索引位于何处。这两点都与 cobc 3.2 相同，对 cobc 3.2 而言，索引位于最后查看的那个元素。`WHEN` 必须符合 IBM 手册的要求，对 GnuCOBOL 也是如此：cobc 还接受索引以外的其他下标，并且不要求排在其他键之前的键。对 GnuCOBOL，`VARYING` 之后的数据项在每次继续时获得索引的值。对 IBM，它每次加一。
+
+`COMP-1` 和 `COMP-2` 对 GnuCOBOL 是二进制的，对 IBM 是十六进制的：其中可以存放的数不同，字节也不同。按 GnuCOBOL 的规则，两个这样的数如果相差不到千万分之一则视为相等，带小数的数也是如此，但整数或表达式不是。这与 cobc 3.2 相同。cobc 3.2 中 `ROUNDED` 对它们的作用不予遵循：它使 1 / 1000 比 0.001 稍大。
+
+IBM 的这类数据项按其手册所述处理，未与大型机做过比较。`ROUNDED` 对它们不起作用，因为结果总是经过舍入。手册没有说明如何舍入；这里取最接近的可表示数，因此最后一位十六进制数字可能不同。定点数从 `COMP-1` 获得 9 位数字，从 `COMP-2` 获得 18 位。`VALUE` 必须是浮点字面量，例如 `1.5E0`，或者是零。
+
+说明性过程在执行完毕之前因自身出错而再次被需要时，同样使程序出错终止。COBOL 对此未作定义； GnuCOBOL 会再次执行它。对 IBM，即使错误属于其手册所说的严重错误（对此手册未作说明），程序在说明性过程之后也继续执行。
+
+按 IBM 的规则，含有 `SQRT`、`MEAN` 或 `ANNUITY` 等函数的表达式整体以浮点计算，结果按 Programming Guide 所述进行舍入，有 14 位十六进制数字。大型机上的函数末尾几位可能不同。按 GnuCOBOL 的规则，这些函数有 96 位数字。 `DISPLAY` 显示全部数字，与 cobc 相同。1000000000 至 2147483647 之间的结果显示全部数字，而 cobc 3.2 会丢掉第一位。`SQRT(-1)` 之类的无效实参对两者都会使程序终止，而 cobc 给出零。 `RANDOM` 有自己的一套数，`WHEN-COMPILED` 为程序启动的时间。
+
+编辑型 PICTURE 可以在其所有数字之后有 `P`，例如 `ZZZPP`；如果数字都是 `9`，也可以在其前面。其他形式会被拒绝，例如 `VPPZZ`，cobc 3.2 对它会得出奇怪的结果。对于这类数据项放不下的过大的数，会产生长度溢出错误（size error），而 cobc 只有在多出的位数与 `P` 的个数一样多时才能发现。
+
+`NUMVAL-C` 采用其第二个实参中的货币符号，否则采用程序的货币符号。其中的字母必须大小写一致。对大多数格式不正确的文本，cobc 3.2 都能得出一个数，而 `cobaltite run` 会出错终止；cobc 3.2 的 `TEST-NUMVAL-C` 只认识符号的第一个字符。这两点都不予遵循。
+
+对 GnuCOBOL，整数指数的乘方保留全部数字，其他的有 96 位， `2 ** 3 ** 2` 为 2 ** 9。对 IBM 则为 8 ** 2，带小数的指数使整个表达式以浮点计算，结果为最接近精确值的数。否则，按 Programming Guide 所述，结果在截去某些位之前保留全部数字。指数中含有除法或 `**` 时，在 IBM 下会被拒绝。如果没有结果，例如 `0 ** 0` 或 `(-3) ** 0.5`，会产生长度溢出错误；没有 `ON SIZE ERROR` 时，按 IBM 的手册所述继续执行，但不输出其消息，与 cobc 3.2 相同。条件中出现这种情况时，对 GnuCOBOL 会使程序终止。如果两者都是字面量，cobc 3.2 将 `3 ** -1` 计算为 9，这一点不予遵循。
+
+移动到数字的编辑型数字，是被编辑之前的那个数。它必须符合其 PICTURE 的格式，否则程序出错终止，而 cobc 3.2 会取其中找到的数字。cobc 3.2 还会丢掉 `DB` 的符号，这一点不予遵循。
+
+对带符号数字使用 `INSPECT` 时只看其数字，符号保持不变。数字只能被其他数字替换。在 `INSPECT` 的短语中，带符号数字对 GnuCOBOL 会被拒绝，因为 GnuCOBOL 按其存储的字节查找。
+
+带字面量的 `STOP` 显示该字面量，并等待标准输入的一行。到达标准输入末尾时，程序立即继续，与 cobc 3.2 相同；当[输入描述](input.md)中没有 `accept = "standard-input"` 时也是如此。
+
+`EXTERNAL` 文件对所有拥有它的程序都是同一个。每个程序设置自己的 `FILE STATUS`，并执行自己的说明性过程。在 cobc 3.2 中，`CANCEL` 会关闭这类文件， `INITIAL` 程序结束时也会；按 IBM 的手册，它只关闭其他文件。 IBM 的手册还要求各描述一致，且 `RELATIVE KEY` 为 `EXTERNAL`。cobc 不检查这一点，而采用第一个程序的描述，包括其 `DEPENDING ON` 的数据项，但不包括其 `RELATIVE KEY`；这种情况会被拒绝。如果某程序用 `ADVANCING` 写这样的文件，那么所有程序都按行写。对 IBM，此时没有 `ADVANCING` 的程序不能写该文件，因为不知道会发生什么。
+
+对于索引文件和相对文件，cobc 3.2 的某些行为被视为错误，不予遵循：相对文件的顺序 `DELETE` 或 `REWRITE` 依据 `RELATIVE KEY`，而不是依据读到的记录； `REWRITE` 会生成不存在的相对记录；文件有备用键时，顺序 `REWRITE` 以 22 失败； `GIVING` 将所有记录写到 `ACCESS DYNAMIC` 的相对文件中的同一个编号。也不遵循以下两点：索引文件的顺序 `REWRITE` 可以改变主键（这里 `FILE STATUS` 为 21）；在 `ACCESS DYNAMIC` 的相对文件中，对另一条记录的 `WRITE`、`REWRITE` 和 `DELETE` 会改变 `READ NEXT` 读到的内容。
+
+`READ PREVIOUS` 可用于 GnuCOBOL 的索引文件，适用于每个键以及重复键，在 `START` 之后、在文件两端，以及与 `READ NEXT` 交替使用时，其行为都与 cobc 3.2 相同。对相对文件它会被拒绝，因为 cobc 3.2 在那里会读到错误的记录。
+
+锁的作用只有另一个打开了同一文件的程序才能看到。`cobaltite run` 不排斥其他程序，也不注意它们的锁：`LOCK MODE`、`SHARING`、`RETRY`、与锁有关的短语以及 `UNLOCK` 对 GnuCOBOL 会被接受，但不起作用。在单个程序内，cobc 3.2 也不显示任何效果。`ALLOWING`、 `MASS-UPDATE` 和 `FOR LOCK` 会被拒绝，其他方言的锁也会被拒绝。
+
+`EXCEPTION-STATUS` 和 `EXCEPTION-FILE` 给出最近一次异常，与 cobc 3.2 在不带 `-debug` 时相同。在不知道最近一次异常是哪个的情况下，例如在没有 `ON SIZE ERROR` 而结果被截断之后，或在 `SORT` 之后，查询它会使程序出错终止。`MODULE-DATE`、`MODULE-TIME` 和 `MODULE-FORMATTED-DATE` 为程序启动的时间，与 `WHEN-COMPILED` 相同。以下函数会被拒绝，因为它们依赖于程序以外的东西： `EXCEPTION-STATEMENT` 和 `EXCEPTION-LOCATION` 依赖于 cobc 的选项，`MODULE-PATH` 和 `MODULE-SOURCE` 依赖于计算机，`LOCALE-…` 依赖于其区域设置。
+
+在报表方面两者差别很大。Enterprise COBOL 本身没有报表，只有一个可选的预编译器，而我们手头没有。因此对 IBM，报表按 COBOL 85 的规则处理，页与页之间为换页符。对 GnuCOBOL，打印出的文件与 cobc 3.2 的相同：页以空行结束，在大多数情况下比 `PAGE LIMIT` 所说的少一行，并且只在 `GENERATE` 开始时检查页是否已满。凡 cobc 打印出不合理内容之处，程序都会被拒绝：没有 `PAGE LIMIT` 的报表、带行号的 `NEXT GROUP`、带 `LINE PLUS` 的 `PAGE FOOTING`、在 `NEXT PAGE` 上的 `CONTROL HEADING`、有多行或在 `NEXT PAGE` 上的 `REPORT FOOTING`、用于控制组以外的其他组的 `USE BEFORE REPORTING`、对 `PAGE-COUNTER` 的修改，以及 `PROCEDURE DIVISION` 中带 `SUM` 的数据项。
+
+cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和 `RESET`，组中有多个总计时，其他总计会加错。多个控制有标题时，它会重复标题，并且从不打印 `CONTROL HEADING FINAL`。在超出页面的 `NEXT GROUP` 或超出 `PAGE FOOTING` 的 `LINE PLUS` 之后，下一页的行位置不对。它在前面没有 `TERMINATE` 的 `INITIATE` 之后继续执行，在没有 `INITIATE` 的 `GENERATE` 或 `TERMINATE` 之后也继续执行，而这里程序会出错终止。
+
+对于带 `LINAGE` 的文件，两者在不带 `ADVANCING` 的 `WRITE` 的作用上不同。对 IBM，它相当于 `AFTER ADVANCING 1`。在 cobc 3.2 中，每条记录单独成为一行，不含末尾的空格。如果行数无效，对 GnuCOBOL `FILE STATUS` 为 57，对 IBM 程序出错终止。
+
+只有一个数字的 `RECORD CONTAINS` 对 IBM 而言规定了所有记录的长度，即使程序描述的记录更短：其余部分为记录区中原有的内容。对 GnuCOBOL，每条记录保持自己的长度，该数字只是最大长度。如果该数字与记录不一致，对 IBM 程序会被拒绝，对 GnuCOBOL 则以记录的长度为准，与 cobc 3.2 相同。cobc 3.2 在打开以不同长度记录描述的空文件时还会给出 `FILE STATUS` 39；这一点不予遵循。
+
+`READ` 得到一条比记录区短的记录后，对 IBM 而言记录区的其余部分是未定义的：参见 6.4 版 Language Reference 中的 "READ statement notes" 和 "Processing files with variable-length records or multiple record descriptions"，以及 6.4 版 Programming Guide 中的 "VLR"。顺序文件、相对文件和索引文件都是如此。例外是行顺序文件，其余部分为空格（6.4 版 Programming Guide 中的 "Reading records from line-sequential files"），这里对所有编译器都是如此。这是规则 `rest-of-area = "undefined"`。当某条语句在这些字节被赋值之前就使用它们时，解释器、Java 和编译后的程序都以同样的错误终止程序：`MOVE`、`DISPLAY`、比较、计算、下标和引用修饰，以及 `WRITE` 和 `REWRITE` 写出的那部分记录。只有在能看到所有改变内存的操作时才能判断这一点，因此在其他语句（如 `ACCEPT`、`STRING` 和 `INSPECT`）开始时，以及在 `CALL` 等处，这一信息会被遗忘。只检查程序自身位于记录区中的数据项，不检查指向那里的数据项，并且只检查那些按其描述记录可能比记录区短的文件。 `crates/cobaltite-ir/src/undefined.rs` 中有这些规则。这些字节本身是空格，也就是程序在未被告知的地方所看到的内容。`READ ... INTO` 只移动读到的记录，因此接收它的数据项的其余部分为空格，就像 `MOVE` 进行填充一样。Java 在语句开始时检查语句涉及的位置，因此 `FROM` 或 `BY` 使用这类数据项的 `PERFORM VARYING` 不会被翻译。对 GnuCOBOL，记录区的其余部分保持原样（`kept`）。
+
+按 GnuCOBOL 的规则，控制字符不会写入 `LINE SEQUENTIAL` 文件，此时 `FILE STATUS` 为 71，读取含有控制字符的行得到 09。制表符和其他少数几个字符在读取时不算错误。对 IBM，它们与其他字符一样写入和读取。
+
+`RECORD DELIMITER`、`PADDING CHARACTER` 和 `VALUE OF` 不起作用，因为没有块，也没有磁带。只有对 GnuCOBOL，`RECORD DELIMITER IS LINE-SEQUENTIAL` 会使文件成为 `LINE SEQUENTIAL` 文件。
+
+对于浮动符号的 PICTURE 放不下的过长数字，情况也一样。cobc 3.2 将 -10156.00 移动到 `PIC +(4)9.99` 时得到 `-0156.00`：丢掉的那一位数字仍然终止了零的消除。 `cobaltite run` 则得到 ` -156.00`。
+
+### 指针
+
+规则 `run.pointers` 指定程序使用谁的指针：`ibm`，依据 Enterprise COBOL 6.4 的 Language Reference，或 `gnucobol`，按 cobc 3.2 的做法。对 Micro Focus 情况未知，因此带指针的程序会被拒绝。
+
+| | IBM | GnuCOBOL |
+| --- | --- | --- |
+| `USAGE POINTER`、`POINTER-32` | 4 字节 | 8 字节，小端序 |
+| `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | 各 8 字节 |
+| 作为发送项的 `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE` 和 `LINKAGE` 中的数据项 | 还有 `BASED` 数据项的 |
+| `SET ADDRESS OF` | `LINKAGE` 中 01 层或 77 层的记录 | 以及 `BASED` 数据项；但不能是被其他数据项重定义的记录，也不能是外层程序的 `GLOBAL` 数据项，cobc 无法编译这些 |
+| `SET ... UP BY`、`DOWN BY` | ✘ 手册中没有 | ✔ |
+| 比较 | `=` 和 `NOT =`，不能是 `NULL = NULL` | 还有 `<`、`>` 等 |
+| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 不允许；略过 | 移动；设为 `NULL` |
+| `DISPLAY` | 10 位数字；过程指针和函数指针不能显示 | `0x` 加 16 位十六进制数字 |
+| `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ 也可以是 `ADDRESS OF` | ✔ 但不能是 `BY VALUE ADDRESS OF`，cobc 3.2 对它处理有误 |
+| `ALLOCATE`、`FREE` | ✔ `CHARACTERS` 或 `LINKAGE` 中 01 层或 77 层的记录、`INITIALIZED`、`LOC 24` 和 `31`、`RETURNING` | ✔ `BASED` 数据项的，长度不能带小数 |
+| `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 不能是嵌套程序的 `ENTRY` | ✔ 未知名称得到 `NULL` |
+| Java | ✘ | ✘ |
+
+地址是解释器的地址，而不是计算机的地址：是数据项字节中的一个数，因此组项或文件的 `MOVE` 会将其保留下来。地址从不重复分配，因此指向已不存在的存储的指针，例如已结束的程序的 `LOCAL-STORAGE`、已被取消的程序的存储，或 `FREE` 已归还的存储，在使用时都是错误；同样，没有地址的 `LINKAGE` 数据项、`CALL` `NULL`，以及 `FREE` 一个不是 `ALLOCATE` 给出的地址，也都是错误。 IBM 的手册说此时发生的事情是未定义的；cobc 3.2 会读取其他存储、崩溃或什么都不做。对 GnuCOBOL，这是我们所知的唯一差异，除此之外只是地址的数值不同。不带 `INITIALIZED` 的 `ALLOCATE` 给出零。调用者没有给出的形参，对 IBM 而言没有地址，与其手册所述相同；对 GnuCOBOL，其 `ADDRESS OF` 为 `NULL`，与 cobc 3.2 的做法相同。
+
+使用 [CICS](cics.md) 时，`ADDRESS OF DFHCOMMAREA` 是 COMMAREA 的地址，`LINK` 执行的程序的存储在该程序结束后即不复存在。
+
+### Micro Focus 的屏幕
+
+用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION`、`CONSOLE IS CRT`、`CURSOR` 和 `CRT STATUS` 在 `--dialect MF` 下按 Visual COBOL 8.0 的手册执行。没有终端时，需要在输入描述中提供 [按键](input.md#按键)。这些都没有与编译器做过比较。
+
+支持的有：通过 `AT` 和 `(line, column)` 指定的位置、作为多个字段的组项、用于清除的表意常量、颜色，以及 `WITH` 之后除下列以外的选项。在按编号调用的例程中，只有功能为 1 的 `X"AF"`，用于打开功能键。功能键起初是关闭的，因此 `ACCEPT` 会拒绝它们。
+
+手册没有说明以下内容，我们的做法如下：
+
+| 问题 | 做法 |
+| --- | --- |
+| 没有给出 `PROMPT` 的字符时 | 一个空格 |
+| 只清除某些内容的 `DISPLAY` 在何处结束 | 在其开始处 |
+| `CURSOR` 中的位置不在任何字段内 | 其后的下一个字段，否则为第一个字段 |
+| 只有 `TO` 的屏幕项的 `DISPLAY` | 不显示 |
+| 使用屏幕时针对控制台的 `DISPLAY` 和 `ACCEPT` | 在光标处继续，在同一屏幕上 |
+
+以下内容会被拒绝，因为不知道它们的行为：
+
+- 没有行或没有列的位置。
+- `DISPLAY` 中带 `SIZE` 的 `SPACE`：它是否仍然清除屏幕的其余部分。
+
+以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
+
+### GnuCOBOL 的屏幕
+
+在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 360 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：243 个相同，108 个被拒绝， 9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。
+
+支持的有：
+
+- 在 `AT`、`LINE` 和 `COLUMN` 处的 `DISPLAY`，带 `HIGHLIGHT`、`LOWLIGHT`、`REVERSE-VIDEO`、`UNDERLINE`、`BLINK`、`BELL`、`ERASE EOL` 和 `EOS`、`BLANK LINE` 和 `SCREEN`，以及颜色。多个操作数依次排列。
+- 在某位置对数据项的 `ACCEPT`，数据项可以是字母数字、字母数字编辑型，或区位十进制和数值编辑型，带 `UPDATE`、`PROMPT`、 `SECURE`、`NO ECHO`、`AUTO`、`REQUIRED`、`FULL`、`TAB`、带字面量的 `SIZE`、`TIMEOUT`、`ON EXCEPTION`。
+- 带 `USING`、`FROM`、`TO` 和 `VALUE` 的 `SCREEN SECTION`，带 `PLUS` 的 `LINE` 和 `COLUMN`，同样的选项、组项，以及在字段之间移动的按键：Tab、BackTab、Up、Down、Home 和 End。
+- 4 位数字的 `CRT STATUS`（作为数字或 3 个字节）、`CURSOR`、`ACCEPT FROM ESCAPE KEY`、功能键 F1 至 F24、 `CONSOLE IS CRT`，以及使用屏幕时不带位置的 `DISPLAY` 和 `ACCEPT`。
+
+cobc 在以下情况中的做法，我们也照做：
+
+| 问题 | 它的做法 |
+| --- | --- |
+| 不在屏幕上的行或列 | 上一个结束的位置 |
+| 有 `LINE` 无 `COLUMN`，或有 `COLUMN` 无 `LINE` | 第 1 列，或第 1 行 |
+| 第 0 行或第 0 列 | 从上一个 `DISPLAY` 或上一个 `ACCEPT` 结束处算起：两者各自独立 |
+| 使用屏幕时不带位置的 `DISPLAY` | 在第 1 行第 1 列；没有 `NO ADVANCING` 时光标移到下一行 |
+| 颜色 8 至 15，以及更大的值 | 8 至 15 是带 `HIGHLIGHT`（前景）和 `BLINK`（背景）的 0 至 7；更大的值为无颜色 |
+| `ERASE` 和 `BLANK` 的颜色 | 语句本身的颜色；一个 `DISPLAY` 不会沿用前一个的颜色 |
+| 被接受的屏幕字段中的空格 | 显示为 `_`，但键入的空格除外 |
+| 字段为 `REQUIRED` 且为空、为 `FULL` 且未填满，或数字无效时按 Enter | 响铃，光标不动 |
+| `CRT STATUS` | 0000；F1 至 F12 为 1001 至 1012，带 Shift 时从 1013 起；Tab 和 BackTab 到达尽头时为 2007 和 2008；屏幕没有字段时为 8000；`TIMEOUT` 之后为 8001 |
+| 屏幕字段中的数字 | 去掉空格后的数字，作为整数；光标离开字段时按存储的值重新显示 |
+
+以下内容会被拒绝，消息中都附有原因：
+
+- cobc 不接受或会导致其崩溃的内容：`ACCEPT` 中的 `ERASE` 和 `BLANK`，`SCREEN SECTION` 中的 `PROMPT`、`UPPER` 和 `LOWER`，`DISPLAY` 中针对 `SCREEN SECTION` 数据项的选项，带选项但不带位置的 `ACCEPT`。
+- cobc 把内容放到别处的情况：在不在屏幕上的位置进行 `ACCEPT`，不在本行结束的字段，字段内部的 `CURSOR`，在 `ACCEPT` 的 `ON EXCEPTION` 之后的 `ACCEPT` 或 `DISPLAY`。
+- Esc，因为 curses 会等待其后是否还有内容，并将其与下一个按键合在一起。
+- 依赖于超出测量范围的内容：被接受的屏幕中除字母数字或纯数字以外的 PICTURE，数字中的 Backspace 和 Delete，向数字中插入，不是最先键入的符号，在屏幕字段中键入空格之后的 Backspace、 Delete 和插入，`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`， `CONTROL`、`BEFORE TIME`，`SCREEN SECTION` 中的 `OCCURS` 和 `SIZE`，那里的 `NO UPDATE` 和 `NO ECHO`，被接受的屏幕中多于一个 `BELL`，`ACCEPT OMITTED`，`ACCEPT FROM CRT`，不可打印的 ASCII 以外的字符，以及二进制数和压缩十进制数的字节。
+
+没有终端时，需要在输入描述中提供[按键](input.md#按键)，此时 `TIMEOUT` 会被拒绝。
+
+### XML 和 JSON
+
+这些语句按 IBM 的规则执行，依据其 Language Reference 和 Programming Guide，`GENERATE` 也可以按 cobc 3.2 的做法执行。对其他方言它们会被拒绝，因为对这些方言一无所知。所有文本都是 UTF-8；对 IBM，如果在国家字符数据项或组项中，则为 UTF-16。此时 `XML PARSE` 有 `XML-NTEXT`、`XML-NNAMESPACE` 和 `XML-NNAMESPACE-PREFIX`，使用 `RETURNING NATIONAL` 时也有。
+
+两个编译器的不同之处包括：
+
+| | IBM | cobc 3.2 |
+| --- | --- | --- |
+| 接收项中文本之后的部分 | 保持不变 | 变为空格 |
+| 接收项太小 | `COUNT` 为接收项的大小 | `COUNT` 为整个文本的大小，对 XML 再加一 |
+| 空元素 | `<A></A>` | `<A/>` |
+| `WITH ATTRIBUTES` | 对所有组项 | 只对直接位于记录中的数据项 |
+| XML 不能包含的字符 | 拒绝 | 在元素 `hex.NAME` 中用十六进制数字表示，`XML-CODE` 为 417，不算异常 |
+| `XML-DECLARATION` | 带编码 | 不带编码，并带一个换行 |
+| 表 | ✔ | 拒绝：cobc 只取第一个元素 |
+
+如果接收项太小，对 IBM 而言 `COUNT` 是 "the count of character positions that were actually generated"。这被理解为接收项的大小。
+
+以下内容会被拒绝，因为不知道编译器的行为：
+
+- 对 IBM：除 1208 以外的所有 `ENCODING`，以及用于国家字符文本的 1200；含 DBCS 字符的数据项；带第一个元素属性的 `NAMESPACE`；`JSON PARSE` 为非国家字符数据项给出的 ASCII 以外的字符； `WITH DETAIL`；`VALIDATING`；按编译器选项 `XMLPARSE(COMPAT)` 方式的 `XML PARSE`。
+- 对 `XML PARSE` 而言格式不正确的文档会使程序出错终止，因为手册只给出了少数几种异常的代码：结束标签不匹配，以及前缀未声明。这些会交给处理过程。
+- 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、 `COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
+
+### IBM 的面向对象 COBOL
+
+对 IBM，用 COBOL 编写的类和方法按 Enterprise COBOL 6.4 的 Language Reference 和 Programming Guide 的描述执行。在 z/OS 上这类类是 Java 类， `java.lang.Object` 是所有类的根。这里不执行任何 Java：一次运行中的类就是随运行给出的那些类，可位于其任一文件中；`java.lang.Object` 只是根，带有 Programming Guide 提到的方法 `equals`，以及 `NEW`。
+
+- 带 `INHERITS` 和一个父类的 `CLASS-ID`，带或不带外部名称的 `REPOSITORY` 段落（不带时按手册所述推导），带其 `WORKING-STORAGE` 的 `FACTORY` 和 `OBJECT`：每个类一份工厂数据，每个对象一份实例数据，继承来的部分也是如此。
+- 带 `USING BY VALUE` 和 `RETURNING` 的 `METHOD-ID`、`LOCAL-STORAGE`、`EXIT METHOD` 和 `GOBACK`。方法可以递归。重载方法通过其签名区分：形参的 Java 类型按 Programming Guide 的表格确定，字面量的 Java 类型按其规则确定，例如最多 9 位的整数为 `int`，浮点字面量为 `double`。
+- 对对象、类、`SELF` 和 `SUPER` 的 `INVOKE`，方法名为字面量，或者对通用对象引用而言放在数据项中；带 `RETURNING` 的 `NEW`；`ON EXCEPTION` 和 `NOT ON EXCEPTION`。没有 `ON EXCEPTION` 时，方法不存在会使程序终止。
+- 通用的或某个类的 `USAGE OBJECT REFERENCE`，带 `VALUE NULL`；对它们的 `SET`（包括设为 `NULL` 和 `SELF`），以及对它们的比较（包括与 `NULL` 比较）。有类型的对象引用只能设为其类的对象或继承自其类的对象。
+- `RECURSIVE` 程序，类的客户端必须是这种程序。其 `WORKING-STORAGE` 在所有调用中是同一个，而其 `LOCAL-STORAGE`、形参以及为其所调用程序准备的 `BY CONTENT` 和 `BY VALUE` 副本，在每次调用中各自独立，在前一次调用尚未返回时到来的调用中也是如此。
+
+以下内容会被拒绝：
+
+- Java 的类，例如 `java.lang.String`：对它们的 `INVOKE`，以及继承自它们的类，即使程序只是提到它们。 `REPOSITORY` 段落中的 `jobjectArray`，以及 `JNIENVPTR`，因为 JNI 的服务是 Java 的服务。
+- 带 `USING` 的 `NEW`（只用于 Java 类），以及 `BY REFERENCE` 或 `BY CONTENT` 的实参。
+- `MOVE`、`DISPLAY` 和 `INITIALIZE` 中的对象引用，因为手册只在 `SET`、`INVOKE`、 `CALL` 和条件中使用它们。组项的 `INITIALIZE` 保持它们不变。
+- 使用指针的程序或方法的递归调用。
+
+对象从不释放，程序无法察觉这一点。
+
+Micro Focus 有自己的面向对象机制；对它，以及没有面向对象机制的 GnuCOBOL，以上内容都会被拒绝。
+
+### 命令行和环境
+
+在 `--dialect GC` 和 `MF` 下，程序得到 `--` 之后的内容，例如 `cobaltite run PROG.cbl -- one "two 2"`，以及计算机的环境变量。使用 `--input` 时，两者都[在描述中](input.md)。
+
+| | GnuCOBOL | Micro Focus |
+| --- | --- | --- |
+| `ACCEPT ... FROM ARGUMENT-NUMBER`、`ARGUMENT-VALUE`、`COMMAND-LINE`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
+| `DISPLAY ... UPON ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
+| `ACCEPT ... FROM ENVIRONMENT "X"`、`SET ENVIRONMENT` | ✔ | ✘ 其手册中没有 |
+| 变量所设值末尾的空格 | 被截去 | 是值的一部分 |
+| 对不存在的实参编号 `DISPLAY ... UPON ARGUMENT-NUMBER` | 异常 | 手册未定义，因此程序出错终止 |
+
+对 GnuCOBOL，这是 cobc 3.2 的做法。对 Micro Focus，这来自其手册；手册没有说明三点，我们按 GnuCOBOL 的方式处理：`COMMAND-LINE` 含有不带程序名的实参，实参之间以一个空格分隔；如果没有更多实参，数据项保持不变；如果没有这样的变量，数据项得到空格。程序名，即实参 0，不受支持。程序所设置的内容只对其自身有效，并用于查找其文件。
+
+### 源程序中的选项
+
+源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。
+
+| | 改变程序行为的选项 |
+| --- | --- |
+| IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
+| Micro Focus | `APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`IBMCOMP`、`INTDATE`、`NSYMBOL`、`ODOSLIDE`、`QUOTE`、`RECMODE`、`TRUNC`，以及它们带 `NO` 的形式 |
+| GnuCOBOL | 带 `DYNAMIC` 或 `EXTERNAL` 的 `ASSIGN`、`ODOSLIDE` |
+
+- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。
+- **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息。
+- 对 IBM，选项作用于文件中的下一个程序，再下一个程序重新开始。对 Micro Focus 和 GnuCOBOL，选项对其后的所有程序都保持有效。在文件中出现得太晚、无法对其应作用的内容生效的选项，例如两个程序之间的 `$SET NOTRUNC`，会被拒绝。
+- 一次运行中的各程序可以有不同的选项。每个程序按自己的选项行事。
+- `TRUNC(OPT)` 与 `TRUNC(STD)` 相同，但标记为 `open`：只有在数字能放进其 PICTURE 时结果才是确定的。
+- `ARITH(EXTEND)` 以 31 位数字计算。浮点以及不精确的乘方在该选项下会被拒绝。 `COMBINED-DATETIME` 与 `INTDATE(LILIAN)` 一起使用时也会被拒绝。
+- `cobaltite java` 拒绝 `ARITH(EXTEND)` 和 `DISPSIGN(SEP)`，以及 `SSRANGE(ZLEN)` 下的引用修饰。
+- 在 `SSRANGE(ZLEN)` 下，程序执行时引用修饰的长度可以为 0（6.4 版 Programming Guide 中的 "SSRANGE"）。其起始位置仍须在数据项内。这样的部分是一个零字符的数据项，各语句按其适用于任意大小数据项的规则处理它：从它 `MOVE` 时用空格填充目标（目标为数字时用零），向它 `MOVE` 不改变任何东西，比较时将其视为空格， `DISPLAY`、`STRING` 和 `INSPECT` 在其中找不到任何东西。字面量 0 作为长度无论如何都是错误的，因为 Language Reference 要求长度为正。否则长度必须至少为 1，不是时程序出错终止。 `ABD` 和 `MSG` 只决定检查失败时发生什么，而在这里无论哪种情况都是错误。
+- 在 `NODYNAM`（IBM 的默认值）下，用字面量 `CALL` 会使被调程序成为调用程序的一部分， `CANCEL` 对它不起作用。一个既以这种方式调用、又被动态调用（通过用数据项 `CALL` 或通过 `DYNAM`）的程序将会存在两份，在这种情况发生时会被拒绝。`SET` 为程序地址时，以同样方式查找程序。
+- 在 `PGMNAME(COMPAT)`（IBM 的默认值）下，不在其他程序之中的程序的名称就是其模块的名称：大写，截取前 8 个字符，每个连字符变为 `0`，首字符不是字母时变为一个字母。 `PGMNAME(LONGUPPER)` 不截断，`PGMNAME(LONGMIXED)` 按原样取自字面量：此时作为单词的 `PROGRAM-ID` 会被拒绝。无论该选项如何，动态调用和 `CANCEL` 都按模块名查找这样的程序。其他程序之中的程序的名称只用大写。
+- 在 `QUALIFY(COMPAT)`（IBM 的默认值）下，名称必须按 1985 年标准的规则唯一，对其他编译器也是如此； cobc 3.2 在任何 `-std` 下都这样做。在 `QUALIFY(EXTEND)` 下，带有其所在全部组项名称的名称即指该数据项，即使另一个数据项在更多的名称中也包含这些名称。对 01 层数据项而言，就是其名称本身。
+- 在 `NOZWB` 下，`USAGE DISPLAY` 的带符号整数与字符比较时按 `DISPLAY` 显示的样子进行，符号在某位数字中，因此可以与 `SPACES` 比较。在 `ZWB`（IBM 的默认值）下，比较时不带符号。PICTURE 中有 `P` 的数据项无论如何都会丢失符号；符号单独占一个字符的数据项在 `NOZWB` 下会被拒绝，因为手册没有说明此时比较的是什么。 `cobaltite java` 在 `NOZWB` 下拒绝这样的比较。
+- 在 `NOADV` 下，用 `ADVANCING` 写的文件的每条记录的第一个字节用于打印机控制字符，不写出。此时带 `LINAGE` 或 `REPORT` 的文件会被拒绝，因为手册没有说明其记录是否有该字节。
+- `VLR` 用于长度不同的顺序文件、相对文件或索引文件的记录。在 `VLR(STANDARD)`（默认值）下，对于比程序的记录短或长的记录，`READ` 将 `FILE STATUS` 设为 04。在 `VLR(COMPAT)` 下，如果记录不符合 `RECORD VARYING FROM … TO …`，或在该子句未作说明时不符合程序的记录，则设为 04。这就是 6.4 版 Programming Guide 中 "VLR" 的表格。它也适用于相对文件和索引文件，因为 6.4 版 Language Reference 对每个 `READ` 都有这一规定（"READ statement notes"，以及 "File status key" 中的 04），6.4 版 Migration Guide 的表 11 对 VSAM 文件也给出 04。记录比记录区长的相对文件或索引文件在这里无法打开（39），因此记录永远不会被截断；手册对此没有更多说明。记录长度单一、每条记录前不带长度的顺序文件，仍然只对不完整的最后一条记录给出 04。
+- 被拒绝的是 `NUMCHECK` 在针对二进制数据项时带 `ABD`：带 `BIN`、不带任何数据类型，或带多个类型而既无 `BIN` 也无 `NOBIN`，对这些情况 6.4 版 Programming Guide 中的 "NUMCHECK" 没有说明。二进制数据项（但不是 `COMP-5`）的数值位数多于其 PICTURE 时，在其作为发送项使用之处会使程序终止。手册没有说明是哪些用法： 6.4 版 Language Reference 只说 2002 年标准定义了这些术语。没有说明的是：二进制数据项作为下标、在引用修饰中、作为 `OCCURS DEPENDING ON` 的对象、作为 `CALL` 的实参（那里的 "Restriction" 对 `BY REFERENCE` 只提到 `ZON` 和 `PAC`），或在 `PERFORM … TIMES` 和 `VARYING`、`SET`、`SEARCH` 和 `GO TO … DEPENDING ON` 中时是否被检查。在大型机不检查的某些地方进行检查，或者反之，会使程序在本应继续执行之处终止，或者反之。 `NUMCHECK` 带 `MSG`，以及只针对区位十进制数和压缩十进制数带 `ABD` 时，不起作用：无效数字在这里无论如何都是错误。
+- 被拒绝的是 `ARITH(EXTEND)` 下的浮点运算，它以 128 位的十六进制浮点计算（6.4 版 Programming Guide 中的 "Intermediate results and arithmetic precision" 和 "Floating-point data and intermediate results"）。对此手册没有说明：每次运算的结果有多少位十六进制数字，以及如何舍入到这些位数；定点数据项从这样的数中获得多少位数字（"Conversions and precision" 对 `COMP-1` 给出 9 位、对 `COMP-2` 给出 18 位，对扩展精度则没有说明）；以及 `SQRT` 和 `LOG` 等浮点函数在扩展精度下的结果。在 `ARITH(COMPAT)` 下，运算结果取最接近的可表示数，如上文所述；而扩展精度下的函数需要的不止于此。
+
+用 cobc 3.2 探明的情况：它接受 `$SET` 和 `>>SET` 之后的任何名称，而它不认识的名称，例如 `TRUNC`、`APOST` 和 `IBMCOMP`，不起作用。它忽略 `CBL`、`PROCESS` 和 `>>PROPAGATE`，并给出警告。我们也这样做。我们不支持而它支持的内容会被拒绝：`ASSIGN` 的其他值、`CALLFH` 和 `REMOVE`，在后者下 cobc 3.2 什么都编译不了。`ADDRSV`、`ADDSYN`、`MAKESYN` 和 `OVERRIDE` 从其所在位置起改变保留字，在拷贝簿中以及对其后的程序也是如此。`COMP1"BINARY"` 使 `COMP-1` 成为与 `BINARY-SHORT SIGNED` 相同的数据项，其 PICTURE 不起作用；文件中最后一个 `COMP1` 对整个文件有效，无论它在何处（规则 `storage.comp-1`，`"float"` 或 `"binary-short"`）。
+
+### cobc 的选项
+
+cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
+
+| cobc 3.2 | 规则 |
+| --- | --- |
+| `-std=ibm`、`-std=mf` | `GC,GC+IBM`、`GC,GC+MF` |
+| C 的 `long` 为 8 字节（如在 Linux 上）或 4 字节（如在 Windows 上） | `GC,GC-LP64`、`GC,GC-LLP64` |
+| `-fintrinsics=PI,E`、`-fintrinsics=ALL` | 在规则文件中 `[names]` 下的 `intrinsics = ["PI", "E"]` 或 `["ALL"]` |
+| `-freserved=EXAMINE`、`-fnot-reserved=FILE`、`-freserved=FOO=DISPLAY` | `[names.words]` 下的 `EXAMINE = "reserved"`、`FILE = "not-reserved"`、`FOO = { alias = "DISPLAY" }` |
+
+别名必须代表该方言保留的一个单词。方言没有其语法的保留字因此不能作为名称，但也不会被理解。
+
+使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。 `check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样。
+
+不带选项时，cobc 3.2 还会做以下事情，我们在 `--dialect GC` 下也这样做：
+
+- 不在 `COPY ... IN` 或 `OF` 所指定的库中的拷贝簿，会从别处获取，就像没有指定库一样，并给出警告。
+- 未定义的名称，在由整数、字符字面量和常量构成的、永远不为真的条件之后，只给出警告，例如在有 `78 K VALUE 115` 时的 `IF K < 16`：作用于其后直至下一个条件或 `ELSE` 的语句，在 `END-IF` 之后也是如此，直到句子结束。模型在 `crates/cobaltite-semantics/src/never.rs` 中，包括 `EVALUATE`、`WHEN` 和 `PERFORM ... UNTIL`；规则为 `names.warn-after-constant-conditions`。`check` 对此给出一条备注，`run` 拒绝它。
+
+### Micro Focus 的 LINE SEQUENTIAL 文件
+
+按其手册，使用默认的运行时开关 N（开）和 T（关）：在 x"1F" 及以下的每个字符之前写一个 NUL，读取时再去掉；前面没有 NUL 的制表符变为空格，直到 8 的倍数之后的下一列；空格不写成制表符。行在 Windows 上以 x"0D0A" 结束，在其他系统上以 x"0A" 结束。这类文件可以 `I-O` 方式打开， `REWRITE` 用一条在磁盘上同样长的行替换最后读取的行，如果更长则给出 44。手册没有说明的情况会使程序以不支持为由终止：在磁盘上更短的行的 `REWRITE`，比记录更长的行（其余部分由下一个 `READ` 读到），以及前面没有 NUL 的控制字符。对这类文件，Java 翻译会被拒绝。
+
+### 可以执行的内容
+
+| | 状态 |
+| --- | --- |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ `BY` 之后为数据项的 `INITIALIZE REPLACING` 不适用于带 `OCCURS DEPENDING ON` 的组项 |
+| 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
+| `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |
+| `ALTER` | ✔ 不能针对带 `DEPENDING ON` 的 `GO TO`，cobc 3.2 允许这样做。对 IBM 和标准，每当控制从编号不同的节进入时，编号 50 及以上的节都恢复初始状态，从其中的 `PERFORM` 返回时除外。对 GnuCOBOL，它们保持原样 |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ |
+| `SEARCH`、`SEARCH ALL` | ✔ 不能有不带语句的 `WHEN`，也不能 `VARYING` 存放元素个数的数据项 |
+| `DISPLAY` | ✔ 对 Micro Focus，不能是带符号的 `COMP-3`、非分离的 `SIGN LEADING`，也不能是 `COMP-X` |
+| `CALL`、`CANCEL`、嵌套程序、`LOCAL-STORAGE` | ✔ 在给定的源程序之间，其他程序按 `--input` 的描述 |
+| 第一个程序的参数 | ✔ 按 `--input` 的描述，也可以作为 `PARM` |
+| `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning)；不适用于 Micro Focus |
+| 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解 |
+| 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
+| 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |
+| 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| 用于表的 `SORT` | ✔ |
+| `SORT-RETURN` | ✔ 对 IBM，在手册未说明会发生什么的情况下不能放入 16 |
+| 程序的 `COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 不能是 `EBCDIC`，也不适用于索引文件 |
+| `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 不适用于 `EXTERNAL` 文件，这类文件也不能被读取，程序也不能修改 `LINAGE-COUNTER` |
+| `RECORD CONTAINS`，包括长度与记录不同的情况 | ✔ |
+| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `CODE-SET` | ✔ 只适用于由 ASCII 字符构成的字母表 |
+| `SAME RECORD AREA` | ✔ |
+| 带 `LOCK`、`REEL`、`UNIT` 和 `NO REWIND` 的 `CLOSE`，带 `NO REWIND` 的 `OPEN` | ✔ 没有磁带，因此 `REEL` 和 `UNIT` 使文件保持打开，`FILE STATUS` 为 07 |
+| `OPTIONAL` 文件 | ✔ |
+| 开关：`UPSI-0` 至 `UPSI-7`，对 GnuCOBOL 还有 `SWITCH-0` 至 `SWITCH-36` | ✔ 起初为关，或按 `--switches` 或 `--input` 的指定 |
+| `SPECIAL-NAMES` 中用于 `DISPLAY`、`ACCEPT` 和 `ADVANCING` 的设备名 | ✔ 不包括 `SYSPUNCH`。对于 `ADVANCING`，IBM 在这里只有表示下一页的 `C01` 和表示同一行的 `CSP`，因为其他的取决于打印机；对 GnuCOBOL，它们全部转到下一页 |
+| `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
+| `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
+| `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 只适用于 GnuCOBOL，且不排斥其他程序，参见上文 |
+| 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
+| 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件 |
+| 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |
+| 其他说明性过程，从说明性过程中 `GO TO` 出去 | ✘ |
+| 从标准输入、日期和时间 `ACCEPT` | ✔ 也可以按 `--input` 的描述。对 IBM 和标准，超过 80 个字符的数据项获得多行，作为 80 个字符的记录，`FROM CONSOLE` 除外 |
+| 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus 和 GnuCOBOL，参见 [Micro Focus](#micro-focus-的屏幕) 和 [GnuCOBOL](#gnucobol-的屏幕) |
+| 用于命令行和环境的 `ACCEPT` 和 `DISPLAY` | ✔ 对 GnuCOBOL 和 Micro Focus，参见[上文](#命令行和环境) |
+| 通信模块：`CD`、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT MESSAGE COUNT` | ✔ 对 COBOL 85 标准，对 GnuCOBOL 也同样处理，因为 cobc 3.2 对它们什么都不做；✘ 对 IBM，IBM 没有它。参见 [communication.md](communication.md) |
+| COBOL 85 的所有内部函数 | ✔ |
+| `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`COMBINED-DATETIME`、`CONCATENATE`、`DATE-TO-YYYYMMDD`、`DAY-TO-YYYYDDD`、`DISPLAY-OF`、`E`、`EXP`、`EXP10`、`FORMATTED-CURRENT-DATE`、`FORMATTED-DATE`、`FORMATTED-DATETIME`、`FORMATTED-TIME`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`HIGHEST-ALGEBRAIC`、`INTEGER-OF-FORMATTED-DATE`、`LOWEST-ALGEBRAIC`、`NATIONAL-OF`、`NUMVAL-F`、`PI`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`STORED-CHAR-LENGTH`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TEST-FORMATTED-DATETIME`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`、`YEAR-TO-YYYY` | ✔ 对于无效的日期、时间和数字，程序出错终止，而 GnuCOBOL 给出空格或 0 |
+| 用于任意个数实参的函数的下标 `ALL`，例如 `SUM(T(ALL))` | ✔ 在 `--dialect GC` 下也可以，尽管 cobc 3.2 没有它 |
+| 给出数字的函数的 `DISPLAY` | ✔ 对 GnuCOBOL；IBM 的手册中没有 |
+| 其他内部函数 | ✘ |
+| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项 | ✔ |
+| `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
+| 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序) |
+| DBCS 数据项、`PIC G` | ◐ 只对 IBM，且只限不依赖于其代码页的内容 |
+| `PIC U` | ✘ |
+| 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 对 IBM 和 GnuCOBOL，参见[上文](#指针) |
+| 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ |
+| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
+| `GLOBAL` 数据、文件和说明性过程 | ✔ |
+| `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
+| `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们，且含有其名称、键和长度的数据项也是 `EXTERNAL` |
+| `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](input.md#sql) |
+| 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](input.md#多行以及非下一行) |
+| `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
+| 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、484、492、496、500 和 504，不含多行 |
+| 存储过程的结果集 | ✘ |
+| `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](cics.md#命令) |
+| `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
+| `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
+| `JSON PARSE`、`XML PARSE` | ◐ 对 IBM；cobc 3.2 没有它们 |
+| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol) |
+| `RECURSIVE` | ✔ 对 IBM，但不能带指针 |
+
+## 翻译为 Java
+
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC` 的几乎全部规则。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.data-without-value = "spaces"`：参见 [todo.md](../todo.md#translating-to-java)。
+
+| | 状态 |
+| --- | --- |
+| `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 不包括将编辑型数据项 `MOVE` 到数字，也不包括 `INITIALIZE REPLACING`；指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数 |
+| `CORRESPONDING` | ◐ 带 `ON SIZE ERROR` 的 `ADD` 和 `SUBTRACT` 只适用于单对数据项 |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY` | ✔ |
+| `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表 | ✔ |
+| `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法 |
+| `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
+| 作为整体使用的组项 | ◐ 数字中的空格变为零，其他任何不是数字的内容使程序终止 |
+| `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序，且不能递归 |
+| `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |
+| 嵌套程序，带 `COMMON` 和 `GLOBAL` | ✔ |
+| 类、方法、`INVOKE`、对象引用、`RECURSIVE` | ✘ |
+| `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
+| `OPTIONAL` 文件 | ✔ 采用解释器的状态，目录缺失时也是如此 |
+| `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
+| `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 有 `READ PREVIOUS` 和 `UNLOCK` |
+| 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| `RECORD VARYING ... DEPENDING ON` | ✔ |
+| `ALTER`、除文件名外还有其他内容的 `CLOSE`、说明性过程、`USE FOR DEBUGGING`、开关、`CLASS`、`EXTERNAL`、用于表的 `SORT`、`SORT-RETURN`、`COLLATING SEQUENCE`、`SAME RECORD AREA`、`LINAGE`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块 | ✘ |
+| `JSON` 和 `XML` 语句 | ✘ |
+| `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ✔ `INSPECT` 不能用于带符号的数字；对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外 |
+| `ABS`、`BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`CHAR`、`CONCATENATE`、`CURRENT-DATE`、`DATE-OF-INTEGER`、`DATE-TO-YYYYMMDD`、`DAY-OF-INTEGER`、`DAY-TO-YYYYDDD`、`FACTORIAL`、`FRACTION-PART`、`HEX-OF`、`HEX-TO-CHAR`、`INTEGER`、`INTEGER-OF-DATE`、`INTEGER-OF-DAY`、`INTEGER-PART`、`LENGTH`、`LOWER-CASE`、`MAX`、`MIN`、`MOD`、`NUMVAL`、`NUMVAL-C`、`ORD`、`ORD-MAX`、`ORD-MIN`、`RANGE`、`REM`、`REVERSE`、`SECONDS-PAST-MIDNIGHT`、`SIGN`、`SUBSTITUTE`、`SUBSTITUTE-CASE`、`SUM`、`TEST-DATE-YYYYMMDD`、`TEST-DAY-YYYYDDD`、`TRIM`、`UPPER-CASE`、`YEAR-TO-YYYY` | ◐ `ORD` 只能用于单个字符，不能对 `TRIM` 和 `SUBSTITUTE` 的结果做引用修饰，且不能用于国家字符；字符函数不能使用下标 `ALL` |
+| `ACOS`、`ANNUITY`、`ASIN`、`ATAN`、`COS`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`PI`、`PRESENT-VALUE`、`SIN`、`SQRT`、`STANDARD-DEVIATION`、`TAN`、`VARIANCE`、`RANDOM`、`NUMVAL-F` | ◐ 只对 IBM 和 GnuCOBOL |
+| 下标 `ALL` | ✔ 在 `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE` 和 `STANDARD-DEVIATION` 中，对 GnuCOBOL 还可以在 `PRESENT-VALUE` 中，对 IBM 还可以用于浮点以及有计算得出的实参的情况 |
+| 给出数字的函数的 `DISPLAY` | ◐ 对 GnuCOBOL，也可以带下标 `ALL`；不包括 `RANDOM` 的 `MEDIAN` |
+| 其他内部函数 | ✘ |
+| 作为整体使用的组项的 `OCCURS DEPENDING ON` | ◐ 只在数据项不带符号时 |
+| 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ |
+
+有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。
+
+## 编译程序
+
+`cobaltite compile` 用 LLVM 生成本机程序（[native.md](native.md)），其行为与 `cobaltite run` 相同。含有任何尚不支持内容的程序会被拒绝，并给出其位置。
+
+| | 状态 |
+| --- | --- |
+| `MOVE`、`INITIALIZE`、算术运算和 `COMPUTE`，带 `ROUNDED` 和 `ON SIZE ERROR` | ✔ 按 `run` 支持的每种方言的规则 |
+| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ✔ |
+| 表、`OCCURS DEPENDING ON`、引用修饰、编辑型数据项、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
+| `DISPLAY`，从标准输入 `ACCEPT`，以及日期、日和时间的 `ACCEPT` | ✔ 不包括屏幕 |
+| `INSPECT`、`STRING`、`UNSTRING`、`CLASS`、`PROGRAM COLLATING SEQUENCE` | ✔ |
+| 内部函数 | ✔ 不包括 `EXCEPTION-STATUS` 和 `EXCEPTION-FILE` |
+| 开关 | ✔ 使用 `compile --switches` |
+| 对字面量或对字母数字数据项中的名称 `CALL`、`CANCEL`、`LINKAGE SECTION`、嵌套程序、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 适用于一起编译的程序，以及输入描述中说明的程序，`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED` 和 `RETURNING`、`RECURSIVE` 和 `LOCAL-STORAGE`；不包括程序指针 |
+| 顺序文件、行顺序文件、相对文件和索引文件：`OPEN`、`CLOSE`、`READ`（下一条、上一条、按键）、带 `ADVANCING` 的 `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ 也包括 `LINAGE`、长度存放在数据项中的记录、说明性过程（包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程）、`EXTERNAL` 文件、`INITIAL` 程序中的文件，以及位于 `LINKAGE SECTION` 中的名称、FILE STATUS、RELATIVE KEY 或记录长度；但不能是带下标的、经引用修饰的或被 `OCCURS DEPENDING ON` 移位的，也不能是这样的记录区 |
+| `EXTERNAL` 数据 | ✔ |
+| 独立段，由 `ALTER` 在方言规定之处使其恢复初始状态 | ✔ |
+| 实参、命令行和环境（`ACCEPT … FROM ARGUMENT-VALUE`、`ENVIRONMENT` 等，`SET ENVIRONMENT`） | ✔ 程序在执行时获得其实参 |
+| `USE FOR DEBUGGING` | ✔ 程序执行时由 `COBALTITE_DEBUGGING=1` 打开，与 `run --debugging` 相同 |
+| 带字面量的 `STOP` | ✔ 不包括屏幕 |
+| `--input`（输入描述）、`--mcs` | ✔ 程序执行时作为 `COBALTITE_INPUT` 和 `COBALTITE_MCS`；不包括 `keys`、`sql`、`cics` 和 `ims` |
+| 带 `USING`、`GIVING`、`INPUT PROCEDURE`、`OUTPUT PROCEDURE` 的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN`、`SORT-RETURN`；表的 `SORT` | ✔ |
+| 报表编写器 | ✔ |
+| 通信模块 | ✔ 使用输入描述中的消息，或 `COBALTITE_MCS` 的系统 |
+| 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ✔ 与解释器中相同，使用其地址；不包括程序指针，也不包括 `SET … TO ENTRY` |
+| `EXEC SQL`、CICS、DL/I、XML、JSON、屏幕、面向对象 COBOL | ✘ |
+
+只在 Linux 上试过。在 COBOL 85 测试套件中，按 `IBM` 的规则，全部 392 个程序都能编译；按 `GC` 和 `ISO:1985` 的规则，403 个中有 395 个能编译，只有通信模块的 8 个除外，它们需要输入描述；每个程序给出的报告都与 `cobaltite run` 给出的相同。
+
+## 与什么做了比较
+
+| 内容 | 比较对象 | 结果 |
+| --- | --- | --- |
+| 语法树 | Java 版 Koopa，在 COBOL 85 测试套件上 | 相同，已记录的更正除外 |
+| `GC` 的严格模式 | GnuCOBOL 3.2，在其自身的测试套件上 | 对它能编译的程序中的 7 个提出异议 |
+| `GC` 的记录布局 | GnuCOBOL 3.2，随机记录中的 12,266 个数据项 | 无差异 |
+| 数据项在哪里被使用 | `cobc -Xref`，NIST 套件的 423 个程序 | 129,223 个引用中约 97 % 相同；其余做了抽样检查 |
+| 按 `GC` 执行程序 | GnuCOBOL 3.2，179 个含算术运算、字符串和 `SEARCH` 的随机程序 | 39,402 行输出，无差异；不包括 GnuCOBOL 的错误，参见 [fuzz_cobc.rs](../../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
+| `GC` 的索引文件和相对文件、`SORT` 和 `MERGE` | GnuCOBOL 3.2，为其编写的 8 个程序 | 相同，上文提到的错误以及未定义的内容除外 |
+| 按 `IBM` 执行程序 | 带 `-std=ibm` 的 GnuCOBOL 3.2，同类程序 | 在两者规则相同之处相同；未与 IBM 的编译器做过比较 |
+| 按 `ISO:1985`、`IBM` 和 `GC` 执行程序 | COBOL 85 测试套件（NIST），403、392 和 403 个自检程序 | 全部执行到底：`ISO:1985` 通过 9,582 项测试，无失败；`IBM` 通过 9,435 项，无失败；`GC` 通过 9,546 项，失败 35 项，失败之处是 GnuCOBOL 的做法与标准不同。对 `IBM` 另有 11 个程序被略过，因为它们属于 IBM 没有的模块；[详情](../todo.md#the-cobol-85-test-suite) |
+| 翻译为 Java | `cobaltite run`，1,300 个含算术运算和 `MOVE` 的随机程序，1,900 个含 `PERFORM` 和 `GO TO` 的，200 个含记录、`CALL` 和文件的，300 个含嵌套程序和共享参数的，300 个含 `OCCURS DEPENDING ON` 的，300 个含长度不同记录的；按 `GC` 的规则，250 个含商的，150 个含长度不同记录的，100 个含带键文件的，8,900 条含没有精确结果的函数的语句（对 `IBM` 也有 8,900 条），500 个对这些函数使用极端值的，以及含算术运算、文本、控制流、记录和嵌套程序的各约 100 个 | 相同；对于在返回之前再次被执行的 `PERFORM`，结果与 GnuCOBOL 3.2 相同 |
+
+## 平台
+
+| | 命令行 | 桌面应用程序 |
+| --- | --- | --- |
+| Windows 11，x64 | ✔ | ✔ |
+| Linux | 未试过 | 未试过 |
+| macOS | 未试过 | 未试过 |
