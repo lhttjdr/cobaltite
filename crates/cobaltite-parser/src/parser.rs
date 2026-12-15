@@ -461,24 +461,27 @@ impl CobolParser {
         }
 
         let mut dialect_uses = Vec::new();
+        // The trees of what is parsed on its own, whose words strict mode may name.
+        let mut parsed_apart = Vec::new();
         if accepts {
             dialect_uses.extend_from_slice(parse.dialect_uses());
             // Compiler directives, COPY and REPLACE are parsed on their own,
             // before the program is.
             let source = parse.source_mut();
             let others = [
-                source.find_source::<CompilerDirectives>().map(|s| s.dialect_uses().to_vec()),
-                source.find_source::<CopyInclude>().map(|s| s.dialect_uses().to_vec()),
-                source.find_source::<SqlInclude>().map(|s| s.dialect_uses().to_vec()),
-                source.find_source::<Replace>().map(|s| s.dialect_uses().to_vec()),
+                source.find_source::<CompilerDirectives>().map(|s| (s.dialect_uses().to_vec(), s.handled_directives().to_vec())),
+                source.find_source::<CopyInclude>().map(|s| (s.dialect_uses().to_vec(), s.handled_directives().to_vec())),
+                source.find_source::<SqlInclude>().map(|s| (s.dialect_uses().to_vec(), s.handled_directives().to_vec())),
+                source.find_source::<Replace>().map(|s| (s.dialect_uses().to_vec(), s.handled_directives().to_vec())),
             ];
-            for uses in others.iter().flatten() {
-                DialectUse::append(&mut dialect_uses, uses);
+            for (uses, trees) in others.into_iter().flatten() {
+                DialectUse::append(&mut dialect_uses, &uses);
+                parsed_apart.extend(trees);
             }
         }
         if let Some(dialect) = self.strict {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
-            for (token, text) in dialect.check(&dialect_uses, tree.as_ref()) {
+            for (token, text) in dialect.check(&dialect_uses, tree.as_ref(), &parsed_apart) {
                 parse.messages().warn(Some(token), text);
             }
         }

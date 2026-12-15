@@ -118,7 +118,7 @@ impl Reader<'_> {
                     complain(&format!("Could not parse {}", file.display()));
                     return Ok(None);
                 };
-                if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree)).is_empty() {
+                if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree), &[]).is_empty() {
                     return Ok(None);
                 }
                 let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();

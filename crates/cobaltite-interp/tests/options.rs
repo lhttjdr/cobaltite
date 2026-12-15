@@ -306,10 +306,29 @@ fn ibm_signs_in_comparisons() {
     ]);
 }
 
+/// A line of fixed format whose literal goes past column 72, as the name of a file in a
+/// long temporary folder does, continued on the next lines: up to column 72 is the
+/// literal, and each line after it has `-` in column 7 and goes on after a quote.
+fn continued(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    if chars.len() <= 72 {
+        return line.to_string();
+    }
+    assert!(chars[..72].contains(&'\''), "only a literal can be continued: {line}");
+    let mut out: String = chars[..72].iter().collect();
+    for part in chars[72..].chunks(60) {
+        out += &format!("\n      -    '{}", part.iter().collect::<String>());
+    }
+    out
+}
+
 /// A program in fixed format with files, after an option. `@` is a folder of its own,
-/// whose files are given back.
+/// whose files are given back. Its name is continued on the next lines, see [`continued`].
 fn with_files(option: &str, files: &str, descriptions: &str, data: &str, procedure: &str, expected: &str, names: &[&str]) -> Vec<Vec<u8>> {
-    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-{}", std::process::id(), names.join("-")));
+    // A name so long that the names of the files always have to be continued, wherever
+    // the temporary folder is.
+    let long = "with-a-name-so-long-that-the-names-of-its-files-go-past-column-72";
+    let folder = std::env::temp_dir().join(format!("cobaltite-options-{}-{}-{long}", std::process::id(), names.join("-")));
     std::fs::create_dir_all(&folder).unwrap();
     let lines = |text: &str| text.split('\n').map(|l| format!("       {l}\n")).collect::<String>();
     let source = format!(
@@ -321,6 +340,7 @@ fn with_files(option: &str, files: &str, descriptions: &str, data: &str, procedu
         ))
     )
     .replace('@', folder.to_str().unwrap());
+    let source: String = source.lines().map(|l| continued(l) + "\n").collect();
     shows(IBM, &source, expected);
     let found = names.iter().map(|n| std::fs::read(folder.join(n)).unwrap()).collect();
     std::fs::remove_dir_all(&folder).unwrap();

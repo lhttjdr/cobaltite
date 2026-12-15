@@ -526,11 +526,19 @@ fn micro_focus_has_these_only_by_a_directive() {
 fn micro_focus_has_these_directives_only_by_a_directive() {
     assert_ne!(directive_warnings("-INC SOME", "MF"), 0);
     assert_ne!(directive_warnings("       ++INCLUDE SOME", "MF"), 0);
+    // A warning names the whole directive, not its first character.
+    assert_eq!(directive_words("-INC SOME", "MF"), ["-INC"]);
+    assert_eq!(directive_words("       ++INCLUDE SOME", "MF"), ["++INCLUDE"]);
 }
 
 /// How many warnings strict mode gives for a line in the working-storage section of a
 /// program in fixed format, with the preprocessor.
 fn directive_warnings(line: &str, dialect: &str) -> usize {
+    directive_words(line, dialect).len()
+}
+
+/// The words at which strict mode objects in a line as [`directive_warnings`] has it.
+fn directive_words(line: &str, dialect: &str) -> Vec<String> {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
     let source = format!(
         "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
@@ -540,7 +548,7 @@ fn directive_warnings(line: &str, dialect: &str) -> usize {
     let dialect = strict;
     let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect, ..Default::default() };
     let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
-    r.warnings.len()
+    r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
 
 /// Directives which no page of Visual COBOL 8.0 has: it has $SET and $DISPLAY, and of

@@ -452,13 +452,15 @@ impl Dialect {
 
     /// All which this dialect does not have: the syntax, and names which are
     /// reserved words. Each with where it is.
-    pub fn check(&self, uses: &[DialectUse], tree: Option<&Rc<Tree>>) -> Vec<(TokenRef, String)> {
+    /// `apart` are the trees of what was parsed on its own, as compiler directives and COPY
+    /// statements, whose words the objections to them name.
+    pub fn check(&self, uses: &[DialectUse], tree: Option<&Rc<Tree>>, apart: &[Rc<Tree>]) -> Vec<(TokenRef, String)> {
         let mut directives = Vec::new();
         if let Some(t) = tree {
             directives_in(t, &mut directives);
         }
         let this = self.with_directives(directives);
-        let all_words = tree.map(Words::new).unwrap_or_default();
+        let all_words = Words::of(tree.into_iter().chain(apart));
         let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
             let text = this.explain(u, &word);
@@ -647,9 +649,21 @@ pub struct Words {
 
 impl Words {
     pub fn new(tree: &Rc<Tree>) -> Words {
-        let tokens = tree.tokens();
-        let places = tokens.iter().enumerate().map(|(i, t)| (t.ranges().as_ptr(), i)).collect();
-        Words { tokens, places }
+        Words::of([tree])
+    }
+
+    /// The words of several trees, each of which goes on by itself.
+    pub fn of<'a>(trees: impl IntoIterator<Item = &'a Rc<Tree>>) -> Words {
+        let mut words = Words::default();
+        for tree in trees {
+            for t in tree.tokens() {
+                words.places.entry(t.ranges().as_ptr()).or_insert(words.tokens.len());
+                words.tokens.push(t);
+            }
+            // So that no word goes on into the next tree.
+            words.tokens.push(data::Token::new(" ", data::Position::zero(), data::Position::zero(), &[]));
+        }
+        words
     }
 
     /// The word which starts with this token of the source, as one token. The
@@ -657,8 +671,21 @@ impl Words {
     pub fn starting_with(&self, first: &TokenRef) -> TokenRef {
         let Some(&from) = self.places.get(&first.ranges().as_ptr()) else { return first.clone() };
         let is_word = |t: &str| t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
-        let is_part = |t: &&TokenRef| t.has_tag(Tag::PROGRAM_TEXT_AREA) && is_word(t.text());
-        let length = self.tokens[from..].iter().take_while(is_part).count();
+        // What starts a directive, as `++INCLUDE`, `>>SOURCE` and `$SET`.
+        let leads = |t: &str| !t.is_empty() && t.chars().all(|c| matches!(c, '+' | '>' | '$'));
+        let mut length = 0;
+        let mut in_word = false;
+        for t in &self.tokens[from..] {
+            if !t.has_any_tag(&[Tag::PROGRAM_TEXT_AREA, Tag::COMPILER_DIRECTIVE]) {
+                break;
+            }
+            if is_word(t.text()) {
+                in_word = true;
+            } else if in_word || !leads(t.text()) {
+                break;
+            }
+            length += 1;
+        }
         if length < 2 {
             return first.clone();
         }
