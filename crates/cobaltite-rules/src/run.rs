@@ -102,6 +102,17 @@ pub enum Shown {
     MicroFocus,
 }
 
+/// What ACCEPT and DISPLAY do on the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screens {
+    /// They are refused.
+    None,
+    /// As Micro Focus has them, by its manual.
+    MicroFocus,
+    /// As cobc 3.2 has them, as measured with `tools/screens`.
+    GnuCobol,
+}
+
 /// How programs get at the command line and at environment variables.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Surroundings {
@@ -121,7 +132,7 @@ const SELDOM_NEEDED: Run = Run {
     shown: Some(Shown::MicroFocus),
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
-    has_screens: Some(false),
+    screens: Some(Screens::None),
     passes_integers: Some(false),
     surroundings: Some(Surroundings::None),
     closed_files_have_modes: Some(false),
@@ -257,9 +268,15 @@ run_rules! {
     /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
     /// the CALL which that is in.
     display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);
-    /// ACCEPT and DISPLAY can be for places on the screen, and what they do there is as
-    /// Micro Focus has it. Otherwise those statements are refused.
-    has_screens: bool = "screens", |v| choice(v, &[("none", false), ("not-supported", false), ("micro-focus", true)]);
+    /// What ACCEPT and DISPLAY do on the screen, and the SCREEN SECTION.
+    screens: Screens = "screens", |v| {
+        choice(v, &[
+            ("none", Screens::None),
+            ("not-supported", Screens::None),
+            ("micro-focus", Screens::MicroFocus),
+            ("gnucobol", Screens::GnuCobol),
+        ])
+    };
     surroundings: Surroundings = "environment", |v| {
         choice(v, &[("none", Surroundings::None), ("gnucobol", Surroundings::GnuCobol), ("micro-focus", Surroundings::MicroFocus)])
     };

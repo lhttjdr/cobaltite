@@ -275,7 +275,12 @@ impl<'a> Translator<'a> {
 
     fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
-            let Operation::Display { items, newline, to_errors } = o else { return unsupported(s) };
+            let Operation::Display { items, newline, to_errors } = o else {
+                if let Operation::DisplayOnScreen(_) = o {
+                    return self.no("DISPLAY on the screen");
+                }
+                return unsupported(s);
+            };
             let mut parts: Vec<String> = Vec::new();
             let mut text: Vec<u8> = Vec::new();
             for i in items {

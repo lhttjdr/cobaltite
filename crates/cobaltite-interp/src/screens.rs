@@ -8,6 +8,18 @@ use cobaltite_runtime::{Figurative, Kind};
 
 use crate::{Machine, Outcome, Problem, Result1};
 
+mod gnucobol;
+
+/// What came of waiting for a key for a limited time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Waited {
+    Key(Key),
+    /// The time went by first.
+    Late,
+    /// There will not be any more keys.
+    Over,
+}
+
 /// Where the screen of a program is shown, and its keys are typed.
 pub trait Terminal {
     /// How many lines and columns it has.
@@ -17,6 +29,11 @@ pub trait Terminal {
     fn bell(&mut self) -> io::Result<()>;
     /// Waits for a key. `None` if there will not be any more.
     fn key(&mut self) -> io::Result<Option<Key>>;
+    /// Waits for a key at most so long, for TIMEOUT of GnuCOBOL.
+    fn key_within(&mut self, limit: std::time::Duration) -> io::Result<Waited> {
+        let _ = limit;
+        Err(io::Error::new(io::ErrorKind::Unsupported, "this terminal cannot wait for a key for a limited time"))
+    }
 }
 
 /// The size of the screen if the keys are in a description of the input.
@@ -32,6 +49,10 @@ pub(crate) struct OnScreen {
     accepted: usize,
     /// It is not what was last written.
     is_new: bool,
+    /// For GnuCOBOL: the mode of inserting, which goes on from one ACCEPT to the next, and
+    /// the CRT STATUS of the last one.
+    inserts: bool,
+    escape_key: u16,
 }
 
 /// The keys of one ACCEPT as they are in a description: characters as they are, and others
@@ -145,6 +166,9 @@ impl Machine<'_> {
 
     /// A DISPLAY on the console while the screen is used.
     pub(crate) fn print_on_screen(&mut self, text: &[u8]) -> Result1<()> {
+        if self.has_screens_of_gnucobol() {
+            return self.print_for_gnucobol(text);
+        }
         let mut screen = self.take_screen()?;
         screen.print(text);
         self.put_screen(screen)
@@ -282,6 +306,9 @@ impl Machine<'_> {
     // -- statements ----------------------------------------------------------
 
     pub(crate) fn display_on_screen(&mut self, all: &[Showing]) -> Result1<()> {
+        if self.has_screens_of_gnucobol() {
+            return self.display_for_gnucobol(all);
+        }
         let mut screen = self.take_screen()?;
         let mut behind = 0;
         let mut has_bell = false;
@@ -364,6 +391,9 @@ impl Machine<'_> {
     }
 
     pub(crate) fn accept_on_screen(&mut self, form: &ScreenForm) -> Result1<()> {
+        if self.has_screens_of_gnucobol() {
+            return self.accept_for_gnucobol(form);
+        }
         let mut screen = self.take_screen()?;
         self.on_screen.accepted += 1;
         let start = self.corner(&form.fields.at, Verb::Accept, &mut screen, 0)?;

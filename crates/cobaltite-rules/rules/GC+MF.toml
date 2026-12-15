@@ -5,6 +5,9 @@ name = "GC+MF"
 [run]
 binary = "bytes"
 data-without-value = "spaces"
+# What cobc shows on the screen with -std=mf is not as with -std=default
+# (tools/screens/gnucobol-mf.out), and it was not looked into.
+screens = "not-supported"
 
 # after-variable-table is not known: items stay after such a table, but move after a
 # group with one in it.
@@ -38,6 +41,7 @@ computational-decimal = { alphanumeric = true, alphanumeric-edited = true, natio
 floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
 
 [evidence]
+"run.screens" = "measured"
 "run.binary" = "measured"
 "run.data-without-value" = "measured"
 "storage.binary" = "measured"

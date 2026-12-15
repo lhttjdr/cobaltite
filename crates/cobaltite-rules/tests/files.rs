@@ -105,7 +105,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus.
-    let is_other = |a: &str| a.contains("wraps_binaries") || a.contains("has_screens") || a.contains("surroundings");
+    let is_other = |a: &str| a.contains("wraps_binaries") || a.contains("screens:") || a.contains("surroundings");
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");

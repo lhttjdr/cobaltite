@@ -1,10 +1,12 @@
-//! The terminal as the screen of ACCEPT and DISPLAY of Micro Focus.
+//! The terminal as the screen of ACCEPT and DISPLAY of Micro Focus and of GnuCOBOL.
 
 use std::io::{self, Write};
 
-use cobaltite_interp::Terminal;
+use std::time::{Duration, Instant};
+
+use cobaltite_interp::{Terminal, Waited};
 use cobaltite_runtime::screen::{Cell, Key, Look, Screen};
-use crossterm::event::{read, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{poll, read, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::style::{Attribute, Color, Print, SetAttribute, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{disable_raw_mode, enable_raw_mode, size, Clear, ClearType, DisableLineWrap, EnableLineWrap};
 use crossterm::{cursor, execute, queue};
@@ -59,7 +61,14 @@ impl Drop for Console {
 fn look(out: &mut impl Write, l: Look) -> io::Result<()> {
     queue!(out, SetAttribute(Attribute::Reset))?;
     queue!(out, SetForegroundColor(COLOURS[l.foreground as usize % 16]), SetBackgroundColor(COLOURS[l.background as usize % 16]))?;
-    for (is_on, attribute) in [(l.blinks, Attribute::SlowBlink), (l.is_reverse, Attribute::Reverse), (l.is_underlined, Attribute::Underlined)] {
+    let attributes = [
+        (l.blinks, Attribute::SlowBlink),
+        (l.is_reverse, Attribute::Reverse),
+        (l.is_underlined, Attribute::Underlined),
+        (l.is_bold, Attribute::Bold),
+        (l.is_dim, Attribute::Dim),
+    ];
+    for (is_on, attribute) in attributes {
         if is_on {
             queue!(out, SetAttribute(attribute))?;
         }
@@ -121,7 +130,21 @@ impl Terminal for Console {
     }
 
     fn key(&mut self) -> io::Result<Option<Key>> {
+        match self.key_within(Duration::MAX)? {
+            Waited::Key(key) => Ok(Some(key)),
+            _ => Ok(None),
+        }
+    }
+
+    fn key_within(&mut self, limit: Duration) -> io::Result<Waited> {
+        let end = Instant::now().checked_add(limit);
         loop {
+            if let Some(end) = end {
+                let left = end.saturating_duration_since(Instant::now());
+                if left.is_zero() || !poll(left)? {
+                    return Ok(Waited::Late);
+                }
+            }
             let Event::Key(k) = read()? else { continue };
             if k.kind == KeyEventKind::Release {
                 continue;
@@ -130,7 +153,7 @@ impl Terminal for Console {
                 return Err(io::Error::new(io::ErrorKind::Interrupted, "ended by Ctrl+C"));
             }
             if let Some(key) = key_of(&k) {
-                return Ok(Some(key));
+                return Ok(Waited::Key(key));
             }
         }
     }

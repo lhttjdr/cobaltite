@@ -38,7 +38,7 @@ use cobaltite_runtime::{
 
 pub use communication::moment;
 pub use described::Described;
-pub use screens::Terminal;
+pub use screens::{Terminal, Waited};
 pub use sql::Statement;
 
 /// Why a program did not come to its end.

@@ -34,6 +34,10 @@ pub struct Editing {
 }
 
 impl Editing {
+    pub fn blank_when_zero(&self) -> bool {
+        self.blank_when_zero
+    }
+
     /// For the picture of a numeric-edited item, with how many digits it has
     /// and how many of them are after the decimal point.
     pub fn numeric(picture: &str, digits: u32, scale: i32, comma_is_point: bool, blank_when_zero: bool) -> Result<Editing, String> {
