@@ -456,6 +456,32 @@ fn directories_and_missing_ones() {
     assert!(!std::path::Path::new(&missing).parent().unwrap().exists());
 }
 
+/// Lines opened I-O: REWRITE replaces them where they are. The output and the file are those
+/// of cobc 3.2.
+#[test]
+fn rewritten_lines() {
+    let path = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-lines", std::process::id()));
+    std::fs::write(&path, b"abcd\nef\r\nghijklm\nst\nuv\nno").unwrap();
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT C ASSIGN TO {:?} ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.\nDATA DIVISION.\nFILE SECTION.\nFD C.\n01 R PIC X(4).\n\
+        WORKING-STORAGE SECTION.\n01 FS PIC XX.\nPROCEDURE DIVISION.\n\
+        OPEN I-O C. DISPLAY FS. MOVE 'A' TO R. REWRITE R. DISPLAY FS.\n\
+        READ C. DISPLAY FS ' ' R. REWRITE R FROM 'XY'. DISPLAY FS. REWRITE R FROM 'A'. DISPLAY FS.\n\
+        READ C. DISPLAY FS ' ' R. REWRITE R FROM 'LONG'. DISPLAY FS. REWRITE R FROM 'A'. DISPLAY FS.\n\
+        READ C. DISPLAY FS ' ' R. REWRITE R FROM 'Z'. DISPLAY FS.\n\
+        READ C. DISPLAY FS ' ' R. REWRITE R FROM X'5101'. DISPLAY FS.\n\
+        READ C. DISPLAY FS ' ' R. REWRITE R FROM 'Q'. DISPLAY FS.\n\
+        READ C. DISPLAY FS ' ' R. REWRITE R FROM 'NO'. DISPLAY FS.\n\
+        READ C. DISPLAY FS. REWRITE R. DISPLAY FS. WRITE R. DISPLAY FS. CLOSE C. DISPLAY FS.\nSTOP RUN.\n",
+        path.display().to_string()
+    );
+    let expected = "00\n43\n00 abcd\n00\n43\n00 ef  \n44\n43\n06 ghij\n00\n00 klm \n71\n00 klm \n00\n00 st  \n00\n00\n00\n48\n00\n";
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), expected);
+    assert_eq!(std::fs::read(&path).unwrap(), b"XY  \nef\r\nZ  jQ  \nNO\nuv\nno");
+    std::fs::remove_file(&path).unwrap();
+}
+
 /// After CLOSE the declarative for the mode is still for the file. For IBM
 /// there is none, so the program ends with an error.
 #[test]

@@ -107,6 +107,8 @@ enum Stream {
     Uncreated,
     /// A directory opened for input, as GnuCOBOL does it: reading it fails.
     Directory,
+    /// Lines opened I-O, as GnuCOBOL does it: they are read, and replaced where they are.
+    Lines(BufReader<File>),
 }
 
 struct Open {
@@ -207,6 +209,12 @@ impl SequentialFile {
             }
             return *b"37";
         }
+        // GnuCOBOL does not create it.
+        let rewrites_lines = mode == OpenMode::Both && self.organization == Organization::Lines && self.rules.has_gnucobol_statuses;
+        if is_missing && rewrites_lines {
+            self.open = Some(Open::new(Stream::Uncreated));
+            return WAS_MISSING;
+        }
         let mut options = OpenOptions::new();
         let file = match mode {
             OpenMode::Input => options.read(true),
@@ -261,7 +269,8 @@ impl SequentialFile {
         let stream = match mode {
             OpenMode::Input => Stream::Reader(BufReader::new(file)),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(file)),
-            // Records are replaced in place, which lines cannot be.
+            OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(file)),
+            // Records are replaced in place, which lines cannot be but by GnuCOBOL.
             OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print) => return *b"37",
             OpenMode::Both => Stream::Both(file),
         };
@@ -303,6 +312,24 @@ impl SequentialFile {
                 return AT_END;
             }
             Stream::Directory => return FAILED,
+            Stream::Lines(r) => {
+                // What REWRITE can replace.
+                let before = r.stream_position();
+                let status = match line(r, record, length) {
+                    Ok(Some(OK)) if record.iter().any(|b| is_control(*b)) => HAS_CONTROL,
+                    Ok(Some(s)) => s,
+                    Ok(None) => {
+                        open.at_end = true;
+                        return AT_END;
+                    }
+                    Err(_) => return FAILED,
+                };
+                match (before, r.stream_position()) {
+                    (Ok(before), Ok(after)) => open.last_read = Some((after - before) as usize),
+                    _ => return FAILED,
+                }
+                return status;
+            }
             Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print) => {
                 return match line(r, record, length) {
                     Ok(Some(OK)) if self.rules.has_gnucobol_statuses && record.iter().any(|b| is_control(*b)) => HAS_CONTROL,
@@ -549,6 +576,9 @@ impl SequentialFile {
         if matches!(self.open, Some(Open { stream: Stream::Uncreated, .. })) {
             return *b"43";
         }
+        if let Some(Open { stream: Stream::Lines(r), last_read, .. }) = &mut self.open {
+            return rewrite_line(r, last_read.take(), record);
+        }
         let Some(Open { stream: Stream::Both(f), last_read, headed, .. }) = &mut self.open else { return *b"49" };
         match last_read.take() {
             None => *b"43",
@@ -563,6 +593,34 @@ impl SequentialFile {
             }
         }
     }
+}
+
+/// As GnuCOBOL does it: the record, without the spaces at its end, replaces the line which was
+/// read last, which took `read` bytes with its end; spaces fill the rest of the line. GnuCOBOL
+/// takes one of the bytes for the end even if the line was cut, or the last one has no end.
+fn rewrite_line(r: &mut BufReader<File>, read: Option<usize>, record: &[u8]) -> Status {
+    let Some(read) = read else { return *b"43" };
+    let room = read.saturating_sub(1);
+    let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+    if end > room {
+        return *b"44";
+    }
+    if record.iter().any(|b| *b < b' ') {
+        // GnuCOBOL goes back to the line, so that it is read again.
+        return match r.stream_position().and_then(|after| r.seek(SeekFrom::Start(after - read as u64))) {
+            Ok(_) => NOT_TEXT,
+            Err(_) => FAILED,
+        };
+    }
+    let mut text = record[..end].to_vec();
+    text.resize(room, b' ');
+    let mut replaced = || -> io::Result<()> {
+        let after = r.stream_position()?;
+        r.seek(SeekFrom::Start(after - read as u64))?;
+        r.get_mut().write_all(&text)?;
+        r.seek(SeekFrom::Start(after)).map(|_| ())
+    };
+    status(replaced())
 }
 
 fn lines(w: &mut BufWriter<File>, n: usize) -> io::Result<()> {
@@ -803,6 +861,54 @@ mod tests {
             assert!(!path.parent().unwrap().exists());
             assert_eq!(optional(gnucobol).open(&path, OpenMode::Extend), FAILED);
         }
+    }
+
+    /// Lines opened I-O, as cobc 3.2 does it. They are replaced where they are, and one byte
+    /// of what was read is always taken for the end of the line.
+    #[test]
+    fn rewritten_lines() {
+        with_file("rewritten", |path| {
+            let gnucobol = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
+            std::fs::write(path, b"abcd\nef\r\nghijklm\nst\nno").unwrap();
+            assert_eq!(SequentialFile::new(Organization::Lines, 4, FileRules::default()).open(path, OpenMode::Both), *b"37");
+            let mut f = SequentialFile::new(Organization::Lines, 4, gnucobol);
+            assert_eq!(f.open(path, OpenMode::Both), OK);
+            let mut record = [0; 4];
+            let mut read = |f: &mut SequentialFile| {
+                let status = f.read(&mut record).0;
+                format!("{} {}", String::from_utf8_lossy(&status), String::from_utf8_lossy(&record))
+            };
+            assert_eq!(f.rewrite(b"A   "), *b"43");
+            assert_eq!(read(&mut f), "00 abcd");
+            assert_eq!([f.rewrite(b"XY  "), f.rewrite(b"A   ")], [OK, *b"43"]);
+            // The carriage return is replaced as well.
+            assert_eq!(read(&mut f), "00 ef  ");
+            assert_eq!([f.rewrite(b"LONG"), f.rewrite(b"A   ")], [*b"44", *b"43"]);
+            assert_eq!(read(&mut f), "06 ghij");
+            assert_eq!(f.rewrite(b"Z   "), OK);
+            assert_eq!(read(&mut f), "00 klm ");
+            // The line is read again.
+            assert_eq!([f.rewrite(b"Q\x01  "), f.rewrite(b"Q   ")], [NOT_TEXT, *b"43"]);
+            assert_eq!(read(&mut f), "00 klm ");
+            assert_eq!(f.rewrite(b"Q   "), OK);
+            assert_eq!(read(&mut f), "00 st  ");
+            assert_eq!(f.rewrite(b"NO  "), OK);
+            // The last line has no end, but a byte of it is taken for one.
+            assert_eq!(read(&mut f), "00 no  ");
+            assert_eq!(f.rewrite(b"NO  "), *b"44");
+            assert_eq!(read(&mut f), "10 no  ");
+            assert_eq!([f.rewrite(b"A   "), f.write(b"A   ", None)], [*b"43", *b"48"]);
+            assert_eq!(f.close(), OK);
+            assert_eq!(std::fs::read(path).unwrap(), b"XY  \nef\r\nZ  jQ  \nNO\nno");
+
+            // Nor is an OPTIONAL one created.
+            std::fs::remove_file(path).unwrap();
+            let mut f = SequentialFile::new(Organization::Lines, 4, gnucobol).optional(true);
+            assert_eq!(f.open(path, OpenMode::Both), WAS_MISSING);
+            assert_eq!([read(&mut f), read(&mut f)], ["10 no  ", "46 no  "]);
+            assert_eq!([f.rewrite(b"A   "), f.write(b"A   ", None), f.close()], [*b"43", *b"48", OK]);
+            assert!(!path.exists());
+        });
     }
 
     #[test]

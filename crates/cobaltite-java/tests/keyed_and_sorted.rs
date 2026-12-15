@@ -77,6 +77,22 @@ fn directories() {
     }
 }
 
+/// Lines opened I-O, as GnuCOBOL does it: REWRITE replaces them where they are.
+#[test]
+fn rewritten_lines() {
+    let select = "SELECT C ASSIGN TO \x27@/l\x27 ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let program = "OPEN I-O C. DISPLAY FS. MOVE \x27A\x27 TO R. REWRITE R. DISPLAY FS.
+        READ C. DISPLAY FS R. REWRITE R FROM \x27XY\x27. DISPLAY FS. REWRITE R FROM \x27A\x27. DISPLAY FS.
+        READ C. DISPLAY FS R. REWRITE R FROM \x27LONG\x27. DISPLAY FS. REWRITE R FROM \x27A\x27. DISPLAY FS.
+        READ C. DISPLAY FS R. REWRITE R FROM \x27Z\x27. DISPLAY FS.
+        READ C. DISPLAY FS R. REWRITE R FROM X\x275101\x27. DISPLAY FS. READ C. DISPLAY FS R. REWRITE R FROM \x27Q\x27. DISPLAY FS.
+        READ C. DISPLAY FS R. REWRITE R FROM \x27NO\x27. DISPLAY FS. READ C. DISPLAY FS R. REWRITE R FROM \x27NO\x27. DISPLAY FS.
+        READ C. DISPLAY FS. REWRITE R. DISPLAY FS. WRITE R. DISPLAY FS. CLOSE C. DISPLAY FS.
+        OPEN INPUT C. PERFORM 7 TIMES READ C DISPLAY FS R END-PERFORM. CLOSE C.";
+    let groups = [vec![with_files("LINIO", select, "FD C.\n01 R PIC X(4).", DATA, program)]];
+    check_groups_by("linio-gc", &groups, &[("l", b"abcd\nef\r\nghijklm\nst\nno")], Dialect::GnuCobol);
+}
+
 #[test]
 fn relative() {
     let select = |access: &str, status: &str| format!("SELECT C ASSIGN TO '@/r#' ORGANIZATION RELATIVE ACCESS {access} RELATIVE KEY N{status}.");

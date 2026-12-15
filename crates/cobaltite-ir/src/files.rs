@@ -15,8 +15,9 @@ use crate::*;
 
 type Part = crate::syntax::Part;
 
-/// What can only be told when all statements are known.
-pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option<&'a File>) -> Vec<Error> {
+/// What can only be told when all statements are known. `rewrites_lines`: lines can be opened
+/// I-O, as GnuCOBOL does it.
+pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option<&'a File>, rewrites_lines: bool) -> Vec<Error> {
     let mut errors = Vec::new();
     for (operation, at) in blocks.iter().flat_map(|b| &b.operations) {
         let (file, mode) = match operation {
@@ -37,7 +38,7 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
             (Organization::Print, OpenMode::Input | OpenMode::Both) if f.linage.is_some() => "reading a file with LINAGE",
             (Organization::Print, OpenMode::Input | OpenMode::Both) if f.has_reports => "reading a file with reports",
             (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
-            (Organization::Lines, OpenMode::Both) => "I-O for a file which is LINE SEQUENTIAL",
+            (Organization::Lines, OpenMode::Both) if !rewrites_lines => "I-O for a file which is LINE SEQUENTIAL",
             _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
                 "EXTEND if the ACCESS MODE is not SEQUENTIAL"
             }

@@ -163,7 +163,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
         }
     }
     if errors.is_empty() && agree_on_files(&mut out) {
-        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]))));
+        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rules.has_gnucobol_statuses)));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -344,7 +344,7 @@ fn program<'a>(
         l.fail(e);
         SqlArea::default()
     });
-    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref()) {
+    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), l.rules.has_gnucobol_statuses) {
         l.fail(e);
     }
     if !l.errors.is_empty() {

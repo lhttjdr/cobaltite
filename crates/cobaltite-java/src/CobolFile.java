@@ -59,8 +59,11 @@ class CobolFile {
     private RandomAccessFile both;
     private String status = "00";
     private boolean isAtEnd;
-    /** The length of the record which was read last, or -1. */
+    /** The length of the record which was read last, or -1. For lines, how many bytes were read for it. */
     private int lastRead = -1;
+    /** For lines: how many bytes were read, and how many when the input was marked. */
+    private long position;
+    private long markedAt;
     /** The length of the record which was read last, whatever was done since. */
     int lengthRead;
     /** What {@link #withLength} says. */
@@ -181,13 +184,19 @@ class CobolFile {
         open(false, path -> output = new BufferedOutputStream(Files.newOutputStream(path, StandardOpenOption.APPEND)));
     }
 
-    /** To read records and replace them. */
+    /** To read records and replace them. Lines only as GnuCOBOL does it, which replaces them where they are. */
     void openInputOutput() {
         open(false, path -> {
             if (!Files.exists(path)) {
                 throw new NoSuchFileException(path.toString());
             }
+            if ((kind == Kind.LINES && !hasOnlyText) || kind == Kind.PRINT) {
+                throw new AccessDeniedException(path.toString());
+            }
             both = new RandomAccessFile(path.toFile(), "rw");
+            if (kind == Kind.LINES) {
+                readFrom(0);
+            }
         });
     }
 
@@ -231,6 +240,7 @@ class CobolFile {
             }
             isAtEnd = false;
             lastRead = -1;
+            position = 0;
             isInLine = false;
             OPEN.add(this);
             result = "00";
@@ -296,7 +306,12 @@ class CobolFile {
                 }
                 output.close();
             } else {
-                (input != null ? input : both).close();
+                if (input != null) {
+                    input.close();
+                }
+                if (both != null) {
+                    both.close();
+                }
             }
         } catch (IOException e) {
             result = "30";
@@ -368,8 +383,13 @@ class CobolFile {
             status = "46";
             return null;
         }
-        if (both == null && (kind == Kind.LINES || kind == Kind.PRINT)) {
-            return readLine();
+        if (kind == Kind.LINES || kind == Kind.PRINT) {
+            long before = position;
+            String line = readLine();
+            if (both != null && line != null) {
+                lastRead = (int) (position - before);
+            }
+            return line;
         }
         int length = size;
         if (hasLengths()) {
@@ -435,8 +455,8 @@ class CobolFile {
         StringBuilder line = new StringBuilder();
         boolean isEmpty = true;
         while (true) {
-            input.mark(2);
-            int c = input.read();
+            mark(2);
+            int c = nextByte();
             if (c < 0) {
                 if (isEmpty) {
                     return atEnd();
@@ -448,13 +468,13 @@ class CobolFile {
                 break;
             }
             if (c == '\r') {
-                int after = input.read();
+                int after = nextByte();
                 if (after == '\n') {
                     break;
                 }
-                input.reset();
-                input.read();
-                input.mark(1);
+                reset();
+                nextByte();
+                mark(1);
             }
             lengthRead = line.length();
             if (line.length() == size) {
@@ -462,7 +482,7 @@ class CobolFile {
                 if (c == '\r') {
                     pushBack(c);
                 } else {
-                    input.reset();
+                    reset();
                 }
                 status = "06";
                 return Cobol.strip(line.toString());
@@ -476,7 +496,24 @@ class CobolFile {
         return Cobol.strip(line.toString());
     }
 
+    private int nextByte() throws IOException {
+        int c = input.read();
+        position += c < 0 ? 0 : 1;
+        return c;
+    }
+
+    private void mark(int limit) {
+        input.mark(limit);
+        markedAt = position;
+    }
+
+    private void reset() throws IOException {
+        input.reset();
+        position = markedAt;
+    }
+
     private void pushBack(int c) {
+        position--;
         input = new java.io.SequenceInputStream(new java.io.ByteArrayInputStream(new byte[] {(byte) c}), input);
         input = new BufferedInputStream(input);
     }
@@ -599,6 +636,10 @@ class CobolFile {
     /** Replaces the record which was read last. */
     void rewrite(String record) {
         String text = exact(record);
+        if (kind == Kind.LINES && both != null && text != null) {
+            rewriteLine(text);
+            return;
+        }
         if (text == null || both == null) {
             done("rewriting", text == null ? "44" : "49");
             return;
@@ -616,6 +657,46 @@ class CobolFile {
             }
         }
         done("rewriting", result);
+    }
+
+    /**
+     * As GnuCOBOL does it: the record, without the spaces at its end, replaces the line which was read last, and spaces
+     * fill the rest of it. One of the bytes read is taken for the end of the line, even if the line was cut, or the last
+     * one has no end.
+     */
+    private void rewriteLine(String text) {
+        int read = lastRead;
+        lastRead = -1;
+        String line = Cobol.strip(text);
+        String result;
+        if (read < 0) {
+            result = "43";
+        } else if (line.length() > read - 1) {
+            result = "44";
+        } else {
+            try {
+                if (line.chars().anyMatch(c -> c < ' ')) {
+                    // GnuCOBOL goes back to the line, so that it is read again.
+                    readFrom(position - read);
+                    result = "71";
+                } else {
+                    both.seek(position - read);
+                    both.write(Cobol.pad(line, read - 1).getBytes(StandardCharsets.ISO_8859_1));
+                    readFrom(position);
+                    result = "00";
+                }
+            } catch (IOException e) {
+                result = "30";
+            }
+        }
+        done("rewriting", result);
+    }
+
+    /** For lines opened I-O: reads on from there. */
+    private void readFrom(long at) throws IOException {
+        both.seek(at);
+        input = new BufferedInputStream(java.nio.channels.Channels.newInputStream(both.getChannel()));
+        position = at;
     }
 
     private interface Writer {
