@@ -3280,7 +3280,8 @@ end
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 # [MF] OSVS: the periods after DECLARATIVES, the headers of sections and paragraphs and END
-# DECLARATIVES can be left out (HRLHLHPDF601).
+# DECLARATIVES can be left out (HRLHLHPDF601), also without the directive OSVS: it only reserves
+# words (HRLHLHNOTN), and this needs none of them.
 def declaratives =
     ( DECLARATIVES . | %only(MF) DECLARATIVES )
     (declarativeSection)*
@@ -7429,7 +7430,7 @@ def relationCondition =
     
     relationSubject (%at ([NOT] relop | %only(MF) ('(' [NOT] relop))) abbreviatedDisjunction
     
-    # [MF] OSVS: x ( = a OR > b) (HRLHLHPDF60Q).
+    # [MF] OSVS: x ( = a OR > b) (HRLHLHPDF60Q), without a directive (HRLHLHNOTN).
     
     # Note that this ^^^^^^^^^^^^^^^^^ is a positive lookahead. This makes sure
     # we're matching an actual relation condition, while leaving the initial 
@@ -7517,7 +7518,7 @@ def relop =
 end
 
 # Micro Focus only warns of THEN in place of THAN (COBCH0676).
-# [MF] OSVS: = TO, > THAN and < THAN (HRLHLHPDF60A).
+# [MF] OSVS: = TO, > THAN and < THAN (HRLHLHPDF60A), without a directive (HRLHLHNOTN).
 def greaterThanOp    = (GREATER [THAN | %only(MF) THEN]  | '>' [%only(MF) THAN] )  end
 def lessThanOp       = (LESS [THAN | %only(MF) THEN]     | '<' [%only(MF) THAN] )  end
 def equalToOp        = (EQUAL [TO]                   | '=' (%not (++ '=')) [%only(MF) TO] )  end

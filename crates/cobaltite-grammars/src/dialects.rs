@@ -68,9 +68,13 @@ impl IbmWords {
         let parts = set_parts(text);
         for (i, part) in parts.iter().enumerate() {
             let SetPart::Name(name) = part else { continue };
+            // The name of a constant (HRCDRHCDIR24), not a directive.
+            if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+                continue;
+            }
+            // A parameter can be in parentheses in place of quotes (HRCDRHCDIR0X).
             let text = match parts.get(i + 1) {
-                Some(SetPart::Text(t)) => Some(t.as_str()),
-                // A parameter in parentheses, which is not read.
+                Some(SetPart::Text(t) | SetPart::Parenthesized(t)) => Some(t.as_str()),
                 Some(SetPart::Other) => continue,
                 _ => None,
             };
@@ -591,8 +595,10 @@ enum SetPart {
     Name(String),
     /// Between quotes, in upper case.
     Text(String),
+    /// Between parentheses, in upper case.
+    Parenthesized(String),
     Equals,
-    /// Something else, such as what is in parentheses.
+    /// Something else.
     Other,
 }
 
@@ -630,7 +636,8 @@ fn set_parts(text: &str) -> Vec<SetPart> {
                 };
                 i += 1;
             }
-            parts.push(SetPart::Other);
+            let end = if depth == 0 { i - 1 } else { i };
+            parts.push(SetPart::Parenthesized(chars[start + 1..end].iter().collect::<String>().trim().to_uppercase()));
         } else {
             parts.push(SetPart::Other);
         }

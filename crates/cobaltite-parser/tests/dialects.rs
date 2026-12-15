@@ -730,6 +730,40 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     assert_eq!(with("$SET DOSVS OSVS\n", "CLOSE F WITH DISP."), [""; 0]);
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", "CLOSE F WITH DISP."), [""; 0]);
     assert_eq!(with("$SET OSVS DIALECT\"MF\"\n", "CLOSE F WITH DISP."), ["DISP"]);
+    // Parentheses can take the place of quotes (HRCDRHCDIR0X); the name of a constant is no directive.
+    assert_eq!(with("$SET VSC2(2)\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
+    assert_eq!(with("$SET VSC2(3)\n", "EXAMINE A TALLYING ALL 'X'."), ["EXAMINE"]);
+    assert_eq!(with("$SET DIALECT(OSVS)\n", "CLOSE F WITH DISP."), [""; 0]);
+    assert_eq!(with("$SET CONSTANT OSVS (1)\n", "CLOSE F WITH DISP."), ["DISP"]);
+    // Syntax of OS/VS COBOL which needs no word that these directives reserve is there without
+    // them: they only reserve words (HRLHLHNOTN). `= TO`, `> THAN`, `< THAN` (HRLHLHPDF60A), a
+    // relation in the parentheses of an abbreviated condition (HRLHLHPDF60Q).
+    for statements in [
+        "IF A = TO 'X' DISPLAY A.",
+        "IF A > THAN 'X' DISPLAY A.",
+        "IF A < THAN 'X' DISPLAY A.",
+        "IF A (= 'X' OR > 'Y') DISPLAY A.",
+        "IF A = 'X' AND (> 'Y' OR < 'Z') DISPLAY A.",
+    ] {
+        assert_eq!(with("", statements), [""; 0], "{statements}");
+        assert_eq!(with("$SET OSVS\n", statements), [""; 0], "{statements}");
+        let others = who("01 A PIC X(8).", statements);
+        assert!(others.contains(&"IBM") && !others.contains(&"MF"), "{statements}: {others:?}");
+    }
+    // Headers of sections and paragraphs, DECLARATIVES and END DECLARATIVES without their
+    // periods (HRLHLHPDF601).
+    let periods = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                   INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X'.\n\
+                   DATA DIVISION. FILE SECTION. FD F. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n\
+                   PROCEDURE DIVISION.\nDECLARATIVES\nD SECTION\nUSE AFTER ERROR PROCEDURE ON F.\n\
+                   END DECLARATIVES\nS SECTION\nFIRST-ONE\nDISPLAY A.\nSECOND-ONE DISPLAY A.\nSTOP RUN.\n";
+    assert_eq!(objections(periods, "MF"), [""; 0]);
+    let r = parse(periods, "MF");
+    let tree = r.tree.unwrap();
+    assert_eq!(count(&tree, "declarativeSection"), 1);
+    assert_eq!(count(&tree, "section"), 1);
+    assert_eq!(count(&tree, "paragraph"), 2);
+    assert!(!objections(periods, "IBM").is_empty());
     // Others which have none of these do not get them.
     assert_eq!(who("01 A PIC X(8).", "EXAMINE A TALLYING ALL 'X'."), ["IBM", "ILE", "MF", "ACU", "RM", "TANDEM", "ISO"]);
     // Without these directives, the words are names.

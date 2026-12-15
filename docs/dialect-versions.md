@@ -13,6 +13,10 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   comparison has to be one of the list in `dialects.rs`.
   `OSVS`, `DOSVS` and `VSC2<3` are Micro Focus with that directive, which reserves the
   words of IBM's old compilers; such syntax is only there with it, also in `%except(MF OSVS)`.
+  The directives only reserve words (HRLHLHNOTN), so syntax marked `OSVS` in the manual
+  which needs none of these words is `%only(MF)`, such as `= TO`, `> THAN`, `A (= B OR > C)`
+  and headers of sections and paragraphs without a period. `$SET` reads `VSC2(2)` as
+  `VSC2"2"`, as parentheses can take the place of quotes (HRCDRHCDIR0X).
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`: what these
   directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2).
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
@@ -103,7 +107,8 @@ Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 
 | 17 | Visual COBOL 2.2 Update 1 | | |
 
 There is no version for 23 and 24: the Japanese manuals of 10.0 and 11.0 name these levels, but no
-word in their tables has them.
+word in their tables has them. These tables (HRLHLHARES01U005, HRLHLHARES04) are the same as
+those of 8.0, but for the byte order mark at the start of the files of 8.0.
 
 Words which Micro Focus calls context-sensitive are names elsewhere, so they are not in the
 list, though the tables up to 5.0 have them among the reserved words, too. A few became
