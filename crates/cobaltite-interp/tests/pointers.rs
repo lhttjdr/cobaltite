@@ -205,7 +205,10 @@ fn storage_which_is_gone() {
     let gone = "L is used, but its address is not that of any storage, or of storage which is gone";
     let sub = |section: &str| program("S", &format!("{section} SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.\nLINKAGE SECTION.\n01 Q USAGE POINTER."), " USING Q", "SET Q TO ADDRESS OF W GOBACK.\nEND PROGRAM S.");
     check_all(&BOTH, &(main("CALL 'S' USING P") + &sub("WORKING-STORAGE")), "WXYZ\n");
-    check_all(&BOTH, &(main("CALL 'S' USING P CANCEL 'S'") + &sub("WORKING-STORAGE")), gone);
+    check_all(&G, &(main("CALL 'S' USING P CANCEL 'S'") + &sub("WORKING-STORAGE")), gone);
+    // For IBM with NODYNAM CANCEL does nothing to a program which a CALL with a literal made a
+    // part of the one which calls it.
+    check_all(&I, &(main("CALL 'S' USING P CANCEL 'S'") + &sub("WORKING-STORAGE")), "WXYZ\n");
     check_all(&BOTH, &(main("CALL 'S' USING P") + &sub("LOCAL-STORAGE")), gone);
 }
 
@@ -296,7 +299,10 @@ fn pointers_to_programs() {
     let main = |usage: &str, statements: &str| program("T", &data(usage), "", &format!("{statements} STOP RUN.\nEND PROGRAM T.")) + &sub;
     let all = [(G, "PROGRAM-POINTER"), (G, "PROCEDURE-POINTER"), (I, "PROCEDURE-POINTER"), (I, "FUNCTION-POINTER")];
     for (d, usage) in all {
-        check_all(&d, &main(usage, "SET P TO ENTRY 'S' CALL P SET Q TO ENTRY X CALL Q IF P = Q DISPLAY 'SAME' END-IF SET Q TO P CALL Q"), "S1\nS2\nSAME\nS3\n");
+        // For IBM with NODYNAM SET with a literal finds S in the same program object, and with
+        // an item one which it loads: two copies, which the program must not mix.
+        let first = if d == I { "SET P TO ENTRY X" } else { "SET P TO ENTRY 'S'" };
+        check_all(&d, &main(usage, &format!("{first} CALL P SET Q TO ENTRY X CALL Q IF P = Q DISPLAY 'SAME' END-IF SET Q TO P CALL Q")), "S1\nS2\nSAME\nS3\n");
         check_all(&d, &main(usage, "SET P TO NULL IF P = NULL DISPLAY 'NULL' END-IF CALL P"), "NULL\nthe program in P is called, but it is NULL");
         let wrong = lowered(&main(usage, "SET P TO ENTRY 'S' SET D TO P"), d[0]).unwrap_err();
         assert!(wrong.contains("D can only have the address of a data item"), "{wrong}");
@@ -305,7 +311,13 @@ fn pointers_to_programs() {
     }
     let cancelled = main("PROCEDURE-POINTER", "SET P TO ENTRY 'S' CALL P CANCEL 'S' CALL P");
     check_all(&G, &cancelled, "S1\nS1\n");
-    check_all(&I, &cancelled, "S1\nP is called, but it does not have the address of a program, or of one which was cancelled");
+    // For IBM SET with a literal and NODYNAM finds S in the same program object, which CANCEL
+    // does not touch. With an item it loads S, and CANCEL takes that away.
+    check_all(&I, &cancelled, "S1\nS2\n");
+    let loaded = main("PROCEDURE-POINTER", "SET P TO ENTRY X CALL P CANCEL 'S' CALL P");
+    check_all(&I, &loaded, "S1\nP is called, but it does not have the address of a program, or of one which was cancelled");
+    let mixed = main("PROCEDURE-POINTER", "SET P TO ENTRY 'S' CALL P SET Q TO ENTRY X");
+    check_all(&I, &mixed, "S1\nnot supported: S is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice");
     let unknown = main("PROCEDURE-POINTER", "SET P TO ENTRY 'NOPE' IF P = NULL DISPLAY 'NULL' END-IF");
     check_all(&G, &unknown, "NULL\n");
     check_all(&I, &unknown, "there is no program \"NOPE\"");

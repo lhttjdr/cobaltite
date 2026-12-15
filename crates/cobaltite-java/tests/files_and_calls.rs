@@ -191,6 +191,12 @@ fn calls() {
         vec![main_program("A7", numbers, "CALL 'S7' USING A. CALL 'T7' USING A. CALL 'S7' USING A. DISPLAY A."),
             subprogram("S7", "01 N PIC 9(3) VALUE 0.", "01 K PIC 9(3).", "K", "ADD 1 TO N. ADD N TO K. DISPLAY N K."),
             subprogram("T7", "", "01 L PIC 9(3).", "L", "DISPLAY 'T' L. CALL 'S7' USING L. DISPLAY 'T' L.")],
+        // With NODYNAM CANCEL does nothing to S8, which CALL with a literal made a part of A8,
+        // but it does to S16, which CALL with an item loaded. A long name is cut after 8
+        // characters, and a dynamic call finds it so.
+        vec![main_program("A16", "01 W PIC X(8) VALUE 's16'.\n01 L PIC X(20) VALUE 'LONG-NAME-OTHER'.", "CALL W. CALL W. CANCEL 'S16'. CALL W. CALL L."),
+            subprogram("S16", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'S' N."),
+            subprogram("LONG-NAME-OF-PROGRAM", "", "", "", "DISPLAY 'LONG'.")],
         // Anew with CANCEL and INITIAL.
         vec![main_program("A8", numbers, "CALL 'S8'. CALL 'S8'. CANCEL 'S8'. CALL 'S8'. CALL 'T8'. CALL 'T8' NOT ON EXCEPTION DISPLAY 'CALLED' END-CALL."),
             subprogram("S8", "01 N PIC 9 VALUE 0.", "", "", "ADD 1 TO N. DISPLAY 'S' N."),
@@ -257,7 +263,7 @@ fn what_it_looks_like() {
     let report = subprogram("REPORT", "LOCAL-STORAGE SECTION.\n01 LS-PAGE PIC 99 VALUE 1.\n01 LS-TOTALS.\n 05 LS-TOTAL PIC 99 VALUE 0.", "", "", "ADD 1 TO LS-PAGE LS-TOTAL.");
     let classes = translated_together(&[menu, report], Default::default()).unwrap();
     let expected = r#"
-        switch (Cobol.upperCase(choice.trim())) {
+        switch (Cobol.calledName(choice, true)) {
             case "REPORT" -> {
                 Report.program.run();
             }

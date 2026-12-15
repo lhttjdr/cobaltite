@@ -261,7 +261,7 @@ impl Resolver<'_> {
                 found = own;
             }
         }
-        if found.len() > 1 {
+        if found.len() > 1 && self.model.programs[self.id].settings.completes_qualifiers {
             // All names of the containing items given: that one is meant, even
             // if others have the same names among theirs.
             let exact: Vec<Target> = found.iter().copied().filter(|t| self.chain(*t).len() == wanted.len()).collect();

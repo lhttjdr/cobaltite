@@ -129,6 +129,65 @@ pub enum Screens {
     GnuCobol,
 }
 
+/// How CALL and CANCEL find programs by their names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProgramNames {
+    /// Names are the same in upper and in lower case.
+    AnyCase,
+    /// Names are the same only if their case is.
+    SameCase,
+    /// The PGMNAME options of IBM, from "PGMNAME" in its Programming Guide of 6.4. The name of a
+    /// program which is not in another one becomes the name of its module: in upper case, cut
+    /// after 8 characters, with 0 for a hyphen, and a letter for a first character which is
+    /// none. Others are only in upper case. A dynamic call and a CANCEL find a program which is
+    /// not in another one by such a name of 8 characters, whatever the option.
+    IbmCompat,
+    /// The same, but the name of a module is not cut.
+    IbmLongUpper,
+    /// Names are as they are written.
+    IbmLongMixed,
+}
+
+impl ProgramNames {
+    /// Whether names with different cases can be the same.
+    pub fn has_case(self) -> bool {
+        matches!(self, ProgramNames::SameCase | ProgramNames::IbmLongMixed)
+    }
+
+    /// The name by which a program is found. `is_outer`: it is not in another program.
+    pub fn defined(self, name: &str, is_outer: bool) -> String {
+        match self {
+            ProgramNames::SameCase | ProgramNames::IbmLongMixed => name.to_string(),
+            ProgramNames::IbmCompat if is_outer => module_name(name, true),
+            ProgramNames::IbmLongUpper if is_outer => module_name(name, false),
+            ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper => name.to_ascii_uppercase(),
+        }
+    }
+
+    /// The name of a program which a name in a program with these rules stands for, as
+    /// [`defined`](Self::defined) gives it: of a program in another one, if not `is_outer`.
+    /// `is_dynamic`: by a CALL which loads the program, or by CANCEL.
+    pub fn referenced(self, name: &str, is_outer: bool, is_dynamic: bool) -> String {
+        match self {
+            ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::IbmLongMixed if is_outer && is_dynamic => module_name(name, true),
+            _ => self.defined(name, is_outer),
+        }
+    }
+}
+
+/// The name of a module of IBM.
+fn module_name(name: &str, is_cut: bool) -> String {
+    let mut out: Vec<char> = name.chars().map(|c| c.to_ascii_uppercase()).take(if is_cut { 8 } else { usize::MAX }).collect();
+    out.iter_mut().filter(|c| **c == '-').for_each(|c| *c = '0');
+    if let Some(first) = out.first_mut().filter(|c| !c.is_ascii_alphabetic() && **c != '_') {
+        *first = match first.to_digit(10) {
+            Some(d @ 1..=9) => char::from(b'A' + d as u8 - 1),
+            _ => 'J',
+        };
+    }
+    out.into_iter().collect()
+}
+
 /// How programs get at the command line and at environment variables.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Surroundings {
@@ -312,8 +371,16 @@ run_rules! {
     surroundings: Surroundings = "environment", |v| {
         choice(v, &[("none", Surroundings::None), ("gnucobol", Surroundings::GnuCobol), ("micro-focus", Surroundings::MicroFocus)])
     };
-    /// The names of programs are the same only if their case is.
-    names_have_case: bool = "program-names", |v| choice(v, &[("any-case", false), ("same-case", true)]);
+    /// How CALL and CANCEL find programs by their names.
+    program_names: ProgramNames = "program-names", |v| {
+        choice(v, &[
+            ("any-case", ProgramNames::AnyCase),
+            ("same-case", ProgramNames::SameCase),
+            ("ibm-compat", ProgramNames::IbmCompat),
+            ("ibm-long-upper", ProgramNames::IbmLongUpper),
+            ("ibm-long-mixed", ProgramNames::IbmLongMixed),
+        ])
+    };
     /// INSPECT looks for what one phrase wants in all of the text, and then
     /// for the next one. Otherwise all phrases are tried at a position before
     /// it goes on to the next one.
@@ -444,4 +511,27 @@ run_rules! {
 fn digits(v: &Value, most: i64) -> Result<u32, String> {
     let n = v.as_integer().filter(|n| (1..=most).contains(n));
     n.map(|n| n as u32).ok_or_else(|| format!("must be a number from 1 to {most}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ProgramNames::*;
+
+    /// From "PGMNAME" in the Programming Guide of 6.4.
+    #[test]
+    fn names_of_programs() {
+        assert_eq!(IbmCompat.defined("Long-Program-Name", true), "LONG0PRO");
+        assert_eq!(IbmCompat.defined("Long-Program-Name", false), "LONG-PROGRAM-NAME");
+        assert_eq!(IbmLongUpper.defined("Long-Program-Name", true), "LONG0PROGRAM0NAME");
+        assert_eq!(IbmLongMixed.defined("Long-Program-Name", true), "Long-Program-Name");
+        assert_eq!([IbmCompat.defined("1ab", true), IbmCompat.defined("9ab", true), IbmCompat.defined("#ab", true)], ["AAB", "IAB", "JAB"]);
+        assert_eq!(IbmCompat.defined("_ab", true), "_AB");
+        // A dynamic call finds the name of a module of 8 characters, with any option.
+        for names in [IbmCompat, IbmLongUpper, IbmLongMixed] {
+            assert_eq!(names.referenced("Long-Program-Name", true, true), "LONG0PRO");
+        }
+        assert_eq!(IbmLongUpper.referenced("Long-Program-Name", true, false), "LONG0PROGRAM0NAME");
+        assert_eq!(IbmLongUpper.referenced("Long-Program-Name", false, true), "LONG-PROGRAM-NAME");
+        assert_eq!([AnyCase.referenced("ab", true, true), SameCase.referenced("ab", true, true)], ["AB", "ab"]);
+    }
 }

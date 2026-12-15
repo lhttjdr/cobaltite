@@ -506,6 +506,14 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
             continue;
         }
         let value = run_value(key, ended, displayed)?;
+        // PROBE24 only tells whether the case counts, which is so with any value of IBM as well.
+        let has_case = |v: &Value| v.as_str() == Some("same-case");
+        if let (Some(v), "program-names", Some(names)) = (&value, key, base.run.program_names) {
+            if names.has_case() == has_case(v) {
+                same.push(format!("run.{key}"));
+                continue;
+            }
+        }
         let mut run = base.run;
         run.set(key, value.as_ref()).map_err(|e| format!("run.{key} {e}"))?;
         // Nothing can be told of what has no value.

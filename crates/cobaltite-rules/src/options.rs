@@ -41,6 +41,12 @@ pub struct Settings {
     pub currency: Option<char>,
     /// PIC N without a USAGE is DISPLAY-1. `None`: nothing was told.
     pub n_is_dbcs: Option<bool>,
+    /// A name with the names of all the groups which it is in is the one meant, even if another
+    /// has these names among more. Not so with `QUALIFY(COMPAT)` of IBM, its default: then
+    /// a name must be unique by the rules of the standard of 1985.
+    pub completes_qualifiers: bool,
+    /// DYNAM of IBM: CALL with a literal loads the program, as CALL with an item does.
+    pub is_dynamic: bool,
 }
 
 /// The compilers whose options are known here.
@@ -71,6 +77,8 @@ enum Effect {
     /// Keys of rules, and values in TOML.
     Rules(Vec<(&'static str, &'static str)>, Evidence),
     Initial(bool),
+    CompleteQualifiers(bool),
+    Dynamic(bool),
     Currency(Option<char>),
     DbcsForN(bool),
 
@@ -118,7 +126,16 @@ impl Settings {
     pub fn new(rules: Arc<Rules>) -> Settings {
         // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
         let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);
-        Settings { rules, is_initial: false, currency: None, n_is_dbcs }
+        // QUALIFY(COMPAT) is the default of IBM ("QUALIFY" in the Programming Guide of 6.4).
+        let completes_qualifiers = Family::of(&rules) != Some(Family::Ibm);
+        Settings { rules, is_initial: false, currency: None, n_is_dbcs, completes_qualifiers, is_dynamic: false }
+    }
+
+    /// CALL with a literal makes the program which it calls a part of this one, and
+    /// CANCEL of it does nothing: IBM with NODYNAM, its default ("DYNAM" in its Programming
+    /// Guide of 6.4, and the CANCEL statement in its Language Reference).
+    pub fn calls_statically(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::Ibm) && !self.is_dynamic
     }
 
     /// Whether options are for the program which follows them, and in place of those
@@ -161,6 +178,8 @@ impl Settings {
             Effect::None => {}
             Effect::Rules(changes, evidence) => self.change(&changes, evidence, &s.text),
             Effect::Initial(is_initial) => self.is_initial = is_initial,
+            Effect::CompleteQualifiers(completes) => self.completes_qualifiers = completes,
+            Effect::Dynamic(is_dynamic) => self.is_dynamic = is_dynamic,
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
 
@@ -321,7 +340,7 @@ fn other(family: Family, name: &str) -> Option<&'static str> {
 /// do with invalid numbers is an error in any case.
 const IBM_WITHOUT_EFFECT: &[&str] = &[
     "AFP", "ARCH", "AWO", "BLOCK0", "BUF", "BUFSIZE", "C", "CC", "CODEPAGE", "COMPILE", "CONDCOMP", "COPYLOC", "COPYRIGHT", "CP", "CPLC", "CPYR",
-    "D", "DATA", "DBCS", "DECK", "DIAGTRUNC", "DLL", "DTR", "DU", "DUMP", "DYN", "DYNAM", "EXP", "EXPORTALL", "F", "FASTSRT", "FLAG", "FLAGSTD",
+    "D", "DATA", "DBCS", "DECK", "DIAGTRUNC", "DLL", "DTR", "DU", "DUMP", "EXP", "EXPORTALL", "F", "FASTSRT", "FLAG", "FLAGSTD",
     "FSRT", "HGPR", "IC", "INITCHECK", "INL", "INLINE", "INVD", "INVDATA", "LANG", "LANGUAGE", "LC", "LINECOUNT", "LIST", "LSAC", "LSACHECK",
     "MAP", "MAXPCF", "MD", "MDECK", "NAME", "NC", "NUM", "NUMBER", "NUMCHECK", "NUMPROC", "OBJ", "OBJECT", "OFF", "OFFSET", "OPT", "OPTIMIZE",
     "PARMCHECK", "PC", "RENT", "RMODE", "RULES", "S", "SEQ", "SEQUENCE", "SERV", "SERVICE", "SMARTBIN", "SO", "SOURCE", "SPACE", "SQLC",
@@ -345,14 +364,18 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
         ("DISPSIGN" | "DS", Some("COMPAT" | "C")) => rule("run.display-numbers", "\"as-stored\""),
         ("DISPSIGN" | "DS", Some("SEP" | "S")) => rule("run.display-numbers", "\"sign-in-front\""),
-        // With COMPAT names are in upper case as well, and end after 8 characters.
-        ("PGMNAME" | "PGMN", Some("COMPAT" | "CO" | "LONGUPPER" | "LU")) => rule("run.program-names", "\"any-case\""),
-        ("PGMNAME" | "PGMN", Some("LONGMIXED" | "LM")) => rule("run.program-names", "\"same-case\""),
+        // See ProgramNames.
+        ("PGMNAME" | "PGMN", Some("COMPAT" | "CO")) => rule("run.program-names", "\"ibm-compat\""),
+        ("PGMNAME" | "PGMN", Some("LONGUPPER" | "LU" | "UPPER" | "U")) => rule("run.program-names", "\"ibm-long-upper\""),
+        ("PGMNAME" | "PGMN", Some("LONGMIXED" | "LM" | "MIXED" | "M")) => rule("run.program-names", "\"ibm-long-mixed\""),
         ("LP", Some("32")) => rules(&[
             ("storage.address", "4"),
             ("storage.index", "4"),
             ("storage.sync.address", "4"),
             ("storage.sync.index", "4"),
+            ("storage.sync.procedure-pointer", "4"),
+            ("storage.usage.FUNCTION-POINTER", "4"),
+            ("storage.sync.usage.FUNCTION-POINTER", "4"),
             ("run.length-digits", "9"),
         ]),
         ("LP", Some("64")) => rules(&[
@@ -360,13 +383,17 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
             ("storage.index", "8"),
             ("storage.sync.address", "8"),
             ("storage.sync.index", "8"),
+            ("storage.sync.procedure-pointer", "8"),
+            ("storage.usage.FUNCTION-POINTER", "8"),
+            ("storage.sync.usage.FUNCTION-POINTER", "8"),
             ("run.length-digits", "18"),
         ]),
         ("NSYMBOL" | "NS", Some("NATIONAL" | "NAT")) => Effect::DbcsForN(false),
         ("NSYMBOL" | "NS", Some("DBCS")) => Effect::DbcsForN(true),
-        // A name with all its qualifiers is taken as meant for all dialects, as by EXTEND.
-        // With COMPAT the program would not be compiled.
-        ("QUALIFY" | "QUA", Some("COMPAT" | "C" | "EXTEND" | "E")) => Effect::None,
+        ("QUALIFY" | "QUA", Some("COMPAT" | "C")) => Effect::CompleteQualifiers(false),
+        ("QUALIFY" | "QUA", Some("EXTEND" | "E")) => Effect::CompleteQualifiers(true),
+        ("DYNAM" | "DYN", None) => Effect::Dynamic(true),
+        ("NODYNAM" | "NODYN", None) => Effect::Dynamic(false),
         ("INITIAL", None) => Effect::Initial(true),
         ("NOINITIAL", None) => Effect::Initial(false),
         ("NOCURRENCY" | "NOCURR", None) => Effect::Currency(None),
@@ -526,7 +553,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AfterTable, Dialect, Precision, Shown};
+    use crate::{AfterTable, Dialect, Precision, ProgramNames, Shown};
 
     fn refusals(dialect: Dialect, line: Line, place: Place) -> Vec<String> {
         Settings::new(Rules::of(dialect)).apply(&line, place)
@@ -575,6 +602,13 @@ mod tests {
         assert_eq!(Settings::new(Rules::of(Dialect::MicroFocus)).n_is_dbcs, Some(true));
         assert_eq!(set(Dialect::MicroFocus, "NSYMBOL\"NATIONAL\"").n_is_dbcs, Some(false));
         assert_eq!(cbl("QUA(E)").rules, Rules::of(Dialect::Ibm));
+        let plain = Settings::new(Rules::of(Dialect::Ibm));
+        assert!(!plain.completes_qualifiers && cbl("QUA(E)").completes_qualifiers && !cbl("QUALIFY(EXTEND) QUALIFY(COMPAT)").completes_qualifiers);
+        assert!(plain.calls_statically() && !cbl("DYNAM").calls_statically() && cbl("DYN NODYN").calls_statically());
+        assert!(!Settings::new(Rules::of(Dialect::GnuCobol)).calls_statically());
+        let names = |option: &str| cbl(option).rules.run.program_names;
+        assert_eq!(Rules::of(Dialect::Ibm).run.program_names, Some(ProgramNames::IbmCompat));
+        assert_eq!([names("PGMN(LU)"), names("PGMNAME(MIXED)")], [Some(ProgramNames::IbmLongUpper), Some(ProgramNames::IbmLongMixed)]);
         cbl("CICS SQL CICS('COBOL3,SP') SQL('VERSION(AUTO) NOXREF') NUMCHECK(ZON) SSRANGE NOSSR XREF(FULL) BLOCK0 NOWORD DEFINE(A=1)");
         for wrong in ["NOZWB", "VLR(C)", "EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')", "NOADV"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
@@ -591,7 +625,7 @@ mod tests {
         let set = |text: &str| set(Dialect::MicroFocus, text);
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
-        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.names_have_case), (Some(false), Some(false), Some(true)));
+        assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
         assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::Moves));
         assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
         assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));

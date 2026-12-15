@@ -89,6 +89,13 @@ fn ibm_others() {
     with(IBM, "       CBL INTDATE(ANSI)", "01 N PIC 9(8).", dates, "00145732\n20000102\n00145732\n02000001\n");
     with(IBM, "       CBL CURRENCY('E')", "01 A PIC EE9.99.", "MOVE 12.5 TO A DISPLAY A", "E12.50\n");
     with(IBM, "       CBL LP(64)", "01 G.\n  05 A POINTER.\n  05 I INDEX.\n01 N PIC 9(4).", "MOVE LENGTH OF G TO N DISPLAY N", "0016\n");
+    // A procedure-pointer has 8 bytes, and SYNC puts it on a fullword with LP(32), on a
+    // doubleword with LP(64). A function-pointer is as long as an address.
+    let synced = "01 G.\n  05 C PIC X.\n  05 P PROCEDURE-POINTER SYNC.\n01 H.\n  05 C PIC X.\n  05 F FUNCTION-POINTER SYNC.\n01 N PIC 9(4).";
+    let lengths = "MOVE LENGTH OF G TO N DISPLAY N\nMOVE LENGTH OF H TO N DISPLAY N";
+    with(IBM, "", synced, lengths, "0012\n0008\n");
+    with(IBM, "       CBL LP(32)", synced, lengths, "0012\n0008\n");
+    with(IBM, "       CBL LP(64)", synced, lengths, "0016\n0016\n");
     with(IBM, "       CBL DEFINE(LEVEL=2)\n       >>DEFINE LEVEL AS PARAMETER", "01 N PIC 9.", ">>IF LEVEL = 2\nDISPLAY 'TWO'\n>>ELSE\nDISPLAY 'OTHER'\n>>END-IF", "TWO\n");
     let count = program("B", "01 N PIC 9 VALUE 0.", "ADD 1 TO N DISPLAY N");
     let twice = program("A", "01 N PIC 9.", "CALL 'B' CALL 'B'");
@@ -99,6 +106,53 @@ fn ibm_others() {
     shows(IBM, &format!("{}{called}", program("A", "01 N PIC 9.", "CALL 'b'")), "B\n");
     let mixed = lowered(IBM, &format!("       CBL PGMNAME(LM)\n{}{called}", program("A", "01 N PIC 9.", "CALL 'b'"))).unwrap();
     assert!(matches!(run(&mixed, &mut Vec::new(), &mut Vec::new()), Err(Failure::Program { .. })));
+}
+
+/// "DYNAM" in the Programming Guide of 6.4 and the CANCEL statement in the Language Reference:
+/// with NODYNAM, the default, CALL with a literal makes the program a part of the one which
+/// calls it, and CANCEL does nothing to it.
+#[test]
+fn ibm_static_calls() {
+    let count = program("B", "01 N PIC 9 VALUE 0.", "ADD 1 TO N DISPLAY N");
+    let caller = |procedure: &str| program("A", "01 W PIC X(8) VALUE 'b'.", procedure);
+    let cancels = "CALL 'B' CANCEL 'B' CALL 'B'";
+    shows(IBM, &format!("{}{count}", caller(cancels)), "1\n2\n");
+    shows(IBM, &format!("       CBL NODYNAM\n{}{count}", caller(cancels)), "1\n2\n");
+    shows(IBM, &format!("       CBL DYNAM\n{}{count}", caller(cancels)), "1\n1\n");
+    shows(IBM, &format!("{}{count}", caller("CALL W CANCEL 'B' CALL W")), "1\n1\n");
+    // Then B is there twice.
+    let twice = "not supported: B is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice";
+    shows(IBM, &format!("{}{count}", caller("CALL 'B' CALL W")), &format!("1\n{twice}"));
+    shows(IBM, &format!("       CBL DYNAM\n{}{count}", caller("CALL 'B' CALL W CANCEL W CALL 'B'")), "1\n2\n1\n");
+    // Others cancel it.
+    shows(GC, &format!("{}{count}", caller(cancels)), "1\n1\n");
+}
+
+/// "PGMNAME" in the Programming Guide of 6.4. With COMPAT, the default, the name of a program
+/// which is not in another one is that of its module: cut after 8 characters, with 0 for
+/// hyphens. A dynamic call finds a program by such a name, whatever the option.
+#[test]
+fn ibm_program_names() {
+    let long = program("LONG-PROGRAM-NAME", "01 N PIC 9.", "DISPLAY 'LONG'");
+    let caller = |procedure: &str| program("A", "01 W PIC X(20) VALUE 'long-program-xyz'.", procedure);
+    shows(IBM, &format!("{}{long}", caller("CALL 'LONG-PROGRAM-NAME'")), "LONG\n");
+    shows(IBM, &format!("{}{long}", caller("CALL 'Long-Program-Other'")), "LONG\n");
+    shows(IBM, &format!("{}{long}", caller("CALL W")), "LONG\n");
+    shows(IBM, &format!("{}{}", caller("CALL '1ST-ONE'"), program("1ST-ONE", "01 N PIC 9.", "DISPLAY 'FIRST'")), "FIRST\n");
+    // With LONGUPPER the name is not cut, and a dynamic call does not find it.
+    let upper = |procedure: &str| format!("       CBL PGMNAME(LU)\n{}       CBL PGMNAME(LU)\n{long}", caller(procedure));
+    shows(IBM, &upper("CALL 'long-program-name'"), "LONG\n");
+    shows(IBM, &upper("CALL 'LONG-PROGRAM-OTHER'"), "there is no program \"LONG-PROGRAM-OTHER\"");
+    shows(IBM, &upper("CALL W"), "there is no program \"long-program-xyz\"");
+    // Nor with LONGMIXED, where the case counts.
+    let mixed = |procedure: &str| format!("       CBL PGMNAME(LM)\n{}       CBL PGMNAME(LM)\n{}", caller(procedure), program("'Mixed'", "01 N PIC 9.", "DISPLAY 'MIXED'"));
+    shows(IBM, &mixed("CALL 'Mixed'"), "MIXED\n");
+    shows(IBM, &mixed("CALL 'MIXED'"), "there is no program \"MIXED\"");
+    // Programs in another one are only in upper case.
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER-PROGRAM-NAME.\nPROCEDURE DIVISION.\n    DISPLAY 'INNER'.\nEND PROGRAM INNER-PROGRAM-NAME.\n";
+    let outer = |procedure: &str| caller(procedure).replace("       END PROGRAM A.", &format!("{}       END PROGRAM A.", nested.lines().map(|l| format!("       {l}\n")).collect::<String>()));
+    shows(IBM, &outer("CALL 'inner-program-name'"), "INNER\n");
+    shows(IBM, &outer("CALL 'INNER-PROGRAM-OTHER'"), "there is no program \"INNER-PROGRAM-OTHER\"");
 }
 
 /// "Batch compiling" in the guide: a program without options has those of the one before it, and

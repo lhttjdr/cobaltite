@@ -315,11 +315,14 @@ impl<'a> Machine<'a> {
 
     // -- programs ------------------------------------------------------------
 
-    fn address_of_program(&self, name: &Operand) -> Result1<u64> {
-        let name = self.name_of_program(name)?;
-        let callable = match self.find(&name)? {
+    fn address_of_program(&self, name_operand: &Operand) -> Result1<u64> {
+        let name = self.name_of_program(name_operand)?;
+        let callable = match self.find(&name, self.is_dynamic(name_operand))? {
             Some(id) if self.programs[id].parent.is_some() => return wrong(format!("not supported: the address of {name}, which is in another program")),
-            Some(id) => Callable::Program(id),
+            Some(id) => {
+                self.called_as(id, name_operand)?;
+                Callable::Program(id)
+            }
             None if self.is_described(&name) => Callable::Described(name),
             None if self.rules().has_gnucobol_pointers => return Ok(0),
             None => return wrong(format!("there is no program {name:?}")),
@@ -345,9 +348,9 @@ impl<'a> Machine<'a> {
         }
     }
 
-    fn named_callable(&self, name: &Operand) -> Result1<Callable> {
-        let name = self.name_of_program(name)?;
-        Ok(self.find(&name)?.map_or(Callable::Described(name), Callable::Program))
+    fn named_callable(&self, operand: &Operand) -> Result1<Callable> {
+        let name = self.name_of_program(operand)?;
+        Ok(self.find(&name, self.is_dynamic(operand))?.map_or(Callable::Described(name), Callable::Program))
     }
 
     /// For GnuCOBOL its address is still good after CANCEL.

@@ -53,3 +53,21 @@ fn national_or_dbcs() {
     let usage = |option: &str| model(Dialect::Ibm, &format!("{option}{}", program("A", "01 N PIC N(4).", "DISPLAY N"))).programs.remove(0).items.remove(0).usage;
     assert_eq!((usage(""), usage("       CBL NSYMBOL(DBCS)\n")), (Usage::National, Usage::Display1));
 }
+
+/// The example of "QUALIFY" in the Programming Guide of 6.4: `C OF A` is unique only with
+/// `QUALIFY(EXTEND)`, `C OF B` by the rules of the standard as well.
+#[test]
+fn qualifiers() {
+    let data = "01 A.\n  02 B.\n    03 C PIC X.\n    03 A PIC X.\n  02 C PIC X.";
+    let ambiguous = |option: &str, procedure: &str| -> Vec<String> {
+        let m = model(Dialect::Ibm, &format!("{option}{}", program("T", data, procedure)));
+        told(&m.programs[0]).into_iter().map(|(_, t)| t.to_string()).collect()
+    };
+    assert_eq!(ambiguous("", "MOVE SPACE TO C OF A"), ["C OF A is ambiguous: it has 2 definitions"]);
+    assert_eq!(ambiguous("       CBL QUALIFY(COMPAT)\n", "MOVE SPACE TO C OF A"), ["C OF A is ambiguous: it has 2 definitions"]);
+    assert_eq!(ambiguous("       CBL QUALIFY(EXTEND)\n", "MOVE SPACE TO C OF A"), Vec::<String>::new());
+    assert_eq!(ambiguous("", "MOVE SPACE TO C OF B C OF B OF A"), Vec::<String>::new());
+    // Others take a name with all the names of its groups as the one meant.
+    let m = model(Dialect::GnuCobol, &program("T", data, "MOVE SPACE TO C OF A"));
+    assert_eq!(told(&m.programs[0]), []);
+}

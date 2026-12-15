@@ -18,7 +18,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{FirstValue, Precision, RecordHeader, RecordLengths, ReturnCode, Run, RunRules, Screens, Shown, Surroundings};
+pub use run::{FirstValue, Precision, ProgramNames, RecordHeader, RecordLengths, ReturnCode, Run, RunRules, Screens, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]

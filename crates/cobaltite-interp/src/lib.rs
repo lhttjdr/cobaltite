@@ -158,7 +158,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -295,6 +295,16 @@ struct Machine<'a> {
     arguments: Vec<String>,
     changed: outside::Changed,
     objects: Vec<objects::Instance>,
+    /// How programs which are not in others were called, if they are of IBM.
+    ways: RefCell<HashMap<usize, Ways>>,
+}
+
+/// How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
+/// is to the one which SET found in the same way.
+#[derive(Clone, Copy, Default)]
+struct Ways {
+    statically: bool,
+    dynamically: bool,
 }
 
 /// Without the position, which [`Machine::run`] knows.
@@ -494,13 +504,12 @@ impl<'a> Machine<'a> {
 
     /// Which program a name stands for: one in this program, a COMMON one in
     /// those around it, or one which is not in another.
-    fn find(&self, name: &str) -> Result1<Option<usize>> {
+    /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
+    fn find(&self, name: &str, is_dynamic: bool) -> Result1<Option<usize>> {
         let programs = self.programs;
+        let names = self.rules().program_names;
         let has_name = |p: &Program| {
-            if !matches!(p.unit, cobaltite_ir::Unit::Program) {
-                return false;
-            }
-            if self.rules().names_have_case { p.name == name } else { p.name.eq_ignore_ascii_case(name) }
+            matches!(p.unit, cobaltite_ir::Unit::Program) && p.name == names.referenced(name, p.parent.is_none(), is_dynamic)
         };
         let one = |is_it: &dyn Fn(&Program) -> bool| {
             let mut found = programs.iter().enumerate().filter(|(_, p)| has_name(p) && is_it(p)).map(|(i, _)| i);
@@ -518,6 +527,51 @@ impl<'a> Machine<'a> {
             around = programs[i].parent;
         }
         one(&|p| p.parent.is_none())
+    }
+
+    /// Whether a CALL of a program by this name, or a SET to its address, loads it.
+    fn is_dynamic(&self, name: &Operand) -> bool {
+        !matches!(name, Operand::Text(_)) || !self.programs[self.current.program].calls_statically
+    }
+
+    /// Notes how a program is called by its name, or SET finds it. A program of IBM which is
+    /// called both with a literal and NODYNAM, and dynamically, is there twice, and which one
+    /// the calls find is not told ("Making both static and dynamic calls" in its Programming
+    /// Guide of 6.4). So it is with pointers ("Using procedure and function pointers" there).
+    fn called_as(&self, id: usize, program: &Operand) -> Result1<()> {
+        if self.programs[id].parent.is_some() || !is_ibm(&self.programs[id]) {
+            return Ok(());
+        }
+        let is_dynamic = self.is_dynamic(program);
+        let mut all = self.ways.borrow_mut();
+        let ways = all.entry(id).or_default();
+        if is_dynamic {
+            ways.dynamically = true;
+        } else {
+            ways.statically = true;
+        }
+        if ways.statically && ways.dynamically {
+            let name = &self.programs[id].name;
+            return Err(Problem::Text(format!(
+                "not supported: {name} is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice"
+            )));
+        }
+        Ok(())
+    }
+
+    /// CANCEL of a program, which does nothing for a program of IBM which is not in
+    /// another one and has not been called dynamically: see the CANCEL statement in its
+    /// Language Reference of 6.4.
+    fn cancel(&mut self, id: usize) -> Result1<()> {
+        if self.programs[id].parent.is_none() && is_ibm(&self.programs[id]) {
+            let ways = self.ways.borrow().get(&id).copied().unwrap_or_default();
+            if !ways.dynamically {
+                return Ok(());
+            }
+        }
+        self.unload(id)?;
+        self.forget_program(id);
+        Ok(())
     }
 
     fn name_of_program(&self, name: &Operand) -> Result1<String> {
@@ -547,7 +601,12 @@ impl<'a> Machine<'a> {
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
         let id = match self.callable(program)? {
-            Callable::Program(id) => id,
+            Callable::Program(id) => {
+                if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
+                    self.called_as(id, program)?;
+                }
+                id
+            }
             Callable::Described(name) => {
                 if self.call_dli(&name, arguments)? {
                     return Ok(then);
@@ -976,9 +1035,8 @@ impl<'a> Machine<'a> {
             Operation::Cancel { programs } => {
                 for p in programs {
                     let name = self.name_of_program(p)?;
-                    if let Some(id) = self.find(&name)? {
-                        self.unload(id)?;
-                        self.forget_program(id);
+                    if let Some(id) = self.find(&name, true)? {
+                        self.cancel(id)?;
                     }
                 }
             }
@@ -1389,4 +1447,10 @@ fn not_valid(fault: Fault, operand: &Operand, bytes: &[u8]) -> Problem {
 fn not_a_number(name: &str, bytes: &[u8]) -> Problem {
     let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
     Problem::Text(format!("{name} does not have a valid number in it, but X\"{hex}\""))
+}
+
+/// Whether a program has the PGMNAME options of IBM.
+fn is_ibm(p: &Program) -> bool {
+    use cobaltite_rules::ProgramNames::*;
+    matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
 }

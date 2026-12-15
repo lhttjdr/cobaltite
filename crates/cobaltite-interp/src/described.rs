@@ -410,14 +410,14 @@ impl Machine<'_> {
 
     /// Whether the description tells what a program does.
     pub(crate) fn is_described(&self, name: &str) -> bool {
-        let has_case = self.rules().names_have_case;
+        let has_case = self.rules().program_names.has_case();
         let is_it = |p: &str| if has_case { p == name } else { p.eq_ignore_ascii_case(name) };
         self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| is_it(&c.program)))
     }
 
     /// Does what a program is described to do. Gives whether it can be called.
     pub(crate) fn call_described(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
-        let has_case = self.rules().names_have_case;
+        let has_case = self.rules().program_names.has_case();
         let Some(d) = &mut self.described else { return Ok(false) };
         let description = d.description.clone();
         let is_it = |p: &str| if has_case { p == name } else { p.eq_ignore_ascii_case(name) };

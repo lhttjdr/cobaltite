@@ -679,14 +679,13 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 | | Change what programs do |
 | --- | --- |
-| IBM | `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUOTE`, `TRUNC` |
+| IBM | `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC` |
 | Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
-  only the default does what we do, as `ZWB` for IBM and `SIGN"ASCII"` for Micro Focus. `QUALIFY` has no effect either: a
-  name with all the names of the groups it is in is always taken as the one meant.
+  only the default does what we do, as `ZWB` for IBM and `SIGN"ASCII"` for Micro Focus.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
@@ -697,6 +696,17 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 - `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
 - `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+- With `NODYNAM`, the default of IBM, `CALL` with a literal makes the program a part of the one which calls it, and
+  `CANCEL` does nothing to it. A program which is called so and also dynamically, by `CALL` with an item or with
+  `DYNAM`, would be there twice, and is refused when that happens. `SET` to the address of a program finds it in the
+  same way.
+- With `PGMNAME(COMPAT)`, the default of IBM, the name of a program which is not in another one is that of its module: in
+  upper case, cut after 8 characters, with `0` for each hyphen, and a letter for a first character which is no letter.
+  `PGMNAME(LONGUPPER)` does not cut it, and `PGMNAME(LONGMIXED)` takes it as it is written. A dynamic call and `CANCEL`
+  find such a program by the name of its module, whatever the option. Names of programs in others are only in upper case.
+- With `QUALIFY(COMPAT)`, the default of IBM, a name must be unique by the rules of the standard of 1985. With
+  `QUALIFY(EXTEND)`, and for the others, a name with the names of all the groups which it is in is the one meant, even
+  if another one has these names among more.
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.

@@ -48,8 +48,11 @@ pub(crate) struct World<'a> {
     pub parents: Vec<Option<usize>>,
     pub classes: Vec<String>,
     called: HashSet<usize>,
-    /// In upper case.
+    /// As programs find them, see `ProgramNames::defined`.
     names: Vec<String>,
+    /// Programs of IBM which are not in others and are called with a literal and NODYNAM:
+    /// see `Program::calls_statically`.
+    called_statically: BTreeSet<usize>,
     /// All which each calls, also through others.
     pub reached: Vec<BTreeSet<usize>>,
     /// Those which each can call by a name in an item.
@@ -89,19 +92,20 @@ impl<'a> World<'a> {
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
         let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
-            let name = if lowered.rules.names_have_case { lowered.name.clone() } else { lowered.name.to_uppercase() };
+            let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
                 errors.extend(error::<()>(&p.node, format!("there are several programs {}", lowered.name)).err());
             }
             out.names.push(name);
-            out.classes.push(classes.add(&names::class_name(&lowered.name)));
+            // From the name as it is written: that of a module can be cut.
+            out.classes.push(classes.add(&names::class_name(&lowered.written_name)));
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
         }
         out.all = all;
         let calls = |i: usize| -> BTreeSet<usize> {
             let called = out.all[i].1.blocks.iter().filter_map(|b| match &b.end {
-                End::Call { program: Operand::Text(name), .. } => out.find(i, name),
+                End::Call { program: Operand::Text(name), .. } => out.find(i, name, !out.all[i].1.calls_statically),
                 _ => None,
             });
             called.collect()
@@ -120,6 +124,14 @@ impl<'a> World<'a> {
         direct.iter_mut().zip(&by_item).for_each(|(d, more)| d.extend(more));
         out.by_item = by_item;
         out.called = direct.iter().flatten().copied().collect();
+        for (i, (_, lowered)) in out.all.iter().enumerate().filter(|(_, (_, l))| l.calls_statically) {
+            let literals = lowered.blocks.iter().filter_map(|b| match &b.end {
+                End::Call { program: Operand::Text(name), .. } => out.find(i, name, false),
+                _ => None,
+            });
+            let outer: Vec<usize> = literals.filter(|&j| out.parents[j].is_none() && is_ibm(out.all[j].1)).collect();
+            out.called_statically.extend(outer);
+        }
         for (i, (p, lowered)) in out.all.iter().enumerate() {
             let reached = reached_from(i, &direct);
             // The programs around one are executed as well.
@@ -142,28 +154,28 @@ impl<'a> World<'a> {
 
     /// Which program a name stands for in another one: one in that, a COMMON
     /// one in those around it, or one which is not in another.
-    fn find(&self, from: usize, name: &[u8]) -> Option<usize> {
-        let mut name = String::from_utf8_lossy(name).trim().to_string();
-        if !self.all[from].1.rules.names_have_case {
-            name = name.to_uppercase();
-        }
+    /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
+    fn find(&self, from: usize, name: &[u8], is_dynamic: bool) -> Option<usize> {
+        let name = String::from_utf8_lossy(name).trim().to_string();
+        let names = self.all[from].1.rules.program_names;
         let one = |around: Option<usize>| {
             let is_seen = |i: &usize| around.is_none_or(|a| a == from) || self.all[*i].1.is_common;
-            (0..self.all.len()).filter(|&i| self.names[i] == name && self.parents[i] == around).find(is_seen)
+            let has_name = |i: usize| self.names[i] == names.referenced(&name, around.is_none(), is_dynamic);
+            (0..self.all.len()).filter(|&i| self.parents[i] == around && has_name(i)).find(is_seen)
         };
         let around = std::iter::successors(Some(from), |&i| self.parents[i]);
         around.map(Some).chain([None]).find_map(one)
     }
 
-    /// All programs which can be called by their names in another one.
+    /// All programs which can be called by their names in an item in another one.
     fn seen_from(&self, program: usize) -> Vec<usize> {
-        (0..self.all.len()).filter(|&i| self.find(program, self.names[i].as_bytes()) == Some(i)).collect()
+        (0..self.all.len()).filter(|&i| self.find(program, self.names[i].as_bytes(), true) == Some(i)).collect()
     }
 
     /// Those which a CALL in a program can be for.
     pub fn programs_called(&self, program: usize, name: &Operand) -> Vec<usize> {
         match name {
-            Operand::Text(name) => self.find(program, name).into_iter().collect(),
+            Operand::Text(name) => self.find(program, name, !self.all[program].1.calls_statically).into_iter().collect(),
             _ => self.by_item[program].clone(),
         }
     }
@@ -253,7 +265,7 @@ impl<'a> Translator<'a> {
             Operand::Item(name) => return self.call_by_item(s, name, &call),
             _ => return unsupported(s),
         };
-        let Some(id) = self.world.find(self.id, called) else {
+        let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
             let name = String::from_utf8_lossy(called);
             return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
         };
@@ -268,6 +280,7 @@ impl<'a> Translator<'a> {
         if !self.is_as_in_header(id, &call) {
             return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
         }
+        self.called_as(id, !self.ir.calls_statically);
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
     }
@@ -310,6 +323,7 @@ impl<'a> Translator<'a> {
         }
         let names = &self.world.names;
         let seen = self.world.seen_from(self.id);
+        let seen_all = seen.clone();
         let (here, not_here): (Vec<usize>, Vec<usize>) =
             seen.into_iter().partition(|i| self.world.by_item[self.id].contains(i) && self.fits(*i, call));
         let all = |of: &[usize]| of.iter().map(|&i| names[i].as_str()).collect::<Vec<_>>();
@@ -320,13 +334,14 @@ impl<'a> Translator<'a> {
         self.note(note + ". Programs which were not given are not found");
 
         let text = self.text_of(name)?.code;
-        let named = self.as_called(&text);
+        let named = self.as_called(&text, &seen_all)?;
         self.method.open(&format!("switch ({named})"));
         self.method.switches += 1;
         for &id in &here {
             self.method.open(&format!("case \"{}\" ->", self.world.names[id]));
             // Each has its own variables.
             let names = self.method.names.clone();
+            self.called_as(id, true);
             self.call_one(id, call)?;
             self.method.names = names;
             self.method.close("");
@@ -354,9 +369,39 @@ impl<'a> Translator<'a> {
         Ok(if other.is_some() { Reach::Yes.or(reach) } else { after })
     }
 
-    /// The name of a program in an item, as it is in the cases for it.
-    fn as_called(&self, text: &str) -> String {
-        if self.ir.rules.names_have_case { format!("{text}.trim()") } else { format!("Cobol.upperCase({text}.trim())") }
+    /// The name of a program in an item, as it is in the cases for it, which are `programs`.
+    /// For IBM it is that of a module for those which are not in another one.
+    fn as_called(&self, text: &str, programs: &[usize]) -> Result<String> {
+        let names = self.ir.rules.program_names;
+        if !is_ibm(self.ir) {
+            return Ok(if names.has_case() { format!("{text}.trim()") } else { format!("Cobol.upperCase({text}.trim())") });
+        }
+        let (inner, outer): (Vec<usize>, Vec<usize>) = programs.iter().partition(|&&i| self.world.parents[i].is_some());
+        let inner: Vec<&str> = inner.iter().map(|&i| self.world.names[i].as_str()).collect();
+        if let Some(&i) = outer.iter().find(|&&i| inner.contains(&self.world.names[i].as_str())) {
+            return self.no(format!("CANCEL or CALL by a name in an item, which can be {} in this program and the one of that name outside", self.world.names[i]));
+        }
+        let quoted: String = inner.iter().map(|n| format!(", \"{n}\"")).collect();
+        Ok(format!("Cobol.calledName({text}, {}{quoted})", !names.has_case()))
+    }
+
+    /// Notes how a program of IBM is called, if it is also called with a literal and NODYNAM.
+    fn called_as(&mut self, id: usize, is_dynamic: bool) {
+        if self.world.called_statically.contains(&id) {
+            self.method.line(format!("Cobol.calledAs(\"{}\", {is_dynamic});", self.world.names[id]));
+        }
+    }
+
+    /// CANCEL of a program. For IBM it does nothing if the program, which is not in another
+    /// one, was not called dynamically: see the CANCEL statement in its Language Reference.
+    fn cancel_one(&mut self, id: usize) {
+        if self.world.called_statically.contains(&id) {
+            self.method.open(&format!("if (Cobol.wasCalledDynamically(\"{}\"))", self.world.names[id]));
+            self.start_anew(id);
+            self.method.close("");
+        } else {
+            self.start_anew(id);
+        }
     }
 
     fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
@@ -585,7 +630,7 @@ impl<'a> Translator<'a> {
                     }
                     _ => return unsupported(s),
                 };
-                let Some(id) = self.world.find(self.id, name) else {
+                let Some(id) = self.world.find(self.id, name, true) else {
                     let name = String::from_utf8_lossy(name);
                     self.note(format!("CANCEL of {} is left out, as it is not among the given programs", name.trim()));
                     continue;
@@ -593,7 +638,7 @@ impl<'a> Translator<'a> {
                 if self.can_be_active(id) {
                     return self.no(format!("CANCEL of {}, which can be active here", self.world.names[id]));
                 }
-                self.start_anew(id);
+                self.cancel_one(id);
             }
         }
         Ok(())
@@ -602,14 +647,14 @@ impl<'a> Translator<'a> {
     /// A `switch` with all programs whose name the item can have.
     fn cancel_by_item(&mut self, name: &Place) -> Result<()> {
         let names = &self.world.names;
-        let (active, others): (Vec<usize>, Vec<usize>) =
-            self.world.seen_from(self.id).into_iter().partition(|&i| self.can_be_active(i));
+        let seen = self.world.seen_from(self.id);
+        let (active, others): (Vec<usize>, Vec<usize>) = seen.iter().partition(|&&i| self.can_be_active(i));
         let text = self.text_of(name)?.code;
-        let named = self.as_called(&text);
+        let named = self.as_called(&text, &seen)?;
         self.method.open(&format!("switch ({named})"));
         for &id in &others {
             self.method.open(&format!("case \"{}\" ->", names[id]));
-            self.start_anew(id);
+            self.cancel_one(id);
             self.method.close("");
         }
         let cases = active.iter().map(|&i| format!("\"{}\"", names[i])).collect::<Vec<_>>().join(", ");
@@ -677,4 +722,10 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
         _ => Vec::new(),
     }
+}
+
+/// Whether a program has the PGMNAME options of IBM.
+fn is_ibm(p: &ir::Program) -> bool {
+    use ir::ProgramNames::*;
+    matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
 }

@@ -53,7 +53,7 @@ pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use cobaltite_rules::{Screens, Surroundings};
+pub use cobaltite_rules::{ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
@@ -75,8 +75,11 @@ pub type FileId = usize;
 
 #[derive(Debug)]
 pub struct Program {
-    /// As CALL finds it, see [`Rules::names_have_case`].
+    /// As CALL finds it, see [`ProgramNames::defined`](cobaltite_rules::ProgramNames::defined).
     pub name: String,
+    /// The name as it is written, in upper case if the case does not count. That of a module
+    /// can be cut.
+    pub written_name: String,
     /// The program which contains it: an index into what [`lower`] gives.
     pub parent: Option<usize>,
     /// The first program of the same source.
@@ -87,6 +90,9 @@ pub struct Program {
     pub is_initial: bool,
     /// It can be called again before it came back: RECURSIVE, and methods.
     pub is_recursive: bool,
+    /// CALL with a literal makes the program which it calls a part of this one: see
+    /// [`Settings::calls_statically`](cobaltite_rules::options::Settings::calls_statically).
+    pub calls_statically: bool,
     /// A program, or what object-oriented COBOL has.
     pub unit: Unit,
     /// The names of what it is called with.

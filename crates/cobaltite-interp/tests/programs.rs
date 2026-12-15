@@ -639,8 +639,15 @@ const MAIN: &str = "WORKING-STORAGE SECTION. 01 N PIC 9(4) VALUE 10. 01 NAME PIC
 #[test]
 fn calls() {
     let adds = ("SUB", X, " USING X. ADD 1 TO X MOVE 4 TO RETURN-CODE.");
-    let code = ". CALL 'SUB' USING N CALL NAME USING BY CONTENT N DISPLAY N RETURN-CODE STOP RUN.";
+    let code = ". CALL 'SUB' USING N CALL 'sub' USING BY CONTENT N DISPLAY N RETURN-CODE STOP RUN.";
     assert_eq!(outcome(&[("M", MAIN, code), adds]), ("0011+0004\n".into(), Ok(4)));
+    let code = ". CALL NAME USING N CALL NAME USING BY CONTENT N DISPLAY N RETURN-CODE STOP RUN.";
+    assert_eq!(outcome(&[("M", MAIN, code), adds]), ("0011+0004\n".into(), Ok(4)));
+    // With NODYNAM, the default, CALL with a literal makes SUB a part of M, and CALL with an
+    // item loads another copy of it.
+    let code = ". CALL 'SUB' USING N CALL NAME USING BY CONTENT N DISPLAY N RETURN-CODE STOP RUN.";
+    let twice = "not supported: SUB is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice";
+    assert_eq!(outcome(&[("M", MAIN, code), adds]), (String::new(), Err(format!("0: {twice}"))));
     // EXIT PROGRAM does nothing in the main program. For GnuCOBOL the NOT
     // belongs to the first DISPLAY, which IBM does not have it for.
     let code = ". CALL 'NONE' ON EXCEPTION DISPLAY 'E' NOT ON EXCEPTION DISPLAY 'C' END-CALL EXIT PROGRAM DISPLAY 'M'\n\
@@ -654,9 +661,13 @@ fn calls() {
 fn data_between_calls() {
     let data = format!("WORKING-STORAGE SECTION. 01 W PIC 9 VALUE 0. LOCAL-STORAGE SECTION. 01 L PIC 9 VALUE 0. {X}");
     let code = " USING X. ADD 1 TO W L DISPLAY W L NO ADVANCING.";
-    let main = ". CALL 'SUB' USING N CALL 'SUB' USING N CANCEL 'SUB' 'NONE' CALL 'SUB' USING N.";
+    let main = ". CALL NAME USING N CALL NAME USING N CANCEL 'SUB' 'NONE' CALL NAME USING N.";
     assert_eq!(outcome(&[("M", MAIN, main), ("SUB", &data, code)]).0, "112111");
     assert_eq!(outcome(&[("M", MAIN, main), ("SUB INITIAL", &data, code)]).0, "111111");
+    // CANCEL does nothing to a program which a CALL with a literal and NODYNAM made a part of
+    // the one which calls it: see the CANCEL statement in the Language Reference of IBM.
+    let main = ". CALL 'SUB' USING N CALL 'SUB' USING N CANCEL 'SUB' 'NONE' CALL 'SUB' USING N.";
+    assert_eq!(outcome(&[("M", MAIN, main), ("SUB", &data, code)]).0, "112131");
 }
 
 #[test]
