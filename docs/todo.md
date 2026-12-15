@@ -343,6 +343,11 @@ Mainframe Express 2.0, 2.5 SP1 and 3.0; Object COBOL 4.1.20 for UNIX and the Obj
 and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for UNIX
 (`list-see60ux.tsv`). Then `reference/README.md` needs a line for each new folder.
 
+Next, decided on 2026-12-16: fetch these, and then search them for the rules of Micro Focus for executing
+programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol)), the way `DISPLAY` shows
+`COMP-3` with a sign and `COMP-X` first. Each rule which is found goes into
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml) with the manual and the page it is from.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** 6 of the rules for executing programs are not known for Micro Focus, and one
