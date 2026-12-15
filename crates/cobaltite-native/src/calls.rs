@@ -239,9 +239,9 @@ pub unsafe extern "C" fn cbl_as_stored(ctx: *mut Ctx, kind: u32, ptr: *const u8,
 }
 
 /// Reference modification of what a function gave, with the handles of where it starts and
-/// of its length, or 0 for the rest.
+/// of its length, or 0 for the rest. `may_be_empty` is that of the part.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_result_part(ctx: *mut Ctx, id: u32, start: u32, length: u32, width: u64, name: u32) {
+pub unsafe extern "C" fn cbl_result_part(ctx: *mut Ctx, id: u32, start: u32, length: u32, width: u64, may_be_empty: bool, name: u32) {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return;
@@ -249,7 +249,7 @@ pub unsafe extern "C" fn cbl_result_part(ctx: *mut Ctx, id: u32, start: u32, len
     let from = integer(ctx, start).unwrap_or(0);
     let length = (length != 0).then(|| integer(ctx, length).unwrap_or(0));
     let all = ctx.results[id as usize].0.len();
-    match statements::reference_part(from, length, all, width as usize, ctx.text(name)) {
+    match statements::reference_part(from, length, all, width as usize, may_be_empty, ctx.text(name)) {
         Ok(range) => {
             let text = &mut ctx.results[id as usize].0;
             *text = text[range].to_vec();

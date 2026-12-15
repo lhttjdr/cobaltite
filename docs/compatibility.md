@@ -697,7 +697,7 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 | | Change what programs do |
 | --- | --- |
-| IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `TRUNC`, `VLR`, `ZWB` |
+| IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
 | Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
@@ -713,7 +713,14 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 - `TRUNC(OPT)` is as `TRUNC(STD)`, but marked as `open`: the result is only certain if numbers fit their pictures.
 - `ARITH(EXTEND)` computes with 31 digits. Floating point, and powers which are not exact, are refused with it. So is
   `COMBINED-DATETIME` with `INTDATE(LILIAN)`.
-- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`.
+- `cobaltite java` refuses `ARITH(EXTEND)` and `DISPSIGN(SEP)`, and reference modification with `SSRANGE(ZLEN)`.
+- With `SSRANGE(ZLEN)` reference modification can have the length 0 when the program is executed ("SSRANGE" in
+  the Programming Guide of 6.4). Its start still has to be within the item. Such a part is an item of no characters,
+  which statements treat by their rules for items of any size: `MOVE` from it fills the target with spaces, or with
+  zeros if that is a number, `MOVE` to it changes nothing, a comparison takes it as spaces, and `DISPLAY`, `STRING`
+  and `INSPECT` find nothing in it. A literal 0 as the length is wrong anyway, as the Language Reference wants a
+  positive length. Otherwise the length has to be at least 1, and the program ends with an error if it is not.
+  `ABD` and `MSG` only tell what happens when a check fails, which is an error here either way.
 - With `NODYNAM`, the default of IBM, `CALL` with a literal makes the program a part of the one which calls it, and
   `CANCEL` does nothing to it. A program which is called so and also dynamically, by `CALL` with an item or with
   `DYNAM`, would be there twice, and is refused when that happens. `SET` to the address of a program finds it in the
@@ -743,10 +750,23 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
   than the area cannot be opened here (39), so that they are never cut; the manuals do not tell more about that. Sequential
   files of records of one length, without the length in front of each, still give 04 only for a last record which is
   not complete.
-- Refused are `SSRANGE(ZLEN)`, as the Language Reference wants the length of a reference modification to be at least 1,
-  and does not tell what a statement does with one of length 0; `NUMCHECK` with `BIN` and `ABD`, as only sending items
-  are checked, which are not told apart from others here; and floating point with `ARITH(EXTEND)`, which is computed in
-  hexadecimal floating point of 128 bits, of which the manuals do not tell how it rounds.
+- Refused is `NUMCHECK` with `ABD` where it is for binary items: with `BIN`, without any type of data, or with more
+  than one type and neither `BIN` nor `NOBIN`, for which "NUMCHECK" in the Programming Guide of 6.4 does not tell. A binary
+  item, but no `COMP-5`, whose number has more digits than its picture would end the program where it is used as a
+  sending item. The manuals do not tell which uses those are: the Language Reference of 6.4 only says that the standard
+  of 2002 defined the terms. Not told is whether a binary item is checked as a subscript, in reference modification, as
+  the object of `OCCURS DEPENDING ON`, as an argument of `CALL` ("Restriction" there names only `ZON` and `PAC` for
+  `BY REFERENCE`), or in `PERFORM … TIMES` and `VARYING`, `SET`, `SEARCH` and `GO TO … DEPENDING ON`. Checking in
+  some of these where the mainframe does not, or the other way round, would end a program where it goes on, or the
+  other way round. `NUMCHECK` with `MSG`, and with `ABD` for zoned and packed numbers only, has no effect: an invalid
+  number is an error here in any case.
+- Refused is floating point with `ARITH(EXTEND)`, which is computed in hexadecimal floating point of 128 bits
+  ("Intermediate results and arithmetic precision" and "Floating-point data and intermediate results" in the
+  Programming Guide of 6.4). For that the manuals do not tell: how many hexadecimal digits the result of each operation has,
+  and how it is rounded to them; how many digits a fixed-point item gets from such a number ("Conversions and precision" has 9
+  for `COMP-1` and 18 for `COMP-2`, nothing for extended precision); and the results of the functions in floating
+  point, such as `SQRT` and `LOG`, in extended precision. With `ARITH(COMPAT)` the results of operations are taken
+  as the nearest number there is, as above; the functions in extended precision would need more than that.
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.

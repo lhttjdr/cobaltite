@@ -253,8 +253,9 @@ size of files: it can write to its temporary file without end.
 
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
-- IBM: `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, for the
-  reasons in [compatibility.md](compatibility.md#options-in-the-source).
+- IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
+  enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
+  `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
   not in its lists in `options.rs`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.

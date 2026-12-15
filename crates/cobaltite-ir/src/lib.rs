@@ -794,6 +794,9 @@ pub struct Part {
     pub length: Option<Expression>,
     /// The bytes of a character: 1, or 2 for national and DBCS ones.
     pub width: usize,
+    /// The length can be 0 when the program is executed: SSRANGE(ZLEN) of IBM. Then the
+    /// part is an item of no characters.
+    pub may_be_empty: bool,
 }
 
 #[derive(Clone, Debug)]

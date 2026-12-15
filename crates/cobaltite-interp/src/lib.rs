@@ -1156,7 +1156,7 @@ impl<'a> Machine<'a> {
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
         let start = integer(&part.start)?;
         let length = part.length.as_ref().map(integer).transpose()?;
-        statements::reference_part(start, length, all, part.width, name).map_err(Problem::Text)
+        statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
     }
 
     /// The bytes of an operand as they are. `length` is for figurative

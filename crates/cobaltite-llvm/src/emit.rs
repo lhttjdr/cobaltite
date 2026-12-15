@@ -40,7 +40,7 @@ declare i32 @cbl_whole_quotient(ptr, i32, i32)
 declare i32 @cbl_remainder(ptr, i32, i32, i32, i32)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32)
-declare i64 @cbl_part(ptr, i32, i32, i64, i64, i32, ptr)
+declare i64 @cbl_part(ptr, i32, i32, i64, i64, i1 zeroext, i32, ptr)
 declare void @cbl_beyond_parameter(ptr, i32, i64, i64) noreturn
 declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
@@ -141,7 +141,7 @@ declare void @cbl_every_texts(ptr, ptr, i64, i64, i64, i32)
 declare void @cbl_every_numbers(ptr, i32, i32, ptr, i64, i64, i64, i32)
 declare i32 @cbl_text_function(ptr, i32, i32)
 declare i32 @cbl_as_stored(ptr, i32, ptr, i64)
-declare void @cbl_result_part(ptr, i32, i32, i32, i64, i32)
+declare void @cbl_result_part(ptr, i32, i32, i32, i64, i1 zeroext, i32)
 declare void @cbl_display_result(ptr, i32)
 declare i32 @cbl_number_function(ptr, i32, i32, i32)
 declare i32 @cbl_n_from(ptr, i32, i32)
@@ -706,7 +706,7 @@ impl<'a> Gen<'a> {
                 None => "0".to_string(),
             };
             let slot = self.alloca("i64");
-            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {len}, i64 {}, i32 {name}, ptr {slot}", part.width));
+            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {len}, i64 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty));
             let from = self.value();
             self.line(format!("{from} = load i64, ptr {slot}"));
             let sum = self.value();
@@ -1466,7 +1466,7 @@ impl<'a> Gen<'a> {
                 None => "0".to_string(),
             };
             let name = self.text("the result of the function");
-            self.line(format!("call void @cbl_result_part(ptr %ctx, i32 {id}, i32 {start}, i32 {length}, i64 {}, i32 {name})", part.width));
+            self.line(format!("call void @cbl_result_part(ptr %ctx, i32 {id}, i32 {start}, i32 {length}, i64 {}, i1 {}, i32 {name})", part.width, part.may_be_empty));
         }
         id
     }

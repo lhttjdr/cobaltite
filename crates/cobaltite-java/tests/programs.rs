@@ -509,9 +509,15 @@ fn options() {
         let errors = translated(&format!("       {option}\n{}", source("T", "01 N PIC S9(3) COMP-3 VALUE 5.", "DISPLAY N."))).map(|c| c.source).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
     };
-    refused("CBL SSRANGE(ZLEN)", "not supported: the option SSRANGE(ZLEN)");
+    refused("CBL NUMCHECK(ABD)", "not supported: the option NUMCHECK(ABD)");
     refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
     refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
+    // Reference modification which can have the length 0 is not in Java yet; without it the
+    // option does not matter.
+    let empty = |procedure: &str| translated(&format!("       CBL SSRANGE(ZLEN)\n{}", source("T", "01 X PIC X(3) VALUE 'ABC'.\n01 L PIC 9 VALUE 1.", procedure)));
+    let errors = empty("DISPLAY X(2:L).").map(|c| c.source).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: reference modification with SSRANGE(ZLEN)")), "{errors:?}");
+    assert!(empty("DISPLAY X.").is_ok());
 }
 
 /// The subscript ALL by the rules of IBM, where each step of a sum has no more digits before the

@@ -251,7 +251,8 @@ impl Lowerer<'_> {
     pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
         let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
         let Some(start) = numbers.next() else { return unsupported(node) };
-        Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1 })
+        let may_be_empty = self.program.settings.allows_empty_parts;
+        Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1, may_be_empty })
     }
 
     pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {

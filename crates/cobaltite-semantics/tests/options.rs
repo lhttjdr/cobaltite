@@ -40,8 +40,8 @@ fn sizes() {
 /// It is not certain that this matters.
 #[test]
 fn what_is_not_supported() {
-    let m = model(Dialect::Ibm, &format!("       CBL SSRANGE(ZLEN)\n{}", program("A", "01 X PIC X.", "DISPLAY X")));
-    let text = "not supported: the option SSRANGE(ZLEN), as a reference modification could have the length 0";
+    let m = model(Dialect::Ibm, &format!("       CBL NUMCHECK(ABD)\n{}", program("A", "01 X PIC X.", "DISPLAY X")));
+    let text = "not supported: the option NUMCHECK(ABD), as the manual does not tell which uses of binary items it checks";
     assert_eq!(told(&m.programs[0]), [(Certainty::Unsure, text)]);
     // Nothing is known of their options.
     assert_eq!(told(&model(Dialect::Hitachi, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X"))).programs[0]), []);

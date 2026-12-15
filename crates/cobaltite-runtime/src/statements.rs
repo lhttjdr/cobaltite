@@ -63,10 +63,13 @@ pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String
 
 /// The bytes which reference modification takes of `size` bytes, with characters of `width`
 /// bytes. `start` and `length` are those of the characters; without a length it is the rest.
-pub fn reference_part(start: i128, length: Option<i128>, size: usize, width: usize, name: &str) -> Result<Range<usize>, String> {
+/// The length can be 0 if `may_be_empty`, as with SSRANGE(ZLEN) of IBM; the start has to be
+/// within the item anyway ("SSRANGE" in the Programming Guide of 6.4).
+pub fn reference_part(start: i128, length: Option<i128>, size: usize, width: usize, may_be_empty: bool, name: &str) -> Result<Range<usize>, String> {
     let all = (size / width) as i128;
     let length = length.unwrap_or(all - start + 1);
-    if start < 1 || length < 1 || start > all || length > all - start + 1 {
+    let least = if may_be_empty { 0 } else { 1 };
+    if start < 1 || length < least || start > all || length > all - start + 1 {
         return Err(format!("{name}({start}:{length}) is not within its {all} characters"));
     }
     Ok((start as usize - 1) * width..(start - 1 + length) as usize * width)
