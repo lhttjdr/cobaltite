@@ -293,7 +293,7 @@ impl Lowerer<'_> {
         let place = match (&at, by_reference) {
             (Address::In(p), true) => p.clone(),
             // The program gets the special register, and can change it.
-            (Address::Of(_), true) if !self.rules.has_gnucobol_pointers => self.passed_register(node)?,
+            (Address::Of(_), true) if !self.rules.has_gnucobol_pointers() => self.passed_register(node)?,
             // For cobc it does not.
             (Address::In(_) | Address::Of(_), _) => {
                 let place = self.passed_address(node, at, s)?;
@@ -363,7 +363,7 @@ impl Lowerer<'_> {
         }
         let value = self.value(node)?;
         if let Some(at) = self.as_address(&value) {
-            if self.rules.has_gnucobol_pointers && !matches!(at, Address::In(_)) {
+            if self.rules.has_gnucobol_pointers() && !matches!(at, Address::In(_)) {
                 return error(node, "not supported: an address BY VALUE which is not in a pointer, as cobc passes something else");
             }
             let from = match &at {

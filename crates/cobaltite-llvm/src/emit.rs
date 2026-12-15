@@ -2167,7 +2167,7 @@ impl<'a> Gen<'a> {
     fn argument(&mut self, a: &cobaltite_ir::Argument) -> (String, String) {
         // For GnuCOBOL what has no address is the same as nothing.
         if let Area::Parameter(n) = a.place.area {
-            if self.rules().has_gnucobol_pointers && a.place.address == 0 {
+            if self.rules().has_gnucobol_pointers() && a.place.address == 0 {
                 let (_, _, present) = self.parameter_if_present(n);
                 let (have, none, join) = (self.label(), self.label(), self.label());
                 self.line(format!("br i1 {present}, label %{have}, label %{none}"));

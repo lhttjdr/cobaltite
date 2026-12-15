@@ -323,7 +323,7 @@ impl<'a> Finder<'a> {
             true => s.children().into_iter().filter(|c| c.name().is_some_and(|n| RECEIVING.contains(&n))).collect(),
             false => vec![sending],
         };
-        let has_pointers = self.options.rules.run.has_gnucobol_pointers == Some(true);
+        let has_pointers = self.options.rules.run.pointers == Some(cobaltite_rules::Pointers::GnuCobol);
         let mut out: Vec<(ItemId, Access)> = Vec::new();
         for other in others {
             let Target { program, definition: Definition::Item(i) } = self.first_reference(&other)? else { return None };

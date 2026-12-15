@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use cobaltite_ir::{Address, Area, Expression, Operand, Place};
+use cobaltite_ir::{Address, Area, Expression, Operand, Place, Pointers};
 use cobaltite_runtime::{move_to, Kind};
 
 use crate::{constant, Machine, Problem, Result1};
@@ -219,7 +219,7 @@ impl<'a> Machine<'a> {
 
     /// For GnuCOBOL something in a record without an address has one all the same.
     fn without_address(&self, offset: usize, name: &str) -> Result1<u64> {
-        match offset > 0 && !self.rules().has_gnucobol_pointers {
+        match offset > 0 && !self.rules().has_gnucobol_pointers() {
             true => wrong(format!("there is no address of {name}, as the record which it is in has none")),
             false => Ok(offset as u64),
         }
@@ -245,7 +245,16 @@ impl<'a> Machine<'a> {
         let by = self.evaluate(by)?;
         let by = if by.scale > 0 { by.value / 10i128.pow(by.scale as u32) } else { by.to_integer().unwrap_or(0) };
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
-        self.put_address(pointer, address.wrapping_add(by as u64))
+        let new = address.wrapping_add(by as u64);
+        // For Micro Focus what is outside the record cannot be foretold (HRLHLHPDFC03).
+        if self.rules().pointers == Pointers::MicroFocus {
+            let addresses = self.addresses.borrow();
+            let record = addresses.pieces.range(..=address).next_back().filter(|(&first, piece)| address - first <= piece.len() as u64);
+            if !record.is_some_and(|(&first, piece)| first <= new && new - first <= piece.len() as u64) {
+                return wrong(format!("{} would point outside the record which it points into", pointer.name));
+            }
+        }
+        self.put_address(pointer, new)
     }
 
     pub(crate) fn allocate(&mut self, size: &Expression, first: Option<&Operand>, pieces: &[(usize, Vec<u8>)], to: &[Place]) -> Result1<()> {
@@ -299,7 +308,7 @@ impl<'a> Machine<'a> {
         let addresses = self.addresses.get_mut();
         let start = addresses.pieces.get(&address).map(|p| p.start);
         let Some((start, (block, kept))) = start.and_then(|s| addresses.blocks.remove(&s).map(|b| (s, b))) else {
-            if self.rules().has_gnucobol_pointers {
+            if self.rules().has_gnucobol_pointers() {
                 return Ok(());
             }
             return wrong(format!("FREE for {}, which does not have the address of storage from ALLOCATE", pointer.name));
@@ -324,7 +333,7 @@ impl<'a> Machine<'a> {
                 Callable::Program(id)
             }
             None if self.is_described(&name) => Callable::Described(name),
-            None if self.rules().has_gnucobol_pointers => return Ok(0),
+            None if self.rules().has_gnucobol_pointers() => return Ok(0),
             None => return wrong(format!("there is no program {name:?}")),
         };
         let mut addresses = self.addresses.borrow_mut();
@@ -355,7 +364,7 @@ impl<'a> Machine<'a> {
 
     /// For GnuCOBOL its address is still good after CANCEL.
     pub(crate) fn forget_program(&mut self, id: usize) {
-        if !self.rules().has_gnucobol_pointers {
+        if !self.rules().has_gnucobol_pointers() {
             self.addresses.get_mut().programs.retain(|_, c| *c != Callable::Program(id));
         }
     }

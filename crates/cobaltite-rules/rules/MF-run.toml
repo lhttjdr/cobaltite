@@ -11,7 +11,6 @@
 # - reports: they are as in COBOL 85, but with empty lines in place of a form feed (NORWHARDPAGE,
 #   HRCDRHCDIR5T). This is neither of the values.
 # - files.same-area: files of any organization share their storage (HRLHLHPDF20A). Neither, too.
-# - pointers: not looked up yet.
 # - files.advancing-names: TAB and FORMFEED are told, but not what C01 to C12 do.
 format = 1
 name = "MF-run"
@@ -96,6 +95,13 @@ on-exception-after-display = "of-call"
 # (HRLHLHPDF907, HRLHLHPDF908); without it, it gets RETURN-CODE. The program which calls gets
 # it in RETURN-CODE, or in the item after GIVING, with the size of the area.
 by-value = "system-area"
+# Pointers are only equal or not (HRLHLHPDF60E). SET ... UP BY and DOWN BY keep them in the same
+# record, or what they then are cannot be foretold (HRLHLHPDFC03). With DIALECT"MF" INITIALIZE does
+# not change them, as MOVE cannot (HRLHLHPDF90B). ALLOCATE is for the LINKAGE SECTION, and FREE of an
+# address which ALLOCATE did not give does what cannot be foretold (the pages ALLOCATE and FREE).
+# How the bytes of an address are is left to the system (HRLHLHCLANU944): those of Intel are
+# assumed, for Windows.
+pointers = "micro-focus"
 # DIALECT"MF" has both APOST and QUOTE in its list, and each is told to be the default
 # (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). QUOTE is the later one.
 quote = "quotation-mark"
@@ -185,6 +191,7 @@ tables = "by-sequence"
 "run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
 "run.by-value" = "manual"
+"run.pointers" = "assumed"
 "run.quote" = "assumed"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"

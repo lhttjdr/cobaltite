@@ -624,7 +624,7 @@ impl<'a> Machine<'a> {
                 Passing::Omitted => None,
                 // For GnuCOBOL what has no address is the same.
                 _ if self.is_missing(a) => None,
-                _ if self.rules().has_gnucobol_pointers && a.place.address == 0 && self.has_no_address(a.place.area) => None,
+                _ if self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area) => None,
                 _ => Some(self.argument_range(a)?),
             };
             let text = |how: &str, wants: &str| {

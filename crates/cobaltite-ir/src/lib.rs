@@ -57,7 +57,7 @@ pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use cobaltite_rules::{ByValue, ProgramNames, Screens, Surroundings};
+pub use cobaltite_rules::{ByValue, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
