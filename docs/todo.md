@@ -165,8 +165,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 340, 340 and 339 are translated, and all of them
-  have the same report (before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  programs for `GC`, `IBM` and `ISO:1985`, 344, 344 and 343 are translated, and all of them
+  have the same report (before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
@@ -178,7 +178,7 @@ refused with an error. Still missing, with what is probably needed most first:
   - `ALTER` (6). Five of them test segments (SG): an altered `GO TO` in an independent segment goes where it went
     at first again when control comes into the segment from another one (`run.independent-segments`), and Java
     has no segments. It would need to know in which segment control is, also after a `PERFORM` comes back.
-  - `LINAGE` (4), reports (4), the record of a
+  - Reports (4), the record of a
     `SORT` file which is also that of another file (2), `EXTERNAL` (2), the characters of a number which are not a
     number (2), `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.

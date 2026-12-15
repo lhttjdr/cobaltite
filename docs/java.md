@@ -143,6 +143,10 @@ interpreter decides what is right, and the tests compare with it.
 - **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
   do. It is a class of its own, made when a program uses a switch, with the values which
   `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
+- **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
+  top, bottom)`, and keeps the page and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the
+  runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
+  a `WRITE` without an error which did not reach it.
 - **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
   A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
   `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.

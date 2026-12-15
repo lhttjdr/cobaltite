@@ -143,6 +143,10 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
     // The item with the name of a file.
     p.files.iter().for_each(|f| operand(&f.assigned, &mut out));
+    // The numbers of lines of LINAGE.
+    for l in p.files.iter().filter_map(|f| f.linage.as_ref()) {
+        [&l.lines, &l.top, &l.bottom].into_iter().chain(&l.footing).for_each(|e| expression(e, &mut out));
+    }
     for b in &p.blocks {
         b.operations.iter().for_each(|(o, _)| operation_places(o, &mut out));
         end_places(&b.end, &mut out);

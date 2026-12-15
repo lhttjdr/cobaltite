@@ -202,7 +202,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let is_whole = |n: usize| n == f.record.size || f.smallest < f.record.size;
             let what = match () {
                 _ if f.has_reports => "REPORT for",
-                _ if f.linage.is_some() => "LINAGE for",
                 _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
                 _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
                 _ => continue,
