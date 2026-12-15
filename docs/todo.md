@@ -134,8 +134,6 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   macOS only when it is started by hand, which was not done yet.
 - The options for a run, finding SQL and translating to Java were not tried in the window,
   only their parts: the command line tool, the index, and building the pages.
-- The options have no switches (`--switches`), no message control system (`--mcs`) and no
-  `--debugging`. A description can have all of these.
 - Programs which are called by a name that is read or put together have to be added by hand.
 - `SCREEN SECTION` for Micro Focus was not tried in the window.
 - The screen of GnuCOBOL was not tried with the terminal of `cobaltite run`, only without one, against what

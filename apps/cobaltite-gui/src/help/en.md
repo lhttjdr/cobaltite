@@ -104,7 +104,7 @@ in the project, and the copybooks which were not found.
 - It runs in the folder of the project, and really reads and writes its files there. An environment variable with the name after ASSIGN can say where a file is.
 - ACCEPT reads what you type in the terminal. Ctrl+Z and Enter end the input on Windows, Ctrl+D elsewhere.
 - If something is not supported yet, nothing is executed, and the terminal lists where it is. Click a place to go there. Programs with EXEC SQL need a description of what they get. EXEC CICS cannot be executed.
-- **…** beside **Run** has the options, kept for each file: a description of the input (the `.toml` file for `cobaltite run --input`), or the arguments, and programs which are called by a name only known at run time.
+- **…** beside **Run** has the options, kept for each file: a description of the input (the `.toml` file for `cobaltite run --input`), or the arguments, the switches (`--switches`) and the one for `USE FOR DEBUGGING` (`--debugging`); the message control system (`--mcs`); and programs which are called by a name only known at run time.
 - **Translate to Java…** under Ctrl+P writes Java for the program and those it calls. What is not supported is listed in the terminal, and then nothing is written.
 - **Execute to find SQL…** under **Data** executes the program once with each description you choose, and adds the tables of the SQL which it puts together in violet. Other inputs can lead to others. They are gone when the sources change.
 

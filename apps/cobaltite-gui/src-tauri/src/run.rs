@@ -53,6 +53,16 @@ pub struct RunOptions {
     arguments: Vec<String>,
     /// Files with programs it calls, for what the index does not know.
     also: Vec<String>,
+    /// What UPSI-0 and those after it are at first, as 0s and 1s, for `--switches`; empty for
+    /// none. Not together with a description, which has them.
+    #[serde(default)]
+    switches: String,
+    /// The message control system, for `--mcs`: an address, or a file of queues.
+    #[serde(default)]
+    mcs: Option<String>,
+    /// For `--debugging`. Not together with a description, which has it.
+    #[serde(default)]
+    debugging: bool,
 }
 
 #[derive(Serialize)]
@@ -109,7 +119,18 @@ fn arguments(task: &Task, root: &Path, files: &[String], result: &Path) -> Vec<O
         out.extend(["--input".into(), shown(root, input).into()]);
     }
     match task {
-        Task::Run(_) => {}
+        Task::Run(options) => {
+            if !options.switches.is_empty() {
+                out.extend(["--switches".into(), options.switches.as_str().into()]);
+            }
+            if let Some(mcs) = &options.mcs {
+                // An address stays as it is.
+                out.extend(["--mcs".into(), shown(root, mcs).into()]);
+            }
+            if options.debugging {
+                out.push("--debugging".into());
+            }
+        }
         Task::Translate(folder) => out.extend(["-o".into(), shown(root, folder).into()]),
         Task::FindSql(_) => out.extend(["-o".into(), result.into()]),
     }
@@ -299,6 +320,10 @@ mod tests {
         assert_eq!(of(Task::Run(options)), "run --project . A.cbl B.cbl -- x y --input");
         let options = RunOptions { input: Some(path("in.toml")), ..Default::default() };
         assert_eq!(of(Task::Run(options)), "run --project . --input in.toml A.cbl B.cbl");
+        let options = RunOptions { switches: "101".into(), mcs: Some(path("queues.toml")), debugging: true, ..Default::default() };
+        assert_eq!(of(Task::Run(options)), "run --project . --switches 101 --mcs queues.toml --debugging A.cbl B.cbl");
+        let options = RunOptions { mcs: Some("127.0.0.1:7585".into()), ..Default::default() };
+        assert_eq!(of(Task::Run(options)), "run --project . --mcs 127.0.0.1:7585 A.cbl B.cbl");
         assert_eq!(of(Task::Translate(path("java"))), "java --project . -o java A.cbl B.cbl");
         let inputs = vec![path("1.toml"), path("2.toml")];
         assert_eq!(of(Task::FindSql(inputs)), "sql --project . --input 1.toml --input 2.toml -o found.json A.cbl B.cbl");
