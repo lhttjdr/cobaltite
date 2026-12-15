@@ -208,7 +208,121 @@ class CobolFile {
 
     // -- open and close -----------------------------------------------------
 
-    void openInput() {
+    /** The modes of OPEN, for the declaratives. */
+    enum OpenMode {
+        INPUT,
+        OUTPUT,
+        EXTEND,
+        BOTH
+    }
+
+    /**
+     * A section of the DECLARATIVES, for some files or for those which are opened in a mode. It must not be needed again
+     * before it has come to its end.
+     */
+    static final class Declarative {
+        private final String name;
+        /** Null if it is for the files themselves. */
+        private final OpenMode mode;
+        private final Runnable body;
+        private boolean isRunning;
+
+        Declarative(String name, OpenMode mode, Runnable body) {
+            this.name = name;
+            this.mode = mode;
+            this.body = body;
+        }
+
+        void perform() {
+            if (isRunning) {
+                throw new IllegalStateException("the declarative " + name + " is needed again before it has come to its end");
+            }
+            isRunning = true;
+            try {
+                body.run();
+            } finally {
+                isRunning = false;
+            }
+        }
+    }
+
+    private static final Declarative[] NO_DECLARATIVES = new Declarative[0];
+
+    /** What the file was opened as last, while it is open, or after that with {@link #keepsModes}. */
+    private OpenMode mode;
+    /** What {@link #keepsModes} says. */
+    private boolean hasModes;
+    /** What {@link #declaring} says. */
+    private Declarative[] declaratives = NO_DECLARATIVES;
+    /** What {@link #unexpected} says. */
+    private boolean isUnexpected;
+    /** The declarative which is needed after what was done last. */
+    private Declarative declared;
+
+    /** As Micro Focus has it: a file which was closed has the mode for declaratives in which it was opened last. */
+    CobolFile keepsModes() {
+        hasModes = true;
+        return this;
+    }
+
+    /** For what is done next: the declaratives which the program has for the file, the first one for its mode is taken. */
+    CobolFile declaring(Declarative... all) {
+        declaratives = all;
+        return this;
+    }
+
+    /** For what is read next: the end of the file or an invalid key is an error, as the statement has no phrase for it. */
+    CobolFile unexpected() {
+        isUnexpected = true;
+        return this;
+    }
+
+    /** Performs the declarative which is needed after what was done last, if one is. Gives whether one was. */
+    final boolean declare() {
+        Declarative needed = declared;
+        declared = null;
+        if (needed == null) {
+            return false;
+        }
+        needed.perform();
+        return true;
+    }
+
+    final void openInput() {
+        opening(OpenMode.INPUT, this::openingInput);
+    }
+
+    final void openOutput() {
+        opening(OpenMode.OUTPUT, this::openingOutput);
+    }
+
+    final void openExtend() {
+        opening(OpenMode.EXTEND, this::openingExtend);
+    }
+
+    final void openInputOutput() {
+        opening(OpenMode.BOTH, this::openingInputOutput);
+    }
+
+    /** It keeps the mode in which it is open already. */
+    private void opening(OpenMode newMode, Runnable open) {
+        if (!isOpen()) {
+            mode = newMode;
+        }
+        open.run();
+        if (!isOpen() && !hasModes) {
+            mode = null;
+        }
+    }
+
+    final void close() {
+        closing();
+        if (!hasModes) {
+            mode = null;
+        }
+    }
+
+    void openingInput() {
         open(false, true, path -> {
             if (opensDirectories && Files.isDirectory(path)) {
                 input = new BufferedInputStream(kind == Kind.LINES || kind == Kind.PRINT ? InputStream.nullInputStream() : new Directory());
@@ -226,12 +340,12 @@ class CobolFile {
         }
     }
 
-    void openOutput() {
+    void openingOutput() {
         open(true, path -> output = new BufferedOutputStream(Files.newOutputStream(path)));
     }
 
     /** To write after what is there. */
-    void openExtend() {
+    void openingExtend() {
         open(false, path -> {
             StandardOpenOption[] options = wasMissing
                     ? new StandardOpenOption[] {StandardOpenOption.APPEND, StandardOpenOption.CREATE}
@@ -241,7 +355,7 @@ class CobolFile {
     }
 
     /** To read records and replace them. Lines only as GnuCOBOL does it, which replaces them where they are. */
-    void openInputOutput() {
+    void openingInputOutput() {
         open(false, path -> {
             // GnuCOBOL does not create lines then, nor a file whose directory is missing.
             if (wasMissing && opensDirectories && kind == Kind.LINES) {
@@ -400,7 +514,7 @@ class CobolFile {
         return assigned;
     }
 
-    void close() {
+    void closing() {
         if (!isOpen()) {
             done("closing", "42");
             return;
@@ -466,9 +580,7 @@ class CobolFile {
         } catch (IOException e) {
             status = "30";
         }
-        if (!isAtEnd()) {
-            done("reading", status);
-        }
+        done("reading", status, true);
         return record;
     }
 
@@ -897,16 +1009,29 @@ class CobolFile {
     }
 
     /**
-     * Sets the status. An error ends the program if that does not look at the status, except for the end of the file or
-     * an invalid key if this is handled. Gives whether there is no error.
+     * Sets the status, and finds the declarative which is needed. An error ends the program without both of them, except
+     * for the end of the file or an invalid key if this is handled. Gives whether there is no error.
      */
     final boolean done(String what, String result, boolean isHandled) {
+        Declarative[] all = declaratives;
+        boolean isHandledHere = isHandled && !isUnexpected;
+        declaratives = NO_DECLARATIVES;
+        isUnexpected = false;
+        declared = null;
         status = result;
         area = null;
         boolean isGood = result.startsWith("0");
-        boolean isExpected = isHandled && (result.startsWith("1") || result.startsWith("2"));
-        if (!hasStatus && !isGood && !isExpected) {
-            fail(what);
+        boolean isExpected = isHandledHere && (result.startsWith("1") || result.startsWith("2"));
+        if (!isGood && !isExpected) {
+            for (Declarative d : all) {
+                if (d.mode == null || d.mode == mode) {
+                    declared = d;
+                    break;
+                }
+            }
+            if (!hasStatus && declared == null) {
+                fail(what);
+            }
         }
         return isGood;
     }

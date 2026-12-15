@@ -198,39 +198,69 @@ impl<'a> Translator<'a> {
         let name = self.fields.files[file].clone();
         let (failed, succeeded) = (body(s, "invalidKey"), body(s, "notInvalidKey"));
         let has_status = self.ir.files[file].status.is_some();
-        if !handled && !has_status {
+        let declares = self.declares(file);
+        if !handled && !has_status && !declares {
             self.method.line(format!("{name}.{at}{call};"));
             after.into_iter().for_each(|a| self.method.line(a));
             return Ok(self.phrase(succeeded.as_ref()));
         }
-        let mut test = format!("{name}.{at}try{}{}", call[..1].to_uppercase(), &call[1..]);
-        if has_status {
-            self.method.line(format!("{name}.{at}{call};"));
-            self.set_status(file)?;
-            if after.is_none() && succeeded.is_none() {
-                return match failed {
-                    Some(_) => {
-                        let test = format!("{name}.isInvalidKey()");
-                        self.branch(&test, &format!("!{test}"), failed.as_ref(), None)
-                    }
-                    None => Ok(Reach::Yes),
-                };
+        let tried = format!("try{}{}", call[..1].to_uppercase(), &call[1..]);
+        if !has_status && !declares {
+            let test = format!("{name}.{at}{tried}");
+            if after.is_none() {
+                return self.branch(&test, &format!("!{test}"), succeeded.as_ref(), failed.as_ref());
             }
-            test = format!("{name}.status().startsWith(\"0\")");
-        } else if after.is_none() {
-            return self.branch(&test, &format!("!{test}"), succeeded.as_ref(), failed.as_ref());
+            return self.invalid_key_phrases(&name, &test, false, after, succeeded.as_ref(), failed.as_ref());
         }
+        // Only that the key is invalid is no error if there is a phrase for it.
+        let call = if declares && handled { tried.as_str() } else { call };
+        self.method.line(format!("{name}.{}{at}{call};", self.declaring(file)));
+        self.set_status(file)?;
+        // After a declarative the rest of the statement is left out.
+        if declares {
+            self.method.open(&format!("if (!{name}.declare())"));
+        }
+        let reach = if after.is_none() && succeeded.is_none() {
+            match failed {
+                Some(_) => {
+                    let test = format!("{name}.isInvalidKey()");
+                    self.branch(&test, &format!("!{test}"), failed.as_ref(), None)?
+                }
+                None => Reach::Yes,
+            }
+        } else {
+            let test = format!("{name}.status().startsWith(\"0\")");
+            self.invalid_key_phrases(&name, &test, true, after, succeeded.as_ref(), failed.as_ref())?
+        };
+        if declares {
+            self.method.close("");
+            return Ok(Reach::Yes);
+        }
+        Ok(reach)
+    }
+
+    /// The phrases after `test` says whether there was no error. `looks` is
+    /// for a status which can also be another error.
+    fn invalid_key_phrases(
+        &mut self,
+        name: &str,
+        test: &str,
+        looks: bool,
+        after: Option<String>,
+        succeeded: Option<&Rc<Tree>>,
+        failed: Option<&Rc<Tree>>,
+    ) -> Result<Reach> {
         self.method.open(&format!("if ({test})"));
         after.into_iter().for_each(|a| self.method.line(a));
-        let first = self.phrase(succeeded.as_ref());
+        let first = self.phrase(succeeded);
         let mut reach = Reach::Yes;
         if failed.is_some() {
             // With a FILE STATUS it can also be another error.
-            let other = if has_status { format!(" else if ({name}.isInvalidKey())") } else { " else".into() };
+            let other = if looks { format!(" else if ({name}.isInvalidKey())") } else { " else".into() };
             self.method.close(&format!("{other} {{"));
             self.method.indent += 1;
-            let second = self.phrase(failed.as_ref());
-            if !has_status {
+            let second = self.phrase(failed);
+            if !looks {
                 reach = first.or(second);
             }
         }

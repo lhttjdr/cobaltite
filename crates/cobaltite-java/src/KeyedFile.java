@@ -239,6 +239,24 @@ final class KeyedFile extends CobolFile {
         return this;
     }
 
+    @Override
+    KeyedFile keepsModes() {
+        super.keepsModes();
+        return this;
+    }
+
+    @Override
+    KeyedFile declaring(Declarative... all) {
+        super.declaring(all);
+        return this;
+    }
+
+    @Override
+    KeyedFile unexpected() {
+        super.unexpected();
+        return this;
+    }
+
     private boolean keepsArea() {
         return isGnuCobol && isRelative;
     }
@@ -256,22 +274,22 @@ final class KeyedFile extends CobolFile {
     // -- open and close -----------------------------------------------------
 
     @Override
-    void openInput() {
+    void openingInput() {
         open(Mode.INPUT);
     }
 
     @Override
-    void openOutput() {
+    void openingOutput() {
         open(Mode.OUTPUT);
     }
 
     @Override
-    void openExtend() {
+    void openingExtend() {
         open(Mode.EXTEND);
     }
 
     @Override
-    void openInputOutput() {
+    void openingInputOutput() {
         open(Mode.BOTH);
     }
 
@@ -474,7 +492,7 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    void close() {
+    void closing() {
         if (!isOpen()) {
             done("closing", "42");
             return;

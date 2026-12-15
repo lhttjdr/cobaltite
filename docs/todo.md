@@ -132,17 +132,17 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 230, 228 and 180 are translated. For `GC` 228 of them
-  have the same report; before numbers in groups kept their characters it was 42 (`IBM` 43,
-  `ISO:1985` 32, which were not measured again). What is still missing, most first:
-  - `DECLARATIVES` (`USE AFTER ERROR`): 58 programs for `GC` and `IBM`, 32 for `ISO:1985`; they are refused.
+  programs for `GC`, `IBM` and `ISO:1985`, 294, 292 and 210 are translated, and 291, 289 and 209 of them
+  have the same report (before `DECLARATIVES` were translated: 230, 228 and 180, of which 228, 226
+  and 179). What is still missing, most first:
   - For `ISO:1985` files with keys or records of several lengths: Java has the rules
     `files.status`, `files.length-of-record` and `files.rest-of-area` only all as IBM or all as
     GnuCOBOL (`rules.rs`), and the standard mixes them: about 60 programs, and 29 more after them.
   - Pictures with `P`, and some edited ones (NC programs), `PROGRAM COLLATING SEQUENCE`, `LINAGE`,
     reports, switches, `ALTER`, `CLOSE ... UNIT`, `EXTERNAL`, `SAME RECORD AREA`.
+  - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A), and `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
-  - NC214M shows the time of day, so its report is never the same; IX203A differs in a line
+  - NC214M shows the time of day, so its report is never the same; IX103A and IX203A differ in a line
     of information, which was not looked into.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GOBACK` and `EXIT PROGRAM` with `GIVING` are refused, and so is `CALL ... GIVING` of a program without

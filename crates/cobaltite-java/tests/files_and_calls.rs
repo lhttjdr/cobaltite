@@ -149,6 +149,51 @@ fn files() {
     check_groups("files", &groups, &files);
 }
 
+/// Declaratives after errors: the rest of the statement is left out then.
+#[test]
+fn declaratives() {
+    let mut n = 0;
+    let mut one = |select: &str, files: &str, procedure: &str| {
+        n += 1;
+        vec![with_files(&format!("D{n}"), select, files, "01 FS PIC XX.\n01 N PIC 9 VALUE 0.", procedure)]
+    };
+    let none = "SELECT F ASSIGN TO '@/none.txt' ORGANIZATION LINE SEQUENTIAL.";
+    let status = "SELECT F ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let new = "SELECT F ASSIGN TO '@/m.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let keyed = "SELECT F ASSIGN TO '@/k.idx' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K FILE STATUS FS.";
+    let keyed_alone = "SELECT F ASSIGN TO '@/l.idx' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K.";
+    let record = "FD F.\n01 R PIC X(13).";
+    let with_key = "FD F.\n01 R.\n 05 K PIC X(2).\n 05 V PIC X(3).";
+    let on_f = |body: &str, main: &str| format!("DECLARATIVES.\nERR SECTION. USE AFTER ERROR PROCEDURE ON F.\n{body}\nEND DECLARATIVES.\nM SECTION.\n{main}");
+    let by_key = "OPEN OUTPUT F. MOVE 'AA' TO K MOVE 'one' TO V. WRITE R. WRITE R. WRITE R INVALID KEY DISPLAY 'DUPLICATE'. CLOSE F.
+        OPEN I-O F. MOVE 'BB' TO K. READ F. READ F INVALID KEY DISPLAY 'NONE' NOT INVALID KEY DISPLAY 'NO'. START F KEY = K.
+        DELETE F RECORD. REWRITE R. MOVE 'AA' TO K. READ F NOT INVALID KEY DISPLAY V. READ F NEXT. READ F NEXT AT END DISPLAY 'END'.
+        CLOSE F. STOP RUN.";
+    let groups = [
+        // Without a FILE STATUS the program goes on after the declarative.
+        one(none, record, &on_f("E1. ADD 1 TO N. DISPLAY 'ERROR ' N.",
+            "OPEN INPUT F. DISPLAY 'ON'. READ F AT END DISPLAY 'END' NOT AT END DISPLAY 'NO'. DISPLAY 'READ'. CLOSE F. DISPLAY 'CLOSED'. STOP RUN.")),
+        // The end of the file is an error without AT END.
+        one(status, record, &on_f("E1. DISPLAY 'DECLARED ' FS.",
+            "OPEN INPUT F. PERFORM 4 TIMES READ F NOT AT END DISPLAY R END-READ END-PERFORM. READ F AT END DISPLAY 'END'. CLOSE F. STOP RUN.")),
+        // For modes, also after CLOSE.
+        one(new, record, "DECLARATIVES.\nIN-ERR SECTION. USE AFTER ERROR PROCEDURE ON INPUT.\nI1. DISPLAY 'INPUT ' FS.\n\
+            OUT-ERR SECTION. USE AFTER ERROR PROCEDURE ON OUTPUT.\nO1. DISPLAY 'OUTPUT ' FS.\nEND DECLARATIVES.\nM SECTION.\n\
+            OPEN INPUT F. OPEN OUTPUT F. READ F. CLOSE F. READ F. OPEN EXTEND F. CLOSE F. WRITE R. DISPLAY FS. STOP RUN."),
+        // With jumps, and performed by the program as well.
+        one(none, record, &on_f("E1. ADD 1 TO N. IF N > 1 GO TO E8. DISPLAY 'FIRST'. E2. DISPLAY 'SECOND'. E8. DISPLAY 'ERROR ' N.",
+            "OPEN INPUT F. OPEN INPUT F. PERFORM ERR. STOP RUN.")),
+        // It must not be needed again before it has come to its end.
+        one(none, record, &on_f("E1. DISPLAY 'ERROR'. READ F.", "OPEN INPUT F. DISPLAY 'NOT'.")),
+        // Invalid keys without INVALID KEY.
+        one(keyed, with_key, &on_f("E1. DISPLAY 'KEY ' FS.", by_key)),
+        one(keyed_alone, with_key, &on_f("E1. DISPLAY 'KEY ' K.", by_key)),
+        // A loop which performs a paragraph.
+        one(status, record, &on_f("E1. EXIT.", "PERFORM VARYING N FROM 1 BY 1 UNTIL N > 2 PERFORM P END-PERFORM. STOP RUN.\nP. DISPLAY N.")),
+    ];
+    check_groups("declaratives", &groups, &[("in.txt", b"ONE\nTWO\nTHREE\n")]);
+}
+
 /// What is after the literal of a VALUE clause.
 fn strip_value(text: &str) -> &str {
     if text.starts_with(" '") || text.starts_with(' ') && text[1..].starts_with(|c: char| c == '-' || c.is_ascii_digit()) {
@@ -321,13 +366,10 @@ fn what_is_refused() {
     refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
     refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
+    // Also where they are never executed, as there is no DEBUGGING MODE.
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
-    let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
-    refused(&[declaring], "not supported in Java: DECLARATIVES");
-    // A loop which performs a paragraph made the translator look for the units before it refused them.
-    let looping = "DECLARATIVES.\nD SECTION. USE AFTER ERROR PROCEDURE ON F. EXIT.\nEND DECLARATIVES.\nM SECTION.\n\
-                   PERFORM VARYING N FROM 1 BY 1 UNTIL N > 2 PERFORM P END-PERFORM. STOP RUN.\nP. DISPLAY N.";
-    refused(&[file("FD F.\n01 R PIC X.", looping)], "not supported in Java: DECLARATIVES");
+    let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nDBG SECTION. USE FOR DEBUGGING ON M.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
+    refused(&[declaring], "not supported in Java: USE FOR DEBUGGING");
     let debugging = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
                      PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nD1. EXIT.\nEND DECLARATIVES.\nM SECTION. STOP RUN.\n";
     refused(&[debugging.into()], "not supported in Java: USE FOR DEBUGGING");

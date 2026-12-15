@@ -11,6 +11,7 @@ use std::collections::{BTreeSet, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_runtime::files::OpenMode;
 use cobaltite_semantics::Definition;
 
 use crate::comments::javadoc;
@@ -60,6 +61,12 @@ impl Translator<'_> {
         }
         self.check_positions(&division);
         self.add_unit(None, &division);
+        // After all others: control does not come to them from those.
+        self.first_declarative = self.units.len();
+        for d in division.child_named("declaratives").iter().flat_map(|d| d.children_named("declarativeSection")) {
+            let id = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &d));
+            self.add_unit(id, &d);
+        }
         let mut names = Scope::default();
         for i in 0..self.units.len() {
             let name = match self.units[i].procedure {
@@ -76,6 +83,15 @@ impl Translator<'_> {
                 Ok(range) => self.performed.extend(range),
                 Err(e) => self.fail(e),
             }
+        }
+        // Those for files are performed after errors.
+        let mut sections: Vec<usize> = self.ir.files.iter().flat_map(|f| &f.declaratives).filter(|d| d.outer == 0).map(|d| d.last).collect();
+        sections.sort_unstable();
+        sections.dedup();
+        for section in sections {
+            self.performed.insert(self.span(section));
+            let name = self.fields.top.add(&camel(&format!("{}-USE", self.program.procedures[section].name)));
+            self.declaratives.insert(section, name);
         }
         for i in 0..self.units.len() {
             let sentences = self.units[i].sentences.clone();
@@ -99,7 +115,7 @@ impl Translator<'_> {
 
     fn add_unit(&mut self, procedure: Option<usize>, node: &Rc<Tree>) {
         let sentences = node.children_named("sentence");
-        let does_nothing = |s: &Rc<Tree>| matches!(upper(s).as_str(), "EXIT" | "CONTINUE");
+        let does_nothing = |s: &Rc<Tree>| s.is_node_named("useStatement") || matches!(upper(s).as_str(), "EXIT" | "CONTINUE");
         self.units.push(Unit {
             procedure,
             node: node.clone(),
@@ -230,7 +246,8 @@ impl Translator<'_> {
 
     /// The units which the program itself goes through from its start.
     fn main_units(&self) -> Vec<usize> {
-        let end = self.units.iter().position(|u| !u.completes && !u.jumps).map_or(self.units.len(), |i| i + 1);
+        let units = &self.units[..self.first_declarative];
+        let end = units.iter().position(|u| !u.completes && !u.jumps).map_or(units.len(), |i| i + 1);
         (0..end).filter(|&i| !self.units[i].is_empty).collect()
     }
 
@@ -409,6 +426,26 @@ impl Translator<'_> {
         out
     }
 
+    /// The fields for the sections of the DECLARATIVES which are performed
+    /// after errors.
+    pub fn declarative_fields(&self, out: &mut Vec<String>) {
+        let mut all: Vec<(&usize, &String)> = self.declaratives.iter().collect();
+        all.sort_unstable();
+        for (&section, field) in all {
+            let declaratives = self.ir.files.iter().flat_map(|f| &f.declaratives);
+            let mode = match declaratives.filter(|d| d.outer == 0).find(|d| d.last == section).and_then(|d| d.mode) {
+                None => "null",
+                Some(OpenMode::Input) => "CobolFile.OpenMode.INPUT",
+                Some(OpenMode::Output) => "CobolFile.OpenMode.OUTPUT",
+                Some(OpenMode::Extend) => "CobolFile.OpenMode.EXTEND",
+                Some(OpenMode::Both) => "CobolFile.OpenMode.BOTH",
+            };
+            let body = self.call(self.span(section)).map_or("{}".into(), |c| format!("{{ {c} }}"));
+            let name = &self.program.procedures[section].name;
+            out.push(format!("    private final CobolFile.Declarative {field} = new CobolFile.Declarative(\"{name}\", {mode}, () -> {body});"));
+        }
+    }
+
     fn unit_body(&mut self, unit: usize) -> Vec<String> {
         self.method = Method::new(unit, self.fields.top.clone());
         for s in self.units[unit].sentences.clone() {
@@ -453,6 +490,12 @@ impl Translator<'_> {
     private Paragraph execute(Paragraph paragraph) {
         switch (paragraph) {"#;
         let text = if self.is_called() { text.replace("Cobol.StopRun", "Cobol.GoBack") } else { text.to_string() };
+        // Control does not go on from the others to the DECLARATIVES.
+        let others = self.units[..self.first_declarative].iter().enumerate().filter(|(i, u)| *i > 0 || u.jumps).count();
+        let text = match others < units.len() {
+            true => text.replace("< Paragraph.values().length)", &format!("< Paragraph.values().length && current.ordinal() + 1 != {others})")),
+            false => text,
+        };
         out.extend(text.lines().map(str::to_string));
         for u in units.iter().filter(|u| !u.is_empty) {
             out.push(format!("            case {} -> {{", u.constant));

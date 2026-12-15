@@ -103,6 +103,8 @@ impl Translator<'_> {
     }
 
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
+        self.declarative_fields(out);
+        let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
             let assigned: &[u8] = if let Operand::Text(t) = &file.assigned { t } else { b"" };
             let (kind, more) = match &file.keyed {
@@ -143,6 +145,7 @@ impl Translator<'_> {
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
             let optional = if file.is_optional { ".optional()" } else { "" };
+            let modes = if has_modes { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
             if let Some((from, to)) = file.fits {
@@ -153,10 +156,29 @@ impl Translator<'_> {
             }
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{optional}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{optional}{modes}{status};",
                 quoted(assigned),
             ));
         }
+    }
+
+    /// Whether this program or one in it has a declarative for files opened in
+    /// some mode.
+    fn has_mode_declaratives(&self) -> bool {
+        let mut all = self.programs_below().into_iter().flat_map(|(_, l)| l.files.iter().flat_map(|f| &f.declaratives));
+        all.any(|d| d.mode.is_some())
+    }
+
+    /// Whether this program has declaratives for what is done with a file.
+    pub fn declares(&self, file: FileId) -> bool {
+        !self.ir.files[file].declaratives.is_empty()
+    }
+
+    /// `declaring(...).`, with the declaratives which this program has for
+    /// a file, the first one for its mode is taken. Nothing if there are none.
+    pub fn declaring(&self, file: FileId) -> String {
+        let all: Vec<&str> = self.ir.files[file].declaratives.iter().map(|d| self.declaratives[&d.last].as_str()).collect();
+        if all.is_empty() { String::new() } else { format!("declaring({}).", all.join(", ")) }
     }
 
     /// Whether it is for USING or GIVING.
@@ -201,8 +223,11 @@ impl Translator<'_> {
                 _ => return unsupported(s),
             };
             let file_code = if method == "close" { self.fields.files[file].clone() } else { self.to_open(file)? };
-            self.method.line(format!("{file_code}.{method}();"));
+            self.method.line(format!("{file_code}.{}{method}();", self.declaring(file)));
             self.set_status(file)?;
+            if self.declares(file) {
+                self.method.line(format!("{}.declare();", self.fields.files[file]));
+            }
         }
         Ok(())
     }
@@ -252,14 +277,21 @@ impl Translator<'_> {
             Some(_) => format!("over({}).", self.area_text(file)?.full),
             None => String::new(),
         };
+        // Then the end of the file or an invalid key is not an error by itself.
+        let declares = !of_sort && self.declares(file);
+        let looks = has_status || declares;
+        let mut declaring = self.declaring(file);
+        if declares && !handled {
+            declaring.push_str("unexpected().");
+        }
         // With null if there is none, and with an error.
         let (read, next) = match by {
             _ if of_sort => (format!("{name}.next()"), String::new()),
-            Reading::Next => (format!("{name}.{over}read()"), format!("{name}.{over}next()")),
-            Reading::Previous => (format!("{name}.{over}readPrevious()"), format!("{name}.{over}previous()")),
+            Reading::Next => (format!("{name}.{declaring}{over}read()"), format!("{name}.{over}next()")),
+            Reading::Previous => (format!("{name}.{declaring}{over}readPrevious()"), format!("{name}.{over}previous()")),
             Reading::Key(key) => {
                 let at = self.at_key(file, key, None)?;
-                (format!("{name}.{over}{at}find()"), format!("{name}.{over}{at}get()"))
+                (format!("{name}.{declaring}{over}{at}find()"), format!("{name}.{over}{at}get()"))
             }
         };
         let is_none_there = match by {
@@ -272,7 +304,7 @@ impl Translator<'_> {
             after.extend(self.number_after(file, false)?);
         }
 
-        if !handled && !has_status {
+        if !handled && !looks {
             // The end of the file is an error.
             if into.is_some() {
                 let text = self.method.names.add("text");
@@ -290,51 +322,61 @@ impl Translator<'_> {
         if has_record {
             text = self.method.names.add("text");
             self.method.line(format!("String {text} = {read};"));
-        } else if has_status {
+        } else if looks {
             self.method.line(format!("{read};"));
         }
         self.set_status(file)?;
-        if !has_record && not_at_end.is_none() && after.is_empty() {
-            if !has_status && at_end.is_none() {
-                self.method.line(format!("{read};"));
+        // After a declarative the rest of the statement is left out.
+        if declares {
+            self.method.open(&format!("if (!{name}.declare())"));
+        }
+        let reach = 'rest: {
+            if !has_record && not_at_end.is_none() && after.is_empty() {
+                if !looks && at_end.is_none() {
+                    self.method.line(format!("{read};"));
+                }
+                if at_end.is_some() {
+                    let is_none = if looks { is_none_there } else { format!("{read} == null") };
+                    self.method.open(&format!("if ({is_none})"));
+                    self.phrase(at_end.as_ref());
+                    self.method.close("");
+                }
+                break 'rest Reach::Yes;
             }
+            let is_there = match (has_record, looks) {
+                (true, _) => format!("{text} != null"),
+                (false, true) => format!("{name}.status().startsWith(\"0\")"),
+                (false, false) => format!("{read} != null"),
+            };
+            self.method.open(&format!("if ({is_there})"));
+            if has_record {
+                self.set_record(file, into, &text, &after)?;
+            } else {
+                after.iter().for_each(|n| self.method.line(n));
+            }
+            let first = self.phrase(not_at_end.as_ref());
+            let mut reach = Reach::Yes;
             if at_end.is_some() {
-                let is_none = if has_status { is_none_there } else { format!("{read} == null") };
-                self.method.open(&format!("if ({is_none})"));
-                self.phrase(at_end.as_ref());
-                self.method.close("");
+                // With a FILE STATUS it can also be an error, which is neither.
+                let other = if looks { format!(" else if ({is_none_there})") } else { " else".into() };
+                self.method.close(&format!("{other} {{"));
+                self.method.indent += 1;
+                let start = self.method.lines.len();
+                let second = self.phrase(at_end.as_ref());
+                if self.method.lines.len() == start {
+                    // Nothing is done at the end, as in AT END CONTINUE.
+                    self.method.lines.pop();
+                }
+                if !looks {
+                    reach = first.or(second);
+                }
             }
-            return Ok(Reach::Yes);
-        }
-        let is_there = match (has_record, has_status) {
-            (true, _) => format!("{text} != null"),
-            (false, true) => format!("{name}.status().startsWith(\"0\")"),
-            (false, false) => format!("{read} != null"),
+            self.method.close("");
+            reach
         };
-        self.method.open(&format!("if ({is_there})"));
-        if has_record {
-            self.set_record(file, into, &text, &after)?;
-        } else {
-            after.iter().for_each(|n| self.method.line(n));
+        if declares {
+            self.method.close("");
         }
-        let first = self.phrase(not_at_end.as_ref());
-        let mut reach = Reach::Yes;
-        if at_end.is_some() {
-            // With a FILE STATUS it can also be an error, which is neither.
-            let other = if has_status { format!(" else if ({is_none_there})") } else { " else".into() };
-            self.method.close(&format!("{other} {{"));
-            self.method.indent += 1;
-            let start = self.method.lines.len();
-            let second = self.phrase(at_end.as_ref());
-            if self.method.lines.len() == start {
-                // Nothing is done at the end, as in AT END CONTINUE.
-                self.method.lines.pop();
-            }
-            if !has_status {
-                reach = first.or(second);
-            }
-        }
-        self.method.close("");
         Ok(reach)
     }
 
@@ -478,8 +520,12 @@ impl Translator<'_> {
             if self.ir.files[file].keyed.is_some() {
                 return self.write_by_key(s, o, &length, &call);
             }
-            self.method.line(format!("{}.{length}{call};", self.fields.files[file]));
+            let name = self.fields.files[file].clone();
+            self.method.line(format!("{name}.{}{length}{call};", self.declaring(file)));
             self.set_status(file)?;
+            if self.declares(file) {
+                self.method.line(format!("{}.declare();", self.fields.files[file]));
+            }
         }
         Ok(Reach::Yes)
     }

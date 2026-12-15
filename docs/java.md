@@ -122,6 +122,11 @@ interpreter decides what is right, and the tests compare with it.
   `INVALID KEY`; the one without it ends the program, or only sets the
   `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
   interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
+- **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
+  A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
+  `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.
+  If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
+  that the end of the file or an invalid key is an error, as the statement has no phrase for it.
 - **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
 - **OPTIONAL files** are told so (`optional()`). One which is not there has no records for input, and is made
   for the rest, as in the interpreter; the status of `OPEN` is "05" then, for `OUTPUT` only for lines of
