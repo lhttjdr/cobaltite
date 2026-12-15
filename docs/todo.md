@@ -95,8 +95,8 @@ The corpus count above was not measured again after these changes.
 - `npm run bundle`, which puts `cobaltite` into the installers, was not run yet. On macOS
   that has to be signed as well before it is published.
 - The window was only tried on Windows, there also with an input method.
-  The workflow tests the terminal on Linux, and on macOS
-  only when it is started by hand. It has not run since that was added.
+  The workflow tests the terminal on Linux each time (it passed on GitHub on 2026-12-14), and on
+  macOS only when it is started by hand, which was not done yet.
 - The options for a run, finding SQL and translating to Java were not tried in the window,
   only their parts: the command line tool, the index, and building the pages.
 - The options have no switches (`--switches`), no message control system (`--mcs`) and no
@@ -146,11 +146,8 @@ refused with an error. Still missing, with what is probably needed most first:
   - NC214M shows the time of day, so its report is never the same; IX203A differs in a line
     of information, which was not looked into.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-
-- For IBM `FUNCTION FRACTION-PART(N / 3)` with `N` = 17 gives 0 in the interpreter and in Java:
-  the division keeps no decimal places, as its operands have none. That seems to follow the
-  intermediate results of the Programming Guide of 6.4 ("Fixed-point data and intermediate results"),
-  but was not checked against it. Found by `work-java4` in `crates/cobaltite-java/tests/programs.rs`.
+- `GOBACK` and `EXIT PROGRAM` with `GIVING` are refused, and so is `CALL ... GIVING` of a program without
+  `RETURNING` (`crates/cobaltite-java/src/statements.rs`). The value could go into the field `returnCode`.
 
 ## Before publishing
 
@@ -159,16 +156,21 @@ refused with an error. Still missing, with what is probably needed most first:
   1985". Two of its programs are in `crates/cobaltite-cobol/tests/data`. The same for the built-in copybooks.
 - Keep the attribution to Koopa and its licence.
 
-- The translations in `docs/zh` and `docs/ja` were made from commit 50744e7, which each names in its
-  first lines; the English is authoritative. Update them after the English changes: translate the
-  diff of each English file since that commit, keep code blocks, tables and the number of headings as
-  in the English, check every relative link and anchor (GitHub anchors keep CJK characters and drop
-  punctuation), and do not wrap lines inside Chinese or Japanese paragraphs (GitHub shows the line
-  break as a space). The Japanese files differ in style: some put a space between Latin letters and
-  kana (`Micro Focus の画面`), some not (`Micro Focusの画面`); one is to be chosen.
-- Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the commits: from
-  7f26838 to b5d597c `cargo --locked` failed on GitHub. Copy `Cargo.lock` back after a change of
-  dependencies, and run the full suite with `--locked`.
+## Translations of the documentation
+
+The translations in `docs/zh` and `docs/ja` were made from commit 50744e7, which each names in its
+first lines; the English is authoritative. Update them after the English changes: translate the
+diff of each English file since that commit, keep code blocks, tables and the number of headings as
+in the English, check every relative link and anchor (GitHub anchors keep CJK characters and drop
+punctuation), and do not wrap lines inside Chinese or Japanese paragraphs (GitHub shows the line
+break as a space). The Japanese files differ in style: some put a space between Latin letters and
+kana (`Micro Focus の画面`), some not (`Micro Focusの画面`); one is to be chosen.
+
+## Building and testing
+
+Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the commits: from
+7f26838 to b5d597c `cargo --locked` failed on GitHub. Copy `Cargo.lock` back after a change of
+dependencies, and run the full suite with `--locked`.
 
 ## The COBOL 85 test suite
 
@@ -299,6 +301,38 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
+2. For IBM `FUNCTION FRACTION-PART(N / 3)` with `N` = 17 gives 0 in the interpreter and in Java:
+   the division keeps no decimal places, as its operands have none. That seems to follow the
+   intermediate results of the Programming Guide of 6.4 ("Fixed-point data and intermediate results"),
+   but was not checked against it. Found by `work-java4` in `crates/cobaltite-java/tests/programs.rs`.
+
+Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
+in `crates/cobaltite-interp/tests/micro_focus.rs`):
+
+- `CALL ... GIVING ADDRESS OF` and `BY VALUE ... SIZE` are refused. `GIVING ADDRESS OF` is a `SET ADDRESS OF`
+  from the system area (804); `SIZE` gives the number of bytes of the `BINARY` item (804, of literal-5).
+- `GOBACK` or `EXIT PROGRAM` with `GIVING` also change `RETURN-CODE` of the called program itself, as the system
+  area is `RETURN-CODE`; Micro Focus keeps them apart. Give `End::Leave` of the IR a value of its own instead.
+- Without `RETURNING` in the called program, `CALL ... GIVING` only checks that the item has the 4 bytes of the
+  system area and copies them. The manual wants its type to match what the program gives back; for that the
+  `Kind` of the value would have to be kept when the program ends.
+- Alphanumeric and national literals `BY VALUE`: the manual allows up to 8 characters, and elsewhere at most 4
+  bytes on 32 bits. The stricter 4 bytes are taken.
+
+Pointers of Micro Focus (HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B, HRLHLHCLANU020; test `pointers` in
+`crates/cobaltite-interp/tests/micro_focus.rs`):
+
+- `DISPLAY` of a pointer is refused, as the manual does not tell how it looks (`displayed_address` in
+  `crates/cobaltite-ir/src/pointers.rs`).
+- The sizes of `POINTER-32`, `FUNCTION-POINTER` and `PROGRAM-POINTER` were not looked up: `MF.toml` has only
+  `address` and `procedure-pointer`, both 4. The manual has them in GUID-1DBCBAE5 and HRLHLHCLANU945.
+- `SET ADDRESS OF` may also name an item of `LOCAL-STORAGE` or `WORKING-STORAGE` (C03); only level 01 and 77
+  of the `LINKAGE SECTION` are allowed, as for IBM.
+- `INITIALIZE` sets pointers to `NULL` with `DIALECT"MF15"` or `"ISO2002"` (90B); only `DIALECT"MF"` is done.
+- `ADDRESS OF` an item of the `FILE SECTION` is allowed (CLANU020), but no test executes it.
+
+The order of bytes (`run.byte-order`): rule files of one's own which have `return-code = "s9(9)-comp-5"`
+together with `big-endian` still keep `RETURN-CODE` and indexes little-endian; no built-in rules have this.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
@@ -323,7 +357,6 @@ Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters
 codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
-
 
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
