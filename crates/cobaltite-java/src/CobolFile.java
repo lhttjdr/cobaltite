@@ -748,6 +748,11 @@ class CobolFile {
         return text.getBytes(StandardCharsets.ISO_8859_1);
     }
 
+    /** UNLOCK. There is only one run unit, which has no records locked against itself, so it only sets the status. */
+    final void unlock() {
+        done("unlocking", "00");
+    }
+
     // -- errors -------------------------------------------------------------
 
     final void done(String what, String result) {

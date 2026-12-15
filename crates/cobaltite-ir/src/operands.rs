@@ -155,7 +155,7 @@ impl Lowerer<'_> {
             };
             tables.push(Table { count, max, stride });
         }
-        Ok(Every { place, tables })
+        Ok(Every { place, tables, all })
     }
 
     /// What is changed by a statement. A group which has the number of its

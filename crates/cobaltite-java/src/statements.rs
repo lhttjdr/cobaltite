@@ -228,6 +228,7 @@ impl<'a> Translator<'a> {
                 return Ok(Reach::No);
             }
             "openStatement" | "closeStatement" => self.open_or_close(s)?,
+            "unlockStatement" => self.unlock(s)?,
             "readStatement" => return self.read(s),
             "returnStatement" => return self.read(s),
             "writeStatement" | "rewriteStatement" => return self.write(s),
@@ -427,10 +428,12 @@ impl<'a> Translator<'a> {
         divisors: &[&Expression],
         write: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<()> {
-        if !self.ir.rules.ignores_division_by_zero || divisors.is_empty() {
+        // A negative number to a power with decimals is the same as division by zero.
+        let has_powers = self.ir.rules.is_exact() && values.iter().any(|e| has_power(e));
+        if !self.ir.rules.ignores_division_by_zero || (divisors.is_empty() && !has_powers) {
             return write(self);
         }
-        if values.iter().any(|e| has_function_to_call_once(e)) {
+        if has_powers || values.iter().any(|e| has_function_to_call_once(e)) {
             // Those cannot be tested before.
             self.method.open("try");
             let result = self.catching_zero(true, write);
@@ -481,6 +484,9 @@ impl<'a> Translator<'a> {
         }
         // There zero in MOD and REM ends the program, even with ON SIZE ERROR.
         let is_exact = self.ir.rules.is_exact();
+        if is_exact && all().any(has_power) {
+            return self.no("a power with ON SIZE ERROR, which stores one for zero to the power of zero");
+        }
         let mut divisors = Vec::new();
         all().for_each(|e| find_divisors(e, !is_exact, &mut divisors));
         if is_exact && !divisors.is_empty() && all().any(has_function_to_call_once) {
@@ -1259,6 +1265,16 @@ fn divisors(e: &Expression) -> Vec<&Expression> {
     let mut all = Vec::new();
     find_divisors(e, false, &mut all);
     all
+}
+
+/// Whether it has a power, which the semantic model did not make a product of.
+fn has_power(e: &Expression) -> bool {
+    match e {
+        Expression::Negate(e) => has_power(e),
+        Expression::Binary { operator, left, right, .. } => *operator == Operator::Power || has_power(left) || has_power(right),
+        Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::One(e) if has_power(e))),
+        _ => false,
+    }
 }
 
 /// Whether it has a division, also one by a literal.

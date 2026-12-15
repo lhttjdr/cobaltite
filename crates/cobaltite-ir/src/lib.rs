@@ -548,6 +548,9 @@ pub struct Every {
     pub place: Place,
     /// Those with the subscript, from the outermost.
     pub tables: Vec<Table>,
+    /// For each table around the item, from the outermost, whether it has the subscript
+    /// ALL. Those which do not have theirs in `place`.
+    pub all: Vec<bool>,
 }
 
 #[derive(Clone, Debug)]

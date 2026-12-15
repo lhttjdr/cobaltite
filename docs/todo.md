@@ -121,8 +121,8 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- Functions of a whole table with the subscript `ALL`, `DISPLAY` of a function which gives a number, and for
-  GnuCOBOL powers whose exponent is not an integer literal.
+- For IBM the subscript `ALL`, and for GnuCOBOL in `PRESENT-VALUE` and in `DISPLAY`. Powers with `ON SIZE ERROR`, and
+  `DISPLAY` of `MEDIAN`.
 - It was only tried on programs written for the tests, on none from practice. With
   `--dialect ISO:1985` hardly anything was tried.
 - All files which are translated together need the same dialect, rules and encoding in the project.
@@ -209,8 +209,7 @@ What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
-1. `READ PREVIOUS` and `UNLOCK` for Java, which `crates/cobaltite-java` refuses.
-2. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
+1. For IBM `NUMVAL` is in fixed point, but the Programming Guide does not have it
    among the functions which are. Only other documents can tell.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and

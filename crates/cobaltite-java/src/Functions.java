@@ -29,12 +29,70 @@ final class Functions {
     }
 
     /** In COBOL the statement stores nothing then, or ON SIZE ERROR is for it. */
-    static final class DivisionByZero extends ArithmeticException {
+    static class DivisionByZero extends ArithmeticException {
         private static final long serialVersionUID = 1L;
 
         DivisionByZero() {
             super("division by zero");
         }
+
+        DivisionByZero(String text) {
+            super(text);
+        }
+    }
+
+    /** A negative number to a power with decimals, which COBOL treats as division by zero. */
+    static final class NoPower extends DivisionByZero {
+        private static final long serialVersionUID = 1L;
+
+        NoPower(BigDecimal base, BigDecimal exponent) {
+            super(base + " has no power " + exponent);
+        }
+    }
+
+    /** Powers which would take much time and memory. */
+    private static final long MOST_BITS = 4_000_000;
+
+    /** A power by the rules of GnuCOBOL, the same as in the interpreter. Zero to the power of zero is one. */
+    static BigDecimal power(BigDecimal base, BigDecimal exponent) {
+        if (base.signum() == 0) {
+            return exponent.signum() == 0 ? BigDecimal.ONE : BigDecimal.ZERO;
+        }
+        BigDecimal b = withoutZeros(base);
+        BigDecimal e = withoutZeros(exponent);
+        if (e.scale() > 0) {
+            if (b.signum() < 0) {
+                throw new NoPower(base, exponent);
+            }
+            BigInteger product = natural(b).multiply(e.unscaledValue());
+            BigInteger ten = BigInteger.TEN.pow(e.scale());
+            BigDecimal power = powerOfE(product.divide(ten));
+            if (power == null) {
+                throw new ArithmeticException("the power " + exponent + " of " + base + " is too large");
+            }
+            return power;
+        }
+        BigInteger times = e.unscaledValue().abs();
+        BigDecimal power;
+        if (b.scale() == 0 && b.unscaledValue().abs().equals(BigInteger.ONE)) {
+            power = times.testBit(0) ? b : b.abs();
+        } else {
+            long most = MOST_BITS / (b.unscaledValue().abs().bitLength() + b.scale());
+            if (times.bitLength() > 32 || times.longValue() > most) {
+                throw new ArithmeticException("the power " + exponent + " of " + base + " is too large");
+            }
+            power = b.pow(times.intValue());
+        }
+        return e.signum() < 0 ? Cobol.quotient(BigDecimal.ONE, power) : power;
+    }
+
+    /** Without zeros at the end of its decimals, and with none for a scale below zero. */
+    private static BigDecimal withoutZeros(BigDecimal x) {
+        if (x.scale() < 0) {
+            return x.setScale(0);
+        }
+        BigDecimal stripped = x.stripTrailingZeros();
+        return stripped.scale() < 0 ? stripped.setScale(0) : stripped;
     }
 
     /** The same number. */
@@ -122,6 +180,45 @@ final class Functions {
     /** The same as with {@code %}, with the decimals that COBOL has. */
     static BigDecimal remainder(BigDecimal a, BigDecimal b) {
         return a.remainder(b).setScale(Math.max(a.scale(), b.scale()));
+    }
+
+    /** For the subscript ALL: these are given as an array. */
+    static BigDecimal sum(BigDecimal... all) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (BigDecimal x : all) {
+            sum = sum.add(x);
+        }
+        return sum;
+    }
+
+    /** The first of the greatest. */
+    static BigDecimal maximum(BigDecimal... all) {
+        BigDecimal best = all[0];
+        for (BigDecimal x : all) {
+            best = x.compareTo(best) > 0 ? x : best;
+        }
+        return best;
+    }
+
+    /** The first of the least. */
+    static BigDecimal minimum(BigDecimal... all) {
+        BigDecimal best = all[0];
+        for (BigDecimal x : all) {
+            best = x.compareTo(best) < 0 ? x : best;
+        }
+        return best;
+    }
+
+    static BigDecimal range(BigDecimal... all) {
+        return maximum(all).subtract(minimum(all));
+    }
+
+    /** How many occurrences a table has for the subscript ALL. */
+    static int occurrences(int count, int max, String name) {
+        if (count < 1 || count > max) {
+            throw new IllegalStateException(name + " has " + count + " occurrences for ALL, and has to have 1 to " + max);
+        }
+        return count;
     }
 
     static BigDecimal mean(BigDecimal... all) {

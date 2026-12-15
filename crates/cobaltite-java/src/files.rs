@@ -198,6 +198,16 @@ impl Translator<'_> {
         Ok(())
     }
 
+    /// UNLOCK, which only sets the status, as the interpreter does.
+    pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
+        for o in self.operations(s) {
+            let Operation::Unlock { file } = *o else { return unsupported(s) };
+            self.method.line(format!("{}.unlock();", self.fields.files[file]));
+            self.set_status(file)?;
+        }
+        Ok(())
+    }
+
     /// A file which is opened next: with its name, if that is in an item.
     pub fn to_open(&mut self, file: FileId) -> Result<String> {
         let code = self.fields.files[file].clone();
@@ -210,7 +220,6 @@ impl Translator<'_> {
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
         let (file, by, handled, of_sort) = match operations.first().copied() {
-            Some(Operation::Read { by: Reading::Previous, .. }) => return unsupported(s),
             Some(&Operation::Read { file, by, handled }) => (file, by, handled, false),
             // That there are no more is not an error.
             Some(&Operation::Return { file }) => (file, Reading::Next, true, true),
@@ -237,7 +246,8 @@ impl Translator<'_> {
         // With null if there is none, and with an error.
         let (read, next) = match by {
             _ if of_sort => (format!("{name}.next()"), String::new()),
-            Reading::Next | Reading::Previous => (format!("{name}.{over}read()"), format!("{name}.{over}next()")),
+            Reading::Next => (format!("{name}.{over}read()"), format!("{name}.{over}next()")),
+            Reading::Previous => (format!("{name}.{over}readPrevious()"), format!("{name}.{over}previous()")),
             Reading::Key(key) => {
                 let at = self.at_key(file, key, None)?;
                 (format!("{name}.{over}{at}find()"), format!("{name}.{over}{at}get()"))
@@ -249,7 +259,7 @@ impl Translator<'_> {
         };
         // What gets the length and the number of the record.
         let mut after: Vec<String> = self.length_read(file)?.into_iter().collect();
-        if by == Reading::Next {
+        if matches!(by, Reading::Next | Reading::Previous) {
             after.extend(self.number_after(file, false)?);
         }
 

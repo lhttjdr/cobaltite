@@ -464,6 +464,44 @@ fn functions_and_division_by_zero() {
     check_groups_by("gc-random", &[vec![source("ANY", FUNCTION_DATA, random)]], &[], Dialect::GnuCobol);
 }
 
+/// Functions of whole tables, powers whose exponent is not an integer literal, and how DISPLAY
+/// shows what a function of numbers gives.
+#[test]
+fn tables_powers_and_shown_numbers() {
+    let data = format!(
+        "{FUNCTION_DATA}\n01 T.\n 02 V PIC S9V9 OCCURS 5.\n01 G.\n 02 H OCCURS 3.\n  03 K PIC 99 OCCURS 2.\n01 N PIC 9 VALUE 3.\n01 W.\n 02 U PIC S99 OCCURS 1 TO 4 DEPENDING ON N.\n\
+         01 M PIC S9 VALUE -2.\n01 Q PIC 9V9 VALUE 0.5.\n01 L PIC S9(18) VALUE -999999999999999999."
+    );
+    let fill = "MOVE 1.5 TO V(1) MOVE -2.5 TO V(2) MOVE 0.5 TO V(3) MOVE 1.5 TO V(4) MOVE 3 TO V(5).
+        PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3 MOVE I TO K(I, 1) COMPUTE K(I, 2) = 10 - I END-PERFORM. MOVE 7 TO U(1) MOVE -4 TO U(2) MOVE 9 TO U(3) MOVE 1 TO U(4).";
+    let tables = "COMPUTE R = FUNCTION SUM(V(ALL)) DISPLAY R. COMPUTE R = FUNCTION SUM(1 V(ALL) A) DISPLAY R. COMPUTE R = FUNCTION MAX(V(ALL)) DISPLAY R.
+        COMPUTE R = FUNCTION MIN(V(ALL) B) DISPLAY R. COMPUTE R = FUNCTION RANGE(V(ALL)) DISPLAY R. COMPUTE R = FUNCTION MEAN(V(ALL)) DISPLAY R.
+        COMPUTE R = FUNCTION MEDIAN(V(ALL)) DISPLAY R. COMPUTE R = FUNCTION MIDRANGE(V(ALL)) DISPLAY R. COMPUTE R = FUNCTION VARIANCE(V(ALL)) DISPLAY R.
+        COMPUTE R = FUNCTION STANDARD-DEVIATION(V(ALL)) DISPLAY R. COMPUTE I = FUNCTION ORD-MAX(V(ALL)) DISPLAY I. COMPUTE I = FUNCTION ORD-MIN(V(ALL)) DISPLAY I.
+        COMPUTE R = FUNCTION SUM(K(ALL, 2)) DISPLAY R. COMPUTE R = FUNCTION SUM(K(2, ALL)) DISPLAY R. COMPUTE I = FUNCTION ORD-MAX(K(ALL, ALL)) DISPLAY I.
+        COMPUTE R = FUNCTION SUM(U(ALL)) DISPLAY R. MOVE 4 TO N. COMPUTE R = FUNCTION MAX(U(ALL)) DISPLAY R. COMPUTE R = FUNCTION SUM(V(ALL)) / 3 DISPLAY R.
+        IF FUNCTION SUM(V(ALL)) > 3 DISPLAY 'MORE'. MOVE 3 TO N.";
+    let powers = "MOVE 2 TO A. COMPUTE R = A ** Q DISPLAY R. COMPUTE R = A ** M DISPLAY R. COMPUTE R = M ** N DISPLAY R. COMPUTE R = M ** M DISPLAY R.
+        COMPUTE R = Z ** Z DISPLAY R. COMPUTE R = Z ** M DISPLAY R. COMPUTE R = B ** N DISPLAY R. COMPUTE R = 1.5 ** I DISPLAY R. COMPUTE R = (A + 1) ** (Q * 3) DISPLAY R.
+        MOVE 7 TO R. COMPUTE R = M ** Q DISPLAY R. COMPUTE R = 1 / Z + M ** Q DISPLAY R. COMPUTE R2 ROUNDED = A ** 0.5 * 1000 DISPLAY R2. COMPUTE D = A ** Q DISPLAY D.
+        IF A ** Q > 1.4 DISPLAY 'ROOT'. COMPUTE E = A ** I / 3 DISPLAY E.";
+    let shown = "DISPLAY FUNCTION SUM(A B). DISPLAY FUNCTION SUM(I I). DISPLAY FUNCTION MAX(A B I). DISPLAY FUNCTION MIN(B A). DISPLAY FUNCTION ABS(B).
+        DISPLAY FUNCTION ABS(M). DISPLAY FUNCTION ABS(D). DISPLAY FUNCTION SQRT(2). DISPLAY FUNCTION PI. DISPLAY FUNCTION INTEGER-OF-DATE(20240101).
+        DISPLAY FUNCTION DATE-OF-INTEGER(1). DISPLAY FUNCTION DAY-OF-INTEGER(40). DISPLAY FUNCTION RANDOM(3). DISPLAY FUNCTION ORD-MAX(A B I).
+        DISPLAY FUNCTION MOD(-7 3). DISPLAY FUNCTION REM(7.5 2). DISPLAY FUNCTION SUM(L L). DISPLAY FUNCTION SUM(L 1). DISPLAY FUNCTION INTEGER(B).
+        DISPLAY FUNCTION SUM(V(ALL)) ' ' FUNCTION MEAN(1 2 4). DISPLAY FUNCTION SUM(0.10 0.20). DISPLAY FUNCTION SUM(Z Z). DISPLAY FUNCTION MEAN(L 1).";
+    let groups = [tables, powers, shown]
+        .iter()
+        .enumerate()
+        .map(|(i, p)| vec![source(&format!("TPS{i}"), &data, &format!("{fill} {p} STOP RUN."))])
+        .collect::<Vec<_>>();
+    check_groups_by("gc-tables-powers", &groups, &[], Dialect::GnuCobol);
+    // What ends the program.
+    let ends = ["MOVE 0 TO N. COMPUTE R = FUNCTION SUM(U(ALL)). DISPLAY R.", "COMPUTE R = 10 ** 9999999. DISPLAY R.", "COMPUTE R = 2 ** L. DISPLAY R."];
+    let groups = ends.iter().enumerate().map(|(i, p)| vec![source(&format!("END{i}"), &data, p)]).collect::<Vec<_>>();
+    check_groups_by("gc-tables-powers-end", &groups, &[], Dialect::GnuCobol);
+}
+
 /// The class with the functions is only there if it is needed.
 #[test]
 fn how_functions_look() {
@@ -491,23 +529,16 @@ fn what_is_refused() {
     };
     let table = "01 T.\n02 E PIC 9 OCCURS 5.";
     refused(source("T", table, "DISPLAY T(FUNCTION INTEGER(FUNCTION RANDOM * 4) + 1:1)."), "FUNCTION RANDOM in a subscript, a position or a length");
-    refused(source("T", table, "COMPUTE E(1) = FUNCTION MEAN(E(ALL))."), "the subscript ALL");
+    refused(source("T", table, "COMPUTE E(1) = FUNCTION PRESENT-VALUE(0.1 E(ALL))."), "the subscript ALL in FUNCTION PRESENT-VALUE");
+    refused(source("T", table, "DISPLAY FUNCTION MAX(E(ALL))."), "DISPLAY of a function of numbers with the subscript ALL");
+    refused(source("T", table, "DISPLAY FUNCTION MEDIAN(E(1) E(2) E(3))."), "DISPLAY of FUNCTION MEDIAN");
     refused(source("T", "01 P PIC 9(16)V99 COMP-5.", "DISPLAY P."), "the PICTURE of P");
     let floats = "01 D COMP-2.";
-    refused(source("T", floats, "COMPUTE D = D ** 0.5."), "an exponent which is not an integer literal from 1 to 100");
+    refused(source("T", floats, "COMPUTE D = D ** 0.5 ON SIZE ERROR DISPLAY 'S'."), "a power with ON SIZE ERROR, which stores one for zero to the power of zero");
     let cd = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD O FOR OUTPUT STATUS KEY IS S.\nPROCEDURE DIVISION.\nPURGE O.";
     refused(cd.into(), "the communication module, which O is for");
     refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION EXCEPTION-STATUS."), "a function for exceptions");
     refused(source("T", "01 X PIC X.", "DISPLAY FUNCTION MODULE-ID."), "a function for the program itself");
-    let file = |statement: &str| {
-        format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-            SELECT F ASSIGN TO 'f' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
-            FD F.\n01 R. 02 K PIC X.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nOPEN INPUT F {statement} CLOSE F STOP RUN.\n"
-        )
-    };
-    refused(file("READ F PREVIOUS END-READ"), "READ F PREVIOUS END-READ");
-    refused(file("UNLOCK F"), "UNLOCK F");
 }
 
 /// Java has the rules for files and for SORT only as one of the compilers does.

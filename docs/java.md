@@ -56,6 +56,14 @@ interpreter decides what is right, and the tests compare with it.
 - **Functions without an exact result**, such as `SQRT`, are in `Functions.java`, with the digits which the
   interpreter has for GnuCOBOL: up to 96 of them, computed as in `elementary.rs`. `HexFloat` takes the same series, and
   rounds them to its own digits.
+- **Powers** whose exponent is not an integer literal are `Functions.power` for GnuCOBOL, with all digits for an
+  integer exponent and otherwise those of a function, as in `exact.rs`. A negative number to a power with decimals
+  is a `Functions.NoPower`, which is caught as division by zero is. With `ON SIZE ERROR` they are refused, as zero to
+  the power of zero is stored as one and still a size error there.
+- **The subscript ALL** is a stream of all occurrences, made into an array for the function (`every` in
+  `functions.rs`), only for GnuCOBOL: IBM computes each step of a sum with its own digits.
+- **DISPLAY of a function which gives a number** shows it as GnuCOBOL does, with `Cobol.shownComputed`: the
+  digits of a binary number which has room for it, or as many as are needed.
 - **RANDOM** gives the same numbers as the interpreter. All programs of a run go on from one state, which is zero
   at first. It is called just once for each statement.
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
@@ -101,7 +109,8 @@ interpreter decides what is right, and the tests compare with it.
 - **Files with keys** are a `KeyedFile` (`keyed.rs`), which is told the key and then
   what to do: `c.at(id).find()`. A method with `try` gives false where COBOL has
   `INVALID KEY`; the one without it ends the program, or only sets the
-  `FILE STATUS`.
+  `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
+  interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
 - **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
 - **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
