@@ -207,7 +207,7 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 41] = [
+const KEYS: [&str; 42] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
     "storage.binary.unsigned", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
@@ -215,6 +215,7 @@ const KEYS: [&str; 41] = [
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.warn-after-constant-conditions", "types.add-to-types", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
+    "types.hp-octal-literals",
     "calls.numeric-literals",
 ];
 
@@ -336,6 +337,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.move-spaces-to-edited" => put!(rules.move_spaces_to_edited, yes_or_no),
         "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
         "types.string-computational" => put!(rules.string_computational, yes_or_no),
+        "types.hp-octal-literals" => put!(rules.hp_octal_literals, yes_or_no),
         "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
             v,
             &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]

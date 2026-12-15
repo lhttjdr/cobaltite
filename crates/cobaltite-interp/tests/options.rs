@@ -400,3 +400,30 @@ fn ibm_rest_of_area() {
     let read = read.replace("\nDISPLAY R", "\nACCEPT S FROM DATE DISPLAY R(6:1) '|'");
     with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
 }
+
+/// `-fhp-octal-literals=ok` of cobc 3.2: `%377` is the number 255. What cobc 3.2 shows, measured.
+#[test]
+fn gnucobol_octal_literals() {
+    let data = "01 ITEM-ALPHA PIC XX.\n01 ITEM-NUMERIC PIC 99 BINARY VALUE %47.\n01 ITEM-NUM PIC 9(5) VALUE %30462.\n01 X5 PIC X(5).\n01 N9 PIC 9(12).";
+    let procedure = "DISPLAY %54131\nDISPLAY ITEM-NUMERIC ' ' ITEM-NUM\nADD %23 TO ITEM-NUM DISPLAY ITEM-NUM\n\
+                     MOVE %101 TO ITEM-ALPHA DISPLAY '[' ITEM-ALPHA ']'\nMOVE %101 TO X5 DISPLAY '[' X5 ']'\n\
+                     MOVE %37777777777 TO N9 DISPLAY N9\nCOMPUTE N9 = %17 * 2 + %0 DISPLAY N9\nDISPLAY %0 ' ' %7 ' ' %10 ' ' %00017\n\
+                     IF %10 = 8 DISPLAY 'EQ' END-IF\nIF ITEM-NUMERIC = %47 DISPLAY 'EQ47' END-IF";
+    let source = program("T", data, procedure);
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let tree = results.tree.unwrap();
+    let lower = |octal: bool| {
+        let rules = std::sync::Arc::new(Rules { hp_octal_literals: Some(octal), ..Rules::clone(&Rules::of(GC)) });
+        let model = cobaltite_semantics::analyze(&tree, Options { rules, ..Options::of(GC) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true })
+    };
+    let programs = lower(true).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut out = Vec::new();
+    run(&programs, &mut out, &mut Vec::new()).unwrap();
+    let shown = "22617\n39 12594\n12613\n[65]\n[65   ]\n004294967295\n000000000030\n0 7 8 15\nEQ\nEQ47\n";
+    assert_eq!(String::from_utf8(out).unwrap(), shown);
+    let refused = lower(false).map(|_| ()).unwrap_err();
+    assert!(refused.iter().all(|e| e.text.contains("hp-octal-literals")), "{refused:?}");
+}

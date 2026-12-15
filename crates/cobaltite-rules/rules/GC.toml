@@ -75,6 +75,8 @@ move-decimal-literals = true
 move-spaces-to-edited = false
 numbers-for-edited = true
 string-computational = false
+# %377 is an octal literal of HP COBOL only with -fhp-octal-literals.
+hp-octal-literals = false
 
 [calls]
 # COMP-5 of 4 bytes if it fits, else of 8; always 8 with a decimal point, which
@@ -117,6 +119,7 @@ names = "measured"
 "types.move-spaces-to-edited" = "measured"
 "types.numbers-for-edited" = "measured"
 "types.string-computational" = "measured"
+"types.hp-octal-literals" = "measured"
 run = "measured"
 move = "measured"
 compare = "measured"

@@ -5,8 +5,8 @@
 //!
 //! With `--names` it lists instead what our check with the rules of GnuCOBOL says
 //! about the names and data of those programs which cobc compiles, with the options
-//! which they have in the test suite: `-std=ibm`, `-std=mf`, `-fintrinsics`, `-freserved` and
-//! `-fnot-reserved` are taken as rules.
+//! which they have in the test suite: `-std=ibm`, `-std=mf`, `-fintrinsics`, `-freserved`,
+//! `-fnot-reserved` and `-fhp-octal-literals` are taken as rules.
 //!
 //! The files are lists of constructs like those in `tests/understood/` (the
 //! default), `.at` files of GnuCOBOL's own test suite, or COBOL sources in fixed
@@ -304,9 +304,20 @@ fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltit
     }
     let intrinsics: Vec<String> = options.iter().filter_map(|o| o.strip_prefix("-fintrinsics=")).flat_map(|o| o.split(',')).map(|n| format!("{:?}", n.to_uppercase())).collect();
     let words = words_of(options);
-    if !intrinsics.is_empty() || !words.is_empty() {
+    // Measured with cobc 3.2: with skip and ignore such a literal is 0, which is not modelled.
+    let octal = match options.iter().rev().find_map(|o| o.strip_prefix("-fhp-octal-literals=")) {
+        None => None,
+        Some("ok" | "warning" | "archaic" | "obsolete") => Some(true),
+        Some("error" | "unconformable") => Some(false),
+        Some(other) => return Err(format!("not supported: -fhp-octal-literals={other}")),
+    };
+    if !intrinsics.is_empty() || !words.is_empty() || octal.is_some() {
         let file = folder.join("options.toml");
-        let mut text = format!("format = 1\nname = \"options\"\n\n[names]\nintrinsics = [{}]\n\n[names.words]\n", intrinsics.join(", "));
+        let mut text = String::from("format = 1\nname = \"options\"\n\n");
+        if let Some(octal) = octal {
+            text.push_str(&format!("[types]\nhp-octal-literals = {octal}\n\n"));
+        }
+        text.push_str(&format!("[names]\nintrinsics = [{}]\n\n[names.words]\n", intrinsics.join(", ")));
         for (word, what) in &words {
             let value = match what {
                 Word::Reserved => "\"reserved\"".to_string(),

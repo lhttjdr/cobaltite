@@ -55,8 +55,6 @@ The rules are in [typedef.md](typedef.md). Still open:
 test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 [corpus.md](corpus.md). What is left:
 
-- `%47` is an octal literal with `-fhp-octal-literals`. The test suite expects that test to
-  fail, as cobc takes every such literal for a number.
 - `@OPTIONS` of Fujitsu, with `-std=default`.
 - A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
   the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing

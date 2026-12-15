@@ -992,6 +992,9 @@ fn literal(node: &Rc<Tree>, comma: bool) -> Option<Literal> {
         return Some(Literal::Text(plain(&l)));
     }
     if let Some(n) = value.child_named("numericLiteral") {
+        if let Some(o) = n.child_named("octalLiteral") {
+            return Constant::parse(&octal_literal(&text_of(&o))?, '.').map(Literal::Number);
+        }
         let n = n.child_named("integerLiteral").or_else(|| n.child_named("decimal"))?;
         return Constant::parse(&text_of(&n), if comma { ',' } else { '.' }).map(Literal::Number);
     }

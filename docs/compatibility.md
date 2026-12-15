@@ -792,6 +792,11 @@ Some options of cobc are rules, which `--rules` and the `rules` of a project giv
 | A `long` of C of 8 bytes, as on Linux, or of 4, as on Windows | `GC,GC-LP64`, `GC,GC-LLP64` |
 | `-fintrinsics=PI,E`, `-fintrinsics=ALL` | `intrinsics = ["PI", "E"]` or `["ALL"]` under `[names]`, in a rule file |
 | `-freserved=EXAMINE`, `-fnot-reserved=FILE`, `-freserved=FOO=DISPLAY` | `EXAMINE = "reserved"`, `FILE = "not-reserved"`, `FOO = { alias = "DISPLAY" }` under `[names.words]` |
+| `-fhp-octal-literals=ok` (or `warning`, `archaic`, `obsolete`) | `hp-octal-literals = true` under `[types]` |
+
+With `hp-octal-literals` `%377` is the number 255, as cobc 3.2 takes it: also where characters are wanted, and
+`DISPLAY %17` shows `15`. It has up to 22 octal digits. Without the rule such a literal is an error, as with cobc.
+`-fhp-octal-literals=skip` and `ignore`, with which cobc takes it for 0, are not modelled.
 
 An alias must stand for a word which the dialect reserves. A reserved word whose syntax the dialect does not have
 can then not be a name, but is not understood either.

@@ -61,6 +61,9 @@ pub struct Rules {
     pub numbers_for_edited: Option<bool>,
     /// STRING takes binary, packed and floating point items.
     pub string_computational: Option<bool>,
+    /// `%377` is an octal literal of HP COBOL, the number 255, as with the option
+    /// `-fhp-octal-literals` of cobc.
+    pub hp_octal_literals: Option<bool>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,

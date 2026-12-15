@@ -293,6 +293,17 @@ impl Lowerer<'_> {
         self.literal_text(&text_of(node), node)
     }
 
+    /// `%377` of HP COBOL is the number 255 with `-fhp-octal-literals` of cobc 3.2, measured.
+    fn octal_literal(&self, text: &str, node: &Tree) -> Result<Operand> {
+        if self.program.settings.rules.hp_octal_literals != Some(true) {
+            return error(node, format!("not supported: the octal literal {text}, which needs the rule types.hp-octal-literals"));
+        }
+        match cobaltite_semantics::octal_literal(text) {
+            Some(number) => self.literal_text(&number, node),
+            None => error(node, format!("{text} is no octal literal, which has up to 22 digits from 0 to 7")),
+        }
+    }
+
     /// One with an exponent, such as `1.5E-3`.
     pub fn floating_literal(&self, node: &Tree) -> Option<Result<Decimal>> {
         let text = text_of(node).to_uppercase();
@@ -371,6 +382,9 @@ impl Lowerer<'_> {
         if let Some(literal) = self.national_literal(text, node) {
             return literal;
         }
+        if upper.starts_with('%') {
+            return self.octal_literal(text, node);
+        }
         let point = if self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
         let other = if point == ',' { '.' } else { ',' };
         let number: String = text.chars().filter(|c| *c != ' ').collect();
@@ -420,7 +434,7 @@ impl Lowerer<'_> {
             "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
             "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,
-            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" => {
+            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" | "octalLiteral" => {
                 match self.floating_literal(node) {
                     Some(number) if !self.rules.is_limited() => self.without_exponent(number?, node)?,
                     Some(number) => return Ok(Value::Expression(Expression::Float(number?))),

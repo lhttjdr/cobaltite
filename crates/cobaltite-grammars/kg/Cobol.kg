@@ -7748,6 +7748,7 @@ def numericLiteral =
     | integerLiteral
     | booleanLiteral
     | hexadecimal
+    | octalLiteral
     | (LENGTH | 'BYTE-LENGTH') [OF] identifier
     | %only(MF) LENGTH [OF] literal                   # [MF] HRLHLHCLANU020
     )
@@ -7759,8 +7760,15 @@ def numeric =
     | integer
     | booleanLiteral
     | hexadecimal
+    | octalLiteral
     | zero
     )
+end
+
+# [GnuCOBOL] An octal literal of HP COBOL: %377 is the number 255, measured with cobc 3.2.
+# It only takes it with -fhp-octal-literals, which is the rule types.hp-octal-literals.
+def octalLiteral = %only(GC)
+    '%' ++ @NUMBER _
 end
 
 def integer =
