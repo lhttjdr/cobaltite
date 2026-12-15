@@ -478,6 +478,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.extends = rules;
         o.storage_known = true;
     }
+    o.syntax = o.syntax.with_words(&o.rules.words)?;
     Ok(o)
 }
 

@@ -35,6 +35,13 @@ pub struct Rules {
     pub assign_defines_items: Option<bool>,
     /// RENAMES can have the name of the whole record.
     pub rename_records: Option<bool>,
+    /// How words are reserved where it differs from what the syntax has, as the options
+    /// `-freserved` and `-fnot-reserved` of cobc make it. By the word, in upper case. Each
+    /// word is a rule of its own.
+    pub words: BTreeMap<String, Word>,
+    /// A name which is not defined only gets a warning after a condition on constants, as
+    /// with cobc 3.2: see `never.rs` in cobaltite-semantics.
+    pub warns_after_constant_conditions: Option<bool>,
     pub provided: Provided,
     /// An item with TYPE or SAME AS can also have clauses which describe its
     /// storage, such as PICTURE, and items in it.
@@ -126,6 +133,10 @@ pub struct Storage {
     pub index: Option<u64>,
     pub procedure_pointer: Option<u64>,
     pub bit: Option<Bits>,
+    /// COMP-1 is a binary item of two bytes with a sign, as BINARY-SHORT SIGNED, and its
+    /// picture does not count: cobc 3.2 with `$SET COMP1"BINARY"`. Otherwise a floating-point
+    /// item of four bytes.
+    pub comp_1_is_binary: Option<bool>,
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
@@ -189,6 +200,15 @@ pub enum Bits {
     /// The same, but tables start with a byte.
     PackedExceptTables,
     OwnBytes,
+}
+
+/// What a word is, in place of what the syntax makes it.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Word {
+    Reserved,
+    NotReserved,
+    /// It stands for this reserved word, in upper case.
+    Alias(String),
 }
 
 /// What CALL does with numeric literals.

@@ -414,7 +414,7 @@ def mf =
       (indicator ++ SET)
       ( sourceformat: SOURCEFORMAT parameter
       | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
-      | setting: name [parameter]
+      | setting: name [parameter ['=' parameter]]     # ADDSYN "word" = "word"
       )+
     
     where def parameter =

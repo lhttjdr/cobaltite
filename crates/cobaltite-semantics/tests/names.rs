@@ -156,9 +156,10 @@ fn names_which_are_words_of_other_dialects() {
 
 #[test]
 fn names_in_statements_which_are_never_executed() {
-    // Measured with cobc 3.2: it only warns about names in the statements directly in a
-    // branch which a condition on integers, literals of characters and constants never takes.
-    let data = "WORKING-STORAGE SECTION.\n01 V PIC X(20).\n01 N PIC 9.\n78 K VALUE 115.\n78 KA VALUE 'A'.\n01 L CONSTANT 3.";
+    // Measured with cobc 3.2: it only warns about names after a condition on integers,
+    // literals of characters and constants, see never.rs.
+    let data = "WORKING-STORAGE SECTION.\n01 V PIC X(20).\n01 N PIC 9.\n01 T. 05 E PIC X OCCURS 5 INDEXED BY I.\n\
+                78 K VALUE 115.\n78 KA VALUE 'A'.\n01 L CONSTANT 3.";
     let gc = |statement: &str, expected: &[&str]| check(Dialect::GnuCobol, "", data, statement, expected);
     for never in [
         "IF K < 16 MOVE NODEF TO V END-IF.",
@@ -197,6 +198,45 @@ fn names_in_statements_which_are_never_executed() {
         gc(executed, &error);
     }
     gc("IF K < 16 PERFORM NODEF END-IF. PERFORM NODEF.", &[]);
+
+    // Also after the statement with the condition, as cobc keeps track of it in a sentence.
+    // The names which cobc 3.2 has errors for, the others it only warns about.
+    let ev = "EVALUATE TRUE WHEN K < 16 CONTINUE END-EVALUATE";
+    for (statements, errors) in [
+        ("IF K < 16 CONTINUE END-IF MOVE N1 TO V MOVE N2 TO V.".to_string(), &["N1", "N2"][..]),
+        ("EVALUATE TRUE WHEN K < 16 MOVE N1 TO V WHEN OTHER MOVE N2 TO V END-EVALUATE MOVE N3 TO V.".into(), &[]),
+        ("IF K < 16 MOVE N1 TO V ELSE MOVE N2 TO V END-IF MOVE N3 TO V.".into(), &["N2", "N3"]),
+        ("IF K = 115 MOVE N1 TO V ELSE MOVE N2 TO V END-IF MOVE N3 TO V.".into(), &["N1", "N3"]),
+        (format!("{ev} MOVE N1 TO V. MOVE N2 TO V."), &["N2"]),
+        (format!("{ev} IF K < 16 CONTINUE END-IF MOVE N1 TO V."), &[]),
+        (format!("{ev} IF K < 16 CONTINUE ELSE MOVE N1 TO V END-IF MOVE N2 TO V."), &["N1", "N2"]),
+        ("EVALUATE V WHEN 'A' CONTINUE END-EVALUATE IF K < 16 CONTINUE END-IF MOVE N1 TO V.".into(), &[]),
+        ("IF V = 'A' IF K < 16 CONTINUE END-IF MOVE N1 TO V END-IF MOVE N2 TO V.".into(), &["N2"]),
+        ("IF V = 'A' EVALUATE TRUE WHEN K < 16 CONTINUE END-EVALUATE END-IF MOVE N1 TO V.".into(), &[]),
+        ("PERFORM 2 TIMES IF K < 16 CONTINUE END-IF MOVE N1 TO V END-PERFORM MOVE N2 TO V.".into(), &["N1", "N2"]),
+        ("IF V = 'A' PERFORM 2 TIMES IF K < 16 CONTINUE END-IF MOVE N1 TO V END-PERFORM MOVE N2 TO V END-IF MOVE N3 TO V.".into(), &["N3"]),
+        ("EVALUATE TRUE WHEN K < 16 WHEN V = 'A' MOVE N1 TO V END-EVALUATE.".into(), &["N1"]),
+        ("EVALUATE TRUE WHEN V = 'A' WHEN K < 16 MOVE N1 TO V END-EVALUATE.".into(), &[]),
+        ("EVALUATE TRUE ALSO TRUE WHEN 1 = 1 ALSO K < 16 MOVE N1 TO V END-EVALUATE.".into(), &[]),
+        ("EVALUATE TRUE WHEN K < 16 CONTINUE WHEN ANY MOVE N1 TO V END-EVALUATE.".into(), &[]),
+        (format!("{ev} EVALUATE N1 WHEN ANY MOVE N2 TO V END-EVALUATE."), &["N1", "N2"]),
+        ("IF V = 'A' CONTINUE END-IF PERFORM UNTIL K = 115 MOVE N1 TO V END-PERFORM MOVE N2 TO V.".into(), &["N2"]),
+        ("PERFORM UNTIL K = 115 IF K < 16 CONTINUE END-IF MOVE N1 TO V END-PERFORM.".into(), &[]),
+        ("PERFORM UNTIL V = 'A' CONTINUE END-PERFORM IF K < 16 CONTINUE END-IF MOVE N1 TO V.".into(), &["N1"]),
+        ("PERFORM P9 UNTIL V = 'A' IF K < 16 CONTINUE END-IF MOVE N1 TO V. P9. EXIT.".into(), &[]),
+        ("PERFORM P9 UNTIL K = 115 MOVE N1 TO V. P9. EXIT.".into(), &[]),
+        ("PERFORM P9 WITH TEST AFTER UNTIL K = 115 MOVE N1 TO V. P9. EXIT.".into(), &["N1"]),
+        ("PERFORM VARYING N FROM 1 BY 1 UNTIL K = 115 MOVE N1 TO V END-PERFORM MOVE N2 TO V.".into(), &["N2"]),
+        (format!("{ev} SEARCH E WHEN E(I) = 'A' CONTINUE END-SEARCH MOVE N1 TO V."), &[]),
+        ("SEARCH E WHEN K < 16 MOVE N1 TO V END-SEARCH.".into(), &["N1"]),
+        (format!("{ev} IF N = 1 AND N1 = 1 MOVE N2 TO V END-IF."), &["N2"]),
+    ] {
+        let expected: Vec<String> = errors.iter().map(|n| format!("{n} is not defined")).collect();
+        let expected: Vec<&str> = expected.iter().map(String::as_str).collect();
+        gc(&statements, &expected);
+    }
+    // Only cobc does so.
+    check(Dialect::Ibm, "", "WORKING-STORAGE SECTION.\n01 V PIC X(20).", "IF 1 = 2 MOVE N1 TO V END-IF.", &["N1 is not defined"]);
 }
 
 #[test]

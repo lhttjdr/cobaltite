@@ -18,6 +18,7 @@
 
 pub mod base;
 pub mod dialects;
+pub mod reserved;
 pub mod tokens;
 pub mod words;
 
