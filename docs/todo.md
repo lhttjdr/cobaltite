@@ -226,6 +226,10 @@ The answers in a [description](input.md#sql) cannot depend on what is in host va
 Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
 and containers, and files which are not key-sequenced. A task which `START` starts is not executed.
 
+Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and
+JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive
+programs which use pointers.
+
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the

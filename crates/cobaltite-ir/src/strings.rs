@@ -105,6 +105,9 @@ impl Lowerer<'_> {
                 }
                 continue;
             }
+            if let Some(p) = self.object_target(&t)? {
+                return error(&t, format!("INITIALIZE cannot be used for {}, which is an object reference", p.name));
+            }
             let place = self.initialized(&t)?;
             if place.part.is_some() && replacing.is_none() {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
@@ -178,7 +181,7 @@ impl Lowerer<'_> {
     fn is_initialized(&self, id: ItemId) -> bool {
         let item = &self.program.items[id];
         let is_unnamed = item.name.is_none() && !item.is_group();
-        let is_left = self.pointer_usage(&item.usage).is_some() && !self.rules.has_gnucobol_pointers;
+        let is_left = self.pointer_usage(&item.usage).is_some() && !self.rules.has_gnucobol_pointers || item.usage == Usage::ObjectReference;
         item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
     }
 

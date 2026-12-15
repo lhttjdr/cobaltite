@@ -88,6 +88,7 @@ impl Lowerer<'_> {
         let place = self.any_place(node)?;
         match &*place.kind {
             Kind::Pointer(_) => error(node, format!("{} is a pointer, and cannot be used here", place.name)),
+            Kind::Object => error(node, format!("{} is an object reference, which only SET, INVOKE and conditions can have", place.name)),
             _ => Ok(place),
         }
     }
@@ -401,6 +402,9 @@ impl Lowerer<'_> {
         }
         if crate::pointers::is_null(node) {
             return Ok(Value::Address(Address::Null));
+        }
+        if let Some(myself) = self.special_value(node) {
+            return myself;
         }
         // Any name after WHEN is taken for that of a condition.
         let in_name = node.child_named("identifier").filter(|_| node.is_node_named("conditionName"));

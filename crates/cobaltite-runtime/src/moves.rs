@@ -176,6 +176,10 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             Source::Item(Kind::Pointer(q), bytes) if p.put(target, q.get(bytes)) => {}
             _ => return Err(Fault::NotPointer),
         },
+        Kind::Object => match source {
+            Source::Item(Kind::Object, bytes) if bytes.len() == target.len() => target.copy_from_slice(bytes),
+            _ => return Err(Fault::NotObject),
+        },
     }
     Ok(())
 }

@@ -93,7 +93,7 @@ impl Lowerer<'_> {
         if self.rules.passes_integers {
             return error(node, "not supported: RETURNING in the header, as cobc does not give its item any storage");
         }
-        if self.program.parent.is_some() {
+        if self.program.parent.is_some() && !self.is_method() {
             return error(node, "a program in another one cannot have RETURNING");
         }
         let item = self.linkage_item(&name)?;
@@ -124,7 +124,7 @@ impl Lowerer<'_> {
             Kind::Text | Kind::RightText => !self.rules.passes_integers && p.size == 1 && !self.program.items[item].is_group(),
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
-            Kind::Pointer(_) => true,
+            Kind::Pointer(_) | Kind::Object => true,
             Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs => false,
         };
         if is_right {

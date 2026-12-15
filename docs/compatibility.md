@@ -134,7 +134,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 43 of the 52 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 43 of the 54 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -614,6 +614,45 @@ These are refused, as it is not known what the compiler does:
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
 
+### Object-oriented COBOL of IBM
+
+For IBM, classes and methods written in COBOL are executed as the Language Reference and the
+Programming Guide of Enterprise COBOL 6.4 describe them. On z/OS such classes are Java classes, and
+`java.lang.Object` is the root of all of them. Here no Java is executed: the classes of a run are
+those given with it, in any of its files, and `java.lang.Object` is only the root, with the method
+`equals`, which the Programming Guide names, and `NEW`.
+
+- `CLASS-ID` with `INHERITS` and one parent, the `REPOSITORY` paragraph with or without the external
+  name (without it, it is derived as in the manual), `FACTORY` and `OBJECT` with their
+  `WORKING-STORAGE`: one copy of the factory data for each class, one of the instance data for
+  each object, also of what it inherits.
+- `METHOD-ID` with `USING BY VALUE` and `RETURNING`, `LOCAL-STORAGE`, `EXIT METHOD` and `GOBACK`.
+  Methods are recursive. Overloaded methods are told apart by their signature: the Java types of the
+  parameters, by the table of the Programming Guide, and of literals by its rules, such as `int`
+  for an integer of at most 9 digits and `double` for a floating-point literal.
+- `INVOKE` of an object, a class, `SELF` and `SUPER`, with the name of the method as a literal or, for a
+  universal object reference, in an item; `NEW` with `RETURNING`; `ON EXCEPTION` and
+  `NOT ON EXCEPTION`. Without `ON EXCEPTION`, a method which is not there ends the program.
+- `USAGE OBJECT REFERENCE`, universal or of a class, with `VALUE NULL`; `SET` of them, also to `NULL`
+  and `SELF`, and comparisons of them, with `NULL` too. A typed one can only be set to an object
+  of its class or one inheriting from it.
+- `RECURSIVE` programs, which the client of a class has to be. Their `WORKING-STORAGE` is the same in
+  all calls, and their `LOCAL-STORAGE` and parameters are their own in each.
+
+These are refused:
+
+- Classes of Java, such as `java.lang.String`: `INVOKE` of them, and classes which inherit from one,
+  even when the program only names them. `jobjectArray` in the `REPOSITORY` paragraph, and
+  `JNIENVPTR`, as the services of JNI are those of Java.
+- `NEW` with `USING`, which is only for Java classes, and arguments `BY REFERENCE` or `BY CONTENT`.
+- Object references in `MOVE`, `DISPLAY` and `INITIALIZE`, as the manual only has them in `SET`, `INVOKE`,
+  `CALL` and conditions. `INITIALIZE` of a group leaves them as they are.
+- A recursive call of a program or method which uses pointers.
+
+Objects are never freed, which a program cannot tell.
+
+Micro Focus has its own object orientation; for it, and for GnuCOBOL, which has none, these are refused.
+
 ### The command line and the environment
 
 With `--dialect GC` and `MF` a program gets what comes after `--`, as in `cobaltite run PROG.cbl -- one "two 2"`, and the
@@ -731,7 +770,8 @@ reserved words, such as `REMOVE`.
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM; cobc 3.2 does not have them |
-| Object-oriented COBOL | ✘ |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm) |
+| `RECURSIVE` | ✔ for IBM, but not with pointers |
 
 ## Translating to Java
 
@@ -753,6 +793,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
+| Classes, methods, `INVOKE`, object references, `RECURSIVE` | ✘ |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run` |

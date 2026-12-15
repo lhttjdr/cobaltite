@@ -61,7 +61,7 @@ pub(crate) struct Lowerer<'a> {
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
     pub returning: Option<ItemId>,
-    local: Vec<Range<usize>>,
+    pub local: Vec<Range<usize>>,
     /// For each file of the program; `None` if it is not supported. Then
     /// `outer_files`, which are those of programs around it.
     pub files: Vec<Option<File>>,
@@ -189,16 +189,25 @@ fn program<'a>(
 ) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
-    let Some(heading) = below(&p.node, "programIdParagraph").filter(|_| !p.is_object) else {
+    let unit = crate::objects::unit_node(&p.node);
+    let heading = match unit {
+        None => below(&p.node, "programIdParagraph").filter(|_| !p.is_object),
+        Some("class") => below(&p.node, "classIdParagraph"),
+        Some("method") => below(&p.node, "methodIdParagraph"),
+        Some("factory" | "object") => Some(p.node.clone()),
+        _ => None,
+    };
+    let Some(heading) = heading else {
         return Err(wrong(format!("not supported: {} is not a program", p.name)));
     };
-    let Some(division) = below(&p.node, "procedureDivision") else {
+    // A class, and its factory and object definitions, only have data.
+    let is_data = matches!(unit, Some("class" | "factory" | "object"));
+    let division = below(&p.node, "procedureDivision").filter(|_| !is_data);
+    if division.is_none() && !is_data {
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
-    };
-    let says = |word: &str| parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
-    if says("RECURSIVE") {
-        return Err(wrong(format!("not supported: {} is RECURSIVE", p.name)));
     }
+    let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
+    let is_recursive = says("RECURSIVE") || unit == Some("method");
     let l = lowerer.insert(Lowerer {
         program: p,
         id,
@@ -254,6 +263,9 @@ fn program<'a>(
         errors: Vec::new(),
     });
     l.check();
+    if let Err(e) = is_recursive.then(|| l.recursion(&heading)).unwrap_or(Ok(())) {
+        l.fail(e);
+    }
     if let Err(e) = l.check_debugging_lines() {
         l.fail(e);
     }
@@ -265,27 +277,45 @@ fn program<'a>(
         l.fail(e);
         (0..p.files.len()).collect()
     });
-    let header = l.header(&division).unwrap_or_else(|e| {
-        l.fail(e);
-        Default::default()
-    });
+    let header = match &division {
+        Some(division) => l.header(division).unwrap_or_else(|e| {
+            l.fail(e);
+            Default::default()
+        }),
+        None => Default::default(),
+    };
     (l.parameters, l.by_value, l.returning) = (header.parameters, header.by_value, header.returning);
-    if l.parameters.is_empty() && l.returning.is_none() {
-        match l.dli_entry(&division) {
-            Ok(Some(pcbs)) => (l.parameters, l.starts_at_entry) = (pcbs, true),
-            Ok(None) => {}
-            Err(e) => l.fail(e),
+    if let Some(division) = &division {
+        if l.parameters.is_empty() && l.returning.is_none() {
+            match l.dli_entry(division) {
+                Ok(Some(pcbs)) => (l.parameters, l.starts_at_entry) = (pcbs, true),
+                Ok(None) => {}
+                Err(e) => l.fail(e),
+            }
         }
+        (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
     }
-    (l.cics_area, l.parameters) = l.cics_header(&division, l.parameters.clone());
     l.storage(model);
-    l.describe_dib(&division);
+    if let Some(division) = &division {
+        l.describe_dib(division);
+    }
     if l.cics_area.is_some() {
         l.describe_eib();
     }
     let (by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
         l.fail(e);
         Default::default()
+    });
+    let unit = match unit {
+        None => Ok(Unit::Program),
+        Some("class") => l.class_unit(),
+        Some("factory") => l.objects_allowed(&p.node).map(|_| Unit::Factory),
+        Some("object") => l.objects_allowed(&p.node).map(|_| Unit::Object),
+        _ => l.method_unit(&by_value, &returning),
+    };
+    let unit = unit.unwrap_or_else(|e| {
+        l.fail(e);
+        Unit::Program
     });
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
@@ -300,8 +330,16 @@ fn program<'a>(
     l.describe_outer_files();
     l.declared_cursors(&p.node);
     l.foreign_cursors(model);
-    crate::sql::whenever(&division, &mut Vec::new(), &mut l.whenever);
-    l.entry_and_procedures(&division);
+    match &division {
+        Some(division) => {
+            crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever);
+            l.entry_and_procedures(division);
+        }
+        None => {
+            l.current = l.block();
+            l.blocks[l.current].end = End::Leave { or: None };
+        }
+    }
     let sql_area = l.sql_area().unwrap_or_else(|e| {
         l.fail(e);
         SqlArea::default()
@@ -318,12 +356,21 @@ fn program<'a>(
     }
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
+    let name = match &unit {
+        Unit::Program => program_name(&heading, &p.name, rules),
+        Unit::Class { name, .. } => name.clone(),
+        Unit::Factory => "FACTORY".into(),
+        Unit::Object => "OBJECT".into(),
+        Unit::Method(m) => m.name.clone(),
+    };
     Ok(Program {
-        name: program_name(&heading, &p.name, rules),
+        name,
         parent: p.parent,
         source: 0,
         is_common: says("COMMON"),
         is_initial: p.is_initial,
+        is_recursive,
+        unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
         returning,
@@ -503,6 +550,7 @@ impl<'a> Lowerer<'a> {
         };
         self.added_sqlca(model);
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
+        let is_method = self.is_method();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -533,6 +581,8 @@ impl<'a> Lowerer<'a> {
                     }
                 }
                 (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
+                    // Each invocation has its own.
+                    Some(_) if is_method => (Area::Own, self.size),
                     Some(n) => (Area::Parameter(n), 0),
                     None if self.returning == Some(i) => (Area::Own, self.size),
                     None => continue,
@@ -586,7 +636,7 @@ impl<'a> Lowerer<'a> {
                 self.size = self.size.max(end);
                 let extent = self.extents.entry(place.1).or_default();
                 *extent = end.max(*extent);
-                if item.section == Section::LocalStorage || self.returning == Some(i) {
+                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) {
                     self.local.push(place.1..end);
                 }
             }
@@ -668,7 +718,7 @@ impl<'a> Lowerer<'a> {
                 continue;
             }
             // What is all zero anyway.
-            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index) || self.pointer_usage(&item.usage).is_some() {
+            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() {
                 continue;
             }
             let is_separate = item.sign.is_some_and(|s| s.separate);
@@ -780,8 +830,10 @@ impl<'a> Lowerer<'a> {
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
         match (&*kind, crate::pointers::is_null(one)) {
-            (Kind::Pointer(_), true) => return self.everywhere(id, vec![0; layout.size as usize]),
-            (Kind::Pointer(_), false) | (_, true) => return error(&clause, "only a pointer can have the VALUE NULL, and it cannot have another one"),
+            (Kind::Pointer(_) | Kind::Object, true) => return self.everywhere(id, vec![0; layout.size as usize]),
+            (Kind::Pointer(_) | Kind::Object, false) | (_, true) => {
+                return error(&clause, "only a pointer or an object reference can have the VALUE NULL, and it cannot have another one")
+            }
             _ => {}
         }
         let literal = match (self.floating_literal(one), &*kind) {
@@ -1124,6 +1176,10 @@ impl<'a> Lowerer<'a> {
         if let Some(pointer) = self.pointer_usage(&item.usage) {
             return Ok(Kind::Pointer(pointer));
         }
+        if item.usage == Usage::ObjectReference {
+            self.objects_allowed(&item.node)?;
+            return Ok(Kind::Object);
+        }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
             return Ok(Kind::Number(Number { repr: Repr::Native, digits, scale: 0, signed }));
         }
@@ -1237,6 +1293,9 @@ impl<'a> Lowerer<'a> {
             }
             None if self.eib(&text).is_some() => return alone(self.eib(&text).expect("it is there")),
             None if self.dib_field(&text).is_some() => return alone(self.dib_field(&text).expect("it is there")),
+            None if text == "JNIENVPTR" => {
+                return error(name, "not supported: JNIENVPTR, which points to the services of JNI, as Java is not executed");
+            }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),

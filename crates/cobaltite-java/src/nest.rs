@@ -226,7 +226,7 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             // Refused before.
-            End::Cics { .. } | End::Dli { .. } | End::XmlEvent(_) => {}
+            End::Cics { .. } | End::Dli { .. } | End::XmlEvent(_) | End::Invoke(_) => {}
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }
@@ -311,7 +311,7 @@ fn operation(o: &mut Operation, f: Change) {
         // a program with a CD before that.
         Operation::Sql(_) => {}
         // Nor does one with pointers.
-        Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. } | Operation::Free { .. } => {}
+        Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
@@ -399,6 +399,6 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Addresses(..) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Addresses(..) | Condition::Same(..) => {}
     }
 }

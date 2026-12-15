@@ -25,6 +25,7 @@ mod lower;
 mod markup;
 mod national;
 mod nested;
+mod objects;
 mod operands;
 mod outside;
 mod pointers;
@@ -54,6 +55,7 @@ pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::{Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
+pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{style, FirstValue, Precision, Rules};
@@ -83,6 +85,10 @@ pub struct Program {
     pub is_common: bool,
     /// Every call starts with the data as it was at first.
     pub is_initial: bool,
+    /// It can be called again before it came back: RECURSIVE, and methods.
+    pub is_recursive: bool,
+    /// A program, or what object-oriented COBOL has.
+    pub unit: Unit,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
     /// For each of these, if it is BY VALUE: what it is described as.
@@ -280,6 +286,9 @@ pub enum Operation {
     ForgetException,
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
+    /// SET for an object reference, to the object of another one or to none. With a class the
+    /// object has to be one of that class, or of one which inherits from it.
+    SetObject { to: Place, from: Option<Place>, class: Option<String> },
     /// SET for pointers. The address is found once, before.
     Point { to: Vec<Place>, at: Address },
     /// SET ... UP BY for a pointer, also for DOWN. What `by` has after the point is cut off.
@@ -463,6 +472,8 @@ pub enum End {
     Cics { command: Box<Cics>, then: BlockId },
     /// EXEC DLI. Goes to `then` if it does not go elsewhere.
     Dli { command: Box<Dli>, then: BlockId },
+    /// INVOKE of a method, or NEW.
+    Invoke(Box<Invoke>),
     /// Back to the program which called this one. A main program stops, or
     /// with `or` goes there.
     Leave { or: Option<BlockId> },
@@ -922,6 +933,9 @@ pub enum Condition {
     /// Compares characters.
     Texts(Operand, Relation, Operand),
     Addresses(Address, Relation, Address),
+    /// Whether an object reference refers to the same object as another one, or with `None`
+    /// to none.
+    Same(Place, Option<Place>),
     Class(Place, Class),
     /// Whether all characters are among those of a CLASS of the program.
     Characters(Place, Rc<[u8]>),

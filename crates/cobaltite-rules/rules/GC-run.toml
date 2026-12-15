@@ -29,6 +29,10 @@ accept = "numbers"
 screens = "gnucobol"
 environment = "gnucobol"
 by-value = "integers"
+# cobc 3.2 has no classes and methods.
+objects = "none"
+# It has RECURSIVE, but what it does with the storage was not measured.
+recursion = "not-supported"
 pointers = "gnucobol"
 external-records = "can-be-shorter"
 collating-sequence = "own"

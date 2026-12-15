@@ -44,7 +44,7 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   standard (`--dialect ISO:1985`), with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
-  indexed and relative files, `SORT`, reports, and `CALL` between the given sources. What is [missing](#in-progress) is
+  indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM classes and methods written in COBOL. What is [missing](#in-progress) is
   reported, and then nothing is executed. The input can be
   [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, what
   programs return which are not there, and what `EXEC SQL` gives.

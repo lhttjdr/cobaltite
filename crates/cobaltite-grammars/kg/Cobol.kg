@@ -1203,7 +1203,7 @@ def repositoryParagraph = %except(MF<12 ACU RM ISO<2002)
 end
 
 def classSpecifier =
-    CLASS className [AS literal] [EXPANDS className USING (className | interfaceName)]
+    CLASS className [AS literal | %only(IBM) [IS] literal] [EXPANDS className USING (className | interfaceName)]
 end
 
 def interfaceSpecifier = %except(IBM GC ACU RM TANDEM ILE ISO<2002)
@@ -4897,7 +4897,7 @@ end
 
 def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
     INVOKE
-    ( identifier [%only(MF) AS (OBJECT | identifier)] (literal | identifier)
+    ( identifier [%only(MF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
     | %only(MF) identifier                             # [MF managed COBOL]
     | %only(HITACHI) literal literal                   # * Hitachi: for OLE.
     )
@@ -4913,9 +4913,9 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
       | [BY] VALUE
         ( LENGTH OF identifier
         | integer SIZE [IS] integer
+        | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
         | integer    (%not moreArithmeticOp)
         | identifier (%not moreArithmeticOp)
-        | literal    (%not moreArithmeticOp)
         | arithmeticExpression
         )
       | %only(HITACHI) 'NAMED' (literal | identifier)  # * Hitachi: the name of the preceding argument.

@@ -110,6 +110,16 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
                 for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_pointers) {
                     errors.extend(syntax::error::<()>(&program.node, "not supported in Java: pointers and ADDRESS OF").err());
                 }
+                for (program, l) in m.programs.iter().zip(&programs) {
+                    let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
+                    let what = match () {
+                        _ if !matches!(l.unit, ir::Unit::Program) => "classes and methods",
+                        _ if l.blocks.iter().any(|b| matches!(b.end, ir::End::Invoke(_))) || program.items.iter().any(is_object) => "INVOKE and object references",
+                        _ if l.is_recursive => "RECURSIVE",
+                        _ => continue,
+                    };
+                    errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java: {what}")).err());
+                }
                 lowered.push(programs);
             }
             Err(e) => errors.extend(e),

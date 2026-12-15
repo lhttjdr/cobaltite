@@ -270,6 +270,7 @@ impl Lowerer<'_> {
             "releaseStatement" => self.release(&s),
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
+            "invokeStatement" => self.invoke(&s, context),
             "cancelStatement" => self.cancel(&s),
             "receiveStatement" => self.receive(&s, context),
             "sendStatement" => self.send(&s),
@@ -338,6 +339,11 @@ impl Lowerer<'_> {
             return Ok(());
         }
         let (from, all) = (self.value(&from)?, all.collect::<Vec<_>>());
+        if let Value::Operand(Operand::Item(p)) = &from {
+            if matches!(&*p.kind, Kind::Object) {
+                return error(s, format!("{} is an object reference, which is set with SET, not moved", p.name));
+            }
+        }
         if self.move_address(&from, &all, s)?.is_some() {
             return Ok(());
         }
@@ -430,7 +436,8 @@ impl Lowerer<'_> {
                 "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
                 "to" => {
                     let value = only(&n)?;
-                    for t in self.set_pointers(std::mem::take(&mut targets), &value, s)? {
+                    let targets = self.set_objects(std::mem::take(&mut targets), &value, s)?;
+                    for t in self.set_pointers(targets, &value, s)? {
                         self.set_to(&t, &value, s)?;
                     }
                 }
@@ -546,6 +553,9 @@ impl Lowerer<'_> {
     /// Whether it is known what DISPLAY shows of an item.
     fn can_show(&self, operand: &Operand, node: &Rc<Tree>) -> Result<()> {
         let Operand::Item(place) = operand else { return Ok(()) };
+        if let Kind::Object = &*place.kind {
+            return error(node, format!("{} is an object reference, which DISPLAY cannot show", place.name));
+        }
         if operand.is_dbcs() {
             return error(node, format!("not supported: DISPLAY of {}, as the code page of DBCS characters is not known", place.name));
         }
@@ -1262,6 +1272,12 @@ impl Lowerer<'_> {
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;
         let target = match upper(s).as_str() {
             "EXIT" => return Ok(()),
+            "EXIT METHOD" if self.is_method() => {
+                let next = self.block();
+                self.end(End::Leave { or: None }, s, next);
+                return Ok(());
+            }
+            "EXIT PROGRAM" if self.is_method() => return error(s, "a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM"),
             "EXIT PROGRAM" => {
                 let next = self.block();
                 self.end(End::Leave { or: Some(next) }, s, next);

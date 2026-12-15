@@ -598,6 +598,7 @@ impl Translator<'_> {
             Condition::Switch(..) => return self.no("a switch"),
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
             Condition::Addresses(..) => return self.no("pointers"),
+            Condition::Same(..) => return self.no("object references"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })
     }
