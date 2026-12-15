@@ -9,6 +9,7 @@ interpreter against them without a terminal.
     python3 measure.py cases.txt [NAME...] > gnucobol.out
     COBC_FLAGS=-std=ibm python3 measure.py cases.txt > gnucobol-ibm.out
     COBC_FLAGS=-std=mf  python3 measure.py cases.txt > gnucobol-mf.out
+    COBC_FLAGS=-std=cobol85 python3 measure.py cases.txt > gnucobol-cobol85.out    # and so for mvs, acu, rm, gcos
 
 It needs cobc with curses (`cobc --info` says "extended screen I/O"), tmux and Python 3.
 A program ends after at most 60 seconds, and files are limited in size.

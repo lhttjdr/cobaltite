@@ -1,17 +1,36 @@
-# GnuCOBOL with -std=acu. Goes after GC. Measured with cobc 3.2: only the layout of records,
-# which is as with -std=default but for COMP-1, which is a binary item of two bytes. How
-# programs are executed was not looked into.
+# GnuCOBOL with -std=acu. Goes after GC. Measured with cobc 3.2, with the programs of
+# `cobaltite probe` (crates/cobaltite-rules/tests/probe/cobc-3.2-acu.txt): the layout of
+# records is as with -std=default but for COMP-1, which is a binary item of two bytes.
+# With -std=acu DISPLAY and ACCEPT without UPON or FROM are on the screen (console-is-crt), so
+# the programs were compiled with -fno-console-is-crt as well, to have what they display.
 format = 1
 name = "GC+ACU"
 
-# Its configuration changes how programs are executed, at least in what data without a VALUE
-# have at first (defaultbyte) and in screens, and that is not known: programs are refused.
 [run]
-data-without-value = "unknown"
-screens = "unknown"
+data-without-value = "spaces"
+# ACCEPT from the console is on the screen, which was not measured.
+accept = "unknown"
+# What cobc shows on the screen with -std=acu is not as with -std=default
+# (tools/screens/gnucobol-acu.out), and it was not looked into.
+screens = "not-supported"
 
 [storage]
 comp-1 = "binary-short"
 
+[move]
+decimal = { alphanumeric = true, alphanumeric-edited = true, national = true, pointer = true }
+computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true, pointer = true }
+floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
+integer = { pointer = true }
+computational-integer = { pointer = true }
+index = { pointer = true }
+pointer = { group = true }
+
+[types]
+move-spaces-to-edited = true
+
 [evidence]
-"storage.comp-1" = "measured"
+"storage" = "measured"
+"run" = "measured"
+"move" = "measured"
+"types" = "measured"

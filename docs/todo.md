@@ -62,9 +62,20 @@ The rules and how they were checked are in [gnucobol-layout.md](gnucobol-layout.
 Still open:
 
 - 32-bit has no rules: there was no cobc for it to measure.
-- With `-std` other than `default`, `ibm` and `mf` only the layout of records is known, so
-  `GC+COBOL85`, `GC+MVS`, `GC+ACU`, `GC+RM` and `GC+GCOS` refuse to execute programs. Their
-  configurations change `defaultbyte`, screens and more, which have not been measured.
+- The rules for executing programs with `-std=cobol85`, `mvs`, `acu`, `rm` and `gcos` were measured
+  with the programs of `cobaltite probe` (`crates/cobaltite-rules/tests/probe/`). Only `GC+MVS`
+  executes programs: in the others some rules could not be measured, and each of these is needed
+  by all programs, so none are executed. Checking these in `cobaltite-ir` only where a program
+  needs them would let the others execute more:
+  - `GC+COBOL85`: `return-code`, `comp-5`, `floating-point`, `byte-order`, `sort.missing-files` and
+    `sort.return-after-end`, whose programs use what `-std=cobol85` does not have.
+  - `GC+ACU`, `GC+RM`: `accept`, as `ACCEPT` is on the screen. With `-std=acu` plain `DISPLAY` is
+    on the screen as well (`console-is-crt`), which is not a rule here: its programs were
+    measured with `-fno-console-is-crt`.
+  - `GC+GCOS`: `floating-point`, `byte-order` and `files.length-of-record`, as `COMP-1`, `COMP-2`
+    and `COMP-5` stand for other usages there.
+- Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
+  and were not looked into.
 
 ## TYPEDEF and SAME AS
 

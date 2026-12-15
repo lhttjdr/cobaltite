@@ -1,0 +1,753 @@
+## p1
+refused: AT clause does not conform to COBOL 85
+## p2
+refused: AT clause does not conform to COBOL 85
+## p3
+refused: AT clause does not conform to COBOL 85
+## p4
+refused: AT clause does not conform to COBOL 85
+## p5
+refused: AT clause does not conform to COBOL 85
+## p6
+refused: AT clause does not conform to COBOL 85
+## p7
+refused: AT clause does not conform to COBOL 85
+## w1
+refused: AT clause does not conform to COBOL 85
+## w2
+refused: AT clause does not conform to COBOL 85
+## w3
+refused: AT clause does not conform to COBOL 85
+## w4
+refused: AT clause does not conform to COBOL 85
+## w5
+refused: LINE 0 does not conform to COBOL 85
+## w6
+refused: non-standard DISPLAY does not conform to COBOL 85
+## w7
+refused: AT clause does not conform to COBOL 85
+## w8
+refused: AT clause does not conform to COBOL 85
+## w9
+refused: AT clause does not conform to COBOL 85
+## w10
+refused: AT clause does not conform to COBOL 85
+## w11
+refused: AT clause does not conform to COBOL 85
+## w12
+refused: non-standard DISPLAY does not conform to COBOL 85
+## w13
+refused: non-standard DISPLAY does not conform to COBOL 85
+## a1
+refused: AT clause does not conform to COBOL 85
+## a2
+refused: AT clause does not conform to COBOL 85
+## a3
+refused: AT clause does not conform to COBOL 85
+## a4
+refused: AT clause does not conform to COBOL 85
+## a5
+refused: AT clause does not conform to COBOL 85
+## a6
+refused: AT clause does not conform to COBOL 85
+## a7
+refused: AT clause does not conform to COBOL 85
+## e1
+refused: AT clause does not conform to COBOL 85
+## e2
+refused: AT clause does not conform to COBOL 85
+## e3
+refused: AT clause does not conform to COBOL 85
+## e4
+refused: AT clause does not conform to COBOL 85
+## e5
+refused: AT clause does not conform to COBOL 85
+## e6
+refused: AT clause does not conform to COBOL 85
+## e7
+refused: AT clause does not conform to COBOL 85
+## e8
+refused: AT clause does not conform to COBOL 85
+## e9
+refused: AT clause does not conform to COBOL 85
+## f1
+refused: AT clause does not conform to COBOL 85
+## f2
+refused: AT clause does not conform to COBOL 85
+## f3
+refused: AT clause does not conform to COBOL 85
+## f4
+refused: AT clause does not conform to COBOL 85
+## f5
+refused: AT clause does not conform to COBOL 85
+## f6
+refused: AT clause does not conform to COBOL 85
+## f7
+refused: AT clause does not conform to COBOL 85
+## f8
+refused: AT clause does not conform to COBOL 85
+## f9
+refused: AT clause does not conform to COBOL 85
+## f10
+refused: AT clause does not conform to COBOL 85
+## n1
+refused: AT clause does not conform to COBOL 85
+## n2
+refused: syntax error, unexpected Identifier
+## n3
+refused: syntax error, unexpected Identifier
+## n4
+refused: syntax error, unexpected Identifier
+## n5
+refused: numeric literal in VALUE clause of numeric-edited item used
+## n6
+refused: AT clause does not conform to COBOL 85
+## n7
+refused: AT clause does not conform to COBOL 85
+## n8
+refused: AT clause does not conform to COBOL 85
+## c1
+refused: AT clause does not conform to COBOL 85
+## c2
+--- 0
+cursor 3,1
+|AB
+|C
+## x1
+refused: AT clause does not conform to COBOL 85
+## x2
+refused: AT clause does not conform to COBOL 85
+## x3
+refused: AT clause does not conform to COBOL 85
+## x4
+refused: AT clause does not conform to COBOL 85
+## x5
+refused: AT clause does not conform to COBOL 85
+## x6
+refused: AT clause does not conform to COBOL 85
+## x7
+refused: AT clause does not conform to COBOL 85
+## x8
+refused: AT clause does not conform to COBOL 85
+## x9
+refused: AT clause does not conform to COBOL 85
+## x10
+refused: AT clause does not conform to COBOL 85
+## x11
+refused: AT clause does not conform to COBOL 85
+## s1
+refused: AT clause does not conform to COBOL 85
+## s2
+refused: AT clause does not conform to COBOL 85
+## s3
+refused: AT clause does not conform to COBOL 85
+## s4
+refused: AT clause does not conform to COBOL 85
+## s5
+refused: AT clause does not conform to COBOL 85
+## s6
+refused: AT clause does not conform to COBOL 85
+## s7
+refused: AT clause does not conform to COBOL 85
+## s8
+refused: AT clause does not conform to COBOL 85
+## s9
+refused: AT clause does not conform to COBOL 85
+## s10
+refused: AT clause does not conform to COBOL 85
+## s11
+refused: AT clause does not conform to COBOL 85
+## s12
+refused: AT clause does not conform to COBOL 85
+## s13
+refused: AT clause does not conform to COBOL 85
+## s14
+refused: AT clause does not conform to COBOL 85
+## s15
+refused: AT clause does not conform to COBOL 85
+## s16
+refused: AT clause does not conform to COBOL 85
+## s17
+refused: AT clause does not conform to COBOL 85
+## s18
+refused: AT clause does not conform to COBOL 85
+## s19
+refused: AT clause does not conform to COBOL 85
+## s20
+refused: AT clause does not conform to COBOL 85
+## s21
+refused: AT clause does not conform to COBOL 85
+## s22
+refused: AT clause does not conform to COBOL 85
+## s23
+refused: AT clause does not conform to COBOL 85
+## s24
+refused: AT clause does not conform to COBOL 85
+## s25
+refused: AT clause does not conform to COBOL 85
+## s26
+refused: AT clause does not conform to COBOL 85
+## s27
+refused: AT clause does not conform to COBOL 85
+## s28
+refused: AT clause does not conform to COBOL 85
+## e1-2
+refused: AT clause does not conform to COBOL 85
+## e2-2
+refused: AT clause does not conform to COBOL 85
+## e3-2
+refused: AT clause does not conform to COBOL 85
+## e4-2
+refused: AT clause does not conform to COBOL 85
+## e5-2
+refused: AT clause does not conform to COBOL 85
+## e6-2
+refused: AT clause does not conform to COBOL 85
+## e7-2
+refused: AT clause does not conform to COBOL 85
+## e8-2
+refused: AT clause does not conform to COBOL 85
+## e9-2
+refused: invalid system-name 'CRT'
+## e10
+refused: invalid system-name 'CRT'
+## e11
+refused: invalid system-name 'CRT'
+## e12
+refused: invalid system-name 'CRT'
+## e13
+refused: invalid system-name 'CRT'
+## e14
+refused: invalid system-name 'CRT'
+## e15
+refused: invalid system-name 'CRT'
+## e16
+refused: invalid system-name 'CRT'
+## e17
+refused: invalid system-name 'CRT'
+## e18
+refused: invalid system-name 'CRT'
+## e19
+refused: invalid system-name 'CRT'
+## e20
+refused: invalid system-name 'CRT'
+## e21
+refused: invalid system-name 'CRT'
+## e22
+refused: AT clause does not conform to COBOL 85
+## e23
+refused: AT clause does not conform to COBOL 85
+## e24
+refused: AT clause does not conform to COBOL 85
+## e25
+refused: AT clause does not conform to COBOL 85
+## e26
+refused: invalid system-name 'CRT'
+## e27
+refused: invalid system-name 'CRT'
+## e28
+refused: invalid system-name 'CRT'
+## e29
+refused: invalid system-name 'CRT'
+## e30
+refused: invalid system-name 'CURSOR'
+## e31
+refused: invalid system-name 'CURSOR'
+## e32
+refused: invalid system-name 'CURSOR'
+## e33
+refused: invalid system-name 'CURSOR'
+## e34
+refused: AT clause does not conform to COBOL 85
+## e35
+--- 0
+cursor 1,1
+--- 1
+cursor 2,1
+--- 2
+cursor 3,1
+|
+|a
+---
+>k
+## e36
+refused: AT clause does not conform to COBOL 85
+## e22-2
+refused: AT clause does not conform to COBOL 85
+## e23-2
+refused: AT clause does not conform to COBOL 85
+## e24-2
+refused: AT clause does not conform to COBOL 85
+## e25-2
+refused: AT clause does not conform to COBOL 85
+## e26-2
+refused: invalid system-name 'CRT'
+## e27-2
+refused: invalid system-name 'CRT'
+## e28-2
+refused: invalid system-name 'CRT'
+## e29-2
+refused: invalid system-name 'CRT'
+## e30-2
+refused: invalid system-name 'CURSOR'
+## e31-2
+refused: invalid system-name 'CURSOR'
+## e32-2
+refused: invalid system-name 'CURSOR'
+## e33-2
+refused: invalid system-name 'CURSOR'
+## e34-2
+refused: AT clause does not conform to COBOL 85
+## e35-2
+--- 0
+cursor 1,1
+--- 1
+cursor 2,1
+--- 2
+cursor 3,1
+|
+|a
+---
+>k
+## e36-2
+refused: AT clause does not conform to COBOL 85
+## g1
+refused: AT clause does not conform to COBOL 85
+## g2
+refused: AT clause does not conform to COBOL 85
+## g3
+refused: invalid system-name 'CRT'
+## g4
+refused: invalid system-name 'CRT'
+## g5
+refused: AT clause does not conform to COBOL 85
+## g6
+refused: AT clause does not conform to COBOL 85
+## g7
+refused: AT clause does not conform to COBOL 85
+## h1
+refused: invalid system-name 'CURSOR'
+## h2
+refused: invalid system-name 'CURSOR'
+## h3
+refused: invalid system-name 'CURSOR'
+## h4
+refused: AT clause does not conform to COBOL 85
+## h5
+refused: AT clause does not conform to COBOL 85
+## h6
+refused: AT clause does not conform to COBOL 85
+## h7
+refused: AT clause does not conform to COBOL 85
+## h8
+refused: AT clause does not conform to COBOL 85
+## h9
+refused: AT clause does not conform to COBOL 85
+## h10
+refused: numeric literal in VALUE clause of numeric-edited item used
+## h11
+refused: numeric literal in VALUE clause of numeric-edited item used
+## h12
+refused: invalid system-name 'CRT'
+## h13
+refused: invalid system-name 'CRT'
+## h14
+refused: invalid system-name 'CRT'
+## h15
+refused: AT clause does not conform to COBOL 85
+## h16
+refused: AT clause does not conform to COBOL 85
+## h17
+refused: AT clause does not conform to COBOL 85
+## h18
+refused: invalid system-name 'CRT'
+## h19
+refused: invalid system-name 'CRT'
+## h20
+refused: AT clause does not conform to COBOL 85
+## h21
+refused: AT clause does not conform to COBOL 85
+## h22
+refused: AT clause does not conform to COBOL 85
+## h23
+refused: AT clause does not conform to COBOL 85
+## h24
+refused: AT clause does not conform to COBOL 85
+## h25
+refused: AT clause does not conform to COBOL 85
+## h26
+refused: AT clause does not conform to COBOL 85
+## h27
+refused: AT clause does not conform to COBOL 85
+## h28
+refused: AT clause does not conform to COBOL 85
+## h29
+refused: AT clause does not conform to COBOL 85
+## h30
+refused: AT clause does not conform to COBOL 85
+## h31
+refused: AT clause does not conform to COBOL 85
+## h32
+refused: AT clause does not conform to COBOL 85
+## h33
+refused: AT clause does not conform to COBOL 85
+## h34
+refused: AT clause does not conform to COBOL 85
+## h35
+refused: AT clause does not conform to COBOL 85
+## h36
+refused: AT clause does not conform to COBOL 85
+## h37
+refused: AT clause does not conform to COBOL 85
+## h38
+refused: AT clause does not conform to COBOL 85
+## h39
+refused: non-standard ACCEPT does not conform to COBOL 85
+## h40
+--- 0
+cursor 1,1
+--- 1
+cursor 2,1
+|2
+---
+>[2    ]
+## h41
+--- 0
+cursor 1,1
+--- 1
+cursor 2,1
+|2
+---
+>[2    ]
+## h42
+refused: AT clause does not conform to COBOL 85
+## i1
+refused: PROCEDURE DIVISION header missing
+## i2
+refused: PROCEDURE DIVISION header missing
+## i3
+refused: PROCEDURE DIVISION header missing
+## i4
+refused: PROCEDURE DIVISION header missing
+## i5
+refused: PROCEDURE DIVISION header missing
+## i6
+refused: invalid system-name 'CRT'
+## i7
+refused: PROCEDURE DIVISION header missing
+## i8
+refused: PROCEDURE DIVISION header missing
+## i9
+refused: PROCEDURE DIVISION header missing
+## i10
+refused: PROCEDURE DIVISION header missing
+## i11
+refused: PROCEDURE DIVISION header missing
+## i12
+refused: PROCEDURE DIVISION header missing
+## i13
+refused: PROCEDURE DIVISION header missing
+## i14
+refused: PROCEDURE DIVISION header missing
+## i15
+refused: PROCEDURE DIVISION header missing
+## i16
+refused: PROCEDURE DIVISION header missing
+## i17
+refused: PROCEDURE DIVISION header missing
+## i18
+refused: PROCEDURE DIVISION header missing
+## i19
+refused: PROCEDURE DIVISION header missing
+## i20
+refused: invalid system-name 'CRT'
+## i21
+refused: invalid system-name 'CRT'
+## i22
+refused: invalid system-name 'CRT'
+## i23
+refused: invalid system-name 'CRT'
+## i24
+refused: invalid system-name 'CURSOR'
+## j1
+refused: PROCEDURE DIVISION header missing
+## j2
+refused: PROCEDURE DIVISION header missing
+## j3
+refused: PROCEDURE DIVISION header missing
+## j4
+refused: PROCEDURE DIVISION header missing
+## j5
+refused: PROCEDURE DIVISION header missing
+## j6
+refused: PROCEDURE DIVISION header missing
+## j7
+refused: PROCEDURE DIVISION header missing
+## j8
+refused: PROCEDURE DIVISION header missing
+## j9
+refused: PROCEDURE DIVISION header missing
+## j10
+refused: PROCEDURE DIVISION header missing
+## j11
+refused: PROCEDURE DIVISION header missing
+## j12
+refused: PROCEDURE DIVISION header missing
+## j13
+refused: PROCEDURE DIVISION header missing
+## j14
+refused: PROCEDURE DIVISION header missing
+## j15
+refused: PROCEDURE DIVISION header missing
+## j16
+refused: PROCEDURE DIVISION header missing
+## j17
+refused: invalid system-name 'CRT'
+## j18
+refused: invalid system-name 'CRT'
+## j19
+refused: invalid system-name 'CRT'
+## j20
+refused: PROCEDURE DIVISION header missing
+## j21
+refused: PROCEDURE DIVISION header missing
+## j22
+refused: PROCEDURE DIVISION header missing
+## j23
+refused: PROCEDURE DIVISION header missing
+## j24
+refused: PROCEDURE DIVISION header missing
+## j25
+refused: PROCEDURE DIVISION header missing
+## j26
+refused: PROCEDURE DIVISION header missing
+## j27
+refused: PROCEDURE DIVISION header missing
+## j28
+refused: PROCEDURE DIVISION header missing
+## j29
+refused: invalid system-name 'CURSOR'
+## j30
+refused: invalid system-name 'CURSOR'
+## j31
+refused: invalid system-name 'CURSOR'
+## k1
+refused: PROCEDURE DIVISION header missing
+## k2
+refused: PROCEDURE DIVISION header missing
+## k3
+refused: PROCEDURE DIVISION header missing
+## k4
+refused: PROCEDURE DIVISION header missing
+## k5
+refused: PROCEDURE DIVISION header missing
+## k6
+refused: PROCEDURE DIVISION header missing
+## k7
+refused: PROCEDURE DIVISION header missing
+## k8
+refused: PROCEDURE DIVISION header missing
+## k9
+refused: PROCEDURE DIVISION header missing
+## k10
+refused: PROCEDURE DIVISION header missing
+## k11
+refused: PROCEDURE DIVISION header missing
+## k12
+refused: PROCEDURE DIVISION header missing
+## k13
+refused: PROCEDURE DIVISION header missing
+## k14
+refused: PROCEDURE DIVISION header missing
+## k15
+refused: PROCEDURE DIVISION header missing
+## k16
+refused: PROCEDURE DIVISION header missing
+## k17
+refused: PROCEDURE DIVISION header missing
+## k18
+refused: PROCEDURE DIVISION header missing
+## k19
+refused: PROCEDURE DIVISION header missing
+## k20
+refused: PROCEDURE DIVISION header missing
+## k21
+refused: PROCEDURE DIVISION header missing
+## k22
+refused: PROCEDURE DIVISION header missing
+## k23
+refused: PROCEDURE DIVISION header missing
+## k24
+refused: PROCEDURE DIVISION header missing
+## k25
+refused: PROCEDURE DIVISION header missing
+## k26
+refused: PROCEDURE DIVISION header missing
+## k27
+refused: PROCEDURE DIVISION header missing
+## k28
+refused: PROCEDURE DIVISION header missing
+## k29
+refused: PROCEDURE DIVISION header missing
+## k30
+refused: PROCEDURE DIVISION header missing
+## l1
+refused: PROCEDURE DIVISION header missing
+## l2
+refused: PROCEDURE DIVISION header missing
+## l3
+refused: PROCEDURE DIVISION header missing
+## l4
+refused: PROCEDURE DIVISION header missing
+## l5
+refused: PROCEDURE DIVISION header missing
+## l6
+refused: PROCEDURE DIVISION header missing
+## l7
+refused: PROCEDURE DIVISION header missing
+## l8
+refused: PROCEDURE DIVISION header missing
+## l9
+refused: PROCEDURE DIVISION header missing
+## l10
+refused: PROCEDURE DIVISION header missing
+## l11
+refused: PROCEDURE DIVISION header missing
+## l12
+refused: PROCEDURE DIVISION header missing
+## l13
+refused: PROCEDURE DIVISION header missing
+## l14
+refused: PROCEDURE DIVISION header missing
+## l15
+refused: PROCEDURE DIVISION header missing
+## l16
+refused: PROCEDURE DIVISION header missing
+## l17
+refused: PROCEDURE DIVISION header missing
+## l18
+refused: PROCEDURE DIVISION header missing
+## l19
+refused: PROCEDURE DIVISION header missing
+## l20
+refused: invalid system-name 'CRT'
+## l21
+refused: PROCEDURE DIVISION header missing
+## l22
+refused: PROCEDURE DIVISION header missing
+## l23
+refused: PROCEDURE DIVISION header missing
+## l24
+refused: PROCEDURE DIVISION header missing
+## l25
+refused: PROCEDURE DIVISION header missing
+## l26
+refused: PROCEDURE DIVISION header missing
+## l27
+refused: PROCEDURE DIVISION header missing
+## l28
+refused: PROCEDURE DIVISION header missing
+## l29
+refused: PROCEDURE DIVISION header missing
+## l30
+refused: PROCEDURE DIVISION header missing
+## n1-2
+refused: AT clause does not conform to COBOL 85
+## n2-2
+refused: AT clause does not conform to COBOL 85
+## n3-2
+refused: AT clause does not conform to COBOL 85
+## n4-2
+refused: AT clause does not conform to COBOL 85
+## n5-2
+refused: AT clause does not conform to COBOL 85
+## n6-2
+refused: AT clause does not conform to COBOL 85
+## n7-2
+refused: AT clause does not conform to COBOL 85
+## n8-2
+refused: AT clause does not conform to COBOL 85
+## n9
+refused: AT clause does not conform to COBOL 85
+## n10
+refused: AT clause does not conform to COBOL 85
+## n11
+refused: numeric literal in VALUE clause of numeric-edited item used
+## n12
+refused: numeric literal in VALUE clause of numeric-edited item used
+## n13
+refused: AT clause does not conform to COBOL 85
+## n14
+refused: AT clause does not conform to COBOL 85
+## n15
+refused: syntax error, unexpected Identifier
+## n16
+refused: syntax error, unexpected Identifier
+## n17
+refused: AT clause does not conform to COBOL 85
+## n18
+refused: AT clause does not conform to COBOL 85
+## n19
+refused: AT clause does not conform to COBOL 85
+## n20
+refused: AT clause does not conform to COBOL 85
+## n21
+refused: AT clause does not conform to COBOL 85
+## n22
+refused: AT clause does not conform to COBOL 85
+## n23
+refused: AT clause does not conform to COBOL 85
+## n24
+refused: AT clause does not conform to COBOL 85
+## n25
+refused: AT clause does not conform to COBOL 85
+## n26
+refused: AT clause does not conform to COBOL 85
+## n27
+refused: AT clause does not conform to COBOL 85
+## n28
+refused: AT clause does not conform to COBOL 85
+## n29
+refused: AT clause does not conform to COBOL 85
+## n30
+refused: AT clause does not conform to COBOL 85
+## n31
+refused: AT clause does not conform to COBOL 85
+## q1
+refused: PROCEDURE DIVISION header missing
+## q2
+refused: PROCEDURE DIVISION header missing
+## q3
+refused: PROCEDURE DIVISION header missing
+## q4
+refused: PROCEDURE DIVISION header missing
+## q5
+refused: PROCEDURE DIVISION header missing
+## q6
+refused: PROCEDURE DIVISION header missing
+## q7
+refused: PROCEDURE DIVISION header missing
+## q8
+refused: PROCEDURE DIVISION header missing
+## q9
+refused: PROCEDURE DIVISION header missing
+## q10
+refused: PROCEDURE DIVISION header missing
+## q11
+refused: PROCEDURE DIVISION header missing
+## q12
+refused: PROCEDURE DIVISION header missing
+## q13
+refused: AT clause does not conform to COBOL 85
+## q14
+refused: AT clause does not conform to COBOL 85
+## q15
+refused: AT clause does not conform to COBOL 85
+## q16
+refused: numeric literal in VALUE clause of numeric-edited item used
+## q17
+refused: invalid system-name 'CURSOR'
+## q18
+refused: PROCEDURE DIVISION header missing
+## q19
+refused: PROCEDURE DIVISION header missing
