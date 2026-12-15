@@ -189,7 +189,10 @@ impl Machine<'_> {
             }
             None => {}
         }
-        Ok(self.tells(c, &[])?)
+        // The task gets a copy of its containers as they are now.
+        let channel = self.channel_for(c, "CHANNEL", false)?;
+        let lines = self.told_containers(channel);
+        Ok(self.tells(c, &lines)?)
     }
 
     pub(super) fn assigns(&mut self, c: &Cics) -> Done<()> {
@@ -201,6 +204,7 @@ impl Machine<'_> {
                 ("PROGRAM", Some(l)) => Some((self.program_of(l), 8)),
                 ("INVOKINGPROG", Some(l)) => Some((self.cics.levels[l].invoked_by.clone(), 8)),
                 ("RETURNPROG", Some(l)) => Some((l.checked_sub(1).map_or(String::new(), |l| self.program_of(l)), 8)),
+                ("CHANNEL", _) => Some((self.current_channel().map_or(String::new(), |id| self.channel_name(id).to_string()), 16)),
                 _ => None,
             };
             if let Some((text, size)) = known {

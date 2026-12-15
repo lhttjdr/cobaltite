@@ -347,9 +347,10 @@ SQL Guide that "together [they] form a double-word value", `SQLERRD(1)` being th
 looks at it then is stopped.
 The answers in a [description](input.md#sql) cannot depend on what is in host variables.
 
-Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all channels
-and containers, and files which are not key-sequenced. A task which `START` starts is not executed. Which byte of
-`EIBRCODE` the conditions of `GETMAIN` and `FREEMAIN` set is not known: the table of `EIBRCODE` has to be read for it.
+Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all files which are not key-sequenced.
+A task which `START` starts is not executed, nor can the first program of the task be given a channel. `COMMAREA`
+with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
+`BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 
 Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and
 JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive
