@@ -24,13 +24,16 @@ fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String
 }
 
 fn lowered_by(source: &str, dialect: cobaltite_semantics::Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, readable(cobaltite_semantics::Rules::of(dialect)))
+}
+
+fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules: std::sync::Arc<cobaltite_semantics::Rules> = readable(cobaltite_semantics::Rules::of(dialect));
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
     let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
@@ -970,6 +973,46 @@ fn functions_which_ibm_does_not_have() {
     );
     let errors = lowered_by(&source, cobaltite_semantics::Dialect::GnuCobol).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("SUBSTITUTE needs a text and then pairs of them")), "{errors:?}");
+}
+
+/// Older versions of Enterprise COBOL have fewer functions, by their Language References:
+/// TRIM is in that of 6.2, not in that of 6.1, COMBINED-DATETIME in that of 6.3, not in that of
+/// 6.2. DATEVAL is in that of 4.2, and 5.1 removed it (Migration Guide of 6.4, p. xlviii); it is
+/// not executed. Of a version which is not known, the functions are not known either.
+#[test]
+fn functions_of_versions_of_ibm() {
+    let data = "01 N PIC S9(8).";
+    let at = |version: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+             PROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::Ibm))).clone();
+        rules.syntax = Some(version.to_string());
+        lowered_with(&source, rules.into())
+    };
+    let runs = |version: &str, procedure: &str, expected: &str| {
+        let mut out = Vec::new();
+        run(&at(version, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{version}: {procedure}");
+    };
+    let refused = |version: &str, procedure: &str, expected: &str| {
+        let errors = at(version, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{version}: {errors:?}");
+    };
+    let trim = "DISPLAY '[' FUNCTION TRIM(' ab ') ']'.";
+    refused("IBM:6.1", trim, "not supported: FUNCTION TRIM, which IBM 6.1 does not have, as a function of the user");
+    runs("IBM:6.2", trim, "[ab]\n");
+    runs("IBM", trim, "[ab]\n");
+    let combined = "COMPUTE N = FUNCTION COMBINED-DATETIME(1 1) * 100000 DISPLAY N.";
+    refused("IBM:6.2", combined, "not supported: FUNCTION COMBINED-DATETIME, which IBM 6.2 does not have");
+    runs("IBM:6.3", combined, "+00100001\n");
+    refused("IBM:4.2", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which IBM 4.2 does not have");
+    let dateval = "COMPUTE N = FUNCTION DATEVAL(19991231 'YYYYXXXX').";
+    refused("IBM:5.1", dateval, "not supported: FUNCTION DATEVAL, which IBM 5.1 does not have");
+    let errors = at("IBM:4.2", dateval).map(|_| ()).unwrap_err();
+    assert!(!errors.iter().any(|e| e.contains("does not have")), "{errors:?}");
+    refused("IBM:6.5", trim, "not supported: FUNCTION TRIM, as the functions of IBM 6.5 are not known");
 }
 
 #[test]

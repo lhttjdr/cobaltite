@@ -34,20 +34,75 @@ const OF_NUMBERS: &[&str] = &[
     "STANDARD-DEVIATION", "SUM", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "VARIANCE", "YEAR-TO-YYYY",
 ];
 
-/// The intrinsic functions of Enterprise COBOL 6.4: the chapters of the part "Intrinsic
-/// functions" of its Language Reference.
-const OF_IBM: &[&str] = &[
-    "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "BIT-OF", "BIT-TO-CHAR", "BYTE-LENGTH", "CHAR", "COMBINED-DATETIME",
-    "CONTENT-OF", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD",
-    "DISPLAY-OF", "E", "EXP", "EXP10", "FACTORIAL", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME",
-    "FORMATTED-TIME", "HEX-OF", "HEX-TO-CHAR", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-OF-FORMATTED-DATE",
-    "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF",
-    "NUMVAL", "NUMVAL-C", "NUMVAL-F", "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE",
-    "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT", "SIGN", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM", "TAN",
-    "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F",
-    "TRIM", "ULENGTH", "UPOS", "UPPER-CASE", "USUBSTR", "USUPPLEMENTARY", "UUID4", "UVALID", "UWIDTH", "VARIANCE",
-    "WHEN-COMPILED", "YEAR-TO-YYYY",
+/// The intrinsic functions of each version of Enterprise COBOL, oldest first, as the grammars name
+/// the versions: those which came and those which went with it. Each list is that of the chapters
+/// of the part "Intrinsic functions" of its Language Reference, by its contents and its "Table of
+/// functions". What a PTF added counts as there from the start of its version, as the manual of
+/// that version has it.
+const OF_IBM: &[(&str, &[&str], &[&str])] = &[
+    // SC23-8528-01, Chapter 22, "Function definitions" pp. 512-549, Table 56 on p. 513.
+    // DATEVAL, UNDATE and YEARWINDOW are of the millennium language extensions.
+    (
+        "4.2",
+        &[
+            "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD", "DATEVAL",
+            "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "DISPLAY-OF", "FACTORIAL", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY",
+            "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD",
+            "NATIONAL-OF", "NUMVAL", "NUMVAL-C", "ORD", "ORD-MAX", "ORD-MIN", "PRESENT-VALUE", "RANDOM", "RANGE", "REM",
+            "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM", "TAN", "UNDATE", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
+            "YEAR-TO-YYYY", "YEARWINDOW",
+        ],
+        &[],
+    ),
+    // No Language Reference of 5.1 was found. The Migration Guide of 6.4 (GC27-8715-03), "Changes in
+    // IBM Enterprise COBOL for z/OS 5.1" on p. xlviii, names the six functions it added and the three
+    // it removed; the Language Reference of 5.2 has the same list.
+    (
+        "5.1",
+        &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"],
+        &["DATEVAL", "UNDATE", "YEARWINDOW"],
+    ),
+    // SC14-7381-03, "Function definitions" from p. 496, Table 51 on p. 497.
+    ("5.2", &[], &[]),
+    // SC27-8713-00, "Function definitions" from p. 435, Table 51 on p. 435.
+    ("6.1", &["UUID4"], &[]),
+    // SC27-8713-01, "Function definitions" from p. 455, Table 53 on p. 455.
+    (
+        "6.2",
+        &[
+            "ABS", "BIT-OF", "BIT-TO-CHAR", "BYTE-LENGTH", "E", "EXP", "EXP10", "HEX-OF", "HEX-TO-CHAR", "NUMVAL-F", "PI", "SIGN",
+            "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
+        ],
+        &[],
+    ),
+    // SC27-8713-02, "Function definitions" from p. 481, Table 58 on p. 482.
+    (
+        "6.3",
+        &[
+            "COMBINED-DATETIME", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME", "FORMATTED-TIME",
+            "INTEGER-OF-FORMATTED-DATE", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT", "TEST-DATE-YYYYMMDD",
+            "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME",
+        ],
+        &[],
+    ),
+    // SC27-8713-03, Chapters 31 to 112 after "Function definitions" on p. 509, Table 59 on p. 509.
+    ("6.4", &["CONTENT-OF"], &[]),
 ];
+
+/// Whether a version of Enterprise COBOL has a function, the latest without one; `None` if
+/// that version is not in [`OF_IBM`], whose functions are then not known.
+fn ibm_has(version: Option<&str>, name: &str) -> Option<bool> {
+    let last = OF_IBM.len() - 1;
+    let at = match version {
+        None => last,
+        Some(v) => OF_IBM.iter().position(|(x, ..)| *x == v)?,
+    };
+    let mut has = false;
+    for (_, added, removed) in &OF_IBM[..=at] {
+        has = (has || added.contains(&name)) && !removed.contains(&name);
+    }
+    Some(has)
+}
 
 /// Whether a function can have any number of arguments from this one on, so that
 /// the subscript ALL can be used there.
@@ -121,10 +176,18 @@ impl Lowerer<'_> {
         // Another name, such as FRACTION-PART, is that of a function of the user for IBM:
         // "function-name-1 must be one of the intrinsic function names or a user-defined
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
-        // These are not executed.
+        // These are not executed. Which names are intrinsic depends on the version.
         let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        if syntax.split(':').next() == Some("IBM") && !OF_IBM.contains(&name.as_str()) {
-            return error(node, format!("not supported: FUNCTION {name}, which IBM does not have, as a function of the user"));
+        let (dialect, version) = syntax.split_once(':').map_or((syntax, None), |(d, v)| (d, Some(v)));
+        if dialect == "IBM" {
+            let ibm = version.map_or("IBM".to_string(), |v| format!("IBM {v}"));
+            match ibm_has(version, &name) {
+                Some(true) => {}
+                Some(false) => {
+                    return error(node, format!("not supported: FUNCTION {name}, which {ibm} does not have, as a function of the user"))
+                }
+                None => return error(node, format!("not supported: FUNCTION {name}, as the functions of {ibm} are not known")),
+            }
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
