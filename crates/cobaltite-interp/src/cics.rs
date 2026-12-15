@@ -7,22 +7,21 @@
 mod terminal;
 mod tasks;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, ANY_KEY, EIB,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, EIB,
     EIB_SIZE,
 };
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::{
-    by_default, eib, has, option, quoted, raised, wrong, Commands, Containers, Done, Executes, Passed, State, Stop, Store, Stores, Taken, Target,
-    Times, IGNORED,
+    eib, has, option, quoted, raised, wrong, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Stores, Taken, Target, Tasks,
 };
-use crate::description::{Description, ItemName, Retrieve, Value};
+use crate::description::{Description, ItemName, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
 
 /// What there is of CICS while a task is executed.
@@ -33,14 +32,6 @@ pub(crate) struct Session<'a> {
     /// The programs which were started by LINK, from the first one of the
     /// task on, which is one as well.
     levels: Vec<Level<'a>>,
-    /// Of the programs which have some, by how many programs called them.
-    handles: Vec<Handles>,
-    /// The code of the last abend.
-    abend: String,
-    /// The fields of the EIB which are not known.
-    unknown: Vec<&'static str>,
-    /// Where HANDLE AID goes to after what was just received.
-    key: Option<BlockId>,
     /// Where the storage of GETMAIN is which is not given back.
     task_storage: BTreeSet<usize>,
     /// What the commands keep.
@@ -49,12 +40,6 @@ pub(crate) struct Session<'a> {
     copies: BTreeSet<usize>,
     /// Where the storage of a task starts.
     base: usize,
-    /// The tasks which START started, which come after this one.
-    pending: Vec<tasks::Started>,
-    /// How many STARTs there were.
-    starts: u64,
-    /// What START gave this task, if it started it.
-    task: Option<tasks::Task>,
 }
 
 /// A program which LINK started, or XCTL from such a one, and all which it calls.
@@ -75,28 +60,6 @@ struct Level<'a> {
     channel: Option<u64>,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Handle {
-    Label(BlockId),
-    Default,
-    Ignore,
-}
-
-#[derive(Default)]
-struct Handling {
-    conditions: BTreeMap<String, Handle>,
-    keys: BTreeMap<String, Option<BlockId>>,
-    /// Where an abend goes to, and whether it still does.
-    exit: Option<(BlockId, bool)>,
-}
-
-struct Handles {
-    depth: usize,
-    now: Handling,
-    /// By PUSH HANDLE.
-    pushed: Vec<Handling>,
-}
-
 /// Where control goes after a command.
 enum Next {
     On,
@@ -113,7 +76,7 @@ impl Session<'_> {
 
     /// A program came back: what it handled is over.
     pub fn left(&mut self, depth: usize) {
-        self.handles.retain(|h| h.depth <= depth);
+        self.state.left(depth);
     }
 }
 
@@ -158,7 +121,7 @@ impl<'a> Machine<'a> {
         self.cics.eib = Some(start);
         self.cics.state.stores = Stores::new(&cics);
         let now = self.time_now().ok();
-        self.cics.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref());
+        self.cics.state.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref());
     }
 
     /// Where the EIB is, for the EXTERNAL record which stands for it.
@@ -171,7 +134,7 @@ impl<'a> Machine<'a> {
         let program = &self.programs[id];
         let Some(cics) = &program.cics else { return Ok(()) };
         self.eib()?;
-        eib::known(&program.name, &cics.uses, &self.cics.unknown, self.cics.task.is_some())
+        eib::known(&program.name, &cics.uses, &self.cics.state.unknown, self.cics.state.starts.is_started())
     }
 
     /// Starts the first program as the program of a transaction.
@@ -247,7 +210,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn cics(&mut self, c: &'a Cics, then: BlockId) -> Result1<Option<BlockId>> {
         self.eib()?;
         self.begins(c)?;
-        self.cics.key = None;
+        self.cics.state.key = None;
         let result = match self.forced(c)? {
             Some((condition, resp2)) => raised(condition, resp2),
             None => self.command(c, then),
@@ -263,7 +226,7 @@ impl<'a> Machine<'a> {
             return Ok(Some(then));
         }
         // It is before any condition.
-        if let Some(label) = self.cics.key.take() {
+        if let Some(label) = self.cics.state.key.take() {
             return Ok(Some(label));
         }
         if condition == "NORMAL" { Ok(Some(then)) } else { self.raises(c, condition, then) }
@@ -318,13 +281,6 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// The name of the program which a level has started with.
-    fn program_of(&self, level: usize) -> String {
-        let depth = self.cics.levels[level].depth;
-        let frame = self.callers.get(depth).unwrap_or(&self.current);
-        self.programs[frame.program].name.clone()
-    }
-
     fn link(&mut self, c: &'a Cics, then: BlockId) -> Done<Next> {
         let commarea = self.commarea(c)?;
         let channel = self.channel_for(c, "CHANNEL", false)?;
@@ -376,7 +332,7 @@ impl<'a> Machine<'a> {
         let (depth, start) = (self.cics.levels[level].depth, self.cics.levels[level].start);
         self.unwind(depth);
         self.cics.left(depth);
-        self.cics.handles.retain(|h| h.depth < depth);
+        self.cics.state.handles.retain(|h| h.depth < depth);
         // The channels of the program are gone, but the one which it passes.
         self.leave_channels(level, channel);
         self.cics.levels[level].channel = channel;
@@ -447,114 +403,21 @@ impl<'a> Machine<'a> {
 
     // -- conditions and abends -----------------------------------------------
 
-    fn handling(&mut self) -> &mut Handles {
-        let depth = self.callers.len();
-        let all = &mut self.cics.handles;
-        if all.last().is_none_or(|h| h.depth != depth) {
-            all.push(Handles { depth, now: Handling::default(), pushed: Vec::new() });
-        }
-        all.last_mut().expect("there is one now")
-    }
-
-    fn handle(&mut self, c: &Cics) -> Done<()> {
-        let all = self.handling();
-        let label = |v: &CicsValue| if let CicsValue::Label(b) = v { Some(*b) } else { None };
-        match c.command {
-            CicsCommand::Push => {
-                let before = std::mem::take(&mut all.now);
-                all.pushed.push(before);
-            }
-            CicsCommand::Pop => match all.pushed.pop() {
-                Some(before) => all.now = before,
-                None => return raised("INVREQ", 0),
-            },
-            CicsCommand::HandleAid => {
-                for (key, value) in c.options.iter().filter(|o| o.0 != "AID") {
-                    all.now.keys.insert(key.clone(), label(value));
-                }
-            }
-            CicsCommand::HandleAbend => {
-                all.now.exit = match option(c, "LABEL").map(label) {
-                    Some(Some(to)) => Some((to, true)),
-                    Some(None) => return wrong("not supported: HANDLE ABEND LABEL without a label"),
-                    None if has(c, "RESET") => all.now.exit.map(|(to, _)| (to, true)),
-                    None => None,
-                };
-            }
-            _ => {
-                let is_ignored = c.command == CicsCommand::IgnoreCondition;
-                for (condition, value) in c.options.iter().filter(|o| o.0 != "CONDITION") {
-                    let handle = match label(value) {
-                        _ if is_ignored => Handle::Ignore,
-                        Some(to) => Handle::Label(to),
-                        None => Handle::Default,
-                    };
-                    all.now.conditions.insert(condition.clone(), handle);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// What was handled in a program around the current one, which CICS cannot go to.
-    fn is_handled_outside(&self, is_it: impl Fn(&Handling) -> bool) -> bool {
-        let depths = self.cics.depth()..self.callers.len();
-        let is_nested = self.programs[self.current.program].parent.is_some();
-        is_nested && self.cics.handles.iter().any(|h| depths.contains(&h.depth) && is_it(&h.now))
-    }
-
     /// Does what HANDLE CONDITION says, or else what CICS does by default.
     fn raises(&mut self, c: &Cics, condition: &'static str, then: BlockId) -> Result1<Option<BlockId>> {
-        let now = &self.handling().now;
-        let own = now.conditions.get(condition).copied();
-        let error = now.conditions.get("ERROR").copied();
-        if own.is_none() && error.is_none() && self.is_handled_outside(|h| h.conditions.contains_key(condition) || h.conditions.contains_key("ERROR")) {
-            return wrong(format!("not supported: {condition} after {}, which a program around this one handles", c.text));
-        }
-        let handle = match own {
-            Some(h) => h,
-            None if IGNORED.contains(&condition) => Handle::Ignore,
-            None => error.unwrap_or(Handle::Default),
-        };
-        match handle {
-            Handle::Label(to) => Ok(Some(to)),
-            Handle::Ignore => Ok(Some(then)),
-            Handle::Default => match by_default(&c.text, condition)? {
-                None => Ok(Some(then)),
-                Some(code) => {
-                    let why = format!("{condition} after {}", c.text);
-                    self.abends(code, false, &why).map(Some)
-                }
-            },
+        match self.raising(c, condition)? {
+            Raise::To(to) => Ok(Some(to)),
+            Raise::On => Ok(Some(then)),
+            Raise::Abend(code, why) => self.abends(code, false, &why).map(Some),
         }
     }
 
     /// Goes to the label of HANDLE ABEND: that of the current program, or of those
     /// which started it by LINK. Without one the task ends.
     fn abends(&mut self, code: &str, cancels: bool, why: &str) -> Result1<BlockId> {
-        if !cancels {
-            let mut depth = self.callers.len();
-            if self.is_handled_outside(|h| h.exit.is_some()) {
-                return wrong(format!("not supported: the abend {code}, which a program around this one handles: {why}"));
-            }
-            let mut levels = self.cics.levels.iter().rev().map(|l| l.depth);
-            loop {
-                let found = self.cics.handles.iter_mut().find(|h| h.depth == depth).and_then(|h| h.now.exit.as_mut()).filter(|e| e.1);
-                if let Some(exit) = found {
-                    let to = exit.0;
-                    // So that another one does not come here again.
-                    exit.1 = false;
-                    self.unwind(depth);
-                    self.cics.abend = code.to_string();
-                    return Ok(to);
-                }
-                match levels.next() {
-                    Some(d) if d > 0 => depth = d - 1,
-                    _ => break,
-                }
-            }
-        }
-        wrong(format!("the task ends with the abend {code}: {why}"))
+        let (depth, to) = self.exit_for(code, cancels, why)?;
+        self.unwind(depth);
+        Ok(to)
     }
 }
 
@@ -684,10 +547,6 @@ impl<'a> Executes for Machine<'a> {
         self.ends_unit(rolls_back);
     }
 
-    fn syncs_starts(&mut self, rolls_back: bool) {
-        self.sync_starts(rolls_back);
-    }
-
     fn dli_syncs(&mut self, rolls_back: bool) -> Result1<()> {
         self.dli_sync_point(rolls_back)
     }
@@ -709,23 +568,43 @@ impl<'a> Executes for Machine<'a> {
         Ok((range.start, range.len(), (*d.kind).clone()))
     }
 
-    fn pressed(&mut self, key: &str) {
-        let keys = &self.handling().now.keys;
-        let is_any = key == "CLEAR" || key.starts_with("PA") || key.starts_with("PF");
-        let label = keys.get(key).or_else(|| keys.get(ANY_KEY).filter(|_| is_any)).copied().flatten();
-        self.cics.key = label;
-    }
-
-    fn needs_terminal(&self, c: &Cics) -> Done<()> {
-        Machine::needs_terminal(self, c)
-    }
-
-    fn retrieve_started(&mut self, c: &Cics) -> Done<Option<Retrieve>> {
-        Machine::retrieve_started(self, c)
-    }
-
     fn link_level(&self) -> Option<usize> {
         self.cics.levels.len().checked_sub(1)
+    }
+
+    fn depth(&self) -> usize {
+        self.callers.len()
+    }
+
+    fn is_nested(&self) -> bool {
+        self.programs[self.current.program].parent.is_some()
+    }
+
+    fn level_depths(&self) -> Vec<usize> {
+        self.cics.levels.iter().map(|l| l.depth).collect()
+    }
+
+    fn program_of(&self, level: usize) -> String {
+        let depth = self.cics.levels[level].depth;
+        let frame = self.callers.get(depth).unwrap_or(&self.current);
+        self.programs[frame.program].name.clone()
+    }
+
+    fn invoked_by(&self, level: usize) -> String {
+        self.cics.levels[level].invoked_by.clone()
+    }
+
+    fn program_named(&self, name: &str) -> Option<(usize, bool)> {
+        let found = self.programs.iter().position(|p| p.parent.is_none() && p.name.eq_ignore_ascii_case(name))?;
+        Some((found, self.programs[found].cics.is_some()))
+    }
+
+    fn delayed(&self) -> u64 {
+        self.described.as_ref().map_or(0, |d| d.time.delayed.get())
+    }
+
+    fn time_now(&self) -> Result1<Now> {
+        Machine::time_now(self)
     }
 
     fn current_channel(&self) -> Option<u64> {

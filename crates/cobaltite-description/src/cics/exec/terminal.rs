@@ -3,7 +3,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::{Decimal, Kind};
 
-use super::{has, option, raised, wrong, Done, Executes, Store};
+use super::{has, option, raised, wrong, Control, Done, Executes, Store, Tasks};
 use crate::cics::{Entered, Input};
 use crate::executing::Problem;
 use crate::{given, ItemName, Value as Given};
@@ -45,7 +45,8 @@ pub trait Terminal: Executes {
             None => {}
         }
         // The data is there for the label as well.
-        self.pressed(key);
+        let label = self.key_label(key);
+        self.state_mut().key = label;
         let line = input.line;
         if c.command == CicsCommand::ReceiveMap {
             return match input.what {
