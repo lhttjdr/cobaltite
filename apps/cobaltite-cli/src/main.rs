@@ -6,6 +6,7 @@ mod detect;
 mod java;
 mod mcs;
 mod probe;
+mod project;
 mod run;
 mod screen;
 mod sql;
@@ -116,12 +117,23 @@ Commands:
                                    displayed, with what is different from
                                    --dialect or --rules. Use -o <file.toml> to
                                    write it to a file.
+  export -o <folder>               Write what the index of the project of
+                                   --project (or of the current folder) knows
+                                   as CSV files: calls.csv, external.csv,
+                                   missing-copybooks.csv and copybooks.csv.
+                                   It is the index of the desktop application.
+  find callers <program>           Print as CSV the calls to a program, those
+  find callees <program>           of a program, the shortest chain of calls
+  find path <program> <program>    from one to another, the programs which
+  find table <table> [<operation>] use a table in EXEC SQL, with SELECT,
+  find copies <copybook>           INSERT and so on, or where a copybook is
+                                   copied, in the project of --project.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
   help                             Show this text.
 
-Options for run, ir, sql, java and compile:
+Options for run, ir, sql, java, compile, export and find:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -581,8 +593,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile") {
-        eprintln!("--project is only for run, ir, sql, java and compile.");
+    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find") {
+        eprintln!("--project is only for run, ir, sql, java, compile, export and find.");
         return ExitCode::from(2);
     }
     match command.as_str() {
@@ -603,6 +615,8 @@ fn start() -> ExitCode {
         "compile" => compile::cmd_compile(&o),
         "probe" => probe::cmd_probe(&o),
         "rules" => cmd_rules(&o),
+        "export" => project::cmd_export(&o),
+        "find" => project::cmd_find(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
             ExitCode::from(2)

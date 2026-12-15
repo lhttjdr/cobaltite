@@ -628,6 +628,27 @@ fn joined(name: &Rc<Tree>) -> String {
     name_of(name).split_whitespace().collect()
 }
 
+/// The tables which an EXEC SQL statement names in its text, each with what is done
+/// with it: the kind of the statement, as `INSERT`, for the table which it changes, and
+/// `SELECT` for those which it reads from. A cursor is declared with a `SELECT`. Not the
+/// tables of SQL which is put together at run time.
+pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
+    let Some(s) = first_below(exec, "sqlStatement").and_then(|s| s.children().into_iter().find(|c| c.is_node())) else {
+        return Vec::new();
+    };
+    let kind = s.name().unwrap_or_default().trim_end_matches("Statement");
+    let verb = match kind {
+        "declareCursor" => "SELECT".to_string(),
+        _ => kind.chars().flat_map(|c| if c.is_uppercase() { vec![' ', c] } else { vec![c.to_ascii_uppercase()] }).collect(),
+    };
+    let mut out: Vec<(String, String)> = tables(exec)
+        .into_iter()
+        .map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() }))
+        .collect();
+    out.dedup();
+    out
+}
+
 /// The tables in an SQL statement. Those which WITH defines are not any.
 fn tables(exec: &Rc<Tree>) -> Vec<(String, Way)> {
     let mut out = Vec::new();

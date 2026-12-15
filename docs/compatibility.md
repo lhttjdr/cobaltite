@@ -183,12 +183,45 @@ They are compared with the parameter only where it is known how they are passed:
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
 | Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |
-| Definitions, references, search in a project | ✘ | ✔ |
+| Definitions, references, search in a project | ◐ `find`, see [below](#exporting-a-project-and-finding-in-it) | ✔ |
 | Executing programs | `run`, `ir` | ✔ in a terminal, with a description (`--input`) or arguments; without `--switches`, `--mcs` and `--debugging` |
 | SQL which programs put together, found by executing them | `sql` | ✔ in the diagram of data |
 | Messages between programs which run at the same time, see [communication.md](communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
 | Translating to Java | ◐ `java` | ◐ the same |
 | Editing sources | – | ✘ |
+| Export of calls, external programs and copybooks to CSV, see [below](#exporting-a-project-and-finding-in-it) | `export` | ◐ the overview, export to CSV |
+
+### Exporting a project, and finding in it
+
+`cobaltite export --project DIR -o OUT` indexes the project as the desktop application and the
+language server do, with the same index, and writes four CSV files (RFC 4180) to the folder `OUT`.
+Paths are relative to the project.
+
+| File | Columns |
+| --- | --- |
+| `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown` |
+| `external.csv` | `program`, `caller`, `file`, `line`: the calls to programs which are not in the project |
+| `missing-copybooks.csv` | `copybook`, `library`, `file`, `programs`, `copied in`, `line`: the copybooks which were not found; `file` is the program's file, `copied in` the file with the `COPY` |
+| `copybooks.csv` | `copybook`, `path`, `file`, `programs`, `copied in`, `line`: where each copybook which was found is copied, and by which programs |
+
+`kind` is `static` for a call with a literal and `dynamic` for one with an item. Options of the
+compiler which make a call with a literal dynamic, such as `DYNAM` of IBM, are not looked at. The
+programs of a call with an item are those which `check` finds: its `VALUE`, `MOVE` of a literal and
+`MOVE` from another item of which these are known.
+
+`cobaltite find --project DIR …` answers with the same index, as CSV on the standard output:
+
+| Form | Answer |
+| --- | --- |
+| `find callers PROG` | the calls to `PROG`, with the columns of `calls.csv` |
+| `find callees PROG` | the calls from `PROG` |
+| `find path FROM TO` | the shortest chain of known calls from `FROM` to `TO`: `step`, `program`, `file`, `line` of the call; exit code 1 if there is none |
+| `find table NAME [OPERATION]` | `program`, `table`, `operation`, `file`, `line`: the programs which use the table, by its whole name or its last part (`CUSTOMER` finds `SHOP.CUSTOMER`); `OPERATION` is `SELECT`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` |
+| `find copies COPYBOOK` | where the copybook is copied, with the columns of `copybooks.csv` |
+
+The tables come from the `EXEC SQL` in the source only, not from dynamic SQL, which only
+[`cobaltite sql`](input.md#finding-dynamic-sql) finds. The table a statement changes has the
+statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` counts as `SELECT`.
 
 ## Source formats and embedded languages
 
