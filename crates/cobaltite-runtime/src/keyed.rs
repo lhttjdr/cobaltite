@@ -19,7 +19,7 @@ use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 
 use crate::headed::{Headed, FILE_HEADER};
-use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
+use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Access {
@@ -147,6 +147,12 @@ struct Shared {
 thread_local! {
     /// By the paths of the files.
     static SHARED: RefCell<HashMap<PathBuf, Shared>> = RefCell::new(HashMap::new());
+}
+
+/// Whether another description of the relative file at `path` has it open.
+fn is_shared(path: &Path) -> bool {
+    let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    SHARED.with_borrow(|shared| shared.get(&key).is_some_and(|e| e.content.is_some()))
 }
 
 impl Open {
@@ -286,6 +292,9 @@ impl KeyedFile {
         if self.open.is_some() {
             return *b"41";
         }
+        if path.as_os_str().is_empty() {
+            return files::without_name(&self.rules);
+        }
         let was_missing = self.is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
         let gnucobol_relative = self.rules.has_gnucobol_statuses && self.keys.is_empty();
@@ -330,6 +339,10 @@ impl KeyedFile {
             Some(rest) => (true, rest),
             None => (false, &content[..]),
         };
+        // A relative file which another description has open: join gives its records, whose slots
+        // may be of another size than here.
+        let is_joined = self.keys.is_empty() && !open.is_missing && !is_directory && mode != OpenMode::Output && is_shared(path);
+        let content = if is_joined { &[][..] } else { content };
         let Some((places, records)) = self.records_in(content, orders) else { return DOES_NOT_FIT };
         for (i, (key, record)) in records.into_iter().enumerate() {
             if self.conflict(&open, &key, &record.bytes) {
@@ -813,7 +826,9 @@ impl KeyedFile {
         }
         let is_wrong = match self.fits {
             Some((from, to)) => record.length < from || record.length > to,
-            None => n < record.bytes.len(),
+            // Only a record which another description of the file wrote can be longer. cobc 3.2
+            // gives the part which fits, with 00.
+            None => n < record.bytes.len() && !self.rules.has_gnucobol_statuses,
         };
         let status = if is_wrong { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
         let out = (status, record.length, self.keys.is_empty().then(|| number_of(&key)));

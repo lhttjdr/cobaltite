@@ -149,6 +149,11 @@ impl Translator<'_> {
                 };
                 format!("Functions.shownMedian({numbers}, {texts}, {readable})")
             }
+            // The interpreter finds which one first, and then computes them again from the same random numbers.
+            Some(place) if is_random(place) => {
+                let (index, texts) = (self.index_once(place)?, self.shown_arguments(&call.arguments)?);
+                format!("Functions.pickedAgain(() -> {index}, () -> {texts})")
+            }
             Some(place) => format!("{}[{}]", self.shown_arguments(&call.arguments)?, self.index(place)?),
             None => {
                 let [Given::One(a)] = &call.arguments[..] else { unreachable!("ABS has one argument") };

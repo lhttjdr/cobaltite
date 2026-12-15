@@ -279,6 +279,9 @@ final class KeyedFile extends CobolFile {
             done("opening", "41");
             return;
         }
+        if (isNameless(isGnuCobol)) {
+            return;
+        }
         String result = load(newMode);
         if (result.equals("00") || result.equals("05")) {
             mode = newMode;
@@ -321,15 +324,16 @@ final class KeyedFile extends CobolFile {
         } catch (IOException | InvalidPathException e) {
             return "30";
         }
+        // Another description which has the file open gives the records, whose slots may be of another size.
+        KeyedFile other = isInDirectory || isMissing ? null : sharer();
         share(new Content());
         for (int i = 0; i < Math.max(1, keys.size()); i++) {
             orders.add(new TreeMap<>());
         }
         kept.slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
-        if (!(isRelative ? takeNumbered(content) : takeRecords(content))) {
+        if (other == null && !(isRelative ? takeNumbered(content) : takeRecords(content))) {
             return "39";
         }
-        KeyedFile other = isInDirectory || isMissing ? null : sharer();
         if (other != null) {
             if (newMode == Mode.OUTPUT) {
                 other.kept.records.clear();
@@ -851,9 +855,16 @@ final class KeyedFile extends CobolFile {
         return mode == Mode.INPUT || mode == Mode.BOTH;
     }
 
-    /** VLR of IBM: the record which was read has another length than READ takes without "04". */
+    /**
+     * VLR of IBM: the record which was read has another length than READ takes without "04". Else "04" is for a record
+     * longer than the area, which only another description of the file can have written. cobc 3.2 gives the part which
+     * fits, with "00".
+     */
     private boolean isWrongRead() {
-        return hasFits() && isWrongLength(lengthRead);
+        if (hasFits()) {
+            return isWrongLength(lengthRead);
+        }
+        return !isGnuCobol && lastRead != null && records.get(lastRead).length() > size;
     }
 
     private String take(int key, Entry entry) {

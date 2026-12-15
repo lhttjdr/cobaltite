@@ -318,6 +318,17 @@ final class Functions {
 
     // -- RANDOM and NUMVAL-F ------------------------------------------------
 
+    /**
+     * What DISPLAY shows of a function such as MAX whose arguments have RANDOM in them: the one which {@code index} tells,
+     * which is found first. Then the arguments are computed again from the same random numbers, as the interpreter does.
+     */
+    static String pickedAgain(java.util.function.IntSupplier index, java.util.function.Supplier<String[]> texts) {
+        long from = random;
+        int at = index.getAsInt();
+        random = from;
+        return texts.get()[at];
+    }
+
     /** The next number between 0 and 1. A program always gets the same ones, if it does not give a seed. */
     static BigDecimal random() {
         // SplitMix64, which is in the public domain.

@@ -413,6 +413,33 @@ fn two_descriptions_of_one_file() {
     }
 }
 
+/// A file whose name is only spaces: cobc 3.2 gives 31 to OPEN for every organization, OPTIONAL
+/// or not, then 47 to READ and 42 to CLOSE. A record longer than the area of another description
+/// of a relative file gives the part which fits, with 00.
+#[test]
+fn files_without_names_and_longer_records() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-long", std::process::id())).display().to_string();
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT OPTIONAL C ASSIGN TO NC FILE STATUS FS.\nSELECT L ASSIGN TO NC LINE SEQUENTIAL FILE STATUS FS.\n\
+        SELECT OPTIONAL K ASSIGN TO NC ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+        SELECT X ASSIGN TO NC ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS FS.\n\
+        SELECT E ASSIGN TO {file:?} ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
+        SELECT D ASSIGN TO {file:?} ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD C.\n01 CR PIC X(3).\nFD L.\n01 LR PIC X(3).\nFD K.\n01 KR PIC X(3).\n\
+        FD X.\n01 XR.\n 05 XK PIC XX.\n 05 XV PIC X.\nFD E.\n01 ER PIC X(8).\nFD D.\n01 DR PIC X(4).\n\
+        WORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 N PIC 9.\n01 NC PIC X(200) VALUE SPACES.\n\
+        PROCEDURE DIVISION.\nMAIN SECTION.\n\
+        OPEN INPUT C DISPLAY FS READ C DISPLAY FS CLOSE C DISPLAY FS OPEN OUTPUT C DISPLAY FS\n\
+        OPEN EXTEND L DISPLAY FS OPEN I-O K DISPLAY FS OPEN INPUT X DISPLAY FS OPEN OUTPUT X DISPLAY FS\n\
+        OPEN OUTPUT E DISPLAY FS MOVE 1 TO N WRITE ER FROM \x27ABCDEFGH\x27 DISPLAY FS CLOSE E OPEN I-O E DISPLAY FS OPEN INPUT D DISPLAY FS\n\
+        MOVE \x27WXYZ\x27 TO DR READ D DISPLAY FS \x27 \x27 DR CLOSE D E STOP RUN.\n"
+    );
+    let shown = outcome(&text, Dialect::GnuCobol, b"");
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(shown, "31\n47\n42\n31\n31\n31\n31\n31\n00\n00\n00\n00\n00 ABCD\n");
+}
+
 /// A directory opened for input, and an OPTIONAL file opened I-O in a directory which is not
 /// there. What is shown is what cobc 3.2 shows.
 #[test]

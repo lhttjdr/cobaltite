@@ -297,6 +297,10 @@ class CobolFile {
             done("opening", "41");
             return;
         }
+        // Only files of GnuCOBOL open directories.
+        if (isNameless(opensDirectories)) {
+            return;
+        }
         String result;
         wasMissing = false;
         try {
@@ -360,6 +364,21 @@ class CobolFile {
         input = null;
         output = null;
         both = null;
+    }
+
+    /**
+     * OPEN of a file whose name is only spaces, which cobc 3.2 gives the status "31", whatever the file and the mode. What
+     * the other compilers do is not known, so the program ends. Gives whether the name is only spaces.
+     */
+    final boolean isNameless(boolean asGnuCobol) {
+        if (!assigned.isEmpty()) {
+            return false;
+        }
+        if (!asGnuCobol) {
+            throw new IllegalStateException("not supported: opening " + name + ", as its name is only spaces, and it is not known what the compiler does then");
+        }
+        done("opening", "31");
+        return true;
     }
 
     final Path path() throws NoSuchFileException {

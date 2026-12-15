@@ -201,7 +201,7 @@ fn what_it_looks_like() {
         "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customer.set(text);",
     ]);
     has("DELETE C INVALID KEY DISPLAY 'NONE'.", &["if (!c.at(customer.id.text()).tryDelete()) {"]);
-    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99);"]);
+    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8);"]);
     has("SORT W DESCENDING W-KEY ASCENDING W-NAME USING S GIVING C.", &[
         "w.begin(CobolSort.number(1, 3, x -> Cobol.fromZoned(x, \"999\")).reversed(), CobolSort.text(4, 5));",
         "w.addAll(s);\n        w.sort();\n        w.writeTo(c);\n        w.end();",
@@ -244,4 +244,38 @@ fn optional_files() {
         OPEN I-O C. DISPLAY FS. CLOSE C. STOP RUN.";
     let groups = [vec![with_files("OPTLINES", &select.replace('#', "9"), files, DATA, lines)]];
     check_groups_by("optional-lines-gc", &groups, &[], Dialect::GnuCobol);
+}
+
+/// OPEN of a file whose name is only spaces: cobc 3.2 gives 31, whatever the file, and the
+/// program ends for the other compilers, of which it is not known.
+#[test]
+fn files_without_names() {
+    let select = "SELECT OPTIONAL C ASSIGN TO NC FILE STATUS FS.\nSELECT L ASSIGN TO NC LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT OPTIONAL K ASSIGN TO NC ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT X ASSIGN TO NC ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS FS.";
+    let files = "FD C.\n01 CR PIC X(3).\nFD L.\n01 LR PIC X(3).\nFD K.\n01 KR PIC X(3).\nFD X.\n01 XR.\n 05 XK PIC XX.\n 05 XV PIC X.";
+    let data = format!("{DATA}\n01 NC PIC X(200) VALUE SPACES.");
+    let program = "OPEN INPUT C. DISPLAY FS. READ C. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN OUTPUT C. DISPLAY FS.
+        OPEN EXTEND L. DISPLAY FS. OPEN I-O K. DISPLAY FS. OPEN INPUT X. DISPLAY FS. OPEN OUTPUT X. DISPLAY FS.
+        MOVE '@/named' TO NC. OPEN OUTPUT C. DISPLAY FS. CLOSE C. DISPLAY FS.";
+    for (dialect, by) in [(Dialect::GnuCobol, "gc"), (Dialect::Ibm, "ibm")] {
+        let groups = [vec![with_files("NAMELESS", select, files, &data, program)]];
+        check_groups_by(&format!("nameless-{by}"), &groups, &[], dialect);
+    }
+}
+
+/// A record which one description of a relative file wrote, read by another one whose area is
+/// smaller: cobc 3.2 gives the part which fits, with 00, and IBM gives 04, as for a record of
+/// another length. Java refuses the files of the other compilers.
+#[test]
+fn records_longer_than_the_area() {
+    let select = "SELECT C ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT D ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.";
+    let files = "FD C.\n01 CR PIC X(8).\nFD D.\n01 DR PIC X(4).";
+    let program = "OPEN OUTPUT C. MOVE 1 TO N. WRITE CR FROM 'ABCDEFGH'. DISPLAY FS. CLOSE C. OPEN I-O C. OPEN INPUT D. DISPLAY FS.
+        MOVE 'WXYZ' TO DR. READ D. DISPLAY FS ' ' DR. CLOSE D C.";
+    for (dialect, by) in [(Dialect::GnuCobol, "gc"), (Dialect::Ibm, "ibm")] {
+        let groups = [vec![with_files("LONGREC", select, files, DATA, program)]];
+        check_groups_by(&format!("longer-{by}"), &groups, &[], dialect);
+    }
 }

@@ -710,3 +710,14 @@ fn pointers() {
         translated_together(&[source("T", data, "DISPLAY X.")], dialect).unwrap();
     }
 }
+
+/// DISPLAY of MAX and MIN with RANDOM among the arguments shows the one which was found, as the
+/// interpreter computes them again from the same random numbers; RANDOM goes on after them.
+#[test]
+fn shown_arguments_of_random() {
+    let data = "01 A PIC S9V99 VALUE 0.5.\n01 R PIC 9V9(6).";
+    let procedure = "DISPLAY FUNCTION MAX(FUNCTION RANDOM, A, FUNCTION RANDOM). DISPLAY FUNCTION MIN(FUNCTION RANDOM, A).
+        COMPUTE R = FUNCTION RANDOM. DISPLAY R. DISPLAY FUNCTION MAX(FUNCTION RANDOM(3), FUNCTION RANDOM).
+        COMPUTE R = FUNCTION RANDOM. DISPLAY R.";
+    check_groups_by("shown-random", &[vec![source("SHOWNRND", data, procedure)]], &[], Dialect::GnuCobol);
+}

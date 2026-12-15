@@ -72,7 +72,9 @@ interpreter decides what is right, and the tests compare with it.
   what `DISPLAY` shows of each, where the path of the occurrence takes the place of the item (`occurrence`).
   `MEDIAN` is that only for an odd number of them, the first which is the same (`Functions.shownMedian`).
 - **RANDOM** gives the same numbers as the interpreter. All programs of a run go on from one state, which is zero
-  at first. It is called just once for each statement.
+  at first. It is called just once for each statement. Where `DISPLAY` shows an argument of `MAX` or `MIN` and
+  `RANDOM` is among them, the position is computed first, then the state is put back and the arguments are
+  computed again for what is shown, as the interpreter does (`Functions.pickedAgain`).
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
