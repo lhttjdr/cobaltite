@@ -418,11 +418,11 @@ Seven rules have values which are only for Micro Focus:
 looked into.
 
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
-  a sign in front if they can have one, also a `+`. `COMP` has the digits of its picture, and `COMP-5` one more:
+  a sign in front if they can have one, also a `+`, and those of USAGE `DISPLAY` have it at the end: `12345-`. `COMP` has the digits of its picture, and `COMP-5` one more:
   512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
 
-Only the last is told by the manual. The rest was seen in the vendor's forum, and [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)
-says where. What is shown of items with a sign of USAGE `DISPLAY` or `COMP-3`, and of `COMP-X`, is still not known. Programs
+The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)
+says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
 with a `DISPLAY` of these, or of a literal such as `-1.5`, are refused. To execute them too, say what is to be shown:
 
 ```toml

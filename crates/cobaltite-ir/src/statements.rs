@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Shown;
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr};
+use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -551,7 +551,8 @@ impl Lowerer<'_> {
         }
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
-                Repr::Zoned(_) | Repr::Packed => n.signed.then_some("numbers with a sign of USAGE DISPLAY or COMP-3"),
+                Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
+                Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
                 Repr::Wrapped { is_little: false } => Some("COMP-X"),
                 Repr::Integer if place.name != "RETURN-CODE" => Some("special registers"),
                 _ => None,

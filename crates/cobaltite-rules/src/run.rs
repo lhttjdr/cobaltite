@@ -110,9 +110,10 @@ pub enum Shown {
     /// Only digits, after a sign for those which can have one. With SIGN TRAILING
     /// SEPARATE it is at the end. COMP has the digits of its picture.
     SignInFront,
-    /// Only digits, after a sign for binary items which can have one. COMP has the digits of
+    /// Only digits, and a sign for items which can have one: in front for binary ones, and at
+    /// the end for zoned ones, unless they have SIGN LEADING SEPARATE. COMP has the digits of
     /// its picture, and COMP-5 one more. COMP-1 and COMP-2 have an exponent. Not all is known,
-    /// and programs which show other items with a sign, or COMP-X, are refused.
+    /// and programs which show COMP-3 with a sign, or COMP-X, are refused.
     MicroFocus,
 }
 
