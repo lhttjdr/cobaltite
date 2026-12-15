@@ -1,11 +1,11 @@
-//! The fields of maps, what starts other tasks, and ASSIGN.
+//! The fields of maps.
 
 use std::ops::Range;
 
-use cobaltite_ir::{Area, Cics, CicsValue, Datum};
+use cobaltite_ir::{Area, Datum};
 use cobaltite_runtime::{display_as, Kind};
 
-use super::{has, quoted, wrong, Containers, Done, Executes, Store, Times};
+use super::quoted;
 use crate::{Machine, Result1};
 
 impl Machine<'_> {
@@ -59,52 +59,5 @@ impl Machine<'_> {
     /// Whether any of the programs uses a field of the EIB.
     pub(super) fn is_eib_used(&self, field: &str) -> bool {
         self.programs.iter().any(|p| p.cics.as_ref().is_some_and(|a| a.uses.contains(&field)))
-    }
-
-    // -- other tasks ---------------------------------------------------------
-
-    /// The task comes after this one, if its program is one of those which are
-    /// executed.
-    pub(super) fn starts(&mut self, c: &Cics) -> Done<()> {
-        let seconds = self.seconds(c, if has(c, "TIME") { "TIME" } else { "INTERVAL" })?;
-        match self.name_in(c, "REQID")? {
-            Some(name) => self.eib_text("EIBREQID", name.as_bytes()),
-            None if self.is_eib_used("EIBREQID") => {
-                return wrong(format!("not supported: EIBREQID after START without REQID, as CICS makes it up: {}", c.text));
-            }
-            None => {}
-        }
-        // The task gets a copy of its containers as they are now.
-        let channel = self.channel_for(c, "CHANNEL", false)?;
-        let lines = self.told_containers(channel);
-        self.tells(c, &lines)?;
-        self.schedule(c, seconds, channel)
-    }
-
-    pub(super) fn assigns(&mut self, c: &Cics) -> Done<()> {
-        let level = self.cics.levels.len().checked_sub(1);
-        for (name, value) in &c.options {
-            let CicsValue::Target(p) = value else { continue };
-            let known = match (name.as_str(), level) {
-                ("ABCODE", _) => Some((self.cics.abend.clone(), 4)),
-                ("PROGRAM", Some(l)) => Some((self.program_of(l), 8)),
-                ("INVOKINGPROG", Some(l)) => Some((self.cics.levels[l].invoked_by.clone(), 8)),
-                ("RETURNPROG", Some(l)) => Some((l.checked_sub(1).map_or(String::new(), |l| self.program_of(l)), 8)),
-                ("STARTCODE", _) if self.is_started() => self.start_code(c)?.map(|code| (code.to_string(), 2)),
-                ("CHANNEL", _) => Some((self.current_channel().map_or(String::new(), |id| self.channel_name(id).to_string()), 16)),
-                _ => None,
-            };
-            if let Some((text, size)) = known {
-                self.puts_text_at(name, p, text.as_bytes(), size)?;
-                continue;
-            }
-            let described = self.described.as_ref().and_then(|d| d.description.cics.as_ref()).and_then(|c| c.assigns.get(name));
-            let Some(value) = described.cloned() else {
-                return wrong(format!("the description of the input needs {name} in `cics.assign`: {}", c.text));
-            };
-            let (range, kind) = (self.range(p)?, p.kind.clone());
-            self.give(&p.name, &kind, range, &value)?;
-        }
-        Ok(())
     }
 }

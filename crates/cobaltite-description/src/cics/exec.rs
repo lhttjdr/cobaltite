@@ -4,22 +4,26 @@
 //! at a time, so nothing is ever locked by another one.
 //!
 //! What executes the program implements [`Executes`]: where the options of a command are, and
-//! what it has of the run. The commands are provided for each of those, by the traits here. Which
-//! program runs, and where control goes, is up to it: LINK, XCTL, RETURN, ABEND, HANDLE, START
-//! and ASSIGN.
+//! what it has of the run. The commands are provided for each of those, by the traits here, and so
+//! is what HANDLE, START and ASSIGN keep. Which program runs, and where control goes, is up to it:
+//! LINK, XCTL, RETURN, abends and the labels of HANDLE.
 
 mod channels;
 mod commands;
+mod control;
 pub mod eib;
 mod storage;
 mod store;
+mod tasks;
 mod terminal;
 mod time;
 
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
+pub use control::{Control, Handle, Handles, Handling, Label, Raise, ANY_KEY};
 pub use storage::Storage;
 pub use store::{Store, Stores};
+pub use tasks::{Started, Starts, Task, Tasks};
 pub use terminal::Terminal;
 pub use time::{checked, Times};
 
@@ -31,7 +35,6 @@ use cobaltite_runtime::cics::{Command, Parts, Value};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind, Repr};
 
-use crate::cics::Retrieve;
 use crate::executing::Problem;
 use crate::{Description, ItemName};
 
@@ -42,6 +45,22 @@ pub struct State {
     pub freed: HashSet<u64>,
     pub stores: store::Stores,
     pub channels: channels::Channels,
+    /// What the programs said by HANDLE and the like, by how many programs called them.
+    pub handles: Vec<Handles>,
+    /// The code of the last abend.
+    pub abend: String,
+    /// Where HANDLE AID goes to after what was just received.
+    pub key: Option<Label>,
+    /// The fields of the EIB which are not known.
+    pub unknown: Vec<&'static str>,
+    pub starts: Starts,
+}
+
+impl State {
+    /// A program which so many programs called came back: what those after it said is over.
+    pub fn left(&mut self, depth: usize) {
+        self.handles.retain(|h| h.depth <= depth);
+    }
 }
 
 /// How much a run got of the description of the input.
@@ -164,8 +183,6 @@ pub trait Executes {
     fn out(&mut self) -> &mut dyn Write;
     /// The unit of work of SQL ends.
     fn ends_sql_unit(&mut self, rolls_back: bool);
-    /// The tasks which START started in it can go.
-    fn syncs_starts(&mut self, rolls_back: bool);
     /// A sync point of DL/I, if the program uses it.
     fn dli_syncs(&mut self, rolls_back: bool) -> Result<(), Problem>;
     /// Whether any of the programs uses a field of the EIB.
@@ -179,14 +196,26 @@ pub trait Executes {
     fn map_fields(&self, a: &Area<Self>) -> Result<Vec<String>, Problem>;
     /// An item which the description of the input names: where it is, its size and kind.
     fn item_named(&self, name: &ItemName) -> Result<(Self::At, usize, Kind), Problem>;
-    /// A key was pressed: HANDLE AID can have a label for it.
-    fn pressed(&mut self, key: &str);
-    /// Fails if the task has no terminal.
-    fn needs_terminal(&self, c: &Command<Self::Parts>) -> Done<()>;
-    /// In a task which START started, what it gave.
-    fn retrieve_started(&mut self, c: &Command<Self::Parts>) -> Done<Option<Retrieve>>;
     /// The link level of the program, from 0 on, if it is in a task.
     fn link_level(&self) -> Option<usize>;
+    /// How many programs called the current one, with those whose GLOBAL declaratives it
+    /// executes.
+    fn depth(&self) -> usize;
+    /// Whether the current program is in another one.
+    fn is_nested(&self) -> bool;
+    /// Of each link level, from the first on: how many programs called the one which it started.
+    fn level_depths(&self) -> Vec<usize>;
+    /// The name of the program which a link level started with.
+    fn program_of(&self, level: usize) -> String;
+    /// The name of the program which started a link level by LINK or XCTL.
+    fn invoked_by(&self, level: usize) -> String;
+    /// The program which is not in another one with this name, as LINK, XCTL and START find
+    /// it, and whether it went through the translator of CICS.
+    fn program_named(&self, name: &str) -> Option<(usize, bool)>;
+    /// How many seconds the clock went on by DELAY and the like.
+    fn delayed(&self) -> u64;
+    /// The time, without any time passing by it.
+    fn time_now(&self) -> Result<Now, Problem>;
     /// The current channel of the program.
     fn current_channel(&self) -> Option<u64>;
     /// New storage for a copy of a container, with where it is and its address.

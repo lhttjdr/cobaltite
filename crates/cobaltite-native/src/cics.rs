@@ -9,8 +9,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{by_default, eib, Commands, Done, Executes, State, Stop, Stores, Taken, Target};
-use cobaltite_description::cics::Retrieve;
+use cobaltite_description::cics::exec::{by_default, eib, Commands, Executes, State, Stop, Stores, Taken, Target};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, ItemName, Value as Given};
@@ -119,8 +118,6 @@ pub(crate) struct Session {
     /// Where the EIB is: the EXTERNAL record, or `own` if no program has it.
     eib: Option<*mut u8>,
     own: Option<Box<[u8]>>,
-    /// The fields of the EIB which are not known.
-    unknown: Vec<&'static str>,
     state: State,
     /// The task was started: the first program is at link level 0.
     is_started: bool,
@@ -165,7 +162,7 @@ impl Ctx {
         let now = self.time_now().ok();
         // SAFETY: the EIB has its size.
         let eib = unsafe { bytes_mut(at, EIB_SIZE as u64) };
-        self.cics.unknown = eib::first(eib, &cics, now.as_ref());
+        self.cics.state.unknown = eib::first(eib, &cics, now.as_ref());
     }
 
     fn eib(&self) -> Result<*mut u8, Problem> {
@@ -178,7 +175,7 @@ impl Ctx {
         let Some(cics) = &program.cics else { return Ok(()) };
         self.eib()?;
         let uses: Vec<&str> = cics.uses.iter().map(String::as_str).collect();
-        eib::known(&program.name, &uses, &self.cics.unknown, false)
+        eib::known(&program.name, &uses, &self.cics.state.unknown, self.cics.state.starts.is_started())
     }
 
     /// The first program starts as the program of a transaction, as the interpreter's
@@ -475,10 +472,6 @@ impl Executes for Run<'_> {
         }
     }
 
-    fn syncs_starts(&mut self, _: bool) {
-        // Compiled programs do not START tasks yet.
-    }
-
     fn dli_syncs(&mut self, _: bool) -> Result<(), Problem> {
         // Nor do they have DL/I.
         Ok(())
@@ -527,23 +520,44 @@ impl Executes for Run<'_> {
         Ok((range.start, range.len(), self.ctx().meta.kinds[kind as usize].clone()))
     }
 
-    fn pressed(&mut self, _: &str) {
-        // Without HANDLE AID, which is not compiled yet, there is no label for a key.
-    }
-
-    fn needs_terminal(&self, _: &Command<Compiled>) -> Done<()> {
-        // The task was not started by START, which has the terminal.
-        Ok(())
-    }
-
-    fn retrieve_started(&mut self, _: &Command<Compiled>) -> Done<Option<Retrieve>> {
-        Ok(None)
-    }
-
     fn link_level(&self) -> Option<usize> {
         self.ctx().cics.is_started.then_some(0)
     }
 
+    fn depth(&self) -> usize {
+        self.ctx().callers.len()
+    }
+
+    fn is_nested(&self) -> bool {
+        self.ctx().meta.programs[self.meta.program as usize].parent.is_some()
+    }
+
+    fn level_depths(&self) -> Vec<usize> {
+        // The task is the first program, which nothing called.
+        if self.ctx().cics.is_started { vec![0] } else { Vec::new() }
+    }
+
+    fn program_of(&self, _: usize) -> String {
+        self.ctx().meta.programs[0].name.clone()
+    }
+
+    fn invoked_by(&self, _: usize) -> String {
+        String::new()
+    }
+
+    fn program_named(&self, name: &str) -> Option<(usize, bool)> {
+        let all = &self.ctx().meta.programs;
+        let found = all.iter().position(|p| p.parent.is_none() && p.name.eq_ignore_ascii_case(name))?;
+        Some((found, all[found].cics.is_some()))
+    }
+
+    fn delayed(&self) -> u64 {
+        self.ctx().described.as_ref().map_or(0, |d| d.time.delayed.get())
+    }
+
+    fn time_now(&self) -> Result<Now, Problem> {
+        self.ctx().time_now().map_err(Problem::Text)
+    }
     fn current_channel(&self) -> Option<u64> {
         // That of the first program, which the task was not started with.
         None

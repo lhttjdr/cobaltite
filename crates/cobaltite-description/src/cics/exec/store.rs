@@ -495,7 +495,7 @@ pub trait Store: Executes {
         }
         stores.before = stores.now.clone();
         self.ends_sql_unit(rolls_back);
-        self.syncs_starts(rolls_back);
+        self.state_mut().starts.sync(rolls_back);
         self.dli_syncs(rolls_back)?;
         Ok(self.tells(c, &[])?)
     }
@@ -507,7 +507,7 @@ pub trait Store: Executes {
         stores.held.clear();
         stores.before = stores.now.clone();
         self.ends_sql_unit(false);
-        self.syncs_starts(false);
+        self.state_mut().starts.sync(false);
     }
 
     /// RIDFLD with RRN: the number of a record, from 1 on, or all X'FF' for the end.
