@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use cobaltite_ir::{Cics, CicsValue, Expression};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, Done};
+use super::{has, option, quoted, raised, Done, Executes};
 use crate::Machine;
 
 /// The channel which all programs of the task can use.
@@ -181,9 +181,9 @@ impl Machine<'_> {
         let length = match self.count(c, "FLENGTH")? {
             Some(n) if n < 0 => return raised("LENGERR", 1),
             Some(n) => n as usize,
-            None => self.area_in(c, "FROM")?.map_or(0, |a| a.len()),
+            None => self.area_in(c, "FROM")?.unwrap_or(0),
         };
-        let data = self.memory[self.part_of(c, "FROM", length)?].to_vec();
+        let data = self.memory[self.part_range(c, "FROM", length)?].to_vec();
         let containers = &mut self.cics.channels.all.get_mut(&id).expect("it is there").containers;
         match containers.get_mut(&name) {
             Some(old) if is_char.is_some_and(|x| x != old.is_char) => return raised("INVREQ", 33),
@@ -223,13 +223,13 @@ impl Machine<'_> {
         }
         let most = match self.count(c, "FLENGTH")? {
             Some(n) => n.max(0) as usize,
-            None => self.area_in(c, "INTO")?.map_or(0, |a| a.len()),
+            None => self.area_in(c, "INTO")?.unwrap_or(0),
         };
         if offset.is_some() && rest.len() > most {
             return super::wrong(format!("not supported: {}, as the API reference does not say whether LENGERR is raised when BYTEOFFSET leaves more than there is room for", c.text));
         }
         let n = rest.len().min(most);
-        let range = self.part_of(c, "INTO", n)?;
+        let range = self.part_range(c, "INTO", n)?;
         self.memory[range].copy_from_slice(&rest[..n]);
         self.put_length(c, if offset.is_some() { n } else { data.len() })?;
         if rest.len() > most { raised("LENGERR", 11) } else { Ok(()) }

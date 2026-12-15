@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+pub mod exec;
+
 use cobaltite_runtime::cics::{CONDITIONS, KEYS};
 use cobaltite_rules::line_at;
 use toml_edit::{Item, TableLike, Value as Toml};

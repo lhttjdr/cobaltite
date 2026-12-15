@@ -6,7 +6,8 @@
 //! What a description does not tell is an error as soon as a program needs it.
 //! Whatever else should happen has to be chosen in the file.
 
-mod cics;
+pub mod cics;
+pub mod executing;
 mod clock;
 pub mod dli;
 pub mod given;

@@ -5,20 +5,20 @@
 //! z/OS. There is one task at a time, so nothing is ever locked by another one.
 
 mod channels;
-mod storage;
 mod store;
 mod terminal;
 mod tasks;
-mod time;
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Area, Argument, BlockId, Cics, CicsCommand, CicsValue, EibKind, Place, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, CONDITIONS, EIB, EIB_SIZE,
 };
-use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::Decimal;
 
+use crate::description::cics::exec::{has, option, raised, wrong, Done, Executes, State, Stop, Storage, Target, Times};
 use crate::description::{fits, words, Description, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
 
@@ -50,8 +50,8 @@ pub(crate) struct Session<'a> {
     key: Option<BlockId>,
     /// Where the storage of GETMAIN is which is not given back.
     task_storage: BTreeSet<usize>,
-    /// The addresses of that which FREEMAIN gave back.
-    freed: HashSet<u64>,
+    /// What the commands keep.
+    state: State,
     /// Where the copies are which GET CONTAINER SET gave.
     copies: BTreeSet<usize>,
     channels: channels::Channels,
@@ -105,42 +105,11 @@ struct Handles {
     pushed: Vec<Handling>,
 }
 
-/// Why a command did not do what it should.
-enum Stop {
-    Problem(Problem),
-    /// A condition, and RESP2.
-    Raised(&'static str, i32),
-}
-
-impl<T: Into<Problem>> From<T> for Stop {
-    fn from(p: T) -> Stop {
-        Stop::Problem(p.into())
-    }
-}
-
-type Done<T> = Result<T, Stop>;
-
-fn raised<T>(condition: &'static str, resp2: i32) -> Done<T> {
-    Err(Stop::Raised(condition, resp2))
-}
-
-fn wrong<T, E: From<Problem>>(text: impl Into<String>) -> Result<T, E> {
-    Err(Problem::Text(text.into()).into())
-}
-
 /// Where control goes after a command.
 enum Next {
     On,
     /// The command is done, or will be when the program comes back.
     To(Option<BlockId>),
-}
-
-fn option<'c>(c: &'c Cics, name: &str) -> Option<&'c CicsValue> {
-    c.options.iter().find(|o| o.0 == name).map(|o| &o.1)
-}
-
-fn has(c: &Cics, name: &str) -> bool {
-    option(c, name).is_some()
 }
 
 /// The abend codes of conditions: "AEIA" in "CICS Transaction Server for z/OS,
@@ -430,26 +399,6 @@ impl<'a> Machine<'a> {
 
     // -- the EIB -------------------------------------------------------------
 
-    fn eib_field(&mut self, name: &str) -> &mut [u8] {
-        let start = self.cics.eib.expect("the task was started");
-        let &(_, address, size, _) = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB");
-        &mut self.memory[start + address..start + address + size]
-    }
-
-    fn eib_text(&mut self, name: &str, text: &[u8]) {
-        let field = self.eib_field(name);
-        field.fill(b' ');
-        let n = text.len().min(field.len());
-        field[..n].copy_from_slice(&text[..n]);
-    }
-
-    fn eib_number(&mut self, name: &str, n: i128) {
-        let kind = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB").3;
-        let field = self.eib_field(name);
-        let (repr, digits) = if kind == EibKind::Packed { (Repr::Packed, 7) } else { (Repr::WholeBinary, if field.len() == 2 { 4 } else { 8 }) };
-        Number { repr, digits, scale: 0, signed: true }.put(field, Decimal::new(n, 0), false, false);
-    }
-
     /// What every command sets, with what it is for in EIBRSRCE.
     fn begins(&mut self, c: &Cics) -> Result1<()> {
         let mut function = c.function;
@@ -572,104 +521,18 @@ impl<'a> Machine<'a> {
 
     // -- the values of options -----------------------------------------------
 
-    fn name_in(&self, c: &Cics, name: &str) -> Result1<Option<String>> {
-        let Some(CicsValue::Name(operand, longest)) = option(c, name) else { return Ok(None) };
-        let mut bytes = self.characters(operand, *longest)?;
-        bytes.truncate(*longest);
-        Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()))
-    }
-
-    fn count(&self, c: &Cics, name: &str) -> Result1<Option<i128>> {
-        match option(c, name) {
-            Some(CicsValue::Number(e)) => match self.evaluate(e)?.to_integer() {
-                Some(n) => Ok(Some(n)),
-                None => wrong(format!("{name} is not an integer")),
-            },
-            _ => Ok(None),
-        }
+    /// The first bytes of an area, as [`Executes::part_of`] has them.
+    fn part_range(&self, c: &Cics, name: &str, length: usize) -> Result1<Range<usize>> {
+        let at = self.part_of(c, name, length)?;
+        Ok(at..at + length)
     }
 
     /// All of an area.
-    fn area_in(&self, c: &Cics, name: &str) -> Result1<Option<Range<usize>>> {
+    fn area_range(&self, c: &Cics, name: &str) -> Result1<Option<Range<usize>>> {
         match option(c, name) {
             Some(CicsValue::Area(a)) => self.range(&a.place).map(Some),
             _ => Ok(None),
         }
-    }
-
-    /// The first bytes of an area, which can go on up to the end of its record.
-    fn part_of(&self, c: &Cics, name: &str, length: usize) -> Result1<Range<usize>> {
-        let Some(CicsValue::Area(a)) = option(c, name) else { unreachable!("{name} has to be there") };
-        let mut a = a.clone();
-        // The rest may be missing, as for DFHCOMMAREA with the length EIBCALEN.
-        if a.place.cut.is_none() && a.place.part.is_none() {
-            a.place.size = a.place.size.min(length);
-        }
-        let range = self.range(&a.place)?;
-        let end = self.argument_range(&a)?.end;
-        if range.start + length > end {
-            return wrong(format!("{name} of {} has {length} bytes, but there are only {} in its record", c.text, end - range.start));
-        }
-        Ok(range.start..range.start + length)
-    }
-
-    /// Those of FROM and so on, by LENGTH if that is there. Without it, or if it is
-    /// not known how long they can be, `None` is not given but all of the item.
-    fn bytes_of(&self, c: &Cics, name: &str) -> Result1<Vec<u8>> {
-        let length = match self.count(c, "LENGTH")?.or(self.count(c, "FLENGTH")?) {
-            Some(n) => usize::try_from(n).unwrap_or(0),
-            None => self.area_in(c, name)?.map_or(0, |a| a.len()),
-        };
-        Ok(self.memory[self.part_of(c, name, length)?].to_vec())
-    }
-
-    /// Puts data into INTO as far as there is room, and its length into LENGTH.
-    /// Gives whether it was too long.
-    fn puts(&mut self, c: &Cics, data: &[u8], room: &[&str]) -> Result1<bool> {
-        let mut most = None;
-        for option in room {
-            most = most.or(self.count(c, option)?);
-        }
-        let most = match most {
-            Some(n) => usize::try_from(n).unwrap_or(0),
-            None => self.area_in(c, "INTO")?.map_or(0, |a| a.len()),
-        };
-        let range = self.part_of(c, "INTO", data.len().min(most))?;
-        let n = range.len();
-        self.memory[range].copy_from_slice(&data[..n]);
-        for option_name in ["LENGTH", "FLENGTH"] {
-            if let Some(CicsValue::Number(cobaltite_ir::Expression::Item(p))) = option(c, option_name) {
-                self.put(p, Decimal::new(data.len() as i128, 0), false, false)?;
-            }
-        }
-        Ok(data.len() > most)
-    }
-
-    /// Puts a number into an item which CICS takes to be binary.
-    fn puts_number(&mut self, c: &Cics, name: &str, n: i128, size: usize) -> Result1<()> {
-        let Some(CicsValue::Target(p)) = option(c, name) else { return Ok(()) };
-        let is_binary = matches!(&*p.kind, Kind::Number(n) if n.scale == 0 && !matches!(n.repr, Repr::Zoned(_) | Repr::Packed));
-        if !is_binary || p.size != size {
-            return wrong(format!("{name} needs a binary number of {size} bytes, not {}", p.name));
-        }
-        self.put(p, Decimal::new(n, 0), false, false)
-    }
-
-    /// Puts a text into an item which CICS takes to have this size.
-    fn puts_text(&mut self, c: &Cics, name: &str, text: &[u8], size: usize) -> Result1<()> {
-        let Some(CicsValue::Target(p)) = option(c, name) else { return Ok(()) };
-        self.puts_text_at(name, p, text, size)
-    }
-
-    fn puts_text_at(&mut self, name: &str, p: &Place, text: &[u8], size: usize) -> Result1<()> {
-        let range = self.range(p)?;
-        if range.len() < size {
-            return wrong(format!("{name} sets {size} characters, but {} has only {}", p.name, range.len()));
-        }
-        let target = &mut self.memory[range.start..range.start + size];
-        target.fill(b' ');
-        target[..text.len()].copy_from_slice(text);
-        Ok(())
     }
 
     // -- programs ------------------------------------------------------------
@@ -685,9 +548,9 @@ impl<'a> Machine<'a> {
         }
         let length = match length {
             Some(n) => n as usize,
-            None => self.area_in(c, "COMMAREA")?.map_or(0, |a| a.len()),
+            None => self.area_in(c, "COMMAREA")?.unwrap_or(0),
         };
-        Ok(Some(self.part_of(c, "COMMAREA", length)?))
+        Ok(Some(self.part_range(c, "COMMAREA", length)?))
     }
 
     /// The program which LINK and XCTL start. `None` if the description tells what it
@@ -990,7 +853,7 @@ impl<'a> Machine<'a> {
                         _ => quoted(&self.memory[range]),
                     }
                 }
-                CicsValue::Area(_) if *option == "CTLCHAR" => quoted(&self.memory[self.part_of(c, option, 1)?]),
+                CicsValue::Area(_) if *option == "CTLCHAR" => quoted(&self.memory[self.part_range(c, option, 1)?]),
                 CicsValue::Area(_) => quoted(&self.bytes_of(c, option)?),
                 CicsValue::Target(_) | CicsValue::Label(_) => continue,
             };
@@ -1013,5 +876,116 @@ pub(crate) fn quoted(bytes: &[u8]) -> String {
     match std::str::from_utf8(bytes) {
         Ok(t) if !t.chars().any(char::is_control) => format!("'{}'", t.replace('\'', "''")),
         _ => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+    }
+}
+
+impl<'a> Executes for Machine<'a> {
+    type Parts = InProgram;
+    type At = usize;
+
+    fn characters(&self, name: &Operand, longest: usize) -> Result1<Vec<u8>> {
+        Machine::characters(self, name, longest)
+    }
+
+    fn number(&self, n: &Expression) -> Result1<Decimal> {
+        self.evaluate(n)
+    }
+
+    fn set_count(&mut self, n: &Expression, value: Decimal) -> Result1<()> {
+        match n {
+            Expression::Item(p) => self.put(p, value, false, false),
+            _ => Ok(()),
+        }
+    }
+
+    fn area_size(&self, a: &Argument) -> Result1<usize> {
+        Ok(self.range(&a.place)?.len())
+    }
+
+    fn area_at(&self, a: &Argument, length: usize) -> Result1<(usize, usize)> {
+        let mut a = a.clone();
+        // The rest may be missing, as for DFHCOMMAREA with the length EIBCALEN.
+        if a.place.cut.is_none() && a.place.part.is_none() {
+            a.place.size = a.place.size.min(length);
+        }
+        let start = self.range(&a.place)?.start;
+        let end = self.argument_range(&a)?.end;
+        Ok((start, end.saturating_sub(start)))
+    }
+
+    fn target<'t>(&'t self, p: &'t Place) -> Target<'t> {
+        Target { name: &p.name, kind: &p.kind, size: p.size }
+    }
+
+    fn target_at(&self, p: &Place) -> Result1<(usize, usize)> {
+        let range = self.range(p)?;
+        Ok((range.start, range.len()))
+    }
+
+    fn set_number(&mut self, p: &Place, value: Decimal) -> Result1<()> {
+        self.put(p, value, false, false)
+    }
+
+    fn bytes(&self, at: usize, length: usize) -> &[u8] {
+        &self.memory[at..at + length]
+    }
+
+    fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
+        &mut self.memory[at..at + length]
+    }
+
+    fn eib_bytes(&mut self) -> &mut [u8] {
+        let start = self.cics.eib.expect("the task was started");
+        &mut self.memory[start..start + EIB_SIZE]
+    }
+
+    fn time(&self) -> Result1<Now> {
+        Machine::time(self)
+    }
+
+    fn description(&self) -> Option<&Description> {
+        self.described.as_ref().map(|d| &*d.description)
+    }
+
+    fn delay(&mut self, seconds: u64) {
+        if let Some(d) = &self.described {
+            d.time.delayed.set(d.time.delayed.get() + seconds);
+        }
+    }
+
+    fn state(&mut self) -> &mut State {
+        &mut self.cics.state
+    }
+
+    fn put_pointer(&mut self, p: &Place, address: u64) -> Result1<()> {
+        self.put_address(p, address)
+    }
+
+    fn pointer_in(&self, p: &Place) -> Result1<u64> {
+        self.address(&Address::In(p.clone()))
+    }
+
+    fn address_of(&self, a: &Argument) -> Result1<u64> {
+        self.address(&Address::Of(a.place.clone()))
+    }
+
+    fn get_storage(&mut self, size: u128) -> Option<(usize, u64)> {
+        let (block, address) = self.new_storage(Decimal::new(size as i128, 0))?;
+        self.cics.task_storage.insert(block.start);
+        Some((block.start, address))
+    }
+
+    fn free_storage(&mut self, address: u64) -> bool {
+        let is_storage = self.memory_at(address, "it").is_ok_and(|r| self.cics.task_storage.contains(&r.start));
+        is_storage && self.give_back(address).is_some()
+    }
+
+    fn commarea_address(&self) -> Result1<Option<u64>> {
+        let commarea = self.cics.levels.last().and_then(|l| l.commarea.clone()).filter(|r| !r.is_empty());
+        commarea.map(|r| self.address_at(r.start, "DFHCOMMAREA")).transpose()
+    }
+
+    fn eib_address(&self) -> Result1<u64> {
+        self.address_at(self.eib()?, EIB)
     }
 }

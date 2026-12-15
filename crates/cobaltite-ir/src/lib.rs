@@ -66,7 +66,7 @@ pub use rules::{file_rules, shape, style, FirstValue, Precision, RestOfArea, Rul
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{declared_uses, occurrence, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
-pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
+pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, InProgram, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 
 pub use cobaltite_runtime::LAST_SWITCH;
 

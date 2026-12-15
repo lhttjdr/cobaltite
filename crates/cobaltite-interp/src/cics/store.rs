@@ -6,7 +6,7 @@ use std::ops::{Bound, Range};
 use cobaltite_ir::{Cics, CicsCommand, CicsValue, Expression};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, LONGEST};
+use super::{has, option, quoted, raised, wrong, Done, Executes, LONGEST};
 use crate::description::{self, DataSet, Queue};
 use crate::{Machine, Problem, Result1};
 
@@ -121,7 +121,7 @@ impl Machine<'_> {
                 file.map_or(0, key_size)
             }
         };
-        self.part_of(c, "RIDFLD", size)
+        self.part_range(c, "RIDFLD", size)
     }
 
     /// What a command looks for, after KEYLENGTH and GENERIC were checked.
@@ -151,7 +151,7 @@ impl Machine<'_> {
         // Without LENGTH the translator takes that of the area.
         let room = match self.count(c, "LENGTH")? {
             Some(n) => n,
-            None => self.area_in(c, "INTO")?.map_or(0, |a| a.len() as i128),
+            None => self.area_in(c, "INTO")?.map_or(0, |a| a as i128),
         };
         let is_longer = self.puts(c, &record, &["LENGTH"])?;
         match () {
@@ -320,7 +320,7 @@ impl Machine<'_> {
         if !is_next && b.generic.is_some() {
             return raised("INVREQ", 24);
         }
-        let range = self.part_of(c, "RIDFLD", full)?;
+        let range = self.part_range(c, "RIDFLD", full)?;
         let given = self.memory[range.clone()].to_vec();
         // Another key in RIDFLD starts it anew from there.
         let counts = b.generic.unwrap_or(full);

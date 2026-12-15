@@ -5,9 +5,9 @@ use std::ops::Range;
 use cobaltite_ir::{Area, Cics, CicsCommand, CicsValue, Datum, ANY_KEY};
 use cobaltite_runtime::{display_as, Decimal, Kind};
 
-use super::{has, option, quoted, raised, time, wrong, Done};
+use super::{has, option, quoted, raised, wrong, Done, Executes, Times};
 use crate::description::{Entered, Input, ItemName, Value};
-use crate::{Machine, Problem, Result1};
+use crate::{Machine, Result1};
 
 impl Machine<'_> {
     pub(super) fn sends(&mut self, c: &Cics) -> Done<()> {
@@ -134,7 +134,7 @@ impl Machine<'_> {
     /// Puts the fields of a map into its record, and their lengths before them,
     /// as BMS does. All others have LOW-VALUES.
     fn puts_fields(&mut self, c: &Cics, values: &[(ItemName, Value)]) -> Result1<()> {
-        let record = self.area_in(c, "INTO")?.expect("it was added");
+        let record = self.area_range(c, "INTO")?.expect("it was added");
         self.memory[record.clone()].fill(0);
         for (name, value) in values {
             let (_, d, range) = self.named(name)?;
@@ -232,16 +232,5 @@ impl Machine<'_> {
             self.give(&p.name, &kind, range, &value)?;
         }
         Ok(())
-    }
-
-    /// The seconds of HOURS, MINUTES and SECONDS, or of an option which has them
-    /// as hhmmss.
-    pub(super) fn seconds(&self, c: &Cics, packed: &str) -> Done<u64> {
-        if let Some(n) = self.count(c, packed)? {
-            return time::checked(n / 10000, n / 100 % 100, n % 100, false);
-        }
-        let one = |name| Ok::<_, Problem>(self.count(c, name)?.unwrap_or(0));
-        let is_alone = ["HOURS", "MINUTES", "SECONDS"].iter().filter(|n| has(c, n)).count() == 1;
-        time::checked(one("HOURS")?, one("MINUTES")?, one("SECONDS")?, is_alone)
     }
 }

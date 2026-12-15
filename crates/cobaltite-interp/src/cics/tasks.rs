@@ -10,7 +10,7 @@
 use cobaltite_ir::{BlockId, Cics, EIB_SIZE};
 
 use super::channels::Passed;
-use super::{has, raised, wrong, Done, Level, NOT_KNOWN};
+use super::{has, raised, wrong, Done, Executes, Level, Times, NOT_KNOWN};
 use crate::description::Retrieve;
 use crate::{Machine, Problem, Result1};
 
@@ -144,7 +144,7 @@ impl Machine<'_> {
         self.cics.key = None;
         self.cics.task_storage.clear();
         self.cics.copies.clear();
-        self.cics.freed.clear();
+        self.cics.state.freed.clear();
         self.given = None;
         self.is_back = false;
         let channel = self.new_channels(s.channel);

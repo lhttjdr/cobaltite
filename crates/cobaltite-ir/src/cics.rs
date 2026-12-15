@@ -242,38 +242,14 @@ const EITHER: &[&[&str]] = &[
     &["INTO", "SET", "NODATA"],
 ];
 
-pub use cobaltite_runtime::cics::{CONDITIONS, KEYS};
+pub use cobaltite_runtime::cics::{EibKind, CONDITIONS, EIB_FIELDS, EIB_SIZE, KEYS};
 
 /// For all of the PA and PF keys and CLEAR, but not ENTER.
 pub const ANY_KEY: &str = "ANYKEY";
 
 /// The name which the EIB has among the EXTERNAL records.
 pub const EIB: &str = "DFHEIBLK";
-pub const EIB_SIZE: usize = 85;
 const COMMAREA: &str = "DFHCOMMAREA";
-
-/// Its fields, with where they start and how many bytes they have.
-pub const EIB_FIELDS: &[(&str, usize, usize, EibKind)] = &[
-    ("EIBTIME", 0, 4, EibKind::Packed), ("EIBDATE", 4, 4, EibKind::Packed), ("EIBTRNID", 8, 4, EibKind::Text),
-    ("EIBTASKN", 12, 4, EibKind::Packed), ("EIBTRMID", 16, 4, EibKind::Text), ("EIBCPOSN", 22, 2, EibKind::Binary),
-    ("EIBCALEN", 24, 2, EibKind::Binary), ("EIBAID", 26, 1, EibKind::Text), ("EIBFN", 27, 2, EibKind::Text),
-    ("EIBRCODE", 29, 6, EibKind::Text), ("EIBDS", 35, 8, EibKind::Text), ("EIBREQID", 43, 8, EibKind::Text),
-    ("EIBRSRCE", 51, 8, EibKind::Text), ("EIBSYNC", 59, 1, EibKind::Text), ("EIBFREE", 60, 1, EibKind::Text),
-    ("EIBRECV", 61, 1, EibKind::Text), ("EIBATT", 63, 1, EibKind::Text), ("EIBEOC", 64, 1, EibKind::Text),
-    ("EIBFMH", 65, 1, EibKind::Text), ("EIBCOMPL", 66, 1, EibKind::Text), ("EIBSIG", 67, 1, EibKind::Text),
-    ("EIBCONF", 68, 1, EibKind::Text), ("EIBERR", 69, 1, EibKind::Text), ("EIBERRCD", 70, 4, EibKind::Text),
-    ("EIBSYNRB", 74, 1, EibKind::Text), ("EIBNODAT", 75, 1, EibKind::Text), ("EIBRESP", 76, 4, EibKind::Binary),
-    ("EIBRESP2", 80, 4, EibKind::Binary), ("EIBRLDBK", 84, 1, EibKind::Text),
-];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EibKind {
-    Text,
-    /// COMP
-    Binary,
-    /// PIC S9(7) COMP-3
-    Packed,
-}
 
 /// "CVDAs and numeric values" in the documentation. Only those are in it for
 /// which its two lists agree.
