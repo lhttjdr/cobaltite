@@ -215,7 +215,8 @@ but also `TRUNC` and others which change what a program does.
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
-Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE`, which need pointers;
+Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` without pointers, with several rows or other
+types than those in [compatibility.md](compatibility.md#what-can-be-executed);
 `DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
 declares. `DESCRIBE` does not set `SQLDATA`, and `SQLERRD(1)` and `SQLERRD(2)` are never set.

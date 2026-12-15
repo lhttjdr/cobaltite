@@ -21,6 +21,8 @@ const MAX_EXPONENT: i128 = 100;
 pub(crate) enum Value {
     Operand(Operand),
     Expression(Expression),
+    /// NULL, ADDRESS OF or a pointer.
+    Address(Address),
 }
 
 /// A name with what belongs to it.
@@ -82,6 +84,15 @@ impl Lowerer<'_> {
     }
 
     pub fn place(&self, node: &Rc<Tree>) -> Result<Place> {
+        let place = self.any_place(node)?;
+        match &*place.kind {
+            Kind::Pointer(_) => error(node, format!("{} is a pointer, and cannot be used here", place.name)),
+            _ => Ok(place),
+        }
+    }
+
+    /// The same, also for pointers.
+    pub fn any_place(&self, node: &Rc<Tree>) -> Result<Place> {
         if let Some(counter) = linage_counter(node) {
             return self.linage_counter(&counter);
         }
@@ -95,10 +106,16 @@ impl Lowerer<'_> {
 
     fn place_with(&self, name: Name, subscripts: Vec<Expression>) -> Result<Place> {
         let mut place = self.place_in(self.resolved(&name.node)?, &name.node, subscripts)?;
+        if let Kind::Pointer(_) = &*place.kind {
+            self.needs_pointers(&name.node)?;
+        }
         if let Some(m) = name.modifier {
             let is_dbcs = *place.kind == Kind::Dbcs;
             let is_wide = is_dbcs || place.kind.is_national();
-            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_))) || is_floating(&place) {
+            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
+                || matches!(&*place.kind, Kind::Pointer(_))
+                || is_floating(&place)
+            {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
             place.part = Some(Box::new(crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? }));
@@ -119,7 +136,7 @@ impl Lowerer<'_> {
         let first = |s| if is_all(s) { Ok(Expression::Number(Decimal::new(1, 0))) } else { self.subscript(s) };
         let subscripts = name.subscripts.iter().map(first).collect::<Result<_>>()?;
         let mut place = self.place_with(name, subscripts)?;
-        let Some(item) = place.item else { return unsupported(&node) };
+        let Some(item) = place.item.filter(|_| !matches!(&*place.kind, Kind::Pointer(_))) else { return unsupported(&node) };
         if place.slides.is_some() {
             return error(&node, format!("not supported: the subscript ALL for {}, whose place depends on an OCCURS DEPENDING ON", place.name));
         }
@@ -372,6 +389,7 @@ impl Lowerer<'_> {
         match self.value(node)? {
             Value::Operand(o) => Ok(o),
             Value::Expression(_) => unsupported(node),
+            Value::Address(_) => error(node, format!("{} is an address, and cannot be used here", upper(node))),
         }
     }
 
@@ -379,7 +397,16 @@ impl Lowerer<'_> {
         if let Some(special) = self.function_value(node).or_else(|| self.length_of(node)) {
             return special;
         }
+        if crate::pointers::is_null(node) {
+            return Ok(Value::Address(Address::Null));
+        }
+        // Any name after WHEN is taken for that of a condition.
+        let in_name = node.child_named("identifier").filter(|_| node.is_node_named("conditionName"));
+        if let Some(address) = in_name.as_ref().unwrap_or(node).child_named("dataAddressIdentifier") {
+            return self.address_of(&address).map(Value::Address);
+        }
         let operand = match node.name().unwrap_or_default() {
+            "addressOf" | "dataAddressIdentifier" => return self.address_of(node).map(Value::Address),
             "cicsValue" => self.cics_value(node)?,
             "identifier" if node.has_child("cicsValue") => self.cics_value(node)?,
             "conditionName" if only(node).is_ok_and(|n| n.has_child("cicsValue")) => self.cics_value(node)?,
@@ -407,7 +434,10 @@ impl Lowerer<'_> {
             }
             _ => return unsupported(node),
         };
-        Ok(Value::Operand(operand))
+        Ok(match operand {
+            Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => Value::Address(Address::In(p)),
+            other => Value::Operand(other),
+        })
     }
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
@@ -420,7 +450,7 @@ impl Lowerer<'_> {
             let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
             return self.literal_text(&there.program.constants[i].value, node);
         }
-        Ok(Operand::Item(self.place(node)?))
+        Ok(Operand::Item(self.any_place(node)?))
     }
 
     // -- expressions ---------------------------------------------------------
@@ -575,7 +605,7 @@ pub(crate) fn as_number(value: Value, node: &Tree) -> Result<Expression> {
         Value::Operand(Operand::Number(n, _)) => Ok(Expression::Number(n)),
         Value::Operand(Operand::Figurative(Figurative::Zero)) => Ok(Expression::Number(Decimal::ZERO)),
         Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => Ok(Expression::Item(p)),
-        Value::Operand(_) => error(node, format!("{} is not a number", upper(node))),
+        Value::Operand(_) | Value::Address(_) => error(node, format!("{} is not a number", upper(node))),
     }
 }
 

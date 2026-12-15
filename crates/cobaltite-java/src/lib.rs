@@ -105,7 +105,13 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     for m in models {
         match ir::lower(m, options.clone()) {
-            Ok(programs) => lowered.push(programs),
+            Ok(programs) => {
+                // The data of Java has no addresses.
+                for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_pointers) {
+                    errors.extend(syntax::error::<()>(&program.node, "not supported in Java: pointers and ADDRESS OF").err());
+                }
+                lowered.push(programs);
+            }
             Err(e) => errors.extend(e),
         }
     }

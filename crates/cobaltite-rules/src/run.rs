@@ -123,6 +123,7 @@ const SELDOM_NEEDED: Run = Run {
     display_has_exceptions: Some(false),
     has_screens: Some(false),
     passes_integers: Some(false),
+    has_gnucobol_pointers: Some(false),
     surroundings: Some(Surroundings::None),
     closed_files_have_modes: Some(false),
     finds_files_before_modes: Some(false),
@@ -283,6 +284,11 @@ run_rules! {
     /// Otherwise arguments need to be described as the parameters, and RETURNING is in both
     /// programs.
     passes_integers: bool = "by-value", |v| choice(v, &[("as-described", false), ("integers", true)]);
+    /// Pointers can be moved, go up and down, have an order, and are shown in hexadecimal
+    /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items. Otherwise they can
+    /// only be set and be equal, INITIALIZE leaves them out, and ALLOCATE is for those of the
+    /// LINKAGE SECTION.
+    has_gnucobol_pointers: bool = "pointers", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
     /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
     /// it, unless they have one themselves.
     inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);

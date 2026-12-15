@@ -244,7 +244,7 @@ impl Lowerer<'_> {
                 }));
             }
             let operand = match name.as_str() {
-                "LENGTH" | "BYTE-LENGTH" => self.operand(&arguments[0])?,
+                "LENGTH" | "BYTE-LENGTH" => self.measured(&arguments[0])?,
                 _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
                 _ => self.characters(&arguments[0])?,
             };
@@ -601,7 +601,7 @@ impl Lowerer<'_> {
         if !upper(&of).starts_with("LENGTH OF ") {
             return Some(unsupported(literal));
         }
-        let length = self.operand(&item).and_then(|o| self.length(o, literal));
+        let length = self.measured(&item).and_then(|o| self.length(o, literal));
         Some(length.map(|e| match e {
             Expression::Number(n) => self.known_length(n),
             e => Value::Expression(e),
@@ -710,7 +710,7 @@ impl Lowerer<'_> {
                 Operand::Text(text.into_bytes())
             }
             Value::Operand(o) => o,
-            Value::Expression(_) => return unsupported(node),
+            Value::Expression(_) | Value::Address(_) => return unsupported(node),
         })
     }
 }

@@ -233,6 +233,23 @@ impl Session<'_> {
     }
 }
 
+impl<'a> Session<'a> {
+    /// The programs and EXTERNAL records of the programs before LINK.
+    pub fn before_link(&self) -> impl Iterator<Item = (&[Option<Loaded>], &[(&'a External, usize)])> {
+        self.levels.iter().map(|l| (&l.loaded[..], &l.externals[..]))
+    }
+
+    /// What has its own place in the memory: the EIB, and the areas which programs got.
+    pub fn areas(&self) -> impl Iterator<Item = Range<usize>> + '_ {
+        self.eib.iter().map(|&e| e..e + EIB_SIZE).chain(self.levels.iter().filter_map(|l| l.commarea.clone()))
+    }
+
+    /// Where the memory of the program which LINK started begins.
+    pub fn start(&self) -> usize {
+        self.levels.last().map_or(0, |l| l.start)
+    }
+}
+
 impl<'a> Machine<'a> {
     // -- the task ------------------------------------------------------------
 
@@ -314,7 +331,7 @@ impl<'a> Machine<'a> {
                         b.len()
                     }
                     _ => {
-                        let is_it = |d: &&cobaltite_ir::Datum| d.area == Area::Parameter(0) && d.groups.is_empty() && !d.redefines;
+                        let is_it = |d: &&cobaltite_ir::Datum| crate::described::is_parameter(&self.programs[0], d.area, 0) && d.groups.is_empty() && !d.redefines;
                         let Some(record) = self.programs[0].data.iter().filter(|_| has_commarea).find(is_it) else {
                             return wrong("the program has no DFHCOMMAREA, so `cics.commarea` can only have a value");
                         };
@@ -324,6 +341,7 @@ impl<'a> Machine<'a> {
                         }
                         self.memory.resize(start + record.size, 0);
                         self.current.parameters.push(Some(start..self.memory.len()));
+                        self.tell_addresses()?;
                         self.fill_parameter(0, &c.given, record, start)?;
                         self.current.parameters.clear();
                         length
@@ -340,15 +358,14 @@ impl<'a> Machine<'a> {
             depth: 0, start, command: None, commarea, invoked_by: String::new(), loaded: Vec::new(), externals: Vec::new(), length: 0,
         };
         self.cics.levels.push(level);
-        Ok(())
+        self.tell_addresses()
     }
 
     /// Whether the argument is a COMMAREA which is not there, so that the program can pass it on.
     pub(crate) fn is_missing(&self, a: &Argument) -> bool {
-        let Area::Parameter(n) = a.place.area else { return false };
-        self.programs[self.current.program].cics.is_some()
-            && a.place.part.is_none()
-            && self.current.parameters.get(n).is_some_and(Option::is_none)
+        let is_for_cics = self.programs[self.current.program].cics.is_some() && a.place.part.is_none();
+        let Area::Parameter(n) = a.place.area else { return is_for_cics && self.has_no_address(a.place.area) };
+        is_for_cics && self.current.parameters.get(n).is_some_and(Option::is_none)
     }
 
     /// The arguments for the parameters of a program. Those which went through the translator
@@ -669,6 +686,7 @@ impl<'a> Machine<'a> {
         self.cics.levels.push(level);
         let frame = self.enters(id, commarea, then)?;
         self.callers.push(std::mem::replace(&mut self.current, frame));
+        self.tell_addresses()?;
         Ok(Next::To(Some(self.programs[id].entry)))
     }
 
@@ -684,7 +702,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new() })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
@@ -703,7 +721,7 @@ impl<'a> Machine<'a> {
         // gets what is put into it.
         let is_same = commarea == self.cics.levels[level].commarea;
         let copy = commarea.clone().filter(|_| !is_same).map(|c| self.memory[c].to_vec());
-        self.memory.truncate(start);
+        self.give_up_memory(start);
         let commarea = match copy {
             Some(copy) => {
                 self.memory.extend(&copy);
@@ -717,6 +735,7 @@ impl<'a> Machine<'a> {
         self.current = self.enters(id, commarea.clone(), then)?;
         let l = &mut self.cics.levels[level];
         (l.commarea, l.invoked_by) = (commarea, invoked_by);
+        self.tell_addresses()?;
         Ok(Next::To(Some(self.programs[id].entry)))
     }
 
@@ -762,7 +781,7 @@ impl<'a> Machine<'a> {
     fn unwind(&mut self, depth: usize) {
         while let Some(l) = self.cics.levels.pop_if(|l| l.depth > depth) {
             (self.loaded, self.externals) = (l.loaded, l.externals);
-            self.memory.truncate(l.start);
+            self.give_up_memory(l.start);
             self.eib_number("EIBCALEN", l.length);
         }
         while self.callers.len() > depth {

@@ -134,7 +134,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 41 of the 49 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 41 of the 50 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -460,6 +460,38 @@ The same goes for a number which is too long for a picture with floating signs. 
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
 suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
+### Pointers
+
+The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
+or `gnucobol`, as cobc 3.2 does it. For Micro Focus it is not known, so programs with pointers are refused.
+
+| | IBM | GnuCOBOL |
+| --- | --- | --- |
+| `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes, little endian |
+| `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each |
+| `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items |
+| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile |
+| `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ |
+| Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on |
+| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` |
+| `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits |
+| `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong |
+| `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals |
+| `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` |
+| Java | ✘ | ✘ |
+
+Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
+`MOVE` of a group or a file. They are never given out twice, so a pointer to storage which is gone, such as the
+`LOCAL-STORAGE` of a program which has ended, one which was cancelled, or what `FREE` gave back, is an error where it is
+used, as is an item of `LINKAGE` without an address, `CALL` of `NULL`, and `FREE` of an address which `ALLOCATE` did not
+give. The manual of IBM says that what happens then is not defined; cobc 3.2 reads other storage, crashes or does nothing.
+For GnuCOBOL that is the only difference we know of, except that the numbers of the addresses are others.
+`ALLOCATE` without `INITIALIZED` gives zeros. A parameter which the caller did not give has no address for IBM, as its
+manual says, and for GnuCOBOL its `ADDRESS OF` is `NULL`, as cobc 3.2 does it.
+
+With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and the storage of a program which `LINK`
+executed is gone after it.
+
 ### The screen of Micro Focus
 
 `ACCEPT` and `DISPLAY` for the screen, the `SCREEN SECTION`, `CONSOLE IS CRT`, `CURSOR` and `CRT STATUS` are
@@ -596,7 +628,8 @@ not supported. What a program sets is only for itself, and for finding its files
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs) |
 | DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |
-| `PIC U`, pointers | ✘ |
+| `PIC U` | ✘ |
+| Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ for IBM and GnuCOBOL, see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
@@ -605,7 +638,8 @@ not supported. What a program sets is only for itself, and for finding its files
 | `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](input.md#sql) |
 | `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](input.md#several-rows-and-not-the-next-one) |
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
-| `OPEN`, `FETCH`, `EXECUTE` with a descriptor, result sets of procedures | ✘ |
+| `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 484, 492, 496, 500 and 504, without several rows |
+| Result sets of procedures | ✘ |
 | `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands) |
 | `EXEC DLI` | ✘ |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |

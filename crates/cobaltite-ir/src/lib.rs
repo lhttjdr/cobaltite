@@ -26,6 +26,7 @@ mod national;
 mod nested;
 mod operands;
 mod outside;
+mod pointers;
 mod reports;
 mod rules;
 mod screens;
@@ -53,6 +54,7 @@ pub use lower::{join, lower, Options};
 pub use cobaltite_rules::Surroundings;
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use outside::Outside;
+pub use pointers::{Address, Based};
 pub use rules::{style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
@@ -86,6 +88,10 @@ pub struct Program {
     /// What it gives back, with RETURNING in the header. It is in its own data, and as at
     /// first in every call.
     pub returning: Option<Place>,
+    /// The records which are where a pointer says, instead of at a fixed place.
+    pub based: Vec<Based>,
+    /// It has pointers, and uses them.
+    pub uses_pointers: bool,
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,
@@ -102,6 +108,9 @@ pub struct Program {
     pub sql_area: SqlArea,
     /// Its own data, as it is when the program starts.
     pub memory: Vec<u8>,
+    /// Where its records are in that, in this order. Each is a piece of storage of its own
+    /// for pointers.
+    pub records: Vec<Range<usize>>,
     /// The parts of the memory which are as at first in every call.
     pub local: Vec<Range<usize>>,
     pub blocks: Vec<Block>,
@@ -267,6 +276,16 @@ pub enum Operation {
     ForgetException,
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
+    /// SET for pointers. The address is found once, before.
+    Point { to: Vec<Place>, at: Address },
+    /// SET ... UP BY for a pointer, also for DOWN. What `by` has after the point is cut off.
+    PointBy { pointer: Place, by: Expression },
+    /// ALLOCATE: so many bytes, rounded up. All are zero, then `first` is moved to them, or
+    /// `pieces` are put at these offsets. The pointers get the address, or NULL if there is
+    /// no room.
+    Allocate { size: Expression, first: Option<Operand>, pieces: Vec<(usize, Vec<u8>)>, to: Vec<Place> },
+    /// FREE, which makes the pointer NULL.
+    Free { pointer: Place },
     /// INITIALIZE: puts constant bytes at these offsets.
     Fill { to: Place, pieces: Vec<(usize, Vec<u8>)> },
     /// STRING. Each item is taken up to its delimiter, or all of it. Fails on
@@ -463,6 +482,8 @@ pub struct Argument {
     /// Where the record ends which it is in: the program which is called can
     /// go that far. Not set for parameters, which know it themselves.
     pub end: Option<usize>,
+    /// It was made for the call.
+    pub is_copy: bool,
 }
 
 /// How a program gets an argument.
@@ -727,6 +748,13 @@ pub enum Area {
     Outer(usize),
     /// What a program around this one was called with.
     OuterParameter(usize, usize),
+    /// Where a pointer says; an index into [`Program::based`].
+    Based(usize),
+    /// The same of a program around this one.
+    OuterBased(usize, usize),
+    /// Storage at this address, which only comes up when the program runs: where an SQLDA
+    /// says that a host variable is.
+    Address(u64),
 }
 
 impl Place {
@@ -885,6 +913,7 @@ pub enum Condition {
     Numbers(Expression, Relation, Expression),
     /// Compares characters.
     Texts(Operand, Relation, Operand),
+    Addresses(Address, Relation, Address),
     Class(Place, Class),
     /// Whether all characters are among those of a CLASS of the program.
     Characters(Place, Rc<[u8]>),

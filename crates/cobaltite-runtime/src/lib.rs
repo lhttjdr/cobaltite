@@ -28,6 +28,7 @@ pub mod keyed;
 mod moves;
 mod national;
 mod number;
+mod pointer;
 pub mod screen;
 pub mod text;
 pub mod xml;
@@ -44,6 +45,7 @@ pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, move_to, Class, Figurative, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
 pub use number::{Number, Repr, SignPlace};
+pub use pointer::Pointer;
 
 use std::fmt;
 
@@ -67,6 +69,8 @@ pub enum Kind {
     NationalEdited(Editing),
     /// Characters of two bytes in a code page which is not known.
     Dbcs,
+    /// USAGE POINTER and the like.
+    Pointer(Pointer),
 }
 
 impl Kind {
@@ -110,6 +114,8 @@ pub enum Fault {
     /// An item with DBCS characters would need spaces, which are different in
     /// each code page.
     DbcsSpace,
+    /// There is no address for a pointer, or one which is too long for it.
+    NotPointer,
 }
 
 impl fmt::Display for Fault {
@@ -121,6 +127,7 @@ impl fmt::Display for Fault {
             Fault::NoPower => write!(f, "this power has no value"),
             Fault::NotCharacters => write!(f, "this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16"),
             Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
+            Fault::NotPointer => write!(f, "this is not an address for the pointer"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
             Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
         }

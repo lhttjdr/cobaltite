@@ -1,0 +1,312 @@
+//! Pointers. What is expected with GnuCOBOL is what cobc 3.2 makes of these programs,
+//! where it does not crash. With IBM it is what the Language Reference tells.
+
+use cobaltite_interp::{run_in, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Rules};
+
+fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, String> {
+    thread_local! {
+        static PARSER: CobolParser =
+            CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    }
+    let results = PARSER.with(|p| p.parse_string(source));
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = Rules::of(dialect);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) });
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true });
+    lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))
+}
+
+/// What it displays, and then what is wrong, if anything.
+#[track_caller]
+fn outcome(source: &str, dialect: Dialect) -> String {
+    let mut out = Vec::new();
+    let programs = lowered(source, dialect).unwrap_or_else(|e| panic!("{e}\n{source}"));
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let result = run_in(&programs, world);
+    let mut text = String::from_utf8(out).unwrap();
+    match result {
+        Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+        Err(other) => panic!("{other}"),
+        Ok(_) => {}
+    }
+    text
+}
+
+const BOTH: [Dialect; 2] = [Dialect::GnuCobol, Dialect::Ibm];
+const G: [Dialect; 1] = [Dialect::GnuCobol];
+const I: [Dialect; 1] = [Dialect::Ibm];
+
+fn program(name: &str, data: &str, header: &str, statements: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\n")
+}
+
+#[track_caller]
+fn check(dialects: &[Dialect], data: &str, statements: &str, expected: &str) {
+    check_all(dialects, &program("T", data, "", &format!("{statements}\nSTOP RUN.")), expected);
+}
+
+#[track_caller]
+fn check_all(dialects: &[Dialect], source: &str, expected: &str) {
+    for &d in dialects {
+        assert_eq!(outcome(source, d), expected, "{d:?}\n{source}");
+    }
+}
+
+#[track_caller]
+fn refused(dialects: &[Dialect], data: &str, statements: &str, expected: &str) {
+    for &d in dialects {
+        let source = program("T", data, "", &format!("{statements}\nSTOP RUN."));
+        let wrong = lowered(&source, d).err().unwrap_or_else(|| panic!("{d:?} accepts it: {source}"));
+        assert!(wrong.contains(expected), "{d:?}: {wrong}\n{source}");
+    }
+}
+
+const DATA: &str = "WORKING-STORAGE SECTION.
+01 P USAGE POINTER.
+01 Q USAGE POINTER VALUE NULL.
+01 R. 05 A PIC X(3) VALUE 'ABC'. 05 B PIC X(3) VALUE 'DEF'.
+01 N PIC 9(4).
+LINKAGE SECTION.
+01 L. 05 L1 PIC X(2). 05 L2 PIC X(4).
+01 M PIC X(6).
+77 O PIC X(100).";
+
+#[test]
+fn address_of_linkage_items() {
+    check(&BOTH, DATA, "SET ADDRESS OF L TO ADDRESS OF R DISPLAY L1 '-' L2
+        MOVE 'XY' TO L1 DISPLAY R
+        SET P TO ADDRESS OF L SET ADDRESS OF M TO P DISPLAY M
+        SET Q TO ADDRESS OF R IF P = Q DISPLAY 'SAME' END-IF
+        SET Q TO NULL IF Q = NULL AND P NOT = NULL DISPLAY 'NULL' END-IF
+        IF ADDRESS OF L = ADDRESS OF R DISPLAY 'ALSO' END-IF
+        SET P Q TO ADDRESS OF B IF P = Q AND P NOT = ADDRESS OF A DISPLAY 'B' END-IF
+        SET ADDRESS OF L TO P DISPLAY L1", "AB-CDEF\nXYCDEF\nXYCDEF\nSAME\nNULL\nALSO\nB\nDE\n");
+    check(&BOTH, DATA, "IF ADDRESS OF L = NULL DISPLAY 'NO' END-IF DISPLAY L1", "NO\nL is used, but it has no address");
+    check(&BOTH, DATA, "SET ADDRESS OF L TO ADDRESS OF R SET ADDRESS OF L TO NULL MOVE 'A' TO L1", "L is used, but it has no address");
+    check(&BOTH, DATA, "SET ADDRESS OF O TO ADDRESS OF R DISPLAY O(1:6) DISPLAY O(2:6)",
+        "ABCDEF\nO goes up to byte 7, but there are only 6 bytes from the address of its record on");
+}
+
+#[test]
+fn groups_and_tables_of_pointers() {
+    let data = "WORKING-STORAGE SECTION.
+01 G. 05 P USAGE POINTER OCCURS 3. 05 X PIC X.
+01 H. 05 Q USAGE POINTER OCCURS 3. 05 Y PIC X.
+01 I PIC 9 VALUE 2.
+01 A PIC X(3) VALUE 'ABC'.
+LINKAGE SECTION.
+01 L PIC X(3).";
+    check(&BOTH, data, "SET P(1) P(3) TO NULL SET P(I) TO ADDRESS OF A MOVE 'Z' TO X MOVE G TO H
+        SET ADDRESS OF L TO Q(2) DISPLAY L Y IF Q(3) = NULL AND Q(2) = P(2) DISPLAY 'OK' END-IF
+        IF G = H DISPLAY 'SAME' END-IF", "ABCZ\nOK\nSAME\n");
+}
+
+#[test]
+fn order_and_arithmetic() {
+    check(&G, DATA, "SET P TO ADDRESS OF A MOVE P TO Q SET Q UP BY 3 MOVE 2 TO N SET Q UP BY N SET Q DOWN BY 2
+        IF Q = ADDRESS OF B DISPLAY 'B' END-IF IF P < Q AND Q >= P DISPLAY 'LESS' END-IF
+        SET ADDRESS OF L TO Q DISPLAY L1 MOVE NULL TO P DISPLAY P
+        EVALUATE Q WHEN NULL DISPLAY 'NULL' WHEN ADDRESS OF B DISPLAY 'AT B' END-EVALUATE
+        IF NULL = P DISPLAY 'YES' END-IF
+        SET ADDRESS OF L TO NULL SET P TO ADDRESS OF L2 DISPLAY P
+        MOVE LOW-VALUES TO R SET Q DOWN BY 200 SET ADDRESS OF M TO Q DISPLAY M",
+        "B\nLESS\nDE\n0x0000000000000000\nAT B\nYES\n0x0000000000000002\nM is used, but its address is not that of any storage, or of storage which is gone");
+    refused(&I, DATA, "IF P < Q DISPLAY 'A' END-IF", "addresses can only be equal or not");
+    refused(&I, DATA, "SET P UP BY 1", "cannot go up or down");
+    refused(&I, DATA, "MOVE P TO Q", "");
+    refused(&BOTH, DATA, "MOVE P TO N", "");
+    refused(&BOTH, DATA, "MOVE 0 TO P", "");
+    refused(&BOTH, DATA, "ADD 1 TO P", "");
+    refused(&BOTH, DATA, "IF P = N DISPLAY 'A' END-IF", "");
+    refused(&BOTH, DATA, "IF NULL = NULL DISPLAY 'A' END-IF", "");
+    check(&I, DATA, "DISPLAY Q", "0000000000\n");
+}
+
+#[test]
+fn addresses_which_cannot_be_set() {
+    refused(&BOTH, DATA, "SET ADDRESS OF R TO P", "the address of R cannot be set");
+    refused(&BOTH, DATA, "SET ADDRESS OF L1 TO P", "the address of L1 cannot be set");
+    refused(&BOTH, DATA, "SET P TO 5", "");
+    refused(&BOTH, DATA, "SET N TO ADDRESS OF A", "");
+    refused(&BOTH, DATA, "STRING P DELIMITED BY SIZE INTO R", "");
+    refused(&[Dialect::MicroFocus], DATA, "SET P TO ADDRESS OF R", "there is no rule for run.pointers");
+}
+
+#[test]
+fn initialize() {
+    let data = "WORKING-STORAGE SECTION.
+01 G. 05 P USAGE POINTER. 05 X PIC X VALUE 'A'.";
+    let statements = "SET P TO ADDRESS OF G INITIALIZE G IF P = NULL DISPLAY 'NULL' X ELSE DISPLAY 'KEPT' X END-IF";
+    check(&G, data, statements, "NULL \n");
+    check(&I, data, statements, "KEPT \n");
+    check(&G, data, "SET P TO ADDRESS OF G INITIALIZE P IF P = NULL DISPLAY 'NULL' END-IF", "NULL\n");
+    refused(&I, data, "INITIALIZE P", "which is a pointer");
+    let data = "WORKING-STORAGE SECTION.
+01 G. 05 P USAGE POINTER. 05 X PIC X VALUE 'A'.
+01 H. 05 P USAGE POINTER. 05 X PIC X VALUE 'B'.";
+    let statements = "SET P OF G TO ADDRESS OF G SET P OF H TO NULL MOVE CORRESPONDING G TO H
+        IF P OF H = NULL DISPLAY 'NULL' X OF H ELSE DISPLAY 'SET' X OF H END-IF";
+    check(&G, data, statements, "SETA\n");
+    check(&I, data, statements, "NULLA\n");
+}
+
+/// The callee can change the special register of IBM, but for cobc it gets a copy.
+#[test]
+fn parameters() {
+    let data = "WORKING-STORAGE SECTION.
+01 P USAGE POINTER.
+01 R PIC X(4) VALUE 'ABCD'.
+LINKAGE SECTION.
+01 L PIC X(4).";
+    let sub = |header: &str, statements: &str| {
+        program("S", "WORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.\nLINKAGE SECTION.\n01 Q USAGE POINTER.\n01 K PIC X(4).", header, &format!("{statements}\nGOBACK.\nEND PROGRAM S."))
+    };
+    let main = |statements: &str, s: &str| format!("{}END PROGRAM T.\n{s}", program("T", data, "", &format!("{statements}\nSTOP RUN.")));
+    let get = sub(" USING Q", "SET Q TO ADDRESS OF W");
+    check_all(&BOTH, &main("CALL 'S' USING P SET ADDRESS OF L TO P DISPLAY L MOVE 'ZZ' TO L CALL 'S' USING P DISPLAY L", &get), "WXYZ\nZZ  \n");
+    check_all(&BOTH, &main("SET P TO NULL CALL 'S' USING BY CONTENT P IF P = NULL DISPLAY 'NULL' END-IF", &get), "NULL\n");
+    let text = main("SET ADDRESS OF L TO ADDRESS OF R CALL 'S' USING BY REFERENCE ADDRESS OF L DISPLAY L", &get);
+    check_all(&G, &text, "ABCD\n");
+    check_all(&I, &text, "WXYZ\n");
+    let show = sub(" USING BY VALUE Q", "SET ADDRESS OF K TO Q DISPLAY K SET Q TO NULL");
+    check_all(&BOTH, &main("SET P TO ADDRESS OF R CALL 'S' USING BY VALUE P IF P = ADDRESS OF R DISPLAY 'KEPT' END-IF", &show), "ABCD\nKEPT\n");
+    check_all(&I, &main("CALL 'S' USING BY VALUE ADDRESS OF R", &show), "ABCD\n");
+    assert!(lowered(&main("CALL 'S' USING BY VALUE ADDRESS OF R", &show), Dialect::GnuCobol).unwrap_err().contains("cobc passes something else"));
+}
+
+/// The address of a parameter can be set, until the next call.
+#[test]
+fn address_of_parameters() {
+    let main = program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING R CALL 'S' USING R DISPLAY R STOP RUN.\nEND PROGRAM T.");
+    let sub = program("S", "WORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.\nLINKAGE SECTION.\n01 K PIC X(4).\n01 O PIC X(4).", " USING K",
+        "DISPLAY K IF ADDRESS OF O = NULL SET ADDRESS OF O TO ADDRESS OF W END-IF MOVE 'N' TO O
+         SET ADDRESS OF K TO ADDRESS OF W MOVE 'ZZ' TO K DISPLAY O GOBACK.\nEND PROGRAM S.");
+    check_all(&BOTH, &format!("{main}{sub}"), "ABCD\nZZ  \nABCD\nZZ  \nABCD\n");
+    // What is not there is NULL.
+    let main = program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
+    let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
+    check_all(&BOTH, &format!("{main}{sub}"), "NONE\nABCD\n");
+}
+
+/// What has no address is passed as nothing by cobc.
+#[test]
+fn arguments_without_address() {
+    let main = program("T", "LINKAGE SECTION.\n01 L PIC X(4).", "", "SET ADDRESS OF L TO NULL CALL 'S' USING L STOP RUN.\nEND PROGRAM T.");
+    let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' END-IF GOBACK.\nEND PROGRAM S.");
+    check_all(&G, &format!("{main}{sub}"), "NONE\n");
+    check_all(&I, &format!("{main}{sub}"), "L is used, but it has no address");
+}
+
+#[test]
+fn storage_which_is_gone() {
+    let main = |statements: &str| program("T", "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).", "", &format!("{statements} SET ADDRESS OF L TO P DISPLAY L STOP RUN.\nEND PROGRAM T."));
+    let gone = "L is used, but its address is not that of any storage, or of storage which is gone";
+    let sub = |section: &str| program("S", &format!("{section} SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.\nLINKAGE SECTION.\n01 Q USAGE POINTER."), " USING Q", "SET Q TO ADDRESS OF W GOBACK.\nEND PROGRAM S.");
+    check_all(&BOTH, &(main("CALL 'S' USING P") + &sub("WORKING-STORAGE")), "WXYZ\n");
+    check_all(&BOTH, &(main("CALL 'S' USING P CANCEL 'S'") + &sub("WORKING-STORAGE")), gone);
+    check_all(&BOTH, &(main("CALL 'S' USING P") + &sub("LOCAL-STORAGE")), gone);
+}
+
+#[test]
+fn global_linkage_items() {
+    let main = "IDENTIFICATION DIVISION. PROGRAM-ID. T. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 R PIC X(4) VALUE 'ABCD'. LINKAGE SECTION. 01 L GLOBAL PIC X(4).
+        PROCEDURE DIVISION. CALL 'S' USING R DISPLAY L STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. S. DATA DIVISION. LINKAGE SECTION. 01 K PIC X(4).
+        PROCEDURE DIVISION USING K. SET ADDRESS OF L TO ADDRESS OF K MOVE 'XY' TO L GOBACK.
+        END PROGRAM S. END PROGRAM T.";
+    check_all(&I, main, "XY  \n");
+    assert!(lowered(main, Dialect::GnuCobol).unwrap_err().contains("in another program, as cobc cannot compile it"));
+}
+
+const BASED: &str = "WORKING-STORAGE SECTION.
+01 P USAGE POINTER.
+01 Q USAGE POINTER.
+01 N PIC 9(9) VALUE 5.
+01 D PIC 9V9 VALUE 4.5.
+01 B BASED. 05 B1 PIC X(3) VALUE 'ABC'. 05 B2 PIC 9(3). 05 FILLER PIC X(2). 05 B3 PIC 9(4) COMP VALUE 7.
+LINKAGE SECTION.
+01 L PIC X(5).
+01 K PIC X(20).";
+
+const LINKED: &str = "WORKING-STORAGE SECTION.
+01 P USAGE POINTER.
+01 Q USAGE POINTER.
+01 N PIC S9(9) VALUE 5.
+01 D PIC 9V9 VALUE 4.5.
+LINKAGE SECTION.
+01 B. 05 B1 PIC X(3) VALUE 'ABC'. 05 B2 PIC 9(3). 05 FILLER PIC X(2). 05 B3 PIC 9(4) COMP VALUE 7.
+01 L PIC X(5).
+01 K PIC X(20).";
+
+#[test]
+fn allocate_and_free() {
+    let statements = "ALLOCATE B INITIALIZED RETURNING P DISPLAY B1 '/' B2 '/' B3 IF P = ADDRESS OF B DISPLAY 'P' END-IF
+        MOVE 'XYZ' TO B1 ALLOCATE B INITIALIZED SET ADDRESS OF L TO P DISPLAY L(1:3) B1
+        FREE P IF P = NULL AND ADDRESS OF L NOT = NULL DISPLAY 'FREE' END-IF DISPLAY L";
+    let wrong = "L is used, but its address is not that of any storage, or of storage which is gone";
+    check(&G, BASED, statements, &format!("ABC/000/0007\nP\nXYZABC\nFREE\n{wrong}"));
+    check(&I, LINKED, statements, &format!("ABC/000/0007\nP\nXYZABC\nFREE\n{wrong}"));
+    for (d, data) in [(G, BASED), (I, LINKED)] {
+        check(&d, data, "ALLOCATE N CHARACTERS INITIALIZED RETURNING P SET ADDRESS OF L TO P
+            IF L = LOW-VALUES DISPLAY 'LOW' END-IF MOVE 'ABCDE' TO L SET Q TO P ALLOCATE 5 CHARACTERS RETURNING P DISPLAY L
+            IF P NOT = Q DISPLAY 'OTHER' END-IF SET ADDRESS OF K TO Q DISPLAY K", "LOW\nABCDE\nOTHER\nK goes up to byte 20, but there are only 5 bytes from the address of its record on");
+        check(&d, data, "MOVE 0 TO N ALLOCATE N CHARACTERS RETURNING P IF P = NULL DISPLAY 'NULL' END-IF
+            ALLOCATE 2 * 3 + 1 CHARACTERS RETURNING P IF P NOT = NULL DISPLAY 'SOME' END-IF", "NULL\nSOME\n");
+        refused(&d, data, "ALLOCATE N CHARACTERS", "");
+    }
+    check(&I, LINKED, "ALLOCATE D CHARACTERS INITIALIZED RETURNING P SET ADDRESS OF L TO P IF L = LOW-VALUES DISPLAY 'FIVE' END-IF", "FIVE\n");
+    refused(&G, BASED, "ALLOCATE D CHARACTERS RETURNING P", "a length with decimals");
+    refused(&G, BASED, "ALLOCATE L", "has to be BASED");
+    refused(&I, LINKED, "ALLOCATE B LOC 64 RETURNING P", "LP(64)");
+    check(&I, LINKED, "ALLOCATE B LOC 24 RETURNING P IF P NOT = NULL DISPLAY 'YES' END-IF", "YES\n");
+    check(&G, BASED, "ALLOCATE 5 CHARACTERS INITIALIZED TO 'AB' RETURNING P SET ADDRESS OF L TO P DISPLAY L '.'
+        ALLOCATE 5 CHARACTERS INITIALIZED TO ALL 'XY' RETURNING P SET ADDRESS OF L TO P DISPLAY L '.'", "AB   .\nXYXYX.\n");
+}
+
+/// Memory which was given back is used again, but with another address.
+#[test]
+fn free() {
+    check(&G, BASED, "FREE P SET P TO ADDRESS OF N SET Q TO P FREE P IF P = Q DISPLAY 'KEPT' END-IF
+        ALLOCATE B FREE B IF ADDRESS OF B = NULL DISPLAY 'NULL' END-IF
+        ALLOCATE B SET P TO ADDRESS OF B SET Q TO P FREE P FREE Q IF Q NOT = NULL DISPLAY 'TWICE' END-IF
+        FREE ADDRESS OF B DISPLAY B1", "KEPT\nNULL\nTWICE\nB is used, but its address is not that of any storage, or of storage which is gone");
+    check(&I, LINKED, "FREE P", "FREE for P, which does not have the address of storage from ALLOCATE");
+    check(&I, LINKED, "ALLOCATE 9 CHARACTERS RETURNING P SET Q TO P FREE P FREE Q", "FREE for Q, which does not have the address of storage from ALLOCATE");
+    for (d, data) in [(G, BASED), (I, LINKED)] {
+        check(&d, data, "PERFORM 3000 TIMES ALLOCATE 1000000 CHARACTERS RETURNING P IF P = NULL DISPLAY 'NONE' END-IF FREE P END-PERFORM DISPLAY 'DONE'", "DONE\n");
+    }
+}
+
+/// A program cannot go on with what another one has freed.
+#[test]
+fn freed_parameters() {
+    let main = program("T", "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).", "",
+        "ALLOCATE 4 CHARACTERS RETURNING P SET ADDRESS OF L TO P CALL 'S' USING L P STOP RUN.\nEND PROGRAM T.");
+    let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).\n01 Q USAGE POINTER.", " USING K Q", "MOVE 'A' TO K DISPLAY K FREE Q DISPLAY K GOBACK.\nEND PROGRAM S.");
+    check_all(&BOTH, &(main + &sub), "A   \nK is used, but its storage is gone");
+}
+
+#[test]
+fn pointers_to_programs() {
+    let data = |usage: &str| format!("WORKING-STORAGE SECTION.\n01 P USAGE {usage}.\n01 Q USAGE {usage}.\n01 X PIC X(8) VALUE 'S'.\n01 D USAGE POINTER.");
+    let sub = program("S", "WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.", "", "ADD 1 TO N DISPLAY 'S' N GOBACK.\nEND PROGRAM S.");
+    let main = |usage: &str, statements: &str| program("T", &data(usage), "", &format!("{statements} STOP RUN.\nEND PROGRAM T.")) + &sub;
+    let all = [(G, "PROGRAM-POINTER"), (G, "PROCEDURE-POINTER"), (I, "PROCEDURE-POINTER"), (I, "FUNCTION-POINTER")];
+    for (d, usage) in all {
+        check_all(&d, &main(usage, "SET P TO ENTRY 'S' CALL P SET Q TO ENTRY X CALL Q IF P = Q DISPLAY 'SAME' END-IF SET Q TO P CALL Q"), "S1\nS2\nSAME\nS3\n");
+        check_all(&d, &main(usage, "SET P TO NULL IF P = NULL DISPLAY 'NULL' END-IF CALL P"), "NULL\nthe program in P is called, but it is NULL");
+        let wrong = lowered(&main(usage, "SET P TO ENTRY 'S' SET D TO P"), d[0]).unwrap_err();
+        assert!(wrong.contains("D can only have the address of a data item"), "{wrong}");
+        assert!(lowered(&main(usage, "SET D TO ENTRY 'S'"), d[0]).is_err());
+        assert!(lowered(&main(usage, "CALL D"), d[0]).is_err());
+    }
+    let cancelled = main("PROCEDURE-POINTER", "SET P TO ENTRY 'S' CALL P CANCEL 'S' CALL P");
+    check_all(&G, &cancelled, "S1\nS1\n");
+    check_all(&I, &cancelled, "S1\nP is called, but it does not have the address of a program, or of one which was cancelled");
+    let unknown = main("PROCEDURE-POINTER", "SET P TO ENTRY 'NOPE' IF P = NULL DISPLAY 'NULL' END-IF");
+    check_all(&G, &unknown, "NULL\n");
+    check_all(&I, &unknown, "there is no program \"NOPE\"");
+}

@@ -454,7 +454,38 @@ A
     refused("SQL{DESCRIBE S1 INTO :HOSTS}.", "not supported: HOSTS, as it has no SQL");
     refused("SQL{DESCRIBE INPUT S1 INTO SQLDA}.", "not supported: DESCRIBE INPUT S1 INTO SQLDA");
     refused("SQL{DESCRIBE S1 INTO SQLDA USING LABELS}.", "not supported: INTO SQLDA USING LABELS");
-    refused("SQL{EXECUTE S1 USING DESCRIPTOR :SQLDA}.", "as the descriptor has addresses of data, and there are no pointers");
+}
+
+/// The host variables are where SQLDATA and SQLIND say, as in "Field descriptions of an
+/// occurrence of a base SQLVAR" of the SQL Reference of Db2 for z/OS.
+#[test]
+fn descriptors() {
+    let set = "MOVE 4 TO SQLN SQLD.
+        MOVE 452 TO SQLTYPE(1) MOVE 5 TO SQLLEN(1) SET SQLDATA(1) TO ADDRESS OF NAME.
+        MOVE 501 TO SQLTYPE(2) MOVE 2 TO SQLLEN(2) SET SQLDATA(2) TO ADDRESS OF N SET SQLIND(2) TO ADDRESS OF I.
+        MOVE 484 TO SQLTYPE(3) COMPUTE SQLLEN(3) = 7 * 256 + 2 SET SQLDATA(3) TO ADDRESS OF PRICE.
+        MOVE 448 TO SQLTYPE(4) MOVE 20 TO SQLLEN(4) SET SQLDATA(4) TO ADDRESS OF V.";
+    let prepare = "SQL{PREPARE S1 FROM 'INSERT INTO T VALUES (?, ?, ?, ?)'}.";
+    let execute = format!("{set} {prepare} MOVE 'ABC' TO NAME MOVE 7 TO N MOVE -1 TO I MOVE 1.5 TO PRICE MOVE 2 TO V-L MOVE 'xyz' TO V-T.
+        SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}}. DISPLAY SQLCODE.");
+    let d = check("other-sql = { sqlcode = 0 }", &execute, "+0000000000\n");
+    let values = |v: &[(&str, Option<&str>)]| v.iter().map(|(n, v)| (n.to_string(), v.map(str::to_string))).collect::<Vec<_>>();
+    assert_eq!(d.statements()[1].values, values(&[("SQLVAR(1)", Some("ABC")), ("SQLVAR(2)", None), ("SQLVAR(3)", Some("1.50")), ("SQLVAR(4)", Some("xy"))]));
+    // FETCH puts the row there.
+    let toml = answer("SELECT ...", "rows = [['XY', 7, -3.25, 'a b'], ['Z', { null = true }, 0, 'b']]");
+    let fetch = format!("{set} SQL{{DECLARE C2 CURSOR FOR SELECT A, B, C, D FROM T}}. SQL{{OPEN C2}}.
+        PERFORM 2 TIMES SQL{{FETCH C2 USING DESCRIPTOR :SQLDA}} DISPLAY NAME '|' N '|' I '|' PRICE '|' V-L '|' V-T(1:V-L) END-PERFORM.
+        SQL{{FETCH C2 INTO DESCRIPTOR SQLDA}}. DISPLAY SQLCODE.");
+    check(&toml, &fetch, "XY   |+0007|+0000|-00003.25|+0003|a b\nZ    |+0007|-0001|+00000.00|+0001|b\n+0000000100\n");
+    // What is wrong in it is found out when it is used.
+    let open = |change: &str| format!("{set} {change} SQL{{DECLARE C2 CURSOR FOR S1}}. {prepare} SQL{{OPEN C2 USING DESCRIPTOR :SQLDA}}.");
+    let toml = format!("other-sql = {{ sqlcode = 0 }}
+{}", answer("INSERT ...", "rows = []"));
+    fails(&toml, &open("SET SQLDATA(3) TO NULL."), "SQLVAR(3) is used, but it has no address");
+    fails(&toml, &open("MOVE 5 TO SQLD."), "SQLD is 5, but it has to be from 0 to SQLN, which is 4");
+    fails(&toml, &open("MOVE 392 TO SQLTYPE(1)."), "not supported: SQLTYPE 392 in SQLVAR(1)");
+    fails(&toml, &open("MOVE 30 TO SQLLEN(1)."), "SQLVAR(1) has 30 bytes, but there are only 5 from its address on");
+    refused("SQL{FETCH C1 FOR 2 ROWS USING DESCRIPTOR :SQLDA}.", "with a descriptor");
 }
 
 /// Cursors and prepared statements are known in the whole source.
@@ -511,7 +542,7 @@ fn not_supported() {
     let result = run(&lowered(&source("DISPLAY 'X'. SQL{COMMIT}.")).unwrap(), &mut out, &mut Vec::new());
     let expected = "EXEC SQL is only executed with a description of the input, which has what it gives";
     assert!(matches!(result, Err(Failure::Program { text, .. }) if text == expected) && out.is_empty());
-    refused("SQL{FETCH C1 USING DESCRIPTOR :Q}.", "not supported: FETCH C1 USING DESCRIPTOR :Q, as the descriptor has addresses of data, and there are no pointers");
+    refused("SQL{FETCH C1 USING DESCRIPTOR :Q}.", "not supported: Q, as it has no SQLNAME, so it is not an SQLDA of Db2");
     refused("SQL{SELECT A INTO :DEEP FROM T}.", "not supported: :DEEP, as it has groups in it, or a table in a table");
     refused("SQL{SELECT A INTO NAME FROM T}.", "not understood: NAME");
     refused("SQL{FROB T1}.", "not understood: FROB T1");

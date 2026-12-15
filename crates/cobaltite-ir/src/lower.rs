@@ -1,6 +1,7 @@
 //! From the semantic model to the intermediate representation: the data, and
 //! what holds the rest together.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -33,6 +34,10 @@ pub(crate) struct Unknown {
     name: String,
     keys: Vec<&'static str>,
     after_table: Option<AfterTable>,
+    /// The bytes of an address.
+    address: Option<u64>,
+    /// See [`crate::pointers::addressed`].
+    addressed: HashSet<(ProgramId, ItemId)>,
 }
 
 /// More than any compiler allows.
@@ -53,6 +58,8 @@ pub(crate) struct Lowerer<'a> {
     /// Where records of the program itself end, by where they start.
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
+    pub based: Vec<Based>,
+    pub uses_pointers: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -120,7 +127,7 @@ pub(crate) struct Lowerer<'a> {
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let (rules, unknown) = match options.rules.run.for_programs() {
-        Ok((rules, keys)) => (rules, Unknown { name: options.rules.name.clone(), keys, after_table: options.rules.storage.after_variable_table }),
+        Ok((rules, keys)) => (rules, Unknown { name: options.rules.name.clone(), keys, after_table: options.rules.storage.after_variable_table, address: options.rules.storage.address, addressed: crate::pointers::addressed(model) }),
         Err(missing) => {
             let what = match missing.as_slice() {
                 all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
@@ -204,6 +211,8 @@ fn program<'a>(
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
+        based: Vec::new(),
+        uses_pointers: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -295,6 +304,8 @@ fn program<'a>(
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
     }
+    let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
+    records.sort_by_key(|r| r.start);
     Ok(Program {
         name: program_name(&heading, &p.name, rules),
         parent: p.parent,
@@ -312,6 +323,9 @@ fn program<'a>(
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
+        records,
+        based: l.based.clone(),
+        uses_pointers: l.uses_pointers.get(),
         local: std::mem::take(&mut l.local),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
@@ -404,6 +418,7 @@ impl<'a> Lowerer<'a> {
     /// A number for the program's own use.
     pub fn counter(&mut self, name: &str, digits: u32) -> Place {
         let place = hidden(name, self.size, digits);
+        self.extents.insert(self.size, self.size + place.size);
         self.size += place.size;
         place
     }
@@ -417,6 +432,9 @@ impl<'a> Lowerer<'a> {
     /// Characters for the program's own use.
     pub fn temporary(&mut self, name: &str, size: usize) -> Place {
         let place = Place { size, kind: Rc::new(Kind::Text), ..hidden(name, self.size, 4) };
+        if size > 0 {
+            self.extents.insert(self.size, self.size + size);
+        }
         self.size += size;
         place
     }
@@ -483,6 +501,21 @@ impl<'a> Lowerer<'a> {
             };
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
+                _ if self.is_based(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
+                    match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
+                        Ok(area) => {
+                            if item.section == Section::LocalStorage {
+                                let p = &self.based[self.based.len() - 1].pointer;
+                                self.local.push(p.address..p.address + p.size);
+                            }
+                            (area, 0)
+                        }
+                        Err(e) => {
+                            self.fail(e);
+                            continue;
+                        }
+                    }
+                }
                 (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
                     Some(n) => (Area::Parameter(n), 0),
                     None if self.returning == Some(i) => (Area::Own, self.size),
@@ -619,7 +652,7 @@ impl<'a> Lowerer<'a> {
                 continue;
             }
             // What is all zero anyway.
-            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Pointer | Usage::ProcedurePointer | Usage::Index) {
+            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index) || self.pointer_usage(&item.usage).is_some() {
                 continue;
             }
             let is_separate = item.sign.is_some_and(|s| s.separate);
@@ -641,7 +674,7 @@ impl<'a> Lowerer<'a> {
 
     /// The bytes which SYNCHRONIZED leaves free after an item without a VALUE, as
     /// cobc fills them: like a text or number which is right before them.
-    fn slack_after(&self, id: ItemId) -> Vec<(usize, Vec<u8>)> {
+    pub fn slack_after(&self, id: ItemId) -> Vec<(usize, Vec<u8>)> {
         let items = &self.program.items;
         let Some(byte) = self.filler(id) else { return Vec::new() };
         let mut at = id;
@@ -680,7 +713,7 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    fn cleared_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+    pub fn cleared_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let node = &self.program.items[id].node;
         let (kind, layout) = (self.kind_of(id)?, self.layout(id, node)?);
         let mut bytes = vec![0; layout.size as usize];
@@ -725,11 +758,16 @@ impl<'a> Lowerer<'a> {
     }
 
     /// The bytes of all occurrences.
-    fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+    pub fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
         let (kind, layout) = (self.kind(id)?, self.layout(id, &item.node)?);
+        match (&*kind, crate::pointers::is_null(one)) {
+            (Kind::Pointer(_), true) => return self.everywhere(id, vec![0; layout.size as usize]),
+            (Kind::Pointer(_), false) | (_, true) => return error(&clause, "only a pointer can have the VALUE NULL, and it cannot have another one"),
+            _ => {}
+        }
         let literal = match (self.floating_literal(one), &*kind) {
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
@@ -827,6 +865,11 @@ impl<'a> Lowerer<'a> {
     fn varies(&self, id: ItemId) -> bool {
         let varies = |i: ItemId| self.program.items[i].occurs.is_some_and(|o| o.variable) || self.varies(i);
         self.program.items[id].children.iter().any(|&c| varies(c))
+    }
+
+    /// The bytes of an address.
+    pub fn address_size(&self) -> Option<usize> {
+        self.unknown.address.map(|n| n as usize)
     }
 
     /// Where items are which follow a table with OCCURS DEPENDING ON.
@@ -1062,6 +1105,9 @@ impl<'a> Lowerer<'a> {
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
         }
+        if let Some(pointer) = self.pointer_usage(&item.usage) {
+            return Ok(Kind::Pointer(pointer));
+        }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
             return Ok(Kind::Number(Number { repr: Repr::Native, digits, scale: 0, signed }));
         }
@@ -1263,7 +1309,7 @@ impl<'a> Lowerer<'a> {
         match place.area {
             Area::Own | Area::Outer(_) => {}
             Area::External(n) => return Some(self.externals[n].size),
-            Area::Parameter(_) | Area::OuterParameter(..) => return None,
+            Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_) => return None,
         }
         let owner = self.owner(place);
         let record = place.item.map(|i| owner.records[&owner.program.record_of(i)].1);
