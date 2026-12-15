@@ -85,7 +85,7 @@ impl Translator<'_> {
             }
         }
         // Those for files are performed after errors.
-        let mut sections: Vec<usize> = self.ir.files.iter().flat_map(|f| &f.declaratives).filter(|d| d.outer == 0).map(|d| d.last).collect();
+        let mut sections: Vec<usize> = self.own_declaratives().into_iter().map(|d| d.last).collect();
         sections.sort_unstable();
         sections.dedup();
         for section in sections {
@@ -426,14 +426,24 @@ impl Translator<'_> {
         out
     }
 
+    /// The declaratives in this program for files: those of its own files, and
+    /// GLOBAL ones for files of the programs in it.
+    fn own_declaratives(&self) -> Vec<&cobaltite_ir::Declarative> {
+        let world = self.world;
+        let owner = |program: usize, up: usize| (0..up).try_fold(program, |i, _| world.parents[i]);
+        let below = self.programs_below().into_iter();
+        let all = below.flat_map(|(j, l)| l.files.iter().flat_map(|f| &f.declaratives).map(move |d| (j, d)));
+        all.filter(|&(j, d)| owner(j, d.outer) == Some(self.id)).map(|(_, d)| d).collect()
+    }
+
     /// The fields for the sections of the DECLARATIVES which are performed
     /// after errors.
     pub fn declarative_fields(&self, out: &mut Vec<String>) {
         let mut all: Vec<(&usize, &String)> = self.declaratives.iter().collect();
         all.sort_unstable();
+        let own = self.own_declaratives();
         for (&section, field) in all {
-            let declaratives = self.ir.files.iter().flat_map(|f| &f.declaratives);
-            let mode = match declaratives.filter(|d| d.outer == 0).find(|d| d.last == section).and_then(|d| d.mode) {
+            let mode = match own.iter().find(|d| d.last == section).and_then(|d| d.mode) {
                 None => "null",
                 Some(OpenMode::Input) => "CobolFile.OpenMode.INPUT",
                 Some(OpenMode::Output) => "CobolFile.OpenMode.OUTPUT",

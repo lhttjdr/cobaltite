@@ -7,7 +7,7 @@
 //! sharing the storage, they do share it: see `sharing.rs`. No program can be
 //! called again before it came back.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -82,6 +82,8 @@ pub(crate) struct Interface<'a> {
     program: &'a Program,
     ir: &'a ir::Program,
     parameters: Vec<Parameter>,
+    /// The fields of the sections of the DECLARATIVES, by their numbers.
+    pub declaratives: HashMap<usize, String>,
     /// What is after RETURNING in the header.
     returning: Option<Parameter>,
 }
@@ -238,7 +240,8 @@ impl<'a> Translator<'a> {
             described(item, sharing.shared[self.id].contains(&n), changes)
         };
         let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), false, true));
-        Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect() }
+        let declaratives = self.declaratives.clone();
+        Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect(), declaratives }
     }
 
     /// The object of a program, as this one finds it.

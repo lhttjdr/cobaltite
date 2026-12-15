@@ -56,7 +56,8 @@
 - **`SEARCH`** 是一个 `while (true)` 循环，与解释器相同（`cobaltite-ir/src/searching.rs`）：索引超过开始时的出现次数就执行 `AT END`，依次检查各个 `WHEN`，然后索引和 `VARYING` 的数据项前进。`SEARCH ALL` 用 `low` 和 `high` 把表中剩下的部分逐个键地对半分。`WHEN` 中的 `EXIT PERFORM` 通过标签离开内联 `PERFORM`。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。
 - **`LINAGE`**：每次 `OPEN` 和 `WRITE` 之前，文件取得该子句此时的值 `f.paged(lines, footing, top, bottom)`，并像运行时的 `write_on_page` 那样自己记住页面和 `LINAGE-COUNTER`（`f.linageCounter()`）。带 `END-OF-PAGE` 的 `WRITE` 之后询问 `f.isAtEndOfPage()`；`WRITE` 没有出错且没有到达页尾时执行 `NOT END-OF-PAGE`。
-- **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。
+- **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, program, canBeShorter)` 给出：第一个程序创建它，字节都为 0，其他程序在长度允许时得到同一个存储。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。
+- **文件错误的说明性过程**是类 `CobolFile.Declarative` 的字段，执行它们的节。语句告诉文件程序为它准备了哪些说明性过程：`f.declaring(errors).openInput()`；`f.declare()` 执行此时需要的那个，即对文件打开方式而言的第一个。如果执行了，语句的其余部分就被略过：`if (!f.declare()) { ... }`。`unexpected()` 表示文件结束或无效键是错误，因为语句没有处理它的短语。外层程序中的 `USE GLOBAL` 说明性过程是该程序的类的字段，这个类包含本程序的类：`Outer.this.errUse`。
 - **名字在数据项中的文件**在每次打开之前被告知名字：`f.named(path).openInput()`。
 - **OPTIONAL 文件**被这样告知（`optional()`）。不存在的这种文件对输入没有记录，对其余方式则会被创建，与解释器相同；此时 `OPEN` 的状态为 "05"，对 `OUTPUT` 仅限 GnuCOBOL 的行顺序文件。与 cobc 相同，目录不存在的 GnuCOBOL 的 I-O 文件（顺序文件或相对文件），以及以 I-O 打开的行顺序文件，不会被创建：它们没有记录，`REWRITE` 给出 "43"，对相对文件的 `WRITE` 给出 "24"。对 GnuCOBOL，按键对不存在的这种文件的第一次 `READ` 报告结束。
 - **记录区的其余部分**在读取较短记录时按 GnuCOBOL 的规则保留。所以在 `read()` 之前由 `over(area.text())` 说明那里有什么。`READ ... INTO` 只得到读取的内容，`whole(text)`。在相对文件中，整个记录区连同记录的长度都被保留。

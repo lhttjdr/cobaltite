@@ -61,6 +61,8 @@ pub(crate) struct Fields {
     pub passing: HashSet<ItemId>,
     /// The field with the order of PROGRAM COLLATING SEQUENCE, a `Cobol.Order`.
     pub collation: Option<String>,
+    /// EXTERNAL records, which are areas: the index of each in the `externals` of the IR.
+    pub externals: HashMap<ItemId, usize>,
 }
 
 impl Fields {
@@ -356,6 +358,9 @@ impl<'a> Translator<'a> {
             }
             let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
             bases.insert(chain[0], matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset));
+            if let Area::External(n) = place.area {
+                self.fields.externals.insert(chain[0], n);
+            }
             used.extend(chain);
         }
         for (item, address) in self.find_keys(&used) {
@@ -632,7 +637,9 @@ impl<'a> Translator<'a> {
         if self.closes_files {
             fields.push("\n    /** For CANCEL: the files which are still open. */".into());
             fields.push("    void closeFiles() {".into());
-            for (name, _) in self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort) {
+            // EXTERNAL ones only by some rules.
+            let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
+            for (name, _) in self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| is_closed(f)) {
                 fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.close();\n        }}"));
             }
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));

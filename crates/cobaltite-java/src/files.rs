@@ -122,6 +122,10 @@ impl Translator<'_> {
                 Some(k) => self.keyed_file(id, k),
                 None => ("", String::new()),
             };
+            let external = cobaltite_ir::externals::external_name(file);
+            if external.is_some() {
+                self.check_external(id);
+            }
             let kind = match file.organization {
                 _ if file.keyed.is_some() => kind,
                 Organization::Lines => "lines",
@@ -161,7 +165,7 @@ impl Translator<'_> {
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
             let optional = if file.is_optional { ".optional()" } else { "" };
             let pages = if file.linage.is_some() && self.ir.rules.pages_have_whole_lines { ".wholeLines()" } else { "" };
-            let modes = if has_modes { ".keepsModes()" } else { "" };
+            let modes = if has_modes || (external.is_some() && self.ir.rules.closed_files_have_modes) { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
             if let Some((from, to)) = file.fits {
@@ -171,10 +175,42 @@ impl Translator<'_> {
                 lengths.push_str(".withControlByte()");
             }
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
-            out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status};",
+            let made = format!(
+                "{class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status}",
                 quoted(assigned),
-            ));
+            );
+            let made = match external {
+                Some(e) => {
+                    let key = if self.ir.rules.external_files_have_case { e.to_string() } else { e.to_ascii_uppercase() };
+                    format!("CobolFile.external({}, () -> {made})", quoted(key.as_bytes()))
+                }
+                None => made,
+            };
+            out.push(format!("    private final {class} {field} = {made};"));
+        }
+    }
+
+    /// An EXTERNAL file is one object, which the first program makes: what it
+    /// is made with has to be the same in all of them. The interpreter finds
+    /// other differences in the descriptions when a program is called.
+    fn check_external(&mut self, id: FileId) {
+        let (ir, world) = (self.ir, self.world);
+        let file = &ir.files[id];
+        let programs = world.all.iter().map(|&(_, l)| l).filter(|l| !std::ptr::eq(*l, ir));
+        let others = programs.flat_map(|l| l.files.iter().map(move |g| (l, g)));
+        let mut why = None;
+        for (l, g) in others.filter(|(_, g)| cobaltite_ir::externals::is_same_file(ir, file, g)) {
+            why = why.or(match () {
+                _ if cobaltite_ir::externals::not_same_file((l, g), (ir, file)).is_some() => Some("its description"),
+                _ if g.status.is_some() != file.status.is_some() => Some("whether it has a FILE STATUS"),
+                _ if (g.organization == Organization::Print) != (file.organization == Organization::Print) => Some("whether it is written with ADVANCING"),
+                _ => None,
+            });
+        }
+        if let Some(what) = why {
+            let text = format!("not supported in Java: the EXTERNAL file {}, as {what} is not the same in all programs", file.name);
+            let node = &self.program.files[id].name_node;
+            self.fail(crate::syntax::error::<()>(node, text).unwrap_err());
         }
     }
 
@@ -193,7 +229,16 @@ impl Translator<'_> {
     /// `declaring(...).`, with the declaratives which this program has for
     /// a file, the first one for its mode is taken. Nothing if there are none.
     pub fn declaring(&self, file: FileId) -> String {
-        let all: Vec<&str> = self.ir.files[file].declaratives.iter().map(|d| self.declaratives[&d.last].as_str()).collect();
+        let world = self.world;
+        let field = |d: &cobaltite_ir::Declarative| match d.outer {
+            0 => self.declaratives[&d.last].clone(),
+            // A GLOBAL one of a program around this one, whose class is around this one's.
+            up => {
+                let owner = (0..up).fold(self.id, |i, _| world.parents[i].expect("there are as many"));
+                format!("{}.this.{}", world.classes[owner], self.interfaces[owner].declaratives[&d.last])
+            }
+        };
+        let all: Vec<String> = self.ir.files[file].declaratives.iter().map(field).collect();
         if all.is_empty() { String::new() } else { format!("declaring({}).", all.join(", ")) }
     }
 

@@ -163,8 +163,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 344, 344 and 343 are translated, and all of them
-  have the same report (before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  programs for `GC`, `IBM` and `ISO:1985`, 348, 348 and 347 are translated, and all of them
+  have the same report (before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
@@ -177,10 +177,10 @@ refused with an error. Still missing, with what is probably needed most first:
     at first again when control comes into the segment from another one (`run.independent-segments`), and Java
     has no segments. It would need to know in which segment control is, also after a `PERFORM` comes back.
   - Reports (4), the record of a
-    `SORT` file which is also that of another file (2), `EXTERNAL` (2), the characters of a number which are not a
+    `SORT` file which is also that of another file (2), the characters of a number which are not a
     number (2), `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
-  - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A, 2), and `USE FOR DEBUGGING` (DB102A).
+  - `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where

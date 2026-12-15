@@ -479,7 +479,6 @@ fn what_is_refused() {
     for statement in ["DISPLAY G.", "MOVE 'a' TO G.", "DISPLAY E.", "MOVE 'a' TO E."] {
         refused(after, statement, "as its place or length depends on an OCCURS DEPENDING ON which is not at the end");
     }
-    refused("01 X PIC X(5) EXTERNAL.", "DISPLAY X.", "not supported in Java: EXTERNAL data");
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");

@@ -1793,6 +1793,25 @@ final class Cobol {
         }
     }
 
+    /** EXTERNAL records: the storage of each, by its name. */
+    private static final java.util.Map<String, Area> EXTERNALS = new java.util.HashMap<>();
+
+    /**
+     * The storage of an EXTERNAL record, which all programs with one of this name share: made by the first one, with
+     * bytes 0. Another one can have a shorter record only if {@code canBeShorter}.
+     */
+    static Area external(String record, String name, int size, String program, boolean canBeShorter) {
+        Area first = EXTERNALS.get(name);
+        if (first == null) {
+            first = new Area(size, "\0".repeat(size));
+            EXTERNALS.put(name, first);
+        } else if (size > first.size || size < first.size && !canBeShorter) {
+            throw new IllegalStateException("the EXTERNAL record " + record + " has " + size + " bytes in " + program
+                    + ", but " + first.size + " bytes in the program before");
+        }
+        return size == first.size ? first : first.part(1, size);
+    }
+
     static class Area {
         /** What it is a part of. If that is at another place then this is too. */
         private Area of;
