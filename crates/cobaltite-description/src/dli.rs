@@ -7,7 +7,7 @@ use toml_edit::{Item, TableLike, Value as Toml};
 use super::{choice, integer, table, tables, text, unknown, words, yes_or_no, Entry, Read, Value};
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Ims {
+pub struct Ims {
     /// The name of the PSB, for SCHD.
     pub psb: Option<String>,
     pub databases: Vec<Database>,
@@ -21,7 +21,7 @@ pub(crate) struct Ims {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Database {
+pub struct Database {
     pub name: String,
     /// HIDAM, HDAM and so on.
     pub organization: String,
@@ -39,7 +39,7 @@ impl Database {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Segment {
+pub struct Segment {
     pub name: String,
     pub parent: Option<usize>,
     /// 1 for the root.
@@ -62,7 +62,7 @@ impl Segment {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Field {
+pub struct Field {
     pub name: String,
     /// The first byte is 0.
     pub start: usize,
@@ -71,28 +71,28 @@ pub(crate) struct Field {
 
 /// Where ISRT puts one of several with the same key, or without a key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Rule {
+pub enum Rule {
     First,
     Last,
     Here,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Pcb {
+pub struct Pcb {
     /// PCBNAME, for the AIB.
     pub name: Option<String>,
     pub kind: PcbKind,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum PcbKind {
+pub enum PcbKind {
     Io,
     Alternate { destination: Option<String>, modifiable: bool, express: bool },
     Database { database: usize, procopt: String, sensitive: Vec<usize> },
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Message {
+pub struct Message {
     pub line: u32,
     pub terminal: String,
     pub segments: Vec<Vec<u8>>,
@@ -104,7 +104,7 @@ pub(crate) struct Message {
 
 /// A call or command which does nothing but to end with a status code.
 #[derive(Clone, Debug)]
-pub(crate) struct Forced {
+pub struct Forced {
     /// See [`words`]: the function, the PCB, and the names of the segments.
     pub command: Vec<String>,
     pub line: u32,
@@ -236,7 +236,7 @@ fn database((all, span): Entry) -> Read<Database> {
 }
 
 /// Whether data can be a segment of this type.
-pub(crate) fn fits(segment: &Segment, data: &[u8]) -> Result<(), String> {
+pub fn fits(segment: &Segment, data: &[u8]) -> Result<(), String> {
     match segment.shortest {
         None if data.len() != segment.length => Err(format!("has {} bytes, not {}", data.len(), segment.length)),
         Some(shortest) => {

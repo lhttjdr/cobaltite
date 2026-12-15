@@ -19,6 +19,9 @@ impl Translator<'_> {
         if p.cut.is_some() {
             return self.no(format!("{}, whose length depends on an item", p.name));
         }
+        if let Some((_, path)) = self.occurrence.as_ref().filter(|(item, _)| p.item == Some(*item)) {
+            return Ok(path.clone());
+        }
         let Some(item) = p.item else {
             if p.name == "RETURN-CODE" {
                 self.uses_return_code = true;
@@ -83,6 +86,15 @@ impl Translator<'_> {
 
     /// From 1 in COBOL, and from 0 in Java.
     pub fn index(&mut self, e: &Expression) -> Result<String> {
+        self.index_by(e, false)
+    }
+
+    /// The same for one which is computed only once, where it can have RANDOM in it.
+    pub fn index_once(&mut self, e: &Expression) -> Result<String> {
+        self.index_by(e, true)
+    }
+
+    fn index_by(&mut self, e: &Expression, is_once: bool) -> Result<String> {
         let (base, offset) = match e {
             Expression::Binary { operator: Operator::Add, left, right, .. } => (&**left, literal(right)),
             Expression::Binary { operator: Operator::Subtract, left, right, .. } => (&**left, literal(right).map(|n| -n)),
@@ -92,7 +104,7 @@ impl Translator<'_> {
         if let Some(n) = literal(base) {
             return Ok((n + offset).to_string());
         }
-        let n = self.integer(base)?;
+        let n = self.integer_by(base, is_once)?;
         Ok(match offset {
             0 => n.code,
             1.. => format!("{} + {offset}", n.at(ADDITIVE)),
@@ -102,7 +114,12 @@ impl Translator<'_> {
 
     /// For a subscript or a position, which is an `int`.
     pub fn integer(&mut self, e: &Expression) -> Result<Num> {
-        if is_random(e) {
+        self.integer_by(e, false)
+    }
+
+    /// RANDOM is refused where the interpreter could compute it another number of times.
+    fn integer_by(&mut self, e: &Expression, is_once: bool) -> Result<Num> {
+        if is_random(e) && !is_once {
             return self.no("FUNCTION RANDOM in a subscript, a position or a length");
         }
         let mut n = self.number(e)?;

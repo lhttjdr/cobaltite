@@ -1198,14 +1198,17 @@ fn records_of_different_lengths() {
         OPEN OUTPUT A B C WRITE A1 FROM 'ab' WRITE A2 FROM 'cdef'\n\
         MOVE 3 TO L WRITE BR FROM 'ghijkl' DISPLAY S MOVE 7 TO L WRITE BR DISPLAY S MOVE 6 TO L WRITE BR\n\
         MOVE '2xyzzz' TO CR WRITE CR CLOSE A B C\n\
-        OPEN INPUT A B READ A DISPLAY A2 S READ A DISPLAY A2 S READ A DISPLAY S\n\
-        READ B DISPLAY BR L READ B DISPLAY BR L.\n";
+        OPEN INPUT A B READ A DISPLAY A1 S READ A DISPLAY A2 S READ A DISPLAY S\n\
+        READ B DISPLAY BR(1:L) L READ B DISPLAY BR L.\n";
     let files: [(&str, &[u8]); 3] = [
         ("a", b"\0\x06\0\0ab\0\x08\0\0cdef"),
         ("b", b"\0\x07\0\0ghi\0\x0A\0\0ghijkl"),
         ("c", b"\0\x07\0\0\x32xy"),
     ];
-    check_files("varying", text, "00\n44\nab  00\ncdef00\n10\nghi   03\nghijkl06\n", &files);
+    check_files("varying", text, "00\n44\nab00\ncdef00\n10\nghi03\nghijkl06\n", &files);
+    // What follows a shorter record is undefined.
+    let undefined = text.replace("DISPLAY A1 S", "DISPLAY A2 S");
+    check_files("undefined", &undefined, "00\n44\n24:23: A2 is used, but READ left it undefined, as the record of A was shorter", &files);
 }
 
 /// COPY and REPLACE are still in the tree after preprocessing.

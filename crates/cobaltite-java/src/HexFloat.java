@@ -502,4 +502,16 @@ final class HexFloat implements Comparable<HexFloat> {
         }
         return value;
     }
+
+    /**
+     * The sum of the numbers for the subscript ALL by the rules of IBM, which computes each step with no more than so
+     * many digits before the point.
+     */
+    static BigDecimal limitedSum(int digits, BigDecimal... all) {
+        BigDecimal sum = all[0];
+        for (int i = 1; i < all.length; i++) {
+            sum = limited(sum.add(all[i]), digits);
+        }
+        return sum;
+    }
 }

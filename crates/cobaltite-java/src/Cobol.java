@@ -1461,6 +1461,91 @@ final class Cobol {
      * the items are in COBOL. Classes for one of these ways have methods to
      * get and set items in it. Positions are from 1.
      */
+    // -- undefined bytes ------------------------------------------------------
+
+    /**
+     * Bytes of record areas which READ left undefined, as the record was shorter ("READ
+     * statement notes" in the Language Reference of 6.4), with the name of the file. The
+     * rules are those of the interpreter (cobaltite_ir::undefined): what is put there is not
+     * undefined any more, all are forgotten at statements which change storage in ways which
+     * are not followed, and a program which uses them ends.
+     */
+    private record Undefined(char[] all, int from, int to, String file) {}
+
+    private static final List<Undefined> undefined = new ArrayList<>();
+
+    /** Forgets all undefined bytes. */
+    static void forget() {
+        undefined.clear();
+    }
+
+    /** After a READ which gave a record of `length` characters to this area. */
+    static void readTo(Area area, int length, String file) {
+        defines(area);
+        if (length < area.size) {
+            int at = area.offset();
+            undefined.add(new Undefined(area.root(), at + length, at + area.size, file));
+        }
+    }
+
+    /** What is put there is not undefined any more. */
+    static void defines(Area area) {
+        defines(area.root(), area.offset(), area.offset() + area.size);
+    }
+
+    private static void defines(char[] all, int from, int to) {
+        if (undefined.isEmpty()) {
+            return;
+        }
+        List<Undefined> rest = new ArrayList<>();
+        for (Undefined u : undefined) {
+            if (u.all != all) {
+                rest.add(u);
+                continue;
+            }
+            if (u.from < Math.min(from, u.to)) {
+                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file));
+            }
+            if (Math.max(to, u.from) < u.to) {
+                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file));
+            }
+        }
+        undefined.clear();
+        undefined.addAll(rest);
+    }
+
+    /** How many characters an area has. */
+    static int sizeOf(Area area) {
+        return area.size;
+    }
+
+    /** The same as a condition, which is true. */
+    static boolean defined(Area area, String name) {
+        used(area, name);
+        return true;
+    }
+
+    /** The characters of `name`, which are those of the area, are used. */
+    static void used(Area area, String name) {
+        int from = area.offset();
+        usedPart(area.root(), from, from + area.size, name);
+    }
+
+    /** The same for the first `length` of them. */
+    static void used(Area area, int length, String name) {
+        int from = area.offset();
+        usedPart(area.root(), from, from + Math.min(length, area.size), name);
+    }
+
+    private static void usedPart(char[] all, int from, int to, String name) {
+        for (Undefined u : undefined) {
+            if (u.all == all && u.from < to && from < u.to) {
+                throw new IllegalStateException(name + " is used, but READ left it undefined, as the record of " + u.file
+                    + " was shorter (\"READ statement notes\" in the Language Reference of 6.4)");
+            }
+        }
+    }
+
     static class Area {
         /** What it is a part of. If that is at another place then this is too. */
         private Area of;
@@ -1507,6 +1592,24 @@ final class Cobol {
             return new Area(this, position, size);
         }
 
+        /** The storage which it is in. */
+        private char[] root() {
+            Area a = this;
+            while (a.of != null) {
+                a = a.of;
+            }
+            return a.all;
+        }
+
+        /** Where it starts in that. */
+        private int offset() {
+            int at = 0;
+            for (Area a = this; a.of != null; a = a.of) {
+                at += a.start;
+            }
+            return at;
+        }
+
         /** All of it. */
         final String text() {
             int at = 0;
@@ -1534,6 +1637,7 @@ final class Cobol {
                 at += a.start;
             }
             pad(text, size).getChars(0, size, a.all, at);
+            defines(a.all, at, at + size);
         }
     }
 

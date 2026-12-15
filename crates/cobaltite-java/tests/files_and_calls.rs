@@ -104,15 +104,15 @@ fn files() {
             WRITE R FROM 'C' BEFORE ADVANCING N LINES. WRITE R FROM 'D' AFTER 0 LINES. WRITE R FROM 'E' BEFORE PAGE. CLOSE F."),
         // Records of different lengths, which an item gets and gives.
         one(&out("v1.dat", " FILE STATUS FS"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. DISPLAY FS. MOVE 8 TO L WRITE R. MOVE 5 TO L. WRITE S FROM 'XY'. DISPLAY R. MOVE 1 TO L WRITE R. DISPLAY FS.
-            MOVE 9 TO L WRITE R. DISPLAY FS. CLOSE F. MOVE 9 TO L. WRITE R. DISPLAY FS. OPEN I-O F. READ F. DISPLAY L R '|'. MOVE 'zz' TO R. REWRITE R. DISPLAY FS. READ F INTO W. DISPLAY L W. MOVE 2 TO L. REWRITE R. DISPLAY FS. CLOSE F.
-            MOVE 0 TO L. OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' L NOT AT END DISPLAY L R '|' S '|' END-READ END-PERFORM."),
+            MOVE 9 TO L WRITE R. DISPLAY FS. CLOSE F. MOVE 9 TO L. WRITE R. DISPLAY FS. OPEN I-O F. READ F. DISPLAY L R(1:L) '|'. MOVE 'zz' TO R. REWRITE R. DISPLAY FS. READ F INTO W. DISPLAY L W. MOVE 2 TO L. REWRITE R. DISPLAY FS. CLOSE F.
+            MOVE 0 TO L. OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' L NOT AT END DISPLAY L R(1:L) '|' S '|' END-READ END-PERFORM."),
         one(&out("v2.dat", ""), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. CLOSE F. OPEN INPUT F. PERFORM VARYING L FROM 1 BY 1 UNTIL L > 4 READ F DISPLAY L END-PERFORM.
             CLOSE F. MOVE 12 TO L. OPEN OUTPUT F. WRITE R. DISPLAY 'NO'."),
         one(&out("v3.txt", " ORGANIZATION LINE SEQUENTIAL"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. MOVE SPACES TO R WRITE R. CLOSE F. OPEN INPUT F. PERFORM 4 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY L R '|' END-READ END-PERFORM."),
         one("SELECT F ASSIGN TO '@/odd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", VARYING, &with_length, "OPEN INPUT F. PERFORM UNTIL FS = '10' READ F NOT AT END DISPLAY FS L '<' R '>' END-READ END-PERFORM."),
-        one(&out("v4.rel", " ORGANIZATION RELATIVE"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. CLOSE F. OPEN I-O F. READ F. DISPLAY L R '|'. MOVE 6 TO L MOVE 'new' TO R. REWRITE R. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F DISPLAY L R '|' END-PERFORM."),
+        one(&out("v4.rel", " ORGANIZATION RELATIVE"), VARYING, &with_length, "OPEN OUTPUT F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 8 TO L WRITE R. CLOSE F. OPEN I-O F. READ F. DISPLAY L R(1:L) '|'. MOVE 6 TO L MOVE 'new' TO R. REWRITE R. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F DISPLAY L R(1:L) '|' END-PERFORM."),
         one(&out("v5.idx", " ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY S FILE STATUS FS"), VARYING, &with_length, "OPEN I-O F. OPEN OUTPUT F. CLOSE F. OPEN I-O F. MOVE 'abcdefgh' TO R. MOVE 3 TO L. WRITE R. MOVE 'bb' TO S. MOVE 8 TO L WRITE R INVALID KEY DISPLAY 'NO'. MOVE 1 TO L WRITE R INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'NO'. DISPLAY FS.
-            MOVE 'ab' TO S. READ F. DISPLAY L R '|'. MOVE 5 TO L. REWRITE R INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'GOOD'. READ F NEXT. DISPLAY L R. CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F NEXT DISPLAY L R '|' END-PERFORM."),
+            MOVE 'ab' TO S. READ F. DISPLAY L R(1:L) '|'. MOVE 5 TO L. MOVE SPACES TO R(4:). REWRITE R INVALID KEY DISPLAY 'NO' NOT INVALID KEY DISPLAY 'GOOD'. READ F NEXT. DISPLAY L R(1:L). CLOSE F. OPEN INPUT F. PERFORM 2 TIMES READ F NEXT DISPLAY L R(1:L) '|' END-PERFORM."),
         one(&out("v6.dat", ""), "FD F RECORD VARYING DEPENDING ON L.\n01 R.\n 05 K PIC X(2).\n 05 T PIC 9(2) OCCURS 1 TO 4 DEPENDING ON N.", &eof.replace("01 N ", "01 L PIC 9(4) COMP.\n01 N "),
             "OPEN OUTPUT F. MOVE 'aa' TO K. MOVE 4 TO N. MOVE 12 TO T(1) T(2). MOVE 34 TO T(3) T(4). MOVE 6 TO L WRITE R. MOVE 2 TO N. MOVE 10 TO L. WRITE R. CLOSE F. OPEN INPUT F. MOVE 1 TO N. READ F INTO W. DISPLAY L W '|'. MOVE 3 TO N. READ F INTO W. DISPLAY L W '|'."),
         one(&out("v7.txt", " ORGANIZATION LINE SEQUENTIAL"), "FD F.\n01 R.\n 05 K PIC X(2).\n 05 T PIC X OCCURS 1 TO 4 DEPENDING ON N.", eof, "MOVE 4 TO N. OPEN OUTPUT F. WRITE R FROM 'abcdef'. CLOSE F. OPEN INPUT F. MOVE 2 TO N. READ F INTO W. DISPLAY W '|'."),
@@ -384,9 +384,59 @@ fn options_of_files() {
              OPEN INPUT V. PERFORM 4 TIMES READ V DISPLAY S ' ' L END-PERFORM. CLOSE V.",
         )
     };
+    // The same for a relative file.
+    let keyed = |name: &str| {
+        with_files(
+            name,
+            &format!("SELECT W ASSIGN TO '@/{name}.dat' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY K FILE STATUS S.\n\
+                      SELECT V ASSIGN TO '@/{name}.dat' ORGANIZATION RELATIVE ACCESS SEQUENTIAL FILE STATUS S."),
+            "FD W RECORD VARYING FROM 1 TO 80 DEPENDING ON L.\n01 WR PIC X(80).\nFD V RECORD VARYING IN SIZE FROM 10 TO 50 DEPENDING ON L.\n01 R20 PIC X(20).\n01 R50 PIC X(50).",
+            "01 S PIC XX.\n01 L PIC 99.\n01 K PIC 9.",
+            "OPEN OUTPUT W. MOVE ALL 'x' TO WR. MOVE 1 TO K. MOVE 5 TO L. WRITE WR. MOVE 2 TO K. MOVE 15 TO L. WRITE WR.
+             MOVE 3 TO K. MOVE 40 TO L. WRITE WR. MOVE 4 TO K. MOVE 70 TO L. WRITE WR. CLOSE W.
+             OPEN INPUT V. PERFORM 4 TIMES READ V DISPLAY S ' ' L END-PERFORM. CLOSE V.",
+        )
+    };
     check_groups("options of files", &[
         vec![format!("       CBL NOADV\n{printer}")],
         vec![format!("       CBL VLR(COMPAT)\n{}", lengths("VLRC"))],
         vec![lengths("VLRS")],
+        vec![format!("       CBL VLR(COMPAT)\n{}", keyed("KVLRC"))],
+        vec![keyed("KVLRS")],
     ], &[]);
+}
+
+/// What follows a record which is shorter than the area is undefined ("READ statement notes" in
+/// the Language Reference of 6.4): Java ends a program which uses it where the interpreter does,
+/// by the rules of `cobaltite_ir::undefined`.
+#[test]
+fn undefined_rest_of_area() {
+    let program = |name: &str, procedure: &str| {
+        let write = "OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. MOVE 'DEFGHI' TO R. MOVE 6 TO L. WRITE R. CLOSE F. OPEN I-O F. READ F.";
+        with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
+            "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 G1 PIC X(3).\n 05 G2 PIC 9(3).",
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).",
+            &format!("{write} DISPLAY S ' ' L ' ' R(1:L).\n{procedure}\nCLOSE F. DISPLAY 'END'."),
+        )
+    };
+    let all = [
+        // The undefined part is used.
+        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY 'NO'."),
+        ("UGROUP", "MOVE G TO W. DISPLAY 'NO'."),
+        ("UADD", "ADD G2 TO N. DISPLAY 'NO'."),
+        ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
+        ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
+        // Something is put there first, or only the record is used.
+        ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
+        ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),
+        ("DWRITE", "MOVE 3 TO L. REWRITE R. DISPLAY S. READ F. DISPLAY S L R."),
+        ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
+        // A statement which is not followed forgets what is undefined.
+        ("DACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
+        ("DSTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+    ];
+    let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
+    check_groups("undefined rest of area", &groups, &[]);
 }

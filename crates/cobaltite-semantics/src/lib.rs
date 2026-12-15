@@ -18,6 +18,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 mod build;
+mod constant_expressions;
 pub mod calls;
 pub mod chart;
 pub mod cics;

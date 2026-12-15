@@ -581,9 +581,11 @@ impl Resolver<'_> {
                     complete &= self.model.programs[id].gaps.is_empty();
                     program = self.model.programs[id].parent;
                 }
-                let never = matches!(outcome, Outcome::Undefined) && crate::never::is_never_executed(node, &|n| self.constant_value(n));
-                let (certainty, text) = if never {
-                    (Certainty::Remark, format!("{text}, in a statement which is never executed"))
+                let warned = matches!(outcome, Outcome::Undefined)
+                    && self.rules.warns_after_constant_conditions == Some(true)
+                    && crate::never::is_only_warned(node, &|n| self.constant_value(n));
+                let (certainty, text) = if warned {
+                    (Certainty::Remark, format!("{text}, which cobc only warns about after a condition on constants"))
                 } else if complete || matches!(outcome, Outcome::Ambiguous(_)) {
                     (Certainty::Sure, text)
                 } else {

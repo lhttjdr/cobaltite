@@ -51,11 +51,10 @@ The rules are in [typedef.md](typedef.md). Still open:
 
 ## Data of GnuCOBOL's test suite
 
-`cobaltite check --dialect GC` reports some things in 20 of the 1255 programs of the
+`cobaltite check --dialect GC` reports some things in 19 of the 1255 programs of the
 test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 [corpus.md](corpus.md). What is left:
 
-- `COMP-1` is a verb with `-freserved=COMP-1=DISPLAY`: the reserved words cannot be changed.
 - `%47` is an octal literal with `-fhp-octal-literals`. The test suite expects that test to
   fail, as cobc takes every such literal for a number.
 - `$SET ASSIGN "EXTERNAL"` between two `SELECT` is only for the second; we take
@@ -64,14 +63,14 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
 - A dozen programs have a `CONTROL DIVISION` of GCOS. Others which are not parsed have
   the `COBOLX` format, the graphical controls of ACUCOBOL, superfluous or missing
   periods, and the first test of `XML GENERATE` in `run_ml.at`, which was not looked into.
-- cobc only warns about a name which is not defined in the statement after a condition on
-  constants which is never true, also after the `IF` or `EVALUATE` it is in, until another
-  condition or an `ELSE`. We only do so for the statements in the branch which is never
-  taken, as in its own test.
+- `-freserved="XX*=BYTE-LENGTH"`: an alias with `*` only counts where its target is a
+  keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
+  passes anyway.
 
-`COMP1"BINARY"` makes `COMP-1` an item of two bytes as `BINARY-SHORT SIGNED`, also with a
-picture which it then ignores (measured with cobc 3.2). It is still refused, as `COMP-1` is
-floating point everywhere else in the code.
+Reserved words of GnuCOBOL, still open: `-freserved-words=` (a whole list), `-fregister`;
+the keyword use of a word which `not-reserved` frees is not reported; `[names.words]` does
+not give another dialect GnuCOBOL's syntax for a word; two directives on one line, which
+cobc refuses, are taken; `REMOVE` is refused, as cobc 3.2 crashes with it.
 
 ## Calls
 
@@ -127,8 +126,7 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- For IBM the subscript `ALL`, and for GnuCOBOL in `PRESENT-VALUE` and in `DISPLAY`. Powers with `ON SIZE ERROR`, and
-  `DISPLAY` of `MEDIAN`.
+- For IBM the subscript `ALL` with arguments which are computed, or in floating point.
 - It was only tried on programs written for the tests, on none from practice. With
   `--dialect ISO:1985` hardly anything was tried.
 - All files which are translated together need the same dialect, rules and encoding in the project.
@@ -195,8 +193,11 @@ Seen in programs, and not parsed yet:
   did not find the short names either. Manuals are said to have `BCOLOR` and `FCOLOR`, which we do not accept: look them up.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
-`USAGE BINARY (n)` and the like, with the number of bytes; level 78 constants which are no single literal
-(expressions, `NEXT`, `SIZE OF`); `COPY ... PREFIXING` and `SUFFIXING`, which leave the copybook out; and the
+`USAGE BINARY (n)` and the like, with the number of bytes, whose storage is laid out (rule
+`storage.binary.given-bytes`), but the manual does not tell what happens to numbers which do not fit; level 78 constants whose expressions need the
+layout of storage (`NEXT`, `START OF`, `LENGTH OF` or `SIZE OF` an item) or the date (`DATE-COMPILED`; other
+expressions are worked out, by the rule `types.constant-logic`); `COPY ... PREFIXING` and `SUFFIXING`, which
+leave the copybook out; and the
 XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
 `NCHAR` and `JAPANESE` are parsed, but their sizes are not known. Three statements of OS/VS COBOL are not
 parsed, as their words are not reserved with the default directives (HRLHLHARES01U005: only with `OSVS`,
@@ -256,10 +257,15 @@ size of files: it can write to its temporary file without end.
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
 - IBM: `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, for the
-  reasons in [compatibility.md](compatibility.md#options-in-the-source). `VLR` is not applied to indexed and relative files.
+  reasons in [compatibility.md](compatibility.md#options-in-the-source).
 - Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
   not in its lists in `options.rs`.
-- GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
+- GnuCOBOL: `CALLFH`, `REMOVE`.
+
+For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,
+such as `ACCEPT`, `STRING` or `CALL`, not through items which point into the area, and not for a file whose records
+all have the length of the area by their descriptions, though one which is read can be shorter. After a `READ` which fails
+the whole record area is undefined as well ("READ statement notes" in the Language Reference of 6.4); that is not told.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
@@ -269,23 +275,18 @@ compares random programs; it does not make any with files yet.
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
-compiles all programs of the NC and IF modules of the COBOL 85 test suite, and 209 of 392 for
-`IBM`; the rest is refused. Next, in this order, as `messages.tsv` of
-`COBALTITE_NIST_COMPILE=1` ranks what keeps programs of the suite from being compiled:
+compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
+`GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- Files: declaratives (62 programs), indexed and relative files (49), `REWRITE`, `DELETE`,
-  `START` and `UNLOCK` (37), `READ` by a key (19), records whose length is in an item (9),
-  `LINAGE` (4), files whose name or status is not at a fixed place, files in `INITIAL`
-  programs. 32 more programs need one of these first.
-- `SORT` and `MERGE` (31), independent segments which are made anew (10).
-- What `cobaltite run` gets from options: `--debugging`, the arguments of the command line, and
-  descriptions of the input (`--input`).
+- What else a description of the input has, for compiled programs: `keys` (with screens),
+  `parm` and `parameters`, `calls`, `sql`, `cics` and `ims`; and `--mcs`.
+- `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, pointers.
+- Files whose name, record or key is not at a fixed place, or whose status is so other than as a
+  parameter; files in `INITIAL` programs.
 - `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
   `ORD-MAX` and the like pick, for `GC`.
-- `CALL` of a name in an item (7), `CANCEL` (3), `BY VALUE`, `RETURNING`, `RECURSIVE` and
-  `LOCAL-STORAGE`, `EXTERNAL` data, pointers.
-- Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL, the communication
-  module, reports (4).
-- Windows: the libraries which a program is linked with there are not tried yet.
+- Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL.
+- Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
+  check.
 - Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
   same as the runtime does.

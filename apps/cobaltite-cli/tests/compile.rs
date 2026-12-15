@@ -1,6 +1,8 @@
 //! Compiles the programs in `tests/compile` with `cobaltite compile`, and checks that each does
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
 //! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
+//! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
+//! for the switch for USE FOR DEBUGGING.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -19,9 +21,13 @@ fn input(name: &str) -> Stdio {
     fs::File::open(Path::new(PROGRAMS).join(format!("{name}.in"))).map_or_else(|_| Stdio::null(), Stdio::from)
 }
 
-fn args(name: &str) -> Vec<String> {
-    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.args"))).unwrap_or_default();
+fn words(name: &str, extension: &str) -> Vec<String> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.{extension}"))).unwrap_or_default();
     text.split_whitespace().map(String::from).collect()
+}
+
+fn args(name: &str) -> Vec<String> {
+    words(name, "args")
 }
 
 fn shown(o: &Output) -> String {
@@ -50,14 +56,26 @@ fn compiled_programs_do_what_run_does() {
         let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
         let folders = ["run", "compiled"].map(|f| work.join(name).join(f));
         folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
-        let ran = cobaltite().arg("run").args(args(name)).arg(&source).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        let (debugging, arguments): (Vec<String>, Vec<String>) = words(name, "execute").into_iter().partition(|w| w == "--debugging");
+        // A description of the input, as --input of run and COBALTITE_INPUT of the program.
+        let described = Path::new(PROGRAMS).join(format!("{name}.toml"));
+        let described = described.exists().then_some(described);
+        let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
+        let ran = cobaltite().arg("run").args(input_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
         let program = work.join(name).join("program");
         let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;
         }
-        let executed = Command::new(&program).current_dir(&folders[1]).stdin(input(name)).output().unwrap();
+        let executed = Command::new(&program)
+            .args(&arguments)
+            .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
+            .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
+            .current_dir(&folders[1])
+            .stdin(input(name))
+            .output()
+            .unwrap();
         // Messages tell the file as it was given.
         let (ran, executed) = (shown(&ran), shown(&executed));
         if ran != executed {
@@ -78,11 +96,11 @@ fn what_is_not_supported_is_reported() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let source = work.join("refused.cbl");
-    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           CANCEL \"OTHER\".\n           STOP RUN.\n").unwrap();
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. REFUSED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X PIC X(5) VALUE \"ABCDE\".\n       01 N PIC 99.\n       PROCEDURE DIVISION.\n           CALL \"OTHER\" RETURNING N.\n           STOP RUN.\n").unwrap();
     let program = work.join("refused");
     let o = cobaltite().arg("compile").args(options).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: CANCEL"), "{errors}");
+    assert!(errors.contains("refused.cbl:8:12: not supported when compiling: CALL with RETURNING"), "{errors}");
     assert!(!program.exists());
 }

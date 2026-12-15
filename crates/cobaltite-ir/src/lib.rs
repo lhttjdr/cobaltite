@@ -12,6 +12,7 @@
 
 pub mod arithmetic;
 pub mod programs;
+pub mod undefined;
 mod calls;
 mod cics;
 mod dli;
@@ -21,6 +22,7 @@ mod data;
 mod debugging;
 mod declaratives;
 mod environment;
+pub mod externals;
 mod files;
 mod functions;
 mod lower;
@@ -60,14 +62,13 @@ pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{file_rules, style, FirstValue, Precision, Rules};
+pub use rules::{file_rules, shape, style, FirstValue, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
 pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 
-/// The highest number of a switch.
-pub const LAST_SWITCH: u8 = 36;
+pub use cobaltite_runtime::LAST_SWITCH;
 
 pub type BlockId = usize;
 /// Index into [`Program::procedures`].
@@ -188,7 +189,7 @@ pub struct File {
     /// Gets the length of a record, and gives it.
     pub length: Option<Place>,
     /// Gets the length of a record which was read, for INTO. Only if the rest of
-    /// the area is not cleared, see [`Rules::keeps_rest_of_area`].
+    /// the area is not cleared or undefined, see [`Rules::rest_of_area`].
     pub length_read: Option<Place>,
     pub status: Option<Place>,
     pub linage: Option<Linage>,
@@ -239,25 +240,11 @@ pub struct Keyed {
     pub number: Option<Place>,
 }
 
-/// How READ finds a record.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Reading {
-    Next,
-    Previous,
-    /// By this one of [`Keyed::keys`], or by the number.
-    Key(usize),
-}
+/// How READ finds a record: by one of [`Keyed::keys`] for a key.
+pub use cobaltite_runtime::connection::Reading;
 
 /// A key of SORT: a part of the record, or of an occurrence.
-#[derive(Debug)]
-pub struct SortKey {
-    pub name: String,
-    pub place: Range<usize>,
-    pub kind: Rc<Kind>,
-    pub descends: bool,
-    /// The order of characters, as in [`Program::collation`].
-    pub collation: Option<Rc<Collation>>,
-}
+pub use cobaltite_runtime::sorting::SortKey;
 
 /// Operations which are executed one after the other.
 #[derive(Debug)]
@@ -438,17 +425,7 @@ pub struct Store {
     pub with: Option<Expression>,
 }
 
-/// What CLOSE does. There are no tapes, so none of it is more than this.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Closing {
-    Simple,
-    /// WITH LOCK: it cannot be opened again.
-    Lock,
-    /// WITH NO REWIND: only the FILE STATUS tells that it is not a tape.
-    NoRewind,
-    /// REEL and UNIT: the same, and the file stays open.
-    Reel,
-}
+pub use cobaltite_runtime::connection::Closing;
 
 /// Where control goes at the end of a block.
 #[derive(Clone, Debug)]

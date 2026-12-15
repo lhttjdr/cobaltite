@@ -3,13 +3,13 @@
 //! reads it when the program starts. Code refers to its parts by their index.
 
 use cobaltite_rules::RunRules;
-use cobaltite_runtime::files::{FileRules, Organization};
+use cobaltite_runtime::connection::Shape;
 use cobaltite_runtime::{Decimal, Figurative, Kind};
 use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 7;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -29,6 +29,15 @@ pub struct Meta {
     pub switches: Vec<bool>,
     /// Each call of a function.
     pub calls: Vec<crate::CallMeta>,
+    /// The modes of the declaratives of each description of a file which has some, as
+    /// [`crate::INPUT`] and the like, or [`crate::ANY_MODE`]. The first has none.
+    pub declaratives: Vec<Vec<u8>>,
+    /// The keys of each SORT, MERGE and SORT of a table.
+    pub sort_keys: Vec<Vec<cobaltite_runtime::sorting::SortKey>>,
+    /// Each EXTERNAL file which several descriptions of files have, in the order of the
+    /// programs: for each two of those why the second cannot be what the first has made, if it
+    /// cannot.
+    pub external_files: Vec<Vec<Vec<Option<String>>>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -39,6 +48,17 @@ pub struct ProgramMeta {
     pub comma_is_point: bool,
     /// PROGRAM COLLATING SEQUENCE.
     pub collation: Option<cobaltite_runtime::Collation>,
+    /// The program which contains it.
+    pub parent: Option<u32>,
+    pub is_common: bool,
+    pub is_initial: bool,
+    /// Its EXTERNAL records: which of all it is, its name and its size.
+    pub externals: Vec<(u32, String, u64)>,
+    /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and
+    /// which of the descriptions there.
+    pub external_files: Vec<(u32, u32)>,
+    /// Its CDs.
+    pub cds: Vec<crate::communication::CdMeta>,
 }
 
 /// A literal or figurative constant.
@@ -55,12 +75,20 @@ pub enum Constant {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FileMeta {
     pub name: String,
-    pub organization: Organization,
-    /// The length of the longest record.
-    pub record: usize,
-    pub smallest: usize,
-    pub is_optional: bool,
-    pub rules: FileRules,
-    /// The rules of its program, see [`RunRules::closed_files_have_modes`].
+    pub shape: Shape,
+    /// The rules of its program, see [`RunRules::closed_files_have_modes`] and
+    /// [`RunRules::cuts_lengths`].
     pub closed_files_have_modes: bool,
+    pub cuts_lengths: bool,
+    /// NOADV of IBM, for a file which is written with ADVANCING.
+    pub has_control_byte: bool,
+    pub has_linage: bool,
+    /// The program which has it, in [`Meta::programs`]: for an EXTERNAL one the first of those
+    /// which have it.
+    pub program: u32,
+    /// All programs which have it.
+    pub programs: Vec<u32>,
+    pub is_external: bool,
+    /// It is the work file of SORT and MERGE.
+    pub is_for_sort: bool,
 }

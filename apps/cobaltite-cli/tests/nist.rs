@@ -359,44 +359,36 @@ impl Suite {
         let is_described = described.exists();
         let is_debugging = program.starts_with("DB") && program != "DB102A" && !is_described;
         if is_compiled() {
-            let why = match () {
-                _ if is_described => Some("not compiled: it needs a description of its input"),
-                _ if is_debugging => Some("not compiled: it needs --debugging"),
-                _ if operator.is_some() => Some("not compiled: it needs an operator"),
-                _ => None,
-            };
             let options = native::options().expect("compiles");
             let switches = switches(self.dialect);
             let executable = file(program, "bin");
-            let compiled = match why {
-                Some(why) => Err(format!("{why}\n")),
-                None => {
-                    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-                        .arg("compile")
-                        .args(options)
-                        .args(["--switches", switches])
-                        .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
-                        .arg(&self.sources)
-                        .arg(source(program))
-                        .args(self.called[program].iter().map(|p| source(p)))
-                        .arg("-o")
-                        .arg(&executable)
-                        .output()
-                        .unwrap();
-                    if o.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&o.stderr).into_owned()) }
-                }
-            };
-            if let Err(errors) = compiled {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+                .arg("compile")
+                .args(options)
+                .args(["--switches", switches])
+                .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
+                .arg(&self.sources)
+                .arg(source(program))
+                .args(self.called[program].iter().map(|p| source(p)))
+                .arg("-o")
+                .arg(&executable)
+                .output()
+                .unwrap();
+            if !o.status.success() {
+                let errors = String::from_utf8_lossy(&o.stderr).into_owned();
                 return Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
             }
             let mut child = Command::new(&executable)
+                // As --debugging and --input of run.
+                .envs(is_debugging.then_some(("COBALTITE_DEBUGGING", "1")))
+                .envs(is_described.then(|| ("COBALTITE_INPUT", described.as_os_str())))
                 .current_dir(folder)
                 .stdin(input)
                 .stdout(File::create(file(program, "out")).unwrap())
                 .stderr(File::create(file(program, "err")).unwrap())
                 .spawn()
                 .unwrap();
-            return self.finish(program, folder, &mut child, None);
+            return self.finish(program, folder, &mut child, operator);
         }
         let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         match is_described {

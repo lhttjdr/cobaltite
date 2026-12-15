@@ -25,6 +25,7 @@ impl Machine<'_> {
     /// For what the program counts with, which has to be large enough.
     pub(crate) fn set_integer(&mut self, place: &Place, value: i128) -> Result1<()> {
         let range = self.range(place)?;
+        self.defines(&range);
         statements::put_integer(&place.kind, &mut self.memory[range], value, &place.name).map_err(Problem::Text)
     }
 

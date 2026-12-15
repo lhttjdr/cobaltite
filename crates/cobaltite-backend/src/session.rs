@@ -129,8 +129,8 @@ fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::
         }
         name => name.to_string(),
     };
-    cobaltite_grammars::dialects::Dialect::from_name(&name)
-        .ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))
+    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))?;
+    dialect.with_words(&rules(settings)?.words).map_err(ApiError::new)
 }
 
 fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {

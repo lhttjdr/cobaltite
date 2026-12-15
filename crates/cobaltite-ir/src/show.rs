@@ -320,13 +320,6 @@ impl Display for Piece {
     }
 }
 
-impl Display for SortKey {
-    fn fmt(&self, f: &mut Formatter) -> Result {
-        let order = if self.collation.is_some() { " in an order of its own" } else { "" };
-        write!(f, "{}..{}{}{order}", self.place.start, self.place.end, if self.descends { " down" } else { "" })
-    }
-}
-
 impl Display for Phrase {
     fn fmt(&self, f: &mut Formatter) -> Result {
         write!(f, "{}", format!("{:?}", self.search).to_lowercase())?;

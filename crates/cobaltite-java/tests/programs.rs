@@ -454,8 +454,7 @@ fn what_is_refused() {
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
     refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");
     let table = "01 X PIC X(5).\n01 N PIC 999.\n01 T.\n 05 E PIC 9 OCCURS 3.";
-    refused(table, "COMPUTE N = FUNCTION SUM(E(ALL)).", "not supported in Java: the subscript ALL");
-    refused(table, "COMPUTE N = FUNCTION SQRT(FUNCTION SUM(E(ALL))).", "not supported in Java: the subscript ALL");
+    refused(table, "COMPUTE N = FUNCTION SUM(E(ALL) N / 2).", "not supported in Java: the subscript ALL with an argument which is computed");
     refused(table, "COMPUTE N = FUNCTION TEST-NUMVAL(X).", "not supported in Java: FUNCTION TEST-NUMVAL");
     refused(table, "DISPLAY FUNCTION CONCATENATE(X 'a').", "not supported in Java: FUNCTION CONCATENATE");
     refused(table, "DISPLAY FUNCTION CHAR(N).", "not supported in Java: FUNCTION CHAR");
@@ -513,4 +512,26 @@ fn options() {
     refused("CBL SSRANGE(ZLEN)", "not supported: the option SSRANGE(ZLEN)");
     refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
     refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
+}
+
+/// The subscript ALL by the rules of IBM, where each step of a sum has no more digits before the
+/// point than the most digits leave besides the decimals of the arguments.
+#[test]
+fn whole_tables() {
+    let data = "01 T.\n 05 F PIC S9V99 OCCURS 3.\n 05 A PIC 9(15) OCCURS 3.\n01 B PIC V9(18) VALUE .5.\n01 N PIC 9 VALUE 2.\n\
+                01 W.\n 05 U PIC S99 OCCURS 1 TO 4 DEPENDING ON N.\n01 R PIC S9(16)V99.\n01 I PIC 99.";
+    let fill = "MOVE 1.5 TO F(1) MOVE -2.25 TO F(2) MOVE 3 TO F(3) MOVE 7 TO U(1) MOVE -4 TO U(2) MOVE 1 TO A(1) MOVE 2 TO A(2) MOVE 3 TO A(3).";
+    let tables = "COMPUTE R = FUNCTION SUM(F(ALL)) DISPLAY R. COMPUTE R = FUNCTION SUM(1 F(ALL) -2.5) DISPLAY R. COMPUTE R = FUNCTION MAX(F(ALL)) DISPLAY R.
+        COMPUTE R = FUNCTION MIN(F(ALL) 0) DISPLAY R. COMPUTE R = FUNCTION RANGE(F(ALL)) DISPLAY R. COMPUTE I = FUNCTION ORD-MAX(F(ALL)) DISPLAY I.
+        COMPUTE I = FUNCTION ORD-MIN(F(ALL)) DISPLAY I. COMPUTE R = FUNCTION SUM(U(ALL)) DISPLAY R. COMPUTE R = FUNCTION SUM(F(ALL)) * 2 DISPLAY R.
+        COMPUTE R = FUNCTION SQRT(FUNCTION SUM(F(ALL))) DISPLAY R.
+        COMPUTE R = FUNCTION SUM(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY R END-COMPUTE.
+        MOVE 999999999999 TO A(1) A(2). COMPUTE R = FUNCTION SUM(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY R END-COMPUTE.
+        DISPLAY R. COMPUTE R = FUNCTION RANGE(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE. DISPLAY R.
+        MOVE 1000000000000 TO A(3). COMPUTE R = FUNCTION RANGE(A(ALL) B) ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE. DISPLAY R.
+        COMPUTE R I = FUNCTION SUM(A(ALL) B) ON SIZE ERROR DISPLAY 'BOTH' END-COMPUTE. DISPLAY R ' ' I.";
+    // Without ON SIZE ERROR that ends the program.
+    let ends = "MOVE 999999999999 TO A(1) A(2). COMPUTE R = FUNCTION SUM(A(ALL) B). DISPLAY R.";
+    let programs = [("WHOLE", tables), ("WHOLEEND", ends)].map(|(name, p)| source(name, data, &format!("{fill} {p} STOP RUN.")));
+    check_all("whole-tables", &programs);
 }

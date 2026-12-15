@@ -57,6 +57,9 @@ usage = { COMP-6 = 1 }
 assign-to-items = true
 assign-defines-items = true
 rename-records = true
+# Only a warning for a name which is not defined after a condition on constants, measured
+# with cobc 3.2: see never.rs in cobaltite-semantics.
+warn-after-constant-conditions = true
 # What cobc --list-registers has and the others do not.
 registers = ["COB-CRT-STATUS", "NUMBER-OF-CALL-PARAMETERS"]
 file-registers = ["FH--FCD", "FH--KEYDEF"]
@@ -70,6 +73,8 @@ add-to-types = false
 compute-addresses = false
 move-decimal-literals = true
 move-spaces-to-edited = false
+# 78 K VALUE 6 AND 3 gives 1, 0 OR 0 gives 0, 2 - 5 + 4 gives 1.
+constant-logic = "truth"
 numbers-for-edited = true
 string-computational = false
 
@@ -114,6 +119,7 @@ names = "measured"
 "types.move-spaces-to-edited" = "measured"
 "types.numbers-for-edited" = "measured"
 "types.string-computational" = "measured"
+"types.constant-logic" = "measured"
 run = "measured"
 move = "measured"
 compare = "measured"

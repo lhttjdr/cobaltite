@@ -99,20 +99,30 @@ const HAS_CONTROL: Status = *b"09";
 const LONGER_LINE: Status = *b"!L";
 const LONE_CONTROL: Status = *b"!C";
 const SHORTER_LINE: Status = *b"!S";
+/// Not a status either: OPEN of a file whose name is only spaces, where the statuses are not
+/// those of GnuCOBOL. cobc 3.2 gives 31 then, for any file and mode.
+const NO_NAME: Status = *b"!N";
 
-/// What Micro Focus does is not known for that "status", which is none: the program has to end.
+/// What OPEN gives for a file whose name is only spaces, before it looks at anything else.
+pub fn without_name(rules: &FileRules) -> Status {
+    if rules.has_gnucobol_statuses { *b"31" } else { NO_NAME }
+}
+
+/// What the compiler does is not known for that "status", which is none: the program has to end.
+/// Gives why.
 pub fn not_known(status: Status) -> Option<&'static str> {
     match status {
-        LONGER_LINE => Some("a line which is longer than the record"),
-        LONE_CONTROL => Some("a control character without a NUL before it"),
-        SHORTER_LINE => Some("REWRITE of a line by one which is shorter on disk"),
+        LONGER_LINE => Some("as it is not known what Micro Focus does with a line which is longer than the record"),
+        LONE_CONTROL => Some("as it is not known what Micro Focus does with a control character without a NUL before it"),
+        SHORTER_LINE => Some("as it is not known what Micro Focus does with REWRITE of a line by one which is shorter on disk"),
+        NO_NAME => Some("as its name is only spaces, and it is not known what the compiler does then"),
         _ => None,
     }
 }
 
 /// Why the program ends after such a "status".
-pub fn not_known_text(what: &str, name: &str, case: &str) -> String {
-    format!("not supported: {what} {name}, as it is not known what Micro Focus does with {case}")
+pub fn not_known_text(what: &str, name: &str, why: &str) -> String {
+    format!("not supported: {what} {name}, {why}")
 }
 
 enum Stream {
@@ -231,6 +241,9 @@ impl SequentialFile {
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
         if self.open.is_some() {
             return *b"41";
+        }
+        if path.as_os_str().is_empty() {
+            return without_name(&self.rules);
         }
         let is_missing = self.is_optional && matches!(path.try_exists(), Ok(false));
         if is_missing && mode == OpenMode::Input {

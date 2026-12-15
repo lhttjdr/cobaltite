@@ -202,14 +202,33 @@ fn lines_of_micro_focus() {
     let _ = std::fs::remove_file(&path);
 }
 
-/// A level 78 constant is used only when it is a literal. Expressions, and BINARY
-/// with its number of bytes, are not yet supported, and must not be taken for
-/// something else.
+/// HRLHLHPDF40R: integers, all operators alike from left to right, logical
+/// operators on each bit.
+#[test]
+fn constant_expressions() {
+    let data = "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 -2.\n78 K4 VALUE 10 - (2 * 3).\n\
+                78 K5 VALUE 6 AND 3.\n78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
+                78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.";
+    check(data, "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7 ' ' K8 ' ' K9 ' ' K10.", "A 9 3 4 2 4 5 18 6 3\n");
+}
+
+/// A level 78 constant is used only when its value is known. Those of other
+/// expressions, and BINARY with its number of bytes, are not yet supported, and
+/// must not be taken for something else.
 #[test]
 fn not_yet_supported() {
-    let data = "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2.\n78 K3 VALUE 5 -2.";
-    check(data, "DISPLAY K1.", "A\n");
+    // Below zero the value is not defined.
+    let data = "78 K1 VALUE 2 - 5 + 4.\n78 K2 VALUE NEXT + 1.\n78 K3 VALUE 1 / 0.";
+    refused(data, "DISPLAY K1.", "not supported: K1");
     refused(data, "DISPLAY K2.", "not supported: K2");
     refused(data, "DISPLAY K3.", "not supported: K3");
-    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "the length of N is not known");
+    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2)");
+}
+
+/// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
+/// binary items which do not give theirs.
+#[test]
+fn binary_with_bytes() {
+    let data = "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.";
+    check(data, "DISPLAY LENGTH OF G.", "000000012\n");
 }

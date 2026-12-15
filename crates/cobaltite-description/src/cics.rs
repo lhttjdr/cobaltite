@@ -2,14 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use cobaltite_ir::{CONDITIONS, KEYS};
+use cobaltite_runtime::cics::{CONDITIONS, KEYS};
 use cobaltite_rules::line_at;
 use toml_edit::{Item, TableLike, Value as Toml};
 
 use super::{choice, integer, items, table, tables, text, unknown, value_of, words, yes_or_no, Entry, ItemName, Parameter, Read, Rest, Value};
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Cics {
+pub struct Cics {
     pub transaction: Option<String>,
     pub terminal: Option<String>,
     pub task: Option<i32>,
@@ -31,17 +31,17 @@ pub(crate) struct Cics {
 }
 
 /// Its name, with what EIBAID has for it.
-pub(crate) type Key = (&'static str, u8);
+pub type Key = (&'static str, u8);
 
 #[derive(Clone, Debug)]
-pub(crate) struct Commarea {
+pub struct Commarea {
     pub given: Parameter,
     pub length: Option<usize>,
 }
 
 /// A key-sequenced data set.
 #[derive(Clone, Debug)]
-pub(crate) struct DataSet {
+pub struct DataSet {
     pub name: String,
     /// Where its key is.
     pub key: std::ops::Range<usize>,
@@ -53,7 +53,7 @@ pub(crate) struct DataSet {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Queue {
+pub struct Queue {
     pub name: String,
     pub records: Vec<Vec<u8>>,
     pub recoverable: Option<bool>,
@@ -61,7 +61,7 @@ pub(crate) struct Queue {
 
 /// What comes from the terminal.
 #[derive(Clone, Debug)]
-pub(crate) struct Input {
+pub struct Input {
     pub line: u32,
     pub key: Key,
     pub cursor: Option<i32>,
@@ -69,7 +69,7 @@ pub(crate) struct Input {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Entered {
+pub enum Entered {
     Nothing,
     Text(Vec<u8>),
     /// The fields of a map.
@@ -78,7 +78,7 @@ pub(crate) enum Entered {
 
 /// What START has left for the task.
 #[derive(Clone, Debug)]
-pub(crate) struct Retrieve {
+pub struct Retrieve {
     pub data: Option<Vec<u8>>,
     pub transaction: Option<String>,
     pub terminal: Option<String>,
@@ -87,7 +87,7 @@ pub(crate) struct Retrieve {
 
 /// A command which does nothing but to end with a condition.
 #[derive(Clone, Debug)]
-pub(crate) struct Forced {
+pub struct Forced {
     /// See [`words`].
     pub command: Vec<String>,
     pub line: u32,

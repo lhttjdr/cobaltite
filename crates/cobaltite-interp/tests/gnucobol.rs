@@ -413,6 +413,33 @@ fn two_descriptions_of_one_file() {
     }
 }
 
+/// A file whose name is only spaces: cobc 3.2 gives 31 to OPEN for every organization, OPTIONAL
+/// or not, then 47 to READ and 42 to CLOSE. A record longer than the area of another description
+/// of a relative file gives the part which fits, with 00.
+#[test]
+fn files_without_names_and_longer_records() {
+    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-long", std::process::id())).display().to_string();
+    let text = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT OPTIONAL C ASSIGN TO NC FILE STATUS FS.\nSELECT L ASSIGN TO NC LINE SEQUENTIAL FILE STATUS FS.\n\
+        SELECT OPTIONAL K ASSIGN TO NC ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+        SELECT X ASSIGN TO NC ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS FS.\n\
+        SELECT E ASSIGN TO {file:?} ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
+        SELECT D ASSIGN TO {file:?} ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD C.\n01 CR PIC X(3).\nFD L.\n01 LR PIC X(3).\nFD K.\n01 KR PIC X(3).\n\
+        FD X.\n01 XR.\n 05 XK PIC XX.\n 05 XV PIC X.\nFD E.\n01 ER PIC X(8).\nFD D.\n01 DR PIC X(4).\n\
+        WORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 N PIC 9.\n01 NC PIC X(200) VALUE SPACES.\n\
+        PROCEDURE DIVISION.\nMAIN SECTION.\n\
+        OPEN INPUT C DISPLAY FS READ C DISPLAY FS CLOSE C DISPLAY FS OPEN OUTPUT C DISPLAY FS\n\
+        OPEN EXTEND L DISPLAY FS OPEN I-O K DISPLAY FS OPEN INPUT X DISPLAY FS OPEN OUTPUT X DISPLAY FS\n\
+        OPEN OUTPUT E DISPLAY FS MOVE 1 TO N WRITE ER FROM \x27ABCDEFGH\x27 DISPLAY FS CLOSE E OPEN I-O E DISPLAY FS OPEN INPUT D DISPLAY FS\n\
+        MOVE \x27WXYZ\x27 TO DR READ D DISPLAY FS \x27 \x27 DR CLOSE D E STOP RUN.\n"
+    );
+    let shown = outcome(&text, Dialect::GnuCobol, b"");
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(shown, "31\n47\n42\n31\n31\n31\n31\n31\n00\n00\n00\n00\n00 ABCD\n");
+}
+
 /// A directory opened for input, and an OPTIONAL file opened I-O in a directory which is not
 /// there. What is shown is what cobc 3.2 shows.
 #[test]
@@ -1778,9 +1805,11 @@ fn lengths_by_record_contains() {
     check("LINE SEQUENTIAL", "RECORD 5.\n01 R PIC X(3).", one, ("00 abc| ", "abc/"), ("00 abc| ", "abc/"));
     let two = "OPEN OUTPUT F WRITE Q FROM 'defgh' WRITE R FROM 'abc' CLOSE F\n\
                OPEN INPUT F READ F INTO W DISPLAY W '|' READ F INTO W DISPLAY W '|' Q '|' CLOSE F.";
-    // INTO takes what was read, though the rest is still in the area.
+    // INTO takes what was read, though the rest is still in the area. For IBM the rest is
+    // undefined, and Q cannot be used.
     let gnucobol = ("defgh    | abc      |abcgh| ", "0\u{5}00defgh0\u{3}00abc");
-    let varying = ("defgh    | abc      |abc  | ", "0\u{9}00defgh0\u{7}00abc");
+    let undefined = "defgh    | Q is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4)";
+    let varying = (undefined, "0\u{9}00defgh0\u{7}00abc");
     check("", "RECORD 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, ("defgh    | abcgh    |abcgh| ", "defghabcgh"));
     check("", "RECORD 3 TO 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two, gnucobol, varying);
     // TO tells IBM nothing new about records of the same length.
@@ -2200,4 +2229,14 @@ fn words_which_are_not_understood() {
             assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).is_err(), "{after:?} is skipped");
         }
     }
+}
+
+/// As cobc 3.2 has them: all operators alike from left to right, AND and OR of
+/// truth, and results below zero.
+#[test]
+fn constant_expressions() {
+    let data = "78 K1 VALUE 1 + 2 * 3.\n78 K2 VALUE 6 AND 3.\n78 K3 VALUE 0 OR 0.\n78 K4 VALUE 2 - 5.\n78 K5 VALUE 1 + 2 AND 0.\n\
+                78 K6 VALUE 2 - 5 + 4.\n78 K7 VALUE LENGTH OF \"AB\" + 1.";
+    let text = source(data, "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7.");
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "9 1 0 -3 0 1 3\n");
 }

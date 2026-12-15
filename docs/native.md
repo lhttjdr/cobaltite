@@ -17,6 +17,20 @@ sources: the same output, files, messages and exit code. What is not compiled ye
 refused with the position of the statement, `not supported when compiling: …`, and nothing is
 written then.
 
+What `cobaltite run` gets when the program runs, the program gets when it is executed: its
+arguments are those after its name (`ACCEPT … FROM ARGUMENT-VALUE` and the like), and
+`COBALTITE_DEBUGGING=1` switches on `USE FOR DEBUGGING`, as `--debugging` does (`0`, or no
+such variable, leaves it off; any other value ends the program before it starts).
+`COBALTITE_INPUT=case.toml` gives a [description of the input](input.md), as `--input` does, with
+`cobaltite-description`, which the interpreter uses too: the values for `ACCEPT`, the date and
+time with `tick`, the switches (instead of those which the program was compiled with),
+`debugging`, the arguments, the environment, the files, and the messages of the communication
+module (`communication`). As with `--input`, there cannot be arguments or
+`COBALTITE_DEBUGGING` then, and what was in the description but not needed is reported at the
+end. Compiled programs refuse a description with `keys`, `cics`, `ims`, `parm`, `parameters`,
+`calls` or `sql`, before the program starts. A message control system other than that of a
+description (`--mcs`) is not there for compiled programs.
+
 - `--clang <file>`: the clang to use, or else the one which `COBALTITE_CLANG` names, or else
   the one on the `PATH`. clang compiles the LLVM IR and links the program.
 - `--native-lib <file>`: the runtime, `libcobaltite_native.a` (`cobaltite_native.lib` on
@@ -27,7 +41,7 @@ written then.
 LLVM is not linked into cobaltite, and does not have to be built with it: any clang of LLVM
 17 or later will do, as the IR uses opaque pointers. The tests use the official build of LLVM
 20.1.8 for Linux. The program is linked with `-O2` and stripped. It has been tried only on
-Linux.
+Linux; [Windows](#windows) tells what is known for Windows.
 
 ## How it is made
 
@@ -49,11 +63,20 @@ writes LLVM IR as text. What the generated code does itself:
   (`cbl_perform`, `cbl_return`), as the interpreter does, so that a `PERFORM` which overlaps
   another one ends where the interpreter would end it; the jump back is a switch over the
   blocks which a `PERFORM` can return to.
-- **CALL.** A `CALL` of a literal is resolved when compiling, with the same function as the
-  interpreter's (`cobaltite_ir::programs::find_program`). The arguments are an array of
-  pointers and an array of lengths: how many bytes the program may use from there. The
-  RETURN-CODE of the program which was called becomes that of the caller. A program which is
-  called before it came back ends the run, as with the interpreter.
+- **CALL and CANCEL.** A `CALL` of a literal is resolved when compiling, with the same function
+  as the interpreter's (`cobaltite_runtime::programs::find_program`). A `CALL` of a name in an
+  alphanumeric item asks the runtime (`cbl_find_program`), which has the names, the programs
+  around each and `COMMON` in the metadata, and the code switches over the programs to the
+  call of the one found. The arguments are an array of pointers and an array of lengths: how
+  many bytes the program may use from there. The RETURN-CODE of the program which was called
+  becomes that of the caller. Whether a program has come back, was called, and is to start
+  anew is kept in the runtime: `cbl_calls` ends the run for a program which is called before
+  it came back, and for one of IBM which is called both with a literal under `NODYNAM` and
+  dynamically, as the interpreter does; `cbl_enter` tells whether the program is to start
+  anew, as it is `INITIAL`, in one, or was cancelled, and then the code copies its data as
+  they were at first and undoes what `ALTER` did. `CANCEL` (`cbl_cancel`) closes the files of
+  the program and of those in it, which start anew at the next call, and does nothing to a
+  program of IBM which has only been called with a literal under `NODYNAM`.
 - **Places.** An item is its program's array at an offset. Subscripts go through
   `cbl_occurrence`, which checks them, and reference modification through `cbl_part`. Where
   `OCCURS DEPENDING ON` moves a place or changes its length, the code computes what is left
@@ -65,6 +88,30 @@ writes LLVM IR as text. What the generated code does itself:
   COUNT IN I`. Statements whose operands are found as they go on (`STRING`, `UNSTRING`,
   `INSPECT` and intrinsic functions) are thus several calls: one to start, one for each
   operand right after the code found it, and one to end.
+- **Independent segments.** Where the rules renew them, a way from one segment into an
+  independent one goes through a block which resets what `ALTER` did there, as the
+  interpreter's `renew_segment` does; going back from a `PERFORM` does not.
+- **Declaratives.** After a statement on a file, `cbl_declared` tells which declarative the
+  status asks for, as `connection::done` decides; it is performed like a paragraph, and the
+  return from it is to the statement after the one which failed. A declarative of a program
+  around the one of the file (`USE GLOBAL`) is in the other function: the function of a
+  program which has such declaratives takes their number as its last argument (-1 for a
+  call), goes to the declarative, and returns at its end, when `cbl_return` gives
+  `DECLARED`. It gets what that program was called with, which the runtime keeps from the
+  call (`cbl_frame_enter`, `cbl_frame`), as the interpreter's frame for it has it. Whether a
+  declarative is needed before it has come to its end is found over all calls which have not
+  come back (`cbl_performing`), as each keeps its `PERFORM` statements with the runtime.
+- **USE FOR DEBUGGING.** A section for debugging is performed with `cbl_debug`, which keeps
+  the conditions about the last statement until it comes back; the condition whether to
+  perform one (`cbl_debugs`) is the switch and that none is performed in the program already.
+- **EXTERNAL data and files.** Which EXTERNAL records of the programs are the same is found
+  when compiling, with the interpreter's functions (`cobaltite_ir::externals`); each is a
+  global, `@x<n>`, of the largest size. The EXTERNAL files with the same name are one file of
+  the runtime. Whether the sizes and descriptions go together depends on which program is
+  called first, so the runtime checks that when a program is called for the first time, with
+  what the compiler found for each two descriptions, as the interpreter does.
+- **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
+  interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, then the first program, and `cbl_stop` with its
   RETURN-CODE.
 
@@ -122,12 +169,74 @@ too).
 | `cbl_call_begin`, `cbl_call_number`, `cbl_call_text`, `cbl_call_currency`, `cbl_call_integer`, `cbl_call_seconds` | The arguments of an intrinsic function, in the order of `cobaltite_ir::NumberCall::steps` and the like. |
 | `cbl_every_begin`, `cbl_every_table`, `cbl_every_texts`, `cbl_every_numbers` | The arguments which the subscript `ALL` stands for. |
 | `cbl_number_function`, `cbl_n_from`, `cbl_text_function`, `cbl_as_stored`, `cbl_result_part`, `cbl_display_result` | Intrinsic functions, and what is done with what they give. |
-| `cbl_open`, `cbl_close`, `cbl_read`, `cbl_write` | Sequential files. The program gives the name, the FILE STATUS and the record area with each, in `Areas`. |
-| `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program. |
+| `cbl_open`, `cbl_page`, `cbl_open_page`, `cbl_close` | Opening and closing files. `cbl_open` gives true when the file has a LINAGE clause, whose values the program then evaluates and gives `cbl_page`, before `cbl_open_page` ends the `OPEN`. |
+| `cbl_read`, `cbl_write_begin`, `cbl_write`, `cbl_rewrite`, `cbl_delete`, `cbl_start_key`, `cbl_unlock` | The statements on records, of sequential, line sequential, relative and indexed files. `cbl_write_begin` takes the advancing, and with LINAGE `cbl_page` follows it, as the interpreter evaluates them before the record. |
+| `cbl_sort_begin`, `cbl_sort_using`, `cbl_sort_records`, `cbl_sort_giving`, `cbl_sort_end`, `cbl_release`, `cbl_return_record`, `cbl_stop_sort`, `cbl_sort_table` | `SORT` and `MERGE`, with `cobaltite_runtime::sorting`, which the interpreter uses too. The keys are in the metadata; SORT-RETURN is given as an item, with a null pointer if the program does not have it. `cbl_stop_sort` gives the block after the `SORT` if the program put 16 in SORT-RETURN, and leaves what was performed for it. |
+| `cbl_forget`, `cbl_used`, `cbl_defines`, `cbl_writing`, `cbl_read_marks` | Bytes which `READ` left undefined, by the rules of `cobaltite_ir::undefined`, only for a program with a file which can have them: forgetting them at a statement which is not followed, the check of a place which is used, `INITIALIZE`, the record of the `WRITE` or `REWRITE` which follows, and the marks after a `READ`. The functions which put something into storage remove the marks there themselves. |
+| `cbl_declared`, `cbl_perform_declarative`, `cbl_performing` | Declaratives: which one the last statement asks for, and the `PERFORM` of it, which is the return to the statement after the one which failed. `cbl_performing` looks at all calls which have not come back. |
+| `cbl_declaring`, `cbl_frame_enter`, `cbl_frame_leave`, `cbl_frame` | A declarative which a program in the one which has it performs: the call of the function of that program for it, and what that program was called with. |
+| `cbl_performs`, `cbl_performs_end`, `cbl_perform`, `cbl_return` | The stack of `PERFORM` of a call of a program, which the runtime knows the program of. `cbl_return` gives `DECLARED` at the end of a declarative which the call is for. |
+| `cbl_debug`, `cbl_debugs` | `USE FOR DEBUGGING`: the `PERFORM` of a section for it, which keeps the conditions about the last statement, and whether to perform one. |
+| `cbl_outside_operand`, `cbl_outside`, `cbl_choose_argument` | The arguments, the command line and the environment, with `cobaltite_runtime::outside`, which the interpreter uses too. |
+| `cbl_print`, `cbl_print_page` | The lines and pages of a report. |
+| `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does. |
+| `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
+| `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
+| `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. |
+
+The statements on files take `Areas`, a structure of what the file needs of the program's memory:
+the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as
+pointer, length, index of the `Kind` and position of the name (the RELATIVE KEY, the item of
+`RECORD VARYING DEPENDING ON`, the item which receives the length read, and LINAGE-COUNTER),
+with a null pointer for those which the file does not have. After the FILE STATUS come four
+fields for one which is a parameter: whether the program was called with all of it, the name
+for the message, the end of the item and the length of the parameter. The last field is the index of
+the declaratives for the statement in the metadata: the declarative of each mode of `OPEN`,
+which `connection::done` chooses from. What the runtime does with a file is in
+`cobaltite_runtime::connection`, which the interpreter uses too: `Connection` is the file of
+a connector with its mode and lock, `Opened` the sequential, keyed or sort file, `Shape`
+what opening needs to know, which `cobaltite_ir::shape` makes, and `done` what a status
+does: go on, perform a declarative, or end the run.
 
 The signatures are in `DECLARATIONS` of `crates/cobaltite-llvm/src/emit.rs` and in
 `crates/cobaltite-native/src/lib.rs`. The ABI is that of this version of cobaltite only: there
 is no promise that programs which an older one compiled work with a newer runtime.
+
+## Windows
+
+Compiled programs have not been linked on Windows yet. What is known:
+
+- **The code.** The LLVM IR has no target triple, so clang compiles it for the machine it
+  runs on. The IR of every program in `tests/compile` was compiled with clang 20.1.8 for
+  `x86_64-pc-windows-msvc` (`clang --target=x86_64-pc-windows-msvc -O2 -c`), and gave a COFF
+  object each time. The calls of the runtime pass only pointers and integers of up to 64 bits,
+  which the two calling conventions pass alike.
+- **The runtime.** `cargo build --release -p cobaltite-native` on Windows makes
+  `target\release\cobaltite_native.lib`, which `--native-lib` finds next to `cobaltite.exe`.
+  It has to be built for the same target as the program: with the Rust of
+  `x86_64-pc-windows-msvc`, clang links for MSVC, which needs the linker and libraries of
+  Visual Studio (the Build Tools, which the Rust of that target needs anyway), and clang of
+  LLVM for Windows. The Rust of `x86_64-pc-windows-gnu` would need clang for MinGW instead.
+- **The link.** `cobaltite compile` gives clang `-lws2_32 -luserenv -lntdll -lbcrypt
+  -ladvapi32 -lkernel32` on Windows. These were written before anything was tried, and are to
+  be checked against what the standard library of Rust needs on the machine:
+
+      cargo rustc --release -p cobaltite-native --crate-type staticlib -- --print native-static-libs
+
+  It lists the libraries; any which `compile.rs` lacks are to be added there (`dbghelp` can be
+  among them). The library of Rust is built against the C runtime in a DLL (`/MD`), while clang
+  for MSVC links the static one (`libcmt`) unless told otherwise: if the link warns that
+  `libcmt` conflicts with other libraries, or fails on symbols of the C runtime, clang needs
+  `-fms-runtime-lib=dll`, which is the option `/defaultlib:msvcrt` of that list stands for.
+- **The program.** Whether clang adds `.exe` to `-o prog` has not been seen; `-o prog.exe`
+  is the safe name, and `tests/compile.rs` and `tests/nist.rs` name programs without `.exe`,
+  which is to be checked there. `-s` is not given on Windows, as the MSVC linker does not
+  strip. The program gets its arguments from the library of Rust (`GetCommandLineW`), and
+  finds its files with the paths and variables which `cobaltite run` uses.
+
+To try it: build cobaltite and the runtime, put clang on the `PATH` or in `COBALTITE_CLANG`,
+and run `cargo test --release -p cobaltite-cli --test compile`, which compiles and executes
+the programs of `tests/compile` and compares them with `cobaltite run`.
 
 ## Tests
 

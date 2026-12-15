@@ -194,11 +194,28 @@ impl Settings {
                 if rest.next().is_some_and(|name| name.arguments.is_empty()) {
                     rest.next();
                 }
+            } else if is_for_file(family, s) {
+                // Taken by apply_to_file; here only why it is refused.
+                if let Refused(why) = by(s, &self.rules) {
+                    out.push(refused(&format!("the option {}", s.text), why));
+                }
             } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
                 out.push(why);
             }
         }
         out
+    }
+
+    /// Takes those options of a line which count for the whole source file wherever they
+    /// are, so that the last one counts, even behind the last program: COMP1 of cobc 3.2.
+    /// The others are taken by [`Settings::apply`], in order.
+    pub fn apply_to_file(&mut self, line: &Line) {
+        let (Some(family), Line::Set(text)) = (Family::of(&self.rules), line) else { return };
+        let Ok(all) = settings(text) else { return };
+        for s in all.iter().filter(|s| is_for_file(family, s)) {
+            // What is refused is told by apply.
+            let _ = self.take(s, by_set(family)(s, &self.rules), family, Place::BeforeAll);
+        }
     }
 
     fn take(&mut self, s: &Setting, effect: Effect, family: Family, place: Place) -> Result<(), String> {
@@ -249,6 +266,11 @@ impl Settings {
     }
 }
 
+/// Measured with cobc 3.2: see [`Settings::apply_to_file`].
+fn is_for_file(family: Family, s: &Setting) -> bool {
+    family == Family::GnuCobol && s.name.replace('-', "") == "COMP1"
+}
+
 fn refused(what: &str, why: &str) -> String {
     format!("not supported: {what}{}{why}", if why.is_empty() { "" } else { ", " })
 }
@@ -264,6 +286,9 @@ fn settings(text: &str) -> Result<Vec<Setting>, String> {
         let c = chars[i];
         let is_end = || chars[i..].iter().all(|c| *c == '.' || c.is_whitespace());
         if c.is_whitespace() || c == ',' || is_end() {
+            i += 1;
+        } else if c == '=' && out.last().is_some_and(|s| !s.arguments.is_empty()) {
+            // ADDSYN "reserved" = "word"
             i += 1;
         } else if is_name(c) {
             while i < chars.len() && is_name(chars[i]) {
@@ -482,9 +507,12 @@ fn gnucobol(s: &Setting, rules: &Rules) -> Effect {
         // Then there cannot be anything after such a table.
         ("NOODOSLIDE", _) if rules.storage.after_variable_table.is_none() => Effect::None,
         ("NOODOSLIDE", _) => measured(&[("storage.after-variable-table", "\"stays\"")]),
-        ("COMP1", Some("FLOAT")) => Effect::None,
-        ("COMP1", _) => Refused("as COMP-1 would be a binary item"),
-        ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Refused("which changes the reserved words"),
+        ("COMP1", Some("FLOAT")) => measured(&[("storage.comp-1", "\"float\"")]),
+        ("COMP1", Some("BINARY")) => measured(&[("storage.comp-1", "\"binary-short\"")]),
+        ("COMP1", _) => Refused("which cobc 3.2 does not take"),
+        // The parser does these, see Dialect::set_words in cobaltite-grammars.
+        ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE", _) => Effect::None,
+        ("REMOVE", _) => Refused("with which cobc 3.2 does not compile anything"),
         ("CALLFH", _) => Refused(""),
         _ => Effect::None,
     }
@@ -699,8 +727,21 @@ mod tests {
         assert_eq!(set(Dialect::GnuCobol, "NOODOSLIDE NOTRUNC IBMCOMP").rules, Rules::of(Dialect::GnuCobol));
         with(Dialect::GnuCobol, Line::Process("TRUNC(BIN)".into()));
         with(Dialect::GnuCobol, Line::Other("PROPAGATE".into()));
-        let all = refusals(Dialect::GnuCobol, Line::Set("COMP1\"BINARY\" ASSIGN\"IBM\" REMOVE\"A\"".into()), Place::BeforeAll);
+        let all = refusals(Dialect::GnuCobol, Line::Set("COMP1\"XYZ\" ASSIGN\"IBM\" REMOVE\"A\"".into()), Place::BeforeAll);
         assert_eq!(all.len(), 3);
+        // COMP1 counts for the whole file, so apply leaves it to apply_to_file.
+        let line = Line::Set("COMP1\"BINARY\" ODOSLIDE".into());
+        let mut s = Settings::new(Rules::of(Dialect::GnuCobol));
+        assert_eq!(s.apply(&line, Place::BeforeAll), [""; 0]);
+        assert_eq!(s.rules.storage.comp_1_is_binary, None);
+        s.apply_to_file(&line);
+        assert_eq!(s.rules.storage.comp_1_is_binary, Some(true));
+        assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::MovesAsGnuCobol));
+        s.apply_to_file(&Line::Set("COMP1\"FLOAT\"".into()));
+        assert_eq!(s.rules.storage.comp_1_is_binary, Some(false));
+        // The parser does what changes the reserved words.
+        let words = refusals(Dialect::GnuCobol, Line::Set("ADDSYN \"DISPLAY\" = \"FOO\" ADDRSV \"HELLO\"".into()), Place::BeforeAll);
+        assert_eq!(words, [""; 0]);
         // There is nothing to tell for the others.
         assert_eq!(refusals(Dialect::Fujitsu, Line::Set("FOO".into()), Place::InProgram), [""; 0]);
     }

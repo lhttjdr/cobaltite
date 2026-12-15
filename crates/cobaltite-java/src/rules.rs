@@ -38,9 +38,6 @@ pub(crate) fn has_hexadecimal_floats(rules: &ir::Rules) -> bool {
 /// What a program has which is not translated by its rules.
 pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     let mut out: Vec<Error> = Vec::new();
-    for f in p.files.iter().filter(|f| f.is_optional) {
-        out.push(Error { position: position(&program.node), text: format!("not supported in Java: the OPTIONAL file {}", f.name) });
-    }
     for place in crate::data::places(p).into_iter().filter(|p| p.slides.is_some()) {
         let what = format!("{}, as its place or length depends on an OCCURS DEPENDING ON which is not at the end", place.name);
         let error = Error { position: position(&program.node), text: format!("not supported in Java: {what}") };
@@ -78,7 +75,7 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         let together = [
             (rules.has_gnucobol_statuses, "files.status", ["ibm", "gnucobol"]),
             (rules.counts_records_alone(), "files.length-of-record", ["with-header", "alone"]),
-            (rules.keeps_rest_of_area, "files.rest-of-area", ["spaces", "kept"]),
+            (rules.keeps_rest_of_area(), "files.rest-of-area", ["spaces", "kept"]),
         ];
         if f.organization == Organization::Headed {
             add(&start, &format!("the file {}", f.name), "files.length-of-record", "micro-focus");

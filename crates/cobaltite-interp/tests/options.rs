@@ -225,6 +225,9 @@ fn gnucobol() {
     let table = "01 G.\n  05 N PIC 9 VALUE 3.\n  05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n  05 A PIC X.";
     let show = "MOVE 5 TO N MOVE '5abcdez' TO G\nMOVE 3 TO N MOVE 'A' TO A MOVE 5 TO N DISPLAY G";
     with(GC, "      $SET ODOSLIDE", table, show, "5abcAez\n");
+    // Measured with cobc 3.2: COMP-1 is BINARY-SHORT SIGNED, and its picture does not count.
+    let comp_1 = "MOVE 1.75 TO X MOVE LENGTH OF X TO L DISPLAY X ' ' L\nMOVE -5 TO X DISPLAY X";
+    with(GC, "      $SET COMP1\"BINARY\"", "01 X PIC 9V99 COMP-1.\n01 L PIC 9.", comp_1, "+00001 2\n-00005\n");
     let files = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO A-B-N1.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 R PIC X.\n       PROCEDURE DIVISION.\n           OPEN OUTPUT F.\n";
     let name = |option: &str| match lowered(GC, &format!("{option}{files}")).unwrap().remove(0).files.remove(0).assigned {
         cobaltite_ir::Operand::Text(name) => String::from_utf8(name).unwrap(),
@@ -308,4 +311,44 @@ fn ibm_lengths_of_records_read() {
     with_files("       CBL LIST", select, fd, data, procedure, standard, &["v"]);
     with_files("       CBL VLR(S)", select, fd, data, procedure, standard, &["v"]);
     with_files("       CBL VLR(COMPAT)", select, fd, data, procedure, "04 05\n00 15\n00 40\n00 70\n", &["v"]);
+}
+
+/// VLR for relative and indexed files, as in the test before: the Language Reference of 6.4 has it
+/// for each READ ("READ statement notes", and 04 in "File status key"), and the Migration Guide
+/// of 6.4 has 04 for VSAM files (table 11).
+#[test]
+fn ibm_lengths_of_keyed_records_read() {
+    let relative = |file: &str, access: &str| format!("    SELECT {file} ASSIGN TO\n    '@/k'\n    ORGANIZATION RELATIVE ACCESS {access}\n    RELATIVE KEY K FILE STATUS S.");
+    let indexed = |file: &str, access: &str| format!("    SELECT {file} ASSIGN TO\n    '@/k'\n    ORGANIZATION INDEXED ACCESS {access}\n    RECORD KEY {file}K FILE STATUS S.");
+    let write = "OPEN OUTPUT W MOVE ALL 'x' TO WR\nMOVE 1 TO K MOVE 'a' TO WK MOVE 5 TO L WRITE WR\nMOVE 2 TO K MOVE 'b' TO WK MOVE 15 TO L WRITE WR\n\
+                 MOVE 3 TO K MOVE 'c' TO WK MOVE 40 TO L WRITE WR\nMOVE 4 TO K MOVE 'd' TO WK MOVE 70 TO L WRITE WR CLOSE W\n\
+                 OPEN INPUT V PERFORM 4 TIMES READ V\nDISPLAY S ' ' L END-PERFORM CLOSE V";
+    let fd = "FD W RECORD VARYING FROM 1 TO 80 DEPENDING ON L.\n01 WR.\n    05 WK PIC X.\n    05 PIC X(79).\n\
+              FD V RECORD VARYING IN SIZE FROM 10 TO 80\n    DEPENDING ON L.\n01 R20.\n    05 VK PIC X.\n    05 PIC X(19).\n01 R50 PIC X(50).";
+    let data = "01 S PIC XX.\n01 L PIC 99.\n01 K PIC 9.";
+    let (standard, compat) = ("04 05\n04 15\n00 40\n04 70\n", "04 05\n00 15\n00 40\n00 70\n");
+    let relative_files = format!("{}\n{}", relative("W", "RANDOM"), relative("V", "SEQUENTIAL"));
+    let indexed_files = format!("{}\n{}", indexed("W", "RANDOM"), indexed("V", "SEQUENTIAL"));
+    for (files, name) in [(relative_files, "relative"), (indexed_files, "indexed")] {
+        let files = files.replace("'@/k'", &format!("'@/{name}'"));
+        with_files("       CBL VLR(S)", &files, fd, data, write, standard, &[name]);
+        with_files("       CBL VLR(COMPAT)", &files, fd, data, write, compat, &[name]);
+    }
+}
+
+/// What follows a record which is shorter than the area is undefined ("READ statement notes" in
+/// the Language Reference of 6.4), and using it is an error. What INTO moves is only the record,
+/// and what was put there after READ can be used.
+#[test]
+fn ibm_rest_of_area() {
+    let select = "    SELECT F ASSIGN TO\n    '@/f'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).";
+    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F\n\
+                READ F INTO W DISPLAY S ' ' L ' ' R(1:L) '|' W '|'\nMOVE 'XY' TO R(4:2) DISPLAY R(1:5)\nDISPLAY R";
+    let undefined = "R is used, but READ left it undefined, as the record of F was shorter (\"READ statement notes\" in the Language Reference of 6.4)";
+    with_files("", select, fd, data, read, &format!("04 3 ABC|ABC   |\nABCXY\n{undefined}"), &["f"]);
+    // It is forgotten after a statement which is not followed.
+    let read = read.replace("\nDISPLAY R", "\nACCEPT S FROM DATE DISPLAY R(6:1) '|'");
+    with_files("", select, fd, data, &read, "04 3 ABC|ABC   |\nABCXY\n |\n", &["f"]);
 }

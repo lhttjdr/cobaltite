@@ -105,8 +105,12 @@ impl GrammarParser {
         let tokens = TokenSeparator::new(Box::new(area));
         let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
         let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
-        let continued = ContinuationOfLines::new(comments);
-        Box::new(LOCCount::new(Box::new(continued)))
+        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(comments));
+        let words: Box<dyn Source> = match opts.dialect {
+            Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
+            None => continued,
+        };
+        Box::new(LOCCount::new(words))
     }
 }
 

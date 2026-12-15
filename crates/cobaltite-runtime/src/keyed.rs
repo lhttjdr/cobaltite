@@ -19,9 +19,9 @@ use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 
 use crate::headed::{Headed, FILE_HEADER};
-use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
+use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Access {
     Sequential,
     Random,
@@ -29,7 +29,7 @@ pub enum Access {
 }
 
 /// A key of an indexed file.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Key {
     /// Where it is in the records.
     pub place: Range<usize>,
@@ -149,6 +149,12 @@ thread_local! {
     static SHARED: RefCell<HashMap<PathBuf, Shared>> = RefCell::new(HashMap::new());
 }
 
+/// Whether another description of the relative file at `path` has it open.
+fn is_shared(path: &Path) -> bool {
+    let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    SHARED.with_borrow(|shared| shared.get(&key).is_some_and(|e| e.content.is_some()))
+}
+
 impl Open {
     /// Joins the descriptions which have the file open already, and takes what they have
     /// in it, unless it is written anew.
@@ -207,6 +213,8 @@ pub struct KeyedFile {
     rules: FileRules,
     is_optional: bool,
     open: Option<Open>,
+    /// See [`KeyedFile::with_fits`].
+    fits: Option<(usize, usize)>,
 }
 
 impl Open {
@@ -226,10 +234,14 @@ impl Open {
 impl KeyedFile {
     /// `largest`: the length of the longest record.
     pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
-        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, open: None }
+        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, open: None, fits: None }
     }
 
     /// See [`SequentialFile::optional`](crate::files::SequentialFile::optional).
+    pub fn access(&self) -> Access {
+        self.access
+    }
+
     pub fn optional(self, is_optional: bool) -> KeyedFile {
         KeyedFile { is_optional, ..self }
     }
@@ -237,6 +249,13 @@ impl KeyedFile {
     /// It is open, but not there.
     pub fn is_missing(&self) -> bool {
         self.open.as_ref().is_some_and(|o| o.is_missing)
+    }
+
+    /// READ takes records with a length from `.0` to `.1` without telling that it is wrong,
+    /// as VLR of IBM has it, see [`SequentialFile::with_fits`](crate::files::SequentialFile::with_fits).
+    /// Without this, those which are longer than the area are wrong.
+    pub fn with_fits(self, fits: Option<(usize, usize)>) -> KeyedFile {
+        KeyedFile { fits, ..self }
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -272,6 +291,9 @@ impl KeyedFile {
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
         if self.open.is_some() {
             return *b"41";
+        }
+        if path.as_os_str().is_empty() {
+            return files::without_name(&self.rules);
         }
         let was_missing = self.is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
@@ -317,6 +339,10 @@ impl KeyedFile {
             Some(rest) => (true, rest),
             None => (false, &content[..]),
         };
+        // A relative file which another description has open: join gives its records, whose slots
+        // may be of another size than here.
+        let is_joined = self.keys.is_empty() && !open.is_missing && !is_directory && mode != OpenMode::Output && is_shared(path);
+        let content = if is_joined { &[][..] } else { content };
         let Some((places, records)) = self.records_in(content, orders) else { return DOES_NOT_FIT };
         for (i, (key, record)) in records.into_iter().enumerate() {
             if self.conflict(&open, &key, &record.bytes) {
@@ -798,7 +824,13 @@ impl KeyedFile {
         if !self.rules.keeps_rest_of_area {
             area[n..].fill(b' ');
         }
-        let status = if n < record.bytes.len() { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
+        let is_wrong = match self.fits {
+            Some((from, to)) => record.length < from || record.length > to,
+            // Only a record which another description of the file wrote can be longer. cobc 3.2
+            // gives the part which fits, with 00.
+            None => n < record.bytes.len() && !self.rules.has_gnucobol_statuses,
+        };
+        let status = if is_wrong { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
         let out = (status, record.length, self.keys.is_empty().then(|| number_of(&key)));
         open.last_read = Some(key);
         out
@@ -1185,6 +1217,33 @@ mod tests {
         assert_eq!(f.open(&path, OpenMode::Extend), OK);
         assert_eq!(f.write(b"bb", 2, None), (OK, Some(2)));
         assert_eq!(f.close(), OK);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// VLR of IBM: READ gives 04 for records of other lengths than those of the program,
+    /// in keyed files as in sequential ones.
+    #[test]
+    fn lengths_by_vlr() {
+        let path = path("vlr");
+        let file = |largest| KeyedFile::new(Organization::Varying, Access::Random, Vec::new(), largest, FileRules::default());
+        let mut f = file(4);
+        assert_eq!(f.open(&path, OpenMode::Output), OK);
+        assert_eq!([f.write(b"ab", 2, Some(1)).0, f.write(b"abcd", 4, Some(2)).0], [OK, OK]);
+        assert_eq!(f.close(), OK);
+        let read = |fits| {
+            let mut f = file(4).with_fits(fits);
+            assert_eq!(f.open(&path, OpenMode::Input), OK);
+            let mut area = *b"wxyz";
+            let all = [1, 2].map(|n| f.read_key(&mut area, 0, Some(n)));
+            assert_eq!(f.close(), OK);
+            (all, area)
+        };
+        assert_eq!(read(Some((3, 4))), ([(*b"04", 2, Some(1)), (OK, 4, Some(2))], *b"abcd"));
+        assert_eq!(read(Some((2, 3))).0.map(|r| r.0), [OK, *b"04"]);
+        // Without VLR only those which are longer than the area, but a file with such
+        // records cannot be opened.
+        assert_eq!(read(None).0.map(|r| r.0), [OK, OK]);
+        assert_eq!(file(3).open(&path, OpenMode::Input), *b"39");
         std::fs::remove_file(&path).unwrap();
     }
 

@@ -1,0 +1,36 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SORTSTOP.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT WORK-FILE ASSIGN TO "WORK".
+       DATA DIVISION.
+       FILE SECTION.
+       SD WORK-FILE.
+       01 WORK-REC PIC 99.
+       WORKING-STORAGE SECTION.
+       01 I PIC 99.
+       PROCEDURE DIVISION.
+       MAIN SECTION.
+       FIRST-ONE.
+           SORT WORK-FILE ON ASCENDING KEY WORK-REC
+               INPUT PROCEDURE IS PUT-IN
+               OUTPUT PROCEDURE IS TAKE-OUT.
+           DISPLAY "AFTER " SORT-RETURN.
+           STOP RUN.
+       PUT-IN SECTION.
+       PUT-IN-1.
+           PERFORM VARYING I FROM 9 BY -1 UNTIL I < 1
+               MOVE I TO WORK-REC
+               RELEASE WORK-REC
+           END-PERFORM.
+       TAKE-OUT SECTION.
+       TAKE-OUT-1.
+           PERFORM 9 TIMES
+               RETURN WORK-FILE AT END DISPLAY "END"
+               END-RETURN
+               DISPLAY "RETURNED " WORK-REC
+               IF WORK-REC = 4
+                   MOVE 16 TO SORT-RETURN
+               END-IF
+           END-PERFORM.

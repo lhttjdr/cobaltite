@@ -7,7 +7,8 @@
 //! Whatever else should happen has to be chosen in the file.
 
 mod cics;
-pub(crate) mod dli;
+mod clock;
+pub mod dli;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -20,8 +21,15 @@ use cobaltite_rules::{check_format, line_at, Problem};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::Decimal;
-pub(crate) use cics::{Cics, DataSet, Entered, Forced, Input, Queue};
+pub use cics::{Cics, DataSet, Entered, Forced, Input, Queue};
 use toml_edit::{Document, Item, TableLike, Value as Toml};
+
+pub use clock::Time;
+
+/// The date and time for the message control system.
+pub fn moment(now: &Now) -> cobaltite_mcs::Moment {
+    cobaltite_mcs::Moment { date: (now.date() % 1_000_000) as u32, time: now.time() as u32 }
+}
 
 /// The version of the format of descriptions. It goes up when files would mean
 /// something else than before.
@@ -31,49 +39,49 @@ pub const FORMAT: i64 = 1;
 pub struct Description {
     /// What it calls itself, or else its path.
     pub name: String,
-    pub(crate) accept: Option<Accept>,
+    pub accept: Option<Accept>,
     /// What is typed for each ACCEPT on the screen.
-    pub(crate) keys: Option<Vec<Vec<Key>>>,
-    pub(crate) now: Option<Clock>,
+    pub keys: Option<Vec<Vec<Key>>>,
+    pub now: Option<Clock>,
     /// The seconds which pass each time the program asks for the time.
-    pub(crate) tick: u32,
-    pub(crate) communication: Option<Messages>,
+    pub tick: u32,
+    pub communication: Option<Messages>,
     /// What CICS gives.
-    pub(crate) cics: Option<Cics>,
+    pub cics: Option<Cics>,
     /// What IMS gives: the PCBs, the databases and the messages.
-    pub(crate) ims: Option<Rc<dli::Ims>>,
+    pub ims: Option<Rc<dli::Ims>>,
     /// What the program is called with.
-    pub(crate) arguments: Option<Vec<String>>,
+    pub arguments: Option<Vec<String>>,
     /// The environment variables. `None` for one which is not there.
-    pub(crate) environment: BTreeMap<String, Option<String>>,
+    pub environment: BTreeMap<String, Option<String>>,
     /// What switches are at first; those after them are off.
-    pub(crate) switches: Option<Vec<bool>>,
+    pub switches: Option<Vec<bool>>,
     /// The switch for USE FOR DEBUGGING.
-    pub(crate) debugging: Option<bool>,
+    pub debugging: Option<bool>,
     /// The paths of files, by what is after ASSIGN.
-    pub(crate) files: BTreeMap<String, PathBuf>,
+    pub files: BTreeMap<String, PathBuf>,
     /// Others are found as without a description.
-    pub(crate) has_other_files: bool,
+    pub has_other_files: bool,
     /// PARM of the job control.
-    pub(crate) parm: Option<String>,
-    pub(crate) parameters: Vec<Parameter>,
-    pub(crate) calls: Vec<Call>,
-    pub(crate) sql: Vec<Answer>,
+    pub parm: Option<String>,
+    pub parameters: Vec<Parameter>,
+    pub calls: Vec<Call>,
+    pub sql: Vec<Answer>,
     /// For SQL statements without an answer, if they do not get anything.
-    pub(crate) other_sql: Option<Ending>,
+    pub other_sql: Option<Ending>,
     /// The SQLCODE if there are no more rows.
-    pub(crate) not_found: i32,
+    pub not_found: i32,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Accept {
+pub enum Accept {
     /// Reads the standard input.
     Standard,
     Lines(Vec<String>),
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum Clock {
+pub enum Clock {
     Computer,
     /// It stays the same while the program is executed.
     Stopped(Now),
@@ -81,7 +89,7 @@ pub(crate) enum Clock {
 
 /// What is put into an item.
 #[derive(Clone, Debug)]
-pub(crate) enum Value {
+pub enum Value {
     Text(String),
     Number(Decimal),
     /// As they are, for any kind of item.
@@ -90,7 +98,7 @@ pub(crate) enum Value {
 
 /// `NAME OF GROUP (1, 2)`
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ItemName {
+pub struct ItemName {
     /// As it is written.
     pub text: String,
     /// The rest is in upper case.
@@ -101,7 +109,7 @@ pub(crate) struct ItemName {
 
 /// What the first program is called with.
 #[derive(Clone, Debug)]
-pub(crate) struct Parameter {
+pub struct Parameter {
     pub name: String,
     /// For all of it.
     pub value: Option<Value>,
@@ -112,7 +120,7 @@ pub(crate) struct Parameter {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Rest {
+pub enum Rest {
     Spaces,
     LowValues,
     /// Zeros in numbers, and spaces in others.
@@ -121,7 +129,7 @@ pub(crate) enum Rest {
 
 /// What a program does which is not there.
 #[derive(Clone, Debug)]
-pub(crate) struct Call {
+pub struct Call {
     pub program: String,
     /// The line in the file.
     pub line: u32,
@@ -131,7 +139,7 @@ pub(crate) struct Call {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Does {
+pub enum Does {
     /// It sets these items of the program which calls it.
     /// `returns` is for the item after RETURNING.
     Returns { sets: Vec<(ItemName, Value)>, return_code: Option<Decimal>, returns: Option<Value> },
@@ -141,7 +149,7 @@ pub(crate) enum Does {
 
 /// What an SQL statement gives.
 #[derive(Clone, Debug)]
-pub(crate) struct Answer {
+pub struct Answer {
     /// See [`words`].
     statement: Vec<String>,
     /// It is only for when these are in the host variables. Their names are in upper case.
@@ -161,7 +169,7 @@ pub(crate) struct Answer {
 
 /// A column of a query, as an SQLDA of Db2 has it.
 #[derive(Clone, Debug)]
-pub(crate) struct Column {
+pub struct Column {
     pub name: String,
     /// SQLTYPE and SQLLEN
     pub kind: i32,
@@ -172,7 +180,7 @@ pub(crate) struct Column {
 
 /// How an SQL statement ends.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Ending {
+pub struct Ending {
     /// SQLCODE
     pub code: i32,
     /// SQLSTATE
@@ -185,14 +193,14 @@ pub(crate) struct Ending {
 
 /// A value in a row.
 #[derive(Clone, Debug)]
-pub(crate) enum Cell {
+pub enum Cell {
     Null,
     Value(Value),
 }
 
 /// `"101"`: the first one and the third one are on.
 pub fn switches(text: &str) -> Result<Vec<bool>, String> {
-    let most = cobaltite_ir::LAST_SWITCH as usize + 1;
+    let most = cobaltite_runtime::LAST_SWITCH as usize + 1;
     if text.len() > most {
         return Err(format!("there are only {most}"));
     }
@@ -209,7 +217,7 @@ const ANYTHING: &str = "...";
 
 /// The words and signs of an SQL statement. Those outside of quotes are in
 /// upper case, so that statements are the same if these are.
-pub(crate) fn words(text: &str) -> Vec<String> {
+pub fn words(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
@@ -243,7 +251,7 @@ impl Answer {
 }
 
 /// Whether a pattern, which can have [`ANYTHING`] in it, is for these words.
-pub(crate) fn fits(pattern: &[String], words: &[String]) -> bool {
+pub fn fits(pattern: &[String], words: &[String]) -> bool {
     let (mut i, mut j) = (0, 0);
     // Where to go on if what comes after the last `...` is not there yet.
     let mut again = None;
@@ -336,6 +344,46 @@ impl Description {
         Ok(out)
     }
 
+    /// Whether the standard input is for the program. With a description which has the lines
+    /// itself nobody is there to answer.
+    pub fn has_operator(&self) -> bool {
+        matches!(self.accept, Some(Accept::Standard))
+    }
+
+    /// What ACCEPT gets, when `accepted` lines were taken before; `None` if it reads the
+    /// standard input.
+    pub fn accepted_line(&self, accepted: &mut usize) -> Result<Option<Vec<u8>>, String> {
+        match &self.accept {
+            Some(Accept::Standard) => Ok(None),
+            None => Err("there is no `accept` in the description of the input".into()),
+            Some(Accept::Lines(all)) => match all.get(*accepted) {
+                Some(line) => {
+                    *accepted += 1;
+                    Ok(Some(line.clone().into_bytes()))
+                }
+                None => Err(format!("the description of the input has {} values for ACCEPT, but this is another one", all.len())),
+            },
+        }
+    }
+
+    /// The values for ACCEPT which were not needed, if `accepted` were.
+    pub fn unused_lines(&self, accepted: usize) -> Option<String> {
+        match &self.accept {
+            Some(Accept::Lines(all)) if accepted < all.len() => Some(format!("{} of the {} values for ACCEPT", all.len() - accepted, all.len())),
+            _ => None,
+        }
+    }
+
+    /// Where a file is. `None` if the environment tells that.
+    pub fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
+        let files = &self.files;
+        let other_case = || files.iter().find(|(name, _)| name.eq_ignore_ascii_case(assigned)).map(|(_, path)| path);
+        match files.get(assigned).or_else(other_case) {
+            None if !self.has_other_files => Err(format!("the description of the input does not tell where the file {assigned} is")),
+            path => Ok(path.cloned()),
+        }
+    }
+
     /// The message control system for a program with a CD, with the messages which
     /// it gets. `None` if the description has none. `now`: the time of the
     /// computer.
@@ -347,7 +395,7 @@ impl Description {
             None => return Err(format!("{}: communication needs `now`, as messages have the time when they arrived", self.name)),
         };
         let configuration = Configuration::read(&c.configuration).map_err(|e| e.to_string())?;
-        let mut local = Local::new(&configuration, crate::moment(&now), c.started.clone())?;
+        let mut local = Local::new(&configuration, moment(&now), c.started.clone())?;
         for m in &c.messages {
             for _ in 0..m.times {
                 let put = local.put(m.to.clone(), &m.source, m.segments.clone(), m.ends_group);
@@ -370,7 +418,7 @@ impl Description {
                 let Some(all) = item.as_array() else {
                     return Err(("keys must be a list of texts, one for each ACCEPT on the screen".into(), item.span()));
                 };
-                let one = |v| crate::screens::keys_of(&text_in(key, v)?).map_err(|e| (format!("keys: {e}"), item.span()));
+                let one = |v| cobaltite_runtime::screen::keys_of(&text_in(key, v)?).map_err(|e| (format!("keys: {e}"), item.span()));
                 self.keys = Some(all.iter().map(one).collect::<Read<_>>()?);
             }
             "arguments" => {
@@ -453,7 +501,7 @@ impl Description {
 
 /// The messages which a program gets by the communication module.
 #[derive(Clone, Debug)]
-pub(crate) struct Messages {
+pub struct Messages {
     /// The file which tells what queues and so on there are.
     configuration: PathBuf,
     started: Option<Started>,
@@ -665,7 +713,7 @@ fn column((table, span): Entry) -> Read<Column> {
 
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,
 /// VARGRAPHIC, GRAPHIC and LONG VARGRAPHIC.
-pub(crate) fn is_string(kind: i32) -> bool {
+pub fn is_string(kind: i32) -> bool {
     matches!(kind & !1, 448 | 452 | 456 | 464 | 468 | 472)
 }
 

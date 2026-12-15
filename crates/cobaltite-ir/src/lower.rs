@@ -1200,7 +1200,11 @@ impl<'a> Lowerer<'a> {
             Usage::Double => return Ok(Kind::Floating(Floating::HexadecimalLong)),
             _ => {}
         }
-        let Some(picture) = &item.picture else { return no(format!("has USAGE {:?}", item.usage)) };
+        let usage = || match &item.usage {
+            Usage::Other(text) => text.clone(),
+            u => format!("{u:?}"),
+        };
+        let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
         let repr = match item.usage {
             Usage::Display => {
                 let place = match item.sign {
@@ -1219,7 +1223,7 @@ impl<'a> Lowerer<'a> {
             Usage::Binary => Repr::WholeBinary,
             Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped { is_little: item.usage == Usage::NativeBinary },
             Usage::NativeBinary => Repr::Native,
-            _ => return no(format!("has USAGE {:?}", item.usage)),
+            _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes.
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {

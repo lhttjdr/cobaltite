@@ -201,9 +201,79 @@ fn what_it_looks_like() {
         "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customer.set(text);",
     ]);
     has("DELETE C INVALID KEY DISPLAY 'NONE'.", &["if (!c.at(customer.id.text()).tryDelete()) {"]);
-    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99);"]);
+    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8);"]);
     has("SORT W DESCENDING W-KEY ASCENDING W-NAME USING S GIVING C.", &[
         "w.begin(CobolSort.number(1, 3, x -> Cobol.fromZoned(x, \"999\")).reversed(), CobolSort.text(4, 5));",
         "w.addAll(s);\n        w.sort();\n        w.writeTo(c);\n        w.end();",
     ]);
+}
+
+/// OPTIONAL files which are not there, also in a directory which is missing: the statuses are
+/// those which were measured with cobc for GnuCOBOL.
+#[test]
+fn optional_files() {
+    let select = "SELECT OPTIONAL C ASSIGN TO '@/s#' FILE STATUS FS.\nSELECT OPTIONAL D ASSIGN TO '@/none/s#' FILE STATUS FS.\n\
+                  SELECT OPTIONAL L ASSIGN TO '@/l#' LINE SEQUENTIAL FILE STATUS FS.\nSELECT OPTIONAL E ASSIGN TO '@/none/l#' LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT OPTIONAL K ASSIGN TO '@/k#' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT OPTIONAL J ASSIGN TO '@/none/k#' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT OPTIONAL X ASSIGN TO '@/x#' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS FS.\n\
+                  SELECT OPTIONAL Y ASSIGN TO '@/none/x#' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY YK FILE STATUS FS.";
+    let files = "FD C.\n01 CR PIC X(3).\nFD D.\n01 DR PIC X(3).\nFD L.\n01 LR PIC X(3).\nFD E.\n01 ER PIC X(3).\nFD K.\n01 KR PIC X(3).\nFD J.\n01 JR PIC X(3).\n\
+                 FD X.\n01 XR.\n 05 XK PIC XX.\n 05 XV PIC X.\nFD Y.\n01 YR.\n 05 YK PIC XX.\n 05 YV PIC X.";
+    let sequential = "OPEN INPUT C. DISPLAY FS. READ C. DISPLAY FS. READ C. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN INPUT C. DISPLAY FS. CLOSE C.
+        OPEN I-O C. DISPLAY FS. READ C. DISPLAY FS. REWRITE CR. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN INPUT C. DISPLAY FS. CLOSE C. DISPLAY FS.
+        OPEN INPUT D. DISPLAY FS. READ D. DISPLAY FS. CLOSE D. DISPLAY FS. OPEN I-O D. DISPLAY FS.
+        OPEN EXTEND D. DISPLAY FS. OPEN OUTPUT D. DISPLAY FS. STOP RUN.";
+    let uncreated = "OPEN I-O D. DISPLAY FS. READ D. DISPLAY FS. READ D. DISPLAY FS. REWRITE DR. DISPLAY FS. WRITE DR. DISPLAY FS. CLOSE D. DISPLAY FS.
+        STOP RUN.";
+    let extended = "OPEN EXTEND C. DISPLAY FS. WRITE CR FROM 'abc'. DISPLAY FS. CLOSE C. OPEN INPUT C. DISPLAY FS. READ C. DISPLAY FS CR. CLOSE C.
+        OPEN OUTPUT L. DISPLAY FS. WRITE LR FROM 'xy'. CLOSE L. OPEN EXTEND E. DISPLAY FS. OPEN OUTPUT E. DISPLAY FS. STOP RUN.";
+    let relative = "OPEN INPUT K. DISPLAY FS. MOVE 1 TO N. READ K. DISPLAY FS. READ K. DISPLAY FS. READ K NEXT. DISPLAY FS. CLOSE K. DISPLAY FS.
+        OPEN INPUT K. DISPLAY FS. READ K NEXT. DISPLAY FS. READ K. DISPLAY FS. CLOSE K.
+        OPEN I-O J. DISPLAY FS. MOVE 1 TO N. WRITE JR FROM 'ab1'. DISPLAY FS. READ J. DISPLAY FS. CLOSE J. DISPLAY FS.
+        OPEN I-O K. DISPLAY FS. MOVE 2 TO N. WRITE KR FROM 'xy2'. DISPLAY FS. CLOSE K. DISPLAY FS. OPEN INPUT K. DISPLAY FS. READ K NEXT. DISPLAY FS KR. CLOSE K.
+        OPEN INPUT J. DISPLAY FS. START J KEY >= N. DISPLAY FS. READ J NEXT. DISPLAY FS. CLOSE J. STOP RUN.";
+    let indexed = "OPEN INPUT X. DISPLAY FS. MOVE 'ab' TO XK. READ X. DISPLAY FS. READ X. DISPLAY FS. READ X NEXT. DISPLAY FS. CLOSE X. DISPLAY FS.
+        OPEN I-O X. DISPLAY FS. MOVE 'ab' TO XK MOVE 'v' TO XV. WRITE XR. DISPLAY FS. CLOSE X. DISPLAY FS.
+        OPEN INPUT X. DISPLAY FS. READ X NEXT. DISPLAY FS XR. CLOSE X. OPEN I-O Y. DISPLAY FS. OPEN INPUT Y. DISPLAY FS. READ Y NEXT. DISPLAY FS.
+        CLOSE Y. DISPLAY FS. STOP RUN.";
+    check("optional", select, files, DATA, &[sequential, uncreated, extended, relative, indexed], &[]);
+    // Only GnuCOBOL has lines opened I-O. It does not make them.
+    let lines = "OPEN I-O L. DISPLAY FS. READ L. DISPLAY FS. READ L. DISPLAY FS. REWRITE LR. DISPLAY FS. CLOSE L. DISPLAY FS.
+        OPEN INPUT L. DISPLAY FS. CLOSE L. OPEN I-O E. DISPLAY FS. READ E. DISPLAY FS. REWRITE ER. DISPLAY FS. CLOSE E. DISPLAY FS.
+        OPEN I-O C. DISPLAY FS. CLOSE C. STOP RUN.";
+    let groups = [vec![with_files("OPTLINES", &select.replace('#', "9"), files, DATA, lines)]];
+    check_groups_by("optional-lines-gc", &groups, &[], Dialect::GnuCobol);
+}
+
+/// OPEN of a file whose name is only spaces: cobc 3.2 gives 31, whatever the file. Only for
+/// GnuCOBOL, as for IBM `ASSIGN TO NC` names the file NC, not a data item.
+#[test]
+fn files_without_names() {
+    let select = "SELECT OPTIONAL C ASSIGN TO NC FILE STATUS FS.\nSELECT L ASSIGN TO NC LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT OPTIONAL K ASSIGN TO NC ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT X ASSIGN TO NC ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY XK FILE STATUS FS.";
+    let files = "FD C.\n01 CR PIC X(3).\nFD L.\n01 LR PIC X(3).\nFD K.\n01 KR PIC X(3).\nFD X.\n01 XR.\n 05 XK PIC XX.\n 05 XV PIC X.";
+    let data = format!("{DATA}\n01 NC PIC X(200) VALUE SPACES.");
+    let program = "OPEN INPUT C. DISPLAY FS. READ C. DISPLAY FS. CLOSE C. DISPLAY FS. OPEN OUTPUT C. DISPLAY FS.
+        OPEN EXTEND L. DISPLAY FS. OPEN I-O K. DISPLAY FS. OPEN INPUT X. DISPLAY FS. OPEN OUTPUT X. DISPLAY FS.
+        MOVE '@/named' TO NC. OPEN OUTPUT C. DISPLAY FS. CLOSE C. DISPLAY FS.";
+    let groups = [vec![with_files("NAMELESS", select, files, &data, program)]];
+    check_groups_by("nameless-gc", &groups, &[], Dialect::GnuCobol);
+}
+
+/// A record which one description of a relative file wrote, read by another one whose area is
+/// smaller: cobc 3.2 gives the part which fits, with 00, and IBM gives 04, as for a record of
+/// another length. Java refuses the files of the other compilers.
+#[test]
+fn records_longer_than_the_area() {
+    let select = "SELECT C ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.\n\
+                  SELECT D ASSIGN TO '@/two' ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY N FILE STATUS FS.";
+    let files = "FD C.\n01 CR PIC X(8).\nFD D.\n01 DR PIC X(4).";
+    let program = "OPEN OUTPUT C. MOVE 1 TO N. WRITE CR FROM 'ABCDEFGH'. DISPLAY FS. CLOSE C. OPEN I-O C. OPEN INPUT D. DISPLAY FS.
+        MOVE 'WXYZ' TO DR. READ D. DISPLAY FS ' ' DR. CLOSE D C.";
+    for (dialect, by) in [(Dialect::GnuCobol, "gc"), (Dialect::Ibm, "ibm")] {
+        let groups = [vec![with_files("LONGREC", select, files, DATA, program)]];
+        check_groups_by(&format!("longer-{by}"), &groups, &[], dialect);
+    }
 }

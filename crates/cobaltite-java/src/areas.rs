@@ -114,7 +114,9 @@ impl Translator<'_> {
             // What is written can then be longer than the record which is named.
             let has_whole = file.length.is_some() || self.has_whole_area(file);
             let is_shorter = |r: &ItemId| has_whole && size_of(&p.items[*r]) < file.record.size;
-            if records.len() > 1 || is_shared || records.iter().any(is_shorter) {
+            // READ can leave bytes of it undefined, which only an area knows.
+            let tracks = cobaltite_ir::undefined::tracks(&self.ir.rules, file);
+            if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) {
                 self.add_area(f.records[0], records, file.record.size);
             }
         }

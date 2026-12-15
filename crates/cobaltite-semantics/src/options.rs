@@ -20,8 +20,12 @@ pub(crate) struct OptionsSoFar {
 }
 
 impl OptionsSoFar {
-    pub fn new(rules: &Arc<Rules>) -> OptionsSoFar {
-        let base = Settings::new(rules.clone());
+    /// For this source file, with those options which count for all of it, wherever they are.
+    pub fn new(rules: &Arc<Rules>, source: &Rc<Tree>) -> OptionsSoFar {
+        let mut base = Settings::new(rules.clone());
+        let mut directives = Vec::new();
+        in_order(source, &mut false, &mut directives);
+        directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
         OptionsSoFar { current: base.clone(), base, has_own: false, has_programs: false, refused: Vec::new() }
     }
 

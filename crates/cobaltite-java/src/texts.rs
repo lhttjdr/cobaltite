@@ -365,6 +365,12 @@ impl Translator<'_> {
 
     /// The statement for a MOVE of characters.
     pub fn moved_text(&mut self, text: Text, to: &Place) -> Result<String> {
+        if to.part.is_some() || to.cut.is_some() {
+            // Only these characters are put there, and the others can stay undefined.
+            if let Some(area) = self.watched_area(to)? {
+                return Ok(format!("{area}.set({})", text.code));
+            }
+        }
         if to.part.is_some() && to.cut.is_none() {
             return self.replaced(text, to);
         }
@@ -543,6 +549,15 @@ impl Translator<'_> {
     // -- conditions ----------------------------------------------------------
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
+        let checks = self.condition_checks(c)?;
+        let test = self.test_itself(c, negated)?;
+        Ok(match checks {
+            Some(checks) => Test { code: format!("{checks} && {}", test.at(AND)), precedence: AND },
+            None => test,
+        })
+    }
+
+    fn test_itself(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         if let Some(named) = self.named(c, negated)? {
             return Ok(named);
         }

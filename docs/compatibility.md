@@ -451,6 +451,24 @@ with the records, the program is refused for IBM, and for GnuCOBOL those of the 
 cobc 3.2. That also gives the `FILE STATUS` 39 when an empty file is opened which is
 described with records of different lengths; this is not followed.
 
+After `READ` gives a record which is shorter than the record area, the rest of the area is undefined
+for IBM: "READ statement notes" and "Processing files with variable-length records or multiple
+record descriptions" in the Language Reference of 6.4, and "VLR" in the Programming Guide of 6.4. That
+is so for sequential, relative and indexed files. The exception are line-sequential files, where it is
+spaces ("Reading records from line-sequential files" in the Programming Guide of 6.4), as for all
+compilers here. This is the rule `rest-of-area = "undefined"`. The interpreter, Java and compiled
+programs end the program with the same error when a statement uses such bytes before something was put
+there: `MOVE`, `DISPLAY`, comparisons, computing, subscripts and reference modification, and the part of
+the record which `WRITE` and `REWRITE` write. That can only be told while all which changes the memory is
+seen, so it is forgotten at the start of the other statements, such as `ACCEPT`, `STRING` and `INSPECT`,
+and at `CALL` and the like. Only the program's own items in the record area are checked, not those which
+point there, and only for files whose records can be shorter than the area by their descriptions.
+`crates/cobaltite-ir/src/undefined.rs` has these rules. The bytes themselves are spaces,
+which is what a program sees where it is not told. `READ ... INTO` moves only the record which was read,
+so the rest of the item which gets it has spaces, as `MOVE` pads it. Java checks the places of a statement
+at its start, so a `PERFORM VARYING` whose `FROM` or `BY` uses such an item is not translated. For GnuCOBOL
+the rest of the area stays as it was (`kept`).
+
 By the rules of GnuCOBOL control characters are not written to a `LINE SEQUENTIAL` file, with
 the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few others are no
 error when they are read. For IBM they are written and read like others.
@@ -716,11 +734,15 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 - With `NOADV` the first byte of each record of a file which is written with `ADVANCING` is for the control character of
   the printer, and not written. A file with `LINAGE` or `REPORT` is refused then, as the manual does not tell whether its
   records have that byte.
-- `VLR` is for the records of a sequential file which have different lengths. With `VLR(STANDARD)`, the default, `READ`
-  sets the `FILE STATUS` to 04 for a record which is shorter or longer than the records of the program. With `VLR(COMPAT)`
-  it does so if the record does not fit `RECORD VARYING FROM … TO …`, or the records of the program where the clause does
-  not tell. That is the table in "VLR" in the Programming Guide of 6.4. For indexed and relative files a record longer
-  than the area gives 04, with either option.
+- `VLR` is for the records of a sequential, relative or indexed file which have different lengths. With `VLR(STANDARD)`,
+  the default, `READ` sets the `FILE STATUS` to 04 for a record which is shorter or longer than the records of the program.
+  With `VLR(COMPAT)` it does so if the record does not fit `RECORD VARYING FROM … TO …`, or the records of the program
+  where the clause does not tell. That is the table in "VLR" in the Programming Guide of 6.4. It is for relative and indexed
+  files as well, as the Language Reference of 6.4 has it for each `READ` ("READ statement notes", and 04 in "File status
+  key"), and table 11 of the Migration Guide of 6.4 has 04 for VSAM files. A relative or indexed file with records longer
+  than the area cannot be opened here (39), so that they are never cut; the manuals do not tell more about that. Sequential
+  files of records of one length, without the length in front of each, still give 04 only for a last record which is
+  not complete.
 - Refused are `SSRANGE(ZLEN)`, as the Language Reference wants the length of a reference modification to be at least 1,
   and does not tell what a statement does with one of length 0; `NUMCHECK` with `BIN` and `ABD`, as only sending items
   are checked, which are not told apart from others here; and floating point with `ARITH(EXTEND)`, which is computed in
@@ -728,8 +750,11 @@ for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a projec
 
 Found out with cobc 3.2: it takes any name after `$SET` and `>>SET`, and those which it does not know, such as
 `TRUNC`, `APOST` and `IBMCOMP`, have no effect. It ignores `CBL`, `PROCESS` and `>>PROPAGATE`, with a warning. We do the same.
-What we do not support and it does is refused: other values of `ASSIGN`, `COMP1`, `CALLFH`, and what changes the
-reserved words, such as `REMOVE`.
+What we do not support and it does is refused: other values of `ASSIGN`, `CALLFH`, and `REMOVE`, with which cobc 3.2
+does not compile anything. `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
+stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as
+`BINARY-SHORT SIGNED`, whose picture does not count; the last `COMP1` in a file counts for all of it, wherever it is
+(the rule `storage.comp-1`, `"float"` or `"binary-short"`).
 
 ### Options of cobc
 
@@ -740,6 +765,10 @@ Some options of cobc are rules, which `--rules` and the `rules` of a project giv
 | `-std=ibm`, `-std=mf` | `GC,GC+IBM`, `GC,GC+MF` |
 | A `long` of C of 8 bytes, as on Linux, or of 4, as on Windows | `GC,GC-LP64`, `GC,GC-LLP64` |
 | `-fintrinsics=PI,E`, `-fintrinsics=ALL` | `intrinsics = ["PI", "E"]` or `["ALL"]` under `[names]`, in a rule file |
+| `-freserved=EXAMINE`, `-fnot-reserved=FILE`, `-freserved=FOO=DISPLAY` | `EXAMINE = "reserved"`, `FILE = "not-reserved"`, `FOO = { alias = "DISPLAY" }` under `[names.words]` |
+
+An alias must stand for a word which the dialect reserves. A reserved word whose syntax the dialect does not have
+can then not be a name, but is not understood either.
 
 With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
 the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in
@@ -749,9 +778,11 @@ Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
 
 - A copybook which is not in the library which `COPY ... IN` or `OF` names is taken from elsewhere, as if
   there were no library, with a warning.
-- A name which is not defined only gets a warning in a statement which is directly in a branch never taken by a
-  condition on integers, literals of characters and constants, such as `IF K < 16` with `78 K VALUE 115`.
-  `check` has a remark for it, and `run` refuses it.
+- A name which is not defined only gets a warning after a condition on integers, literals of characters and
+  constants which is never true, such as `IF K < 16` with `78 K VALUE 115`: in the statements after it up to the
+  next condition or `ELSE`, also after the `END-IF`, until the end of the sentence. The model is in
+  `crates/cobaltite-semantics/src/never.rs`, with `EVALUATE`, `WHEN` and `PERFORM ... UNTIL`; the rule is
+  `names.warn-after-constant-conditions`. `check` has a remark for it, and `run` refuses it.
 
 ### LINE SEQUENTIAL files of Micro Focus
 
@@ -843,7 +874,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` of an edited item to a number, nor `INITIALIZE REPLACING`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, but then not with `ON SIZE ERROR` |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` of an edited item to a number, nor `INITIALIZE REPLACING`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent |
 | `CORRESPONDING` | ◐ `ADD` and `SUBTRACT` with `ON SIZE ERROR` only for a single pair of items |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables | ✔ |
@@ -855,17 +886,18 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | Classes, methods, `INVOKE`, object references, `RECURSIVE` | ✘ |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
+| `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run`; `READ PREVIOUS` and `UNLOCK` for GnuCOBOL |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
-| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, `OPTIONAL` files, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
+| `ALTER`, `CLOSE` with more than the name of the file, declaratives, `USE FOR DEBUGGING`, switches, `CLASS`, `EXTERNAL`, `SORT` for tables, `SORT-RETURN`, `COLLATING SEQUENCE`, `SAME RECORD AREA`, `LINAGE`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
 | `JSON` and `XML` statements | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BYTE-LENGTH`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DAY-OF-INTEGER`, `FACTORIAL`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SUM`, `TRIM`, `UPPER-CASE` | ◐ `ORD` only of a single character, and no part of `TRIM` |
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE`, `RANDOM`, `NUMVAL-F` | ◐ only for IBM and GnuCOBOL |
-| The subscript `ALL` | ◐ for GnuCOBOL, in `SUM`, `MAX`, `MIN`, `RANGE`, `ORD-MAX`, `ORD-MIN`, `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE` and `STANDARD-DEVIATION` |
-| `DISPLAY` of a function which gives a number | ◐ for GnuCOBOL, not of `MEDIAN`, nor with the subscript `ALL` |
+| The subscript `ALL` | ◐ in `SUM`, `MAX`, `MIN`, `RANGE`, `ORD-MAX` and `ORD-MIN`, for IBM only with items in fixed point and literals besides; for GnuCOBOL also in `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE`, `STANDARD-DEVIATION` and `PRESENT-VALUE` |
+| `DISPLAY` of a function which gives a number | ◐ for GnuCOBOL, also with the subscript `ALL`; not of `MEDIAN` of `RANDOM` |
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
@@ -889,15 +921,23 @@ position.
 | `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
 | Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
 | Switches | ✔ with `compile --switches` |
-| `CALL` of a literal, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, `CANCEL`, recursion, `LOCAL-STORAGE` |
-| `SEQUENTIAL` and `LINE SEQUENTIAL` files: `OPEN`, `CLOSE`, `READ`, `WRITE` with `ADVANCING` | ✔ not with declaratives, `LINAGE`, a length in an item, or in `INITIAL` programs |
-| `--input`, `--debugging`, arguments | ✘ |
-| Indexed and relative files, `SORT`, `MERGE`, reports, the communication module | ✘ |
-| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL, `EXTERNAL` | ✘ |
+| `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, a pointer to a program, recursion, `LOCAL-STORAGE` |
+| Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, and a FILE STATUS in the `LINKAGE SECTION`; not in `INITIAL` programs, nor a FILE STATUS, record area or key which is not at a fixed place otherwise |
+| `EXTERNAL` data | ✔ |
+| Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
+| Arguments, the command line and the environment (`ACCEPT … FROM ARGUMENT-VALUE`, `ENVIRONMENT` and the like, `SET ENVIRONMENT`) | ✔ the program gets its arguments when it is executed |
+| `USE FOR DEBUGGING` | ✔ switched on by `COBALTITE_DEBUGGING=1` when the program is executed, as `run --debugging` does |
+| `STOP` with a literal | ✔ not screens |
+| `--input` (a description of the input), `--mcs` | ✘ |
+| `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
+| The report writer | ✔ |
+| The communication module | ✘ |
+| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL | ✘ |
 
-It has been tried only on Linux. Of the COBOL 85 test suite, all 92 programs of the NC module are
-compiled by the rules of `IBM`, `GC` and `ISO:1985`, and 209 of the 392 programs for `IBM`; each
-gives the report which `cobaltite run` gives.
+It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by
+the rules of `IBM`, and 395 of 403 by those of `GC` and of `ISO:1985`, all but the 8 of the
+communication module, which need a description of their input; each gives the report which
+`cobaltite run` gives.
 
 ## What it was compared with
 

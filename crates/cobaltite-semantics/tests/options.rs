@@ -48,6 +48,27 @@ fn what_is_not_supported() {
 }
 
 
+/// Measured with cobc 3.2: with COMP1"BINARY" COMP-1 is BINARY-SHORT SIGNED, without its
+/// picture. The last such directive counts for the whole file, wherever it is.
+#[test]
+fn comp_1_of_gnucobol() {
+    let a = program("A", "01 F COMP-1.\n01 B PIC 9(9)V99 COMP-1.\n01 N COMP-9.", "DISPLAY F");
+    let sizes = |source: &str| {
+        let m = model(Dialect::GnuCobol, source);
+        ["F", "B", "N"].map(|n| size(&m.programs[0], n))
+    };
+    assert_eq!(sizes(&a), [4, 4, 4]);
+    let binary = "      $SET COMP1\"BINARY\"\n";
+    assert_eq!(sizes(&format!("{binary}{a}")), [2, 2, 4]);
+    assert_eq!(sizes(&format!("{binary}{a}      $SET COMP1\"FLOAT\"\n")), [4, 4, 4]);
+    assert_eq!(sizes(&format!("{a}{binary}")), [2, 2, 4]);
+    let m = model(Dialect::GnuCobol, &format!("{a}{binary}"));
+    let b = &m.programs[0].items[1];
+    assert_eq!((&b.usage, b.picture.is_none()), (&Usage::Other("BINARY-SHORT SIGNED".into()), true));
+    // Elsewhere COMP1 is something else.
+    assert_eq!(size(&model(Dialect::MicroFocus, &format!("{binary}{a}")).programs[0], "F"), 4);
+}
+
 #[test]
 fn national_or_dbcs() {
     let usage = |option: &str| model(Dialect::Ibm, &format!("{option}{}", program("A", "01 N PIC N(4).", "DISPLAY N"))).programs.remove(0).items.remove(0).usage;

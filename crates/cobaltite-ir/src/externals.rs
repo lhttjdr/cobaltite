@@ -1,0 +1,67 @@
+//! EXTERNAL data and files: which are the same in several programs, and what has to be the same
+//! in their descriptions. The interpreter finds this when a program is called for the first
+//! time, and compiled programs as well.
+
+use cobaltite_runtime::files::Organization;
+
+use crate::{Area, External, File, Operand, Place, Program};
+
+/// Whether `x` is the same EXTERNAL record as `e` of `program`.
+pub fn is_same_record(program: &Program, e: &External, x: &External) -> bool {
+    let has_case = e.of_file && program.rules.external_files_have_case;
+    x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) }
+}
+
+/// The name of an EXTERNAL file, if it is one which is not of a program around this one.
+pub fn external_name(f: &File) -> Option<&str> {
+    f.external.as_deref().filter(|_| f.outer.is_none())
+}
+
+/// Whether `other` is the same EXTERNAL file as `file` of `program`.
+pub fn is_same_file(program: &Program, file: &File, other: &File) -> bool {
+    let has_case = program.rules.external_files_have_case;
+    external_name(other).zip(external_name(file)).is_some_and(|(a, b)| if has_case { a == b } else { a.eq_ignore_ascii_case(b) })
+}
+
+/// Why `file` of `p` cannot be the EXTERNAL file which `first` of `q` has made, if it cannot.
+pub fn not_same_file((q, first): (&Program, &File), (p, file): (&Program, &File)) -> Option<String> {
+    let what = difference((q, first), (p, file))?;
+    Some(format!("not supported: {what} is not the same for the EXTERNAL file {} in {} and in {}", file.name, q.name, p.name))
+}
+
+/// What is not the same in two descriptions of an EXTERNAL file, if anything.
+fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
+    let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
+        (Area::External(i), Area::External(j)) => {
+            p.externals[i].name.eq_ignore_ascii_case(&q.externals[j].name) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
+        }
+        _ => false,
+    };
+    let are_same = |x: Option<&Place>, y: Option<&Place>| match (x, y) {
+        (None, None) => true,
+        (Some(x), Some(y)) => is_same(x, y),
+        _ => false,
+    };
+    let assigned = match (&a.assigned, &b.assigned) {
+        (Operand::Text(x), Operand::Text(y)) => x == y,
+        (Operand::Item(x), Operand::Item(y)) => is_same(x, y),
+        _ => false,
+    };
+    // Whether there is ADVANCING is told by the statements.
+    let kept = |f: &File| if f.organization == Organization::Print { None } else { Some(f.organization) };
+    let organization = kept(a).zip(kept(b)).is_none_or(|(x, y)| x == y) && a.keyed.is_some() == b.keyed.is_some();
+    let access = |f: &File| f.keyed.as_ref().map(|k| k.access);
+    let keys = |f: &File| f.keyed.as_ref().map(|k| k.keys.clone());
+    let number = |f: &File| f.keyed.as_ref().and_then(|k| k.number.clone());
+    let checks = [
+        (assigned, "what it is assigned to"),
+        (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
+        (organization, "its organization"),
+        (a.is_optional == b.is_optional, "whether it is OPTIONAL"),
+        (access(a) == access(b), "its ACCESS MODE"),
+        (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
+        (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
+        (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
+    ];
+    checks.into_iter().find(|c| !c.0).map(|c| c.1)
+}

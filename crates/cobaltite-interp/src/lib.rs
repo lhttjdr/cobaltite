@@ -9,7 +9,7 @@ mod communication;
 mod described;
 mod dli;
 mod exceptions;
-pub mod description;
+pub use cobaltite_description as description;
 mod files;
 mod sorting;
 mod functions;
@@ -22,7 +22,7 @@ mod sql;
 mod strings;
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::io::{self, BufRead, Write};
 use std::ops::Range;
@@ -34,6 +34,7 @@ use cobaltite_ir::{
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::statements;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
+use cobaltite_ir::undefined;
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
@@ -41,7 +42,7 @@ use cobaltite_runtime::{
     Exact, Fault, Figurative, Float, Form, Forty, Kind, Source,
 };
 
-pub use communication::moment;
+pub use cobaltite_description::moment;
 pub use described::Described;
 use pointers::Callable;
 pub use screens::{Terminal, Waited};
@@ -147,7 +148,8 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: HashMap::new(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default() };
+    let forgetting = programs.iter().map(undefined::forgetting).collect();
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -278,7 +280,7 @@ struct Machine<'a> {
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
     /// The terminal of a CD for input and output, by the program and which of its
     /// CDs it is, after the first statement.
-    terminals: HashMap<(usize, usize), String>,
+    terminals: cobaltite_mcs::cd::Terminals,
     terminal: Option<&'a mut dyn Terminal>,
     on_screen: screens::OnScreen,
     arguments: Vec<String>,
@@ -286,15 +288,16 @@ struct Machine<'a> {
     objects: Vec<objects::Instance>,
     /// How programs which are not in others were called, if they are of IBM.
     ways: RefCell<HashMap<usize, Ways>>,
+    /// Bytes of record areas which READ left undefined, with the name of the file. Using them
+    /// is an error, by the rules of [`cobaltite_ir::undefined`].
+    undefined: cobaltite_runtime::undefined::Marks,
+    /// For each program, the statements before which the marks of `undefined` are forgotten.
+    forgetting: Vec<HashSet<undefined::At>>,
 }
 
-/// How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
-/// is to the one which SET found in the same way.
-#[derive(Clone, Copy, Default)]
-struct Ways {
-    statically: bool,
-    dynamically: bool,
-}
+// How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
+// is to the one which SET found in the same way.
+use cobaltite_runtime::programs::{self, Ways};
 
 /// Without the position, which [`Machine::run`] knows.
 enum Problem {
@@ -425,20 +428,13 @@ impl<'a> Machine<'a> {
         if e.name == cobaltite_ir::EIB {
             return self.eib();
         }
-        let has_case = e.of_file && program.rules.external_files_have_case;
-        let is_it = |x: &External| x.of_file == e.of_file && if has_case { x.name == e.name } else { x.name.eq_ignore_ascii_case(&e.name) };
-        let Some((first, base)) = self.externals.iter().find(|x| is_it(x.0)) else {
+        let Some((first, base)) = self.externals.iter().find(|x| cobaltite_ir::externals::is_same_record(program, e, x.0)) else {
             let base = self.memory.len();
             self.memory.resize(base + e.size, 0);
             self.externals.push((e, base));
             return Ok(base);
         };
-        if e.size > first.size || (e.size < first.size && !program.rules.externals_can_be_shorter) {
-            return Err(Problem::Text(format!(
-                "the EXTERNAL record {} has {} bytes in {}, but {} bytes in the program before",
-                e.name, e.size, program.name, first.size
-            )));
-        }
+        cobaltite_runtime::programs::external_record(&e.name, e.size, &program.name, first.size, program.rules.externals_can_be_shorter).map_err(Problem::Text)?;
         Ok(*base)
     }
 
@@ -502,29 +498,14 @@ impl<'a> Machine<'a> {
         !matches!(name, Operand::Text(_)) || !self.programs[self.current.program].calls_statically
     }
 
-    /// Notes how a program is called by its name, or SET finds it. A program of IBM which is
-    /// called both with a literal and NODYNAM, and dynamically, is there twice, and which one
-    /// the calls find is not told ("Making both static and dynamic calls" in its Programming
-    /// Guide of 6.4). So it is with pointers ("Using procedure and function pointers" there).
+    /// Notes how a program is called by its name, or SET finds it: see [`Ways::note`].
     fn called_as(&self, id: usize, program: &Operand) -> Result1<()> {
         if self.programs[id].parent.is_some() || !is_ibm(&self.programs[id]) {
             return Ok(());
         }
         let is_dynamic = self.is_dynamic(program);
         let mut all = self.ways.borrow_mut();
-        let ways = all.entry(id).or_default();
-        if is_dynamic {
-            ways.dynamically = true;
-        } else {
-            ways.statically = true;
-        }
-        if ways.statically && ways.dynamically {
-            let name = &self.programs[id].name;
-            return Err(Problem::Text(format!(
-                "not supported: {name} is called with a literal, which with NODYNAM makes it a part of the program which calls it, and dynamically as well: then it is there twice"
-            )));
-        }
-        Ok(())
+        all.entry(id).or_default().note(&self.programs[id].name, is_dynamic).map_err(Problem::Text)
     }
 
     /// CANCEL of a program, which does nothing for a program of IBM which is not in
@@ -724,7 +705,7 @@ impl<'a> Machine<'a> {
     /// The next call of a program starts it anew, and those in it.
     fn unload(&mut self, id: usize) -> Result1<()> {
         if self.is_active(id) {
-            return Err(Problem::Text(format!("{} is cancelled before it came back", self.programs[id].name)));
+            return Err(Problem::Text(programs::cancelled_before_it_came_back(&self.programs[id].name)));
         }
         if let Some(l) = self.loaded[id].as_mut().filter(|l| !l.is_cancelled) {
             l.is_cancelled = true;
@@ -741,6 +722,11 @@ impl<'a> Machine<'a> {
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
+        if !undefined::end_is_followed(end) {
+            self.undefined.clear();
+        } else if !self.undefined.is_empty() {
+            self.check_all(&undefined::end_uses(end))?;
+        }
         Ok(Some(match *end {
             End::Jump(b) => b,
             End::Branch { ref condition, yes, no } => {
@@ -831,6 +817,13 @@ impl<'a> Machine<'a> {
     // -- operations ----------------------------------------------------------
 
     fn operation(&mut self, operation: &Operation, position: &Position) -> Result1<()> {
+        if !self.undefined.is_empty() {
+            if self.forgetting[self.current.program].contains(&undefined::at(position)) {
+                self.undefined.clear();
+            } else {
+                self.check_all(&undefined::uses(operation))?;
+            }
+        }
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
                 self.raise(Exception::Unknown("SORT and MERGE"));
@@ -860,6 +853,7 @@ impl<'a> Machine<'a> {
                 };
                 for t in to {
                     let range = self.range(t)?;
+                    self.defines(&range);
                     move_to(&t.kind, &mut self.memory[range], source).map_err(|f| not_valid(f, from, &copy))?;
                 }
             }
@@ -922,6 +916,7 @@ impl<'a> Machine<'a> {
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
+                self.defines(&range);
                 let target = &mut self.memory[range];
                 for (offset, bytes) in pieces {
                     statements::fill(target, *offset, bytes);
@@ -1082,6 +1077,7 @@ impl<'a> Machine<'a> {
                 self.raise(Exception::Unknown("a number which was too large, without ON SIZE ERROR"));
             }
         }
+        self.defines(&range);
         let fits = statements::put_number(&to.kind, &mut self.memory[range], number, rounded, checked)?;
         if !fits {
             self.raise(Exception::SizeError);
@@ -1266,6 +1262,9 @@ impl<'a> Machine<'a> {
     }
 
     fn condition(&self, c: &Condition) -> Result1<bool> {
+        if !self.undefined.is_empty() {
+            self.check_all(&undefined::condition_uses(c))?;
+        }
         Ok(match c {
             Condition::Always(b) => *b,
             Condition::Not(c) => !self.condition(c)?,
@@ -1324,6 +1323,5 @@ fn not_a_number(name: &str, bytes: &[u8]) -> Problem {
 
 /// Whether a program has the PGMNAME options of IBM.
 fn is_ibm(p: &Program) -> bool {
-    use cobaltite_rules::ProgramNames::*;
-    matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
+    programs::has_names_of_ibm(p.rules.program_names)
 }

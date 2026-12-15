@@ -57,6 +57,16 @@ class CobolFile {
     /** What {@link #fits} says, or -1. */
     private int fitsFrom = -1;
     private int fitsTo;
+    /** What {@link #optional} says. */
+    private boolean isOptional;
+    /** It is OPTIONAL, and was not there when it was opened. */
+    private boolean wasMissing;
+    /** It is open, but not there, as it is OPTIONAL: it has no records. */
+    private boolean isMissing;
+    /**
+     * The same where it was opened I-O and was not created, as GnuCOBOL does it: no record can be replaced either.
+     */
+    private boolean isUncreated;
 
     private InputStream input;
     private OutputStream output;
@@ -130,6 +140,16 @@ class CobolFile {
         return this;
     }
 
+    /** Whether {@link #fits} was given. */
+    final boolean hasFits() {
+        return fitsFrom >= 0;
+    }
+
+    /** Whether READ gives "04" for a record of this length: by {@link #fits}, or if it is longer than the area. */
+    final boolean isWrongLength(int length) {
+        return fitsFrom < 0 ? length > size : length < fitsFrom || length > fitsTo;
+    }
+
     /** For a program which looks at {@link #status}. */
     CobolFile withStatus() {
         hasStatus = true;
@@ -155,6 +175,19 @@ class CobolFile {
     CobolFile opensDirectories() {
         opensDirectories = true;
         return this;
+    }
+
+    /**
+     * OPTIONAL: if it is not there, it has no records when it is opened for input, and it is made when it is opened for
+     * something else. The status of OPEN is "05" then.
+     */
+    CobolFile optional() {
+        isOptional = true;
+        return this;
+    }
+
+    final boolean isOptional() {
+        return isOptional;
     }
 
     /** The records have different lengths, but none is shorter than this. */
@@ -199,13 +232,33 @@ class CobolFile {
 
     /** To write after what is there. */
     void openExtend() {
-        open(false, path -> output = new BufferedOutputStream(Files.newOutputStream(path, StandardOpenOption.APPEND)));
+        open(false, path -> {
+            StandardOpenOption[] options = wasMissing
+                    ? new StandardOpenOption[] {StandardOpenOption.APPEND, StandardOpenOption.CREATE}
+                    : new StandardOpenOption[] {StandardOpenOption.APPEND};
+            output = new BufferedOutputStream(Files.newOutputStream(path, options));
+        });
     }
 
     /** To read records and replace them. Lines only as GnuCOBOL does it, which replaces them where they are. */
     void openInputOutput() {
         open(false, path -> {
-            if (!Files.exists(path)) {
+            // GnuCOBOL does not create lines then, nor a file whose directory is missing.
+            if (wasMissing && opensDirectories && kind == Kind.LINES) {
+                isUncreated = true;
+                return;
+            }
+            if (wasMissing) {
+                try {
+                    Files.createFile(path);
+                } catch (NoSuchFileException e) {
+                    if (!opensDirectories) {
+                        throw e;
+                    }
+                    isUncreated = true;
+                    return;
+                }
+            } else if (!Files.exists(path)) {
                 throw new NoSuchFileException(path.toString());
             }
             if ((kind == Kind.LINES && !hasOnlyText) || kind == Kind.PRINT) {
@@ -223,7 +276,7 @@ class CobolFile {
     }
 
     boolean isOpen() {
-        return input != null || output != null || both != null;
+        return input != null || output != null || both != null || isMissing || isUncreated;
     }
 
     /** Opens it with one of the others, and gives whether it is open then. An error does not end the program. */
@@ -244,13 +297,32 @@ class CobolFile {
             done("opening", "41");
             return;
         }
+        // Only files of GnuCOBOL open directories.
+        if (isNameless(opensDirectories)) {
+            return;
+        }
         String result;
+        wasMissing = false;
         try {
             Path path = path();
+            wasMissing = isOptional && Files.notExists(path);
+            if (wasMissing && isInput) {
+                isMissing = true;
+                isAtEnd = false;
+                OPEN.add(this);
+                done("opening", "05");
+                return;
+            }
             if (Files.isDirectory(path) && !(opensDirectories && isInput)) {
                 throw new AccessDeniedException(path.toString());
             }
             opener.open(path);
+            if (isUncreated) {
+                isAtEnd = false;
+                OPEN.add(this);
+                done("opening", "05");
+                return;
+            }
             if (kind == Kind.COUNTED && !isNew && !isOfThisKind(path)) {
                 abandon();
                 done("opening", "39");
@@ -261,10 +333,12 @@ class CobolFile {
             position = 0;
             isInLine = false;
             OPEN.add(this);
-            result = "00";
+            // GnuCOBOL says it for new files with lines as well.
+            boolean tells = !isNew || (kind == Kind.LINES && hasOnlyText);
+            result = wasMissing && tells ? "05" : "00";
         } catch (NoSuchFileException e) {
             // The directory is missing if the file is to be created.
-            result = isNew ? "30" : "35";
+            result = isNew || wasMissing ? "30" : "35";
         } catch (AccessDeniedException e) {
             result = "37";
         } catch (IOException | InvalidPathException e) {
@@ -290,6 +364,21 @@ class CobolFile {
         input = null;
         output = null;
         both = null;
+    }
+
+    /**
+     * OPEN of a file whose name is only spaces, which cobc 3.2 gives the status "31", whatever the file and the mode. What
+     * the other compilers do is not known, so the program ends. Gives whether the name is only spaces.
+     */
+    final boolean isNameless(boolean asGnuCobol) {
+        if (!assigned.isEmpty()) {
+            return false;
+        }
+        if (!asGnuCobol) {
+            throw new IllegalStateException("not supported: opening " + name + ", as its name is only spaces, and it is not known what the compiler does then");
+        }
+        done("opening", "31");
+        return true;
     }
 
     final Path path() throws NoSuchFileException {
@@ -337,6 +426,8 @@ class CobolFile {
         input = null;
         output = null;
         both = null;
+        isMissing = false;
+        isUncreated = false;
         OPEN.remove(this);
         done("closing", result);
     }
@@ -393,13 +484,16 @@ class CobolFile {
     /** Sets the status. */
     private String readRecord() throws IOException {
         lastRead = -1;
-        if (input == null && both == null) {
+        if (input == null && both == null && !isMissing && !isUncreated) {
             status = "47";
             return null;
         }
         if (isAtEnd) {
             status = "46";
             return null;
+        }
+        if (isMissing || isUncreated) {
+            return atEnd();
         }
         if (kind == Kind.LINES || kind == Kind.PRINT) {
             long before = position;
@@ -439,8 +533,7 @@ class CobolFile {
             fail("reading a whole record of");
         }
         if (hasLengths()) {
-            boolean isWrong = fitsFrom < 0 ? bytes.length > size : bytes.length < fitsFrom || bytes.length > fitsTo;
-            status = isWrong ? "04" : "00";
+            status = isWrongLength(bytes.length) ? "04" : "00";
         }
         return inArea(new String(bytes, StandardCharsets.ISO_8859_1));
     }
@@ -557,6 +650,24 @@ class CobolFile {
         return this;
     }
 
+    /**
+     * Before WRITE or REWRITE of the record `name` in `record`: the part of it which is written
+     * must not be undefined, as the interpreter's record_bytes has it.
+     */
+    CobolFile checking(Cobol.Area record, String name) {
+        long length = Integer.MAX_VALUE;
+        if (hasLength) {
+            if (wantedLength < smallest || wantedLength > size) {
+                return this;
+            }
+            length = wantedLength;
+        } else if (Cobol.sizeOf(record) < smallest && smallest != size) {
+            return this;
+        }
+        Cobol.used(record, (int) length, name);
+        return this;
+    }
+
     /** The same, where this has to be the length of the record which is named, as for REWRITE by GnuCOBOL. */
     CobolFile withLength(long length, int named) {
         return withLength(length == named ? length : -1);
@@ -654,6 +765,10 @@ class CobolFile {
 
     /** Replaces the record which was read last. */
     void rewrite(String record) {
+        if (isUncreated) {
+            done("rewriting", "43");
+            return;
+        }
         String text = exact(record);
         if (kind == Kind.LINES && both != null && text != null) {
             rewriteLine(text);

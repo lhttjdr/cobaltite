@@ -10,7 +10,7 @@ use crate::syntax::*;
 use crate::*;
 
 pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>) {
-    let mut options = OptionsSoFar::new(rules);
+    let mut options = OptionsSoFar::new(rules, tree);
     units(tree, None, &mut Vec::new(), model, &mut options);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
@@ -555,7 +555,13 @@ impl DataBuilder<'_> {
         let name = name_of(&name_node);
         let value = ["constantValueClause", "literal", "identifier"].iter().find_map(|n| node.child_named(n));
         let value = match value {
-            Some(v) if v.is_node_named("constantValueClause") => constant_value(&v),
+            Some(v) if v.is_node_named("constantValueClause") => {
+                let earlier = |n: &str| self.p.constants.iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
+                match crate::constant_expressions::value(&v, self.rules.constant_logic, &earlier) {
+                    Some(n) => n.to_string(),
+                    None => constant_value(&v),
+                }
+            }
             Some(v) => text_of(&first_below(&v, "literal").unwrap_or(v)),
             None => String::new(),
         };
@@ -933,9 +939,22 @@ impl DataBuilder<'_> {
                 Err(e) => self.p.issue(Certainty::Unsure, &s, e.to_string()),
             }
         }
-        let own_usage =
-            clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| Usage::from_text(&name_of(&u)));
+        let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| name_of(&u));
+        let mut own_usage = operand.as_deref().map(Usage::from_text);
+        // cobc 3.2 with COMP1"BINARY": it does not look at the picture.
+        let is_comp_1 = matches!(operand.as_deref(), Some("COMP-1" | "COMPUTATIONAL-1"));
+        if is_comp_1 && self.p.settings.rules.storage.comp_1_is_binary == Some(true) {
+            own_usage = Some(Usage::Other("BINARY-SHORT SIGNED".into()));
+            picture = None;
+        }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
+        // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
+        // which do not give one.
+        if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
+            (&own_usage, inherited.as_ref().and_then(Usage::given_bytes), operand.as_deref())
+        {
+            own_usage = Some(Usage::Other(format!("{own}({bytes})")));
+        }
         let national_group = match clause("groupUsageClause") {
             Some(c) => name_of(&c).ends_with("NATIONAL"),
             None => parent.is_some_and(|i| self.p.items[i].national_group),
@@ -1159,8 +1178,9 @@ fn text_after_keyword(clause: &Tree) -> String {
     rest.to_string()
 }
 
-/// The value of a level 78 entry: its literal, or else the text of its expression.
-/// That is no literal, and so is refused where the constant is used.
+/// The value of a level 78 entry: its literal, or else the text of its expression
+/// which could not be worked out. That is no literal, and so is refused where the
+/// constant is used.
 fn constant_value(clause: &Rc<Tree>) -> String {
     let rest = text_after_keyword(clause);
     match first_below(clause, "literal").map(|l| text_of(&l)) {

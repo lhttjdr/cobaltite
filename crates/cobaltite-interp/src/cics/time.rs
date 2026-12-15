@@ -54,7 +54,7 @@ impl Machine<'_> {
             CicsCommand::Delay => {
                 let seconds = self.seconds(c, "INTERVAL")?;
                 if let Some(d) = &self.described {
-                    d.delayed.set(d.delayed.get() + seconds);
+                    d.time.delayed.set(d.time.delayed.get() + seconds);
                 }
                 Ok(())
             }

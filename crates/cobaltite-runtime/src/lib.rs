@@ -12,6 +12,9 @@
 //! COMP-5 little-endian.
 
 pub mod calls;
+pub mod cics;
+pub mod connection;
+pub mod sorting;
 mod collation;
 mod decimal;
 mod edit;
@@ -31,11 +34,17 @@ mod national;
 mod number;
 mod pointer;
 pub mod output;
+pub mod outside;
+pub mod programs;
 pub mod screen;
 pub mod statements;
 pub mod strings;
 pub mod text;
+pub mod undefined;
 pub mod xml;
+
+/// The highest number of a switch.
+pub const LAST_SWITCH: u8 = 36;
 
 pub use collation::Collation;
 pub use decimal::{Decimal, Form, MAX_DIGITS};

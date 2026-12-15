@@ -3,7 +3,7 @@
 use cobaltite_rules::ReturnCode;
 use cobaltite_runtime::{Number, Repr};
 
-pub use cobaltite_rules::{FirstValue, Precision, RunRules as Rules};
+pub use cobaltite_rules::{FirstValue, Precision, RestOfArea, RunRules as Rules};
 
 /// How RETURN-CODE is kept.
 pub(crate) fn return_code(rules: &Rules) -> Number {
@@ -30,10 +30,31 @@ pub(crate) fn index(rules: &Rules) -> Number {
     Number { repr, ..Number::counter(9) }
 }
 
+/// What a file is, for opening it.
+pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::Shape {
+    let keyed = f.keyed.as_ref().map(|k| cobaltite_runtime::connection::KeyedShape {
+        access: k.access,
+        keys: k.keys.clone(),
+        digits: match k.number.as_ref().map(|n| &*n.kind) {
+            Some(cobaltite_runtime::Kind::Number(n)) => Some(n.digits),
+            _ => None,
+        },
+    });
+    cobaltite_runtime::connection::Shape {
+        organization: f.organization,
+        largest: f.record.size,
+        smallest: f.smallest,
+        fits: f.fits,
+        is_optional: f.is_optional,
+        rules: file_rules(rules),
+        keyed,
+    }
+}
+
 /// What files do by these rules.
 pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
     cobaltite_runtime::files::FileRules {
-        keeps_rest_of_area: rules.keeps_rest_of_area,
+        keeps_rest_of_area: rules.keeps_rest_of_area(),
         writes_without_line: rules.writes_without_line,
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
         pages_have_whole_lines: rules.pages_have_whole_lines,

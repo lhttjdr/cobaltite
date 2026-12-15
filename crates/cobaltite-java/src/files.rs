@@ -27,7 +27,7 @@ impl Translator<'_> {
         // Lines always have spaces after them.
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
         let rules = &self.ir.rules;
-        (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area }) && f.smallest < f.record.size && !is_text
+        (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area() }) && f.smallest < f.record.size && !is_text
     }
 
     /// Whether all of the area goes to the file, whatever the length of the
@@ -70,7 +70,9 @@ impl Translator<'_> {
         }
         // Those with a length of their own are written as they are in storage,
         // and so are those with an OCCURS DEPENDING ON.
-        let files = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.length.is_none() && !self.keeps_rest(l)).collect::<Vec<_>>();
+        // Nor are those of files which can leave bytes undefined, whose records are areas.
+        let files = p.files.iter().zip(&self.ir.files).enumerate();
+        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i)).map(|(_, f)| f).collect::<Vec<_>>();
         for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
@@ -135,14 +137,15 @@ impl Translator<'_> {
                 continue;
             }
             let status = if file.status.is_some() { ".withStatus()" } else { "" };
-            let keeps_rest = self.ir.rules.keeps_rest_of_area || self.ir.rules.has_gnucobol_statuses;
+            let keeps_rest = self.ir.rules.keeps_rest_of_area() || self.ir.rules.has_gnucobol_statuses;
             let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && keeps_rest { ".onlyWhole()" } else { "" };
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
+            let optional = if file.is_optional { ".optional()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
-            if let (Some((from, to)), None) = (file.fits, &file.keyed) {
+            if let Some((from, to)) = file.fits {
                 lengths.push_str(&format!(".fits({from}, {to})"));
             }
             if file.has_control_byte && file.organization == Organization::Print {
@@ -150,7 +153,7 @@ impl Translator<'_> {
             }
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{optional}{status};",
                 quoted(assigned),
             ));
         }
@@ -341,7 +344,9 @@ impl Translator<'_> {
         let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r));
         if let Some(area) = area {
             let line = format!("{}.set({text});", area.name);
+            let marks = self.read_to(file, &area.name);
             self.method.line(line);
+            marks.into_iter().for_each(|m| self.method.line(m));
         } else if let Some(record) = self.fields.file_records[file] {
             let place = self.place_of_item(record);
             self.note_numbers(&place);
@@ -465,6 +470,10 @@ impl Translator<'_> {
                 Operation::Write { .. } => format!("write({code})"),
                 Operation::Release { .. } => format!("add({code})"),
                 _ => format!("rewrite({code})"),
+            };
+            let length = match o {
+                Operation::Write { .. } | Operation::Rewrite { .. } => format!("{length}{}", self.writing(record)?),
+                _ => length,
             };
             if self.ir.files[file].keyed.is_some() {
                 return self.write_by_key(s, o, &length, &call);

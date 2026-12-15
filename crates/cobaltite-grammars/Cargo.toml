@@ -9,6 +9,7 @@ description = "The COBOL, COBOL preprocessing, compiler directive, SQL and CICS 
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-cobol = { path = "../cobaltite-cobol" }
 cobaltite-kg = { path = "../cobaltite-kg" }
+cobaltite-rules = { path = "../cobaltite-rules" }
 
 [dev-dependencies]
 cobaltite-stage = { path = "../cobaltite-stage" }
