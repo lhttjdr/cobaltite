@@ -12,6 +12,7 @@
 //! COMP-5 little-endian.
 
 pub mod calls;
+pub mod connection;
 mod collation;
 mod decimal;
 mod edit;

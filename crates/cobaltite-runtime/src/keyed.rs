@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use crate::headed::{Headed, FILE_HEADER};
 use crate::files::{FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Access {
     Sequential,
     Random,
@@ -29,7 +29,7 @@ pub enum Access {
 }
 
 /// A key of an indexed file.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Key {
     /// Where it is in the records.
     pub place: Range<usize>,
@@ -230,6 +230,10 @@ impl KeyedFile {
     }
 
     /// See [`SequentialFile::optional`](crate::files::SequentialFile::optional).
+    pub fn access(&self) -> Access {
+        self.access
+    }
+
     pub fn optional(self, is_optional: bool) -> KeyedFile {
         KeyedFile { is_optional, ..self }
     }
