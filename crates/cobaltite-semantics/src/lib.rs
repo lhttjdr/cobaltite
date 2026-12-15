@@ -59,6 +59,9 @@ pub struct Options {
     pub rules: Arc<Rules>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
+    /// Whether the SQL is for Pro*COBOL, which takes some host variables
+    /// without a colon.
+    pub pro_cobol: bool,
     /// Items without a VALUE clause have a value from the start, as with
     /// GnuCOBOL.
     pub initialized: bool,
@@ -75,7 +78,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, initialized: false, transactions: Arc::default() }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, initialized: false, transactions: Arc::default() }
     }
 }
 

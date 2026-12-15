@@ -254,9 +254,10 @@ def selectStatement =
   where def into =
       INTO 
       (target (',' target)*) %upto { FROM }
-      
+
     where private def target =
       ( hostParameterSpecification
+      | bareHostParameterSpecification (%at eof)
       | unknown: _+
       ) %upto { ',' }
     end
@@ -724,6 +725,7 @@ def fetchStatement =
 
     where private def target =
       ( hostParameterSpecification
+      | bareHostParameterSpecification (%at eof)
       | unknown: _+
       ) %upto { ',' }
     end
@@ -1502,6 +1504,26 @@ def hostParameterName =  ':' hostIdentifier ( '.' hostIdentifier )*
       identifier: ( delimitedIdentifier
                   | regularIdentifier: cobolWord
                   )
+  end
+end
+
+# A host variable without its colon, in the INTO clause of SELECT and FETCH: Pro*COBOL
+# takes it, as the FIPS flagger lists it as an extension of Oracle ([Pro*COBOL FIPS]),
+# but not with its unified parser, COMMON_PARSER=YES ([Pro*COBOL SQLCHECK]). Whether the
+# word is a host variable is up to the semantics: only for Pro*COBOL, and only if it names
+# an item. The indicator keeps its colon.
+def bareHostParameterSpecification =
+    bareHostParameterName [ indicator ]
+
+  where def indicator =
+      [ INDICATOR ] hostParameterName
+  end
+end
+
+def bareHostParameterName =  bareIdentifier ( '.' bareIdentifier )*
+
+  where hiding def bareIdentifier =
+      identifier: ( regularIdentifier: cobolWord )
   end
 end
 

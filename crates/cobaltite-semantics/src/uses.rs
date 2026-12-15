@@ -407,7 +407,7 @@ impl<'a> Finder<'a> {
             Some(cursor) => self.opened.get(&cursor).into_iter().flatten().map(|&s| Some(s)).collect(),
             None => vec![place.step],
         };
-        for n in embedded::names(exec).iter().filter(|n| !n.is_procedure) {
+        for n in embedded::names(exec, self.options.pro_cobol).iter().filter(|n| !n.is_procedure) {
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
                 Some(Outcome::Resolved(t)) => vec![*t],
                 Some(Outcome::Ambiguous(all)) => all.clone(),

@@ -7,6 +7,11 @@ use cobaltite_interp::{run, run_in, Described, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_for(source, false)
+}
+
+/// `pro_cobol`: the SQL is for Pro*COBOL.
+fn lowered_for(source: &str, pro_cobol: bool) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -17,7 +22,7 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol, ..Default::default() });
     let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -50,11 +55,15 @@ fn source(procedure: &str) -> String {
 
 /// What is displayed, or also why it ended early. `SQL{...}` is an SQL statement.
 fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described) {
+    outcome_for(toml, source, false)
+}
+
+fn outcome_for(toml: &str, source: &str, pro_cobol: bool) -> (String, Result<i32, String>, Described) {
     let mut d = Described::recording(Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).unwrap());
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
-    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let programs = lowered_for(source, pro_cobol).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
@@ -82,6 +91,26 @@ fn refused(procedure: &str, expected: &str) {
 
 fn answer(statement: &str, rest: &str) -> String {
     format!("[[sql]]\nstatement = \"{statement}\"\n{rest}\n")
+}
+
+/// Pro*COBOL takes a host variable without its colon in the INTO clause of SELECT and
+/// FETCH, as an extension of Oracle which the FIPS flagger lists; the indicator keeps
+/// its colon.
+#[test]
+fn host_variables_without_a_colon() {
+    let pro_cobol = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let get = "SQL{SELECT NAME, PRICE INTO NAME, PRICE:I FROM CUST WHERE N = :N}. DISPLAY NAME PRICE I.";
+    let select = answer("select name, price ... from cust where ...", "rows = [['ABC', { null = true }]]");
+    let before = format!("MOVE 1 TO PRICE. {get}");
+    assert_eq!(pro_cobol(&select, &before), ("ABC  +00001.00-0001\n".to_string(), Ok(0)));
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH C1 INTO NAME}. DISPLAY NAME.";
+    assert_eq!(pro_cobol(&answer("OPEN C1", "rows = [['A']]"), fetch), ("A    \n".to_string(), Ok(0)));
+    // Not a word which is not an item; for another precompiler see `not_supported`.
+    let errors = lowered_for(&source("SQL{SELECT NAME INTO NOPE FROM CUST}."), true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("NOPE")), "{errors:?}");
 }
 
 #[test]
@@ -662,7 +691,7 @@ fn not_supported() {
     assert!(matches!(result, Err(Failure::Program { text, .. }) if text == expected) && out.is_empty());
     refused("SQL{FETCH C1 USING DESCRIPTOR :Q}.", "not supported: Q, as it has no SQLNAME, so it is not an SQLDA of Db2");
     refused("SQL{SELECT A INTO :DEEP FROM T}.", "not supported: :DEEP, as it has groups in it, or a table in a table");
-    refused("SQL{SELECT A INTO NAME FROM T}.", "not understood: NAME");
+    refused("SQL{SELECT A INTO NAME FROM T}.", "not supported: INTO NAME, as a host variable without its colon is one only for Pro*COBOL");
     refused("SQL{FROB T1}.", "not understood: FROB T1");
     refused("SQL{SELECT A INTO :NONE FROM T}.", "NONE is not defined");
     // What the grammar does not know stays as it is.
