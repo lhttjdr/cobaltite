@@ -29,6 +29,9 @@ pub struct Sql {
     pub rows: Option<SqlRows>,
     /// What gets to know the columns of a prepared statement.
     pub describes: Option<Box<Descriptor>>,
+    /// Where OPEN and EXECUTE find their host variables, or where FETCH puts a row, which
+    /// is `true` then.
+    pub through: Option<(Box<Descriptor>, bool)>,
     /// Its step in the flow of the program, see [`cobaltite_semantics::Flow`].
     pub step: StepId,
 }
@@ -94,6 +97,9 @@ pub struct Descriptor {
     pub kind: Place,
     pub size: Place,
     pub name: HostValue,
+    /// SQLDATA and SQLIND, the addresses of a host variable and of its indicator. Only for
+    /// OPEN, EXECUTE and FETCH.
+    pub data: Option<(Place, Place)>,
 }
 
 /// Where the text of a dynamic statement is.
@@ -264,8 +270,9 @@ impl Lowerer<'_> {
             _ => None,
         };
         let described = describing.and_then(|n| s.child_named(n));
-        if described.is_none() && has_below(&s, "descriptorName") {
-            return error(&s, format!("not supported: {}, as the descriptor has addresses of data, and there are no pointers", text_of(&s)));
+        let through = self.through_descriptor(&s)?;
+        if described.is_none() && through.is_none() && has_below(&s, "descriptorName") {
+            return error(&s, format!("not supported: {} with a descriptor", text_of(&s)));
         }
         let describes = described.map(|d| self.descriptor(&d).map(Box::new)).transpose()?;
         let (mut uses, mut into) = (Vec::new(), Vec::new());
@@ -314,7 +321,7 @@ impl Lowerer<'_> {
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, step })), exec);
+        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step })), exec);
         for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
             if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
@@ -427,6 +434,27 @@ impl Lowerer<'_> {
         text.parse().map_or_else(|_| unsupported(clause), |n| Ok(SqlNumber::Constant(n)))
     }
 
+    /// USING DESCRIPTOR of OPEN and EXECUTE, and USING or INTO DESCRIPTOR of FETCH for one
+    /// row. See their descriptions in the SQL Reference of Db2 for z/OS.
+    fn through_descriptor(&self, s: &Rc<Tree>) -> Result<Option<(Box<Descriptor>, bool)>> {
+        let in_list = |clause: Option<Rc<Tree>>| clause.and_then(|c| c.child_named("parameterList")).filter(|l| l.has_child("descriptorName"));
+        let (clause, is_into) = match s.name().unwrap_or_default() {
+            "openStatement" => (in_list(s.child_named("inputUsing")), false),
+            "executeStatement" if s.has_child("executeInto") || s.has_child("arrayRows") || s.has_child("insertRows") || s.has_child("executeRows") => (None, false),
+            "executeStatement" => (in_list(s.child_named("executeUsing")), false),
+            "fetchStatement" if s.has_child("rowsetClause") || s.has_child("fetchFor") || s.has_child("arrayRows") || s.has_child("fetchInto") => (None, true),
+            "fetchStatement" => (s.child_named("fetchUsingDescriptor"), true),
+            _ => (None, false),
+        };
+        let Some(clause) = clause else { return Ok(None) };
+        let d = self.descriptor(&clause)?;
+        if d.data.is_none() {
+            return error(&clause, format!("not supported: {}, as the SQLDA has no SQLDATA and SQLIND which are pointers", text_of(&clause)));
+        }
+        self.needs_pointers(&clause)?;
+        Ok(Some((Box::new(d), is_into)))
+    }
+
     /// The SQLDA which is named in a clause.
     fn descriptor(&self, clause: &Rc<Tree>) -> Result<Descriptor> {
         let name = part(clause, "descriptorName")?;
@@ -465,7 +493,12 @@ impl Lowerer<'_> {
         let Some(text) = self.varchar(&name, target(part("SQLNAME")?), true)? else {
             return error(&name, "SQLNAME is not a VARCHAR".to_string());
         };
+        let pointer = |named: &str| match part(named) {
+            Ok(_) => Some(place(named, true)).transpose().map(|p| p.filter(|p| crate::pointers::pointer_in(p).is_some_and(|p| !p.of_program))),
+            Err(_) => Ok(None),
+        };
         Ok(Descriptor {
+            data: pointer("SQLDATA")?.zip(pointer("SQLIND")?),
             id: place("SQLDAID", false)?,
             length: number("SQLDABC", false)?,
             room: number("SQLN", false)?,
@@ -597,7 +630,8 @@ impl Lowerer<'_> {
                     if is_target || is_assigned { into.extend(all) } else { uses.extend(all) }
                 }
                 // See `number_in` and `descriptor`.
-                "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" => {}
+                "parameterList" if c.has_child("descriptorName") => {}
+                "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" => {}
                 "into" | "fetchInto" | "valuesInto" | "executeInto" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }

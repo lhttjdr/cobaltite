@@ -11,6 +11,7 @@
 //! never executed without some of its parts.
 
 mod calls;
+mod cics;
 mod communication;
 mod conditions;
 mod data;
@@ -20,6 +21,7 @@ mod environment;
 mod files;
 mod functions;
 mod lower;
+mod markup;
 mod national;
 mod nested;
 mod operands;
@@ -50,11 +52,13 @@ pub use calls::is_little;
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::Surroundings;
+pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{style, FirstValue, Precision, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{occurrence, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 
 /// The highest number of a switch.
 pub const LAST_SWITCH: u8 = 36;
@@ -96,6 +100,8 @@ pub struct Program {
     pub files: Vec<File>,
     /// Those of the communication module.
     pub communications: Vec<Communication>,
+    /// For CICS, if the program has to go through its translator.
+    pub cics: Option<CicsArea>,
     /// Those of SQL, also of the other programs in the source.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.
@@ -111,6 +117,8 @@ pub struct Program {
     pub entry: BlockId,
     /// The names of the sections and paragraphs.
     pub procedures: Vec<String>,
+    /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
+    pub asks_exceptions: bool,
     /// The special register RETURN-CODE.
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.
@@ -134,6 +142,8 @@ pub struct External {
 #[derive(Clone, Debug)]
 pub struct File {
     pub name: String,
+    /// As it is written in SELECT.
+    pub written: String,
     /// It is that of a program around this one: how many programs further out,
     /// and which of its files.
     pub outer: Option<(usize, FileId)>,
@@ -208,6 +218,7 @@ pub struct Keyed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reading {
     Next,
+    Previous,
     /// By this one of [`Keyed::keys`], or by the number.
     Key(usize),
 }
@@ -259,6 +270,10 @@ pub enum Operation {
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
+    /// Only sets the FILE STATUS, as there is one run unit.
+    Unlock { file: FileId },
+    /// SET LAST EXCEPTION TO OFF.
+    ForgetException,
     /// Sets one of the switches, which all programs share.
     Switch { number: u8, on: bool },
     /// SET for pointers. The address is found once, before.
@@ -351,6 +366,8 @@ pub enum Operation {
     CallForScreen(ScreenCall),
     /// For the command line and the environment.
     Outside(Outside),
+    /// XML and JSON.
+    Markup(Box<Markup>),
     /// EXEC SQL. Sets [`Program::sql_area`].
     Sql(Box<Sql>),
 }
@@ -431,9 +448,15 @@ pub enum End {
     /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
     /// SORT-RETURN, ends the SORT and goes on after it.
     StopSort { file: FileId, next: BlockId },
+    /// XML PARSE: performs the processing procedure for the next event, and comes back
+    /// here. At the end of the document goes on elsewhere; failed if there was an
+    /// exception.
+    XmlEvent(Rc<ParseXml>),
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error.
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, then: BlockId, otherwise: Option<BlockId> },
+    /// EXEC CICS. Goes to `then` if it does not go elsewhere.
+    Cics { command: Box<Cics>, then: BlockId },
     /// Back to the program which called this one. A main program stops, or
     /// with `or` goes there.
     Leave { or: Option<BlockId> },
@@ -537,6 +560,16 @@ pub enum TextFunction {
     NationalOf,
     /// The other way round.
     DisplayOf,
+    /// The last exception, and the last file with its status if that was the reason.
+    ExceptionStatus,
+    ExceptionFile,
+    /// The names of this program and of the one which called it.
+    ModuleId,
+    ModuleCaller,
+    /// When this program was compiled, as numbers and for reading.
+    ModuleDate,
+    ModuleTime,
+    ModuleFormatted,
     /// The one with this number in the collating sequence, from 1 on.
     Character,
     /// All arguments after each other.
@@ -719,6 +752,9 @@ pub enum Area {
     Based(usize),
     /// The same of a program around this one.
     OuterBased(usize, usize),
+    /// Storage at this address, which only comes up when the program runs: where an SQLDA
+    /// says that a host variable is.
+    Address(u64),
 }
 
 impl Place {

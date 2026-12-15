@@ -94,6 +94,8 @@ impl Display for Operation {
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }
             Operation::Switch { number, on } => write!(f, "switch {number} {}", if *on { "on" } else { "off" }),
+            Operation::Unlock { file } => write!(f, "unlock file {file}"),
+            Operation::ForgetException => write!(f, "forget the last exception"),
             Operation::Pause { text } => write!(f, "pause {text}"),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
             Operation::Display { items, newline, to_errors } => {
@@ -155,6 +157,7 @@ impl Display for Operation {
             Operation::Close { file, how: Closing::Simple } => write!(f, "close {file}"),
             Operation::Close { file, how } => write!(f, "close {file} {how:?}"),
             Operation::Read { file, by: Reading::Next, .. } => write!(f, "read {file}"),
+            Operation::Read { file, by: Reading::Previous, .. } => write!(f, "read {file} backwards"),
             Operation::Read { file, by: Reading::Key(k), .. } => write!(f, "read {file} by key {k}"),
             Operation::Delete { file, .. } => write!(f, "delete from {file}"),
             Operation::Start { file, key, length, relation, .. } => {
@@ -219,6 +222,7 @@ impl Display for Operation {
                 optional(f, "cursor", &form.cursor)
             }
             Operation::Outside(o) => write!(f, "{o}"),
+            Operation::Markup(m) => write!(f, "{m}"),
             Operation::CallForScreen(ScreenCall::Keys { function, group }) => write!(f, "switch keys by {function} and {group}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
@@ -360,6 +364,7 @@ impl Display for End {
             End::Declare { file, then, otherwise } => {
                 write!(f, "perform a declarative of {file}, then {then}; or go to {otherwise}")
             }
+            End::XmlEvent(p) => write!(f, "perform {} to the end of #{} for an event, then {}; or go to {}", p.first, p.last, p.ask, p.done),
             End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
             End::Call { program, arguments, returning, then, otherwise } => {
                 write!(f, "call {program} (")?;
@@ -380,6 +385,7 @@ impl Display for End {
                 write!(f, ", then {then}")?;
                 optional(f, "or", otherwise)
             }
+            End::Cics { command, then } => write!(f, "cics {}, then {then}", command.text),
             End::Leave { or } => {
                 write!(f, "leave")?;
                 optional(f, "or go to", or)
@@ -479,6 +485,7 @@ impl Display for Place {
             Area::OuterParameter(up, n) => write!(f, "o{up}p{n}:")?,
             Area::Based(n) => write!(f, "b{n}:")?,
             Area::OuterBased(up, n) => write!(f, "o{up}b{n}:")?,
+            Area::Address(a) => write!(f, "@{a:x}:")?,
         }
         write!(f, "{}+{}", self.address, self.size)?;
         self.cut.iter().try_for_each(|c| left_out(f, c))?;

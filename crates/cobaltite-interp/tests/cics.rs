@@ -1,0 +1,346 @@
+//! EXEC CICS, with what it gives from a description of the input.
+
+use std::path::Path;
+
+use cobaltite_interp::description::Description;
+use cobaltite_interp::{run, run_in, Described, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+
+fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    thread_local! {
+        static PARSER: CobolParser =
+            CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    }
+    let results = PARSER.with(|p| p.parse_string(source));
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
+    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    let options = cobaltite_ir::Options { rules: rules.into(), utf8: true };
+    cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// A program, with `CICS{...}` for a command.
+fn program(name: &str, data: &str, linkage: &str, procedure: &str) -> String {
+    let procedure = procedure.replace("CICS{", "EXEC CICS ").replace('}', " END-EXEC");
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nLINKAGE SECTION.\n{linkage}\n\
+        PROCEDURE DIVISION.\n{procedure}\n"
+    )
+}
+
+const DATA: &str = "01 R PIC S9(8) COMP. 01 R2 PIC S9(8) COMP. 01 L PIC S9(4) COMP. 01 N PIC S9(4) COMP. 01 K PIC X(2). 01 REC PIC X(5).
+01 A PIC X(4). 01 B PIC X(8). 01 T PIC X(20). 01 C PIC X(6). 01 CODES REDEFINES C. 05 X PIC X OCCURS 6.";
+
+fn source(procedure: &str) -> String {
+    program("P", DATA, "01 DFHCOMMAREA. 05 CA PIC X(4).", procedure)
+}
+
+/// What comes out, or also why it ended early.
+fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described) {
+    let toml = format!("format = 1\n{toml}");
+    let description = Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}"));
+    let mut d = Described::new(description);
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let result = run_in(&programs, world).map_err(|e| match e {
+        Failure::Program { text, .. } | Failure::Input(text) => text,
+        e => panic!("{e}"),
+    });
+    (String::from_utf8(out).unwrap(), result, d)
+}
+
+#[track_caller]
+fn check_all(toml: &str, source: &str, expected: &str) -> Described {
+    let (out, result, d) = outcome(toml, source);
+    assert_eq!((out.as_str(), result), (expected, Ok(0)), "{source}");
+    d
+}
+
+#[track_caller]
+fn check(toml: &str, procedure: &str, expected: &str) {
+    let d = check_all(toml, &source(procedure), expected);
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+#[track_caller]
+fn fails(toml: &str, procedure: &str, expected: &str) {
+    let error = outcome(toml, &source(procedure)).1.unwrap_err();
+    assert!(error.contains(expected), "{error}\n{procedure}");
+}
+
+#[track_caller]
+fn refused(procedure: &str, expected: &str) {
+    let errors = lowered(&source(procedure)).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+const FILE: &str = "[cics]\n[[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nrecords = ['02bbb', '01aaa', '11ccc']\n";
+
+#[test]
+fn needs_a_description() {
+    let programs = lowered(&source("CICS{RETURN}.")).unwrap();
+    let error = run(&programs, &mut Vec::new(), &mut Vec::new()).unwrap_err().to_string();
+    assert!(error.contains("EXEC CICS is only executed with a description of the input"), "{error}");
+    fails("", "CICS{RETURN}.", "the program needs CICS, but there is no `cics` in the description of the input");
+}
+
+#[test]
+fn the_interface_block() {
+    let toml = "now = 2024-12-31T08:30:05+01:00\n[cics]\ntransaction = 'CU01'\nterminal = 'T1'\ntask = 42\naid = 'PF3'\ncommarea = { value = 'abcd' }";
+    check(toml, "DISPLAY EIBTRNID EIBTRMID '|' EIBTASKN EIBDATE EIBTIME EIBCALEN EIBAID OF DFHEIBLK CA. CICS{RETURN}.",
+        "CU01T1  |+0000042+0124366+0083005+00043abcd\n");
+    check("[cics]", "IF EIBCALEN = 0 DISPLAY 'first'. CICS{ASSIGN ABCODE(A)}. DISPLAY EIBRESP X'5B' A ']'. CICS{RETURN}.", "first\n+00000000[    ]\n");
+    fails("[cics]", "DISPLAY EIBTRNID. CICS{RETURN}.", "P uses EIBTRNID, so the description of the input needs `cics.transaction`");
+    fails("[cics]", "DISPLAY EIBDATE. CICS{RETURN}.", "needs `now`");
+    fails("[cics]", "DISPLAY CA. CICS{RETURN}.", "DFHCOMMAREA is used, but the program was called without it");
+    fails("[cics]", "DISPLAY EIBSIG. CICS{RETURN}.", "not supported: EIBSIG");
+    // EIBFN, and the first byte of EIBRCODE.
+    check(FILE, "MOVE '99' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) NOHANDLE}. MOVE EIBRCODE TO C.
+        IF EIBFN = X'0602' AND X(1) = X'81' DISPLAY EIBRESP EIBRESP2 EIBRSRCE EIBDS.", "+00000013+00000080CUST    CUST    \n");
+}
+
+#[test]
+fn what_dfhresp_and_dfhvalue_are() {
+    check("[cics]", "MOVE DFHRESP(NOTFND) TO R. IF R = DFHRESP(NOTFND) DISPLAY R. EVALUATE R WHEN DFHRESP(NORMAL) DISPLAY 'no'
+        WHEN DFHRESP(NOTFND) DISPLAY 'yes' END-EVALUATE. MOVE DFHVALUE(ENABLED) TO R. DISPLAY R. CICS{RETURN}.", "+00000013\nyes\n+00000023\n");
+    let data = "01 R PIC S9(8) COMP. 88 OK VALUE DFHRESP(NORMAL). 88 GONE VALUES DFHRESP(NOTFND) DFHRESP(ENDFILE).";
+    check_all("[cics]", &program("P", data, "", "MOVE 20 TO R. IF GONE DISPLAY 'gone'. CICS{SYNCPOINT RESP(R)}. IF OK DISPLAY 'ok'."),
+        "gone\nEXEC CICS SYNCPOINT\nok\n");
+    refused("MOVE DFHRESP(NOTHING) TO R.", "it is not known what DFHRESP(NOTHING) stands for");
+}
+
+#[test]
+fn conditions() {
+    let read = "CICS{READ FILE('CUST') INTO(REC) RIDFLD(K)}";
+    let labels = "GOBACK. L1. DISPLAY 'L1'. GOBACK. L2. DISPLAY 'L2'.";
+    let text = |before: &str, after: &str| format!("MOVE '99' TO K. {before} {read}. {after} DISPLAY 'on'. {labels}");
+    fails(FILE, &text("", ""), "the task ends with the abend AEIM: NOTFND after READ FILE('CUST') INTO(REC) RIDFLD(K)");
+    check(FILE, &text("CICS{HANDLE CONDITION NOTFND(L1) ERROR(L2)}.", ""), "L1\n");
+    check(FILE, &text("CICS{HANDLE CONDITION ERROR(L2)}.", ""), "L2\n");
+    check(FILE, &text("CICS{IGNORE CONDITION NOTFND}.", ""), "on\n");
+    // Without a label it is as if CICS does what it does, whatever ERROR says.
+    fails(FILE, &text("CICS{HANDLE CONDITION NOTFND ERROR(L2)}.", ""), "AEIM");
+    fails(FILE, &text("CICS{HANDLE CONDITION NOTFND(L1)}. CICS{PUSH HANDLE}.", ""), "AEIM");
+    check(FILE, &text("CICS{HANDLE CONDITION NOTFND(L1)}. CICS{PUSH HANDLE}. CICS{POP HANDLE}.", ""), "L1\n");
+    check(FILE, &text("CICS{HANDLE CONDITION NOTFND(L1)}.", "").replace("RIDFLD(K)", "RIDFLD(K) RESP(R) RESP2(R2)").replace("'on'", "R R2"), "+00000013+00000080\n");
+    fails("[cics]", "CICS{POP HANDLE}.", "AEIP");
+    fails("[cics]", "CICS{ABEND ABCODE('OOPS')}.", "the task ends with the abend OOPS");
+    let exit = "CICS{HANDLE ABEND LABEL(L1)}. CICS{ABEND ABCODE('OOPS')}. GOBACK. L1. CICS{ASSIGN ABCODE(A)}. DISPLAY A.";
+    check("[cics]", &format!("{exit} GOBACK."), "OOPS\n");
+    // It is only used once.
+    fails("[cics]", &format!("{exit} CICS{{ABEND ABCODE('MORE')}}."), "the abend MORE");
+    fails("[cics]", &exit.replace("ABCODE('OOPS')", "ABCODE('OOPS') CANCEL"), "the abend OOPS");
+}
+
+#[test]
+fn conditions_from_the_description() {
+    let toml = format!("{FILE}[[cics.conditions]]\ncommand = \"READ FILE('CUST') ...\"\ncondition = 'NOTOPEN'\nresp2 = 60\n");
+    let twice = "MOVE '01' TO K. PERFORM 2 TIMES CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RESP(R) RESP2(R2)} DISPLAY R R2 END-PERFORM.";
+    check(&toml, twice, "+00000019+00000060\n+00000000+00000000\n");
+    check(&format!("{toml}repeat = true"), twice, "+00000019+00000060\n+00000019+00000060\n");
+    fails(&toml.replace("resp2 = 60\n", ""), twice, "the condition in line 8 of the description of the input needs `resp2`");
+    let d = outcome(&toml, &source("GOBACK.")).2;
+    assert_eq!(d.unused(), ["the condition in line 8"]);
+}
+
+#[test]
+fn files() {
+    let read = |how: &str| format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD(K) {how} RESP(R)}}. DISPLAY R REC.");
+    check(FILE, &format!("MOVE '02' TO K. {}", read("")), "+0000000002bbb\n");
+    check(FILE, &format!("MOVE '03' TO K. {}", read("GTEQ")), "+0000000011ccc\n");
+    check(FILE, &format!("MOVE '1x' TO K. {}", read("GENERIC KEYLENGTH(1)")), "+0000000011ccc\n");
+    check(FILE, &format!("MOVE SPACES TO REC MOVE 4 TO L MOVE '01' TO K. {} DISPLAY L.", read("LENGTH(L)")), "+0000002201aa \n+0005\n");
+    let change = "MOVE '03new' TO REC MOVE '03' TO K. CICS{WRITE FILE('CUST') FROM(REC) RIDFLD(K)}. CICS{WRITE FILE('CUST') FROM(REC) RIDFLD(K) RESP(R)}. DISPLAY R.
+        CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) UPDATE}. MOVE '03old' TO REC. CICS{REWRITE DATASET('CUST') FROM(REC)}. CICS{DELETE FILE('CUST') RIDFLD('02')}.
+        CICS{DELETE FILE('CUST') RIDFLD('0') KEYLENGTH(1) GENERIC NUMREC(N)}. DISPLAY N. CICS{REWRITE FILE('CUST') FROM(REC) RESP(R) RESP2(R2)}. DISPLAY R R2.";
+    check(FILE, change, "EXEC CICS WRITE FILE('CUST') FROM('03new') RIDFLD('03')\n+00000014\nEXEC CICS REWRITE FILE('CUST') FROM('03old')\n\
+        EXEC CICS DELETE FILE('CUST') RIDFLD('02')\nEXEC CICS DELETE FILE('CUST') RIDFLD('0') GENERIC\n+0002\n+00000016+00000030\n");
+    fails(FILE, "CICS{READ FILE('OTHER') INTO(REC) RIDFLD(K)}.", "there is no file OTHER in `cics.files`");
+}
+
+#[test]
+fn browses() {
+    let next = |command: &str| format!("CICS{{{command} FILE('CUST') INTO(REC) RIDFLD(K) RESP(R)}}. DISPLAY R K REC. ");
+    let start = "MOVE LOW-VALUES TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}. ";
+    let all = format!("{start} {0}{0}{0}MOVE SPACES TO REC. {0} CICS{{ENDBR FILE('CUST')}}. {0}", next("READNEXT"));
+    check(FILE, &all, "+000000000101aaa\n+000000000202bbb\n+000000001111ccc\n+0000002011     \n+0000001611     \n");
+    // The other direction starts with the same record.
+    let back = format!("{start}{0}{0}{1}{1}{1}{0}", next("READNEXT"), next("READPREV"));
+    check(FILE, &back, "+000000000101aaa\n+000000000202bbb\n+000000000202bbb\n+000000000101aaa\n+000000200101aaa\n+000000000101aaa\n");
+    check(FILE, &format!("{start}{}MOVE '10' TO K. {0}", next("READNEXT")), "+000000000101aaa\n+000000001111ccc\n");
+    let end = format!("MOVE HIGH-VALUES TO K. CICS{{STARTBR FILE('CUST') RIDFLD(K)}}. {}", next("READPREV"));
+    check(FILE, &end, "+000000001111ccc\n");
+    check(FILE, "MOVE '99' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) RESP(R)}. DISPLAY R.", "+00000013\n");
+    check(FILE, "MOVE '03' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K) EQUAL RESP(R)}. DISPLAY R.", "+00000013\n");
+}
+
+#[test]
+fn queues() {
+    let toml = "[cics]\nts = [{ name = 'OLD', items = ['one', 'two'] }]\n[[cics.td]]\nname = 'LOGX'\nrecords = [['ab', { hex = '00' }]]";
+    let read = "MOVE 5 TO L. CICS{READQ TS QUEUE('OLD') INTO(REC) LENGTH(L) NUMITEMS(N) RESP(R)}. DISPLAY R REC L N. ";
+    check(toml, &format!("MOVE SPACES TO REC. {read}{read}{read}"), "+00000000one  +0003+0002\n+00000000two  +0003+0002\n+00000026two  +0005+0002\n");
+    check(toml, "MOVE 'x' TO REC. CICS{WRITEQ TS QUEUE('NEW') FROM(REC) LENGTH(1) ITEM(N)}. DISPLAY N. MOVE 1 TO N. MOVE 'y' TO REC.
+        CICS{WRITEQ QUEUE('NEW') FROM(REC) ITEM(N) REWRITE}. CICS{DELETEQ TS QUEUE('NEW')}. CICS{DELETEQ TS QUEUE('NEW') RESP(R)}. DISPLAY R.",
+        "EXEC CICS WRITEQ TS QUEUE('NEW') FROM('x') ITEM(1)\n+0001\nEXEC CICS WRITEQ TS QUEUE('NEW') FROM('y    ') ITEM(1) REWRITE\n\
+        EXEC CICS DELETEQ TS QUEUE('NEW')\n+00000044\n");
+    let read = "CICS{READQ TD QUEUE('LOGX') INTO(REC) RESP(R)}. IF REC(3:1) = X'00' DISPLAY R REC(1:2) ELSE DISPLAY R REC END-IF. ";
+    check(toml, &format!("{read} CICS{{WRITEQ TD QUEUE('LOGX') FROM('12345')}}. {read}{read}"), "+00000000ab\nEXEC CICS WRITEQ TD QUEUE('LOGX') FROM('12345')\n+0000000012345\n+0000002312345\n");
+    fails("[cics]", "CICS{READQ TS QUEUE('OLD') INTO(REC)}.", "`cics.ts` in the description of the input has to tell which queues there are");
+    fails("[cics]", "CICS{WRITEQ TD QUEUE('CSMT') FROM(REC)}.", "there is no queue CSMT in `cics.td`");
+}
+
+#[test]
+fn units_of_work() {
+    let change = "CICS{DELETE FILE('CUST') RIDFLD('01')}. CICS{SYNCPOINT ROLLBACK}. MOVE '01' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RESP(R)}. DISPLAY R.";
+    let told = "EXEC CICS DELETE FILE('CUST') RIDFLD('01')\nEXEC CICS SYNCPOINT ROLLBACK\n";
+    check(&format!("{FILE}recoverable = true"), change, &format!("{told}+00000000\n"));
+    check(&format!("{FILE}recoverable = false"), change, &format!("{told}+00000013\n"));
+    fails(FILE, change, "does not tell whether the file CUST is `recoverable`");
+}
+
+#[test]
+fn other_programs() {
+    let sub = |procedure: &str| program("Q", "01 COUNTER PIC 9 VALUE 0. 01 A PIC X(8).", "01 DFHCOMMAREA. 05 CB PIC X(4).", procedure);
+    let both = |main: &str, other: &str| format!("{}END PROGRAM P.\n{}END PROGRAM Q.\n", source(main), sub(other));
+    let main = "MOVE 'in' TO A. PERFORM 2 TIMES CICS{LINK PROGRAM('Q') COMMAREA(A)} DISPLAY A EIBCALEN END-PERFORM. CICS{RETURN}.";
+    // Its storage is new each time.
+    check_all("[cics]", &both(main, "ADD 1 TO COUNTER. DISPLAY EIBCALEN CB COUNTER. MOVE 'out' TO CB. CICS{RETURN}."),
+        "+0004in  1\nout +0000\n+0004out 1\nout +0000\n");
+    check_all("[cics]", &both(main, "ADD 1 TO COUNTER. DISPLAY COUNTER. GOBACK."), "1\nin  +0000\n1\nin  +0000\n");
+    check_all("[cics]", &both("MOVE 'in' TO A. CICS{XCTL PROGRAM('Q') COMMAREA(A) LENGTH(2)}. DISPLAY 'no'.",
+        "DISPLAY EIBCALEN CB(1:2). CICS{ASSIGN INVOKINGPROG(A)}. DISPLAY A. CICS{RETURN TRANSID('CU02') COMMAREA(DFHCOMMAREA) LENGTH(EIBCALEN)}."),
+        "+0002in\nP       \nEXEC CICS RETURN TRANSID('CU02') COMMAREA('in')\n");
+    // What was not passed cannot be used.
+    let (_, result, _) = outcome("[cics]", &both("CICS{LINK PROGRAM('Q')}.", "DISPLAY CB."));
+    assert!(result.unwrap_err().contains("called without it"));
+    // An abend goes up to the program which handles it.
+    let main = "CICS{HANDLE ABEND LABEL(L1)}. MOVE 'a' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'no'. L1. CICS{ASSIGN ABCODE(A) PROGRAM(B)}. DISPLAY A B EIBCALEN.";
+    check_all("[cics]", &both(main, "CICS{ABEND ABCODE('SUBX')}."), "SUBXP       +0000\n");
+    // Those of the program before are not for this one.
+    let (_, result, _) = outcome("[cics]", &both("CICS{HANDLE CONDITION ERROR(L1)}. CICS{LINK PROGRAM('Q')}. L1. DISPLAY 'L1'.", "CICS{POP HANDLE}."));
+    assert!(result.unwrap_err().contains("AEIP"));
+    // CALL has to pass what the translator adds.
+    let called = "ADD 1 TO COUNTER. DISPLAY COUNTER CB. CICS{HANDLE CONDITION ERROR(L1)}. GOBACK. L1. DISPLAY 'no'.";
+    check_all("[cics]\ncommarea = { value = 'wxyz' }", &both("CALL 'Q' USING DFHEIBLK DFHCOMMAREA. CALL 'Q' USING DFHEIBLK DFHCOMMAREA.", called), "1wxyz\n2wxyz\n");
+    let (_, result, _) = outcome("[cics]", &both("CALL 'Q' USING A.", called));
+    assert!(result.unwrap_err().contains("it has to be called with DFHEIBLK and DFHCOMMAREA first"));
+}
+
+/// The address of DFHCOMMAREA can be set, and that of the storage of a program which LINK
+/// started is gone after it.
+#[test]
+fn addresses() {
+    let linkage = "01 DFHCOMMAREA. 05 CA PIC X(4).\n01 W PIC X(4).";
+    let main = program("P", "01 A PIC X(4) VALUE 'main'. 01 PTR POINTER.", linkage,
+        "DISPLAY CA. SET ADDRESS OF DFHCOMMAREA TO ADDRESS OF A. DISPLAY CA. CICS{LINK PROGRAM('Q') COMMAREA(PTR)}.
+         SET ADDRESS OF W TO PTR. DISPLAY W. CICS{RETURN}.");
+    let sub = program("Q", "01 B PIC X(4) VALUE 'subp'.", "01 DFHCOMMAREA. 05 P1 POINTER.\n01 V PIC X(4).",
+        "SET P1 TO ADDRESS OF B. SET ADDRESS OF V TO P1. DISPLAY V. CICS{RETURN}.");
+    let both = format!("{main}END PROGRAM P.\n{sub}END PROGRAM Q.\n");
+    let (out, result, _) = outcome("[cics]\ncommarea = { value = 'wxyz' }", &both);
+    assert_eq!(out, "wxyz\nmain\nsubp\n");
+    assert!(result.unwrap_err().contains("W is used, but its address is not that of any storage, or of storage which is gone"));
+}
+
+#[test]
+fn the_length_of_the_commarea_and_the_end_of_the_run() {
+    let linkage = "01 DFHCOMMAREA. 05 CHARS PIC X OCCURS 1 TO 32767 DEPENDING ON EIBCALEN.";
+    let text = "IF EIBCALEN > 0 DISPLAY DFHCOMMAREA '|' CHARS(EIBCALEN). CICS{RETURN TRANSID(EIBTRNID) COMMAREA(DFHCOMMAREA)}.";
+    let toml = "[cics]\ntransaction = 'CU01'\ncommarea = { value = 'abc' }";
+    check_all(toml, &program("P", "", linkage, text), "abc|c\nEXEC CICS RETURN TRANSID('CU01') COMMAREA('abc')\n");
+    let two = |end: &str| format!("{}END PROGRAM P.\n{}END PROGRAM Q.\n", source("CICS{LINK PROGRAM('Q')}. DISPLAY 'back'."), program("Q", "", "", &format!("DISPLAY EIBCALEN. {end}. CICS{{RETURN}}.")));
+    check_all("[cics]", &two("STOP RUN"), "+0000\n");
+    check_all("[cics]", &two("CONTINUE"), "+0000\nback\n");
+}
+
+#[test]
+fn programs_which_are_not_there() {
+    let toml = "[cics]\n[[calls]]\nprogram = 'SUBR'\n[calls.sets]\nA = 'set'\n[[calls]]\nprogram = 'GONE'\nmissing = true";
+    check(toml, "CICS{LINK PROGRAM('SUBR') COMMAREA(A)}. DISPLAY A. CICS{LINK PROGRAM('GONE') RESP(R) RESP2(R2)}. DISPLAY R R2.", "set \n+00000027+00000001\n");
+    fails("[cics]", "CICS{LINK PROGRAM('SUBR')}.", "there is no program \"SUBR\", and nothing about it in the description of the input");
+}
+
+#[test]
+fn the_terminal() {
+    let map = "01 M1I. 02 FILLER PIC X(12). 02 NAMEL PIC S9(4) COMP. 02 NAMEF PIC X. 02 FILLER REDEFINES NAMEF. 03 NAMEA PIC X. 02 NAMEI PIC X(5).
+        02 TOWNL PIC S9(4) COMP. 02 TOWNF PIC X. 02 FILLER REDEFINES TOWNF. 03 TOWNA PIC X. 02 TOWNI PIC X(5).
+        01 M1O REDEFINES M1I. 02 FILLER PIC X(12). 02 FILLER PIC X(3). 02 NAMEO PIC X(5). 02 FILLER PIC X(3). 02 TOWNO PIC X(5).";
+    let with_map = |procedure: &str| program("P", &format!("{DATA} {map}"), "01 DFHCOMMAREA PIC X.", procedure);
+    let toml = "[cics]\n[[cics.input]]\naid = 'ENTER'\nvalues = { NAMEI = 'Bob' }\n[[cics.input]]\naid = 'CLEAR'\n";
+    let text = "IF EIBAID = '''' DISPLAY 'enter'. MOVE LOW-VALUES TO M1O. MOVE 'who' TO NAMEO. MOVE 'A' TO TOWNA. MOVE -1 TO NAMEL.
+        CICS{SEND MAP('M1') MAPSET('S') CURSOR ERASE}. CICS{RECEIVE MAP('M1') MAPSET('S')}. DISPLAY NAMEI NAMEL TOWNL.
+        CICS{RECEIVE MAP('M1') MAPSET('S') RESP(R)}. DISPLAY R EIBAID.";
+    let d = check_all(toml, &with_map(text), "enter\nEXEC CICS SEND MAP('M1') MAPSET('S') CURSOR ERASE\n    NAMEL = -0001\n    NAMEO = 'who  '\n    TOWNF = 'A'\nBob  +0003+0000\n+00000036_\n");
+    assert_eq!(d.unused(), Vec::<String>::new());
+    let aid = "CICS{HANDLE AID CLEAR(L1) ANYKEY(L2)}. CICS{RECEIVE INTO(REC) LENGTH(L)}. DISPLAY REC L. CICS{RECEIVE INTO(REC)}. DISPLAY 'no'. GOBACK. L1. DISPLAY 'clear'. GOBACK. L2. DISPLAY 'any'.";
+    let input = |aid: &str| format!("[cics]\n[[cics.input]]\naid = 'ENTER'\ntext = 'CU1 7'\n[[cics.input]]\naid = '{aid}'");
+    let aid = format!("MOVE 5 TO L. {aid}");
+    check(&input("CLEAR"), &aid, "CU1 7+0005\nclear\n");
+    check(&input("PF3"), &aid, "CU1 7+0005\nany\n");
+    check("[cics]", "CICS{SEND TEXT FROM('it''s') ERASE FREEKB}. CICS{SEND CONTROL FREEKB}.", "EXEC CICS SEND TEXT FROM('it''s') ERASE FREEKB\nEXEC CICS SEND CONTROL FREEKB\n");
+    fails("[cics]", "CICS{RECEIVE INTO(REC)}.", "there is no `cics.input`");
+}
+
+#[test]
+fn other_tasks() {
+    let toml = "[cics]\n[[cics.retrieve]]\ndata = 'hello'\nrtermid = 'T9'";
+    let read = "CICS{RETRIEVE INTO(REC) RESP(R)}. DISPLAY R REC. ";
+    check(toml, &format!("{read}{read}"), "+00000000hello\n+00000029hello\n");
+    check(toml, "CICS{RETRIEVE INTO(REC) RTRANSID(A) RESP(R)}. DISPLAY R.", "+00000056\n");
+    check("[cics]", "MOVE 'x' TO REC. CICS{START TRANSID('CU09') FROM(REC) LENGTH(1) INTERVAL(130) TERMID('T1')}. CICS{START TRANSID('CU09') AFTER MINUTES(70) SECONDS(1) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "EXEC CICS START TRANSID('CU09') FROM('x') INTERVAL(130) TERMID('T1')\n+00000016+00000005\n");
+    check("[cics.assign]\nAPPLID = 'PROD'", "CICS{ASSIGN APPLID(B)}. DISPLAY B.", "PROD    \n");
+    fails("[cics]", "CICS{ASSIGN USERID(B)}.", "the description of the input needs USERID in `cics.assign`");
+    check("[cics]", "CICS{ENQ RESOURCE(A)}. CICS{DEQ RESOURCE(A)}. CICS{ENQ RESOURCE(A) LENGTH(256) RESP(R)}. DISPLAY R.", "+00000022\n");
+}
+
+#[test]
+fn time() {
+    let data = format!("{DATA} 01 ABS PIC S9(15) COMP-3. 01 D10 PIC X(10). 01 D8 PIC X(8). 01 F PIC S9(8) COMP.");
+    let now = "now = 2024-12-31T08:30:05.25+01:00\n";
+    let text = "CICS{ASKTIME ABSTIME(ABS)}. CICS{FORMATTIME ABSTIME(ABS) YYYYMMDD(D10) DATESEP TIME(D8) TIMESEP DAYOFWEEK(F) MILLISECONDS(R)}. DISPLAY D10 D8 F R.
+        CICS{FORMATTIME ABSTIME(ABS) MMDDYYYY(D10) YYDDD(C) DATESEP('-')}. DISPLAY D10 C. CICS{FORMATTIME ABSTIME(ABS) DDMMYY(D8)}. DISPLAY D8 '|'.
+        CICS{DELAY INTERVAL(10)}. CICS{ASKTIME}. DISPLAY EIBTIME.";
+    check_all(&format!("{now}[cics]"), &program("P", &data, "", text), "2024/12/3108:30:05+00000002+00000250\n12-31-202424-366\n311224  |\n+0083015\n");
+    let date = "CICS{ASKTIME ABSTIME(ABS)}. CICS{FORMATTIME ABSTIME(ABS) DATE(D8) DATESEP}. DISPLAY D8.";
+    check_all(&format!("{now}[cics]\ndate-format = 'DDMMYY'"), &program("P", &data, "", date), "31/12/24\n");
+    let error = outcome(&format!("{now}[cics]"), &program("P", &data, "", date)).1.unwrap_err();
+    assert!(error.contains("needs `cics.date-format`"), "{error}");
+    // The example of the documentation gives 05-31-13 and 08:05:40 for this, which
+    // is neither DDMMYY nor so many milliseconds after the start of 1900.
+    let example = "MOVE 003578979940458 TO ABS. CICS{FORMATTIME ABSTIME(ABS) DATESEP('-') DDMMYY(D8) TIME(D10) TIMESEP(':')}. DISPLAY D8 D10(1:8).";
+    check_all("[cics]", &program("P", &data, "", example), "31-05-1309:05:40\n");
+}
+
+#[test]
+fn refusals() {
+    refused("CICS{GETMAIN SET(R) LENGTH(5)}.", "not supported: EXEC CICS GETMAIN");
+    refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
+    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
+    refused("CICS{LINK PROGRAM('Q') CHANNEL('C')}.", "not supported: the option CHANNEL of EXEC CICS LINK");
+    refused("CICS{FORMATTIME ABSTIME(R) DAYCOUNT(R)}.", "not supported: the option DAYCOUNT of EXEC CICS FORMATTIME");
+    refused("CICS{READ INTO(REC) RIDFLD(K)}.", "EXEC CICS READ needs FILE");
+    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) EQUAL GTEQ}.", "EXEC CICS READ cannot have both EQUAL and GTEQ");
+    refused("CICS{SEND MAP('M9')}.", "there is no record M9O for the map");
+    refused("CICS{HANDLE CONDITION NOTHING(L1)}. L1.", "not supported: the option NOTHING of EXEC CICS HANDLE CONDITION");
+    let errors = lowered(&program("P", "01 DFHBMSCA. 02 DFHBMBRY PIC X. 01 A PIC X.", "", "MOVE DFHBMBRY TO A. CICS{RETURN}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert_eq!(errors, ["the value of DFHBMBRY is not known: the copybook of IBM is needed for it"]);
+}
+
+/// The SQL which a program puts together with what CICS gives it.
+#[test]
+fn with_sql() {
+    let toml = "[cics]\ncommarea = { value = 'T123' }\n[[sql]]\nstatement = \"DELETE FROM T123\"\nsqlcode = 0";
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP-5. 01 Q PIC X(40) VALUE SPACES.";
+    let text = "STRING 'DELETE FROM ' CA DELIMITED BY SIZE INTO Q. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC. CICS{SYNCPOINT}. CICS{RETURN}.";
+    let description = Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).unwrap();
+    let mut d = Described::recording(description);
+    let programs = lowered(&program("P", data, "01 DFHCOMMAREA. 05 CA PIC X(4).", text)).unwrap_or_else(|e| panic!("{e:?}"));
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+    run_in(&programs, world).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(d.statements()[0].dynamic.as_deref(), Some("DELETE FROM T123"));
+}

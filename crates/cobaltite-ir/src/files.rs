@@ -173,6 +173,9 @@ impl Lowerer<'_> {
                     Some("DYNAMIC") => access = Access::Dynamic,
                     _ => return unsupported(&c),
                 },
+                // No other program uses the files at the same time, see docs/compatibility.md.
+                "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
+                "sharingClause" if self.rules.has_gnucobol_statuses => {}
                 "relativeKeyClause" => number = Some(self.number_of_bytes(&self.key_name(&c)?)?),
                 "recordKeyClause" => keys.insert(0, (self.key_name(&c)?, has_duplicates(&c), c)),
                 "alternateRecordKeyClause" => keys.push((self.key_name(&c)?, has_duplicates(&c), c)),
@@ -351,7 +354,8 @@ impl Lowerer<'_> {
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
         let name = name.clone();
-        Ok(File { name, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, declaratives })
+        let written = text_of(&file.name_node);
+        Ok(File { name, written, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -452,8 +456,11 @@ impl Lowerer<'_> {
             let w = match p {
                 Part::Word(w) => w,
                 Part::Node(n) => {
-                    let (Some(mode), "fileName") = (mode, n.name().unwrap_or_default()) else { return unsupported(s) };
-                    files.push((mode, n, Vec::new()));
+                    match (mode, n.name().unwrap_or_default()) {
+                        (Some(mode), "fileName") => files.push((mode, n, Vec::new())),
+                        (_, "sharingPhrase" | "retryPhrase" | "exclusive") if self.rules.has_gnucobol_statuses => {}
+                        _ => return unsupported(s),
+                    }
                     continue;
                 }
             };
@@ -474,6 +481,7 @@ impl Lowerer<'_> {
             let no_rewind = match words.as_slice() {
                 [] => false,
                 ["NO", "REWIND"] => !self.rules.has_gnucobol_statuses,
+                ["LOCK"] if self.rules.has_gnucobol_statuses => false,
                 _ => return unsupported(s),
             };
             if no_rewind && self.files[file].as_ref().is_some_and(|f| f.keyed.is_some()) {
@@ -530,39 +538,50 @@ impl Lowerer<'_> {
     }
 
     pub fn read(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let (mut file, mut into, mut next, mut key) = (None, None, false, None);
+        let (mut file, mut into, mut on, mut key) = (None, None, None, None);
+        let mut lock = false;
         for p in parts(s) {
             match p {
-                Part::Word(w) if w == "NEXT" => next = true,
+                Part::Word(w) if self.is_for_locks(&w) => lock |= matches!(w.as_str(), "LOCK" | "WAIT"),
+                Part::Word(w) if w == "NEXT" => on = Some(Reading::Next),
+                // Only known for GnuCOBOL. For IBM the parser does not accept it.
+                Part::Word(w) if w == "PREVIOUS" && self.rules.has_gnucobol_statuses => on = Some(Reading::Previous),
                 Part::Word(w) if matches!(w.as_str(), "READ" | "RECORD" | "INTO" | "KEY" | "IS") => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
                     "identifier_format2" => into = Some((self.target(&n)?, n)),
                     "qualifiedDataName" => key = Some(n),
                     "atEnd" | "notAtEnd" | "invalidKey" | "notInvalidKey" | "end" => {}
+                    "retryPhrase" if self.rules.has_gnucobol_statuses => {}
                     _ => return unsupported(s),
                 },
                 _ => return unsupported(s),
             }
         }
         let Some(file) = file else { return unsupported(s) };
+        if lock && !upper(s).contains(" ADVANCING ") {
+            self.can_lock(file, s)?;
+        }
         let access = self.files[file].as_ref().and_then(|f| f.keyed.as_ref()).map(|k| k.access);
+        if on == Some(Reading::Previous) && self.keyed(file, s)?.is_some_and(|k| k.keys.is_empty()) {
+            return error(s, "not supported: READ PREVIOUS for a relative file, as cobc 3.2 reads wrong records there");
+        }
         let by = match access {
-            Some(Access::Random) if next => return error(s, "NEXT is not possible with ACCESS MODE RANDOM"),
-            Some(Access::Random | Access::Dynamic) if !next => Reading::Key(match &key {
+            Some(Access::Random) if on.is_some() => return error(s, "NEXT and PREVIOUS are not possible with ACCESS MODE RANDOM"),
+            Some(Access::Random | Access::Dynamic) if on.is_none() => Reading::Key(match &key {
                 Some(k) => self.key_for(file, k, false)?.0,
                 None => 0,
             }),
             _ if key.is_some() => return error(s, "KEY is only for reading by a key"),
-            _ => Reading::Next,
+            _ => on.unwrap_or(Reading::Next),
         };
         let (failed, succeeded, others) = match by {
-            Reading::Next => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
+            Reading::Next | Reading::Previous => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
             Reading::Key(_) => ("invalidKey", "notInvalidKey", ["atEnd", "notAtEnd"]),
         };
         if others.iter().any(|o| s.has_child(o)) && self.files[file].is_some() {
             let text = match by {
-                Reading::Next => "INVALID KEY is only for reading by a key",
+                Reading::Next | Reading::Previous => "INVALID KEY is only for reading by a key",
                 Reading::Key(_) => "AT END is only for reading the next record",
             };
             return error(s, text);
@@ -573,6 +592,33 @@ impl Lowerer<'_> {
         self.debug_read(file, s)?;
         self.either(s, failed, succeeded, context)?;
         self.declared(done, s);
+        Ok(())
+    }
+
+    /// Words of phrases for locks. They do nothing, as there is only one run unit.
+    fn is_for_locks(&self, word: &str) -> bool {
+        self.rules.has_gnucobol_statuses
+            && matches!(word, "WITH" | "LOCK" | "NO" | "KEPT" | "IGNORE" | "IGNORING" | "WAIT" | "ADVANCING" | "ON")
+    }
+
+    /// With LOCK AUTOMATIC, GnuCOBOL has no phrases for locks.
+    fn can_lock(&self, file: FileId, s: &Tree) -> Result<()> {
+        let file = self.described(file).1;
+        let clause = file.select.as_ref().and_then(|f| f.child_named("lockModeClause"));
+        match clause.is_some_and(|c| upper(&c).split(' ').any(|w| w == "AUTOMATIC")) {
+            true => error(s, format!("{} has LOCK AUTOMATIC, so there can be no phrase for locks", file.name)),
+            false => Ok(()),
+        }
+    }
+
+    /// As nobody else has locks, this only tells that it went well, also for a closed file.
+    pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if !self.rules.has_gnucobol_statuses {
+            return unsupported(s);
+        }
+        let name = part(s, "fileName")?;
+        let file = self.file(&name)?;
+        self.add(Operation::Unlock { file }, s);
         Ok(())
     }
 
@@ -667,6 +713,7 @@ impl Lowerer<'_> {
         for p in parts(s) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "DELETE" | "RECORD") => {}
+                Part::Node(n) if n.is_node_named("retryPhrase") && self.rules.has_gnucobol_statuses => {}
                 Part::Node(n) if matches!(n.name(), Some("fileName" | "invalidKey" | "notInvalidKey" | "end")) => {}
                 _ => return unsupported(s),
             }
@@ -745,10 +792,11 @@ impl Lowerer<'_> {
     }
 
     pub fn write(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let (mut from, mut advance, mut before) = (None, None, None);
+        let (mut from, mut advance, mut before, mut lock) = (None, None, None, false);
         for p in parts(s) {
             match p {
                 Part::Word(w) => match w.as_str() {
+                    "WITH" | "NO" | "LOCK" if self.rules.has_gnucobol_statuses => lock = true,
                     "BEFORE" | "AFTER" => before = Some(w == "BEFORE"),
                     "PAGE" => advance = Some(Advance::Page),
                     "WRITE" | "FROM" | "ADVANCING" | "LINE" | "LINES" => {}
@@ -756,6 +804,7 @@ impl Lowerer<'_> {
                 },
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "recordName" | "invalidKey" | "notInvalidKey" | "atEndOfPage" | "notAtEndOfPage" | "end" => {}
+                    "retryPhrase" if self.rules.has_gnucobol_statuses => {}
                     "identifier" | "literal" if before.is_none() => from = Some(n),
                     "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
                         advance = Some(match self.channel(&n)? {
@@ -771,6 +820,9 @@ impl Lowerer<'_> {
             return unsupported(s);
         }
         let (file, record) = self.record_of(s, from, false)?;
+        if lock {
+            self.can_lock(file, s)?;
+        }
         let handled = self.handles_key(file, s)?;
         if let Some(f) = self.files[file].as_ref().filter(|f| f.has_reports) {
             return error(s, format!("WRITE is not possible for {}, as it is for reports", f.name));
@@ -803,16 +855,21 @@ impl Lowerer<'_> {
     }
 
     pub fn rewrite(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let mut from = None;
+        let (mut from, mut lock) = (None, false);
         for p in parts(s) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "REWRITE" | "FROM") => {}
+                Part::Word(w) if self.is_for_locks(&w) => lock = true,
+                Part::Node(n) if n.is_node_named("retryPhrase") && self.rules.has_gnucobol_statuses => {}
                 Part::Node(n) if matches!(n.name(), Some("recordName" | "invalidKey" | "notInvalidKey" | "end")) => {}
                 Part::Node(n) if matches!(n.name(), Some("identifier" | "literal")) => from = Some(n),
                 _ => return unsupported(s),
             }
         }
         let (file, record) = self.record_of(s, from, false)?;
+        if lock {
+            self.can_lock(file, s)?;
+        }
         let handled = self.handles_key(file, s)?;
         self.debug_record(s)?;
         self.add(Operation::Rewrite { file, record, handled }, s);

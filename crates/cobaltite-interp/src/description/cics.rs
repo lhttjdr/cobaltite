@@ -1,0 +1,319 @@
+//! What CICS gives a program: the table `cics` of a description.
+
+use std::collections::BTreeMap;
+
+use cobaltite_ir::{CONDITIONS, KEYS};
+use cobaltite_rules::line_at;
+use toml_edit::{Item, TableLike, Value as Toml};
+
+use super::{choice, integer, items, table, tables, text, unknown, value_of, words, yes_or_no, Entry, ItemName, Parameter, Read, Rest, Value};
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Cics {
+    pub transaction: Option<String>,
+    pub terminal: Option<String>,
+    pub task: Option<i32>,
+    /// The key which started the task, and where the cursor was.
+    pub key: Option<Key>,
+    pub cursor: Option<i32>,
+    pub commarea: Option<Commarea>,
+    pub files: Vec<DataSet>,
+    /// All queues which there are.
+    pub temporary: Option<Vec<Queue>>,
+    pub transient: Vec<Queue>,
+    pub inputs: Option<Vec<Input>>,
+    pub retrieves: Option<Vec<Retrieve>>,
+    /// For ASSIGN, by its options.
+    pub assigns: BTreeMap<String, Value>,
+    pub conditions: Vec<Forced>,
+    /// DATFORM: YYMMDD, DDMMYY or MMDDYY.
+    pub date_format: Option<&'static str>,
+}
+
+/// Its name, with what EIBAID has for it.
+pub(crate) type Key = (&'static str, u8);
+
+#[derive(Clone, Debug)]
+pub(crate) struct Commarea {
+    pub given: Parameter,
+    pub length: Option<usize>,
+}
+
+/// A key-sequenced data set.
+#[derive(Clone, Debug)]
+pub(crate) struct DataSet {
+    pub name: String,
+    /// Where its key is.
+    pub key: std::ops::Range<usize>,
+    /// Of the longest record.
+    pub size: usize,
+    pub is_variable: bool,
+    pub records: BTreeMap<Vec<u8>, Vec<u8>>,
+    pub recoverable: Option<bool>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Queue {
+    pub name: String,
+    pub records: Vec<Vec<u8>>,
+    pub recoverable: Option<bool>,
+}
+
+/// What comes from the terminal.
+#[derive(Clone, Debug)]
+pub(crate) struct Input {
+    pub line: u32,
+    pub key: Key,
+    pub cursor: Option<i32>,
+    pub what: Entered,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum Entered {
+    Nothing,
+    Text(Vec<u8>),
+    /// The fields of a map.
+    Fields(Option<String>, Vec<(ItemName, Value)>),
+}
+
+/// What START has left for the task.
+#[derive(Clone, Debug)]
+pub(crate) struct Retrieve {
+    pub data: Option<Vec<u8>>,
+    pub transaction: Option<String>,
+    pub terminal: Option<String>,
+    pub queue: Option<String>,
+}
+
+/// A command which does nothing but to end with a condition.
+#[derive(Clone, Debug)]
+pub(crate) struct Forced {
+    /// See [`words`].
+    pub command: Vec<String>,
+    pub line: u32,
+    pub condition: &'static str,
+    pub resp2: Option<i32>,
+    pub repeats: bool,
+}
+
+pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
+    let mut out = Cics::default();
+    let line = |entry: &Entry| entry.1.as_ref().map_or(0, |s| line_at(source, s));
+    for (key, item) in all.iter() {
+        match key {
+            "transaction" => out.transaction = Some(name(key, item, 4)?),
+            "terminal" => out.terminal = Some(name(key, item, 4)?),
+            "task" => out.task = Some(integer(key, item)?),
+            "aid" => out.key = Some(attention(key, item)?),
+            "cursor" => out.cursor = Some(integer(key, item)?),
+            "commarea" => out.commarea = Some(commarea(table(key, item)?, item)?),
+            "files" => out.files = tables(key, item)?.into_iter().map(data_set).collect::<Read<_>>()?,
+            "ts" => out.temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16)).collect::<Read<_>>()?),
+            "td" => out.transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4)).collect::<Read<_>>()?,
+            "input" => out.inputs = Some(tables(key, item)?.into_iter().map(|t| input(line(&t), t)).collect::<Read<_>>()?),
+            "retrieve" => out.retrieves = Some(tables(key, item)?.into_iter().map(retrieve).collect::<Read<_>>()?),
+            "assign" => {
+                for (name, value) in table(key, item)?.iter() {
+                    out.assigns.insert(name.to_uppercase(), value_of(name, value)?);
+                }
+            }
+            "conditions" => out.conditions = tables(key, item)?.into_iter().map(|t| forced(line(&t), t)).collect::<Read<_>>()?,
+            "date-format" => {
+                let all = ["YYMMDD", "DDMMYY", "MMDDYY"].map(|f| (f, f));
+                out.date_format = Some(choice(key, item, &all, "")?);
+            }
+            _ => return Err(unknown(key, "cics", item)),
+        }
+    }
+    Ok(out)
+}
+
+/// A name in upper case, as CICS has them.
+fn name(key: &str, item: &Item, longest: usize) -> Read<String> {
+    let name = text(key, item)?;
+    match name.len() {
+        n if n > longest => Err((format!("{key} has {longest} characters at most"), item.span())),
+        0 => Err((format!("{key} must not be empty"), item.span())),
+        _ => Ok(name),
+    }
+}
+
+fn attention(key: &str, item: &Item) -> Read<Key> {
+    let name = text(key, item)?.to_uppercase();
+    match KEYS.iter().find(|k| k.0 == name) {
+        Some(&(name, Some(byte))) => Ok((name, byte)),
+        Some(_) => Err((format!("not supported: the key {name}, as its character is not in ASCII"), item.span())),
+        None => Err((format!("{key} must be a key such as ENTER, CLEAR, PA1 or PF3"), item.span())),
+    }
+}
+
+/// Characters: a text, `{ hex = "00FF" }`, or a list of these, one after the other.
+fn characters(key: &str, value: &Toml) -> Read<Vec<u8>> {
+    if let Some(all) = value.as_array() {
+        return Ok(all.iter().map(|v| characters(key, v)).collect::<Read<Vec<_>>>()?.concat());
+    }
+    match super::value_in(value) {
+        Some(Value::Text(t)) => Ok(t.into_bytes()),
+        Some(Value::Bytes(b)) => Ok(b),
+        _ => Err((format!("{key} must be a text, bytes as {{ hex = \"00FF\" }}, or a list of these"), value.span())),
+    }
+}
+
+fn characters_of(key: &str, item: &Item) -> Read<Vec<u8>> {
+    let value = item.as_value().ok_or_else(|| (format!("{key} must be a text, or bytes"), item.span()))?;
+    characters(key, value)
+}
+
+fn length(key: &str, item: &Item, most: i32) -> Read<usize> {
+    let n = integer(key, item)?;
+    if (0..=most).contains(&n) { Ok(n as usize) } else { Err((format!("{key} must be from 0 to {most}"), item.span())) }
+}
+
+fn commarea(all: &dyn TableLike, at: &Item) -> Read<Commarea> {
+    let (mut given, mut size) = (Parameter { name: "DFHCOMMAREA".into(), value: None, values: Vec::new(), rest: None }, None);
+    for (key, item) in all.iter() {
+        match key {
+            "value" => given.value = Some(Value::Bytes(characters_of(key, item)?)),
+            "values" => given.values = items(key, item)?,
+            "rest" => {
+                let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized)];
+                given.rest = Some(choice(key, item, &all, "")?);
+            }
+            // The longest one which CICS passes.
+            "length" => size = Some(length(key, item, 32763)?),
+            _ => return Err(unknown(key, "commarea", item)),
+        }
+    }
+    if given.value.is_some() && (!given.values.is_empty() || given.rest.is_some() || size.is_some()) {
+        return Err(("the value of commarea is all of it, so there cannot be values, rest or length".into(), at.span()));
+    }
+    Ok(Commarea { given, length: size })
+}
+
+fn data_set((all, span): Entry) -> Read<DataSet> {
+    let (mut called, mut key, mut size, mut is_variable, mut records, mut recoverable) = (None, None, None, false, Vec::new(), None);
+    for (entry, item) in all.iter() {
+        match entry {
+            "name" => called = Some(name(entry, item, 8)?),
+            "key" => {
+                let (mut start, mut length) = (None, None);
+                for (k, item) in table(entry, item)?.iter() {
+                    match k {
+                        "start" => start = Some(self::length(k, item, 32760)?),
+                        "length" => length = Some(self::length(k, item, 255)?),
+                        _ => return Err(unknown(k, "key", item)),
+                    }
+                }
+                let (Some(start @ 1..), Some(length @ 1..)) = (start, length) else {
+                    return Err(("key must have the start, which is 1 for the first byte, and the length".into(), item.span()));
+                };
+                key = Some(start - 1..start - 1 + length);
+            }
+            "record-length" => size = Some(length(entry, item, 32760)?),
+            "variable" => is_variable = yes_or_no(entry, item)?,
+            "records" => {
+                let wrong = || ("records must be a list of records".to_string(), item.span());
+                let all = item.as_array().ok_or_else(wrong)?;
+                records = all.iter().map(|v| Ok((characters(entry, v)?, v.span()))).collect::<Read<Vec<_>>>()?;
+            }
+            "recoverable" => recoverable = Some(yes_or_no(entry, item)?),
+            _ => return Err(unknown(entry, "a file", item)),
+        }
+    }
+    let Some(called) = called else { return Err(("a file must have a name".into(), span)) };
+    let Some(key) = key else { return Err((format!("the file {called} must have a key"), span)) };
+    let Some(size) = size.filter(|s| *s >= key.end) else {
+        return Err((format!("the file {called} must have a record-length, which the key fits into"), span));
+    };
+    let mut sorted = BTreeMap::new();
+    for (r, at) in records {
+        let fits = if is_variable { (key.end..=size).contains(&r.len()) } else { r.len() == size };
+        if !fits {
+            return Err((format!("a record of {called} has {} bytes, which does not fit", r.len()), at));
+        }
+        if sorted.insert(r[key.clone()].to_vec(), r).is_some() {
+            return Err((format!("two records of {called} have the same key"), at));
+        }
+    }
+    Ok(DataSet { name: called, key, size, is_variable, records: sorted, recoverable })
+}
+
+fn queue((all, span): Entry, what: &str, longest: usize) -> Read<Queue> {
+    let (mut called, mut records, mut recoverable) = (None, Vec::new(), None);
+    for (key, item) in all.iter() {
+        match key {
+            "name" => called = Some(name(key, item, longest)?),
+            "recoverable" => recoverable = Some(yes_or_no(key, item)?),
+            _ if key == what => {
+                let all = item.as_array().ok_or_else(|| (format!("{key} must be a list"), item.span()))?;
+                records = all.iter().map(|v| characters(key, v)).collect::<Read<_>>()?;
+            }
+            _ => return Err(unknown(key, "a queue", item)),
+        }
+    }
+    let Some(name) = called else { return Err(("a queue must have a name".into(), span)) };
+    if records.iter().any(Vec::is_empty) {
+        return Err((format!("the queue {name} has something empty in it"), span));
+    }
+    Ok(Queue { name, records, recoverable })
+}
+
+fn input(line: u32, (all, span): Entry) -> Read<Input> {
+    let (mut key, mut cursor, mut typed, mut map, mut values) = (None, None, None, None, None);
+    for (entry, item) in all.iter() {
+        match entry {
+            "aid" => key = Some(attention(entry, item)?),
+            "cursor" => cursor = Some(integer(entry, item)?),
+            "text" => typed = Some(characters_of(entry, item)?),
+            "map" => map = Some(name(entry, item, 7)?),
+            "values" => values = Some(items(entry, item)?),
+            _ => return Err(unknown(entry, "an input", item)),
+        }
+    }
+    let Some(key) = key else { return Err(("an input must have an aid, the key which sends it".into(), span)) };
+    let what = match (typed, values) {
+        (Some(_), Some(_)) => return Err(("an input cannot have both a text and values".into(), span)),
+        (Some(t), None) => Entered::Text(t),
+        (None, Some(v)) => Entered::Fields(map, v),
+        (None, None) => Entered::Nothing,
+    };
+    if !matches!(what, Entered::Nothing) && (key.0 == "CLEAR" || key.0.starts_with("PA")) {
+        return Err((format!("{} does not send any data", key.0), span));
+    }
+    Ok(Input { line, key, cursor, what })
+}
+
+fn retrieve((all, _): Entry) -> Read<Retrieve> {
+    let mut out = Retrieve { data: None, transaction: None, terminal: None, queue: None };
+    for (key, item) in all.iter() {
+        match key {
+            "data" => out.data = Some(characters_of(key, item)?),
+            "rtransid" => out.transaction = Some(name(key, item, 4)?),
+            "rtermid" => out.terminal = Some(name(key, item, 4)?),
+            "queue" => out.queue = Some(name(key, item, 8)?),
+            _ => return Err(unknown(key, "retrieve", item)),
+        }
+    }
+    Ok(out)
+}
+
+fn forced(line: u32, (all, span): Entry) -> Read<Forced> {
+    let (mut command, mut condition, mut resp2, mut repeats) = (None, None, None, false);
+    for (key, item) in all.iter() {
+        match key {
+            "command" => command = Some(words(&text(key, item)?)),
+            "condition" => {
+                let name = text(key, item)?.to_uppercase();
+                let found = CONDITIONS.iter().map(|c| c.0).find(|c| *c == name && *c != "NORMAL");
+                condition = Some(found.ok_or_else(|| (format!("{name} is not a condition of CICS"), item.span()))?);
+            }
+            "resp2" => resp2 = Some(integer(key, item)?),
+            "repeat" => repeats = yes_or_no(key, item)?,
+            _ => return Err(unknown(key, "a condition", item)),
+        }
+    }
+    match (command.filter(|c| !c.is_empty()), condition) {
+        (Some(command), Some(condition)) => Ok(Forced { command, line, condition, resp2, repeats }),
+        _ => Err(("a condition must have a command and a condition".into(), span)),
+    }
+}

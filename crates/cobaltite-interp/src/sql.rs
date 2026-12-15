@@ -5,9 +5,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_ir::{
-    occurrence, Descriptor, FetchFrom, Host, HostValue, Place, Position, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlText,
+    occurrence, Address, Descriptor, FetchFrom, Host, HostValue, Place, Position, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlText,
 };
-use cobaltite_runtime::{display_as, Decimal, Kind, Style};
+
+use cobaltite_runtime::{display_as, Decimal, Kind, Number, Repr, SignPlace, Style};
 
 use crate::description::{words, Answer, Cell, Column, Description, Ending, Value};
 use crate::{Machine, Problem, Result1};
@@ -208,6 +209,16 @@ fn short(text: &str) -> String {
 
 impl Machine<'_> {
     pub(crate) fn sql(&mut self, s: &Sql, position: &Position) -> Result1<()> {
+        let through;
+        let s = match &s.through {
+            None => s,
+            Some((d, is_into)) => {
+                let hosts = self.in_sqlda(d)?;
+                let (uses, into) = if *is_into { (s.uses.clone(), hosts) } else { ([s.uses.clone(), hosts].concat(), s.into.clone()) };
+                through = Sql { uses, into, through: None, ..s.clone() };
+                &through
+            }
+        };
         let Some(d) = &self.described else { return wrong("EXEC SQL needs a description of the input".into()) };
         let description = d.description.clone();
         let id = self.current.program;
@@ -295,16 +306,26 @@ impl Machine<'_> {
             _ => None,
         };
         if let Some(by) = ended_by {
-            for open in self.sql.open.values_mut() {
-                if by == "ROLLBACK" || !open.holds {
-                    open.ended_by.get_or_insert(by);
-                }
-            }
+            self.closes_cursors(by, by == "ROLLBACK");
         }
         if let Some(last) = self.described.as_mut().and_then(|d| d.statements.as_mut()).and_then(|all| all.last_mut()) {
             last.code = Some(code);
         }
         Ok(())
+    }
+
+    /// After a unit of work, which ended by this.
+    fn closes_cursors(&mut self, by: &'static str, all: bool) {
+        for open in self.sql.open.values_mut() {
+            if all || !open.holds {
+                open.ended_by.get_or_insert(by);
+            }
+        }
+    }
+
+    /// EXEC CICS SYNCPOINT is for the database as well.
+    pub(crate) fn ends_unit(&mut self, rolls_back: bool) {
+        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back);
     }
 
     /// The text of a prepared statement.
@@ -697,6 +718,55 @@ impl Machine<'_> {
             self.set_place(&text, &Value::Text(name))?;
         }
         Ok(())
+    }
+
+    /// The host variables which an SQLDA describes for OPEN, EXECUTE or FETCH. See "Field
+    /// descriptions of an occurrence of a base SQLVAR" and "SQLTYPE and SQLLEN fields of the
+    /// SQLDA" in the SQL Reference of Db2 for z/OS.
+    fn in_sqlda(&self, d: &Descriptor) -> Result1<Vec<Host>> {
+        let (room, count) = (self.number(&d.room)?.to_integer().unwrap_or(-1), self.number(&d.count)?.to_integer().unwrap_or(-1));
+        if count < 0 || count > room {
+            return wrong(format!("SQLD is {count}, but it has to be from 0 to SQLN, which is {room}"));
+        }
+        let (data, indicator) = d.data.as_ref().expect("only an SQLDA with them is used so");
+        let mut out = Vec::new();
+        for n in 1..=count as u64 {
+            let name = format!("SQLVAR({n})");
+            let number = |p: &Place| Ok::<_, Problem>(self.number(&occurrence(p, n))?.to_integer().unwrap_or(-1));
+            let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
+            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+            let (precision, scale) = ((length >> 8) as u32, (length & 0xFF) as i32);
+            let decimal = |repr| match precision {
+                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true })),
+                _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
+            };
+            let (kind, size, varying) = match sqltype & !1 {
+                452 if length > 0 => (Kind::Text, length as usize, false),
+                448 if length > 0 => (Kind::Text, length as usize, true),
+                500 => (binary(4), 2, false),
+                496 => (binary(9), 4, false),
+                492 => (binary(18), 8, false),
+                484 => (decimal(Repr::Packed)?, precision as usize / 2 + 1, false),
+                504 => (decimal(Repr::Zoned(SignPlace::Leading))?, precision as usize + 1, false),
+                452 | 448 => return wrong(format!("SQLLEN of {name} is {length}")),
+                other => return wrong(format!("not supported: SQLTYPE {other} in {name}")),
+            };
+            let address = self.address(&Address::In(occurrence(data, n)))?;
+            let value = match varying {
+                false => HostValue::Item(self.place_at(address, size, kind, &name)?),
+                true => {
+                    let all = self.place_at(address, size + 2, Kind::Text, &name)?;
+                    let length = Place { size: 2, kind: Rc::new(binary(4)), ..all.clone() };
+                    HostValue::Varying { length, text: Place { address: 2, size, ..all } }
+                }
+            };
+            let indicator = match sqltype % 2 {
+                0 => None,
+                _ => Some(self.place_at(self.address(&Address::In(occurrence(indicator, n)))?, 2, binary(4), &format!("the indicator of {name}"))?),
+            };
+            out.push(Host { name, value, indicator, occurs: None });
+        }
+        Ok(out)
     }
 
     /// `occurrence`: which one of the tables, if they are.

@@ -6,6 +6,7 @@ use std::ffi::OsString;
 use cobaltite_ir::{Operand, Outside, Place, Surroundings};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
+use crate::exceptions::Exception;
 use crate::{Machine, Outcome, Problem, Result1};
 
 /// What programs have done to it.
@@ -111,6 +112,12 @@ impl Machine<'_> {
                 self.set_variable(&name, value)?
             }
         };
+        if !is_there {
+            self.raise(match what {
+                Outside::SetValue(_) | Outside::SetVariable { .. } => Exception::Unknown("setting a variable of the environment"),
+                _ => Exception::Accept,
+            });
+        }
         self.outcome = if is_there { Outcome::Succeeded } else { Outcome::Failed };
         Ok(())
     }

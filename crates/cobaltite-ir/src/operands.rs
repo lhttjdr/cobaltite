@@ -230,13 +230,19 @@ impl Lowerer<'_> {
                 return error(node, "not supported: changing PAGE-COUNTER, which has no effect with GnuCOBOL");
             }
         }
-        self.place(node)
+        let place = self.place(node)?;
+        self.can_change(&place, node)?;
+        Ok(place)
     }
 
     /// What is changed by a statement other than MOVE and INITIALIZE.
     pub fn changed(&self, node: &Rc<Tree>) -> Result<Place> {
         let is_counter = linage_counter(node).is_some() || report_counter(node).is_some();
-        if self.rules.only_moves_fill_groups && !is_counter { self.place(node) } else { self.target(node) }
+        if self.rules.only_moves_fill_groups && !is_counter {
+            let place = self.place(node)?;
+            return self.can_change(&place, node).map(|_| place);
+        }
+        self.target(node)
     }
 
     /// `(1:8)`
@@ -320,7 +326,7 @@ impl Lowerer<'_> {
     }
 
     /// Literals are known by their text; that of constants is all there is.
-    fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
+    pub fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
         let upper = text.to_uppercase();
         let figurative = |f| Ok(Operand::Figurative(f));
         match upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start() {
@@ -401,6 +407,9 @@ impl Lowerer<'_> {
         }
         let operand = match node.name().unwrap_or_default() {
             "addressOf" | "dataAddressIdentifier" => return self.address_of(node).map(Value::Address),
+            "cicsValue" => self.cics_value(node)?,
+            "identifier" if node.has_child("cicsValue") => self.cics_value(node)?,
+            "conditionName" if only(node).is_ok_and(|n| n.has_child("cicsValue")) => self.cics_value(node)?,
             "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
             "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,

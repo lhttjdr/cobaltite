@@ -741,3 +741,28 @@ fn micro_focus() {
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert!(r.to_xml(false).contains("<classObjectDefinition>"));
 }
+
+/// It can be on several lines, with comments between them and numbers around them.
+#[test]
+fn exec_sql_include_on_several_lines() {
+    let dir = Folder::new("sql-lines", &[("TAB.CPY", "       01 TAB-REC PIC X.\n")]);
+    let program = |include: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{include}       PROCEDURE DIVISION.\n           STOP RUN.\n");
+    let parsed = |include: &str| {
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.path().to_path_buf()], ..Default::default() };
+        parse(&program(include), config)
+    };
+    for include in [
+        "           EXEC SQL\n             INCLUDE TAB\n           END-EXEC.\n",
+        // The period is not needed.
+        "           EXEC SQL INCLUDE TAB END-EXEC\n",
+        "           EXEC\n      * About it\n\n             SQL\n             INCLUDE\n             TAB\n           END-EXEC.\n",
+        "000100     EXEC SQL                                                        SOMETEXT\n000200       INCLUDE TAB                                                   SOMETEXT\n000300     END-EXEC.                                                       SOMETEXT\n",
+    ] {
+        let r = parsed(include);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{include}");
+        assert_eq!(entries(&r), ["01 TAB-REC PIC X."], "{include}");
+    }
+    // Others stay as they are, also at the end of the source.
+    let r = parsed("           EXEC SQL\n             BEGIN DECLARE SECTION\n           END-EXEC.\n       01 X PIC X.\n");
+    assert_eq!((complaints(&r), entries(&r)), (Vec::new(), vec!["01 X PIC X.".to_string()]));
+}

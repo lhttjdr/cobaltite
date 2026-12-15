@@ -77,6 +77,9 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    /// Those of XML and JSON, in the outermost program.
+    pub registers: crate::markup::Registers,
+    pub asks_exceptions: std::cell::Cell<bool>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -113,6 +116,7 @@ pub(crate) struct Lowerer<'a> {
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
+    pub cics_area: Option<CicsArea>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     pub errors: Vec<Error>,
@@ -217,6 +221,8 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        registers: Vec::new(),
+        asks_exceptions: Default::default(),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
@@ -238,6 +244,7 @@ fn program<'a>(
         cursors: Vec::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
+        cics_area: None,
         whenever: HashMap::new(),
         errors: Vec::new(),
     });
@@ -258,12 +265,17 @@ fn program<'a>(
         Default::default()
     });
     (l.parameters, l.by_value, l.returning) = (header.parameters, header.by_value, header.returning);
+    (l.cics_area, l.parameters) = l.cics_header(&division, l.parameters.clone());
     l.storage(model);
+    if l.cics_area.is_some() {
+        l.describe_eib();
+    }
     let (by_value, returning) = l.passed_in_header().unwrap_or_else(|e| {
         l.fail(e);
         Default::default()
     });
-    let mut values = l.cleared();
+    let mut values = l.markup_registers(model);
+    values.extend(l.cleared());
     values.extend(l.initial_values());
     l.describe_files();
     l.describe_communications();
@@ -306,6 +318,7 @@ fn program<'a>(
         data: l.data(),
         cursors: std::mem::take(&mut l.cursors),
         communications: std::mem::take(&mut l.communications),
+        cics: l.cics_area.take(),
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
@@ -316,6 +329,7 @@ fn program<'a>(
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
         procedures: std::mem::take(&mut l.procedures),
+        asks_exceptions: l.asks_exceptions.get(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
@@ -1179,6 +1193,9 @@ impl<'a> Lowerer<'a> {
                 place.subscripts.iter_mut().zip(subscripts).for_each(|(s, value)| s.value = value);
                 return Ok(place);
             }
+            None if self.eib(&text).is_some() => return alone(self.eib(&text).expect("it is there")),
+            None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
+            None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
                 Some(counter) => return alone(counter),
@@ -1266,7 +1283,7 @@ impl<'a> Lowerer<'a> {
         match place.area {
             Area::Own | Area::Outer(_) => {}
             Area::External(n) => return Some(self.externals[n].size),
-            Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) => return None,
+            Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_) => return None,
         }
         let owner = self.owner(place);
         let record = place.item.map(|i| owner.records[&owner.program.record_of(i)].1);

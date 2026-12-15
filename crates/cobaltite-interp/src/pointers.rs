@@ -90,14 +90,18 @@ impl<'a> Machine<'a> {
         if let Some((_, (block, _))) = self.addresses.borrow().blocks.range(..=at).next_back().filter(|(_, (b, _))| b.contains(&at)) {
             return Some(block.clone());
         }
-        for (p, l) in self.programs.iter().zip(&self.loaded) {
+        // After LINK those before it still have theirs.
+        let here = (&self.loaded[..], &self.externals[..]);
+        let all = || std::iter::once(here).chain(self.cics.before_link());
+        for (p, l) in all().flat_map(|(loaded, _)| self.programs.iter().zip(loaded)) {
             let Some(l) = l.as_ref().filter(|l| (l.base..l.base + p.memory.len()).contains(&at)) else { continue };
             let i = p.records.partition_point(|r| l.base + r.start <= at).checked_sub(1)?;
             return Some(&p.records[i]).map(|r| l.base + r.start..l.base + r.end).filter(|r| r.contains(&at));
         }
-        let external = self.externals.iter().map(|(e, start)| *start..start + e.size).find(|r| r.contains(&at));
+        let external = all().flat_map(|(_, all)| all).map(|(e, start)| *start..start + e.size).find(|r| r.contains(&at));
         // What the first program is called with is not in any of these.
         let first = self.callers.first().unwrap_or(&self.current);
+        let external = external.or_else(|| self.cics.areas().find(|r| r.contains(&at)));
         external.or_else(|| first.parameters.iter().flatten().find(|r| r.contains(&at)).cloned())
     }
 
@@ -107,7 +111,7 @@ impl<'a> Machine<'a> {
     }
 
     /// The memory from an address to the end of its piece. `name` is for what is there.
-    fn memory_at(&self, address: u64, name: &str) -> Result1<Range<usize>> {
+    pub(crate) fn memory_at(&self, address: u64, name: &str) -> Result1<Range<usize>> {
         if address == 0 {
             return wrong(format!("{name} is used, but it has no address"));
         }
@@ -117,6 +121,16 @@ impl<'a> Machine<'a> {
             Some((piece, offset)) => Ok(piece.start + offset as usize..piece.end),
             None => wrong(format!("{name} is used, but its address is not that of any storage, or of storage which is gone")),
         }
+    }
+
+    /// A place at an address, which has to have so many bytes.
+    pub(crate) fn place_at(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result1<Place> {
+        let range = self.memory_at(address, name)?;
+        if range.len() < size {
+            return wrong(format!("{name} has {size} bytes, but there are only {} from its address on", range.len()));
+        }
+        let kind = std::rc::Rc::new(kind);
+        Ok(Place { name: name.into(), area: Area::Address(address), address: 0, size, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None })
     }
 
     /// Where a [`cobaltite_ir::Based`] record of a program is.
@@ -153,6 +167,17 @@ impl<'a> Machine<'a> {
         for p in frames.flat_map(|f| &mut f.parameters).flatten().filter(|p| gone.contains(&p.start)) {
             *p = GONE;
         }
+    }
+
+    /// The memory from there on is not needed any more.
+    pub(crate) fn give_up_memory(&mut self, start: usize) {
+        self.forget(start..usize::MAX);
+        let addresses = self.addresses.get_mut();
+        for (_, kept) in addresses.blocks.split_off(&start).into_values() {
+            addresses.allocated -= kept;
+        }
+        addresses.free.values_mut().for_each(|all| all.retain(|s| *s < start));
+        self.memory.truncate(start);
     }
 
     /// The special registers ADDRESS OF of parameters get what the program was called with.
@@ -244,7 +269,10 @@ impl<'a> Machine<'a> {
             }
             None => None,
         };
-        let start = match self.addresses.get_mut().free.get_mut(&kept).and_then(Vec::pop) {
+        // A program which LINK started only uses memory which goes with it.
+        let lowest = self.cics.start();
+        let free = self.addresses.get_mut().free.get_mut(&kept);
+        let start = match free.and_then(|all| all.iter().position(|s| *s >= lowest).map(|i| all.swap_remove(i))) {
             Some(start) => start,
             None => {
                 self.memory.resize(self.memory.len() + kept, 0);

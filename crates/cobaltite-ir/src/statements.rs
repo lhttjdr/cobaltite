@@ -263,6 +263,7 @@ impl Lowerer<'_> {
             "rewriteStatement" => self.rewrite(&s, context),
             "deleteStatement" => self.delete(&s, context),
             "startStatement" => self.start(&s, context),
+            "unlockStatement" => self.unlock(&s),
             "sortStatement" | "mergeStatement" => self.sort(&s),
             "searchStatement" => self.search(&s, context),
             "releaseStatement" => self.release(&s),
@@ -278,7 +279,11 @@ impl Lowerer<'_> {
             "generateStatement" => self.generate(&s),
             "terminateStatement" => self.terminate(&s),
             "suppressStatement" => self.suppress(&s, context),
+            "execCICSStatement" => self.cics(&s, context),
             "execSQLStatement" => self.sql(&s, context),
+            "jsonGenerateStatement" | "xmlGenerateStatement" => self.generate_markup(&s, context),
+            "jsonParseStatement" => self.parse_json(&s, context),
+            "xmlParseStatement" => self.parse_xml(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
                 self.leave(End::Stop, &s);
                 Ok(())
@@ -438,6 +443,10 @@ impl Lowerer<'_> {
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
                     }
+                }
+                "lastException" if self.rules.has_gnucobol_statuses => {
+                    self.add(Operation::ForgetException, s);
+                    return Ok(());
                 }
                 _ => return unsupported(s),
             }
