@@ -972,6 +972,7 @@ fn functions_which_ibm_does_not_have() {
     assert!(errors.iter().any(|e| e.contains("SUBSTITUTE needs a text and then pairs of them")), "{errors:?}");
 }
 
+#[test]
 fn functions_of_dates_and_parts() {
     let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";
     let whole = |e: &str, expected: &str| check(data, &format!("COMPUTE N = {e} DISPLAY N."), &format!("{expected}\n"));
