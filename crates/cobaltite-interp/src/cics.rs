@@ -4,7 +4,6 @@
 //! What commands do is after the API reference of CICS Transaction Server for
 //! z/OS. There is one task at a time, so nothing is ever locked by another one.
 
-mod channels;
 mod terminal;
 mod tasks;
 
@@ -20,7 +19,8 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::{
-    has, option, quoted, raised, wrong, Done, Executes, State, Stop, Storage, Store, Stores, Taken, Target, Terminal, Times, LONGEST,
+    has, option, quoted, raised, wrong, Containers, Done, Executes, Passed, State, Stop, Storage, Store, Stores, Taken, Target, Terminal,
+    Times, LONGEST,
 };
 use crate::description::{fits, words, Description, ItemName, Retrieve, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
@@ -54,7 +54,6 @@ pub(crate) struct Session<'a> {
     state: State,
     /// Where the copies are which GET CONTAINER SET gave.
     copies: BTreeSet<usize>,
-    channels: channels::Channels,
     /// Where the storage of a task starts.
     base: usize,
     /// The tasks which START started, which come after this one.
@@ -931,5 +930,23 @@ impl<'a> Executes for Machine<'a> {
 
     fn retrieve_started(&mut self, c: &Cics) -> Done<Option<Retrieve>> {
         Machine::retrieve_started(self, c)
+    }
+
+    fn link_level(&self) -> Option<usize> {
+        self.cics.levels.len().checked_sub(1)
+    }
+
+    fn current_channel(&self) -> Option<u64> {
+        self.link_level().and_then(|l| self.cics.levels[l].channel)
+    }
+
+    fn copy_storage(&mut self, size: u128) -> Option<(usize, u64)> {
+        let (block, address) = self.new_storage(Decimal::new(size as i128, 0))?;
+        self.cics.copies.insert(block.start);
+        Some((block.start, address))
+    }
+
+    fn give_back_copy(&mut self, address: u64) {
+        self.give_back(address);
     }
 }

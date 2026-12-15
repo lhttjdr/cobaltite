@@ -7,11 +7,13 @@
 //! what it has of the run. The commands are its provided methods. Which program runs, and where
 //! control goes, is up to it.
 
+mod channels;
 mod storage;
 mod store;
 mod terminal;
 mod time;
 
+pub use channels::{Channels, Container, Containers, Passed};
 pub use storage::Storage;
 pub use store::{Store, Stores};
 pub use terminal::Terminal;
@@ -35,6 +37,7 @@ pub struct State {
     /// The addresses of that which FREEMAIN gave back.
     pub freed: HashSet<u64>,
     pub stores: store::Stores,
+    pub channels: channels::Channels,
 }
 
 /// How much a run got of the description of the input.
@@ -154,6 +157,14 @@ pub trait Executes {
     fn needs_terminal(&self, c: &Command<Self::Parts>) -> Done<()>;
     /// In a task which START started, what it gave.
     fn retrieve_started(&mut self, c: &Command<Self::Parts>) -> Done<Option<Retrieve>>;
+    /// The link level of the program, from 0 on, if it is in a task.
+    fn link_level(&self) -> Option<usize>;
+    /// The current channel of the program.
+    fn current_channel(&self) -> Option<u64>;
+    /// New storage for a copy of a container, with where it is and its address.
+    fn copy_storage(&mut self, size: u128) -> Option<(Self::At, u64)>;
+    /// Gives back such a copy.
+    fn give_back_copy(&mut self, address: u64);
     /// Puts an address into a pointer.
     fn put_pointer(&mut self, t: &Item<Self>, address: u64) -> Result<(), Problem>;
     /// The address which a pointer has.
