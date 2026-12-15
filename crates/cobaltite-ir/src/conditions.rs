@@ -400,8 +400,9 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
         let (mut a, mut b) = (number_of(rules, a, node)?, number_of(rules, b, node)?);
         let wanted = decimals(&a).max(decimals(&b));
-        shape(&mut a, wanted);
-        shape(&mut b, wanted);
+        let most = crate::rules::most_digits(rules);
+        shape(&mut a, wanted, most);
+        shape(&mut b, wanted, most);
         return Ok(Condition::Numbers(a, relation, b));
     }
     let characters = |v: Value| match v {

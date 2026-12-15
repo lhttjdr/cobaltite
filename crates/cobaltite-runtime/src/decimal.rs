@@ -28,29 +28,30 @@ pub struct Form {
 }
 
 impl Form {
-    /// Within [`MAX_DIGITS`]. `wanted` is how many decimals the statement
-    /// needs at least; others give way to digits before the point.
-    fn limited(integer: u32, decimals: u32, wanted: u32) -> Form {
-        if integer + decimals <= MAX_DIGITS {
+    /// With at most as many digits as `most`, which is [`MAX_DIGITS`] or that of
+    /// ARITH(EXTEND). `wanted` is how many decimals the statement needs at least; others
+    /// give way to digits before the point.
+    fn limited(integer: u32, decimals: u32, wanted: u32, most: u32) -> Form {
+        if integer + decimals <= most {
             Form { integer, decimals }
-        } else if decimals <= wanted || integer + wanted > MAX_DIGITS {
-            let decimals = decimals.min(wanted).min(MAX_DIGITS);
-            Form { integer: MAX_DIGITS - decimals, decimals }
+        } else if decimals <= wanted || integer + wanted > most {
+            let decimals = decimals.min(wanted).min(most);
+            Form { integer: most - decimals, decimals }
         } else {
-            Form { integer, decimals: MAX_DIGITS - integer }
+            Form { integer, decimals: most - integer }
         }
     }
 
-    pub fn of_sum(a: Form, b: Form, wanted: u32) -> Form {
-        Form::limited(a.integer.max(b.integer) + 1, a.decimals.max(b.decimals), wanted)
+    pub fn of_sum(a: Form, b: Form, wanted: u32, most: u32) -> Form {
+        Form::limited(a.integer.max(b.integer) + 1, a.decimals.max(b.decimals), wanted, most)
     }
 
-    pub fn of_product(a: Form, b: Form, wanted: u32) -> Form {
-        Form::limited(a.integer + b.integer, a.decimals + b.decimals, wanted)
+    pub fn of_product(a: Form, b: Form, wanted: u32, most: u32) -> Form {
+        Form::limited(a.integer + b.integer, a.decimals + b.decimals, wanted, most)
     }
 
-    pub fn of_quotient(a: Form, b: Form, wanted: u32) -> Form {
-        Form::limited(a.integer + b.decimals, a.decimals.saturating_sub(b.decimals).max(wanted), wanted)
+    pub fn of_quotient(a: Form, b: Form, wanted: u32, most: u32) -> Form {
+        Form::limited(a.integer + b.decimals, a.decimals.saturating_sub(b.decimals).max(wanted), wanted, most)
     }
 }
 
@@ -251,11 +252,12 @@ mod tests {
     #[test]
     fn forms() {
         let f = |integer, decimals| Form { integer, decimals };
-        assert_eq!(Form::of_sum(f(3, 2), f(5, 0), 0), f(6, 2));
-        assert_eq!(Form::of_product(f(18, 0), f(18, 0), 0), f(30, 0));
-        assert_eq!(Form::of_product(f(10, 9), f(10, 9), 2), f(20, 10));
-        assert_eq!(Form::of_product(f(15, 9), f(15, 9), 2), f(28, 2));
-        assert_eq!(Form::of_quotient(f(2, 0), f(1, 0), 0), f(2, 0));
-        assert_eq!(Form::of_quotient(f(2, 4), f(1, 1), 2), f(3, 3));
+        assert_eq!(Form::of_sum(f(3, 2), f(5, 0), 0, 30), f(6, 2));
+        assert_eq!(Form::of_product(f(18, 0), f(18, 0), 0, 30), f(30, 0));
+        assert_eq!(Form::of_product(f(10, 9), f(10, 9), 2, 30), f(20, 10));
+        assert_eq!(Form::of_product(f(10, 9), f(10, 9), 2, 31), f(20, 11));
+        assert_eq!(Form::of_product(f(15, 9), f(15, 9), 2, 30), f(28, 2));
+        assert_eq!(Form::of_quotient(f(2, 0), f(1, 0), 0, 30), f(2, 0));
+        assert_eq!(Form::of_quotient(f(2, 4), f(1, 1), 2, 30), f(3, 3));
     }
 }

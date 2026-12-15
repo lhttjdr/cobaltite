@@ -34,7 +34,7 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
-    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true };
+    let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 

@@ -21,7 +21,7 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
     let rules = cobaltite_semantics::Rules::of(dialect);
     let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { rules, utf8: true }).map_err(|e| e[0].text.clone())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e[0].text.clone())
 }
 
 /// What it displays, and then what is wrong, if anything.

@@ -35,12 +35,12 @@ pub(crate) enum Part {
     Word(String),
 }
 
-/// Without statements which the preprocessor has applied, such as COPY. A word which
-/// goes on on the next line is one part.
+/// Without statements which the preprocessor has applied, such as COPY, and without directives:
+/// see [`cobaltite_semantics::Program::refused`]. A word which goes on on the next line is one part.
 pub(crate) fn parts(node: &Tree) -> Vec<Part> {
     let mut out = Vec::new();
     let mut continued = false;
-    for c in node.children().into_iter().filter(|c| !c.is_applied()) {
+    for c in node.children().into_iter().filter(|c| !c.is_applied() && !c.is_node_named("directive")) {
         if let Some(t) = c.token() {
             if is_text(t) {
                 let text = t.text().to_uppercase();

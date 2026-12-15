@@ -516,8 +516,9 @@ fn rules_of_both_compilers() {
     let refused = |text: &str, change: fn(&mut cobaltite_semantics::Rules), expected: &str| {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::GnuCobol)).clone();
         change(&mut rules);
-        let options = cobaltite_java::Options { rules: rules.into(), ..common::options(Dialect::GnuCobol) };
-        let errors = cobaltite_java::translate(&[&common::model_by(text, Dialect::GnuCobol)], options).map(|_| ()).unwrap_err();
+        let options = cobaltite_java::Options { utf8: true };
+        let model = common::model_with(text, cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
+        let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.text.ends_with(expected)), "{errors:?}");
     };
     let files = with_files(

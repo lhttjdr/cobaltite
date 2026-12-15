@@ -129,7 +129,7 @@ impl fmt::Display for Fault {
             Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
             Fault::NotPointer => write!(f, "this is not an address for the pointer"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
-            Fault::TooLarge => write!(f, "an intermediate result has more than {MAX_DIGITS} digits"),
+            Fault::TooLarge => write!(f, "an intermediate result has too many digits"),
         }
     }
 }

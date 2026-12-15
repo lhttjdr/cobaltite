@@ -314,7 +314,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
-            Some(u) => Some(arguments(model, &targets, &u, &options.rules)),
+            Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules)),
         };
         out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, text: text_of(&name), place: name, arguments, step });
     }

@@ -14,6 +14,7 @@ use crate::environment::all_below;
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
+use crate::rules::most_digits;
 use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -353,7 +354,7 @@ impl Lowerer<'_> {
                     stores.push(Store { to, rounded: false, with: None });
                 }
                 let wanted = decimals(&value);
-                shape(&mut value, wanted);
+                shape(&mut value, wanted, most_digits(&self.rules));
                 self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
                 return Ok(());
             }
@@ -503,7 +504,7 @@ impl Lowerer<'_> {
     /// MAX and the like are one of their arguments, and shown like that.
     fn displayed_number(&self, mut value: Expression, node: &Rc<Tree>) -> Result<Operand> {
         let wanted = decimals(&value);
-        shape(&mut value, wanted);
+        shape(&mut value, wanted, most_digits(&self.rules));
         let call = match value {
             Expression::Function(call) => call,
             value => return Ok(shown_by(TextFunction::ShownNumber, Vec::new(), Some(value))),
@@ -847,7 +848,8 @@ impl Lowerer<'_> {
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
-        let form = shape(&mut value, wanted);
+        let most = most_digits(&self.rules);
+        let form = shape(&mut value, wanted, most);
         let mut stores = Vec::new();
         for t in targets {
             let with = match update {
@@ -855,7 +857,7 @@ impl Lowerer<'_> {
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
                     let wanted = t.decimals().max(decimals(&e));
-                    shape(&mut e, wanted);
+                    shape(&mut e, wanted, most);
                     Some(e)
                 }
             };
@@ -869,7 +871,7 @@ impl Lowerer<'_> {
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
         let target = Target { place: to, rounded: false };
         let wanted = target.decimals().max(decimals(&value));
-        shape(&mut value, wanted);
+        shape(&mut value, wanted, most_digits(&self.rules));
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
         self.add(Operation::Compute { value, stores, checked: false, continues: false }, node);
     }

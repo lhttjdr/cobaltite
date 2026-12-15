@@ -491,11 +491,26 @@ fn copybooks() {
     let translated = |copybook: &str| {
         let results = parser.parse_string(&common::source("COPIES", "", &format!("COPY {copybook}.\nSTOP RUN.")));
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-        let classes = cobaltite_java::translate(&[&model], common::options(Default::default()));
+        let classes = cobaltite_java::translate(&[&model], common::options());
         classes.map(|c| c[0].source.clone()).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let shows = translated("SHOWS").unwrap();
     assert!(shows.contains("copied"), "{shows}");
     assert!(translated("MISSING").is_err_and(|e| e[0].contains("COPY MISSING")));
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Options in the source count in Java as well.
+#[test]
+fn options() {
+    let dates = "COMPUTE N = FUNCTION INTEGER-OF-DATE(20000101) DISPLAY N QUOTE. COMPUTE N = FUNCTION DATE-OF-INTEGER(N + 1) DISPLAY N.";
+    let with = |name: &str, option: &str| format!("       {option}\n{}", source(name, "01 N PIC 9(8).", dates));
+    check_all("options", &[with("OPT1", "CBL INTDATE(LILIAN),APOST"), with("OPT2", "CBL LIST")]);
+    let refused = |option: &str, text: &str| {
+        let errors = translated(&format!("       {option}\n{}", source("T", "01 N PIC S9(3) COMP-3 VALUE 5.", "DISPLAY N."))).map(|c| c.source).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
+    };
+    refused("CBL NOZWB", "not supported: the option NOZWB");
+    refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
+    refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
 }

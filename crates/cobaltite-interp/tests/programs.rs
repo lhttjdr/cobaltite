@@ -26,8 +26,9 @@ fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-    let options = cobaltite_ir::Options { rules: readable(cobaltite_semantics::Rules::of(Default::default())), utf8: true };
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = readable(cobaltite_semantics::Rules::of(Default::default()));
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
+    let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -105,8 +106,9 @@ fn continued_words() {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(&source);
     assert!(results.valid, "{:?}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(Default::default()), utf8: true };
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = cobaltite_semantics::Rules::of(Default::default());
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
+    let options = cobaltite_ir::Options { utf8: true };
     let mut out = Vec::new();
     run(&cobaltite_ir::lower(&model, options).unwrap(), &mut out, &mut Vec::new()).unwrap();
     assert_eq!(out, b"2\n");
@@ -1004,7 +1006,7 @@ fn too_large_for_hexadecimal_floats() {
         }
     }
     // In fixed point it is the digits.
-    fails(data, "COMPUTE A = I ** 30.", "an intermediate result has more than 30 digits");
+    fails(data, "COMPUTE A = I ** 30.", "an intermediate result has too many digits");
 }
 
 #[test]
@@ -1219,8 +1221,9 @@ fn copybooks() {
         );
         let results = CobolParser::new(config).unwrap().parse_string(&source);
         assert!(results.valid, "{:?}\n{source}", results.errors);
-        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
-        let options = cobaltite_ir::Options { rules: readable(cobaltite_semantics::Rules::of(Default::default())), utf8: true };
+        let rules: std::sync::Arc<cobaltite_semantics::Rules> = readable(cobaltite_semantics::Rules::of(Default::default()));
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
+        let options = cobaltite_ir::Options { utf8: true };
         cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let shown = |procedure: &str| {

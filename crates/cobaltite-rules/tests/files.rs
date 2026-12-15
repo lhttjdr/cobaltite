@@ -104,20 +104,21 @@ fn rules_for_executing() {
     let sets = [&["GC"][..], &["IBM"], &["GC", "GC+IBM"], &["GC", "GC+MF"]];
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
-    // These are for Micro Focus.
-    let is_other = |a: &str| a.contains("wraps_binaries") || a.contains("has_screens") || a.contains("surroundings");
+    // These are for Micro Focus, or for options of IBM.
+    let others_have = ["wraps_binaries", "has_screens", "surroundings", "quote_is_apostrophe", "has_lilian_dates"];
+    let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 50);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 52);
     // Not what the manual does not tell, or where what it tells is neither of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     assert_eq!(missing.len(), 9);
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 50);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 52);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

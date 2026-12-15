@@ -27,6 +27,7 @@ pub mod flow;
 mod functions;
 pub mod hirdb;
 mod layout;
+mod options;
 pub mod picture;
 mod resolve;
 pub mod storage;
@@ -43,6 +44,7 @@ use cobaltite_core::trees::Tree;
 
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
+pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
 pub use storage::{Sign, Usage};
 pub use uses::{correspond, Access, Use};
@@ -50,7 +52,7 @@ pub use syntax::{not_understood, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
-    /// Those of the compiler.
+    /// Those of the compiler, before the options in the source: see [`Program::settings`].
     pub rules: Arc<Rules>,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
@@ -101,6 +103,11 @@ pub struct Program {
     pub name: String,
     pub parent: Option<ProgramId>,
     pub node: Rc<Tree>,
+    /// The rules for it, and what else the options in the source say.
+    pub settings: Arc<Settings>,
+    /// Options and other directives which are not supported, and why. They are in the program, before
+    /// it, or after it if it is the last one.
+    pub refused: Vec<(Rc<Tree>, String)>,
     /// A class, or an object, factory or property in it: its methods, which are
     /// programs as well, see all of its data.
     pub is_object: bool,
@@ -561,9 +568,9 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
 
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
-    build::programs(tree, None, &mut model, &options.rules);
+    build::programs(tree, &mut model, &options.rules);
     for p in &mut model.programs {
-        layout::compute(p, &options.rules);
+        layout::compute(p, &p.settings.clone().rules);
     }
     resolve::references(&mut model, options);
     for p in &mut model.programs {
@@ -576,9 +583,12 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for id in 0..model.programs.len() {
         calls::check_data_lengths(&mut model, id);
     }
-    types::check(&mut model, &options.rules);
+    types::check(&mut model);
     for p in &mut model.programs {
-        calls::check_literals(p, &options.rules);
+        calls::check_literals(p, &p.settings.clone().rules);
+        for (node, why) in p.refused.clone() {
+            p.issue(Certainty::Unsure, &node, why);
+        }
     }
     model
 }

@@ -353,7 +353,7 @@ impl Lowerer<'_> {
     fn bytes_to_allocate(&self, node: &Rc<Tree>) -> Result<Expression> {
         let mut e = self.number_of(self.value(node)?, node)?;
         let wanted = decimals(&e);
-        shape(&mut e, wanted);
+        shape(&mut e, wanted, crate::rules::most_digits(&self.rules));
         if e.is_float() || has_quotient(&e) {
             return error(node, "not supported: dividing or floating point for the length of ALLOCATE");
         }

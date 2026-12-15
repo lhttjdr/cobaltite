@@ -1,0 +1,111 @@
+//! The options in the source, and for which programs they count: see
+//! [`cobaltite_rules::options`].
+
+use std::rc::Rc;
+use std::sync::Arc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_rules::options::{Line, Place, Settings};
+use cobaltite_rules::Rules;
+
+/// Goes through a source file.
+pub(crate) struct OptionsSoFar {
+    base: Settings,
+    current: Settings,
+    /// Whether a line with options was before the program which comes next.
+    has_own: bool,
+    has_programs: bool,
+    /// Those which are not supported, with the reasons, since they were last asked for.
+    refused: Vec<(Rc<Tree>, String)>,
+}
+
+impl OptionsSoFar {
+    pub fn new(rules: &Arc<Rules>) -> OptionsSoFar {
+        let base = Settings::new(rules.clone());
+        OptionsSoFar { current: base.clone(), base, has_own: false, has_programs: false, refused: Vec::new() }
+    }
+
+    /// One which is not in a program.
+    pub fn saw(&mut self, directive: &Rc<Tree>) {
+        self.take(directive, if self.has_programs { Place::BetweenPrograms } else { Place::BeforeAll });
+    }
+
+    /// The settings for a program which contains others, or none. They are after those for
+    /// the one before it, if it does not have some itself.
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> Arc<Settings> {
+        let mut directives = Vec::new();
+        in_order(unit, &mut false, &mut directives);
+        let (before, inside): (Vec<_>, Vec<_>) = directives.into_iter().partition(|(_, is_inside)| !is_inside);
+        before.iter().for_each(|(d, _)| self.saw(d));
+        inside.iter().for_each(|(d, _)| self.take(d, Place::InProgram));
+        (self.has_own, self.has_programs) = (false, true);
+        Arc::new(self.current.clone())
+    }
+
+    pub fn refused(&mut self) -> Vec<(Rc<Tree>, String)> {
+        std::mem::take(&mut self.refused)
+    }
+
+    fn take(&mut self, directive: &Rc<Tree>, place: Place) {
+        let Some(line) = line(directive) else { return };
+        if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
+            (self.current, self.has_own) = (self.base.clone(), true);
+        }
+        self.refused.extend(self.current.apply(&line, place).into_iter().map(|why| (directive.clone(), why)));
+    }
+}
+
+/// The directives in a program, and whether something of it is before them.
+fn in_order(node: &Rc<Tree>, is_inside: &mut bool, out: &mut Vec<(Rc<Tree>, bool)>) {
+    for c in node.children() {
+        if c.is_node_named("directive") {
+            out.push((c, *is_inside));
+        } else if c.is_node() {
+            in_order(&c, is_inside, out);
+        } else if c.is_token() && !c.is_water() && !c.text().trim().is_empty() {
+            *is_inside = true;
+        }
+    }
+}
+
+/// What a directive says. `None` if it is for something which was done when the source
+/// was read, or only for the listing.
+fn line(directive: &Rc<Tree>) -> Option<Line> {
+    // Without the keyword.
+    let rest = |node: &Rc<Tree>, words: &[&str]| {
+        let text = node.all_text();
+        let number = node.child_named("sequenceNumber").map_or(0, |n| n.all_text().len());
+        let text = text[number..].trim_start().trim_start_matches('$').trim_start();
+        let word = words.iter().find(|w| text.get(..w.len()).is_some_and(|t| t.eq_ignore_ascii_case(w)));
+        text[word.map_or(0, |w| w.len())..].trim().to_string()
+    };
+    if let Some(process) = directive.descendant(&["ibm", "process"]) {
+        return Some(Line::Process(rest(&process, &["CBL", "PROCESS"])));
+    }
+    if let Some(set) = directive.descendant(&["mf", "set"]) {
+        return Some(Line::Set(rest(&set, &["SET"])));
+    }
+    let other = |name: &str| Some(Line::Other(name.into()));
+    if directive.has_child("fujitsu") {
+        return other("@OPTIONS");
+    }
+    if directive.has_child("nonstop") {
+        return other("?");
+    }
+    let instruction = directive.child_named("ibm").or_else(|| directive.descendant(&["iso", "instruction"]))?;
+    let kind = instruction.children().into_iter().find(|c| c.is_node())?;
+    match kind.name()? {
+        // `SET X AS 5` is a variable of the compilation.
+        "set" if kind.has_child("source") || kind.all_text().split_whitespace().any(|w| w.eq_ignore_ascii_case("AS")) => None,
+        "set" => Some(Line::Set(rest(&kind, &["SET"]))),
+        "basis" => other("BASIS"),
+        "insert" => other("INSERT"),
+        "delete" => other("DELETE"),
+        "checking" => other("TURN"),
+        "propagate" => other("PROPAGATE"),
+        "callConvention" => other("CALL-CONVENTION"),
+        "leapSecond" => other("LEAP-SECOND"),
+        "refModZeroLength" => other("REF-MOD-ZERO-LENGTH"),
+        _ => None,
+    }
+}

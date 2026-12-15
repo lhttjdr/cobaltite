@@ -4,10 +4,11 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::AfterTable;
-use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr, MAX_DIGITS};
+use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
+use crate::rules::most_digits;
 use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -274,7 +275,7 @@ impl Lowerer<'_> {
                     _ => return unsupported(node),
                 };
                 let mut e = binary(operator, self.raw(a)?, self.raw(b)?);
-                shape(&mut e, 0);
+                shape(&mut e, 0, most_digits(&self.rules));
                 Ok(e)
             }
             _ => unsupported(node),
@@ -338,6 +339,7 @@ impl Lowerer<'_> {
             "LOW-VALUE" | "LOW-VALUES" => {
                 return figurative(self.order.as_ref().map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
             }
+            "QUOTE" | "QUOTES" if self.rules.quote_is_apostrophe => return figurative(Figurative::Character(b'\'')),
             "QUOTE" | "QUOTES" => return figurative(Figurative::Quote),
             _ => {}
         }
@@ -459,7 +461,7 @@ impl Lowerer<'_> {
     pub fn expression(&self, node: &Rc<Tree>, wanted: u32) -> Result<Expression> {
         let mut e = self.raw(node)?;
         let wanted = wanted.max(decimals(&e));
-        shape(&mut e, wanted);
+        shape(&mut e, wanted, most_digits(&self.rules));
         Ok(e)
     }
 
@@ -530,14 +532,22 @@ impl Lowerer<'_> {
             return Ok(integer.filter(is_product).map_or_else(|| binary(Operator::Power, base.clone(), exponent), product));
         }
         let no = |what: &str| error(node, format!("not supported: {what}"));
+        let is_extended = self.rules.precision == Precision::Limited31;
+        if is_extended && integer.is_none() {
+            return no("an exponent which is not an integer literal with ARITH(EXTEND), as it is computed in floating point");
+        }
         let is_float = base.is_float() || exponent.is_float() || decimals(&exponent) > 0;
         if let Some(times) = integer {
             if times.abs() > 999_999_999 {
                 return no("an exponent with more than nine digits");
             }
             // Multiplied one by one it is the same if no digits are cut off.
+            let most = most_digits(&self.rules);
             let is_exact = times != 0 && !computes(&base, &[Operator::Divide, Operator::Power])
-                && form_of_power(&base, shape(&mut base.clone(), 0), times.abs()).is_some();
+                && form_of_power(&base, shape(&mut base.clone(), 0, most), times.abs(), most).is_some();
+            if is_extended && !(is_exact && is_product(&times.abs())) {
+                return no("a power which has more than 31 digits with ARITH(EXTEND), as it is computed in floating point");
+            }
             let power = match times.abs() {
                 n if is_product(&n) && (is_float || is_exact) => product(n),
                 n => binary(Operator::Power, base, Expression::Number(Decimal::new(n, 0))),
@@ -589,12 +599,18 @@ pub(crate) fn number_of(rules: &Rules, value: Value, node: &Tree) -> Result<Expr
     if let Value::Operand(Operand::Item(p)) = &value {
         can_compute_with(rules, p, node)?;
     }
+    if rules.precision == Precision::Limited31 && matches!(&value, Value::Expression(Expression::Function(f)) if f.computes_float()) {
+        return error(node, format!("not supported: {} with ARITH(EXTEND), as it is computed in floating point of 128 bits", upper(node)));
+    }
     as_number(value, node)
 }
 
 pub(crate) fn can_compute_with(rules: &Rules, place: &Place, node: &Tree) -> Result<()> {
     if is_floating(place) && rules.precision == Precision::Forty {
         return error(node, format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name));
+    }
+    if is_floating(place) && rules.precision == Precision::Limited31 {
+        return error(node, format!("not supported: computing with {} with ARITH(EXTEND), which is in floating point of 128 bits", place.name));
     }
     Ok(())
 }
@@ -666,8 +682,8 @@ fn form_of(place: &Place) -> Form {
 }
 
 /// Of a power by a literal, if it has all digits. Only IBM has limits for it.
-fn form_of_power(base: &Expression, form: Form, times: i128) -> Option<Form> {
-    let times = u32::try_from(times).ok().filter(|n| (1..=MAX_DIGITS).contains(n))?;
+fn form_of_power(base: &Expression, form: Form, times: i128, most: u32) -> Option<Form> {
+    let times = u32::try_from(times).ok().filter(|n| (1..=most).contains(n))?;
     let decimals = form.decimals * times;
     let integer = match base {
         // As many as the result has.
@@ -678,15 +694,14 @@ fn form_of_power(base: &Expression, form: Form, times: i128) -> Option<Form> {
         _ => form.integer * times,
     };
     let is_odd = (form.integer + form.decimals) % 2 == 1;
-    let has_all = match integer + decimals {
-        MAX_DIGITS => is_odd || times == 1,
-        n => n < MAX_DIGITS,
-    };
+    let digits = integer + decimals;
+    let has_all = digits < most || digits == most && (is_odd || times == 1);
     has_all.then_some(Form { integer, decimals })
 }
 
-/// Decides on the precision of every intermediate result.
-pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
+/// Decides on the precision of every intermediate result, with at most as many digits
+/// as `most`.
+pub(crate) fn shape(e: &mut Expression, wanted: u32, most: u32) -> Form {
     match e {
         Expression::Number(n) => {
             let digits = n.value.unsigned_abs().to_string().len() as i32;
@@ -696,18 +711,18 @@ pub(crate) fn shape(e: &mut Expression, wanted: u32) -> Form {
         Expression::Item(p) => form_of(p),
         Expression::Value(form) => *form,
         Expression::Function(f) => f.form,
-        Expression::Negate(e) => shape(e, wanted),
+        Expression::Negate(e) => shape(e, wanted, most),
         Expression::Binary { operator, left, right, form } => {
-            let (a, b) = (shape(left, wanted), shape(right, wanted));
+            let (a, b) = (shape(left, wanted, most), shape(right, wanted, most));
             *form = match operator {
-                Operator::Add | Operator::Subtract => Form::of_sum(a, b, wanted),
-                Operator::Multiply => Form::of_product(a, b, wanted),
-                Operator::Divide => Form::of_quotient(a, b, wanted),
+                Operator::Add | Operator::Subtract => Form::of_sum(a, b, wanted, most),
+                Operator::Multiply => Form::of_product(a, b, wanted, most),
+                Operator::Divide => Form::of_quotient(a, b, wanted, most),
                 Operator::Power => {
                     let times = if let Expression::Number(n) = &**right { n.to_integer() } else { None };
-                    let exact = times.and_then(|n| form_of_power(left, a, n));
-                    let decimals = wanted.min(MAX_DIGITS);
-                    exact.unwrap_or(Form { integer: MAX_DIGITS - decimals, decimals })
+                    let exact = times.and_then(|n| form_of_power(left, a, n, most));
+                    let decimals = wanted.min(most);
+                    exact.unwrap_or(Form { integer: most - decimals, decimals })
                 }
             };
             *form

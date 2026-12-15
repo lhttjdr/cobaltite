@@ -441,7 +441,7 @@ fn interpreted(source: &str, dialect: cobaltite_semantics::Dialect) -> Result<Ve
     let results = CobolParser::new(config).map_err(|e| e.to_string())?.parse_string(source);
     let tree = results.tree.filter(|_| results.valid).ok_or_else(|| format!("{:?}", results.errors))?;
     let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options::of(dialect));
-    let options = cobaltite_ir::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true };
+    let options = cobaltite_ir::Options { utf8: true };
     let programs = cobaltite_ir::lower(&model, options)
         .map_err(|e| e.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))?;
     let mut out = Vec::new();

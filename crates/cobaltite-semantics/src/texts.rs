@@ -265,7 +265,7 @@ impl<'a> Texts<'a> {
             let y = &self.p.items[of];
             if let Some(value) = &y.value {
                 let (Some(whole), Some(offset)) = (self.size(of), self.offset_in(of, item)) else { return vec![Gap] };
-                return match literal(value, whole) {
+                return match self.literal(value, whole) {
                     Some(t) => slice(&fit(t, whole), offset, size),
                     None => vec![Any; size],
                 };
@@ -307,7 +307,7 @@ impl<'a> Texts<'a> {
             "moveStatement" => {
                 let to = s.children_named("identifier").into_iter().find(|i| is_within(&u.node, i))?;
                 let given = match s.child_named("literal") {
-                    Some(l) => vec![literal(&text_of(&l), length)?],
+                    Some(l) => vec![self.literal(&text_of(&l), length)?],
                     None => self.value(&s.child_named("sending")?, step),
                 };
                 if first_below(&to, "subscript").is_some() {
@@ -417,11 +417,20 @@ impl<'a> Texts<'a> {
         out
     }
 
+    /// The text of a literal; a figurative constant is repeated up to `size`.
+    fn literal(&self, source: &str, size: usize) -> Option<Text> {
+        let is_quote = ["QUOTE", "QUOTES"].iter().any(|w| source.eq_ignore_ascii_case(w));
+        match self.p.settings.rules.run.quote_is_apostrophe {
+            Some(true) if is_quote => Some(vec![Char('\''); size]),
+            _ => literal(source, size),
+        }
+    }
+
     /// The value of a literal, or of what an identifier stands for.
     fn value(&self, node: &Rc<Tree>, step: StepId) -> Vec<Text> {
         let unknown = || vec![vec![Gap]];
         if node.is_node_named("literal") {
-            return vec![literal(&text_of(node), 1).unwrap_or_else(|| vec![Gap])];
+            return vec![self.literal(&text_of(node), 1).unwrap_or_else(|| vec![Gap])];
         }
         if let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(node, n)) {
             let is_trim = first_below(&f, "functionName").is_some_and(|n| name_of(&n) == "TRIM");
@@ -434,7 +443,7 @@ impl<'a> Texts<'a> {
         let modifier = first_below(node, "referenceModifier");
         match self.target(node) {
             Some(Target { program, definition: Definition::Constant(c) }) if modifier.is_none() => {
-                vec![literal(&self.programs[program].constants[c].value, 1).unwrap_or_else(|| vec![Gap])]
+                vec![self.literal(&self.programs[program].constants[c].value, 1).unwrap_or_else(|| vec![Gap])]
             }
             Some(Target { program, definition: Definition::Item(i) }) if program == self.id => {
                 let Some(l) = self.p.items[i].layout else { return unknown() };
@@ -472,7 +481,6 @@ fn render(text: &Text) -> Option<String> {
     out.contains(|c| c != HOLE && c != ' ').then(|| out.to_string())
 }
 
-/// The text of a literal; a figurative constant is repeated up to `size`.
 fn literal(source: &str, size: usize) -> Option<Text> {
     match source.to_uppercase().as_str() {
         "SPACE" | "SPACES" => Some(vec![Char(' '); size]),

@@ -834,12 +834,13 @@ impl<'a> Machine<'a> {
                     Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
                     _ => 0,
                 };
-                let form = |decimals: u32| Form { integer: cobaltite_runtime::MAX_DIGITS - decimals, decimals };
+                let most = self.rules().most_digits().expect("is limited");
+                let form = |decimals: u32| Form { integer: most - decimals, decimals };
                 let result = self.arithmetic(*checked, |_| {
                     let rounding = a.divided_by(b, form(decimals + quotient.rounded as u32))?;
                     // That for the remainder is not rounded.
                     let exact = a.divided_by(b, form(decimals))?;
-                    let wide = |x: i32, y: i32| form(x.max(y).clamp(0, cobaltite_runtime::MAX_DIGITS as i32) as u32);
+                    let wide = |x: i32, y: i32| form(x.max(y).clamp(0, most as i32) as u32);
                     let product = exact.times(b, wide(exact.scale + b.scale, 0))?;
                     Ok((rounding, a.plus(product.negated(), wide(a.scale, product.scale))?))
                 })?;
