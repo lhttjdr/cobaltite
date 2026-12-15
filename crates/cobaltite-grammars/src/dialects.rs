@@ -661,8 +661,16 @@ impl Dialect {
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
             (true, _) => return format!("{}: {} does not have this {}.", word, self.title, rule),
             (false, _) => {
-                let others: Vec<String> =
-                    mark.dialects.iter().map(|d| Term::new(d).map_or(d.to_string(), |t| t.title())).collect();
+                // FLAG only takes syntax away: it is no dialect which has it.
+                let others: Vec<String> = mark
+                    .dialects
+                    .iter()
+                    .filter_map(|d| match Term::new(d) {
+                        Some(t) if t.flag => None,
+                        Some(t) => Some(t.title()),
+                        None => Some(d.to_string()),
+                    })
+                    .collect();
                 return format!("{}: {} does not have this {}, only {}.", word, self.title, rule, others.join(", "));
             }
         };

@@ -1043,3 +1043,33 @@ fn flags_of_micro_focus_in_the_environment() {
     assert_eq!(with(vsc2, names, "", " RECORDING MODE IS F"), [""; 0]);
     assert_eq!(with(vsc2, names, "", " RECORDING MODE IS FIXED"), ["FIXED"]);
 }
+
+/// FLAG in the data division (HRLHLHPDF301, HRLHLHPDF402, HRLHLHPDF40Q and HRLHLHPDF40R of
+/// Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_in_the_data_division() {
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n{data}\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let ws = |entries: &str| format!("WORKING-STORAGE SECTION.\n{entries}");
+    assert_eq!(with(vsc2, &ws("01 A PIC 9 COMP-3.")), [""; 0]);
+    assert_eq!(with(osvs, &ws("01 A PIC 9 PACKED-DECIMAL.")), ["PACKED-DECIMAL"]);
+    assert_eq!(with(vsc2, &ws("01 A PIC 9 PACKED-DECIMAL.")), [""; 0]);
+    assert_eq!(with(vsc2, &ws("01 A PIC 9 COMP-X.")), ["COMP-X"]);
+    assert_eq!(with(osvs, &ws("01 A POINTER.")), ["POINTER"]);
+    assert_eq!(with(vsc2, &ws("01 A POINTER.")), [""; 0]);
+    assert_eq!(with(osvs, &ws("01 A PIC X IS EXTERNAL.")), ["IS"]);
+    assert_eq!(with(vsc2, &ws("01 A PIC X IS EXTERNAL.")), [""; 0]);
+    assert_eq!(with(osvs, &ws("01 A PIC X. 01 FILLER REDEFINES A PIC 9.")), ["FILLER"]);
+    assert_eq!(with(vsc2, &ws("01 A PIC X. 01 B REDEFINES A PIC 9.")), [""; 0]);
+    assert_eq!(with(vsc2, &ws("78 K VALUE 1.")), ["78"]);
+    assert_eq!(with(vsc2, &ws("01 A PIC 9. 88 Y VALUE 1 WHEN SET TO FALSE 0.")), ["WHEN"]);
+    assert_eq!(with(vsc2, "LOCAL-STORAGE SECTION.\n01 A PIC 9."), ["LOCAL-STORAGE"]);
+    assert_eq!(with(vsc2, "SCREEN SECTION.\n01 S.\n 05 LINE 1 COL 1 VALUE \"X\"."), ["SCREEN"]);
+}
