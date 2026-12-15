@@ -276,8 +276,8 @@ fn words_which_are_names_elsewhere() {
 fn usages_and_types() {
     let but = |d: &[&str]| DIALECTS.iter().map(|x| x.name).filter(|x| !d.contains(x)).collect::<Vec<_>>();
     assert_eq!(who("01 A PIC U(5) USAGE UTF-8.", "CONTINUE."), but(&["IBM", "MF", "GC"]));
-    assert_eq!(who("01 A FLOAT-DECIMAL-16.", "CONTINUE."), ["IBM", "ILE", "ACU", "RM", "FUJITSU", "TANDEM"]);
-    assert_eq!(who("01 A USAGE FLOAT-BINARY-128.", "CONTINUE."), ["IBM", "ILE", "GC", "ACU", "RM", "FUJITSU", "TANDEM"]);
+    assert_eq!(who("01 A FLOAT-DECIMAL-16.", "CONTINUE."), ["IBM", "ILE", "MF", "ACU", "RM", "FUJITSU", "TANDEM"]);
+    assert_eq!(who("01 A USAGE FLOAT-BINARY-128.", "CONTINUE."), ["IBM", "ILE", "MF", "GC", "ACU", "RM", "FUJITSU", "TANDEM"]);
     assert_eq!(who("01 A USAGE MY-TYPE.", "CONTINUE."), but(&["MF", "FUJITSU", "GC"]));
     assert_eq!(who("01 A PIC LX(5) DEPENDING ON N.", "CONTINUE."), but(&["GC"]));
 }
@@ -355,7 +355,7 @@ fn editions_of_the_standard() {
     for s in ["COMPUTE N ROUNDED = FUNCTION LOG10(3).", "CALL 'X' USING BY CONTENT A.", "GO TO P1 P2 DEPENDING ON N."] {
         assert_eq!(editions(d, s), Vec::<String>::new(), "{s}");
     }
-    for s in ["STOP RUN RETURNING 4.", "ACCEPT A FROM COMMAND-LINE.", "DISPLAY A ERASE.", "SET P TO ENTRY 'X'."] {
+    for s in ["STOP RUN RETURNING 4.", "ACCEPT A FROM COMMAND-LINE.", "DISPLAY ERASE.", "SET P TO ENTRY 'X'."] {
         assert_eq!(editions(d, s).len(), 4, "{s}");
     }
 }
@@ -419,4 +419,179 @@ fn names_of_editions() {
     );
     // Others are not concerned.
     assert!(objections(&program("01 A PIC X.", "GOBACK."), "GC").is_empty());
+}
+
+/// What strict mode says for Micro Focus of the program with these parts, in free format.
+fn micro_focus(environment: &str, data: &str, statements: &str) -> Vec<String> {
+    let source = format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+         DATA DIVISION. {data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+    );
+    objections(&source, "MF")
+}
+
+/// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
+/// (`reference/micro-focus/visual-cobol-8.0-ja`), and which was taken for that of others.
+#[test]
+fn micro_focus_has_these() {
+    let files = "INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+                 SELECT F ASSIGN TO 'X' ORGANIZATION INDEXED RECORD KEY K WITH NO DUPLICATES\n\
+                 ALTERNATE RECORD KEY K2 WITH NO DUPLICATES.";
+    let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5). 05 K2 PIC X(5).";
+    // SELECT format 4 (GUID-7691A938): [NO] in a box of MF.
+    assert_eq!(micro_focus(files, fd, "CONTINUE."), [""; 0]);
+    // ACCEPT format 2 (HRLHLHPDF801).
+    let ws = "WORKING-STORAGE SECTION. 01 A PIC X(21). 01 P POINTER.";
+    assert_eq!(micro_focus("", ws, "ACCEPT A FROM DATE-AND-TIME. ACCEPT A FROM DAY-AND-TIME."), [""; 0]);
+    // PICTURE (HRLHLHPDF40G) and ALLOCATE (GUID-EE81BF4C), both since Visual COBOL 6.0.
+    let before_6 = |data: &str, s: &str| versions("MF", data, s).last().cloned();
+    assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("20".to_string()));
+    assert_eq!(before_6("01 P POINTER.", "ALLOCATE 10 CHARACTERS LOC 31 RETURNING P."), Some("20".to_string()));
+    // COPY formats 3 and 4 (HRLHLHCOMP02), "Fujitsu's syntax", without a directive.
+    let copies = "WORKING-STORAGE SECTION. 01 G. COPY SOME JOINING X AS PREFIX.\n\
+                  01 H. COPY SOME DISJOINING SOME JOINING Y AS PREFIX.";
+    assert_eq!(micro_focus("", copies, "CONTINUE."), [""; 0]);
+}
+
+/// Compiler directives, and COPY when it is expanded, are parsed on their own,
+/// and strict mode sees what they use, too.
+#[test]
+fn directives_and_copy_statements_are_checked() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n       01 G.\n           COPY SOME JOINING X AS PREFIX.\n\
+                  \x20      PROCEDURE DIVISION.\n           CONTINUE.\n";
+    let check = |dialect: &str| {
+        let strict = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?}", r.errors);
+        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(check("IBM"), ["JOINING"]);
+    assert_eq!(check("MF"), [""; 0]);
+}
+
+/// Syntax which Micro Focus has only by a directive which its default does not set,
+/// or only in the dialect of another compiler (`DIALECT"ACU"`, `"RM"`, `"MS"`): by
+/// the Language Reference of Visual COBOL 8.0, not that of `DIALECT"MF"`.
+#[test]
+fn micro_focus_has_these_only_by_a_directive() {
+    let file = |assign: &str| {
+        format!("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO {assign} ORGANIZATION INDEXED RECORD KEY K.")
+    };
+    let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5).";
+    let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4).";
+    let cases: [(String, String, &str); 13] = [
+        (file("INPUT"), fd.into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 H HANDLE.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 S SIGNED-INT.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 S PIC 9 COMP-N.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 S DOUBLE.".into(), "CONTINUE."),
+        ("".into(), ws.into(), "ACCEPT A FROM CENTURY-DATE."),
+        ("".into(), ws.into(), "ACCEPT A FROM DATE CENTURY-DATE."),
+        ("".into(), ws.into(), "DISPLAY (1, 1) A."),
+        ("".into(), ws.into(), "DISPLAY ERASE."),
+        (file("'X'"), fd.into(), "OPEN I-O F WITH MASS-UPDATE."),
+        ("".into(), ws.into(), "SET ENVIRONMENT 'X' TO A."),
+        (file("'X'"), fd.into(), "START F NO LOCK KEY = K."),
+        ("".into(), ws.into(), "STOP RUN 'X'."),
+    ];
+    for (environment, data, statements) in &cases {
+        assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");
+    }
+}
+
+/// Directives of other compilers which Micro Focus takes only by its directives
+/// PREPROCESS(BASIS), LIBRARIAN and PANVALET.
+#[test]
+fn micro_focus_has_these_directives_only_by_a_directive() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let check = |line: &str| {
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let strict = Some(Dialect::from_name("MF").unwrap());
+        let dialect = strict;
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        r.warnings.len()
+    };
+    assert_ne!(check("-INC SOME"), 0);
+    assert_ne!(check("       ++INCLUDE SOME"), 0);
+}
+
+/// Syntax of others which Micro Focus does not have, by the Language Reference of
+/// Visual COBOL 8.0: one sample for each place.
+#[test]
+fn micro_focus_does_not_have_these() {
+    let file = "INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' ORGANIZATION INDEXED RECORD KEY K.";
+    let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5).";
+    let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4). 01 B PIC 9(4).";
+    let names = "CONFIGURATION SECTION. SPECIAL-NAMES.";
+    let cases: [(String, String, &str); 33] = [
+        (format!("{names} DECIMAL-POINT IS PERIOD."), ws.into(), "CONTINUE."),
+        (format!("{names} LOCALE L IS 'ja_JP'."), ws.into(), "CONTINUE."),
+        (format!("{names} ALPHABET AL FOR ALPHANUMERIC IS NATIVE."), ws.into(), "CONTINUE."),
+        (format!("{names} CLASS CL IS 'A' THRU 'Z' IN AL."), ws.into(), "CONTINUE."),
+        ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' PROCESSING MODE IS SEQUENTIAL.".into(), fd.into(), "CONTINUE."),
+        ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' ACCESS MODE IS MANUAL.".into(), fd.into(), "CONTINUE."),
+        ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' SHARING WITH READ ONLY.".into(), fd.into(), "CONTINUE."),
+        (file.into(), "FILE SECTION. FD F RECORD IS R. 01 R. 05 K PIC X(5).".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 A PIC X(5) ALIGNED.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 T TYPEDEF STRONG. 05 F PIC X.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 A FLOAT-DECIMAL-34.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 A CONSTANT AS 5.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 78 K 5.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 A PIC X. 88 C VALUE 'A' OR 'B'.".into(), "CONTINUE."),
+        ("".into(), "WORKING-STORAGE SECTION. 01 A PIC 9 OCCURS DYNAMIC CAPACITY IN C.".into(), "CONTINUE."),
+        ("".into(), ws.into(), "COMPUTE N = B ^ 2."),
+        ("".into(), ws.into(), "COMPUTE N ROUNDED MODE IS NEAREST-EVEN = B / 3."),
+        ("".into(), ws.into(), "IF N IS BOOLEAN CONTINUE END-IF."),
+        ("".into(), ws.into(), "MOVE FUNCTION CONCATENATE(A A) TO A."),
+        ("".into(), ws.into(), "ACCEPT A FROM YYYYMMDD."),
+        ("".into(), ws.into(), "DISPLAY A LINE PLUS 1."),
+        ("".into(), ws.into(), "ADD N B GIVING N."),
+        ("".into(), ws.into(), "CALL 'X' RETURNING OMITTED."),
+        ("".into(), ws.into(), "CONTINUE AFTER 1 SECONDS."),
+        (file.into(), fd.into(), "DELETE F FILE."),
+        (file.into(), fd.into(), "OPEN EXCLUSIVE INPUT F."),
+        ("".into(), ws.into(), "PERFORM VARYING N FROM 1 UNTIL N > 3 CONTINUE END-PERFORM."),
+        ("".into(), ws.into(), "PERFORM WITH TEST AFTER UNTIL EXIT EXIT PERFORM END-PERFORM."),
+        (file.into(), fd.into(), "WRITE FILE F FROM A."),
+        (file.into(), fd.into(), "START F FIRST."),
+        ("".into(), ws.into(), "STOP RUN WITH ERROR STATUS 1."),
+        ("".into(), ws.into(), "UNSTRING 'A,B' DELIMITED BY ',' INTO A N."),
+        ("".into(), ws.into(), "SET LOCALE LC-ALL TO 'C'."),
+    ];
+    for (environment, data, statements) in &cases {
+        assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");
+    }
+}
+
+/// The screen section of Micro Focus (HRLHLHPDF501): its own clauses, and none of the
+/// phrases of ACCEPT and DISPLAY which it does not give to screen items.
+#[test]
+fn screen_items_of_micro_focus() {
+    let screen = |entry: &str| {
+        micro_focus("", &format!("WORKING-STORAGE SECTION. 01 A PIC X(5). 01 N PIC 99.\nSCREEN SECTION. 01 S1.\n{entry}"), "DISPLAY S1.")
+    };
+    let theirs = screen(
+        "05 LINE 1 PIC X(5) USING A BEEP GRID LEFTLINE OVERLINE AUTO-SKIP NO-ECHO EMPTY-CHECK\n\
+         LENGTH-CHECK ZERO-FILL PROMPT CHARACTER IS '_' SIZE 5.\n\
+         05 LINE PLUS 1 COL NUMBER IS + 2 PIC 99 FROM N OCCURS 3 TIMES.\n05 LINE 3 VALUE 'X' ERASE EOL.",
+    );
+    assert_eq!(theirs, [""; 0]);
+    for entry in [
+        "05 GLOBAL LINE 1 VALUE 'X'.",
+        "05 LINE 1 VALUE ZERO.",
+        "05 LINE MINUS 1 VALUE 'X'.",
+        "05 LINE 1 COLUMNS 2 VALUE 'X'.",
+        "05 LINE 1 VALUE 'X' ERASE.",
+        "05 LINE 1 PIC X TO A BOLD.",
+        "05 LINE 1 PIC X TO A OCCURS 3 INDEXED BY IX.",
+    ] {
+        assert_ne!(screen(entry), [""; 0], "{entry}");
+    }
 }

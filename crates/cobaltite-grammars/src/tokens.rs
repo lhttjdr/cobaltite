@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DirectiveParser, InlineComments, ProgramArea};
+use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, Directive, DirectiveParser, InlineComments, ProgramArea};
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Tag};
 use cobaltite_core::grammar::{Grammars, Needed};
@@ -31,11 +31,11 @@ pub fn directive_parser(grammars: Rc<Grammars>) -> DirectiveParser {
         let mut parse = Parse::new(&grammars, Box::new(tokens)).to(Box::new(TreeBuilder::new(false)));
         let accepts = parse.accepts(directive);
         parse.done();
-        if accepts {
-            parse.target::<TreeBuilder>().and_then(|t| t.tree())
-        } else {
-            None
+        if !accepts {
+            return None;
         }
+        let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree())?;
+        Some(Directive { tree, dialect_uses: parse.dialect_uses().to_vec() })
     })
 }
 

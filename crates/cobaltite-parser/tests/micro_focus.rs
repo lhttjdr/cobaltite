@@ -159,7 +159,8 @@ fn usages_of_screen_items() {
     let r = parse(source, config("MF", SourceFormat::FREE));
     assert!(r.valid, "{:?}", r.errors);
     let words: Vec<String> = r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect();
-    assert_eq!(words, ["USAGE", "AUTOTERMINATE", "LEFT"]);
+    // PROTECTED and BACK are phrases of ACCEPT and DISPLAY, which no screen item has (HRLHLHPDF501).
+    assert_eq!(words, ["USAGE", "AUTOTERMINATE", "PROTECTED", "LEFT", "BACK"]);
     let tree = r.tree.unwrap();
     // LEFT is still taken for one, with the warning above.
     assert_eq!(count(&tree, "usageClause"), 5);

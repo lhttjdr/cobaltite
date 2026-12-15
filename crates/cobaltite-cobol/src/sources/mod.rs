@@ -17,7 +17,7 @@ pub mod replacement_data;
 pub mod replacing;
 mod source_format;
 
-pub use compiler_directives::{CompilerDirectives, DirectiveParser};
+pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser};
 pub use continuation_of_lines::ContinuationOfLines;
 pub use debugging_lines::{is_debugging_text, DebuggingLines, DebuggingText};
 pub use debugging_mode::DebuggingMode;

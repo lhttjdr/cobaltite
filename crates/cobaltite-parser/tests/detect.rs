@@ -120,8 +120,9 @@ fn free_format() {
 fn what_only_rm_and_acucobol_have() {
     let r = fixed("", "01 A PIC X(9).", "IF A LIKE TRIMMED 'a.*' DISPLAY A END-IF.");
     assert_eq!(r.verdict, Verdict::Certain("RM"));
+    // Micro Focus has it, too (ACCEPT format 2, HRLHLHPDF801 of Visual COBOL 8.0).
     let r = fixed("", "01 A PIC 9(20).", "ACCEPT A FROM DATE-AND-TIME.");
-    assert_eq!(r.verdict, Verdict::Certain("RM"));
+    assert_eq!(names(&r), ["MF", "RM"]);
     // This ends the calling program, and both have it.
     let r = fixed("", "01 A PIC X.", "CALL PROGRAM 'B' USING A.");
     assert_eq!(names(&r), ["ACU", "RM"]);

@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
+use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
@@ -25,6 +26,8 @@ pub struct Replace {
     debugging_lines: bool,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
+    /// What the statements use of the syntax of some dialects, for strict mode.
+    dialect_uses: Vec<DialectUse>,
     problems: Vec<String>,
 }
 
@@ -41,6 +44,7 @@ impl Replace {
             debugging_lines,
             pending: VecDeque::new(),
             handled: Vec::new(),
+            dialect_uses: Vec::new(),
             problems: Vec::new(),
         }
     }
@@ -51,6 +55,11 @@ impl Replace {
     }
 
     /// All REPLACE statements which got handled, in syntax tree form.
+    /// What the statements which were parsed use of the syntax of some dialects.
+    pub fn dialect_uses(&self) -> &[DialectUse] {
+        &self.dialect_uses
+    }
+
     pub fn handled_directives(&self) -> &[Rc<Tree>] {
         &self.handled
     }
@@ -74,7 +83,7 @@ impl Replace {
             };
 
             let replace =
-                statement::parse_statement(&self.grammars, self.grammar, "replaceStatement", &replace_statement, false);
+                statement::parse_statement(&self.grammars, self.grammar, "replaceStatement", &replace_statement, false, &mut self.dialect_uses);
             let handled = replace.is_some_and(|r| self.handle_replace_statement(r, &mut line));
             if !handled {
                 // (Java dropped the statement.)
