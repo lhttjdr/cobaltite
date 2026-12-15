@@ -516,8 +516,9 @@ fn rules_of_both_compilers() {
     let refused = |text: &str, change: fn(&mut cobaltite_semantics::Rules), expected: &str| {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::GnuCobol)).clone();
         change(&mut rules);
-        let options = cobaltite_java::Options { rules: rules.into(), ..common::options(Dialect::GnuCobol) };
-        let errors = cobaltite_java::translate(&[&common::model_by(text, Dialect::GnuCobol)], options).map(|_| ()).unwrap_err();
+        let options = cobaltite_java::Options { utf8: true };
+        let model = common::model_with(text, cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
+        let errors = cobaltite_java::translate(&[&model], options).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.text.ends_with(expected)), "{errors:?}");
     };
     let files = with_files(
@@ -636,4 +637,15 @@ fn passing_values() {
     };
     refused("CALL 'SUB' USING BY VALUE P H D L BY REFERENCE N.", "CALL with P BY VALUE, which is not described as the parameter");
     refused("CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING N.", "CALL with RETURNING, which gives the RETURN-CODE of the program");
+}
+
+/// Its data has no addresses. A pointer which nothing uses does not matter.
+#[test]
+fn pointers() {
+    let data = "01 P USAGE POINTER.\n01 X PIC X VALUE 'A'.";
+    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
+        let errors = translated_together(&[source("T", data, "SET P TO ADDRESS OF X.")], dialect).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported in Java: pointers and ADDRESS OF")), "{errors:?}");
+        translated_together(&[source("T", data, "DISPLAY X.")], dialect).unwrap();
+    }
 }

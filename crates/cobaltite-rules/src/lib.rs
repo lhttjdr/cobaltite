@@ -8,6 +8,7 @@
 
 mod file;
 mod kinds;
+pub mod options;
 pub mod probe;
 mod run;
 

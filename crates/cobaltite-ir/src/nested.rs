@@ -32,6 +32,9 @@ fn seen_from(mut place: Place, inside: usize) -> Place {
         Area::External(n) => Area::External(n),
         Area::Outer(up) => Area::Outer(up + inside),
         Area::OuterParameter(up, n) => Area::OuterParameter(up + inside, n),
+        Area::Based(n) => Area::OuterBased(inside, n),
+        Area::OuterBased(up, n) => Area::OuterBased(up + inside, n),
+        Area::Address(a) => Area::Address(a),
     };
     place
 }
@@ -50,8 +53,8 @@ impl<'a> Lowerer<'a> {
     /// The program which has a place.
     pub fn owner(&self, place: &Place) -> &Lowerer<'a> {
         let up = match place.area {
-            Area::Own | Area::Parameter(_) => 0,
-            Area::Outer(up) | Area::OuterParameter(up, _) => up,
+            Area::Own | Area::Parameter(_) | Area::Based(_) | Area::Address(_) => 0,
+            Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
             // Each has those of the programs around it first.
             Area::External(n) => self.outwards().skip(1).take_while(|l| n < l.externals.len()).count(),
         };

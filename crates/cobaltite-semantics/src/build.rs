@@ -5,28 +5,40 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use crate::options::OptionsSoFar;
 use crate::syntax::*;
 use crate::*;
 
-pub(crate) fn programs(tree: &Rc<Tree>, parent: Option<ProgramId>, model: &mut Model, rules: &Rules) {
-    units(tree, parent, &mut Vec::new(), model, rules);
+pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>) {
+    let mut options = OptionsSoFar::new(rules);
+    units(tree, None, &mut Vec::new(), model, &mut options);
+    if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
+        last.refused.extend(options.refused());
+    }
 }
 
 /// `directives`: those which define constants, in this program or before it.
-fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, rules: &Rules) {
+fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar) {
     for c in tree.children() {
         if c.is_node_named("directive") && parent.is_none() {
+            options.saw(&c);
             directives.extend(constant_of_directive(&c).map(|_| c));
         } else if is_unit(&c) {
             let id = model.programs.len();
             if parent.is_none() {
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
-            let p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, rules);
+            // Those in it are for the programs in it as well.
+            let settings = match parent {
+                Some(p) => model.programs[p].settings.clone(),
+                None => options.of_unit(&c),
+            };
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings);
+            p.refused = options.refused();
             model.programs.push(p);
-            units(&c, Some(id), directives, model, rules);
+            units(&c, Some(id), directives, model, options);
         } else {
-            units(&c, parent, directives, model, rules);
+            units(&c, parent, directives, model, options);
         }
     }
 }
@@ -54,7 +66,8 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 }
 
 /// `before`: the programs of the file which come before this one.
-fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], before: &[Program], rules: &Rules) -> Program {
+fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], before: &[Program], settings: Arc<Settings>) -> Program {
+    let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
@@ -67,10 +80,12 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], 
         parent,
         node: unit.clone(),
         is_object,
-        is_initial: part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
+        is_initial: settings.is_initial || part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
         // The configuration section applies to contained programs.
-        pictures: parent.map(|p| before[p].pictures.clone()).unwrap_or_default(),
+        pictures: parent.map_or_else(|| pictures(&settings), |p| before[p].pictures.clone()),
+        settings,
+        refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),
         indexes: Vec::new(),
@@ -112,6 +127,12 @@ fn program(unit: &Rc<Tree>, parent: Option<ProgramId>, directives: &[Rc<Tree>], 
         p.names_of_files(before);
     }
     p
+}
+
+/// Those which a program has if it does not say otherwise.
+fn pictures(settings: &Settings) -> PictureSettings {
+    let default = PictureSettings::default();
+    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), ..default }
 }
 
 impl Program {
@@ -224,7 +245,7 @@ impl Program {
         let literal = clause.and_then(|c| first_below(&c, "literal"));
         let symbol = literal.map(|l| text_of(&l)).and_then(|t| t.trim_matches(['"', '\'']).chars().next());
         if let Some(c) = symbol {
-            if self.pictures.currency == PictureSettings::default().currency {
+            if self.pictures.currency == pictures(&self.settings).currency {
                 self.pictures.currency.clear();
             }
             self.pictures.currency.push(c);
@@ -909,6 +930,7 @@ impl DataBuilder<'_> {
             None => parent.is_some_and(|i| self.p.items[i].national_group),
         };
         let usage = own_usage.or(national_group.then_some(Usage::National)).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
+            Some(Category::National) if self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
             Some(Category::National | Category::NationalEdited) => Usage::National,
             Some(Category::Dbcs) => Usage::Display1,
             _ => Usage::Display,

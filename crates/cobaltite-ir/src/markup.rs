@@ -76,8 +76,10 @@ pub struct ParseXml {
     pub event: Place,
     pub information: Place,
     /// XML-TEXT, XML-NAMESPACE and XML-NAMESPACE-PREFIX, with all they have room for, and
-    /// the lengths of what they have.
+    /// the lengths of what they have. Or those for national characters.
     pub texts: [(Place, Place); 3],
+    /// The lengths of the others, which are empty.
+    pub empty: [Place; 3],
 }
 
 /// A group or item, and what its text looks like.
@@ -97,11 +99,9 @@ pub struct Element {
     pub name: String,
     /// The same for reading: if not it can be in upper or lower case.
     pub is_exact: bool,
-    /// Where the first occurrence is, from the start of the first one of the shape.
-    pub offset: usize,
-    /// The bytes of one occurrence.
-    pub size: usize,
-    pub kind: Rc<Kind>,
+    /// One occurrence. The subscripts are those of the statement, and then one for each
+    /// table in the shape.
+    pub place: Place,
     pub is_alphabetic: bool,
     pub occurs: Option<Table>,
     /// `None` for an elementary item.
@@ -138,9 +138,8 @@ pub struct Flag {
 
 #[derive(Clone, Debug)]
 pub struct Indicator {
-    pub offset: usize,
-    /// Of the tables it is in, from the outermost.
-    pub strides: Vec<usize>,
+    /// With as many subscripts as the item which it is for.
+    pub place: Place,
     pub flag: Flag,
 }
 
@@ -184,7 +183,10 @@ impl fmt::Display for Element {
 }
 
 /// What the program can only read.
-const READ_ONLY: &[&str] = &["XML-EVENT", "XML-TEXT", "XML-NAMESPACE", "XML-NAMESPACE-PREFIX", "XML-INFORMATION", "JSON-STATUS"];
+const READ_ONLY: &[&str] = &[
+    "XML-EVENT", "XML-TEXT", "XML-NAMESPACE", "XML-NAMESPACE-PREFIX", "XML-NTEXT", "XML-NNAMESPACE", "XML-NNAMESPACE-PREFIX", "XML-INFORMATION",
+    "JSON-STATUS",
+];
 
 pub(crate) type Registers = Vec<(&'static str, Place)>;
 
@@ -209,6 +211,7 @@ struct Suppression {
 #[derive(Default)]
 struct Phrases {
     names: Vec<(ItemId, String)>,
+    has_national_name: bool,
     omitted: bool,
     roles: Vec<(ItemId, Role)>,
     has_attributes: bool,
@@ -285,12 +288,17 @@ impl<'a> Lowerer<'a> {
         self.registers.push(("XML-EVENT", event));
         // Twice, as something can start in one segment and go on in the next one.
         let longest = inside.iter().map(|p| longest_document(model, p)).max().unwrap_or(0) * 2;
-        for (name, most) in [("XML-TEXT", usize::MAX), ("XML-NAMESPACE", 32768), ("XML-NAMESPACE-PREFIX", 4096)] {
+        let mut texts = vec![("XML-TEXT", usize::MAX, 1), ("XML-NAMESPACE", 32768, 1), ("XML-NAMESPACE-PREFIX", 4096, 1)];
+        if self.rules.is_limited() {
+            texts.extend([("XML-NTEXT", usize::MAX, 2), ("XML-NNAMESPACE", 32768, 2), ("XML-NNAMESPACE-PREFIX", 4096, 2)]);
+        }
+        for (name, most, width) in texts {
             let length = self.counter(name, 9);
-            let size = longest.min(most);
+            let size = (longest * width).min(most);
             let count = Expression::Item(length);
             let cut = Some(Box::new(Cut { count, max: size as u64, min: 0, stride: 1, is_inside: false, within: Vec::new() }));
-            let place = Place { cut, ..self.temporary(name, size) };
+            let kind = Rc::new(if width == 2 { Kind::National } else { Kind::Text });
+            let place = Place { cut, kind, ..self.temporary(name, size) };
             self.registers.push((name, place));
         }
         vec![spaces]
@@ -334,7 +342,7 @@ impl<'a> Lowerer<'a> {
         let is_gnucobol = self.rules.is_exact();
         let (mut into, mut from, mut count) = (None, None, None);
         let (mut namespace, mut prefix) = (None, None);
-        let (mut has_declaration, mut is_unicode) = (false, false);
+        let (mut has_declaration, mut encoding) = (false, None);
         let mut word = String::new();
         let mut rest = Vec::new();
         for p in parts(s) {
@@ -347,7 +355,7 @@ impl<'a> Lowerer<'a> {
                 Part::Node(n) => match (n.name().unwrap_or_default(), word.as_str()) {
                     ("onException" | "notOnException" | "end", _) => {}
                     ("codepage" | "jsonEncoding", _) if is_gnucobol && is_xml => {}
-                    ("codepage" | "jsonEncoding", _) => is_unicode = self.is_unicode(&n)?,
+                    ("codepage" | "jsonEncoding", _) => encoding = Some(n),
                     ("identifier", "GENERATE") => into = Some(n),
                     ("identifier", "FROM") => from = Some(n),
                     ("identifier", "COUNT") => count = Some(n),
@@ -358,6 +366,8 @@ impl<'a> Lowerer<'a> {
             }
         }
         let (Some(into), Some(from)) = (into, from) else { return unsupported(s) };
+        let target = self.receiver_of_markup(&into)?;
+        let is_unicode = self.is_unicode(encoding.as_ref(), &target)?;
         if has_declaration && !is_gnucobol && !is_unicode {
             return error(s, "not supported: XML-DECLARATION without ENCODING 1208, as it has the encoding of the compiler option CODEPAGE then");
         }
@@ -367,6 +377,7 @@ impl<'a> Lowerer<'a> {
             // It goes on writing the same until the disk is full.
             return error(s, "not supported: SUPPRESS with WHEN and TYPE with ATTRIBUTE or CONTENT, for which cobc 3.2 does not come to an end");
         }
+        self.check_names_in(&phrases, is_unicode, s)?;
         let suppresses = !phrases.suppressions.is_empty();
         let shape = self.shape(&root, &from, phrases)?;
         if shape.is_omitted && shape.element.items.is_none() && is_gnucobol {
@@ -379,7 +390,9 @@ impl<'a> Lowerer<'a> {
         if namespace.is_some() && has_attributes && !is_gnucobol {
             return error(s, "not supported: NAMESPACE and attributes of the first element, as it is not known which of them is first");
         }
-        let target = self.receiver_of_markup(&into)?;
+        if is_xml && !is_unicode && has_national(&shape.element) {
+            return error(s, "this needs a national receiver or ENCODING 1208, as there are national items");
+        }
         let count = match count {
             Some(n) => {
                 let place = self.changed(&n)?;
@@ -390,7 +403,7 @@ impl<'a> Lowerer<'a> {
             }
             None => None,
         };
-        let text = |l: &Self, n: Option<Rc<Tree>>, is_prefix| n.map(|n| l.name_of_namespace(&n, is_prefix)).transpose();
+        let text = |l: &Self, n: Option<Rc<Tree>>, is_prefix| n.map(|n| l.name_of_namespace(&n, is_prefix, is_unicode)).transpose();
         let xml = match is_xml {
             true => {
                 let point = if self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
@@ -408,7 +421,7 @@ impl<'a> Lowerer<'a> {
 
     pub fn parse_json(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         self.knows_markup(s, true)?;
-        let (mut text, mut into) = (None, None);
+        let (mut text, mut into, mut encoding) = (None, None, None);
         let mut word = String::new();
         let mut rest = Vec::new();
         for p in parts(s) {
@@ -421,7 +434,7 @@ impl<'a> Lowerer<'a> {
                 Part::Word(_) => {}
                 Part::Node(n) => match (n.name().unwrap_or_default(), word.as_str()) {
                     ("onException" | "notOnException" | "end", _) => {}
-                    ("jsonEncoding", _) => _ = self.is_unicode(&n)?,
+                    ("jsonEncoding", _) => encoding = Some(n),
                     ("identifier", "PARSE") => text = Some(n),
                     ("identifier", "INTO") => into = Some(n),
                     _ => rest.push(n),
@@ -429,13 +442,15 @@ impl<'a> Lowerer<'a> {
             }
         }
         let (Some(text), Some(into)) = (text, into) else { return unsupported(s) };
+        let text = self.document(&text)?;
+        let is_unicode = self.is_unicode(encoding.as_ref(), &text)?;
         let root = self.root(&into, Verb::JsonParse)?;
         let phrases = self.phrases_for(s, &rest, &root)?;
+        self.check_names_in(&phrases, is_unicode, s)?;
         let shape = self.shape(&root, &into, phrases)?;
         if shape.is_omitted && shape.element.items.is_none() && shape.element.occurs.is_none() {
             return error(&into, "OMITTED is only for groups and tables here");
         }
-        let text = self.document(&text)?;
         let (code, status) = (self.needed_register("JSON-CODE", s)?, self.needed_register("JSON-STATUS", s)?);
         self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status }))), s);
         self.markup_phrases(s, context)
@@ -446,15 +461,15 @@ impl<'a> Lowerer<'a> {
         if self.debugging.is_some() {
             return error(s, "not supported: XML PARSE in a program with USE FOR DEBUGGING");
         }
-        let mut from = None;
-        let mut is_unicode = false;
+        let (mut from, mut encoding, mut returns_national) = (None, None, false);
         for p in parts(s) {
             match p {
-                Part::Word(w) if matches!(w.as_str(), "RETURNING" | "VALIDATING") => return error(s, format!("not supported: {w} in XML PARSE")),
+                Part::Word(w) if w == "VALIDATING" => return error(s, "not supported: VALIDATING in XML PARSE"),
+                Part::Word(w) if w == "RETURNING" => returns_national = true,
                 Part::Word(_) => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "identifier" => from = Some(n),
-                    "codepage" => is_unicode = self.is_unicode(&n)?,
+                    "codepage" => encoding = Some(n),
                     "procedureName" | "onException" | "notOnException" | "end" => {}
                     _ => return unsupported(&n),
                 },
@@ -467,6 +482,11 @@ impl<'a> Lowerer<'a> {
             return error(s, "not supported: a section of the DECLARATIVES here");
         }
         let from = self.document(&from)?;
+        let is_unicode = self.is_unicode(encoding.as_ref(), &from)?;
+        if from.kind.is_national() && returns_national {
+            return error(s, "not supported: RETURNING NATIONAL for a document which is national anyway");
+        }
+        returns_national |= from.kind.is_national();
         let register = |name| self.needed_register(name, s);
         let text = |name| {
             let place = register(name)?;
@@ -476,9 +496,12 @@ impl<'a> Lowerer<'a> {
             }
         };
         let texts = [text("XML-TEXT")?, text("XML-NAMESPACE")?, text("XML-NAMESPACE-PREFIX")?];
+        let wide = [text("XML-NTEXT")?, text("XML-NNAMESPACE")?, text("XML-NNAMESPACE-PREFIX")?];
+        let (texts, others) = if returns_national { (wide, texts) } else { (texts, wide) };
+        let empty = others.map(|o| o.1);
         let (code, event, information) = (register("XML-CODE")?, register("XML-EVENT")?, register("XML-INFORMATION")?);
         let (ask, done) = (self.block(), self.block());
-        let parse = Rc::new(ParseXml { from, is_unicode, first: self.starts[first], last, ask, done, code, event, information, texts });
+        let parse = Rc::new(ParseXml { from, is_unicode, first: self.starts[first], last, ask, done, code, event, information, texts, empty });
         self.add(Operation::Markup(Box::new(Markup::StartXml(parse.clone()))), s);
         self.end(End::Jump(ask), s, ask);
         self.end(End::XmlEvent(parse), s, done);
@@ -498,21 +521,31 @@ impl<'a> Lowerer<'a> {
         self.outwards().any(|l| l.program.references.iter().any(|r| r.name == register && r.outcome == Outcome::BuiltIn))
     }
 
-    /// ENCODING: only UTF-8, and no code page of the mainframe.
-    fn is_unicode(&self, node: &Rc<Tree>) -> Result<bool> {
+    /// Whether a text is national, or has an ENCODING with UTF-8. There cannot be a code page
+    /// of the mainframe.
+    fn is_unicode(&self, encoding: Option<&Rc<Tree>>, place: &Place) -> Result<bool> {
+        let is_national = place.kind.is_national();
+        let Some(node) = encoding else { return Ok(is_national) };
         let text = upper(node);
         let number = text.split_whitespace().last().unwrap_or_default();
         match number {
+            "1200" if is_national => Ok(true),
+            _ if is_national => error(node, format!("the encoding {text}, which has to be 1200 for {}", place.name)),
             "1208" => Ok(true),
             _ => error(node, format!("not supported: the encoding {text}; only 1208 is, which is UTF-8")),
         }
     }
 
-    fn name_of_namespace(&self, node: &Rc<Tree>, is_prefix: bool) -> Result<Operand> {
-        let is_text = |l: &Self, p: &Place| {
-            let item = p.item.map(|i| &l.owner(p).program.items[i]);
-            item.is_some_and(|i| i.picture.as_ref().is_some_and(|p| p.category == Category::Alphanumeric)) && matches!(&*p.kind, Kind::Text)
-        };
+    /// National literals as names need a text in Unicode.
+    fn check_names_in(&self, phrases: &Phrases, is_unicode: bool, s: &Tree) -> Result<()> {
+        match phrases.has_national_name && !is_unicode {
+            true => error(s, "national literals in NAME need a national text or ENCODING 1208"),
+            false => Ok(()),
+        }
+    }
+
+    fn name_of_namespace(&self, node: &Rc<Tree>, is_prefix: bool, is_unicode: bool) -> Result<Operand> {
+        let is_text = |l: &Self, p: &Place| p.item.is_some_and(|i| !l.owner(p).program.items[i].is_group()) && l.has_characters(p);
         let operand = if node.is_node_named("alphanumericLiteral") { self.literal(node)? } else { self.operand(node)? };
         match operand {
             Operand::Text(t) => {
@@ -528,25 +561,25 @@ impl<'a> Lowerer<'a> {
                     None => unsupported(node),
                 }
             }
+            o if o.is_national() && !is_unicode => error(node, format!("{} needs a national receiver or ENCODING 1208", upper(node))),
+            Operand::National(t) => Ok(Operand::National(t)),
             Operand::Item(p) if is_text(self, &p) => Ok(Operand::Item(p)),
-            _ => error(node, format!("{} has to be alphanumeric", upper(node))),
+            _ => error(node, format!("{} has to be alphanumeric or national", upper(node))),
         }
     }
 
-    /// Whether an item is alphanumeric, or a group.
+    /// Whether an item is alphanumeric or national, or a group.
     fn has_characters(&self, place: &Place) -> bool {
         let item = place.item.map(|i| &self.owner(place).program.items[i]);
-        let is_text = |i: &sem::DataItem| {
-            i.is_group() || i.renames.is_none() && i.picture.as_ref().is_some_and(|p| p.category == Category::Alphanumeric)
-        };
-        item.is_some_and(is_text) && matches!(&*place.kind, Kind::Text)
+        let is_text = |i: &sem::DataItem| i.is_group() || i.renames.is_none() && is_text_item(i);
+        item.is_some_and(is_text) && matches!(&*place.kind, Kind::Text | Kind::National)
     }
 
     /// The text for PARSE.
     fn document(&self, node: &Rc<Tree>) -> Result<Place> {
         let place = self.place(node)?;
         if !self.has_characters(&place) {
-            return error(node, format!("not supported: {} here, as it is neither an alphanumeric item nor a group", place.name));
+            return error(node, format!("not supported: {} here, as it is neither an alphanumeric or national item nor a group", place.name));
         }
         Ok(place)
     }
@@ -556,7 +589,7 @@ impl<'a> Lowerer<'a> {
         let place = self.changed(node)?;
         let is_changed = !place.subscripts.is_empty() || place.part.is_some();
         if !self.has_characters(&place) || is_changed && self.rules.is_exact() {
-            return error(node, format!("{} has to be an alphanumeric item or a group here", upper(node)));
+            return error(node, format!("{} has to be an alphanumeric or national item or a group here", upper(node)));
         }
         Ok(place)
     }
@@ -580,10 +613,9 @@ impl<'a> Lowerer<'a> {
         if !tables.is_empty() && self.rules.is_exact() {
             return error(node, format!("not supported: {} here, as cobc 3.2 does not take tables into account", upper(node)));
         }
-        // An example of IBM for JSON PARSE has a number.
-        let has_to_be_text = verb != Verb::JsonParse && !self.rules.is_exact();
-        if !item.is_group() && has_to_be_text && !matches!((&item.picture, item.justified), (Some(p), false) if p.category == Category::Alphanumeric) {
-            return error(node, format!("{} has to be alphanumeric or a group", upper(node)));
+        // An example of IBM for JSON PARSE has a number, and XML can have any item.
+        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.is_exact() && !is_text_item(item) {
+            return error(node, format!("{} has to be alphanumeric, national or a group", upper(node)));
         }
         let is_whole_table = item.occurs.is_some() && name.subscripts.len() + 1 == tables.len();
         if is_whole_table && verb == Verb::XmlGenerate {
@@ -624,7 +656,9 @@ impl<'a> Lowerer<'a> {
                     let id = self.item_in(root, item)?;
                     match n.child_named("literal") {
                         Some(literal) => {
-                            out.names.push((id, self.name_by_literal(&literal, root.verb)?));
+                            let (name, is_national) = self.name_by_literal(&literal, root.verb)?;
+                            out.has_national_name |= is_national;
+                            out.names.push((id, name));
                             out.omitted &= is_gnucobol || id != root.id;
                         }
                         None if id != root.id => return error(n, "OMITTED is only for the item of the statement itself"),
@@ -691,8 +725,16 @@ impl<'a> Lowerer<'a> {
         Ok(id)
     }
 
-    fn name_by_literal(&self, node: &Rc<Tree>, verb: Verb) -> Result<String> {
-        let Operand::Text(text) = self.literal(node)? else { return error(node, "a name has to be in quotes") };
+    /// Also whether the literal is national.
+    fn name_by_literal(&self, node: &Rc<Tree>, verb: Verb) -> Result<(String, bool)> {
+        let (text, is_national) = match self.literal(node)? {
+            Operand::Text(text) => (text, false),
+            Operand::National(text) => match cobaltite_runtime::characters_of_national(&text) {
+                Ok(text) => (text, true),
+                Err(_) => return unsupported(node),
+            },
+            _ => return error(node, "a name has to be in quotes"),
+        };
         let Ok(name) = String::from_utf8(text) else { return unsupported(node) };
         if verb == Verb::XmlGenerate || self.rules.is_exact() {
             match cobaltite_runtime::xml::is_local_name(name.as_bytes()) {
@@ -701,7 +743,7 @@ impl<'a> Lowerer<'a> {
                 None => return error(node, "not supported: a name with characters other than ASCII"),
             }
         }
-        Ok(name)
+        Ok((name, is_national))
     }
 
     fn suppression(&self, root: &Root, n: &Rc<Tree>) -> Result<Suppression> {
@@ -714,6 +756,8 @@ impl<'a> Lowerer<'a> {
                     "NONNUMERIC" => out.is_numeric = Some(false),
                     "ATTRIBUTE" => out.role = Some(Role::Attribute),
                     "ELEMENT" => out.role = Some(Role::Element),
+                    "CONTENT" if self.rules.is_exact() => return error(n, "not supported: EVERY with CONTENT for GnuCOBOL"),
+                    "CONTENT" => out.role = Some(Role::Content),
                     _ => return unsupported(n),
                 },
                 Part::Node(i) if i.is_node_named("identifier") => out.item = Some(self.item_below(root, &i)?),
@@ -850,14 +894,14 @@ impl<'a> Lowerer<'a> {
 
     fn shape(&self, root: &Root, node: &Rc<Tree>, phrases: Phrases) -> Result<Shape> {
         let name = self.name(node)?;
-        let (subscripts, start) = (self.subscripts(&name.subscripts)?, root.owner.layout(root.id, node)?.offset);
+        let subscripts = self.subscripts(&name.subscripts)?;
         let place = match root.is_whole_table {
-            true => root.owner.whole_table(root.id, &name.node, subscripts)?.0,
-            false => root.owner.place_of(Some(Definition::Item(root.id)), &name.node, subscripts)?,
+            true => root.owner.whole_table(root.id, &name.node, subscripts.clone())?.0,
+            false => root.owner.place_of(Some(Definition::Item(root.id)), &name.node, subscripts.clone())?,
         };
         let place = self.seen(place, root.up);
         let mut names = Vec::new();
-        let Some(element) = self.element(root, root.id, &phrases, start, &mut names)? else {
+        let Some(element) = self.element(root, root.id, &phrases, &subscripts, &mut names)? else {
             return error(node, format!("{} has no items which count here", root.name(root.id)));
         };
         if self.rules.is_exact() && element.items.as_ref().is_some_and(Vec::is_empty) {
@@ -893,7 +937,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// `None` if it has nothing which counts. `names` gets those of all items.
-    fn element(&self, root: &Root, id: ItemId, phrases: &Phrases, start: u64, names: &mut Vec<String>) -> Result<Option<Element>> {
+    fn element(&self, root: &Root, id: ItemId, phrases: &Phrases, subscripts: &[Expression], names: &mut Vec<String>) -> Result<Option<Element>> {
         let owner = root.owner;
         let item = &owner.program.items[id];
         let is_gnucobol = self.rules.is_exact();
@@ -913,7 +957,7 @@ impl<'a> Lowerer<'a> {
                     if root.is_ignored(c) || is_indicator {
                         continue;
                     }
-                    items.extend(self.element(root, c, phrases, start, names)?);
+                    items.extend(self.element(root, c, phrases, subscripts, names)?);
                 }
                 if items.is_empty() && !is_gnucobol {
                     return Ok(None);
@@ -924,10 +968,10 @@ impl<'a> Lowerer<'a> {
                 Some(items)
             }
         };
-        let kind = match items.is_some() {
-            true => Kind::Text,
-            false => self.kind_for_markup(root, id)?,
-        };
+        if items.is_none() {
+            self.check_for_markup(root, id)?;
+        }
+        let place = self.place_of_element(root, id, subscripts)?;
         let written = item.name_node.as_ref().map_or_else(String::new, |n| text_of(n));
         let named = phrases.names.iter().find(|n| n.0 == id).map(|n| n.1.clone());
         let is_exact = named.is_some();
@@ -948,7 +992,7 @@ impl<'a> Lowerer<'a> {
             None if phrases.has_attributes && can_be_attribute => Role::Attribute,
             None => Role::Element,
         };
-        if is_gnucobol && role == Role::Attribute && matches!(&kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
+        if is_gnucobol && role == Role::Attribute && matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_))) {
             return error(node, format!("not supported: {} as an attribute, as cobc 3.2 writes its bytes as they are", root.name(id)));
         }
         let occurs = match item.occurs {
@@ -966,16 +1010,11 @@ impl<'a> Lowerer<'a> {
             }
             _ => None,
         };
-        let is_numeric = matches!(kind, Kind::Number(_) | Kind::Floating(_));
+        let is_numeric = matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_));
         let (is_suppressed, unless) = self.suppressed(root, id, phrases, (items.is_some(), is_numeric, role))?;
         let indicator = match phrases.indicators.iter().find(|i| i.0 == id) {
             None => None,
-            Some((_, by, flag)) => {
-                let tables = owner.tables(*by)?;
-                let outside = owner.tables(root.id)?.len() - root.is_whole_table as usize;
-                let strides = tables[outside..].iter().map(|t| t.1).collect();
-                Some(Indicator { offset: (owner.layout(*by, node)?.offset - start) as usize, strides, flag: flag.clone() })
-            }
+            Some((_, by, flag)) => Some(Indicator { place: self.place_of_element(root, *by, subscripts)?, flag: flag.clone() }),
         };
         let boolean = phrases.booleans.iter().find(|b| b.0 == id).map(|b| b.1.clone());
         let null = phrases.nulls.iter().find(|b| b.0 == id).map(|b| b.1.clone());
@@ -989,10 +1028,8 @@ impl<'a> Lowerer<'a> {
         Ok(Some(Element {
             name,
             is_exact,
-            offset: (layout.offset - start) as usize,
-            size: layout.size as usize,
+            place,
             is_alphabetic: item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic) && items.is_none(),
-            kind: Rc::new(kind),
             occurs,
             items,
             role,
@@ -1032,19 +1069,30 @@ impl<'a> Lowerer<'a> {
         Ok((false, all.iter().flat_map(|s| &s.when).filter(|f| root.can_be(id, f)).cloned().collect()))
     }
 
-    fn kind_for_markup(&self, root: &Root, id: ItemId) -> Result<Kind> {
+    /// An item of the shape. `subscripts` are those of the statement.
+    fn place_of_element(&self, root: &Root, id: ItemId, subscripts: &[Expression]) -> Result<Place> {
+        let item = &root.owner.program.items[id];
+        let mut subscripts = subscripts.to_vec();
+        // The machine has its own values for these.
+        subscripts.resize(root.owner.tables(id)?.len(), Expression::Number(Decimal::new(1, 0)));
+        let name = item.name_node.as_ref().unwrap_or(&item.node);
+        Ok(self.seen(root.owner.place_of(Some(Definition::Item(id)), name, subscripts)?, root.up))
+    }
+
+    fn check_for_markup(&self, root: &Root, id: ItemId) -> Result<()> {
         let owner = root.owner;
         let item = &owner.program.items[id];
         let no = |why: &str| error(&item.node, format!("not supported: {} in XML or JSON, {why}", root.name(id)));
         if root.verb == Verb::JsonParse && item.usage == Usage::Index {
             return error(&item.node, format!("{} is an index, which cannot be in what JSON PARSE changes", root.name(id)));
         }
-        let kind = owner.kind_of(id)?;
-        match &kind {
-            Kind::Floating(_) if self.rules.is_exact() => return no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
-            _ => {}
+        match owner.kind_of(id)? {
+            Kind::Floating(_) if self.rules.is_exact() => no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
+            Kind::Dbcs => no("as the code page of DBCS characters is not known"),
+            // As the Language Reference of IBM says. Those with REDEFINES are passed over before.
+            Kind::Pointer(_) => error(&item.node, format!("{} is a pointer, which cannot be in XML or JSON", root.name(id))),
+            _ => Ok(()),
         }
-        Ok(kind)
     }
 }
 
@@ -1066,7 +1114,7 @@ impl Root<'_, '_> {
     fn can_be(&self, id: ItemId, f: &Figurative) -> bool {
         let item = &self.owner.program.items[id];
         let is_integer = item.picture.as_ref().is_none_or(|p| p.category != Category::Numeric || p.scale <= 0);
-        *f == Figurative::Zero || item.usage == Usage::Display && is_integer
+        *f == Figurative::Zero || matches!(item.usage, Usage::Display | Usage::National) && is_integer
     }
 }
 
@@ -1076,12 +1124,22 @@ fn has_decimals(e: &Element) -> bool {
         Kind::Floating(_) => true,
         _ => false,
     };
-    has_point(&e.kind) || e.items.iter().flatten().any(has_decimals)
+    has_point(&e.place.kind) || e.items.iter().flatten().any(has_decimals)
 }
 
 /// Whether there is an item in it which is not a group.
 fn has_item(e: &Element) -> bool {
     e.items.as_ref().is_none_or(|i| i.iter().any(has_item))
+}
+
+fn is_text_item(item: &sem::DataItem) -> bool {
+    item.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Alphanumeric | Category::National))
+}
+
+/// Whether items of class national are written.
+fn has_national(e: &Element) -> bool {
+    let is_wide = matches!(&*e.place.kind, Kind::National | Kind::RightNational | Kind::NationalEdited(_));
+    !e.is_suppressed && e.items.as_ref().map_or(is_wide, |i| i.iter().any(has_national))
 }
 
 fn has_attribute_with_when(p: &Phrases) -> bool {

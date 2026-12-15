@@ -13,10 +13,11 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
     let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
-    let options = cobaltite_ir::Options { rules: rules.into(), utf8: true };
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
+    let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -227,6 +228,22 @@ fn other_programs() {
     check_all("[cics]\ncommarea = { value = 'wxyz' }", &both("CALL 'Q' USING DFHEIBLK DFHCOMMAREA. CALL 'Q' USING DFHEIBLK DFHCOMMAREA.", called), "1wxyz\n2wxyz\n");
     let (_, result, _) = outcome("[cics]", &both("CALL 'Q' USING A.", called));
     assert!(result.unwrap_err().contains("it has to be called with DFHEIBLK and DFHCOMMAREA first"));
+}
+
+/// The address of DFHCOMMAREA can be set, and that of the storage of a program which LINK
+/// started is gone after it.
+#[test]
+fn addresses() {
+    let linkage = "01 DFHCOMMAREA. 05 CA PIC X(4).\n01 W PIC X(4).";
+    let main = program("P", "01 A PIC X(4) VALUE 'main'. 01 PTR POINTER.", linkage,
+        "DISPLAY CA. SET ADDRESS OF DFHCOMMAREA TO ADDRESS OF A. DISPLAY CA. CICS{LINK PROGRAM('Q') COMMAREA(PTR)}.
+         SET ADDRESS OF W TO PTR. DISPLAY W. CICS{RETURN}.");
+    let sub = program("Q", "01 B PIC X(4) VALUE 'subp'.", "01 DFHCOMMAREA. 05 P1 POINTER.\n01 V PIC X(4).",
+        "SET P1 TO ADDRESS OF B. SET ADDRESS OF V TO P1. DISPLAY V. CICS{RETURN}.");
+    let both = format!("{main}END PROGRAM P.\n{sub}END PROGRAM Q.\n");
+    let (out, result, _) = outcome("[cics]\ncommarea = { value = 'wxyz' }", &both);
+    assert_eq!(out, "wxyz\nmain\nsubp\n");
+    assert!(result.unwrap_err().contains("W is used, but its address is not that of any storage, or of storage which is gone"));
 }
 
 #[test]

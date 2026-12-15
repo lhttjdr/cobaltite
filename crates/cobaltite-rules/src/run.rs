@@ -17,8 +17,10 @@ pub enum ReturnCode {
 /// Which digits an intermediate result has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Precision {
-    /// Those which the pictures give it.
+    /// Those which the pictures give it, and at most 30.
     Limited,
+    /// The same, but at most 31.
+    Limited31,
     /// All, and quotients 38 decimals.
     Exact,
     /// The first 40, wherever the decimal point is: decimal floating point.
@@ -67,7 +69,16 @@ impl RunRules {
 
     /// As IBM computes.
     pub fn is_limited(&self) -> bool {
-        self.precision == Precision::Limited
+        self.most_digits().is_some()
+    }
+
+    /// Those which an intermediate result can have, if it [is limited](Self::is_limited).
+    pub fn most_digits(&self) -> Option<u32> {
+        match self.precision {
+            Precision::Limited => Some(30),
+            Precision::Limited31 => Some(31),
+            Precision::Exact | Precision::Forty => None,
+        }
     }
 }
 
@@ -96,6 +107,9 @@ pub enum Shown {
     /// Only digits, where one tells the sign as on the mainframe: `12K` is -122.
     /// Positive numbers have it only if they are zoned: `12B`.
     AsStored,
+    /// Only digits, after a sign for those which can have one. With SIGN TRAILING
+    /// SEPARATE it is at the end. COMP has the digits of its picture.
+    SignInFront,
     /// Only digits, after a sign for binary items which can have one. COMP has the digits of
     /// its picture, and COMP-5 one more. COMP-1 and COMP-2 have an exponent. Not all is known,
     /// and programs which show other items with a sign, or COMP-X, are refused.
@@ -130,10 +144,13 @@ pub enum Surroundings {
 /// where one is not known, and so the values here are never used.
 const SELDOM_NEEDED: Run = Run {
     shown: Some(Shown::MicroFocus),
+    has_lilian_dates: Some(false),
+    quote_is_apostrophe: Some(false),
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     screens: Some(Screens::None),
     passes_integers: Some(false),
+    has_gnucobol_pointers: Some(false),
     surroundings: Some(Surroundings::None),
     closed_files_have_modes: Some(false),
     finds_files_before_modes: Some(false),
@@ -217,7 +234,12 @@ macro_rules! run_rules {
 
 run_rules! {
     precision: Precision = "arithmetic", |v| {
-        choice(v, &[("limited", Precision::Limited), ("exact", Precision::Exact), ("40-digits", Precision::Forty)])
+        choice(v, &[
+            ("limited", Precision::Limited),
+            ("limited-31", Precision::Limited31),
+            ("exact", Precision::Exact),
+            ("40-digits", Precision::Forty),
+        ])
     };
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
@@ -255,6 +277,7 @@ run_rules! {
             ("readable", Shown::Readable),
             ("digits-and-sign", Shown::DigitsAndSign),
             ("as-stored", Shown::AsStored),
+            ("sign-in-front", Shown::SignInFront),
             ("micro-focus", Shown::MicroFocus),
         ])
     };
@@ -268,6 +291,11 @@ run_rules! {
     /// DISPLAY can have ON EXCEPTION. Otherwise one after a DISPLAY belongs to
     /// the CALL which that is in.
     display_has_exceptions: bool = "on-exception-after-display", |v| choice(v, &[("of-call", false), ("of-display", true)]);
+    /// The figurative constant QUOTE is an apostrophe. Otherwise a quotation mark.
+    quote_is_apostrophe: bool = "quote", |v| choice(v, &[("quotation-mark", false), ("apostrophe", true)]);
+    /// Day 1 of FUNCTION INTEGER-OF-DATE and others is 15 October 1582. Otherwise 1 January
+    /// 1601, as the standard has it.
+    has_lilian_dates: bool = "integer-dates", |v| choice(v, &[("ansi", false), ("lilian", true)]);
     /// What ACCEPT and DISPLAY do on the screen, and the SCREEN SECTION.
     screens: Screens = "screens", |v| {
         choice(v, &[
@@ -300,6 +328,11 @@ run_rules! {
     /// Otherwise arguments need to be described as the parameters, and RETURNING is in both
     /// programs.
     passes_integers: bool = "by-value", |v| choice(v, &[("as-described", false), ("integers", true)]);
+    /// Pointers can be moved, go up and down, have an order, and are shown in hexadecimal
+    /// digits. INITIALIZE makes them NULL. ALLOCATE is for BASED items. Otherwise they can
+    /// only be set and be equal, INITIALIZE leaves them out, and ALLOCATE is for those of the
+    /// LINKAGE SECTION.
+    has_gnucobol_pointers: bool = "pointers", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
     /// PROGRAM COLLATING SEQUENCE is also for the programs in the one which has
     /// it, unless they have one themselves.
     inherits_collation: bool = "collating-sequence", |v| choice(v, &[("own", false), ("inherited", true)]);

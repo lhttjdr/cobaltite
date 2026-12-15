@@ -215,7 +215,8 @@ but also `TRUNC` and others which change what a program does.
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
-Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE`, which need pointers;
+Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` without pointers, with several rows or other
+types than those in [compatibility.md](compatibility.md#what-can-be-executed);
 `DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
 declares. `DESCRIBE` does not set `SQLDATA`, and `SQLERRD(1)` and `SQLERRD(2)` are never set.
@@ -224,12 +225,20 @@ The answers in a [description](input.md#sql) cannot depend on what is in host va
 Of `EXEC CICS`, [cics.md](cics.md#commands) has what is refused: above all whatever needs pointers, channels
 and containers, and files which are not key-sequenced. A task which `START` starts is not executed.
 
-Of the [XML and JSON statements](compatibility.md#xml-and-json), national items are missing, and for IBM
-`SUPPRESS EVERY … CONTENT`, which the grammar does not have. For documents which are not well formed, the
+Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
+
+These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
+
+- IBM: `NOZWB`, `NOADV`, `VLR(COMPAT)`, `SSRANGE(ZLEN)`, `NUMCHECK` with `ABD` for binary items, and floating point with
+  `ARITH(EXTEND)`. With `PGMNAME(COMPAT)`, which is the default, names should end after 8 characters. Ours do not. And
+  `CANCEL` should have no effect on programs which are called by a literal with `NODYNAM`, the default as well.
+- Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
+  not in its lists in `options.rs`.
+- GnuCOBOL: `COMP1"BINARY"`, `CALLFH`, and what changes the reserved words.
 
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of

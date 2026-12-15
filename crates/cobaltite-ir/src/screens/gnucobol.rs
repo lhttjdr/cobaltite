@@ -209,7 +209,7 @@ impl Lowerer<'_> {
                 text(text_of(n).replace(point, "").as_bytes())
             }
             Value::Operand(from @ (Operand::Text(_) | Operand::Function(_))) => one(from),
-            Value::Operand(_) => error(n, "not supported: this on the screen of GnuCOBOL"),
+            _ => error(n, "not supported: this on the screen of GnuCOBOL"),
         }
     }
 

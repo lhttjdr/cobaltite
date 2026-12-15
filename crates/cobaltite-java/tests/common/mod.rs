@@ -67,34 +67,38 @@ pub fn model(source: &str) -> cobaltite_semantics::Model {
 }
 
 pub fn model_by(source: &str, dialect: Dialect) -> cobaltite_semantics::Model {
+    model_with(source, cobaltite_semantics::Options::of(dialect))
+}
+
+pub fn model_with(source: &str, options: cobaltite_semantics::Options) -> cobaltite_semantics::Model {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, executing: true, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect))
+    cobaltite_semantics::analyze(&results.tree.unwrap(), options)
 }
 
-pub fn options(dialect: Dialect) -> cobaltite_java::Options {
-    cobaltite_java::Options { rules: cobaltite_semantics::Rules::of(dialect), utf8: true }
+pub fn options() -> cobaltite_java::Options {
+    cobaltite_java::Options { utf8: true }
 }
 
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn translated(source: &str) -> Result<Class, Vec<String>> {
-    let classes = cobaltite_java::translate(&[&model(source)], options(Default::default()));
+    let classes = cobaltite_java::translate(&[&model(source)], options());
     classes.map(|mut c| c.remove(0)).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 pub fn translated_together(sources: &[String], dialect: Dialect) -> Result<Vec<Class>, Vec<String>> {
     let models: Vec<_> = sources.iter().map(|s| model_by(s, dialect)).collect();
     let all: Vec<_> = models.iter().collect();
-    cobaltite_java::translate(&all, options(dialect)).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_java::translate(&all, options()).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
-    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model_by(s, dialect), options(dialect)).unwrap()).collect());
+    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model_by(s, dialect), options()).unwrap()).collect());
     let mut out = Vec::new();
     let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = cobaltite_interp::run_in(&programs, world);

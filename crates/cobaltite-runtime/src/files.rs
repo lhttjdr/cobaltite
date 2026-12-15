@@ -78,6 +78,17 @@ const TOO_LONG: Status = *b"06";
 const WRONG_LENGTH: Status = *b"04";
 const DOES_NOT_FIT: Status = *b"39";
 const FAILED: Status = *b"30";
+
+/// Why a file cannot be opened. 35 is for one which has to be there. If it is to be
+/// created, its directory is missing.
+pub(crate) fn not_opened(e: &std::io::Error, is_created: bool) -> Status {
+    match e.kind() {
+        ErrorKind::NotFound if !is_created => *b"35",
+        ErrorKind::PermissionDenied => *b"37",
+        _ => FAILED,
+    }
+}
+
 /// The values for LINAGE are not possible.
 pub const WRONG_PAGE: Status = *b"57";
 /// GnuCOBOL does not write control characters as lines.
@@ -184,6 +195,9 @@ impl SequentialFile {
             self.open = Some(Open::new(Stream::Missing));
             return WAS_MISSING;
         }
+        if path.is_dir() {
+            return *b"37";
+        }
         let mut options = OpenOptions::new();
         let file = match mode {
             OpenMode::Input => options.read(true),
@@ -192,15 +206,8 @@ impl SequentialFile {
             OpenMode::Extend => options.append(true).create(is_missing),
         };
         let mut file = match file.open(path) {
-            Ok(f) if f.metadata().is_ok_and(|m| m.is_dir()) => return *b"37",
             Ok(f) => f,
-            Err(e) => {
-                return match e.kind() {
-                    ErrorKind::NotFound => *b"35",
-                    ErrorKind::PermissionDenied => *b"37",
-                    _ => FAILED,
-                }
-            }
+            Err(e) => return not_opened(&e, is_missing || mode == OpenMode::Output),
         };
         if self.organization == Organization::Counted {
             // Only the first record tells whether it is a file of this kind.
@@ -642,6 +649,18 @@ mod tests {
             f.close();
             assert_eq!(std::fs::read(path).unwrap(), b" A B\n\n");
         });
+    }
+
+    #[test]
+    fn missing_directories() {
+        let directory = std::env::temp_dir();
+        let inside = directory.join(format!("cobaltite-missing-{}", std::process::id())).join("x");
+        let opened = |path: &Path, mode, is_optional| SequentialFile::new(Organization::Fixed, 2, FileRules::default()).optional(is_optional).open(path, mode);
+        assert_eq!(opened(&inside, OpenMode::Output, false), *b"30");
+        assert_eq!(opened(&inside, OpenMode::Extend, true), *b"30");
+        assert_eq!(opened(&inside, OpenMode::Extend, false), *b"35");
+        assert_eq!(opened(&inside, OpenMode::Input, false), *b"35");
+        assert_eq!(opened(&directory, OpenMode::Output, false), *b"37");
     }
 
     #[test]
