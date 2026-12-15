@@ -359,9 +359,15 @@ impl<'a> Machine<'a> {
         }
         self.out.flush().and_then(|_| self.errors.flush()).map_err(Failure::Output)?;
         let id = self.current.program;
-        // The system gets the bytes of the area as those of RETURN-CODE, which has its size.
-        let return_code = &self.programs[id].return_code;
-        let area = self.given.map_or_else(|| return_code.clone(), |g| Place { kind: return_code.kind.clone(), ..g.clone() });
+        // The system gets the area as COMP-5 of its size, as RETURN-CODE would get it.
+        let program = &self.programs[id];
+        let area = match self.given {
+            Some(g) => {
+                let (_, number) = cobaltite_ir::system_area(program).map_err(|t| Problem::Text(t).at(id, &Position::default()))?;
+                Place { kind: std::rc::Rc::new(Kind::Number(number)), ..g.clone() }
+            }
+            None => program.return_code.clone(),
+        };
         let code = self.number(&area).map_err(|p| p.at(id, &Position::default()))?;
         Ok(code.value as i32)
     }
@@ -656,7 +662,7 @@ impl<'a> Machine<'a> {
 
     /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not
     /// have it, and give their RETURN-CODE. For Micro Focus a program without it gives what is
-    /// in the system area, which is its RETURN-CODE here, to an item of the same size
+    /// in the system area, which has the size of an address, to an item of the same size
     /// (HRLHLHPDF804).
     fn check_returning(&self, called: &Program, returning: Option<&Returning>) -> Result1<()> {
         cobaltite_ir::check_returning(self.rules().by_value, called, returning).map_err(Problem::Text)
@@ -715,16 +721,19 @@ impl<'a> Machine<'a> {
             return Ok(None);
         };
         let program = &self.programs[self.current.program];
-        let area = giving.unwrap_or(&program.return_code);
-        let code = self.range(area)?;
-        let from = program.returning.as_ref().unwrap_or(area);
-        let given = self.memory[self.range(from)?].to_vec();
         let is_area = program.rules.by_value == ByValue::SystemArea && program.returning.is_none();
+        let (from, given) = match self.given_back(program, giving, is_area) {
+            Ok(back) => back,
+            Err(problem) => {
+                self.callers.push(caller);
+                return Err(problem);
+            }
+        };
         // What GIVING of the CALL names has the type and usage of what was given (HRLHLHPDF804).
         if let (Some(Returning::Item(to)), true) = (self.current.returning, is_area) {
-            if !cobaltite_ir::is_of_type(&area.kind, &to.kind, program.rules.is_little_endian) {
+            if !cobaltite_ir::is_of_type(&from.kind, &to.kind, program.rules.is_little_endian) {
                 self.callers.push(caller);
-                return Err(Problem::Text(cobaltite_ir::not_of_type(&program.name, area, to)));
+                return Err(Problem::Text(cobaltite_ir::not_of_type(&program.name, &from, to)));
             }
         }
         self.cics.left(self.callers.len());
@@ -741,9 +750,16 @@ impl<'a> Machine<'a> {
                 move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Nothing) => {}
+            // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
+            None if is_area => {
+                let return_code = &self.programs[self.current.program].return_code;
+                let range = self.range(return_code)?;
+                let operand = Operand::Item(from.clone());
+                move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+            }
             None => {
                 let to = self.range(&self.programs[self.current.program].return_code)?;
-                self.memory.copy_within(code, to.start);
+                self.memory[to].copy_from_slice(&given);
             }
         }
         for part in &self.programs[left.program].local {
@@ -759,6 +775,27 @@ impl<'a> Machine<'a> {
             self.unload(left.program)?;
         }
         Ok(Some(left.then))
+    }
+
+    /// What a program gives back when it comes back, and its bytes. For Micro Focus, if it has no
+    /// RETURNING in its header, that is the system area, which has the size of an address: as
+    /// GIVING of GOBACK or EXIT PROGRAM left it, or else with the RETURN-CODE of the program,
+    /// as a MOVE to COMP-5 of that size would put it there (HRLHLHPDF804, HRLHLHPDF907).
+    /// Otherwise the item after RETURNING, or the RETURN-CODE.
+    fn given_back(&self, program: &Program, giving: Option<&Place>, is_area: bool) -> Result1<(Place, Vec<u8>)> {
+        let return_code = &program.return_code;
+        if !is_area {
+            let from = program.returning.as_ref().unwrap_or(return_code);
+            return Ok((from.clone(), self.memory[self.range(from)?].to_vec()));
+        }
+        if let Some(given) = giving {
+            return Ok((given.clone(), self.memory[self.range(given)?].to_vec()));
+        }
+        let (size, number) = cobaltite_ir::system_area(program).map_err(Problem::Text)?;
+        let area = Place { kind: std::rc::Rc::new(Kind::Number(number)), size, ..return_code.clone() };
+        let (code, mut bytes) = (&self.memory[self.range(return_code)?], vec![0; area.size]);
+        move_to(&area.kind, &mut bytes, Source::Item(&return_code.kind, code)).map_err(|f| not_valid(f, &Operand::Item(return_code.clone()), code))?;
+        Ok((area, bytes))
     }
 
     /// The next call of a program starts it anew, and those in it.

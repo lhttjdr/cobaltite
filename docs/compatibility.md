@@ -234,19 +234,22 @@ program is refused, or ends with an error at the `CALL`.
 
 For Micro Focus, from its Language Reference:
 
-- `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the 4 bytes of the
-  system area, without the decimal point. The parameter is a binary item of 4 bytes, of any usage and picture.
-  With `SIZE` after it a numeric literal has that many bytes, from 1 to 4.
+- The system area has the size of an address: 4 bytes, or 8 with rules which have addresses of 8 bytes.
+- `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the bytes of the
+  system area, without the decimal point. The parameter is a binary item of that size, of any usage and picture.
+  With `SIZE` after it a numeric literal has that many bytes, from 1 to the size of the area.
 - It passes binary items as `COMP-5`. The parameter has the same description but for its usage, which can be
   `BINARY`, `COMP`, `COMP-4`, `COMP-5` or `COMP-X`, and the bytes are put in its order.
-- Other items and literals of up to 4 bytes are passed as they are, to a parameter with the same description.
+- Other items and literals of up to the size of the system area are passed as they are, to a parameter with the same description.
   Alphanumeric and national literals also need fewer than 8 characters.
 - Items in floating point, larger ones and parts of items are refused.
-- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item of 4 bytes, or
-  `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays as it was.
-  Without the phrase the system area gets `RETURN-CODE`.
-- `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item of 4 bytes if the other program
-  has no `RETURNING` in its header, and gets the bytes of the system area. When the program comes back, the item
+- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
+  system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
+  as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
+  there. A smaller item is refused, as no page tells what the rest of the area then has.
+- `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
+  other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
+  gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. With a program which has `RETURNING` it is as for IBM.
@@ -541,8 +544,13 @@ For GnuCOBOL that is the only difference we know of, except that the numbers of 
 `ALLOCATE` without `INITIALIZED` gives zeros. A parameter which the caller did not give has no address for IBM, as its
 manual says, and for GnuCOBOL its `ADDRESS OF` is `NULL`, as cobc 3.2 does it.
 
-For Micro Focus, `INITIALIZE` sets pointers to `NULL` as the directive `INITPTR` is on by default; `NOINITPTR` is refused.
-`INITIALIZE ... REPLACING DATA-POINTER`, `PROGRAM-POINTER`, `FUNCTION-POINTER` or `OBJECT-REFERENCE` is refused for all.
+For Micro Focus, `INITIALIZE` sets pointers to `NULL` with the directive `INITPTR`, which is on by default. With
+`NOINITPTR` it leaves them as they are. `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
+each pointer of that kind to it, as `SET` would. With the directive `FASTINIT`, which is on by default, in each table
+of groups the first element gives its `FILLER` items and pointers to the other elements before the items are set;
+not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them.
+`REPLACING OBJECT-REFERENCE` is refused, as object references are only executed for IBM, and `REPLACING
+FUNCTION-POINTER` is refused for all, as are the categories of pointers for IBM and GnuCOBOL.
 
 With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and so is what `EXEC CICS ADDRESS COMMAREA`
 gives. The storage of a program which `LINK`

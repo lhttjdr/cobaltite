@@ -406,6 +406,7 @@ fn program<'a>(
         entry: 0,
         procedures: std::mem::take(&mut l.procedures),
         asks_exceptions: l.asks_exceptions.get(),
+        system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),

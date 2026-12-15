@@ -67,6 +67,15 @@ pub struct Settings {
     /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
     /// Reference of 6.4).
     pub allows_empty_parts: bool,
+    /// INITPTR of Micro Focus, its default: INITIALIZE sets data pointers, program pointers
+    /// and object references. With NOINITPTR it does not change them (the page INITPTR and
+    /// HRLHLHPDF90B in Visual COBOL 8.0). Only Micro Focus looks at it.
+    pub initializes_pointers: bool,
+    /// FASTINIT of Micro Focus, its default, which DIALECT"MF" sets as well: in a table of groups
+    /// which INITIALIZE goes through, the FILLER items, pointers and object references of the
+    /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
+    /// COBOL 8.0). False for others.
+    pub fast_init: bool,
 }
 
 /// The compilers whose options are known here.
@@ -103,6 +112,8 @@ enum Effect {
     ControlByte(bool),
     CheckVarying(bool),
     EmptyParts(bool),
+    InitializePointers(bool),
+    FastInit(bool),
     Currency(Option<char>),
     DbcsForN(bool),
 
@@ -153,6 +164,7 @@ impl Settings {
         // QUALIFY(COMPAT) is the default of IBM ("QUALIFY" in the Programming Guide of 6.4).
         // VLR(STANDARD) is its default.
         let checks_varying = (Family::of(&rules) == Some(Family::Ibm)).then_some(false);
+        let fast_init = Family::of(&rules) == Some(Family::MicroFocus);
         Settings {
             rules,
             is_initial: false,
@@ -164,6 +176,8 @@ impl Settings {
             has_control_byte: false,
             checks_varying,
             allows_empty_parts: false,
+            initializes_pointers: true,
+            fast_init,
         }
     }
 
@@ -237,6 +251,8 @@ impl Settings {
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
+            Effect::InitializePointers(does) => self.initializes_pointers = does,
+            Effect::FastInit(is_fast) => self.fast_init = is_fast,
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
 
@@ -594,7 +610,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
     ("CANCELLBR", ""), ("CHARSET", "ASCII"), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("NOCOMS85", ""), ("CURRENTDATE", "MMDDYY"),
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("DIALECT", "MF"), ("NODG", ""), ("NODOSVS", ""),
-    ("DYNAM", ""), ("NOENTCOBOL", ""), ("FASTINIT", ""), ("NOFDCLEAR", ""), ("NOFOLDCALLNAME", ""), ("NOFPROUNDING", ""),
+    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFDCLEAR", ""), ("NOFOLDCALLNAME", ""), ("NOFPROUNDING", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""), ("MF", ""),
     ("MFCOMMENT", ""), ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("OPTIONALFILE", ""), ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"),
@@ -658,8 +674,11 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
         ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
         ("CALLFH" | "SQL", _) if is_plain => Effect::None,
-        // The default, with which INITIALIZE makes pointers NULL. NOINITPTR is refused.
-        ("INITPTR", _) if is_plain => Effect::None,
+        // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
+        ("INITPTR", _) if is_plain => Effect::InitializePointers(true),
+        ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
+        ("FASTINIT", _) if is_plain => Effect::FastInit(true),
+        ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -759,12 +778,18 @@ mod tests {
         assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::Moves));
         assert_eq!(s.rules.storage.signed_binary.as_ref().unwrap().get(1), Some(2));
         assert_eq!(set("CURRENCY-SIGN\"70\"").currency, Some('F'));
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert!(plain.initializes_pointers && plain.fast_init && !Settings::new(Rules::of(Dialect::Ibm)).fast_init);
+        let off = set("NOINITPTR NOFASTINIT");
+        assert!(!off.initializes_pointers && !off.fast_init);
+        let on = set("NOINITPTR NOFASTINIT INITPTR FASTINIT");
+        assert!(on.initializes_pointers && on.fast_init);
         // What is after CONSTANT is its name and value, not options.
         assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" CONSTANT SIGN 5 NOTRUNC").rules.run.cuts_binaries, Some(false));
         // Nothing changes, so it does not matter where it is.
         let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\"", "NOINITPTR"] {
+        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
