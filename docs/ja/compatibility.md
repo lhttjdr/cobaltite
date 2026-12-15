@@ -165,7 +165,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 固定、自由、可変、TANDEM 形式 | ✔ |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
-| `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす |
+| `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` は扱わない |
 | `EXEC CICS` | ✔ コマンドとそのオプション；EIB のフィールド |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ データの流れについては他と同じ呼び出し；`--input` 付きで実行される。[dli.md](dli.md) を参照 |

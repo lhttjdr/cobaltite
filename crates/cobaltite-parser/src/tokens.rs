@@ -5,7 +5,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing,
+    CompilerDirectives, ContinuationOfLines, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SqlComments,
 };
 use cobaltite_cobol::{column_rule, CobolProject};
 use cobaltite_core::data::ColumnRule;
@@ -72,7 +72,7 @@ pub fn cobol_tokens(
         }
     };
     if !preprocessing {
-        return words(Box::new(ContinuationOfLines::new(comments)));
+        return words(Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments)))));
     }
 
     let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
@@ -82,7 +82,8 @@ pub fn cobol_tokens(
     let ignores_libraries = dialect.is_some_and(|d| d.ignores_missing_libraries());
     let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines).ignoring_missing_libraries(ignores_libraries);
     let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone());
-    let continuations = ContinuationOfLines::new(Box::new(sql));
+    // After the copybooks, which can have SQL as well.
+    let continuations = ContinuationOfLines::new(Box::new(SqlComments::new(Box::new(sql))));
     let replaced = replacing(Box::new(continuations));
     let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines);
     words(Box::new(replacing(Box::new(replace))))

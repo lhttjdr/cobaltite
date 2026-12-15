@@ -641,6 +641,18 @@ B
     assert!(matches!(&failure, Failure::Program { text, .. } if text == "the description of the input has no answer for CLOSE C1"), "{failure}");
 }
 
+/// Comments, and so the optimizer hints of Oracle, are not in the text of a statement, and an
+/// answer is for the statement without them.
+#[test]
+fn hints() {
+    let toml = format!("{}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['a']]"), answer("DELETE FROM T", "sqlcode = 0"));
+    let program = "SQL{SELECT /*+ INDEX(T I1) */ A INTO :NAME FROM T}. DISPLAY NAME.
+        SQL{EXECUTE IMMEDIATE 'DELETE /*+ FULL(T) */ FROM T'}. DISPLAY SQLCODE.";
+    let d = check(&toml, program, "a    \n+0000000000\n");
+    assert_eq!(d.statements()[0].text, "SELECT A INTO :NAME FROM T");
+    assert_eq!(d.statements()[1].dynamic.as_deref(), Some("DELETE /*+ FULL(T) */ FROM T"));
+}
+
 #[test]
 fn not_supported() {
     // Nothing is executed without a description.

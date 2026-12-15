@@ -597,6 +597,56 @@ fn github_82_declare_cursor() {
     assert!(nodes(&r, "unknown").iter().all(String::is_empty));
 }
 
+/// DELETE with a name for its table: t_alias of DELETE in the SQL Language Reference of Oracle,
+/// a correlation name for Db2.
+#[test]
+fn delete_with_a_name_for_the_table() {
+    let r = free(&code("EXEC SQL DELETE FROM T1 A WHERE A.C = :X END-EXEC. EXEC SQL DELETE FROM T2 AS B END-EXEC.
+        EXEC SQL DELETE FROM T3 WHERE C = 1 END-EXEC. EXEC SQL DELETE FROM T4 WITH UR END-EXEC"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "correlationName"), ["A", "B"]);
+    assert_eq!(nodes(&r, "where"), ["WHERE A.C = :X", "WHERE C = 1"]);
+    assert_eq!(nodes(&r, "targetTable"), ["T1", "T2", "T3", "T4"]);
+}
+
+/// Comments of SQL, and the optimizer hints of Oracle among them, which are comments by
+/// "Comments" in its SQL Language Reference: the grammar does not see them.
+#[test]
+fn hints_in_sql() {
+    let sql = [
+        "SELECT /*+ INDEX(T1 I1) */ A INTO :X FROM T1 WHERE B IN (SELECT /*+ FULL(T2) */ B FROM T2)",
+        "INSERT /*+ APPEND */ INTO T1 SELECT /*+ PARALLEL(T2, 4) */ * FROM T2 UNION ALL SELECT /*+ FIRST_ROWS */ * FROM T3",
+        "UPDATE /*+ INDEX(T1) */ T1 SET A = 1 /* not a hint */ WHERE B = :X",
+        "DELETE /*+ FULL(A) */ FROM T1 A WHERE A.C = :X",
+    ];
+    let program = sql.iter().map(|s| format!("EXEC SQL {s} END-EXEC")).collect::<Vec<_>>().join(". ");
+    // Without the comments.
+    fn walk(t: &Rc<Tree>, name: &str, out: &mut Vec<String>) {
+        if t.is_node_named(name) {
+            out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+        t.children().iter().for_each(|c| walk(c, name, out));
+    }
+    let program_text = |r: &ParseResults, name: &str| {
+        let mut all = Vec::new();
+        walk(r.tree.as_ref().unwrap(), name, &mut all);
+        all
+    };
+    let folder = Folder::new("hints", &[]);
+    for r in [free(&code(&program)), folder.parse(&code(&program))] {
+        assert_eq!(complaints(&r), Vec::<String>::new());
+        assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+        assert_eq!(program_text(&r, "selectStatement")[0], "SELECT A INTO :X FROM T1 WHERE B IN (SELECT B FROM T2)");
+        assert_eq!(program_text(&r, "deleteStatement"), ["DELETE FROM T1 A WHERE A.C = :X"]);
+        let tokens = r.tree.unwrap().tokens();
+        let hint = tokens.iter().find(|t| t.text() == "APPEND").unwrap();
+        assert!(hint.has_tag(cobaltite_core::data::Tag::COMMENT));
+    }
+    // Only in SQL: a COBOL program has no such comments.
+    let r = free(&code("COMPUTE A = B / C * D"));
+    assert!(r.tree.unwrap().tokens().iter().all(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT)));
+}
+
 /// Upstream's `EmbeddedSqlBalancerRegressionTest`.
 #[test]
 fn embedded_select_with_a_subquery() {

@@ -226,6 +226,8 @@ pub fn words(text: &str) -> Vec<String> {
         let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '#' | '$' | '@');
         let length = match c {
             '"' | '\'' => rest[1..].find(c).map_or(rest.len(), |i| i + 2),
+            // A comment, also a hint of Oracle, is not a word: see `SqlComments` of `cobaltite_cobol`.
+            '/' if rest.starts_with("/*") => rest[2..].find("*/").map_or(rest.len(), |i| i + 4),
             _ if rest.starts_with(ANYTHING) => ANYTHING.len(),
             _ if is_word(c) => rest.find(|c| !is_word(c)).unwrap_or(rest.len()),
             _ => c.len_utf8(),
@@ -233,6 +235,7 @@ pub fn words(text: &str) -> Vec<String> {
         let (word, after) = rest.split_at(length);
         match c {
             _ if c.is_whitespace() => {}
+            '/' if word.starts_with("/*") => {}
             '"' | '\'' => out.push(word.to_string()),
             _ => out.push(word.to_uppercase()),
         }
