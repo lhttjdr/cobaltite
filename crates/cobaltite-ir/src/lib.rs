@@ -92,6 +92,8 @@ pub struct Program {
     pub based: Vec<Based>,
     /// It has pointers, and uses them.
     pub uses_pointers: bool,
+    /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
+    pub comma_is_point: bool,
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,

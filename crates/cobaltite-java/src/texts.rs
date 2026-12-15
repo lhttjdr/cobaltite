@@ -507,6 +507,9 @@ impl Translator<'_> {
                     format!("Cobol.show({path})")
                 })
             }
+            Operand::Item(p) if self.ir.comma_is_point && style(&self.ir.rules) == Style::Readable && (number_of(p).is_some_and(|n| n.scale != 0) || self.with_decimals(p).is_some()) => {
+                self.no(format!("DISPLAY of {}, which has decimals, with DECIMAL-POINT IS COMMA", p.name))
+            }
             Operand::Item(p) => match number_of(p) {
                 Some(n) if n.repr == Repr::Integer && self.with_decimals(p).is_some() => {
                     let described = self.with_decimals(p).expect("has them");

@@ -1021,7 +1021,14 @@ impl<'a> Machine<'a> {
             Operand::Function(f) => self.text_function(f)?,
             Operand::Item(p) => {
                 let bytes = &self.memory[self.range(p)?];
-                display_as(cobaltite_ir::style(self.rules()), &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?
+                use cobaltite_runtime::Style;
+                let style = cobaltite_ir::style(self.rules());
+                let mut shown = display_as(style, &p.kind, bytes).map_err(|f| not_valid(f, operand, bytes))?;
+                // The point is the only one there.
+                if style == Style::Readable && matches!(&*p.kind, Kind::Number(_)) && self.programs[self.current.program].comma_is_point {
+                    shown.iter_mut().filter(|b| **b == b'.').for_each(|b| *b = b',');
+                }
+                shown
             }
             Operand::Figurative(Figurative::All(t) | Figurative::AllNational(t)) | Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Figurative(f) => figurative_bytes(f, 1),
