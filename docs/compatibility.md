@@ -919,7 +919,7 @@ position.
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
 | `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ not screens |
 | `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
-| Intrinsic functions | ✔ not `MODULE-CALLER-ID`, `EXCEPTION-STATUS`, `EXCEPTION-FILE`, nor `DISPLAY` of an argument which a function picks, for `GC` |
+| Intrinsic functions | ✔ not `EXCEPTION-STATUS` nor `EXCEPTION-FILE` |
 | Switches | ✔ with `compile --switches` |
 | `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, and those which a description of the input tells about, `BY REFERENCE` and `OMITTED`; not `BY VALUE`, `RETURNING`, a pointer to a program, recursion, `LOCAL-STORAGE` |
 | Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, files in `INITIAL` programs, and a name, FILE STATUS, RELATIVE KEY or length of records in the `LINKAGE SECTION`; not one which is subscripted, reference-modified or moved by `OCCURS DEPENDING ON`, nor such a record area |

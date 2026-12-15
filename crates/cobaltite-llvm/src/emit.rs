@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
-    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
+    Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Passing, Place, Position, Program, Reading, Relation, Start, Store, TextCall, TextFunction, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, NONE, VERSION};
@@ -111,6 +111,8 @@ declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i6
 declare void @cbl_calls(ptr, i32, i1)
 declare i1 @cbl_enter(ptr, i32)
 declare void @cbl_leave(ptr, i32)
+declare void @cbl_caller(ptr, i32)
+declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32)
 declare void @cbl_perform(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
@@ -146,6 +148,11 @@ declare void @cbl_every_table(ptr, i32, i64, i64, i32)
 declare void @cbl_every_texts(ptr, ptr, i64, i64, i64, i32)
 declare void @cbl_every_numbers(ptr, i32, i32, ptr, i64, i64, i64, i32)
 declare i32 @cbl_text_function(ptr, i32, i32)
+declare void @cbl_shown_begin(ptr)
+declare void @cbl_shown_again(ptr)
+declare void @cbl_call_shown(ptr)
+declare void @cbl_every_shown(ptr, i32, i32, ptr, i64, i64, i64, i32)
+declare i32 @cbl_shown_argument(ptr, i32, i1)
 declare i32 @cbl_as_stored(ptr, i32, ptr, i64)
 declare void @cbl_result_part(ptr, i32, i32, i32, i64, i32)
 declare void @cbl_display_result(ptr, i32)
@@ -1114,24 +1121,7 @@ impl<'a> Gen<'a> {
                 }
             }
             Operation::Display { items, newline, to_errors } => {
-                for i in items {
-                    match i {
-                        Operand::Item(p) => {
-                            let a = self.place(p);
-                            let kind = self.t.kind(&p.kind);
-                            let name = self.text(&p.name);
-                            self.line(format!("call void @cbl_display_item(ptr %ctx, i32 {program}, i32 {kind}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
-                        }
-                        Operand::Function(f) => {
-                            let id = self.text_function(f);
-                            self.line(format!("call void @cbl_display_result(ptr %ctx, i32 {id})"));
-                        }
-                        other => {
-                            let (_, id, ..) = self.source(other);
-                            self.line(format!("call void @cbl_display_constant(ptr %ctx, i32 {id})"));
-                        }
-                    }
-                }
+                items.iter().for_each(|i| self.display(i));
                 self.line(format!("call void @cbl_display_end(ptr %ctx, i1 {newline}, i1 {to_errors})"));
             }
             Operation::Accept { to, from } => {
@@ -1401,6 +1391,85 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// What DISPLAY shows of an operand, which is added to what it shows.
+    fn display(&mut self, i: &Operand) {
+        let program = self.program;
+        match i {
+            Operand::Item(p) => {
+                let a = self.place(p);
+                let kind = self.t.kind(&p.kind);
+                let name = self.text(&p.name);
+                self.line(format!("call void @cbl_display_item(ptr %ctx, i32 {program}, i32 {kind}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+            }
+            Operand::Function(f) => {
+                let id = self.text_function(f);
+                self.line(format!("call void @cbl_display_result(ptr %ctx, i32 {id})"));
+            }
+            other => {
+                let (_, id, ..) = self.source(other);
+                self.line(format!("call void @cbl_display_constant(ptr %ctx, i32 {id})"));
+            }
+        }
+    }
+
+    /// How DISPLAY shows the argument which a function of numbers stands for, for GnuCOBOL: as
+    /// the interpreter's `shown_argument` has it.
+    fn shown_argument(&mut self, f: &TextCall) -> String {
+        self.line("call void @cbl_call_begin(ptr %ctx)");
+        self.line("call void @cbl_shown_begin(ptr %ctx)");
+        match f.numbers.first() {
+            Some(Expression::Function(n)) if n.function == NumberFunction::Median => {
+                let h = self.number_function(n, cobaltite_native::EXACT);
+                self.line(format!("call void @cbl_call_number(ptr %ctx, i32 {h})"));
+                self.line("call void @cbl_shown_again(ptr %ctx)");
+                for g in &n.numbers {
+                    match g {
+                        Given::One(e) => {
+                            let h = self.expression(e, cobaltite_native::EXACT, None);
+                            self.line(format!("call void @cbl_call_number(ptr %ctx, i32 {h})"));
+                        }
+                        Given::Every(e) => {
+                            let (a, all, name) = self.every(e);
+                            let kind = self.t.kind(&e.place.kind);
+                            self.line(format!(
+                                "call void @cbl_every_numbers(ptr %ctx, i32 {}, i32 {kind}, ptr {}, i64 {}, i64 {}, i64 {all}, i32 {name})",
+                                cobaltite_native::EXACT,
+                                a.ptr,
+                                a.len,
+                                a.offset
+                            ));
+                        }
+                    }
+                }
+            }
+            Some(n) => {
+                let h = self.evaluate(n);
+                self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
+            }
+            None => {}
+        }
+        self.line("call void @cbl_shown_again(ptr %ctx)");
+        let program = self.program;
+        for g in &f.arguments {
+            match g {
+                Given::One(o) => {
+                    self.display(o);
+                    self.line("call void @cbl_call_shown(ptr %ctx)");
+                }
+                Given::Every(e) => {
+                    let (a, all, name) = self.every(e);
+                    let kind = self.t.kind(&e.place.kind);
+                    self.line(format!(
+                        "call void @cbl_every_shown(ptr %ctx, i32 {program}, i32 {kind}, ptr {}, i64 {}, i64 {}, i64 {all}, i32 {name})",
+                        a.ptr, a.len, a.offset
+                    ));
+                }
+            }
+        }
+        let is_floating = matches!(f.arguments.first(), Some(Given::One(Operand::Item(p))) if p.is_float());
+        self.call("i32", "cbl_shown_argument", &format!("ptr %ctx, i32 {program}, i1 {is_floating}"))
+    }
+
     // -- intrinsic functions -----------------------------------------------------
 
     /// A function which gives a number, in an expression computed with `ty`: as the
@@ -1459,14 +1528,7 @@ impl<'a> Gen<'a> {
     /// `text_function` has it.
     fn text_function(&mut self, f: &TextCall) -> String {
         let id = match f.function {
-            TextFunction::ShownArgument | TextFunction::ShownAbsolute => {
-                self.refuse("DISPLAY of an argument of a function, for GnuCOBOL");
-                return "0".into();
-            }
-            TextFunction::ModuleCaller => {
-                self.refuse("MODULE-CALLER-ID");
-                return "0".into();
-            }
+            TextFunction::ShownArgument | TextFunction::ShownAbsolute => self.shown_argument(f),
             TextFunction::ExceptionStatus | TextFunction::ExceptionFile => {
                 self.refuse("EXCEPTION-STATUS and EXCEPTION-FILE");
                 return "0".into();
@@ -2030,7 +2092,9 @@ impl<'a> Gen<'a> {
                     self.line(format!("{a} = load ptr, ptr {args}"));
                     self.line(format!("{l} = load ptr, ptr {lens}"));
                     self.line(format!("{c} = load i64, ptr {count}"));
+                    self.line(format!("call void @cbl_caller(ptr %ctx, i32 {})", self.program));
                     self.line(format!("call void @p{owner}(ptr %ctx, ptr {a}, ptr {l}, i64 {c}, i1 false, i32 {k})"));
+                    self.line("call void @cbl_caller_back(ptr %ctx)");
                     let then = self.to(*then);
                     self.line(format!("br label %{then}"));
                 }
@@ -2264,7 +2328,9 @@ impl<'a> Gen<'a> {
             self.line(format!("br label %{on}"));
             self.start(&on);
         }
+        self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 -1)"));
+        self.line("call void @cbl_caller_back(ptr %ctx)");
         // Its RETURN-CODE is that of the program which called it.
         match (self.fixed(id, &callee.return_code), self.fixed(program, &programs[program].return_code)) {
             (Some((of, from)), Some((to_of, to))) => {

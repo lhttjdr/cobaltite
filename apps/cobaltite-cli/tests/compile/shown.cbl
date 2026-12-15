@@ -1,0 +1,44 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+      * DISPLAY of the argument which ORD-MAX and the like stand for,
+      * and MODULE-CALLER-ID, for GnuCOBOL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 A PIC S9(3)V9 VALUE -12.5.
+       01 B PIC 9(4) VALUE 42.
+       01 C PIC S99 COMP VALUE -7.
+       01 F COMP-2 VALUE -2.5.
+       01 T.
+          05 V PIC S99 OCCURS 4 VALUE 3.
+       PROCEDURE DIVISION.
+           MOVE -5 TO V(2)
+           MOVE 9 TO V(4)
+           DISPLAY "MAX [" FUNCTION MAX(A B C) "]"
+           DISPLAY "MIN [" FUNCTION MIN(A B C) "]"
+           DISPLAY "MAX-ALL [" FUNCTION MAX(V(ALL)) "]"
+           DISPLAY "MIN-LIT [" FUNCTION MIN(7 2.50 3) "]"
+           DISPLAY "MEDIAN-ODD [" FUNCTION MEDIAN(A B C) "]"
+           DISPLAY "MEDIAN-EVEN [" FUNCTION MEDIAN(V(ALL)) "]"
+           DISPLAY "ABS [" FUNCTION ABS(A) "]"
+           DISPLAY "ABS-C [" FUNCTION ABS(C) "]"
+           DISPLAY "ABS-F [" FUNCTION ABS(F) "]"
+           DISPLAY "MAX-EXPR [" FUNCTION MAX(A + 1 B * 2) "]"
+           DISPLAY "CALLER OF MAIN [" FUNCTION MODULE-CALLER-ID "]"
+           CALL "SUB"
+           DISPLAY "CALLER AFTER [" FUNCTION MODULE-CALLER-ID "]"
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       PROCEDURE DIVISION.
+           DISPLAY "CALLER OF SUB [" FUNCTION MODULE-CALLER-ID "]"
+           CALL "INNER"
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       PROCEDURE DIVISION.
+           DISPLAY "CALLER OF INNER [" FUNCTION MODULE-CALLER-ID "] "
+               FUNCTION MODULE-ID
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM SUB.
+       END PROGRAM MAIN.

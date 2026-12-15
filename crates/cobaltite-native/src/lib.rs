@@ -119,6 +119,8 @@ pub struct Ctx {
     /// For each program: it has not come back yet, it was called, the next CALL starts it anew,
     /// and how a program of IBM was called.
     active: Vec<bool>,
+    /// The programs which called those which have not come back yet, the last first.
+    callers: Vec<u32>,
     called: Vec<bool>,
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
@@ -212,6 +214,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         started: None,
         random: std::cell::Cell::new(0),
         active: vec![false; count],
+        callers: Vec::new(),
         called: vec![false; count],
         renew: vec![false; count],
         ways: vec![Default::default(); count],

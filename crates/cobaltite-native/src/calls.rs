@@ -32,6 +32,10 @@ pub(crate) struct Frame {
     currency: Option<Vec<u8>>,
     integers: Vec<i128>,
     seconds: Option<Option<Decimal>>,
+    /// For DISPLAY of an argument: the random numbers as they were before, and how much was
+    /// shown before.
+    random: u64,
+    mark: usize,
 }
 
 /// What functions get from the run, for a program.
@@ -62,8 +66,10 @@ impl Surroundings for Around<'_> {
     }
 
     fn module(&self, caller: bool) -> Vec<u8> {
-        assert!(!caller, "MODULE-CALLER-ID is not compiled");
-        self.ctx.meta.programs[self.program].name.clone().into_bytes()
+        match caller {
+            false => self.ctx.meta.programs[self.program].name.clone().into_bytes(),
+            true => self.ctx.callers.last().map_or(Vec::new(), |&p| self.ctx.meta.programs[p as usize].name.clone().into_bytes()),
+        }
     }
 
     fn exception(&self, _: bool) -> Result<Vec<u8>, Wrong> {
@@ -226,6 +232,84 @@ pub unsafe extern "C" fn cbl_text_function(ctx: *mut Ctx, program: u32, call: u3
         }
         Err(Wrong::Text(t)) => ctx.fail(&t),
     }
+}
+
+/// Starts DISPLAY of an argument which a function of numbers stands for, for GnuCOBOL, after
+/// [`cbl_call_begin`]: the arguments are computed twice, which has to give the same.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_shown_begin(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    let (random, mark) = (ctx.random.get(), ctx.shown.len());
+    let frame = ctx.frame();
+    (frame.random, frame.mark) = (random, mark);
+}
+
+/// The random numbers are again as they were at [`cbl_shown_begin`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_shown_again(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    let random = ctx.frame().random;
+    ctx.random.set(random);
+}
+
+/// What was shown of an argument since [`cbl_shown_begin`], as one of the texts.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_call_shown(ctx: *mut Ctx) {
+    let ctx = &mut *ctx;
+    let mark = ctx.frame().mark;
+    let text = ctx.shown.split_off(mark);
+    ctx.frame().texts.push(text);
+}
+
+/// What DISPLAY shows of each place which ALL stands for, as texts.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_every_shown(ctx: *mut Ctx, program: u32, kind: u32, ptr: *const u8, len: u64, offset: u64, all: u64, name: u32) {
+    each(&mut *ctx, ptr, len, offset, all, name, |ctx, p| {
+        crate::cbl_display_item(ctx, program, kind, p, len, name);
+        cbl_call_shown(ctx);
+    });
+}
+
+/// How DISPLAY shows the argument which a function of numbers stands for, for GnuCOBOL, as the
+/// interpreter's `shown_argument` has it. For MEDIAN the numbers are the median, then each
+/// argument; for ORD-MAX and ORD-MIN the integer is the place of the argument; for ABS there
+/// are neither, and `is_floating` tells whether the argument is a floating point item.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_shown_argument(ctx: *mut Ctx, program: u32, is_floating: bool) -> u32 {
+    let ctx = &mut *ctx;
+    let mut frame = ctx.frames.pop().expect("a call started");
+    if ctx.skips() {
+        return ctx.result(Vec::new(), false);
+    }
+    let place = match (&frame.numbers[..], &frame.integers[..]) {
+        ([median, numbers @ ..], _) => {
+            let median = Exact::of(ctx.num(*median));
+            let place = numbers.iter().position(|&h| Exact::of(ctx.num(h)).order(median).is_eq()).filter(|_| numbers.len() % 2 == 1);
+            let Some(place) = place else {
+                let style = statements::style(&ctx.meta.programs[program as usize].rules);
+                let text = cobaltite_runtime::display_computed(style, median, None);
+                return ctx.result(text, false);
+            };
+            Some(place)
+        }
+        (_, [place]) => Some(*place as usize - 1),
+        _ => None,
+    };
+    let text = match place {
+        Some(place) => frame.texts.swap_remove(place),
+        None => {
+            let mut text = frame.texts.swap_remove(0);
+            if let Some(at) = text.iter().position(|b| *b == b'-') {
+                if is_floating {
+                    text.remove(at);
+                } else {
+                    text[at] = b'+';
+                }
+            }
+            text
+        }
+    };
+    ctx.result(text, false)
 }
 
 /// For NOZWB of IBM: a signed zoned integer as DISPLAY shows it.

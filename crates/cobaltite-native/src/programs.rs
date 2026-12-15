@@ -165,6 +165,19 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
     renews
 }
 
+/// The program `id` calls another one, or performs a GLOBAL declarative of another one: it is
+/// the caller of that one, as MODULE-CALLER-ID has it.
+#[no_mangle]
+pub extern "C" fn cbl_caller(ctx: &mut Ctx, id: u32) {
+    ctx.callers.push(id);
+}
+
+/// The program which was called, or the declarative, came back.
+#[no_mangle]
+pub extern "C" fn cbl_caller_back(ctx: &mut Ctx) {
+    ctx.callers.pop();
+}
+
 /// The program came back. An INITIAL one starts anew the next time, and those in it.
 #[no_mangle]
 pub extern "C" fn cbl_leave(ctx: &mut Ctx, id: u32) {
