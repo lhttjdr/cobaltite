@@ -7,4 +7,5 @@ description = "A message control system for the communication module of COBOL 85
 
 [dependencies]
 cobaltite-rules = { path = "../cobaltite-rules" }
+serde = { version = "1", features = ["derive"] }
 toml_edit = "0.25"

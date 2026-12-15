@@ -9,7 +9,7 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::screen::Key;
 use cobaltite_runtime::{move_to, Decimal, Figurative, Kind, Source};
 
-use crate::description::{Accept, Description, Does, ItemName, Parameter, Rest, Value};
+use crate::description::{Description, Does, ItemName, Parameter, Rest, Value};
 use crate::functions::written;
 use crate::sql::Statement;
 use crate::{Failure, Machine, Problem, Result1};
@@ -63,11 +63,7 @@ impl Described {
     /// What is in the description, but was not needed. It can be a mistake.
     pub fn unused(&self) -> Vec<String> {
         let mut out = Vec::new();
-        if let Some(Accept::Lines(all)) = &self.description.accept {
-            if self.accepted < all.len() {
-                out.push(format!("{} of the {} values for ACCEPT", all.len() - self.accepted, all.len()));
-            }
-        }
+        out.extend(self.description.unused_lines(self.accepted));
         if let Some(all) = self.description.keys.as_ref().filter(|all| self.typed < all.len()) {
             out.push(format!("{} of the {} values of keys", all.len() - self.typed, all.len()));
         }
@@ -98,14 +94,7 @@ impl Described {
 
     /// Where a file is. `None` if the environment tells that.
     pub(crate) fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
-        let files = &self.description.files;
-        let other_case = || files.iter().find(|(name, _)| name.eq_ignore_ascii_case(assigned)).map(|(_, path)| path);
-        match files.get(assigned).or_else(other_case) {
-            None if !self.description.has_other_files => {
-                Err(format!("the description of the input does not tell where the file {assigned} is"))
-            }
-            path => Ok(path.cloned()),
-        }
+        self.description.file(assigned)
     }
 }
 
@@ -182,7 +171,7 @@ impl Machine<'_> {
     /// Whether the standard input is for the program. With a description which
     /// has the lines itself nobody is there to answer.
     pub(crate) fn has_operator(&self) -> bool {
-        self.described.as_ref().map_or(true, |d| matches!(d.description.accept, Some(Accept::Standard)))
+        self.described.as_ref().map_or(true, |d| d.description.has_operator())
     }
 
     /// The keys for the next ACCEPT on the screen, if a description has them.
@@ -200,20 +189,7 @@ impl Machine<'_> {
 
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
         let Some(d) = &mut self.described else { return Ok(None) };
-        match &d.description.accept {
-            Some(Accept::Standard) => Ok(None),
-            None => Err(Problem::Text("there is no `accept` in the description of the input".into())),
-            Some(Accept::Lines(all)) => match all.get(d.accepted) {
-                Some(line) => {
-                    d.accepted += 1;
-                    Ok(Some(line.clone().into_bytes()))
-                }
-                None => {
-                    let text = format!("the description of the input has {} values for ACCEPT, but this is another one", all.len());
-                    Err(Problem::Text(text))
-                }
-            },
-        }
+        d.description.accepted_line(&mut d.accepted).map_err(Problem::Text)
     }
 
     // -- items ---------------------------------------------------------------

@@ -344,6 +344,46 @@ impl Description {
         Ok(out)
     }
 
+    /// Whether the standard input is for the program. With a description which has the lines
+    /// itself nobody is there to answer.
+    pub fn has_operator(&self) -> bool {
+        matches!(self.accept, Some(Accept::Standard))
+    }
+
+    /// What ACCEPT gets, when `accepted` lines were taken before; `None` if it reads the
+    /// standard input.
+    pub fn accepted_line(&self, accepted: &mut usize) -> Result<Option<Vec<u8>>, String> {
+        match &self.accept {
+            Some(Accept::Standard) => Ok(None),
+            None => Err("there is no `accept` in the description of the input".into()),
+            Some(Accept::Lines(all)) => match all.get(*accepted) {
+                Some(line) => {
+                    *accepted += 1;
+                    Ok(Some(line.clone().into_bytes()))
+                }
+                None => Err(format!("the description of the input has {} values for ACCEPT, but this is another one", all.len())),
+            },
+        }
+    }
+
+    /// The values for ACCEPT which were not needed, if `accepted` were.
+    pub fn unused_lines(&self, accepted: usize) -> Option<String> {
+        match &self.accept {
+            Some(Accept::Lines(all)) if accepted < all.len() => Some(format!("{} of the {} values for ACCEPT", all.len() - accepted, all.len())),
+            _ => None,
+        }
+    }
+
+    /// Where a file is. `None` if the environment tells that.
+    pub fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
+        let files = &self.files;
+        let other_case = || files.iter().find(|(name, _)| name.eq_ignore_ascii_case(assigned)).map(|(_, path)| path);
+        match files.get(assigned).or_else(other_case) {
+            None if !self.has_other_files => Err(format!("the description of the input does not tell where the file {assigned} is")),
+            path => Ok(path.cloned()),
+        }
+    }
+
     /// The message control system for a program with a CD, with the messages which
     /// it gets. `None` if the description has none. `now`: the time of the
     /// computer.
