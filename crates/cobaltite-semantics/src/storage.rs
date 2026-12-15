@@ -93,6 +93,15 @@ impl Usage {
         Some((digits, !text.contains("UNSIGNED")))
     }
 
+    /// Of `BINARY (2)` and the like: the number of bytes.
+    pub fn given_bytes(&self) -> Option<u64> {
+        let Usage::Other(text) = self else { return None };
+        let (base, rest) = text.split_once('(')?;
+        let binary = ["BINARY", "COMP", "COMPUTATIONAL", "COMP-4", "COMPUTATIONAL-4", "COMP-5", "COMPUTATIONAL-5"];
+        let bytes = rest.strip_suffix(')')?.trim().parse().ok()?;
+        (binary.contains(&base.trim()) && (1..=16).contains(&bytes)).then_some(bytes)
+    }
+
     /// Whether it goes without a picture.
     pub fn is_self_describing(&self, rules: &Rules) -> bool {
         match self {
@@ -145,7 +154,16 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
             return Err(NoSize::Unknown(format!("{u} is replaced by the precompiler, and its manual does not tell by what")))
         }
         Usage::Other(u) if u.contains('(') => {
-            return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
+            let Some(bytes) = usage.given_bytes() else {
+                return Err(NoSize::Unknown(format!("not supported: USAGE {u}, with its number of bytes")));
+            };
+            if s.given_binary_bytes != Some(true) {
+                return Err(unknown(&format!("USAGE {u}")));
+            }
+            return match picture {
+                Some(p) if p.is_numeric() => Ok(bytes),
+                _ => wrong(format!("USAGE {u} needs a numeric picture")),
+            };
         }
         Usage::Other(u) => match s.usage(first_word(u)) {
             None => return Err(unknown(&format!("USAGE {u}"))),
@@ -264,6 +282,13 @@ mod tests {
         }
         assert_eq!(size("X(2)", "COMP-X", Dialect::MicroFocus), Ok(2));
         assert_eq!(size("X(8)", "COMP-5", Dialect::MicroFocus), Ok(8));
+        // Fewer or more bytes than the digits need.
+        assert_eq!(size("9(4)", "COMP(1)", Dialect::MicroFocus), Ok(1));
+        assert_eq!(size("S9(2)", "BINARY (3)", Dialect::MicroFocus), Ok(3));
+        assert_eq!(size("9(9)", "COMP-5(16)", Dialect::MicroFocus), Ok(16));
+        assert!(size("X(2)", "COMP(2)", Dialect::MicroFocus).is_err());
+        assert!(size("9(4)", "COMP(17)", Dialect::MicroFocus).is_err());
+        assert!(size("9(4)", "COMP(2)", Dialect::GnuCobol).is_err());
         assert!(size("X(8)", "COMP", Dialect::MicroFocus).is_err());
     }
 

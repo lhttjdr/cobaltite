@@ -222,5 +222,13 @@ fn not_yet_supported() {
     refused(data, "DISPLAY K1.", "not supported: K1");
     refused(data, "DISPLAY K2.", "not supported: K2");
     refused(data, "DISPLAY K3.", "not supported: K3");
-    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "the length of N is not known");
+    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2)");
+}
+
+/// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
+/// binary items which do not give theirs.
+#[test]
+fn binary_with_bytes() {
+    let data = "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.";
+    check(data, "DISPLAY LENGTH OF G.", "000000012\n");
 }

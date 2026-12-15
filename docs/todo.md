@@ -193,7 +193,8 @@ Seen in programs, and not parsed yet:
   did not find the short names either. Manuals are said to have `BCOLOR` and `FCOLOR`, which we do not accept: look them up.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
-`USAGE BINARY (n)` and the like, with the number of bytes; level 78 constants whose expressions need the
+`USAGE BINARY (n)` and the like, with the number of bytes, whose storage is laid out (rule
+`storage.binary.given-bytes`), but the manual does not tell what happens to numbers which do not fit; level 78 constants whose expressions need the
 layout of storage (`NEXT`, `START OF`, `LENGTH OF` or `SIZE OF` an item) or the date (`DATE-COMPILED`; other
 expressions are worked out, by the rule `types.constant-logic`); `COPY ... PREFIXING` and `SUFFIXING`, which
 leave the copybook out; and the

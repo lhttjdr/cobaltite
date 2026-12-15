@@ -144,6 +144,9 @@ pub struct Storage {
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
+    /// `BINARY (2)` and the like, with the number of bytes of each binary item,
+    /// take just these bytes (Micro Focus without IBMCOMP).
+    pub given_binary_bytes: Option<bool>,
     /// Those of COMP-5, which can have a picture of characters as well.
     pub signed_native: Option<Sizes>,
     pub unsigned_native: Option<Sizes>,

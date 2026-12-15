@@ -948,6 +948,13 @@ impl DataBuilder<'_> {
             picture = None;
         }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
+        // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
+        // which do not give one.
+        if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
+            (&own_usage, inherited.as_ref().and_then(Usage::given_bytes), operand.as_deref())
+        {
+            own_usage = Some(Usage::Other(format!("{own}({bytes})")));
+        }
         let national_group = match clause("groupUsageClause") {
             Some(c) => name_of(&c).ends_with("NATIONAL"),
             None => parent.is_some_and(|i| self.p.items[i].national_group),
