@@ -20,9 +20,16 @@ written then.
 What `cobaltite run` gets when the program runs, the program gets when it is executed: its
 arguments are those after its name (`ACCEPT … FROM ARGUMENT-VALUE` and the like), and
 `COBALTITE_DEBUGGING=1` switches on `USE FOR DEBUGGING`, as `--debugging` does (`0`, or no
-such variable, leaves it off; any other value ends the program before it starts). A
-description of the input (`--input`) and a message control system (`--mcs`) are not there for
-compiled programs yet.
+such variable, leaves it off; any other value ends the program before it starts).
+`COBALTITE_INPUT=case.toml` gives a [description of the input](input.md), as `--input` does, with
+`cobaltite-description`, which the interpreter uses too: the values for `ACCEPT`, the date and
+time with `tick`, the switches (instead of those which the program was compiled with),
+`debugging`, the arguments, the environment, the files, and the messages of the communication
+module (`communication`). As with `--input`, there cannot be arguments or
+`COBALTITE_DEBUGGING` then, and what was in the description but not needed is reported at the
+end. Compiled programs refuse a description with `keys`, `cics`, `ims`, `parm`, `parameters`,
+`calls` or `sql`, before the program starts. A message control system other than that of a
+description (`--mcs`) is not there for compiled programs.
 
 - `--clang <file>`: the clang to use, or else the one which `COBALTITE_CLANG` names, or else
   the one on the `PATH`. clang compiles the LLVM IR and links the program.
@@ -171,7 +178,9 @@ too).
 | `cbl_debug`, `cbl_debugs` | `USE FOR DEBUGGING`: the `PERFORM` of a section for it, which keeps the conditions about the last statement, and whether to perform one. |
 | `cbl_outside_operand`, `cbl_outside`, `cbl_choose_argument` | The arguments, the command line and the environment, with `cobaltite_runtime::outside`, which the interpreter uses too. |
 | `cbl_print`, `cbl_print_page` | The lines and pages of a report. |
-| `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it. |
+| `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does. |
+| `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
+| `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
 | `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:

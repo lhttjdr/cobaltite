@@ -12,6 +12,8 @@
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
 mod calls;
+pub mod communication;
+mod described;
 mod meta;
 pub mod outside;
 mod programs;
@@ -32,6 +34,7 @@ use cobaltite_runtime::{
 };
 
 pub use calls::CallMeta;
+pub use communication::CdMeta;
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
 pub use strings::NONE;
 
@@ -107,8 +110,9 @@ pub struct Ctx {
     results: Vec<(Vec<u8>, bool)>,
     /// The offsets of what the subscript ALL stands for.
     every: Vec<usize>,
-    /// When the run started, and the state of RANDOM.
-    started: cobaltite_runtime::functions::Now,
+    /// When the run started, if that can be known without asking for the time, and the state
+    /// of RANDOM.
+    started: Option<cobaltite_runtime::functions::Now>,
     random: std::cell::Cell<u64>,
     /// For each program: it has not come back yet, it was called, the next CALL starts it anew,
     /// and how a program of IBM was called.
@@ -117,8 +121,9 @@ pub struct Ctx {
     renew: Vec<bool>,
     ways: Vec<cobaltite_runtime::programs::Ways>,
     /// Whether the switch for USE FOR DEBUGGING is on, and for each program how many of its
-    /// sections for that are performed and have not come to their end.
-    debugging: bool,
+    /// sections for that are performed and have not come to their end. A description of the
+    /// input can leave it unknown.
+    debugging: Option<bool>,
     debugs: Vec<u32>,
     /// The arguments of the run, without the name of the program, what programs have done to
     /// them and to the environment, and the operands of the next `cbl_outside`.
@@ -135,6 +140,11 @@ pub struct Ctx {
     /// perform.
     stacks: Vec<*mut Performs>,
     called_with: Vec<Option<(*const u8, *const u8, u64)>>,
+    /// The switches, which a description of the input can leave unknown; the description, and
+    /// what CDs keep.
+    switches: Vec<Option<bool>>,
+    described: Option<described::Described>,
+    cds: communication::Cds,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -157,6 +167,10 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let count = meta.programs.len();
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
+    let arguments = arguments();
+    let described = described::read(!arguments.is_empty());
+    let debugging = if described.is_some() { false } else { debugging() };
+    let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
     let ctx = Ctx {
         meta,
         input: Box::new(io::stdin().lock()),
@@ -183,15 +197,15 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         frames: Vec::new(),
         results: Vec::new(),
         every: Vec::new(),
-        started: cobaltite_runtime::functions::now(),
+        started: None,
         random: std::cell::Cell::new(0),
         active: vec![false; count],
         called: vec![false; count],
         renew: vec![false; count],
         ways: vec![Default::default(); count],
-        debugging: debugging(),
+        debugging: None,
         debugs: vec![0; count],
-        arguments: arguments(),
+        arguments,
         changed: Default::default(),
         given: Vec::new(),
         loaded: vec![false; count],
@@ -199,8 +213,15 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         first_files: vec![None; external_files],
         stacks: Vec::new(),
         called_with: vec![None; count],
+        switches: Vec::new(),
+        described,
+        cds: Default::default(),
     };
     let mut ctx = Box::new(ctx);
+    ctx.switches = ctx.first_switches();
+    ctx.debugging = ctx.first_debugging(debugging);
+    ctx.started = ctx.time_now().ok();
+    ctx.check_communication();
     ctx.load(0);
     Box::into_raw(ctx)
 }
@@ -241,7 +262,7 @@ impl Ctx {
             None => format!("{}:0:0", self.meta.places.first().map_or("", |p| &p.0)),
         };
         eprintln!("{where_}: {text}");
-        std::process::exit(3)
+        self.exit(3)
     }
 
     fn fault(&mut self, fault: Fault) -> ! {
@@ -363,9 +384,9 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
         // As `cobaltite run` reports it, without a place.
         let _ = ctx.out.flush();
         eprintln!("{e}");
-        std::process::exit(3);
+        ctx.exit(3);
     }
-    std::process::exit(code as u8 as i32)
+    ctx.exit(code as u8 as i32)
 }
 
 // -- numbers ------------------------------------------------------------------
@@ -878,7 +899,7 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, newline: bool, to_errors
     if let Err(e) = out.write_all(&text) {
         let _ = ctx.close_all();
         eprintln!("{e}");
-        std::process::exit(3);
+        ctx.exit(3);
     }
 }
 
@@ -887,11 +908,12 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, newline: bool, to_errors
 #[no_mangle]
 pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx) {
     let ctx = &mut *ctx;
-    let waited = ctx.out.flush().and_then(|()| ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()));
+    let has_operator = ctx.has_operator();
+    let waited = ctx.out.flush().and_then(|()| if has_operator { ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()) } else { Ok(()) });
     if let Err(e) = waited {
         let _ = ctx.close_all();
         eprintln!("{e}");
-        std::process::exit(3);
+        ctx.exit(3);
     }
 }
 
@@ -905,17 +927,23 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
         ctx.fail(&e.to_string());
     }
     let converts = ctx.rules(program).accepts_numbers;
-    let mut line = Vec::new();
-    match ctx.input.read_until(b'\n', &mut line) {
-        Ok(0) if !converts => ctx.fail("there is nothing more to ACCEPT"),
-        Ok(_) => {}
-        Err(e) => ctx.fail(&e.to_string()),
-    }
-    if record > 0 {
-        if let Err(e) = statements::more_records(&mut *ctx.input, &mut line, len as usize, record as usize) {
-            ctx.fail(&e.to_string());
+    let line = match ctx.described_line() {
+        Some(line) => line,
+        None => {
+            let mut line = Vec::new();
+            match ctx.input.read_until(b'\n', &mut line) {
+                Ok(0) if !converts => ctx.fail("there is nothing more to ACCEPT"),
+                Ok(_) => {}
+                Err(e) => ctx.fail(&e.to_string()),
+            }
+            if record > 0 {
+                if let Err(e) = statements::more_records(&mut *ctx.input, &mut line, len as usize, record as usize) {
+                    ctx.fail(&e.to_string());
+                }
+            }
+            line
         }
-    }
+    };
     let kind = ctx.kind(kind).clone();
     match statements::accept_line(&kind, bytes_mut(ptr, len), &line, converts, ctx.text(name)) {
         Ok(()) => {}
@@ -970,11 +998,12 @@ pub struct Areas {
 pub const ANY_MODE: u8 = 4;
 
 impl Ctx {
-    fn path(&self, areas: &Areas) -> PathBuf {
+    fn path(&mut self, areas: &Areas) -> PathBuf {
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(areas.assigned, areas.assigned_length) };
         let name = String::from_utf8_lossy(name);
-        files::assigned_path(name.trim_end_matches([' ', '\0']), |n| self.changed.variable(n))
+        let name = name.trim_end_matches([' ', '\0']);
+        self.described_file(name).unwrap_or_else(|| files::assigned_path(name, |n| self.changed.variable(n)))
     }
 
     /// As `done` of the interpreter.
@@ -1456,8 +1485,11 @@ pub unsafe extern "C" fn cbl_debug(p: *mut Performs, by: u32, last: u32, then: u
 #[no_mangle]
 pub unsafe extern "C" fn cbl_debugs(p: *mut Performs) -> bool {
     let p = &*p;
-    let ctx = &*p.ctx;
-    ctx.debugging && ctx.debugs[p.program as usize] == 0
+    let ctx = &mut *p.ctx;
+    let Some(debugging) = ctx.debugging else {
+        ctx.fail("the program has USE FOR DEBUGGING, but there is no `debugging` in the description of the input")
+    };
+    debugging && ctx.debugs[p.program as usize] == 0
 }
 
 /// Whether a PERFORM in the program `program` which ends with `last`, or the declarative which
@@ -1707,15 +1739,18 @@ pub unsafe extern "C" fn cbl_stop_sort(ctx: *mut Ctx, p: *mut Performs, file: u3
 /// Whether a switch is on.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_switch(ctx: *mut Ctx, number: u32) -> bool {
-    let ctx = &*ctx;
-    ctx.meta.switches[number as usize]
+    let ctx = &mut *ctx;
+    match ctx.switches[number as usize] {
+        Some(on) => on,
+        None => ctx.fail(&format!("the program needs switch {number}, but there are no `switches` in the description of the input")),
+    }
 }
 
 /// SET of a switch.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_set_switch(ctx: *mut Ctx, number: u32, on: bool) {
     let ctx = &mut *ctx;
-    ctx.meta.switches[number as usize] = on;
+    ctx.switches[number as usize] = Some(on);
 }
 
 // -- the date and time, and classes of the program ---------------------------
@@ -1723,10 +1758,11 @@ pub unsafe extern "C" fn cbl_set_switch(ctx: *mut Ctx, number: u32, on: bool) {
 /// ACCEPT FROM DATE and the like: `what` as [`cobaltite_runtime::functions::Clock`], from 0.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_accept_clock(ctx: *mut Ctx, what: u32, kind: u32, ptr: *mut u8, len: u64) {
-    use cobaltite_runtime::functions::{now, Clock};
+    use cobaltite_runtime::functions::Clock;
     let ctx = &mut *ctx;
     let clock = [Clock::Date, Clock::LongDate, Clock::Day, Clock::LongDay, Clock::DayOfWeek, Clock::Time][what as usize];
-    let (number, digits) = clock.of(&now());
+    let now = ctx.time().unwrap_or_else(|text| ctx.fail(&text));
+    let (number, digits) = clock.of(&now);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(number, 0), digits)) {
         ctx.fault(fault);
     }

@@ -273,18 +273,11 @@ compares random programs; it does not make any with files yet.
 ## Compile programs
 
 `cobaltite compile` makes native programs with LLVM, as [native.md](native.md) tells. It
-compiles all 392 programs of the COBOL 85 test suite by the rules of `IBM`, and 395 of 403 by
-those of `GC` and of `ISO:1985`; the rest is refused. Next, in this order, as `messages.tsv` of
-`COBALTITE_NIST_COMPILE=1` ranks what keeps programs of the suite from being compiled:
+compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
+`GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- Descriptions of the input and the communication module (8 programs, all CM, none for
-  `IBM`). The plan: move `description.rs` of the interpreter into a crate of its own (it needs
-  only `cobaltite-mcs`, the rules, the runtime and `toml_edit`), which compiled programs read
-  from `COBALTITE_INPUT`; move the clock of a description (`now`, `tick`) from `described.rs`
-  into the runtime, for `ACCEPT` and `CURRENT-DATE` of both; and move what
-  `communication.rs` does with the area of a CD into functions on bytes, with the
-  descriptions of the CDs in the metadata. Whatever else a description has (values for
-  `ACCEPT`, calls, SQL, CICS and so on) is refused for compiled programs until it is there.
+- What else a description of the input has, for compiled programs: `keys` (with screens),
+  `parm` and `parameters`, `calls`, `sql`, `cics` and `ims`; and `--mcs`.
 - `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, pointers.
 - Files whose name, record or key is not at a fixed place, or whose status is so other than as a
   parameter; files in `INITIAL` programs.

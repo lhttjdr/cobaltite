@@ -98,7 +98,7 @@ impl Ctx {
                 let _ = self.close_all();
                 let _ = self.out.flush();
                 eprintln!("{e}");
-                std::process::exit(3);
+                self.exit(3);
             }
         }
         let inside: Vec<usize> = (0..self.meta.programs.len()).filter(|&i| self.meta.programs[i].parent == Some(id as u32)).collect();

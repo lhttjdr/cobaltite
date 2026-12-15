@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 6;
+pub const VERSION: u32 = 7;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -57,6 +57,8 @@ pub struct ProgramMeta {
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and
     /// which of the descriptions there.
     pub external_files: Vec<(u32, u32)>,
+    /// Its CDs.
+    pub cds: Vec<crate::communication::CdMeta>,
 }
 
 /// A literal or figurative constant.
