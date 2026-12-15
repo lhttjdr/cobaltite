@@ -115,7 +115,7 @@ fn rules_for_executing() {
     // Not what the manual does not tell, or where what it tells is neither of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Two of them, run.objects and run.recursion, are for its classes, which are not looked at here.
-    assert_eq!(missing.len(), 9);
+    assert_eq!(missing.len(), 8);
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);

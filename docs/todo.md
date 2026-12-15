@@ -286,12 +286,12 @@ and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 7 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 6 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml). The most important is how `DISPLAY` shows
 `COMP-3` with a sign, and `COMP-X`: nothing was found. That positive numbers of USAGE `DISPLAY` have a `+` at the end
 is only concluded. For these the manuals are not clear either, and programs are refused:
 computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`.
-Two rules need a value which there is not yet: `reports` and `files.same-area`.
+The rule `reports` needs a value which there is not yet.
 What is missing for screens is listed for [Micro Focus](compatibility.md#the-screen-of-micro-focus) and
 [GnuCOBOL](compatibility.md#the-screen-of-gnucobol). The terminal was not tried by hand. For GnuCOBOL, `-std=ibm` and `-std=mf`
 show other things on the screen than cobc by default ([records](../tools/screens/gnucobol-ibm.out)), and are refused.
