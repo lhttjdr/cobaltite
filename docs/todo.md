@@ -36,6 +36,15 @@ cobaltite was found not to have, checked here as noted:
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.
+- Statements of which only a part is known. A common shape: the fixed start of a `SELECT`, with its
+  tables, comes from the `VALUE` of an item and is moved into `TEXT(1:n)`; the `WHERE` part is moved
+  into `TEXT(n + 1:)` from a parameter of the caller; then `PREPARE S FROM :TEXT`. In their tool a
+  move to a part of an item first replaced the whole item, so the unknown second part emptied it and
+  no table was found; they changed it to add candidates. `cobaltite sql` stops with an error where a
+  description lacks the parameter, and only says that the statement writes or reads SQL which is not
+  known. Wanted: keep the bytes of an item which are known apart from those which are not, and take the
+  tables from the known part of the text, marked as found from part of it. A statement which is all
+  from the caller stays unknown.
 
 ## Versions of dialects
 
