@@ -361,8 +361,6 @@ impl Suite {
         if is_compiled() {
             let why = match () {
                 _ if is_described => Some("not compiled: it needs a description of its input"),
-                _ if is_debugging => Some("not compiled: it needs --debugging"),
-                _ if operator.is_some() => Some("not compiled: it needs an operator"),
                 _ => None,
             };
             let options = native::options().expect("compiles");
@@ -390,13 +388,15 @@ impl Suite {
                 return Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
             }
             let mut child = Command::new(&executable)
+                // As --debugging of run.
+                .envs(is_debugging.then_some(("COBALTITE_DEBUGGING", "1")))
                 .current_dir(folder)
                 .stdin(input)
                 .stdout(File::create(file(program, "out")).unwrap())
                 .stderr(File::create(file(program, "err")).unwrap())
                 .spawn()
                 .unwrap();
-            return self.finish(program, folder, &mut child, None);
+            return self.finish(program, folder, &mut child, operator);
         }
         let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         match is_described {

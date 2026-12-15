@@ -20,8 +20,11 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         ExitCode::from(2)
     };
     let Some(output) = &o.output else { return Err(wrong("compile needs -o <program>, the file to write.".into())) };
-    if !o.inputs.is_empty() || !o.arguments.is_empty() || o.mcs.is_some() || o.debugging {
-        return Err(wrong("--input, --mcs, --debugging and arguments are for run; a compiled program gets them when it is executed.".into()));
+    if !o.arguments.is_empty() || o.debugging {
+        return Err(wrong("--debugging and arguments are for run. A compiled program gets its arguments when it is executed, and the switch for USE FOR DEBUGGING from COBALTITE_DEBUGGING=1.".into()));
+    }
+    if !o.inputs.is_empty() || o.mcs.is_some() {
+        return Err(wrong("--input and --mcs are for run; compiled programs do not have them.".into()));
     }
     let all = lowered(o)?;
     report_assumed(&all);

@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, Operand, Operation, Operator,
-    Passing, Place, Position, Program, Reading, Relation, Start, TextCall, TextFunction, Unit,
+    Passing, Place, Position, Program, Reading, Relation, Start, Store, TextCall, TextFunction, Unit,
 };
 use cobaltite_native::{CallMeta, Constant, FileMeta, ProgramMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
@@ -75,7 +75,12 @@ declare void @cbl_unlock(ptr, i32, ptr)
 declare i32 @cbl_declared(ptr)
 declare void @cbl_perform_declarative(ptr, i32, i32, i32)
 declare zeroext i1 @cbl_performing(ptr, i32)
-declare ptr @cbl_performs()
+declare ptr @cbl_performs(ptr, i32)
+declare void @cbl_debug(ptr, i32, i32, i32)
+declare void @cbl_outside_operand(ptr, i32, i32, ptr, i64)
+declare void @cbl_outside(ptr, i32, i32, i32, ptr, i64, i32)
+declare void @cbl_choose_argument(ptr, i32, i32)
+declare zeroext i1 @cbl_debugs(ptr)
 declare void @cbl_performs_end(ptr)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
@@ -450,7 +455,7 @@ impl<'a> Gen<'a> {
             .blocks
             .iter()
             .filter_map(|b| match b.end {
-                End::Perform { then, .. } | End::Declare { then, .. } => Some(then),
+                End::Perform { then, .. } | End::Declare { then, .. } | End::Debug { then, .. } => Some(then),
                 _ => None,
             })
             .collect();
@@ -488,7 +493,7 @@ impl<'a> Gen<'a> {
         }
         let _ = writeln!(
             self.functions,
-            "define internal void @p{i}(ptr %ctx, ptr %args, ptr %lens, i64 %count, i1 %main) {{\nentry:\n{}  %perf = call ptr @cbl_performs()\n  %back = alloca i32, align 4\n  br label %b{}\n{}}}\n",
+            "define internal void @p{i}(ptr %ctx, ptr %args, ptr %lens, i64 %count, i1 %main) {{\nentry:\n{}  %perf = call ptr @cbl_performs(ptr %ctx, i32 {i})\n  %back = alloca i32, align 4\n  br label %b{}\n{}}}\n",
             self.allocas, p.entry, self.body
         );
     }
@@ -790,10 +795,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("{v} = icmp eq i1 {is_on}, {on}"));
                 v
             }
-            Condition::Debugging => {
-                self.refuse("USE FOR DEBUGGING");
-                "false".into()
-            }
+            Condition::Debugging => self.call("i1", "cbl_debugs", "ptr %perf"),
             Condition::Sql(_) => {
                 self.refuse("EXEC SQL");
                 "false".into()
@@ -1165,7 +1167,7 @@ impl<'a> Gen<'a> {
             Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => self.refuse("screens"),
             Operation::Sql(_) => self.refuse("EXEC SQL"),
             Operation::Markup(_) => self.refuse("XML and JSON"),
-            Operation::Outside(_) => self.refuse("what the program gets from outside, such as its arguments"),
+            Operation::Outside(what) => self.outside(what),
             Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. } | Operation::Free { .. } => self.refuse("pointers"),
             Operation::SetObject { .. } => self.refuse("object-oriented COBOL"),
             #[allow(unreachable_patterns)]
@@ -1334,6 +1336,36 @@ impl<'a> Gen<'a> {
         let kind = self.t.kind(&p.kind);
         let name = self.text(&p.name);
         format!("i32 {kind}, ptr {}, i64 {}, i32 {name}", a.ptr, a.len)
+    }
+
+    /// The command line and the environment.
+    fn outside(&mut self, what: &cobaltite_ir::Outside) {
+        use cobaltite_ir::Outside;
+        use cobaltite_native::outside as o;
+        let program = self.program;
+        if let Outside::ChooseArgument(n) = what {
+            let h = self.evaluate(n);
+            self.line(format!("call void @cbl_choose_argument(ptr %ctx, i32 {program}, i32 {h})"));
+            return;
+        }
+        let (code, operands): (u32, Vec<&Operand>) = match what {
+            Outside::CountArguments(_) => (o::COUNT_ARGUMENTS, vec![]),
+            Outside::NextArgument(_) => (o::NEXT_ARGUMENT, vec![]),
+            Outside::Line(_) => (o::LINE, vec![]),
+            Outside::Value(_) => (o::VALUE, vec![]),
+            Outside::Variable { name, .. } => (o::VARIABLE, vec![name]),
+            Outside::SetLine(line) => (o::SET_LINE, vec![line]),
+            Outside::Name(name) => (o::NAME, vec![name]),
+            Outside::SetValue(value) => (o::SET_VALUE, vec![value]),
+            Outside::SetVariable { name, value } => (o::SET_VARIABLE, vec![name, value]),
+            Outside::ChooseArgument(_) => unreachable!("is above"),
+        };
+        for operand in operands {
+            let operand = self.operand(operand);
+            self.line(format!("call void @cbl_outside_operand(ptr %ctx, {operand})"));
+        }
+        let to = self.counter(what.to());
+        self.line(format!("call void @cbl_outside(ptr %ctx, i32 {program}, i32 {code}, {to})"));
     }
 
     /// The arguments for an operand: its tag, index, bytes and length.
@@ -1612,7 +1644,23 @@ impl<'a> Gen<'a> {
                 self.line(format!("call void @cbl_stop(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 self.line("unreachable");
             }
-            End::Debug { .. } => self.unsupported("USE FOR DEBUGGING"),
+            End::Debug { first, last, then, subscripts } => {
+                // Before the subscripts are put in, as the interpreter keeps the conditions
+                // before it does that.
+                self.line(format!("call void @cbl_debug(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
+                for (to, n) in subscripts {
+                    let store = Store { to: to.clone(), rounded: false, with: None };
+                    let ty = numbers(arithmetic::computed_with(self.rules(), n, std::slice::from_ref(&store)));
+                    self.line("call void @cbl_arithmetic(ptr %ctx, i1 false)");
+                    let v = self.expression(n, ty, None);
+                    let skip = self.computed(false);
+                    self.store(&v, &store.to, false, false);
+                    self.line(format!("br label %{skip}"));
+                    self.start(&skip);
+                }
+                let first = self.to(*first);
+                self.line(format!("br label %{first}"));
+            }
             End::Declare { file, then, otherwise } => {
                 let declaratives = &self.programs[program].files[*file].declaratives;
                 let d = self.call("i32", "cbl_declared", "ptr %ctx");

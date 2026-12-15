@@ -1,6 +1,8 @@
 //! Compiles the programs in `tests/compile` with `cobaltite compile`, and checks that each does
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
 //! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
+//! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
+//! for the switch for USE FOR DEBUGGING.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -19,9 +21,13 @@ fn input(name: &str) -> Stdio {
     fs::File::open(Path::new(PROGRAMS).join(format!("{name}.in"))).map_or_else(|_| Stdio::null(), Stdio::from)
 }
 
-fn args(name: &str) -> Vec<String> {
-    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.args"))).unwrap_or_default();
+fn words(name: &str, extension: &str) -> Vec<String> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.{extension}"))).unwrap_or_default();
     text.split_whitespace().map(String::from).collect()
+}
+
+fn args(name: &str) -> Vec<String> {
+    words(name, "args")
 }
 
 fn shown(o: &Output) -> String {
@@ -50,14 +56,21 @@ fn compiled_programs_do_what_run_does() {
         let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
         let folders = ["run", "compiled"].map(|f| work.join(name).join(f));
         folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
-        let ran = cobaltite().arg("run").args(args(name)).arg(&source).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        let (debugging, arguments): (Vec<String>, Vec<String>) = words(name, "execute").into_iter().partition(|w| w == "--debugging");
+        let ran = cobaltite().arg("run").args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
         let program = work.join(name).join("program");
         let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;
         }
-        let executed = Command::new(&program).current_dir(&folders[1]).stdin(input(name)).output().unwrap();
+        let executed = Command::new(&program)
+            .args(&arguments)
+            .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
+            .current_dir(&folders[1])
+            .stdin(input(name))
+            .output()
+            .unwrap();
         // Messages tell the file as it was given.
         let (ran, executed) = (shown(&ran), shown(&executed));
         if ran != executed {
