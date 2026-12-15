@@ -312,8 +312,10 @@ struct Translator<'a> {
     catches_zero: bool,
     /// What it stands for in floating point of IBM.
     hexadecimal_value: Option<String>,
-    /// What is computed has ON SIZE ERROR, which matters for powers there.
+    /// What is computed has ON SIZE ERROR, which matters for powers and sums there.
     is_checked: bool,
+    /// The item with the subscript ALL, and the code for the occurrence which is meant.
+    occurrence: Option<(cobaltite_semantics::ItemId, String)>,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
     quotient: Option<u32>,
@@ -376,6 +378,7 @@ impl<'a> Translator<'a> {
             value_is_exact: false,
             hexadecimal_value: None,
             is_checked: false,
+            occurrence: None,
             catches_zero: false,
             quotient: None,
             wraps: false,

@@ -58,12 +58,19 @@ interpreter decides what is right, and the tests compare with it.
   rounds them to its own digits.
 - **Powers** whose exponent is not an integer literal are `Functions.power` for GnuCOBOL, with all digits for an
   integer exponent and otherwise those of a function, as in `exact.rs`. A negative number to a power with decimals
-  is a `Functions.NoPower`, which is caught as division by zero is. With `ON SIZE ERROR` they are refused, as zero to
-  the power of zero is stored as one and still a size error there.
+  is a `Functions.NoPower`, which is caught as division by zero is. With `ON SIZE ERROR` the statement is in a
+  `try` (`compute_parts_checked`). Zero to the power of zero is stored as one, but is still a size error there:
+  `Functions.power` sets `Functions.zeroPower` then, which the statement sets to false before.
 - **The subscript ALL** is a stream of all occurrences, made into an array for the function (`every` in
-  `functions.rs`), only for GnuCOBOL: IBM computes each step of a sum with its own digits.
+  `functions.rs`). For IBM each step of a sum has no more digits before the point than the most digits
+  (30) leave besides the decimals of the arguments, as in the interpreter. Where a sum or a range can have
+  more, `HexFloat.limitedSum` and `HexFloat.limited` throw a `HexFloat.SizeError`, so `ON SIZE ERROR` is in
+  a `try`. Other arguments than items and literals are refused for IBM, as they are computed with its digits.
 - **DISPLAY of a function which gives a number** shows it as GnuCOBOL does, with `Cobol.shownComputed`: the
-  digits of a binary number which has room for it, or as many as are needed.
+  digits of a binary number which has room for it, or as many as are needed. `MAX`, `MIN` and `MEDIAN` show the
+  argument which they are, also one which the subscript ALL stands for: `shown_arguments` makes a `String[]` of
+  what `DISPLAY` shows of each, where the path of the occurrence takes the place of the item (`occurrence`).
+  `MEDIAN` is that only for an odd number of them, the first which is the same (`Functions.shownMedian`).
 - **RANDOM** gives the same numbers as the interpreter. All programs of a run go on from one state, which is zero
   at first. It is called just once for each statement.
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
@@ -112,6 +119,11 @@ interpreter decides what is right, and the tests compare with it.
   `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
   interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
 - **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
+- **OPTIONAL files** are told so (`optional()`). One which is not there has no records for input, and is made
+  for the rest, as in the interpreter; the status of `OPEN` is "05" then, for `OUTPUT` only for lines of
+  GnuCOBOL. As cobc does it, an I-O file of GnuCOBOL whose directory is missing, a sequential or relative one,
+  and lines opened I-O, are not made: they have no records, `REWRITE` gives "43" and `WRITE` to a relative
+  file "24". For GnuCOBOL the first `READ` by a key of one which is not there tells the end.
 - **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.

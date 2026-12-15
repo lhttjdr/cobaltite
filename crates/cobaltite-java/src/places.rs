@@ -19,6 +19,9 @@ impl Translator<'_> {
         if p.cut.is_some() {
             return self.no(format!("{}, whose length depends on an item", p.name));
         }
+        if let Some((_, path)) = self.occurrence.as_ref().filter(|(item, _)| p.item == Some(*item)) {
+            return Ok(path.clone());
+        }
         let Some(item) = p.item else {
             if p.name == "RETURN-CODE" {
                 self.uses_return_code = true;

@@ -140,6 +140,7 @@ impl Translator<'_> {
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
+            let optional = if file.is_optional { ".optional()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
             if let (Some((from, to)), None) = (file.fits, &file.keyed) {
@@ -150,7 +151,7 @@ impl Translator<'_> {
             }
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             out.push(format!(
-                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{status};",
+                "    private final {class} {field} = {class}.{kind}(\"{name}\", {}, {size}){more}{lengths}{whole}{text}{directories}{optional}{status};",
                 quoted(assigned),
             ));
         }

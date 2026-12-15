@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, End, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
 use cobaltite_runtime::{Number, Repr, SignPlace};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -243,6 +243,12 @@ pub(crate) fn place<'p>(p: &'p Place, out: &mut Vec<&'p Place>) {
     p.part.iter().for_each(|p| part(p, out));
 }
 
+/// The item with the subscript ALL, and what tells how many occurrences its tables have.
+fn every<'p>(e: &'p Every, out: &mut Vec<&'p Place>) {
+    place(&e.place, out);
+    e.tables.iter().for_each(|t| expression(&t.count, out));
+}
+
 fn part<'p>(p: &'p Part, out: &mut Vec<&'p Place>) {
     expression(&p.start, out);
     p.length.iter().for_each(|e| expression(e, out));
@@ -255,7 +261,7 @@ pub(crate) fn operand<'p>(o: &'p Operand, out: &mut Vec<&'p Place>) {
             for a in &f.arguments {
                 match a {
                     Given::One(a) => operand(a, out),
-                    Given::Every(e) => place(&e.place, out),
+                    Given::Every(e) => every(e, out),
                 }
             }
             f.numbers.iter().for_each(|n| expression(n, out));
@@ -278,13 +284,13 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
             for n in &f.numbers {
                 match n {
                     Given::One(e) => expression(e, out),
-                    Given::Every(e) => place(&e.place, out),
+                    Given::Every(e) => every(e, out),
                 }
             }
             for t in &f.texts {
                 match t {
                     Given::One(t) => operand(t, out),
-                    Given::Every(e) => place(&e.place, out),
+                    Given::Every(e) => every(e, out),
                 }
             }
         }

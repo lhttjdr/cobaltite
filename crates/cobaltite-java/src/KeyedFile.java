@@ -106,6 +106,12 @@ final class KeyedFile extends CobolFile {
     private boolean isChanged;
     /** A directory opened for input as a relative file, as GnuCOBOL does it, which was not started yet: reading on fails. */
     private boolean isInDirectory;
+    /** An OPTIONAL file which is not there, also one opened I-O which could not be made. */
+    private boolean isMissing;
+    /** A relative file opened I-O whose directory is missing, as GnuCOBOL does it: nothing can be written. */
+    private boolean isUncreated;
+    /** No record was looked for yet. */
+    private boolean isNew;
     /** By the first key, or by the number. */
     private TreeMap<String, String> records = kept.records;
     private List<TreeMap<Entry, String>> orders = kept.orders;
@@ -198,6 +204,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile optional() {
+        super.optional();
+        return this;
+    }
+
+    @Override
     KeyedFile lengthsFrom(int smallest) {
         super.lengthsFrom(smallest);
         return this;
@@ -262,7 +274,7 @@ final class KeyedFile extends CobolFile {
             return;
         }
         String result = load(newMode);
-        if (result.equals("00")) {
+        if (result.equals("00") || result.equals("05")) {
             mode = newMode;
             OPEN.add(this);
         }
@@ -272,22 +284,32 @@ final class KeyedFile extends CobolFile {
     private String load(Mode newMode) {
         String content = "";
         isInDirectory = false;
+        isMissing = false;
+        isUncreated = false;
+        boolean wasMissing = false;
         try {
             path = path();
+            wasMissing = isOptional() && newMode != Mode.OUTPUT && Files.notExists(path);
+            isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
-            if (isInDirectory) {
-                // GnuCOBOL opens it for input as a relative file without records, and fails to read on.
+            if (isInDirectory || isMissing) {
+                // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
             } else if (Files.isDirectory(path)) {
                 // GnuCOBOL cannot open it as an indexed file at all.
                 return isGnuCobol && !isRelative ? "30" : "37";
-            } else if (newMode == Mode.OUTPUT) {
+            } else if (wasMissing || newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
             } else {
                 content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
             }
         } catch (NoSuchFileException e) {
-            // The directory is missing if the file is to be created.
-            return newMode == Mode.OUTPUT ? "30" : "35";
+            if (isGnuCobol && isRelative && wasMissing && newMode == Mode.BOTH) {
+                isUncreated = true;
+                isMissing = true;
+            } else {
+                // The directory is missing if the file is to be created.
+                return newMode == Mode.OUTPUT || wasMissing ? "30" : "35";
+            }
         } catch (AccessDeniedException e) {
             return "37";
         } catch (IOException | InvalidPathException e) {
@@ -301,7 +323,7 @@ final class KeyedFile extends CobolFile {
         if (!(isRelative ? takeNumbered(content) : takeRecords(content))) {
             return "39";
         }
-        KeyedFile other = isInDirectory ? null : sharer();
+        KeyedFile other = isInDirectory || isMissing ? null : sharer();
         if (other != null) {
             if (newMode == Mode.OUTPUT) {
                 other.kept.records.clear();
@@ -320,7 +342,8 @@ final class KeyedFile extends CobolFile {
         }
         lastRead = null;
         lastWritten = newMode == Mode.EXTEND && !isGnuCobol && !records.isEmpty() ? records.lastKey() : null;
-        return "00";
+        isNew = true;
+        return wasMissing ? "05" : "00";
     }
 
     private void share(Content shared) {
@@ -671,6 +694,9 @@ final class KeyedFile extends CobolFile {
         lastRead = null;
         String record = null;
         String result;
+        if (isReadable()) {
+            isNew = false;
+        }
         if (!isReadable()) {
             result = "47";
         } else if (isInDirectory) {
@@ -762,7 +788,15 @@ final class KeyedFile extends CobolFile {
         String record = null;
         String result = "47";
         lastRead = null;
-        if (isReadable()) {
+        boolean wasNew = isNew && isReadable();
+        if (wasNew) {
+            isNew = false;
+        }
+        if (wasNew && isMissing && isGnuCobol) {
+            // GnuCOBOL tells the end, only the first time.
+            state = Reading.LOST;
+            result = "10";
+        } else if (isReadable()) {
             Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, Long.MIN_VALUE));
             result = "23";
             if (first != null && first.value().equals(wanted)) {
@@ -835,6 +869,7 @@ final class KeyedFile extends CobolFile {
             return "47";
         }
         lastRead = null;
+        isNew = false;
         isInDirectory = false;
         TreeMap<Entry, String> order = orders.get(wantedKey);
         Entry start = new Entry(wanted, Long.MIN_VALUE);
@@ -894,6 +929,9 @@ final class KeyedFile extends CobolFile {
         boolean isAllowed = mode == Mode.OUTPUT || (mode == Mode.EXTEND && !isDirect) || (mode == Mode.BOTH && isDirect);
         if (!isAllowed) {
             return "48";
+        }
+        if (isUncreated) {
+            return "24";
         }
         lastRead = null;
         String first;
