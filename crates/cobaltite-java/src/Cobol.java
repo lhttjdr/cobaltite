@@ -217,6 +217,53 @@ final class Cobol {
         return out.toString();
     }
 
+    /** CHAR: the character at this place, from 1. */
+    static String character(BigDecimal n) {
+        BigDecimal whole = n.setScale(0, RoundingMode.DOWN);
+        if (whole.compareTo(n) != 0 || whole.compareTo(BigDecimal.ONE) < 0 || whole.compareTo(BigDecimal.valueOf(256)) > 0) {
+            throw new IllegalStateException(n.toPlainString() + " is not a valid argument of the function");
+        }
+        return String.valueOf((char) (whole.intValue() - 1));
+    }
+
+    /** HEX-OF */
+    static String hexadecimal(String text) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            out.append(String.format("%02X", (int) text.charAt(i)));
+        }
+        return out.toString();
+    }
+
+    /** BIT-OF */
+    static String bits(String text) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            String bits = Integer.toBinaryString(text.charAt(i));
+            out.append("0".repeat(8 - bits.length())).append(bits);
+        }
+        return out.toString();
+    }
+
+    /** HEX-TO-CHAR with 2 digits for a byte, and BIT-TO-CHAR with 8. */
+    static String ofDigits(String text, int digits) {
+        int radix = digits == 2 ? 16 : 2;
+        StringBuilder out = new StringBuilder();
+        for (int at = 0; at < text.length(); at += digits) {
+            int value = 0;
+            for (int i = at; i < at + digits; i++) {
+                char c = i < text.length() ? text.charAt(i) : ' ';
+                int digit = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : c >= 'A' && c <= 'Z' ? c - 'A' + 10 : radix;
+                if (digit >= radix) {
+                    throw new IllegalStateException("there are no bytes in \"" + text + "\"");
+                }
+                value = value * radix + digit;
+            }
+            out.append((char) value);
+        }
+        return out.toString();
+    }
+
     private static boolean fits(String text, int at, String old, boolean anyCase) {
         if (at + old.length() > text.length()) {
             return false;

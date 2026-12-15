@@ -39,7 +39,11 @@ impl Translator<'_> {
             (TextFunction::ModuleDate | TextFunction::ModuleTime | TextFunction::ModuleFormatted, _) => {
                 return self.no("a function for when the program was compiled");
             }
-            (TextFunction::Character, _) => return self.no("FUNCTION CHAR"),
+            (TextFunction::Character, _) => {
+                let n = self.number(&call.numbers[0])?;
+                let full = format!("Cobol.character({})", n.big());
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size: 1, is_constant: false, varies: false });
+            }
             (TextFunction::Concatenate | TextFunction::Substitute { .. }, _) if call.is_national => {
                 return self.no("FUNCTION CONCATENATE or SUBSTITUTE of national characters");
             }
@@ -58,10 +62,19 @@ impl Translator<'_> {
                 let full = format!("Cobol.substitute({any_case}, {})", fulls.join(", "));
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: true });
             }
-            (TextFunction::Hexadecimal, _) => return self.no("FUNCTION HEX-OF"),
-            (TextFunction::Bits, _) => return self.no("FUNCTION BIT-OF"),
-            (TextFunction::OfHexadecimal, _) => return self.no("FUNCTION HEX-TO-CHAR"),
-            (TextFunction::OfBits, _) => return self.no("FUNCTION BIT-TO-CHAR"),
+            (TextFunction::Hexadecimal | TextFunction::Bits | TextFunction::OfHexadecimal | TextFunction::OfBits, _) if call.is_national => {
+                return self.no("a function for hexadecimal digits or bits of national characters");
+            }
+            (TextFunction::Hexadecimal | TextFunction::Bits | TextFunction::OfHexadecimal | TextFunction::OfBits, all) => {
+                let text = self.all_texts(all)?.remove(0);
+                let (full, size) = match call.function {
+                    TextFunction::Hexadecimal => (format!("Cobol.hexadecimal({})", text.full), text.size * 2),
+                    TextFunction::Bits => (format!("Cobol.bits({})", text.full), text.size * 8),
+                    TextFunction::OfHexadecimal => (format!("Cobol.ofDigits({}, 2)", text.full), text.size / 2),
+                    _ => (format!("Cobol.ofDigits({}, 8)", text.full), text.size / 8),
+                };
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: text.varies });
+            }
             (TextFunction::Formatted(_), _) => return self.no("a function which formats a date or a time"),
             (TextFunction::Maximum, _) => return self.no("FUNCTION MAX of characters"),
             (TextFunction::Minimum, _) => return self.no("FUNCTION MIN of characters"),
