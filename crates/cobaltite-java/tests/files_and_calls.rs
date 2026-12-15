@@ -295,7 +295,7 @@ END PROGRAM S170LONG.\nEND PROGRAM A17.\n".to_string(),
 
 #[test]
 fn what_it_looks_like() {
-    let main = main_program("MAIN-PROGRAM", "01 WS-PRICE PIC 9(5)V99 VALUE 10.\n01 WS-TAX PIC 9(5)V99.", "CALL 'TAX' USING WS-PRICE WS-TAX. DISPLAY WS-TAX.");
+    let main = main_program("MAIN-PROGRAM", "01 WS-PRICE PIC 9(5)V99 VALUE 10.\n01 WS-TAX PIC 9(5)V99 VALUE 0.", "CALL 'TAX' USING WS-PRICE WS-TAX. DISPLAY WS-TAX.");
     let tax = subprogram("TAX", "", "01 PRICE PIC 9(5)V99.\n01 TAX-AMOUNT PIC 9(5)V99.", "PRICE TAX-AMOUNT", "COMPUTE TAX-AMOUNT = PRICE * 0.19.");
     let classes = translated_together(&[main, tax], Default::default()).unwrap();
     let expected = "

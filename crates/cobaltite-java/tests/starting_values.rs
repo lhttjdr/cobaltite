@@ -1,0 +1,56 @@
+//! What items without a VALUE have at first: the bytes of the interpreter. By the rules of
+//! IBM those are low-values, which a number only has in a `Cobol.Area`, and only if it can be
+//! used before it is set.
+
+mod common;
+
+use common::{check_groups, check_groups_by, source, translated_together, with_files};
+use cobaltite_semantics::Dialect;
+
+const DATA: &str = "01 EARLY PIC 9(3).
+01 EARLY-PACKED PIC S9(5) COMP-3.
+01 COUNTER PIC 9(3).
+01 TOTAL PIC S9(5) COMP-3.
+01 BINARY-ONE PIC 9(4) COMP.
+01 TEXT-ONE PIC X(4).
+01 GROUPED.
+ 05 G-NUMBER PIC 9(2).
+ 05 G-TEXT PIC X(2).
+01 LATER PIC 9(2).
+01 N PIC 9 VALUE 0.";
+
+const PROCEDURE: &str = "DISPLAY TEXT-ONE '|' BINARY-ONE '|' GROUPED '|' EARLY '|' EARLY-PACKED.
+    MOVE 0 TO COUNTER. PERFORM 3 TIMES ADD 1 TO COUNTER END-PERFORM. DISPLAY COUNTER.
+    COMPUTE TOTAL = COUNTER * 2. DISPLAY TOTAL.
+    IF N = 1 MOVE 1 TO LATER END-IF. DISPLAY LATER.
+    ADD 1 TO EARLY. DISPLAY EARLY. STOP RUN.";
+
+#[test]
+fn as_in_the_interpreter() {
+    let file = with_files(
+        "BEFOREREAD",
+        "SELECT F ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL.",
+        "FD F.\n01 R.\n 05 R-KEY PIC X(3).\n 05 R-NUMBER PIC 9(3).",
+        "01 W PIC X.",
+        "OPEN INPUT F. DISPLAY R-KEY '|' R-NUMBER. READ F. DISPLAY R-KEY '|' R-NUMBER. CLOSE F. STOP RUN.",
+    );
+    check_groups("starting", &[vec![source("STARTING", DATA, PROCEDURE)], vec![file.clone()]], &[("in.txt", b"ABC123\n")]);
+    check_groups_by("starting-gc", &[vec![file.replace("BEFOREREAD", "BEFOREGC")]], &[("in.txt", b"ABC123\n")], Dialect::GnuCobol);
+}
+
+#[test]
+fn only_numbers_used_before_they_are_set_are_areas() {
+    let java = &translated_together(&[source("STARTING", DATA, PROCEDURE)], Dialect::Ibm).unwrap()[0].source;
+    // Set on each path before it is used.
+    for field in ["int counter", "int total"] {
+        assert!(java.contains(field), "{field}\n\n{java}");
+    }
+    for area in ["earlyArea", "earlyPackedArea", "laterArea"] {
+        assert!(java.contains(area), "{area}\n\n{java}");
+    }
+    assert!(!java.contains("counterArea") && !java.contains("totalArea"), "{java}");
+    assert!(java.contains("it can be used before it is set on some path"), "{java}");
+    // Zeros are a number.
+    assert!(!java.contains("binaryOneArea"), "{java}");
+    assert!(java.contains("\"\\000\\000\\000\\000\""), "{java}");
+}

@@ -157,7 +157,7 @@ fn passed() {
 /// What it looks like, and that the class is there only if it is needed.
 #[test]
 fn as_text() {
-    let data = "01 F COMP-1 VALUE 0.1E0.\n01 D COMP-2.\n01 N PIC S9(3)V9.\n01 I PIC 9(3).";
+    let data = "01 F COMP-1 VALUE 0.1E0.\n01 D COMP-2.\n01 N PIC S9(3)V9 VALUE 0.\n01 I PIC 9(3) VALUE 0.";
     let class = translated(&source("T", data, "MOVE 0.1 TO D. MOVE I TO D. MOVE D TO F. COMPUTE D = D / 3 + N. COMPUTE F = D * 2. MOVE F TO N. IF D > 0.5 DISPLAY D F. STOP RUN.")).unwrap();
     for expected in [
         "private HexFloat f = HexFloat.shortOf(\"0.1\");",

@@ -551,6 +551,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表 | ✔ |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可 |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
+| `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
 | 全体として使われる集団項目 | ◐ 数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて、再帰なしで |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘ |

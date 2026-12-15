@@ -142,90 +142,98 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     // The item with the name of a file.
     p.files.iter().for_each(|f| operand(&f.assigned, &mut out));
     for b in &p.blocks {
-        for (o, _) in &b.operations {
-            match o {
-                Operation::Move { from, to } => {
-                    operand(from, &mut out);
-                    to.iter().for_each(|t| place(t, &mut out));
-                }
-                Operation::Compute { value, stores, .. } => {
-                    expression(value, &mut out);
-                    for s in stores {
-                        place(&s.to, &mut out);
-                        s.with.iter().for_each(|e| expression(e, &mut out));
-                    }
-                }
-                Operation::Divide { dividend, divisor, quotient, remainder, .. } => {
-                    expression(dividend, &mut out);
-                    expression(divisor, &mut out);
-                    place(&quotient.to, &mut out);
-                    place(remainder, &mut out);
-                }
-                Operation::Display { items, .. } | Operation::Cancel { programs: items } => items.iter().for_each(|i| operand(i, &mut out)),
-                Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, &mut out),
-                Operation::String { items, into, pointer } => {
-                    for (item, delimiter) in items {
-                        operand(item, &mut out);
-                        delimiter.iter().for_each(|d| operand(d, &mut out));
-                    }
-                    std::iter::once(into).chain(pointer).for_each(|p| place(p, &mut out));
-                }
-                Operation::Unstring { from, delimiters, into, pointer, tally } => {
-                    place(from, &mut out);
-                    delimiters.iter().for_each(|d| operand(&d.0, &mut out));
-                    let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
-                    fields.chain(pointer).chain(tally).for_each(|p| place(p, &mut out));
-                }
-                Operation::Tally { item, phrases } => {
-                    place(item, &mut out);
-                    for (p, counter) in phrases {
-                        phrase(p, &mut out);
-                        place(counter, &mut out);
-                    }
-                }
-                Operation::Replace { item, phrases } => {
-                    place(item, &mut out);
-                    for (p, by) in phrases {
-                        phrase(p, &mut out);
-                        operand(by, &mut out);
-                    }
-                }
-                Operation::Convert { item, from, to, region: r } => {
-                    place(item, &mut out);
-                    operand(from, &mut out);
-                    operand(to, &mut out);
-                    region(r, &mut out);
-                }
-                Operation::Write { record, advance, .. } => {
-                    place(record, &mut out);
-                    if let Some(cobaltite_ir::Advance::Lines(n)) = advance {
-                        expression(n, &mut out);
-                    }
-                }
-                Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, &mut out),
-                // These are refused where the statement is.
-                _ => {}
-            }
-        }
-        match &b.end {
-            End::Branch { condition: c, .. } => condition(c, &mut out),
-            End::Switch { on, .. } => expression(on, &mut out),
-            End::Call { program, arguments, returning, .. } => {
-                operand(program, &mut out);
-                for a in arguments {
-                    place(&a.place, &mut out);
-                    if let cobaltite_ir::Passing::Value(from) = &a.passing {
-                        operand(from, &mut out);
-                    }
-                }
-                if let Some(cobaltite_ir::Returning::Item(to)) = returning {
-                    place(to, &mut out);
-                }
-            }
-            _ => {}
-        }
+        b.operations.iter().for_each(|(o, _)| operation_places(o, &mut out));
+        end_places(&b.end, &mut out);
     }
     out
+}
+
+/// The places of an operation.
+pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
+    match o {
+        Operation::Move { from, to } => {
+            operand(from, out);
+            to.iter().for_each(|t| place(t, out));
+        }
+        Operation::Compute { value, stores, .. } => {
+            expression(value, out);
+            for s in stores {
+                place(&s.to, out);
+                s.with.iter().for_each(|e| expression(e, out));
+            }
+        }
+        Operation::Divide { dividend, divisor, quotient, remainder, .. } => {
+            expression(dividend, out);
+            expression(divisor, out);
+            place(&quotient.to, out);
+            place(remainder, out);
+        }
+        Operation::Display { items, .. } | Operation::Cancel { programs: items } => items.iter().for_each(|i| operand(i, out)),
+        Operation::Fill { to, .. } | Operation::Accept { to, .. } => place(to, out),
+        Operation::String { items, into, pointer } => {
+            for (item, delimiter) in items {
+                operand(item, out);
+                delimiter.iter().for_each(|d| operand(d, out));
+            }
+            std::iter::once(into).chain(pointer).for_each(|p| place(p, out));
+        }
+        Operation::Unstring { from, delimiters, into, pointer, tally } => {
+            place(from, out);
+            delimiters.iter().for_each(|d| operand(&d.0, out));
+            let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
+            fields.chain(pointer).chain(tally).for_each(|p| place(p, out));
+        }
+        Operation::Tally { item, phrases } => {
+            place(item, out);
+            for (p, counter) in phrases {
+                phrase(p, out);
+                place(counter, out);
+            }
+        }
+        Operation::Replace { item, phrases } => {
+            place(item, out);
+            for (p, by) in phrases {
+                phrase(p, out);
+                operand(by, out);
+            }
+        }
+        Operation::Convert { item, from, to, region: r } => {
+            place(item, out);
+            operand(from, out);
+            operand(to, out);
+            region(r, out);
+        }
+        Operation::Write { record, advance, .. } => {
+            place(record, out);
+            if let Some(cobaltite_ir::Advance::Lines(n)) = advance {
+                expression(n, out);
+            }
+        }
+        Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, out),
+        // These are refused where the statement is.
+        _ => {}
+    }
+}
+
+/// The places which the end of a block uses.
+pub(crate) fn end_places<'p>(end: &'p End, out: &mut Vec<&'p Place>) {
+    match end {
+        End::Branch { condition: c, .. } => condition(c, out),
+        End::Switch { on, .. } => expression(on, out),
+        End::Call { program, arguments, returning, .. } => {
+            operand(program, out);
+            for a in arguments {
+                place(&a.place, out);
+                if let cobaltite_ir::Passing::Value(from) = &a.passing {
+                    operand(from, out);
+                }
+            }
+            if let Some(cobaltite_ir::Returning::Item(to)) = returning {
+                place(to, out);
+            }
+        }
+        _ => {}
+    }
 }
 
 fn phrase<'p>(p: &'p Phrase, out: &mut Vec<&'p Place>) {
@@ -350,7 +358,7 @@ impl<'a> Translator<'a> {
             used.extend(chain);
         }
         let in_use = self.find_redefinitions(&used);
-        self.find_areas(&used, &in_use);
+        self.find_areas(&used, &in_use, &bases);
         self.find_loop_variables();
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
@@ -830,10 +838,11 @@ impl<'a> Translator<'a> {
             (0..layout.occurrences as usize)
                 .map(|n| {
                     let bytes = &self.ir.memory[start + n * size..][..size];
-                    // In COBOL it can be anything.
-                    let has_none = i.value.is_none() && bytes.iter().all(|b| *b == 0);
+                    // A number whose bytes are not one is in an area if it can be used before it
+                    // is set (`assigned.rs`). Else what it has at first is never seen.
+                    let is_never_seen = i.value.is_none() && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
                     match number {
-                        _ if has_none => Ok(none.clone()),
+                        _ if is_never_seen => Ok(none.clone()),
                         Some(n) => match n.constant(bytes) {
                             Some(value) => Ok(value),
                             None => error(&i.node, "its VALUE is not a valid number"),

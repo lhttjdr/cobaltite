@@ -40,6 +40,8 @@ pub(crate) struct Areas {
     set: HashSet<ItemId>,
     /// Numbers with IS NUMERIC: their characters may be anything.
     pub tested: HashSet<ItemId>,
+    /// Numbers which are in an area as their bytes are not a number at the start.
+    pub unset: HashMap<ItemId, crate::assigned::Unset>,
     /// Groups with INITIALIZE.
     pub initialized: HashSet<ItemId>,
     /// The same for those with an OCCURS DEPENDING ON which is not all used.
@@ -105,7 +107,7 @@ impl Translator<'_> {
 
     /// Which storage has to be an area. `in_use` has those of several
     /// descriptions which are used, by the first one.
-    pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>) {
+    pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>, bases: &HashMap<ItemId, Option<usize>>) {
         let p = self.program;
         let shared = &self.world.sharing.areas[self.id];
         let read: HashSet<usize> = (self.ir.blocks.iter().flat_map(|b| &b.operations))
@@ -148,6 +150,15 @@ impl Translator<'_> {
         for item in others.into_iter().chain(self.items_with_any_characters()) {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+        }
+        // Numbers whose bytes are not a number until they are set.
+        for (item, why) in self.unset_numbers(bases) {
+            let first = first_of(p, item);
+            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_))) {
+                self.fields.areas.tested.insert(item);
+            }
+            self.fields.areas.unset.insert(item, why);
         }
         // INITIALIZE of a group is for the first description of a storage.
         for b in self.lowered_below().flat_map(|l| &l.blocks) {
@@ -338,8 +349,8 @@ impl Translator<'_> {
     }
 
     /// The characters of an item, with all of its occurrences, as they are
-    /// when the program starts. Where there is no VALUE they are those of
-    /// zeros and spaces.
+    /// when the program starts, as the interpreter has them. Where they are not in the storage
+    /// of the program they are those of zeros and spaces.
     fn starting(&self, item: ItemId, at: Option<usize>, bytes: &mut [u8]) -> Result<()> {
         let i = &self.program.items[item];
         let Some(own) = i.layout else { return Ok(()) };
@@ -358,7 +369,7 @@ impl Translator<'_> {
             }
             let there = at.map(|a| &self.ir.memory[a..a + bytes.len()]);
             let number = self.format(item);
-            match there.filter(|t| i.value.is_some() || t.iter().any(|b| *b != 0)) {
+            match there {
                 Some(there) if number.is_none() && !there.is_ascii() && !there.iter().all(|b| *b == 0xFF) => {
                     return error(&i.node, "not supported in Java: characters other than ASCII in data");
                 }
@@ -503,7 +514,8 @@ impl Translator<'_> {
             None => position.to_string(),
         };
         let (index, more) = if count.is_some() { ("int i", "int i, ") } else { ("", "") };
-        let about = self.comments_of(item);
+        let mut about = self.comments_of(item);
+        about.extend(self.fields.areas.unset.get(&item).map(|u| u.text().to_string()));
         let mut method = |about: &[String], head: String, body: String| {
             out.push(String::new());
             comments::javadoc(about, indent, out);

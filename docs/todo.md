@@ -174,7 +174,7 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 294, 292 and 210 are translated, and 291, 289 and 209 of them
+  programs for `GC`, `IBM` and `ISO:1985`, 294, 292 and 210 are translated, and 293, 291 and 209 of them
   have the same report (before `DECLARATIVES` were translated: 230, 228 and 180, of which 228, 226
   and 179). What is still missing, most first:
   - For `ISO:1985` files with keys or records of several lengths: Java has the rules
@@ -184,8 +184,13 @@ refused with an error. Still missing, with what is probably needed most first:
     reports, switches, `ALTER`, `CLOSE ... UNIT`, `EXTERNAL`, `SAME RECORD AREA`.
   - `USE GLOBAL` declaratives of a program around the one of the file (IC233A, IC234A), and `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
-  - NC214M shows the time of day, so its report is never the same; IX103A and IX203A differ in a line
-    of information, which was not looked into.
+  - NC214M shows the time of day, so its report is never the same.
+  - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
+    they may be used before they are set (`assigned.rs`). Of the numbers in `DISPLAY` or `COMP-3`
+    without a `VALUE` in the programs which are translated, that are 130 of 1669 for `GC`, 350 of 1649
+    for `IBM` and 83 of 1010 for `ISO:1985` which would be fields otherwise (1000 more for `IBM` are in an
+    area anyway). Most of them are only not known to be set first: in a `REDEFINES`, a table, a
+    `CALL` or a record. The analysis could follow these too.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GOBACK` and `EXIT PROGRAM` with `GIVING` are refused, and so is `CALL ... GIVING` of a program without
   `RETURNING` (`crates/cobaltite-java/src/statements.rs`). The value could go into the field `returnCode`.
