@@ -247,6 +247,8 @@ pub extern "C" fn cbl_caller(ctx: &mut Ctx, id: u32) {
 #[no_mangle]
 pub extern "C" fn cbl_caller_back(ctx: &mut Ctx) {
     ctx.callers.pop();
+    // What it said by HANDLE is over, as the interpreter's `leave` has it.
+    ctx.cics.left(ctx.callers.len());
 }
 
 /// After what the program gave back was put where it goes: an INITIAL one starts anew the next

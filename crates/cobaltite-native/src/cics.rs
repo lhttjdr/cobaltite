@@ -5,12 +5,14 @@
 //! The task is the run, and its first program is at link level 0. LINK calls a program, which
 //! starts a level, with storage of its own (see `crate::levels`). XCTL and RETURN make the
 //! programs leave up to the LINK of their level, or to the start of the run: the functions of
-//! the programs see that in what the runtime gives, and leave. An abend ends the task.
+//! the programs see that in what the runtime gives, and leave. HANDLE goes to labels: the
+//! runtime gives the number of the block, and an abend can make the programs leave up to the one
+//! whose label of HANDLE ABEND it goes to.
 
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{by_default, eib, Commands, Containers, Done, Executes, State, Stop, Stores, Taken, Target};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Stores, Taken, Target};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -153,6 +155,8 @@ enum Then {
     /// It starts again with a program, which gets a COMMAREA, as XCTL says, and was started by
     /// the program which is named.
     Transfer(usize, Passed, String),
+    /// The program which so many programs called goes to its label of HANDLE ABEND.
+    Label(usize, usize),
 }
 
 /// The COMMAREA which XCTL passes.
@@ -168,6 +172,11 @@ impl Session {
     pub(crate) fn not_task_storage(&mut self, at: usize) {
         self.task_storage.remove(&at);
         self.copies.remove(&at);
+    }
+
+    /// A program which so many programs called came back: what those after it said is over.
+    pub(crate) fn left(&mut self, depth: usize) {
+        self.state.left(depth);
     }
 
     /// Whether GETMAIN gave the storage which starts there, or GET CONTAINER SET.
@@ -423,6 +432,7 @@ impl Run<'_> {
         let c = &self.meta.command;
         self.ctx().eib()?;
         self.begins(c)?;
+        self.state_mut().key = None;
         let result = match self.forced(c)? {
             Some((condition, resp2)) => Err(Stop::Raised(condition, resp2)),
             None => match self.command(c) {
@@ -437,13 +447,32 @@ impl Run<'_> {
             Err(Stop::Problem(p)) => return Err(p),
         };
         self.ends(c, condition, resp2)?;
-        if c.handled || condition == "NORMAL" {
+        if c.handled {
             return Ok(GOES_ON);
         }
-        match by_default(&c.text, condition)? {
-            None => Ok(GOES_ON),
-            Some(code) => Err(abend(code, &format!("{condition} after {}", c.text))),
+        // HANDLE AID goes before any condition.
+        if let Some(label) = self.state_mut().key.take() {
+            return Ok(label as i32);
         }
+        if condition == "NORMAL" {
+            return Ok(GOES_ON);
+        }
+        match self.raising(c, condition)? {
+            Raise::To(to) => Ok(to as i32),
+            Raise::On => Ok(GOES_ON),
+            Raise::Abend(code, why) => self.abends(code, false, &why),
+        }
+    }
+
+    /// Goes to the label of HANDLE ABEND: that of the current program, or of one of those which
+    /// started it by LINK, which the programs after it leave for. Without one the task ends.
+    fn abends(&mut self, code: &str, cancels: bool, why: &str) -> Result<i32, Problem> {
+        let (depth, to) = self.exit_for(code, cancels, why)?;
+        if depth == self.ctx().callers.len() {
+            return Ok(to as i32);
+        }
+        self.ctx_mut().cics.unwinding = Some(Unwinding { level: 0, then: Then::Label(depth, to) });
+        Ok(LEAVES)
     }
 
     /// Where control goes after the command, if it does not go on after it as it ends.
@@ -458,8 +487,17 @@ impl Run<'_> {
             CicsCommand::Abend => {
                 let code = self.name_in(c, "ABCODE")?.unwrap_or_else(|| "????".into());
                 let why = format!("{}: EXEC CICS {}", self.ctx().meta.programs[self.meta.program as usize].name, c.text);
-                Err(Stop::Problem(abend(&code, &why)))
+                Ok(Some(self.abends(&code, has(c, "CANCEL"), &why)?))
             }
+            CicsCommand::HandleCondition | CicsCommand::IgnoreCondition | CicsCommand::HandleAid | CicsCommand::HandleAbend | CicsCommand::Push | CicsCommand::Pop => {
+                self.handle(c)?;
+                Ok(None)
+            }
+            CicsCommand::Assign => {
+                self.assigns(c)?;
+                Ok(None)
+            }
+            CicsCommand::Start => unreachable!("START is refused when the program is compiled"),
             _ => self.common_command(c).map(|_| None),
         }
     }
@@ -545,6 +583,15 @@ impl Run<'_> {
         let ctx = self.ctx_mut();
         let top = ctx.cics.levels.len() - 1;
         match ctx.cics.unwinding.take() {
+            Some(Unwinding { then: Then::Label(depth, to), .. }) => {
+                self.leaves_level();
+                let ctx = self.ctx_mut();
+                if depth == ctx.callers.len() {
+                    return Ok(to as i32);
+                }
+                ctx.cics.unwinding = Some(Unwinding { level: 0, then: Then::Label(depth, to) });
+                return Ok(LEAVES);
+            }
             Some(Unwinding { level, then }) if level == top => {
                 if matches!(then, Then::Transfer(..)) {
                     return ctx.next_in_level(then);
@@ -572,11 +619,6 @@ impl Run<'_> {
         self.eib_number("EIBCALEN", level.length);
         self.state_mut().left(level.depth - 1);
     }
-}
-
-/// The task ends with an abend, which nothing handles.
-fn abend(code: &str, why: &str) -> Problem {
-    Problem::Text(format!("the task ends with the abend {code}: {why}"))
 }
 
 impl Executes for Run<'_> {
@@ -857,11 +899,18 @@ pub unsafe extern "C" fn cbl_cics_linked(ctx: *mut Ctx, index: u32, locate: Cics
     }
 }
 
-/// After a program which was called came back: whether the program leaves too, as XCTL or
-/// RETURN wants.
+/// After a program which was called came back: [`GOES_ON`], or [`LEAVES`] if the program leaves
+/// too, as XCTL, RETURN or an abend want, or the block of its label of HANDLE ABEND.
 #[no_mangle]
-pub extern "C" fn cbl_unwinding(ctx: &mut Ctx) -> bool {
-    ctx.cics.unwinding.is_some()
+pub extern "C" fn cbl_unwinding(ctx: &mut Ctx) -> i32 {
+    match ctx.cics.unwinding {
+        None => GOES_ON,
+        Some(Unwinding { then: Then::Label(depth, to), .. }) if depth == ctx.callers.len() => {
+            ctx.cics.unwinding = None;
+            to as i32
+        }
+        Some(_) => LEAVES,
+    }
 }
 
 /// After the first program, or the one which XCTL started at link level 0, came back:

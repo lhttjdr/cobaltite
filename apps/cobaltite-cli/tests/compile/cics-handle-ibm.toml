@@ -1,0 +1,13 @@
+format = 1
+
+[cics]
+
+[[cics.files]]
+name = "CUST"
+key = { start = 1, length = 2 }
+record-length = 5
+records = ["01aaa"]
+
+[[cics.input]]
+aid = "ENTER"
+text = "hello"
