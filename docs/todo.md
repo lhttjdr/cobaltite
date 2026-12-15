@@ -63,9 +63,10 @@ test suite of GnuCOBOL 3.2 which cobc compiles. How to repeat it is in
   keyword. That is not modelled; `compare_cobc` leaves such an alias out, and its test
   passes anyway.
 
-Reserved words of GnuCOBOL, still open: two directives on one line, which cobc refuses, are
-taken; `REMOVE` is refused, as cobc 3.2 crashes with it; `-freserved-words` with a file of
-one's own is refused.
+Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
+`-freserved-words` with a file of one's own is refused. A second directive on the line of one
+is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
+The corpus count above was not measured again after these changes.
 
 ## Calls
 

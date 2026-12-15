@@ -137,3 +137,18 @@ fn only_for_gnucobol() {
     let rules = cobaltite_grammars::dialects::Rules { reserved_words: Some("ibm"), ..Default::default() };
     assert!(Dialect::from_name("MF").unwrap().with_rules(&rules).is_err());
 }
+
+/// Measured with cobc 3.2: it does not compile anything with two directives on one line.
+#[test]
+fn two_directives_on_one_line() {
+    let errors = |r: &ParseResults| r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>();
+    for line in ["$SET ODOSLIDE $SET ADDRSV \"HELLO\"", " >>SET ODOSLIDE >>SET ADDRSV \"HELLO\"", " >>DEFINE A 1 >>DEFINE B 2", "$SET ODOSLIDE >>SET ADDRSV \"HELLO\""] {
+        let r = parse(&program(line, "01 X PIC X.", "DISPLAY X"), gc(&[]));
+        assert!(!r.valid, "{line}");
+        assert_eq!(errors(&r), ["line 1: a second directive on the line of one, which cobc 3.2 does not compile"], "{line}");
+    }
+    for line in ["$SET ODOSLIDE ADDRSV \"HELLO\"", " >>SET ODOSLIDE *> >>SET X", "$SET CONSTANT A \"$X >>Y\""] {
+        let r = parse(&program(line, "01 X PIC X.", "DISPLAY X"), gc(&[]));
+        assert!(r.valid, "{line}: {:?}", r.errors);
+    }
+}
