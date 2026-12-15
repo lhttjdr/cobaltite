@@ -1,0 +1,15 @@
+# GnuCOBOL where a long of C has 8 bytes, as on 64-bit Linux and macOS. Goes after GC.
+# Measured with cobc 3.2 on Linux x86-64: these items take 8 bytes, are aligned on 8
+# with SYNCHRONIZED, and are as BINARY-DOUBLE.
+format = 1
+name = "GC-LP64"
+
+[storage.usage]
+SIGNED-LONG = 8
+UNSIGNED-LONG = 8
+BINARY-C-LONG = 8
+
+[evidence]
+"storage.usage.SIGNED-LONG" = "measured"
+"storage.usage.UNSIGNED-LONG" = "measured"
+"storage.usage.BINARY-C-LONG" = "measured"

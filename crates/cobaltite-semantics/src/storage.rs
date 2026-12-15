@@ -71,9 +71,9 @@ impl Usage {
     /// item which is the same, and whether it has a sign. GnuCOBOL 3.2 does not
     /// make any difference between these.
     pub fn as_native(&self, size: u64) -> Option<(u32, bool)> {
-        const NAMES: [&str; 11] = [
+        const NAMES: [&str; 14] = [
             "BINARY-CHAR", "BINARY-SHORT", "BINARY-INT", "BINARY-LONG", "BINARY-LONG-LONG", "BINARY-DOUBLE", "SIGNED-SHORT",
-            "SIGNED-INT", "UNSIGNED-CHAR", "UNSIGNED-SHORT", "UNSIGNED-INT",
+            "SIGNED-INT", "UNSIGNED-CHAR", "UNSIGNED-SHORT", "UNSIGNED-INT", "BINARY-C-LONG", "SIGNED-LONG", "UNSIGNED-LONG",
         ];
         let Usage::Other(text) = self else { return None };
         if !NAMES.contains(&first_word(text)) {

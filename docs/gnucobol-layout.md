@@ -24,8 +24,10 @@ How cobc 3.2 lays out records, with its default configuration (`-std=default`),
   elements of a table are padded at the position of the last item, which moves to
   the end of the element.
 - `SIGNED-LONG`, `UNSIGNED-LONG` and `BINARY-C-LONG` are a `long` of C, which has
-  4 bytes on 64-bit Windows and 8 on 64-bit Linux. They are reported as
-  uncertain.
+  4 bytes on 64-bit Windows and 8 on 64-bit Linux. With `GC` alone they are reported as
+  uncertain. `--rules GC,GC-LP64` gives them 8 bytes, as on Linux and macOS, and
+  `GC,GC-LLP64` 4, as on Windows. Measured with cobc 3.2 on Linux x86-64 and of MSYS2 on
+  Windows: they are then as `BINARY-DOUBLE` and `BINARY-LONG`, also with `SYNCHRONIZED`.
 
 The source of cobc alone is not enough to tell: rules which were read from it were
 wrong for `PIC 1`, the `long` items and `SYNCHRONIZED` on groups, until they were

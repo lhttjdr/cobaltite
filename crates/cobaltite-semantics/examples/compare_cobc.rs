@@ -252,9 +252,32 @@ fn issues(parser: &CobolParser, case: &Case, folder: &Path) -> Vec<String> {
     write_files(case, folder);
     let results = parser.parse_file(folder.join("source.cob")).expect("to read the source");
     let Some(tree) = results.tree.filter(|_| results.valid) else { return vec!["does not parse".into()] };
-    let model = analyze(&tree, Options { initialized: true, ..Options::of(cobaltite_semantics::Dialect::GnuCobol) });
+    let rules = match rules_of(&case.options, folder) {
+        Ok(rules) => rules,
+        Err(e) => return vec![e],
+    };
+    let model = analyze(&tree, Options { initialized: true, rules, ..Options::of(cobaltite_semantics::Dialect::GnuCobol) });
     let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.certainty != Certainty::Remark);
     issues.map(|i| format!("{}: {}", i.node.start_position().map_or(0, |p| p.linenumber), i.text)).collect()
+}
+
+/// The rules of cobc with these options. A long of C has 4 bytes on Windows, else 8.
+fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltite_rules::Rules>, String> {
+    let mut names: Vec<String> = vec!["GC".into(), if cfg!(windows) { "GC-LLP64" } else { "GC-LP64" }.into()];
+    let std = options.iter().rev().find_map(|o| o.strip_prefix("-std="));
+    match std.map(|s| s.trim_end_matches("-strict")) {
+        Some("ibm") => names.push("GC+IBM".into()),
+        Some("mf") => names.push("GC+MF".into()),
+        _ => {}
+    }
+    let intrinsics: Vec<String> = options.iter().filter_map(|o| o.strip_prefix("-fintrinsics=")).flat_map(|o| o.split(',')).map(|n| format!("{:?}", n.to_uppercase())).collect();
+    if !intrinsics.is_empty() {
+        let file = folder.join("options.toml");
+        let text = format!("format = 1\nname = \"options\"\n\n[names]\nintrinsics = [{}]\n", intrinsics.join(", "));
+        std::fs::write(&file, text).map_err(|e| e.to_string())?;
+        names.push(file.to_string_lossy().into_owned());
+    }
+    cobaltite_rules::Rules::load(&names, folder).map(std::sync::Arc::new).map_err(|e| e.to_string())
 }
 
 fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
@@ -262,7 +285,8 @@ fn report_names(program: &Path, cases: &[Case], scratch: &Path) {
         let format = if case.free { SourceFormat::FREE } else { SourceFormat::FIXED };
         let given = case.options.iter().filter_map(|o| o.strip_prefix("-I")).map(|f| folder.join(f));
         let copybook_paths: Vec<PathBuf> = given.chain(folder_of(program, "copy")).collect();
-        (copybook_paths.clone(), ParserConfig { format, preprocessing: true, copybook_paths, ..Default::default() })
+        let dialect = Dialect::from_name("GC");
+        (copybook_paths.clone(), ParserConfig { format, preprocessing: true, copybook_paths, dialect, ..Default::default() })
     };
     // Making one takes time, so each thread keeps the last one of each format.
     type Parsers = std::cell::RefCell<[Option<(Vec<PathBuf>, CobolParser)>; 2]>;

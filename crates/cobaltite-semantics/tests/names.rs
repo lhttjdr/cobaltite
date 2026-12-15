@@ -153,3 +153,77 @@ fn names_which_are_words_of_other_dialects() {
         check(Dialect::Ibm, "", &data, &format!("MOVE A OF {name} TO B."), &[]);
     }
 }
+
+#[test]
+fn names_in_statements_which_are_never_executed() {
+    // Measured with cobc 3.2: it only warns about names in the statements directly in a
+    // branch which a condition on integers, literals of characters and constants never takes.
+    let data = "WORKING-STORAGE SECTION.\n01 V PIC X(20).\n01 N PIC 9.\n78 K VALUE 115.\n78 KA VALUE 'A'.\n01 L CONSTANT 3.";
+    let gc = |statement: &str, expected: &[&str]| check(Dialect::GnuCobol, "", data, statement, expected);
+    for never in [
+        "IF K < 16 MOVE NODEF TO V END-IF.",
+        "IF 1 = 2 MOVE NODEF TO V END-IF.",
+        "IF K = 115 CONTINUE ELSE MOVE NODEF TO V END-IF.",
+        "IF L > 5 PERFORM NODEF END-IF.",
+        "IF K < 16 IF NODEF = 1 CONTINUE END-IF END-IF.",
+        "IF K < 16 MOVE 1 TO V MOVE NODEF TO V END-IF.",
+        "IF 'A' = 'B' MOVE NODEF TO V END-IF.",
+        "IF KA = 'B' MOVE NODEF TO V END-IF.",
+        "IF K < 16 OR 1 = 2 MOVE NODEF TO V END-IF.",
+        "IF K > 16 AND 1 = 2 MOVE NODEF TO V END-IF.",
+        "IF NOT K < 16 CONTINUE ELSE MOVE NODEF TO V END-IF.",
+        "IF K NOT < 16 CONTINUE ELSE MOVE NODEF TO V END-IF.",
+        "IF 16 > K MOVE NODEF TO V END-IF.",
+        "IF (K < 16) MOVE NODEF TO V END-IF.",
+        "IF 1 = 2 PERFORM UNTIL NODEF = 1 CONTINUE END-PERFORM END-IF.",
+        "IF K < 16 COMPUTE N = NODEF + 1 END-IF.",
+        "EVALUATE TRUE WHEN K < 16 MOVE NODEF TO V END-EVALUATE.",
+        "EVALUATE FALSE WHEN K > 16 MOVE NODEF TO V END-EVALUATE.",
+    ] {
+        gc(never, &[]);
+    }
+    let error = ["NODEF is not defined"];
+    for executed in [
+        "IF K = 115 MOVE NODEF TO V ELSE CONTINUE END-IF.",
+        "IF K < 16 CONTINUE ELSE MOVE NODEF TO V END-IF.",
+        "IF V = 'A' MOVE NODEF TO V END-IF.",
+        "IF K < 16 AND V = 'A' MOVE NODEF TO V END-IF.",
+        "IF K < 16 IF V = 'B' MOVE NODEF TO V END-IF END-IF.",
+        "IF 1.5 > 2 MOVE NODEF TO V END-IF.",
+        "EVALUATE K WHEN 16 MOVE NODEF TO V END-EVALUATE.",
+        "EVALUATE TRUE ALSO TRUE WHEN K < 16 ALSO 1 = 1 MOVE NODEF TO V END-EVALUATE.",
+        "EVALUATE TRUE WHEN 1 = 1 MOVE NODEF TO V END-EVALUATE.",
+    ] {
+        gc(executed, &error);
+    }
+    gc("IF K < 16 PERFORM NODEF END-IF. PERFORM NODEF.", &[]);
+}
+
+#[test]
+fn intrinsic_functions_without_the_word_function() {
+    // As with -fintrinsics of cobc 3.2: also where an item has the name.
+    let with = |intrinsics: &str, data: &str, procedure: &str| {
+        let folder = std::env::temp_dir().join(format!("cobaltite-intrinsics-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("x.toml"), format!("format = 1\nname = 'x'\n[names]\nintrinsics = {intrinsics}\n")).unwrap();
+        let rules = cobaltite_rules::Rules::load(&["GC".into(), "x.toml".into()], &folder).map(std::sync::Arc::new);
+        let _ = std::fs::remove_dir_all(&folder);
+        let rules = rules.map_err(|e| e.to_string())?;
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source("", data, procedure));
+        let m = analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::GnuCobol) });
+        let model = &m.programs[0];
+        let wrong = model.issues.iter().filter(|i| i.certainty != Certainty::Remark).map(|i| i.text.clone()).collect::<Vec<_>>();
+        Ok::<_, String>((wrong, model.references.iter().filter(|r| r.name == "E").map(|r| r.outcome == Outcome::BuiltIn).collect::<Vec<_>>()))
+    };
+    let z = "WORKING-STORAGE SECTION.\n01 Z PIC 99V99.";
+    let both = "MOVE PI TO Z. MOVE E TO Z. COMPUTE Z = SQRT(4).";
+    assert_eq!(with("['ALL']", z, both).unwrap().0, Vec::<String>::new());
+    assert_eq!(with("['pi', 'e']", z, both).unwrap().0, ["SQRT is not defined"]);
+    assert_eq!(with("['PI']", z, both).unwrap().0, ["E is not defined", "SQRT is not defined"]);
+    assert_eq!(with("[]", z, both).unwrap().0, ["PI is not defined", "E is not defined", "SQRT is not defined"]);
+    let item_e = "WORKING-STORAGE SECTION.\n01 Z PIC 99V99.\n01 E PIC 9 VALUE 7.";
+    assert_eq!(with("['E']", item_e, "MOVE E TO Z.").unwrap().1, [true]);
+    assert_eq!(with("[]", item_e, "MOVE E TO Z.").unwrap().1, [false]);
+    assert!(with("['NOSUCH']", z, both).unwrap_err().contains("NOSUCH is not an intrinsic function"));
+}

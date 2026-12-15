@@ -29,6 +29,8 @@ pub struct CopyInclude {
     grammar: &'static str,
     project: Rc<dyn CobolProject>,
     debugging_lines: bool,
+    /// See [`Dialect::ignores_missing_libraries`](cobaltite_grammars::dialects::Dialect::ignores_missing_libraries).
+    ignores_missing_libraries: bool,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
     problems: Vec<String>,
@@ -52,10 +54,16 @@ impl CopyInclude {
             grammar,
             project,
             debugging_lines,
+            ignores_missing_libraries: false,
             pending: VecDeque::new(),
             handled: Vec::new(),
             problems: Vec::new(),
         }
+    }
+
+    /// A copybook which the library does not have is looked for as if no library was named.
+    pub fn ignoring_missing_libraries(self, ignores: bool) -> CopyInclude {
+        CopyInclude { ignores_missing_libraries: ignores, ..self }
     }
 
     /// All COPY statements which got handled, in syntax tree form.
@@ -156,8 +164,16 @@ impl CopyInclude {
         let library_name = statement::all_text_of(copy, "libraryName");
 
         let file = self.current_file();
-        let Some(copybook) = self.project.locate_copybook(&text_name, library_name.as_deref(), file.as_deref())
-        else {
+        let mut found = self.project.locate_copybook(&text_name, library_name.as_deref(), file.as_deref());
+        if found.is_none() && self.ignores_missing_libraries {
+            if let Some(library) = &library_name {
+                found = self.project.locate_copybook(&text_name, None, file.as_deref());
+                if found.is_some() {
+                    self.problems.push(format!("Copybook {text_name} not found in library {library}, which is ignored"));
+                }
+            }
+        }
+        let Some(copybook) = found else {
             self.problems.push(format!(
                 "Missing copybook {} in {}",
                 text_name,

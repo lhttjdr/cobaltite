@@ -72,6 +72,46 @@ pub struct Provided {
     /// For CALL, before the name of the program.
     pub call_conventions: Vec<String>,
     pub alphabets: Vec<String>,
+    /// Intrinsic functions whose names do not need the word FUNCTION, as with the option
+    /// `-fintrinsics` of cobc. `ALL` stands for all of them. Such a name is the function even
+    /// where an item has it.
+    pub intrinsics: Vec<String>,
+}
+
+impl Provided {
+    /// The name of this intrinsic function does not need the word FUNCTION.
+    pub fn is_intrinsic_without_function(&self, name: &str) -> bool {
+        is_intrinsic(name) && self.intrinsics.iter().any(|n| n == "ALL" || n == name)
+    }
+}
+
+/// The intrinsic functions: those of ISO 2023, IBM Enterprise COBOL 6.4 and GnuCOBOL 3.2.
+/// Any other function belongs to the user.
+const INTRINSIC: &[&str] = &[
+    "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "BASECONVERT", "BIT-OF", "BIT-TO-CHAR", "BOOLEAN-OF-INTEGER",
+    "BYTE-LENGTH", "CHAR", "CHAR-NATIONAL", "COMBINED-DATETIME", "COMPILED-INFO", "CONCAT", "CONCATENATE",
+    "CONTENT-LENGTH", "CONTENT-OF", "CONVERT", "COS", "CURRENCY-SYMBOL", "CURRENT-DATE", "DATE-OF-INTEGER",
+    "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "DISPLAY-OF", "E", "EXCEPTION-FILE",
+    "EXCEPTION-FILE-N", "EXCEPTION-LOCATION", "EXCEPTION-LOCATION-N", "EXCEPTION-STATEMENT", "EXCEPTION-STATUS",
+    "EXP", "EXP10", "FACTORIAL", "FIND-STRING", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME",
+    "FORMATTED-TIME", "FRACTION-PART", "HEX-OF", "HEX-TO-CHAR", "HIGHEST-ALGEBRAIC", "INTEGER",
+    "INTEGER-OF-BOOLEAN", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-OF-FORMATTED-DATE", "INTEGER-PART",
+    "LENGTH", "LENGTH-AN", "LOCALE-COMPARE", "LOCALE-DATE", "LOCALE-TIME", "LOCALE-TIME-FROM-SECONDS",
+    "LOCALE-TIME-FROM-SECS", "LOG", "LOG10", "LOWER-CASE", "LOWEST-ALGEBRAIC", "MAX", "MEAN", "MEDIAN",
+    "MIDRANGE", "MIN", "MOD", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-FORMATTED-DATE", "MODULE-ID",
+    "MODULE-NAME", "MODULE-PATH", "MODULE-SOURCE", "MODULE-TIME", "MONETARY-DECIMAL-POINT",
+    "MONETARY-THOUSANDS-SEPARATOR", "NATIONAL-OF", "NUMERIC-DECIMAL-POINT", "NUMERIC-THOUSANDS-SEPARATOR",
+    "NUMVAL", "NUMVAL-C", "NUMVAL-F", "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE",
+    "REM", "REVERSE", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT", "SIGN", "SIN", "SQRT",
+    "STANDARD-COMPARE", "STANDARD-DEVIATION", "STORED-CHAR-LENGTH", "SUBSTITUTE", "SUBSTITUTE-CASE", "SUM",
+    "TAN", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME", "TEST-NUMVAL", "TEST-NUMVAL-C",
+    "TEST-NUMVAL-F", "TRIM", "ULENGTH", "UPOS", "UPPER-CASE", "USUBSTR", "USUPPLEMENTARY", "UUID4", "UVALID",
+    "UWIDTH", "VARIANCE", "WHEN-COMPILED", "YEAR-TO-YYYY",
+];
+
+/// Whether there is an intrinsic function of this name, in upper case.
+pub fn is_intrinsic(name: &str) -> bool {
+    INTRINSIC.contains(&name)
 }
 
 /// How much storage items take, and where they are.
@@ -251,6 +291,8 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("ISO1985", include_str!("../rules/ISO1985.toml")),
     ("GC+IBM", include_str!("../rules/GC+IBM.toml")),
     ("GC+MF", include_str!("../rules/GC+MF.toml")),
+    ("GC-LP64", include_str!("../rules/GC-LP64.toml")),
+    ("GC-LLP64", include_str!("../rules/GC-LLP64.toml")),
 ];
 
 /// The names of the built-in rule files, and what is in them.

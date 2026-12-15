@@ -108,6 +108,12 @@ impl Dialect {
         self.name != "GC"
     }
 
+    /// Whether COPY takes a copybook from elsewhere, as if the library had not been named,
+    /// when the library does not have it. cobc 3.2 does, with a warning.
+    pub fn ignores_missing_libraries(&self) -> bool {
+        self.name == "GC"
+    }
+
     pub fn allows(&self, mark: &DialectMark) -> bool {
         mark.dialects.iter().filter_map(|d| Term::new(d)).any(|t| t.covers(self)) != mark.except
     }
