@@ -47,6 +47,7 @@ use cobaltite_core::trees::Tree;
 
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
+pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
 pub use storage::{Sign, Usage};
@@ -68,6 +69,9 @@ pub struct Options {
     /// The program which each transaction of CICS starts, upper case. That is
     /// not in the sources, but in the definitions of CICS.
     pub transactions: Arc<HashMap<String, String>>,
+    /// The directives of Micro Focus from outside the source, which come before its `$SET`, and
+    /// where the files which `DIRECTIVES` and `USE` name are found.
+    pub directives: Arc<Directives>,
 }
 
 impl Default for Options {
@@ -78,7 +82,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, initialized: false, transactions: Arc::default() }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, initialized: false, transactions: Arc::default(), directives: Arc::default() }
     }
 }
 
@@ -583,7 +587,7 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
 
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
-    build::programs(tree, &mut model, &options.rules);
+    build::programs(tree, &mut model, &options.rules, &options.directives);
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);

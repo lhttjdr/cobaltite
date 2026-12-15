@@ -130,6 +130,12 @@ pub struct ParserSettings {
     /// `ISO:1985`. If empty, that of the
     /// rules, or else of `dialect`.
     pub syntax: String,
+    /// Directives of Micro Focus from outside the sources, as on its command line, after those
+    /// of `cobol.dir`. Only for the dialect of Micro Focus.
+    pub directives: Vec<String>,
+    /// The folder which the compiler of Micro Focus would have as the current one, where it
+    /// looks for `cobol.dir` and files of directives; empty for the current one of this process.
+    pub directives_folder: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
     pub dialog_system: DialogSystem,
@@ -164,6 +170,8 @@ impl Default for ParserSettings {
             rules: Vec::new(),
             strict: false,
             syntax: String::new(),
+            directives: Vec::new(),
+            directives_folder: String::new(),
             sql: SqlPrecompiler::None,
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),

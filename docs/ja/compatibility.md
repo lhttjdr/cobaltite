@@ -420,6 +420,8 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 
 ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。
 
+Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`cobopt`、`COBOPT`、IDE のプロジェクトの `DIALECT` は読みません。
+
 | | プログラムの動作を変えるもの |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |

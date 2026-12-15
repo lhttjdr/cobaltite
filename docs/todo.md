@@ -325,10 +325,9 @@ no longer reserved is reported. Left out:
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
   COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
   reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005).
-- Only `$SET` in the source counts, from wherever it is; directives given to the compiler otherwise are not
-  known to strict mode. The manual tells where they come from, in this order: `cobol.dir`, `COBOPT`, the
-  `DIALECT` of the project, its other settings or the command line, then `$SET`, and files of directives which
-  `DIRECTIVES` or `USE` name are read where these are (GUID-BC811861 of Visual COBOL 8.0, HHBUCHCOMP09, 0A).
+- Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
+  `--directives` and the files `DIRECTIVES` or `USE` name are read; `cobopt` and `COBOPT` of the `cob` command
+  are not, nor are `DIALECT` and the other settings of a project of the IDE.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
   syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported.

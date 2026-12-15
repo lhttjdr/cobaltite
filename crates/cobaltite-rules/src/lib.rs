@@ -6,6 +6,7 @@
 //!
 //! What no file says is `None` here: not known, and never guessed.
 
+pub mod directives;
 mod file;
 mod kinds;
 pub mod options;

@@ -1,0 +1,208 @@
+//! Directives of Micro Focus which are not in `$SET` of the source: those of the file
+//! `cobol.dir`, of the project and of the command line, and those in the files which
+//! `DIRECTIVES` and `USE` name. The compiler takes them in this order, and then the `$SET`
+//! statements of the source, so that these override the others ("コンパイラ指令の処理順序",
+//! GUID-BC811861 of Visual COBOL 8.0). Left out are `$COBDIR/etc/cobopt` and `COBOPT`,
+//! which hold options of the command `cob` on UNIX.
+
+use std::path::{Path, PathBuf};
+
+use crate::options::settings;
+
+/// The directives from outside the source, and where files of directives are found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Directives {
+    /// In the order in which they count, each a line as after `$SET`, with the directives of
+    /// the files which `DIRECTIVES` and `USE` name in place of these.
+    pub outside: Vec<String>,
+    /// Where these files are looked for: the current folder, then the folder of the COBOL
+    /// system (HHBUCHCOMP0A of Visual COBOL 8.0).
+    pub folders: Vec<PathBuf>,
+}
+
+/// Files of directives may name each other; the compiler goes into each, and back (HHBUCHCOMP0A).
+/// A file which names itself would not end.
+const DEPTH: usize = 32;
+
+impl Directives {
+    /// Those of `cobol.dir`, unless the lines say `NOCOBOLDIR`, and then the lines, which are
+    /// those of the project and of the command line, in this order. `current` is the folder
+    /// which the compiler would have as the current one, `cobdir` that of `COBDIR`. The compiler
+    /// looks for `cobol.dir` first in the current folder, then in `etc` below that of COBDIR
+    /// (HHBUCHCOMP09), and for other files in these two folders (HHBUCHCOMP0A).
+    pub fn gather(current: &Path, cobdir: Option<&Path>, lines: &[String]) -> Result<Directives, String> {
+        let folders: Vec<PathBuf> = std::iter::once(current.to_path_buf()).chain(cobdir.map(Path::to_path_buf)).collect();
+        let mut out = Directives { outside: Vec::new(), folders };
+        // COBOLDIR cannot be in $SET (cyadir of Object COBOL 4.1), so only these lines can have it.
+        let mut reads_cobol_dir = true;
+        for line in lines {
+            for s in settings(line).unwrap_or_default() {
+                match s.name.replace('-', "").as_str() {
+                    "COBOLDIR" => reads_cobol_dir = true,
+                    "NOCOBOLDIR" => reads_cobol_dir = false,
+                    _ => {}
+                }
+            }
+        }
+        let cobol_dir = [Some(current.join("cobol.dir")), cobdir.map(|d| d.join("etc").join("cobol.dir"))];
+        if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| f.is_file()) {
+            let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+            out.outside.push(out.expand(&file_text(&text))?);
+        }
+        for line in lines {
+            out.outside.push(out.expand(line)?);
+        }
+        Ok(out)
+    }
+
+    /// The text of a line, as after `$SET`, with the directives of the files which `DIRECTIVES`
+    /// and `USE` name in place of these. What does not look like directives is left as it is.
+    pub fn expand(&self, text: &str) -> Result<String, String> {
+        self.expand_within(text, 0)
+    }
+
+    fn expand_within(&self, text: &str, depth: usize) -> Result<String, String> {
+        let Ok(all) = settings(text) else { return Ok(text.to_string()) };
+        if !all.iter().any(names_file) {
+            return Ok(text.to_string());
+        }
+        if depth == DEPTH {
+            return Err(format!("the files of directives name each other: {text}"));
+        }
+        let mut out = Vec::new();
+        for s in &all {
+            if names_file(s) {
+                let name = argument_as_written(&s.text).ok_or_else(|| format!("no file in {}", s.text))?;
+                let file = self.find(&name).ok_or_else(|| format!("the file of directives {name} is not there"))?;
+                let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+                out.push(self.expand_within(&file_text(&text), depth + 1)?);
+            } else {
+                out.push(s.text.clone());
+            }
+        }
+        Ok(out.join(" "))
+    }
+
+    /// The file, in the current folder and then in that of the COBOL system. Without an
+    /// extension, `.dir` is tried first (HHBUCHCOMP0A). The name can be an environment variable,
+    /// as `$mydirs`.
+    fn find(&self, name: &str) -> Option<PathBuf> {
+        let name = match name.strip_prefix('$') {
+            Some(variable) => std::env::var(variable).ok()?,
+            None => name.to_string(),
+        };
+        let path = Path::new(&name);
+        let tried: Vec<PathBuf> = if path.extension().is_none() { vec![path.with_extension("dir"), path.to_path_buf()] } else { vec![path.to_path_buf()] };
+        tried.iter().find_map(|t| {
+            if t.is_absolute() {
+                return t.is_file().then(|| t.clone());
+            }
+            self.folders.iter().map(|f| f.join(t)).find(|f| f.is_file())
+        })
+    }
+}
+
+/// `DIRECTIVES"file"`, `DIR"file"` and `USE"file"` (cyadir of Object COBOL 4.1).
+fn names_file(s: &crate::options::Setting) -> bool {
+    matches!(s.name.replace('-', "").as_str(), "DIRECTIVES" | "DIR" | "USE") && s.arguments.len() == 1
+}
+
+/// What is in the quotes or parentheses of `USE"name"`, in its case.
+fn argument_as_written(text: &str) -> Option<String> {
+    let start = text.find(['"', '\'', '('])?;
+    let close = match &text[start..start + 1] {
+        "(" => ')',
+        q => q.chars().next()?,
+    };
+    let end = text[start + 1..].find(close)? + start + 1;
+    Some(text[start + 1..end].trim().to_string())
+}
+
+/// The directives of a file as one line: one or more on each line, apart by spaces, colons or
+/// semicolons (HHBUCHCOMP09, 0A of Visual COBOL 8.0). A line with `&` and a space at its start
+/// is a comment (DIRECTIVES in cyadir of Object COBOL 4.1).
+fn file_text(text: &str) -> String {
+    let lines = text.lines().filter(|l| !(l.starts_with("& ") || l.trim_end() == "&"));
+    let mut out = String::new();
+    for line in lines {
+        let mut quote: Option<char> = None;
+        let mut depth = 0;
+        for c in line.chars() {
+            match (quote, c) {
+                (Some(q), _) if c == q => quote = None,
+                (Some(_), _) => {}
+                (None, '"' | '\'') => quote = Some(c),
+                (None, '(') => depth += 1,
+                (None, ')') => depth -= 1,
+                (None, ':' | ';') if depth == 0 => {
+                    out.push(' ');
+                    continue;
+                }
+                _ => {}
+            }
+            out.push(c);
+        }
+        out.push(' ');
+    }
+    out.trim().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Folder(PathBuf);
+
+    impl Folder {
+        fn new(name: &str, files: &[(&str, &str)]) -> Folder {
+            let dir = std::env::temp_dir().join(format!("cobaltite-directives-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            for (path, text) in files {
+                let path = dir.join(path);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, text).unwrap();
+            }
+            std::fs::create_dir_all(&dir).unwrap();
+            Folder(dir)
+        }
+    }
+
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn lines(all: &[&str]) -> Vec<String> {
+        all.iter().map(|l| l.to_string()).collect()
+    }
+
+    #[test]
+    fn files_of_directives() {
+        let f = Folder::new(
+            "files",
+            &[
+                ("cobol.dir", "& defaults\nNOMF:ANS85;OSVS\n"),
+                ("mine.dir", "VSC2\"2\" USE\"inner\"\nNOTRUNC\n"),
+                ("inner", "SIGN\"ASCII\"\n"),
+                ("system/x.cfg", "DIALECT\"MF\" CHARSET(\"ASCII\")\n"),
+            ],
+        );
+        let d = Directives::gather(&f.0, Some(&f.0.join("system")), &lines(&["USE\"mine\" MF\"18\"", "DIR(x.cfg)"])).unwrap();
+        assert_eq!(d.outside, ["NOMF ANS85 OSVS", "VSC2\"2\" SIGN\"ASCII\" NOTRUNC MF\"18\"", "DIALECT\"MF\" CHARSET(\"ASCII\")"]);
+        assert_eq!(d.expand("NOTRUNC USE'mine.dir'").unwrap(), "NOTRUNC VSC2\"2\" SIGN\"ASCII\" NOTRUNC");
+        assert_eq!(d.expand("CONSTANT A \"B\"").unwrap(), "CONSTANT A \"B\"");
+        assert!(d.expand("USE\"nowhere\"").unwrap_err().contains("nowhere"));
+        let without = Directives::gather(&f.0, None, &lines(&["NOCOBOLDIR", "TRUNC"])).unwrap();
+        assert_eq!(without.outside, ["NOCOBOLDIR", "TRUNC"]);
+    }
+
+    #[test]
+    fn cobol_dir_of_the_system() {
+        let f = Folder::new("system", &[("etc/cobol.dir", "NOMF\n")]);
+        let d = Directives::gather(&f.0.join("elsewhere"), Some(&f.0), &[]).unwrap();
+        assert_eq!(d.outside, ["NOMF"]);
+        let f = Folder::new("loop", &[("a.dir", "USE\"a\"\n")]);
+        assert!(Directives::gather(&f.0, None, &lines(&["USE\"a\""])).unwrap_err().contains("name each other"));
+    }
+}

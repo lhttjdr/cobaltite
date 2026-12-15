@@ -40,7 +40,7 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         ));
         return Err(ExitCode::from(1));
     }
-    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, ..Default::default() });
+    let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, directives: s.directives.clone(), ..Default::default() });
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();

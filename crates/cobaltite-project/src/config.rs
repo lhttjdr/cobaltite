@@ -84,6 +84,9 @@ pub struct Source {
     pub strict: bool,
     /// Whose syntax that is: `GC`, `ISO:1985`. That of the dialect if empty.
     pub syntax: String,
+    /// Directives of Micro Focus, as on its command line: `["IBMCOMP", "USE\"proj\""]`. Only
+    /// with the dialect `mf`. Files of directives are looked for in the folder of the project.
+    pub directives: Vec<String>,
     pub sql: SqlPrecompiler,
     pub dialog_system: DialogSystem,
     /// UTF-8 if empty.
@@ -103,6 +106,7 @@ impl Default for Source {
             rules: s.rules,
             strict: s.strict,
             syntax: s.syntax,
+            directives: s.directives,
             sql: s.sql,
             dialog_system: s.dialog_system,
             encoding: s.encoding,
@@ -187,6 +191,8 @@ pub struct Override {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub syntax: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub directives: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sql: Option<SqlPrecompiler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dialog_system: Option<DialogSystem>,
@@ -232,6 +238,12 @@ impl Config {
                 let known = known.collect::<Vec<_>>().join(", ");
                 return Err(ConfigError::new(format!("unknown syntax `{s}`, expected one of {known}")));
             }
+        }
+        let not_mf = |d: Option<Dialect>, directives: Option<&Vec<String>>| {
+            d.unwrap_or(self.source.dialect) != Dialect::Mf && directives.is_some_and(|d| !d.is_empty())
+        };
+        if not_mf(None, Some(&self.source.directives)) || self.overrides.iter().any(|o| not_mf(o.dialect, o.directives.as_ref())) {
+            return Err(ConfigError::new("directives are only for the dialect mf"));
         }
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));

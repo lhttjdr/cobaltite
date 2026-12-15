@@ -169,6 +169,22 @@ fn syntax_for_some_files() {
 }
 
 #[test]
+fn directives_of_micro_focus() {
+    let text = "[source]\ndialect = \"mf\"\ndirectives = [\"IBMCOMP\", 'USE\"proj\"']\n\
+                [[override]]\nfiles = \"new/**\"\ndirectives = [\"NOIBMCOMP\"]\n\
+                [[override]]\nfiles = \"ibm/**\"\ndialect = \"ibm\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    let s = p.settings_for(Path::new("x/A.cbl"));
+    assert_eq!(s.directives, ["IBMCOMP", "USE\"proj\""]);
+    assert_eq!(s.directives_folder, p.root().to_string_lossy());
+    assert_eq!(p.settings_for(Path::new("x/new/A.cbl")).directives, ["NOIBMCOMP"]);
+    assert!(p.settings_for(Path::new("x/ibm/A.cbl")).directives.is_empty());
+    let only_mf = |t: &str| Config::parse(t).unwrap_err().message.contains("only for the dialect mf");
+    assert!(only_mf("[source]\ndirectives = [\"IBMCOMP\"]\n"));
+    assert!(only_mf("[source]\ndialect = \"mf\"\n[[override]]\nfiles = \"a\"\ndialect = \"gc\"\ndirectives = [\"IBMCOMP\"]\n"));
+}
+
+#[test]
 fn sql_for_some_files() {
     let text = "[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"db2/**\"\nsql = \"none\"\n";
     let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();

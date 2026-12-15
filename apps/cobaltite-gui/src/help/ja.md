@@ -16,6 +16,7 @@ format = "fixed"       # fixed、free、variable、tandem、auto
 dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitachi, hitachi64, gc, iso:1985
 strict = false         # true: そのコンパイラーにない構文を警告する
 syntax = ""            # strict の対象が上の dialect と異なる場合: ISO:1985、IBM:6.2、MF:12、ACU など
+directives = []        # dialect = "mf" のときのみ: そのコマンド行と同じ指令。例: ["IBMCOMP", "USE\"proj\""]
 sql = "none"           # SQL プリコンパイラー: none、oracle、db2 または hirdb
 encoding = "UTF-8"     # または GBK、Shift_JIS など
 
