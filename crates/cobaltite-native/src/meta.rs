@@ -59,6 +59,10 @@ pub struct ProgramMeta {
     /// The parts of its memory which are as at first in every call, and which each call has of
     /// its own, as `cobaltite_ir::Program::local`.
     pub local: Vec<(u64, u64)>,
+    /// How many bytes its memory has, and where its records are in it, as
+    /// `cobaltite_ir::Program::records`: each is a piece of storage of its own for pointers.
+    pub size: u64,
+    pub records: Vec<(u64, u64)>,
     /// Its EXTERNAL records: which of all it is, its name and its size.
     pub externals: Vec<(u32, String, u64)>,
     /// Its EXTERNAL files, in the order of its files: which of [`Meta::external_files`], and

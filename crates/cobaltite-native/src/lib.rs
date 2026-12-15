@@ -16,6 +16,7 @@ pub mod communication;
 mod described;
 mod meta;
 pub mod outside;
+mod pointers;
 mod programs;
 mod strings;
 mod undefined;
@@ -161,6 +162,8 @@ pub struct Ctx {
     /// Where the memory of each program is, and each EXTERNAL record.
     memories: Vec<*mut u8>,
     externals: Vec<*mut u8>,
+    /// The addresses of pointers, and what ALLOCATE gave.
+    storage: pointers::Storage,
     undefined: undefined::Undefined,
 }
 
@@ -242,6 +245,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         lengths: Vec::new(),
         memories: Vec::new(),
         externals: Vec::new(),
+        storage: Default::default(),
         undefined: Default::default(),
     };
     let mut ctx = Box::new(ctx);

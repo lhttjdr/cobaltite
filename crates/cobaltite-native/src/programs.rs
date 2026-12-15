@@ -82,6 +82,7 @@ impl Ctx {
         }
         if self.called[id] && !self.renew[id] {
             self.renew[id] = true;
+            self.forget_program(id);
             let mut result = Ok(());
             let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
             let own = |f: &crate::meta::FileMeta| f.programs.contains(&(id as u32)) && (closes_externals || !f.is_external);
@@ -209,6 +210,7 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
 #[no_mangle]
 pub extern "C" fn cbl_came_back(ctx: &mut Ctx, id: u32) {
     let id = id as usize;
+    ctx.forget_local(id);
     if ctx.active[id] > 1 && !ctx.meta.programs[id].local.is_empty() {
         ctx.activations[id].pop();
     }

@@ -1,0 +1,212 @@
+//! Pointers, as the interpreter has them, with `cobaltite_runtime::pointer`: an address is a
+//! number which only tells where something is through [`Addresses`], whose positions are
+//! addresses of the machine. A piece of storage is a record of a program, an EXTERNAL record or
+//! what ALLOCATE gave.
+
+use std::collections::HashMap;
+use std::ops::Range;
+
+use cobaltite_runtime::pointer::{self as addresses, Pointer};
+
+use crate::{bytes, bytes_mut, Ctx};
+
+/// Instead of a parameter whose storage is gone, in the arguments of a call.
+#[no_mangle]
+pub static cbl_gone: u8 = 0;
+
+#[derive(Default)]
+pub(crate) struct Storage {
+    addresses: addresses::Addresses<()>,
+    /// What ALLOCATE gave, by where it starts: the storage which is kept for it.
+    allocations: HashMap<usize, Box<[u8]>>,
+}
+
+impl Ctx {
+    /// The piece of storage which `at` is in, as the interpreter's `piece`.
+    fn piece(&self, at: usize) -> Option<Range<usize>> {
+        let storage = &self.storage;
+        if let Some(block) = storage.addresses.block_with(at) {
+            return Some(block);
+        }
+        for (&memory, p) in self.memories.iter().zip(&self.meta.programs) {
+            let base = memory as usize;
+            let Some(i) = p.records.partition_point(|r| base + r.0 as usize <= at).checked_sub(1) else { continue };
+            let r = base + p.records[i].0 as usize..base + p.records[i].1 as usize;
+            if r.contains(&at) {
+                return Some(r);
+            }
+        }
+        let externals = self.meta.programs.iter().flat_map(|p| &p.externals);
+        let external = externals.map(|e| self.externals[e.0 as usize] as usize..self.externals[e.0 as usize] as usize + e.2 as usize).find(|r| r.contains(&at));
+        // What the first program is called with is not in any of these.
+        external.or_else(|| self.parameters.iter().map(|p| p.as_ptr() as usize..p.as_ptr() as usize + p.len()).find(|r| r.contains(&at)))
+    }
+
+    /// The storage there is gone, or is to be used for something else: the interpreter's
+    /// `forget`. Parameters which were there are gone too.
+    pub(crate) fn forget(&mut self, gone: Range<usize>) {
+        self.storage.addresses.forget(&gone);
+        for &(args, _, count) in self.called_with.iter().flatten() {
+            let args = args as *mut *const u8;
+            for i in 0..count as usize {
+                // SAFETY: the arguments of a call which has not come back.
+                unsafe {
+                    let arg = args.add(i);
+                    if gone.contains(&(*arg as usize)) {
+                        *arg = &cbl_gone;
+                    }
+                }
+            }
+        }
+    }
+
+    /// The memory of a program is not there any more for what it has.
+    pub(crate) fn forget_program(&mut self, id: usize) {
+        let base = self.memories[id] as usize;
+        self.forget(base..base + self.meta.programs[id].size as usize);
+    }
+
+    /// What each call has of its own goes when the call comes back.
+    pub(crate) fn forget_local(&mut self, id: usize) {
+        let base = self.memories[id] as usize;
+        for (start, end) in self.meta.programs[id].local.clone() {
+            self.forget(base + start as usize..base + end as usize);
+        }
+    }
+
+    fn decimal(&self, h: u32) -> cobaltite_runtime::Decimal {
+        match self.num(h) {
+            crate::Num::Decimal(d) => *d,
+            _ => unreachable!("is evaluated as a decimal"),
+        }
+    }
+
+    fn put(&mut self, ptr: *mut u8, len: u64, is_little: bool, address: u64, name: u32) {
+        let pointer = Pointer { is_little, of_program: false };
+        // SAFETY: the item of a pointer.
+        if !pointer.put(unsafe { bytes_mut(ptr, len) }, address) {
+            let text = addresses::no_more_addresses(self.text(name));
+            self.fail(&text);
+        }
+    }
+}
+
+/// What a pointer has in it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_get_address(ptr: *const u8, len: u64, is_little: bool) -> u64 {
+    Pointer { is_little, of_program: false }.get(bytes(ptr, len))
+}
+
+/// Puts an address in a pointer.
+#[no_mangle]
+pub extern "C" fn cbl_put_address(ctx: &mut Ctx, ptr: *mut u8, len: u64, is_little: bool, address: u64, name: u32) {
+    ctx.put(ptr, len, is_little, address, name);
+}
+
+/// The address of what is at `ptr`, which is called `name`.
+#[no_mangle]
+pub extern "C" fn cbl_address_of(ctx: &mut Ctx, ptr: *const u8, name: u32) -> u64 {
+    let at = ptr as usize;
+    let Some(piece) = ctx.piece(at) else {
+        let text = addresses::no_address(ctx.text(name));
+        ctx.fail(&text)
+    };
+    ctx.storage.addresses.give(piece.clone()) + (at - piece.start) as u64
+}
+
+/// The address of something `offset` bytes into a record which is where a pointer says, with
+/// `first` in it: as the interpreter's `address` of it.
+#[no_mangle]
+pub extern "C" fn cbl_based_address(ctx: &mut Ctx, program: u32, first: u64, offset: u64, name: u32) -> u64 {
+    if first != 0 {
+        return first + offset;
+    }
+    let has_gnucobol_pointers = ctx.rules(program).has_gnucobol_pointers;
+    addresses::without_address(offset as usize, ctx.text(name), has_gnucobol_pointers).unwrap_or_else(|text| ctx.fail(&text))
+}
+
+/// Where a record which is where a pointer says is, as the interpreter's `based`; how many
+/// bytes there are from there go to `len`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_based(ctx: &mut Ctx, address: u64, name: u32, len: *mut u64) -> *mut u8 {
+    match ctx.storage.addresses.storage_at(address, ctx.text(name)) {
+        Ok(range) => {
+            *len = range.len() as u64;
+            range.start as *mut u8
+        }
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// An item goes beyond the storage at the address of its record.
+#[no_mangle]
+pub extern "C" fn cbl_beyond_address(ctx: &mut Ctx, name: u32, last: u64, all: u64) -> ! {
+    let text = addresses::beyond_address(ctx.text(name), last as usize, all as usize);
+    ctx.fail(&text)
+}
+
+/// A parameter is used whose storage is gone.
+#[no_mangle]
+pub extern "C" fn cbl_storage_gone(ctx: &mut Ctx, name: u32) -> ! {
+    let text = addresses::storage_gone(ctx.text(name));
+    ctx.fail(&text)
+}
+
+/// SET … UP BY or DOWN BY, with the number in `h`.
+#[no_mangle]
+pub extern "C" fn cbl_moved_address(ctx: &mut Ctx, address: u64, h: u32) -> u64 {
+    let by = ctx.decimal(h);
+    addresses::moved_by(address, by)
+}
+
+/// ALLOCATE of as many bytes as the number in `h`: its address, or 0 if there is no room. The
+/// storage, which has only zeros, and how many bytes it has go to `ptr` and `len`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_allocate(ctx: &mut Ctx, h: u32, ptr: *mut *mut u8, len: *mut u64) -> u64 {
+    let size = ctx.decimal(h);
+    let storage = &mut ctx.storage;
+    let Some((size, kept)) = storage.addresses.room_for(size) else {
+        *ptr = std::ptr::null_mut();
+        *len = 0;
+        return 0;
+    };
+    // As the interpreter, which uses its memory again.
+    let free = storage.addresses.free.get_mut(&kept);
+    let start = match free.filter(|all| !all.is_empty()).map(|all| all.swap_remove(0)) {
+        Some(start) => start,
+        None => {
+            let block = vec![0u8; kept].into_boxed_slice();
+            let start = block.as_ptr() as usize;
+            storage.allocations.insert(start, block);
+            start
+        }
+    };
+    let block = &mut storage.allocations.get_mut(&start).expect("it was allocated")[..size];
+    block.fill(0);
+    *ptr = block.as_mut_ptr();
+    *len = size as u64;
+    storage.addresses.allocated(start..start + size, kept)
+}
+
+/// FREE of what the pointer has.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_free(ctx: &mut Ctx, program: u32, ptr: *mut u8, len: u64, is_little: bool, name: u32) {
+    let address = cbl_get_address(ptr, len, is_little);
+    let Some((block, kept)) = ctx.storage.addresses.freed(address) else {
+        if ctx.rules(program).has_gnucobol_pointers {
+            return;
+        }
+        let text = addresses::not_allocated(ctx.text(name));
+        ctx.fail(&text)
+    };
+    // This can be in the storage itself.
+    ctx.put(ptr, len, is_little, 0, name);
+    ctx.forget(block.clone());
+    ctx.storage.addresses.free.entry(kept).or_default().push(block.start);
+}
+
+/// The storage of a copy which a program was called with is gone.
+#[no_mangle]
+pub extern "C" fn cbl_forget_copy(ctx: &mut Ctx, ptr: *const u8, len: u64) {
+    ctx.forget(ptr as usize..ptr as usize + len as usize);
+}

@@ -954,7 +954,8 @@ position.
 | `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
 | The report writer | ✔ |
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
-| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, pointers, object-oriented COBOL | ✘ |
+| Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ✔ as the interpreter has them, with its addresses; not a pointer to a program, nor `SET … TO ENTRY` |
+| `EXEC SQL`, CICS, DL/I, XML, JSON, screens, object-oriented COBOL | ✘ |
 
 It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by
 the rules of `IBM`, and 395 of 403 by those of `GC` and of `ISO:1985`, all but the 8 of the

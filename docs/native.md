@@ -68,6 +68,18 @@ writes LLVM IR as text. What the generated code does itself:
   the runtime where its call has them (`cbl_local`, `%local`), and places there go from that
   instead of `@m<n>`; `cbl_came_back` gives that storage up. The interpreter does the same with
   `Frame::local` and `area_at`.
+- **Pointers.** An address is not one of the machine but one of
+  `cobaltite_runtime::pointer::Addresses`, which the interpreter uses as well: a record of a
+  program (`ProgramMeta::records`, from `cbl_memories`), an `EXTERNAL` record, what the first
+  program is called with, or what `ALLOCATE` gave gets one when it is first asked for
+  (`cbl_address_of`), and it is never given twice. A record which is where a pointer says is
+  found with `cbl_based`, which also tells how many bytes there are, for the same check as of a
+  parameter. Storage which is gone, as `cbl_came_back` gives up what a call has of its own,
+  `CANCEL` and `FREE`, and the copies `BY CONTENT` after the call (`cbl_forget_copy`), loses its
+  addresses; parameters which were there get `@cbl_gone`, which the code checks for before it
+  uses one. For that the runtime knows what each call has (`cbl_frame_enter`) when a program has
+  pointers. A program with pointers is not called again before it came back, as in the
+  interpreter; pointers to programs are refused.
 - **Flow of control.** Each program is an LLVM function, `@p<n>`, whose basic blocks are those
   of the intermediate representation, `b<id>`. `IF`, `EVALUATE`, `GO TO`, `GO TO … DEPENDING
   ON` and `ALTER` are branches and switches. `PERFORM` keeps its stack in the runtime
@@ -210,6 +222,7 @@ too).
 | `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |
 | `cbl_activation`, `cbl_local` | What each call of a program has of its own: making it as at first for a call, and where the last call which has not come back has it. |
 | `cbl_reverse` | The bytes of a copy `BY VALUE` in the other order. |
+| `cbl_get_address`, `cbl_put_address`, `cbl_address_of`, `cbl_based`, `cbl_based_address`, `cbl_moved_address`, `cbl_allocate`, `cbl_free`, `cbl_forget_copy`, `cbl_beyond_address`, `cbl_storage_gone` | Pointers, see above. |
 | `cbl_caller`, `cbl_caller_back` | Around a `CALL` and a `GLOBAL` declarative of an outer program: the stack of callers, as the interpreter's, for `MODULE-CALLER-ID`. |
 | `cbl_described`, `cbl_described_call` | A `CALL` of a program which is not there, which a description of the input tells about. `cbl_described` takes how the `CALL` takes what it gives back (`RETURNS_NONE` and the like), and `cbl_described_call` the item of `RETURNING`, a null pointer without one. |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |

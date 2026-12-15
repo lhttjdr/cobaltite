@@ -115,6 +115,18 @@ declare ptr @cbl_local(ptr, i32, ptr)
 declare void @cbl_came_back(ptr, i32)
 declare void @cbl_leave(ptr, i32)
 declare void @cbl_reverse(ptr, i64)
+declare i64 @cbl_get_address(ptr, i64, i1 zeroext)
+declare void @cbl_put_address(ptr, ptr, i64, i1 zeroext, i64, i32)
+declare i64 @cbl_address_of(ptr, ptr, i32)
+declare i64 @cbl_based_address(ptr, i32, i64, i64, i32)
+declare ptr @cbl_based(ptr, i64, i32, ptr)
+declare void @cbl_beyond_address(ptr, i32, i64, i64) noreturn
+declare void @cbl_storage_gone(ptr, i32) noreturn
+declare i64 @cbl_moved_address(ptr, i64, i32)
+declare i64 @cbl_allocate(ptr, i32, ptr, ptr)
+declare void @cbl_free(ptr, i32, ptr, i64, i1 zeroext, i32)
+declare void @cbl_forget_copy(ptr, ptr, i64)
+@cbl_gone = external global i8
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32)
@@ -206,6 +218,8 @@ pub(crate) struct Gen<'a> {
     renewed: Vec<bool>,
     /// There is a CANCEL, so that any program can be made anew.
     cancels: bool,
+    /// A program has pointers, so that the runtime has to know when storage is gone.
+    pointers: bool,
     /// The paragraphs of each program whose GO TO ALTER can change.
     alters: Vec<Vec<usize>>,
     /// The segment of the block whose end is emitted, see [`Rules::renews_segments`].
@@ -275,6 +289,7 @@ impl<'a> Gen<'a> {
             declaratives: HashMap::new(),
             renewed,
             cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
+            pointers: programs.iter().any(|p| p.uses_pointers || !p.based.is_empty()),
             alters: programs.iter().map(altered_paragraphs).collect(),
             segment: None,
             altered_in: HashMap::new(),
@@ -393,6 +408,8 @@ impl<'a> Gen<'a> {
                 is_recursive: p.is_recursive,
                 has_pointers: p.uses_pointers || !p.based.is_empty(),
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                size: p.memory.len() as u64,
+                records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
             });
             self.check_program(i, p);
         }
@@ -566,10 +583,9 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 6] = [
+        let checks: [(bool, &str); 5] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
-            (!p.based.is_empty() || p.uses_pointers, "pointers"),
             (p.cics.is_some(), "EXEC CICS"),
             (!p.cursors.is_empty(), "EXEC SQL"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
@@ -686,10 +702,20 @@ impl<'a> Gen<'a> {
             }
             let _ = writeln!(self.body, "returned:\n  %to = load i32, ptr %back\n  switch i32 %to, label %nowhere [{cases} ]\nnowhere:\n  unreachable");
         }
-        let mut entry = format!("  br label %b{}\n", p.entry);
-        if !declaratives.is_empty() {
+        // A call first tells the pointers of the records in the LINKAGE SECTION where they are.
+        let mut first = format!("b{}", p.entry);
+        if p.based.iter().any(|b| b.parameter.is_some()) {
+            self.start("called");
+            self.tell_addresses();
+            self.line(format!("br label %b{}", p.entry));
+            first = "called".into();
+        }
+        let mut entry = format!("  br label %{first}\n");
+        // The runtime knows what a call has, for declaratives and for parameters whose storage
+        // is gone.
+        if !declaratives.is_empty() || self.pointers {
             let cases: String = (0..declaratives.len()).map(|k| format!(" i32 {k}, label %declarative{k}")).collect();
-            entry = format!("  call void @cbl_frame_enter(ptr %ctx, i32 {i}, ptr %args, ptr %lens, i64 %count, i32 %declarative)\n  switch i32 %declarative, label %b{} [{cases} ]\n", p.entry);
+            entry = format!("  call void @cbl_frame_enter(ptr %ctx, i32 {i}, ptr %args, ptr %lens, i64 %count, i32 %declarative)\n  switch i32 %declarative, label %{first} [{cases} ]\n");
             for (k, (first, last)) in declaratives.iter().enumerate() {
                 let _ = write!(entry, "declarative{k}:\n  call void @cbl_declaring(ptr %perf, i32 {last})\n  br label %b{first}\n");
             }
@@ -729,7 +755,6 @@ impl<'a> Gen<'a> {
 
     /// Where a place is, found in the order of the interpreter's `within`.
     fn place(&mut self, p: &Place) -> Address {
-        let name = self.text(&p.name);
         let (base, known) = match p.area {
             // What each call has of its own is where the call has it, as the interpreter's
             // `area_at` finds it.
@@ -745,11 +770,20 @@ impl<'a> Gen<'a> {
                 let (ptr, len) = self.parameter(n);
                 (ptr, Some(len))
             }
+            Area::Based(n) => self.based(self.program, n),
+            Area::OuterBased(up, n) => self.based(self.outer(up), n),
             _ => {
                 self.refuse("data which is not the program's own, nor in one around it, nor a parameter");
                 return Address::none();
             }
         };
+        self.within(p, &base, known)
+    }
+
+    /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
+    /// are from there, if that is checked.
+    fn within(&mut self, p: &Place, base: &str, known: Option<String>) -> Address {
+        let name = self.text(&p.name);
         let mut offset = p.address.to_string();
         for (i, s) in p.subscripts.iter().enumerate() {
             let h = self.evaluate(&s.value);
@@ -799,13 +833,164 @@ impl<'a> Gen<'a> {
             let (bad, good) = (self.label(), self.label());
             self.line(format!("br i1 {beyond}, label %{bad}, label %{good}"));
             self.start(&bad);
-            self.line(format!("call void @cbl_beyond_parameter(ptr %ctx, i32 {name}, i64 {last}, i64 {all})"));
+            let beyond = match p.area {
+                Area::Based(_) | Area::OuterBased(..) => "cbl_beyond_address",
+                _ => "cbl_beyond_parameter",
+            };
+            self.line(format!("call void @{beyond}(ptr %ctx, i32 {name}, i64 {last}, i64 {all})"));
             self.line("unreachable");
             self.start(&good);
         }
         let ptr = self.value();
         self.line(format!("{ptr} = getelementptr i8, ptr {base}, i64 {offset}"));
         Address { ptr, len, offset, known, fixed }
+    }
+
+    // -- pointers, as the interpreter's `pointers` -----------------------------------
+
+    /// The pointer of record `n` of `cobaltite_ir::Program::based` of program `program`, and
+    /// whether its first byte is the last one of the address.
+    fn pointer_of_based(&mut self, program: usize, n: usize) -> (Address, bool) {
+        let pointer = self.programs[program].based[n].pointer.clone();
+        let base = format!("@m{program}");
+        (self.within(&pointer, &base, None), is_little(&pointer))
+    }
+
+    /// The address which the pointer of a record which is where a pointer says has.
+    fn address_of_based(&mut self, program: usize, n: usize) -> String {
+        let (pointer, little) = self.pointer_of_based(program, n);
+        self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {little}", pointer.ptr, pointer.len))
+    }
+
+    /// Where such a record is, and how many bytes there are from there.
+    fn based(&mut self, program: usize, n: usize) -> (String, Option<String>) {
+        let address = self.address_of_based(program, n);
+        let name = self.text(&self.programs[program].based[n].name.clone());
+        let slot = self.alloca("i64");
+        let base = self.call("ptr", "cbl_based", &format!("ptr %ctx, i64 {address}, i32 {name}, ptr {slot}"));
+        let len = self.value();
+        self.line(format!("{len} = load i64, ptr {slot}"));
+        (base, Some(len))
+    }
+
+    /// The value of an address, as an i64.
+    fn address(&mut self, a: &cobaltite_ir::Address) -> String {
+        match a {
+            cobaltite_ir::Address::Null => "0".into(),
+            cobaltite_ir::Address::In(p) => {
+                let at = self.place(p);
+                self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {}", at.ptr, at.len, is_little(p)))
+            }
+            cobaltite_ir::Address::Of(p) => {
+                let name = self.text(&p.name);
+                let (program, n) = match p.area {
+                    Area::Based(n) => (self.program, n),
+                    Area::OuterBased(up, n) => (self.outer(up), n),
+                    Area::Parameter(n) => {
+                        // Nothing has no address.
+                        let (_, _, present) = self.parameter_if_present(n);
+                        let (have, none, join) = (self.label(), self.label(), self.label());
+                        self.line(format!("br i1 {present}, label %{have}, label %{none}"));
+                        self.start(&have);
+                        let at = self.place(p);
+                        let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
+                        let from = self.label();
+                        self.line(format!("br label %{from}"));
+                        self.start(&from);
+                        self.line(format!("br label %{join}"));
+                        self.start(&none);
+                        self.line(format!("br label %{join}"));
+                        self.start(&join);
+                        let v = self.value();
+                        self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
+                        return v;
+                    }
+                    _ => {
+                        let at = self.place(p);
+                        return self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {}, i32 {name}", at.ptr));
+                    }
+                };
+                // Something in a record without an address can have one, see the interpreter.
+                let first = self.address_of_based(program, n);
+                let at = self.within(p, "null", None);
+                let current = self.program;
+                self.call("i64", "cbl_based_address", &format!("ptr %ctx, i32 {current}, i64 {first}, i64 {}, i32 {name}", at.offset))
+            }
+            cobaltite_ir::Address::Program(_) => {
+                self.refuse("a pointer to a program");
+                "0".into()
+            }
+        }
+    }
+
+    fn put_address(&mut self, to: &Place, address: &str) {
+        let at = self.place(to);
+        let name = self.text(&to.name);
+        self.line(format!("call void @cbl_put_address(ptr %ctx, ptr {}, i64 {}, i1 {}, i64 {address}, i32 {name})", at.ptr, at.len, is_little(to)));
+    }
+
+    /// The pointers of records in the LINKAGE SECTION get the addresses of the parameters,
+    /// as the interpreter's `tell_addresses`.
+    fn tell_addresses(&mut self) {
+        let programs = self.programs;
+        for based in &programs[self.program].based {
+            let Some(n) = based.parameter else { continue };
+            let name = self.text(&based.name);
+            let (ptr, _, present) = self.parameter_if_present(n);
+            let (have, none, join) = (self.label(), self.label(), self.label());
+            self.line(format!("br i1 {present}, label %{have}, label %{none}"));
+            self.start(&have);
+            let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
+            let from = self.label();
+            self.line(format!("br label %{from}"));
+            self.start(&from);
+            self.line(format!("br label %{join}"));
+            self.start(&none);
+            self.line(format!("br label %{join}"));
+            self.start(&join);
+            let v = self.value();
+            self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
+            self.put_address(&based.pointer, &v);
+        }
+    }
+
+    fn allocate(&mut self, size: &Expression, first: Option<&Operand>, pieces: &[(usize, Vec<u8>)], to: &[Place]) {
+        let h = self.evaluate(size);
+        let (ptr, len) = (self.alloca("ptr"), self.alloca("i64"));
+        let address = self.call("i64", "cbl_allocate", &format!("ptr %ctx, i32 {h}, ptr {ptr}, ptr {len}"));
+        let is_there = self.value();
+        self.line(format!("{is_there} = icmp ne i64 {address}, 0"));
+        let (fill, on) = (self.label(), self.label());
+        self.line(format!("br i1 {is_there}, label %{fill}, label %{on}"));
+        self.start(&fill);
+        let (block, length) = (self.value(), self.value());
+        self.line(format!("{block} = load ptr, ptr {ptr}"));
+        self.line(format!("{length} = load i64, ptr {len}"));
+        if let Some(first) = first {
+            // An item is taken as its characters, as the interpreter does.
+            let text = self.t.kind(&cobaltite_runtime::Kind::Text);
+            let (tag, id, from, from_len, name) = match first {
+                Operand::Item(p) => {
+                    let a = self.place(p);
+                    let name = self.text(&p.name);
+                    (cobaltite_native::ITEM, text.to_string(), a.ptr, a.len, name)
+                }
+                o => self.source(o),
+            };
+            self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {from}, i64 {from_len}, i32 {name})"));
+            self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {text}, ptr {block}, i64 {length})"));
+        }
+        for (offset, bytes) in pieces {
+            let g = self.bytes_global(bytes);
+            let at = self.value();
+            self.line(format!("{at} = getelementptr i8, ptr {block}, i64 {offset}"));
+            self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr {at}, ptr {g}, i64 {}, i1 false)", bytes.len()));
+        }
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+        for p in to {
+            self.put_address(p, &address);
+        }
     }
 
     /// Where a parameter is, and how many bytes it has; the program ends if it was called
@@ -819,6 +1004,18 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_missing_parameter(ptr %ctx, i32 {name})"));
         self.line("unreachable");
         self.start(&good);
+        if self.pointers {
+            // Its storage can be gone, see `cobaltite_native::pointers`.
+            let is_gone = self.value();
+            self.line(format!("{is_gone} = icmp eq ptr {ptr}, @cbl_gone"));
+            let (gone, there) = (self.label(), self.label());
+            self.line(format!("br i1 {is_gone}, label %{gone}, label %{there}"));
+            self.start(&gone);
+            let name = self.text(&self.programs[self.program].parameters[n].clone());
+            self.line(format!("call void @cbl_storage_gone(ptr %ctx, i32 {name})"));
+            self.line("unreachable");
+            self.start(&there);
+        }
         (ptr, len)
     }
 
@@ -994,8 +1191,22 @@ impl<'a> Gen<'a> {
                 self.line(format!("{v} = icmp eq i32 {outcome}, {wanted}"));
                 v
             }
-            Condition::Addresses(..) | Condition::Same(..) => {
-                self.refuse("pointers and object references");
+            Condition::Addresses(a, relation, b) => {
+                let (a, b) = (self.address(a), self.address(b));
+                let op = match relation {
+                    Relation::Less => "ult",
+                    Relation::LessOrEqual => "ule",
+                    Relation::Equal => "eq",
+                    Relation::NotEqual => "ne",
+                    Relation::GreaterOrEqual => "uge",
+                    Relation::Greater => "ugt",
+                };
+                let v = self.value();
+                self.line(format!("{v} = icmp {op} i64 {a}, {b}"));
+                v
+            }
+            Condition::Same(..) => {
+                self.refuse("object references");
                 "false".into()
             }
             Condition::Characters(p, all) => {
@@ -1402,7 +1613,26 @@ impl<'a> Gen<'a> {
             Operation::Sql(_) => self.refuse("EXEC SQL"),
             Operation::Markup(_) => self.refuse("XML and JSON"),
             Operation::Outside(what) => self.outside(what),
-            Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. } | Operation::Free { .. } => self.refuse("pointers"),
+            Operation::Point { to, at } => {
+                let address = self.address(at);
+                for p in to {
+                    self.put_address(p, &address);
+                }
+            }
+            Operation::PointBy { pointer, by } => {
+                let h = self.evaluate(by);
+                let a = self.place(pointer);
+                let address = self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {}", a.ptr, a.len, is_little(pointer)));
+                let moved = self.call("i64", "cbl_moved_address", &format!("ptr %ctx, i64 {address}, i32 {h}"));
+                self.put_address(pointer, &moved);
+            }
+            Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to),
+            Operation::Free { pointer } => {
+                let a = self.place(pointer);
+                let name = self.text(&pointer.name);
+                let program = self.program;
+                self.line(format!("call void @cbl_free(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 {}, i32 {name})", a.ptr, a.len, is_little(pointer)));
+            }
             Operation::SetObject { .. } => self.refuse("object-oriented COBOL"),
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
@@ -2047,7 +2277,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("br i1 %main, label %{or}, label %{leave}"));
                     self.start(&leave);
                 }
-                if !self.outer_declaratives[program].is_empty() {
+                if !self.outer_declaratives[program].is_empty() || self.pointers {
                     self.line(format!("call void @cbl_frame_leave(ptr %ctx, i32 {program}, i32 %declarative)"));
                 }
                 self.line("call void @cbl_performs_end(ptr %perf)");
@@ -2397,6 +2627,12 @@ impl<'a> Gen<'a> {
             }
         }
         self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+        // The copies BY CONTENT and BY VALUE are not there for pointers any more.
+        let pointers = self.pointers;
+        for a in arguments.iter().filter(|a| a.is_copy && pointers) {
+            let at = self.place(&a.place);
+            self.line(format!("call void @cbl_forget_copy(ptr %ctx, ptr {}, i64 {})", at.ptr, at.len));
+        }
         match returning {
             Some(Returning::Item(to)) => {
                 let a = self.place(to);
@@ -2530,6 +2766,14 @@ fn is_reached(program: &Program, p: &Place) -> bool {
 /// The fields of `Reach` for an item which can be used.
 fn zero() -> [String; 4] {
     ["0".to_string(), "0".to_string(), "0".to_string(), "0".to_string()]
+}
+
+/// Whether the first byte of a pointer is the last one of its address.
+fn is_little(pointer: &Place) -> bool {
+    match &*pointer.kind {
+        cobaltite_runtime::Kind::Pointer(p) => p.is_little,
+        _ => unreachable!("it is a pointer"),
+    }
 }
 
 /// Whether a place is at the same offset of its area each time.

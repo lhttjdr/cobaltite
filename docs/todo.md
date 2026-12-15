@@ -277,7 +277,6 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
   `sql`, `cics` and `ims`.
-- Pointers.
 - Files whose name, FILE STATUS, record area or keys are subscripted, reference-modified or moved
   by `OCCURS DEPENDING ON`: the interpreter finds where they are only when it uses them, after
   what the statement did before, so compiled programs would have to do so as well.
