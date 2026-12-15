@@ -510,8 +510,7 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 - What else a description of the input has, for compiled programs: `keys` (with screens) and
   `ims`; and items which it names in a record which is where a pointer says (a parameter whose
   address a program asks for, or a `BASED` item), whose storage the runtime would have to find
-  from the pointer. Compiled programs have the commands of CICS, but not yet `START` with the
-  tasks which come after the first. DL/I needs the PCBs which the first program is called
+  from the pointer. DL/I needs the PCBs which the first program is called
   with, `EXEC DLI`, which ends a block, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` as calls of
   programs which are not there; what the interpreter does there is to be moved into shared code
   first, as for `EXEC SQL` (`cobaltite_description::sql`) and `EXEC CICS`
