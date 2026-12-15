@@ -51,7 +51,9 @@ fn moves_between_items() {
     check("MOVE A TO N.", &["A is alphabetic, so it cannot be moved to N, which is numeric"]);
     check("MOVE XE TO NE.", &["XE is alphanumeric-edited, so it cannot be moved to NE, which is numeric-edited"]);
     check("MOVE N TO X A.", &["N is numeric, so it cannot be moved to A, which is alphabetic"]);
-    check("MOVE U TO X.", &["U is national, so it cannot be moved to X, which is alphanumeric"]);
+    // For Micro Focus PIC N is DBCS without NSYMBOL"NATIONAL".
+    let national = found_with(ITEMS, "MOVE U TO X.", Options::of(Dialect::Ibm));
+    assert_eq!(national, ["U is national, so it cannot be moved to X, which is alphanumeric"]);
     check("MOVE D TO X.", &["~D is a number with decimals, which not all compilers can move to X, which is alphanumeric"]);
     check("MOVE F TO X.", &["~F is floating point, which not all compilers can move to X, which is alphanumeric"]);
     check("MOVE PT TO X.", &["PT is a pointer, so it cannot be moved to X, which is alphanumeric"]);

@@ -276,7 +276,9 @@ So one character can take several bytes of an alphanumeric item, where an EBCDIC
 - `NATIONAL-OF` and `DISPLAY-OF` have as second argument only 1208, which is UTF-8.
 - `DISPLAY` writes national characters as they are, in UTF-16. Only `UPON CONSOLE` converts them, as in the
   manuals. `ACCEPT` does so `FROM CONSOLE`, and is refused from other devices.
-- `NSYMBOL(NATIONAL)` is assumed, the default, so `PIC N` without a `USAGE` is national.
+- Without `NSYMBOL` in the source, `PIC N` without a `USAGE` is national for IBM, which has `NSYMBOL(NATIONAL)` as
+  its default. For Micro Focus it is DBCS, as `NSYMBOL"DBCS"` is the default there (Visual COBOL 8.0, HRCDRHCDIR8A),
+  and so are `N"…"` literals.
 - `HIGH-VALUE` is `NX"FFFF"`. It and `LOW-VALUE` are refused with national characters in a program with a
   `PROGRAM COLLATING SEQUENCE`. That has no effect on comparing national characters.
 

@@ -116,7 +116,9 @@ impl Setting {
 
 impl Settings {
     pub fn new(rules: Arc<Rules>) -> Settings {
-        Settings { rules, is_initial: false, currency: None, n_is_dbcs: None }
+        // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
+        let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);
+        Settings { rules, is_initial: false, currency: None, n_is_dbcs }
     }
 
     /// Whether options are for the program which follows them, and in place of those
@@ -568,6 +570,10 @@ mod tests {
         assert!(cbl("INITIAL").is_initial && !cbl("INITIAL NOINITIAL").is_initial);
         assert_eq!(cbl("CURR(\"E\")").currency, Some('E'));
         assert_eq!(cbl("NSYMBOL(DBCS)").n_is_dbcs, Some(true));
+        assert_eq!(Settings::new(Rules::of(Dialect::Ibm)).n_is_dbcs, None);
+        // As Micro Focus has it without the directive.
+        assert_eq!(Settings::new(Rules::of(Dialect::MicroFocus)).n_is_dbcs, Some(true));
+        assert_eq!(set(Dialect::MicroFocus, "NSYMBOL\"NATIONAL\"").n_is_dbcs, Some(false));
         assert_eq!(cbl("QUA(E)").rules, Rules::of(Dialect::Ibm));
         cbl("CICS SQL CICS('COBOL3,SP') SQL('VERSION(AUTO) NOXREF') NUMCHECK(ZON) SSRANGE NOSSR XREF(FULL) BLOCK0 NOWORD DEFINE(A=1)");
         for wrong in ["NOZWB", "VLR(C)", "EXIT(INEXIT(A))", "SSRANGE(ZLEN,MSG)", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')", "NOADV"] {
