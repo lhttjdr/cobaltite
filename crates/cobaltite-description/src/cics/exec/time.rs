@@ -31,9 +31,7 @@ pub fn checked(h: i128, m: i128, s: i128, is_alone: bool) -> Done<u64> {
 pub trait Times: Executes {
     /// EIBDATE and EIBTIME
     fn eib_time(&mut self, now: &Now) {
-        let day = NaiveDate::from_ymd_opt(now.year, now.month, now.day).map_or(0, |d| d.ordinal());
-        self.eib_number("EIBDATE", (now.year as i128 - 1900) * 1000 + day as i128);
-        self.eib_number("EIBTIME", now.hour as i128 * 10000 + now.minute as i128 * 100 + now.second as i128);
+        super::eib::put_time(self.eib_bytes(), now);
     }
 
     /// The seconds of HOURS, MINUTES and SECONDS, or of an option which has them

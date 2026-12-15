@@ -10,13 +10,14 @@
 
 mod channels;
 mod commands;
+pub mod eib;
 mod storage;
 mod store;
 mod terminal;
 mod time;
 
 pub use channels::{Channels, Container, Containers, Passed};
-pub use commands::Commands;
+pub use commands::{by_default, Commands, IGNORED};
 pub use storage::Storage;
 pub use store::{Store, Stores};
 pub use terminal::Terminal;
@@ -26,9 +27,9 @@ use std::collections::HashSet;
 use std::io::Write;
 use std::ops::Add;
 
-use cobaltite_runtime::cics::{Command, EibKind, Parts, Value, EIB_FIELDS};
+use cobaltite_runtime::cics::{Command, Parts, Value};
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_runtime::{Decimal, Kind, Repr};
 
 use crate::cics::Retrieve;
 use crate::executing::Problem;
@@ -294,22 +295,15 @@ pub trait Executes {
     // -- the EIB ---------------------------------------------------------------
 
     fn eib_field(&mut self, name: &str) -> &mut [u8] {
-        let &(_, address, size, _) = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB");
-        &mut self.eib_bytes()[address..address + size]
+        eib::field(self.eib_bytes(), name)
     }
 
     fn eib_text(&mut self, name: &str, text: &[u8]) {
-        let field = self.eib_field(name);
-        field.fill(b' ');
-        let n = text.len().min(field.len());
-        field[..n].copy_from_slice(&text[..n]);
+        eib::put_text(self.eib_bytes(), name, text);
     }
 
     fn eib_number(&mut self, name: &str, n: i128) {
-        let kind = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB").3;
-        let field = self.eib_field(name);
-        let (repr, digits) = if kind == EibKind::Packed { (Repr::Packed, 7) } else { (Repr::WholeBinary, if field.len() == 2 { 4 } else { 8 }) };
-        Number { repr, digits, scale: 0, signed: true }.put(field, Decimal::new(n, 0), false, false);
+        eib::put_number(self.eib_bytes(), name, n);
     }
 }
 

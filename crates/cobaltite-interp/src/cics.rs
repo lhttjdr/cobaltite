@@ -19,18 +19,11 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::{
-    has, option, quoted, raised, wrong, Commands, Containers, Done, Executes, Passed, State, Stop, Store, Stores, Taken, Target,
-    Times, LONGEST,
+    by_default, eib, has, option, quoted, raised, wrong, Commands, Containers, Done, Executes, Passed, State, Stop, Store, Stores, Taken, Target,
+    Times, IGNORED, LONGEST,
 };
 use crate::description::{Description, ItemName, Retrieve, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
-
-
-/// The fields of the EIB which nothing tells, those for APPC and the like.
-const NOT_KNOWN: [&str; 14] = [
-    "EIBATT", "EIBCOMPL", "EIBCONF", "EIBEOC", "EIBERR", "EIBERRCD", "EIBFMH", "EIBFREE", "EIBNODAT", "EIBRECV", "EIBRLDBK", "EIBSIG",
-    "EIBSYNC", "EIBSYNRB",
-];
 
 /// What there is of CICS while a task is executed.
 #[derive(Default)]
@@ -111,28 +104,6 @@ enum Next {
     To(Option<BlockId>),
 }
 
-/// The abend codes of conditions: "AEIA" in "CICS Transaction Server for z/OS,
-/// Messages and Codes".
-const CODES: &[(&str, &str)] = &[
-    ("ERROR", "AEIA"), ("EOF", "AEID"), ("EODS", "AEIE"), ("INBFMH", "AEIG"), ("NONVAL", "AEII"), ("NOSTART", "AEIJ"),
-    ("TERMIDERR", "AEIK"), ("FILENOTFOUND", "AEIL"), ("NOTFND", "AEIM"), ("DUPREC", "AEIN"), ("DUPKEY", "AEIO"), ("INVREQ", "AEIP"),
-    ("IOERR", "AEIQ"), ("NOSPACE", "AEIR"), ("NOTOPEN", "AEIS"), ("ENDFILE", "AEIT"), ("ILLOGIC", "AEIU"), ("LENGERR", "AEIV"),
-    ("QZERO", "AEIW"), ("ITEMERR", "AEIZ"), ("PGMIDERR", "AEI0"), ("TRANSIDERR", "AEI1"), ("ENDDATA", "AEI2"), ("INVTSREQ", "AEI3"),
-    ("TSIOERR", "AEI8"), ("MAPFAIL", "AEI9"), ("RESIDERR", "AEXC"), ("UOWLNOTFOUND", "AEXG"), ("TERMERR", "AEXI"),
-    ("ROLLEDBACK", "AEXJ"), ("END", "AEXK"), ("DISABLED", "AEXL"), ("VOLIDERR", "AEXV"), ("TASKIDERR", "AEXW"),
-    ("DSNNOTFOUND", "AEX1"), ("LOADING", "AEX2"), ("MODELIDERR", "AEX3"), ("UOWNOTFOUND", "AEX4"), ("PARTNERIDERR", "AEX5"),
-    ("PROFILEIDERR", "AEX6"), ("NETNAMEIDERR", "AEX7"), ("LOCKED", "AEX8"), ("RECORDBUSY", "AEX9"), ("INVERRTERM", "AEYA"),
-    ("INVMPSZ", "AEYB"), ("IGREQID", "AEYC"), ("INVLDC", "AEYE"), ("JIDERR", "AEYG"), ("QIDERR", "AEYH"), ("DSSTAT", "AEYJ"),
-    ("SELNERR", "AEYK"), ("FUNCERR", "AEYL"), ("UNEXPIN", "AEYM"), ("NOPASSBKRD", "AEYN"), ("NOPASSBKWR", "AEYO"),
-    ("SEGIDERR", "AEYP"), ("SYSIDERR", "AEYQ"), ("ISCINVREQ", "AEYR"), ("ENVDEFERR", "AEYT"), ("IGREQCD", "AEYU"),
-    ("SESSIONERR", "AEYV"), ("USERIDERR", "AEYX"), ("CBIDERR", "AEYZ"), ("INVEXITREQ", "AEY0"), ("INVPARTNSET", "AEY1"),
-    ("INVPARTN", "AEY2"), ("PARTNFAIL", "AEY3"), ("NOTAUTH", "AEY7"), ("CHANGED", "AEZE"), ("RESUNAVAIL", "AEZU"),
-    ("CHANNELERR", "AEZV"),
-];
-
-/// The default action for these is to go on.
-const IGNORED: [&str; 5] = ["EOC", "RDATT", "WRBRK", "RETPAGE", "EXPIRED"];
-
 impl Session<'_> {
     /// How many frames there are before those of the program which LINK
     /// started, so that only those after them are in its run unit.
@@ -186,31 +157,8 @@ impl<'a> Machine<'a> {
         self.memory.resize(start + EIB_SIZE, 0);
         self.cics.eib = Some(start);
         self.cics.state.stores = Stores::new(&cics);
-        let input = cics.inputs.as_ref().and_then(|all| all.first());
-        let key = cics.key.or(input.map(|i| i.key));
-        let cursor = cics.cursor.or(input.and_then(|i| i.cursor));
-        let mut unknown = NOT_KNOWN.to_vec();
-        for (field, text) in [("EIBTRNID", &cics.transaction), ("EIBTRMID", &cics.terminal)] {
-            match text {
-                Some(t) => self.eib_text(field, t.as_bytes()),
-                None => unknown.push(field),
-            }
-        }
-        for (field, number) in [("EIBTASKN", cics.task), ("EIBCPOSN", cursor)] {
-            match number {
-                Some(n) => self.eib_number(field, n as i128),
-                None => unknown.push(field),
-            }
-        }
-        match key {
-            Some((_, byte)) => self.eib_text("EIBAID", &[byte]),
-            None => unknown.push("EIBAID"),
-        }
-        match self.time_now() {
-            Ok(now) => self.eib_time(&now),
-            Err(_) => unknown.extend(["EIBDATE", "EIBTIME"]),
-        }
-        self.cics.unknown = unknown;
+        let now = self.time_now().ok();
+        self.cics.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref());
     }
 
     /// Where the EIB is, for the EXTERNAL record which stands for it.
@@ -223,20 +171,7 @@ impl<'a> Machine<'a> {
         let program = &self.programs[id];
         let Some(cics) = &program.cics else { return Ok(()) };
         self.eib()?;
-        let Some(field) = cics.uses.iter().find(|f| self.cics.unknown.contains(f)) else { return Ok(()) };
-        if self.cics.task.is_some() && !matches!(*field, "EIBDATE" | "EIBTIME") {
-            return wrong(format!("not supported: {} uses {field}, which is not known in a task which START started", program.name));
-        }
-        let key = match *field {
-            "EIBTRNID" => "`cics.transaction`",
-            "EIBTRMID" => "`cics.terminal`",
-            "EIBTASKN" => "`cics.task`",
-            "EIBCPOSN" => "`cics.cursor`",
-            "EIBAID" => "`cics.aid` or an input",
-            "EIBDATE" | "EIBTIME" => "`now`",
-            _ => return wrong(format!("not supported: {field}, as it is not known what it has here")),
-        };
-        wrong(format!("{} uses {field}, so the description of the input needs {key}", program.name))
+        eib::known(&program.name, &cics.uses, &self.cics.unknown, self.cics.task.is_some())
     }
 
     /// Starts the first program as the program of a transaction.
@@ -616,15 +551,13 @@ impl<'a> Machine<'a> {
         match handle {
             Handle::Label(to) => Ok(Some(to)),
             Handle::Ignore => Ok(Some(then)),
-            Handle::Default if IGNORED.contains(&condition) => Ok(Some(then)),
-            Handle::Default if matches!(condition, "ENQBUSY" | "QBUSY") => wrong(format!("the task waits for ever after {}: {condition}", c.text)),
-            Handle::Default => {
-                let Some((_, code)) = CODES.iter().find(|x| x.0 == condition) else {
-                    return wrong(format!("not supported: {condition} after {}, as it is not known what CICS does", c.text));
-                };
-                let why = format!("{condition} after {}", c.text);
-                self.abends(code, false, &why).map(Some)
-            }
+            Handle::Default => match by_default(&c.text, condition)? {
+                None => Ok(Some(then)),
+                Some(code) => {
+                    let why = format!("{condition} after {}", c.text);
+                    self.abends(code, false, &why).map(Some)
+                }
+            },
         }
     }
 
