@@ -276,10 +276,9 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - What else a description of the input has, for compiled programs: `keys` (with screens),
-  `sql`, `cics` and `ims`.
-- Files whose name, FILE STATUS, record area or keys are subscripted, reference-modified or moved
-  by `OCCURS DEPENDING ON`: the interpreter finds where they are only when it uses them, after
-  what the statement did before, so compiled programs would have to do so as well.
+  `sql`, `cics` and `ims`; and items which it names in a record which is where a pointer says
+  (a parameter whose address a program asks for, or a `BASED` item), whose storage the runtime
+  would have to find from the pointer.
 - Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL.
 - Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
   check.

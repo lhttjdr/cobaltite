@@ -266,6 +266,14 @@ impl Ctx {
         Ok(all)
     }
 
+    /// Where argument `n` of the last call of program `id` which has not come back is, if it was
+    /// called with it.
+    fn argument_of(&self, id: usize, n: usize) -> Option<usize> {
+        let &(args, _, count) = self.called_with[id].last()?;
+        // SAFETY: the arguments of a call which has not come back.
+        (n < count as usize).then(|| unsafe { *(args as *const *const u8).add(n) } as usize)
+    }
+
     /// Where an item is which the description names, of program `caller`, which was called
     /// with `called_with`, or of one around it; and its description.
     fn described_item(&self, caller: usize, name: &ItemName, called_with: &[(usize, usize)]) -> Result<(std::ops::Range<usize>, u32), String> {
@@ -286,12 +294,19 @@ impl Ctx {
                     }
                 }
                 DataArea::External(g) => Ok(self.externals[g as usize] as usize),
-                DataArea::Parameter(n) if inside == 0 => match called_with.get(n as usize) {
-                    Some(&(ptr, _)) if ptr != 0 => Ok(ptr),
-                    _ => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
-                },
-                DataArea::Parameter(_) => {
-                    Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, a parameter of {}, which is around the program which calls", d.name, p.name)))
+                DataArea::Parameter(n) => {
+                    // Of a program around the one which calls: its last call which has not come
+                    // back, as the interpreter's `parameter` finds it.
+                    let argument = match inside {
+                        0 => called_with.get(n as usize).map(|&(ptr, _)| ptr),
+                        _ => self.argument_of(ids[inside], n as usize),
+                    };
+                    let name = &p.parameters[n as usize];
+                    match argument {
+                        Some(ptr) if ptr == &crate::pointers::cbl_gone as *const u8 as usize => Err(Wrong::Text(cobaltite_runtime::pointer::storage_gone(name))),
+                        Some(ptr) if ptr != 0 => Ok(ptr),
+                        _ => Err(Wrong::Text(statements::missing_parameter(name))),
+                    }
                 }
                 DataArea::Other => Err(Wrong::Text(format!("not supported when compiling: {} in the description of the input, whose storage compiled programs do not have", d.name))),
             }

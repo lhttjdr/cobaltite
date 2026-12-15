@@ -1009,18 +1009,40 @@ impl Item {
 
 /// Whether an item in a parameter can be used: the program was called with it, and it is all
 /// in what the program was called with. The run ends when it is used otherwise, as in the
-/// interpreter, which finds where it is only then.
+/// interpreter, which finds where it is only then. Or else the item is found only when it is
+/// used, with [`Areas::locate`]: one which is subscripted, reference-modified, moved by OCCURS
+/// DEPENDING ON or not at a fixed place.
 #[repr(C)]
+#[derive(Clone, Copy)]
 pub struct Reach {
-    /// 1 if the program was called without the parameter, 2 if the item is not all in it, or
-    /// else 0. The pointer to the item is null then.
+    /// 1 if the program was called without the parameter, 2 if the item is not all in it,
+    /// [`LOCATED`] if it is found when it is used, or else 0. The pointer to the item is null
+    /// then.
     pub wrong: u32,
-    /// The name for the message: that of the parameter for 1, and of the item for 2.
+    /// The name for the message: that of the parameter for 1, and of the item for 2. For
+    /// [`LOCATED`] which item of the file it is: [`ASSIGNED`] and so on.
     pub name: u32,
     /// The end of the item in the parameter, and the length of the parameter.
     pub last: u64,
     pub all: u64,
 }
+
+/// [`Reach::wrong`] of an item which is found when it is used.
+pub const LOCATED: u32 = 3;
+
+/// The items of a file which [`Areas::locate`] finds.
+pub const ASSIGNED: u32 = 0;
+pub const STATUS: u32 = 1;
+pub const RECORD: u32 = 2;
+pub const NUMBER: u32 = 3;
+pub const LENGTH: u32 = 4;
+pub const LENGTH_READ: u32 = 5;
+pub const COUNTER: u32 = 6;
+
+/// A function of the program which finds where an item of a file is, as the interpreter does
+/// when it uses it: it gets [`Areas::env`] and which item it is, and puts where it is and its
+/// length at the last two pointers. The run ends there if the item cannot be used.
+pub type Locate = unsafe extern "C" fn(*mut Ctx, *const u8, u32, *mut *mut u8, *mut u64);
 
 /// The FILE STATUS of a file, and its record area: the program gives them with each operation.
 #[repr(C)]
@@ -1034,6 +1056,7 @@ pub struct Areas {
     pub status_reach: Reach,
     /// The area of the records, with the longest.
     pub record: *mut u8,
+    pub record_reach: Reach,
     /// The RELATIVE KEY.
     pub number: Item,
     /// The item of RECORD VARYING DEPENDING ON, and the one which is only set by READ.
@@ -1043,16 +1066,40 @@ pub struct Areas {
     pub counter: Item,
     /// The modes of the declaratives of the description of the file, in [`Meta::declaratives`].
     pub declaratives: u32,
+    /// What finds the items which are [`LOCATED`], and what it gets for that; null if there are
+    /// none.
+    pub locate: Option<Locate>,
+    pub env: *const u8,
 }
 
 /// How a mode is told in [`Meta::declaratives`]: one of the modes of OPEN, or this for any.
 pub const ANY_MODE: u8 = 4;
 
 impl Ctx {
+    /// Where an item of a file is, and its length: as the program gave it, or as
+    /// [`Areas::locate`] finds it now. The run ends if it cannot be used.
+    fn reached(&mut self, areas: Option<&Areas>, ptr: *mut u8, len: u64, reach: &Reach) -> (*mut u8, u64) {
+        if reach.wrong == LOCATED {
+            let areas = areas.expect("only the items of files are found when they are used");
+            let locate = areas.locate.expect("the program gives it with such items");
+            let (mut ptr, mut len) = (std::ptr::null_mut(), 0);
+            // SAFETY: the function of the program for this file, with what it gets.
+            unsafe { locate(self, areas.env, reach.name, &mut ptr, &mut len) };
+            return (ptr, len);
+        }
+        self.reach(reach);
+        (ptr, len)
+    }
+
+    /// Where the record area of a file is.
+    fn record(&mut self, areas: &Areas) -> *mut u8 {
+        self.reached(Some(areas), areas.record, 0, &areas.record_reach).0
+    }
+
     fn path(&mut self, areas: &Areas) -> PathBuf {
-        self.reach(&areas.assigned_reach);
+        let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
-        let name = unsafe { bytes(areas.assigned, areas.assigned_length) };
+        let name = unsafe { bytes(ptr, len) };
         let name = String::from_utf8_lossy(name);
         let name = name.trim_end_matches([' ', '\0']);
         self.described_file(name).unwrap_or_else(|| files::assigned_path(name, |n| self.changed.variable(n)))
@@ -1074,11 +1121,11 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
-        self.reach(&areas.status_reach);
-        if !areas.status.is_null() {
-            self.undefined.defines(areas.status, 2);
+        let (at, _) = self.reached(Some(areas), areas.status, 2, &areas.status_reach);
+        if !at.is_null() {
+            self.undefined.defines(at, 2);
             // SAFETY: a FILE STATUS has two bytes.
-            unsafe { bytes_mut(areas.status, 2) }.copy_from_slice(&status);
+            unsafe { bytes_mut(at, 2) }.copy_from_slice(&status);
         } else if done.is_open && self.declared.is_none() {
             let path = self.path(areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);
@@ -1106,10 +1153,10 @@ impl Ctx {
     }
 
     /// The value of an item which counts, as `integer` of the interpreter.
-    fn integer_of(&mut self, item: &Item) -> i128 {
-        self.reach(&item.reach);
+    fn integer_of(&mut self, areas: Option<&Areas>, item: &Item) -> i128 {
+        let (ptr, len) = self.reached(areas, item.ptr, item.len, &item.reach);
         // SAFETY: the program gives the item with its length.
-        let bytes = unsafe { bytes(item.ptr, item.len) };
+        let bytes = unsafe { bytes(ptr, len) };
         match statements::integer_of(self.kind(item.kind), bytes, self.text(item.name)) {
             Ok(n) => n,
             Err(text) => self.fail(&text),
@@ -1117,11 +1164,11 @@ impl Ctx {
     }
 
     /// As `set_integer` of the interpreter.
-    fn set_integer(&mut self, item: &Item, value: i128) {
-        self.reach(&item.reach);
-        self.undefined.defines(item.ptr, item.len);
+    fn set_integer(&mut self, areas: &Areas, item: &Item, value: i128) {
+        let (ptr, len) = self.reached(Some(areas), item.ptr, item.len, &item.reach);
+        self.undefined.defines(ptr, len);
         // SAFETY: as above.
-        let bytes = unsafe { bytes_mut(item.ptr, item.len) };
+        let bytes = unsafe { bytes_mut(ptr, len) };
         let kind = self.kind(item.kind).clone();
         if let Err(text) = statements::put_integer(&kind, bytes, value, self.text(item.name)) {
             self.fail(&text);
@@ -1130,16 +1177,16 @@ impl Ctx {
 
     /// The number in the RELATIVE KEY, if the file has one.
     fn record_number(&mut self, areas: &Areas) -> Option<u64> {
-        areas.number.is_there().then(|| connection::record_number(self.integer_of(&areas.number)))
+        areas.number.is_there().then(|| connection::record_number(self.integer_of(Some(areas), &areas.number)))
     }
 
     /// Sets the RELATIVE KEY, as `set_number` of the interpreter.
     fn set_number(&mut self, areas: &Areas, number: Option<u64>) {
         let (Some(n), true) = (number, areas.number.is_there()) else { return };
-        self.reach(&areas.number.reach);
-        self.undefined.defines(areas.number.ptr, areas.number.len);
+        let (ptr, len) = self.reached(Some(areas), areas.number.ptr, areas.number.len, &areas.number.reach);
+        self.undefined.defines(ptr, len);
         // SAFETY: the program gives the item with its length.
-        let target = unsafe { bytes_mut(areas.number.ptr, areas.number.len) };
+        let target = unsafe { bytes_mut(ptr, len) };
         let kind = self.kind(areas.number.kind).clone();
         match statements::put_number(&kind, target, Decimal::new(n as i128, 0), false, false) {
             Ok(true) => {}
@@ -1155,7 +1202,7 @@ impl Ctx {
             let text = connection::wrong_page_text(&f.name);
             self.fail(&text);
         }
-        self.set_integer(&areas.counter, line as i128);
+        self.set_integer(areas, &areas.counter, line as i128);
     }
 
     /// The record area of a keyed file and its RELATIVE KEY, for a record which is written.
@@ -1164,17 +1211,19 @@ impl Ctx {
         if f.shape.keyed.is_none() || !is_written {
             return (Vec::new(), None);
         }
+        let largest = f.shape.largest as u64;
         // SAFETY: the area of the records has the longest.
-        let area = unsafe { bytes(areas.record, f.shape.largest as u64) }.to_vec();
+        let area = unsafe { bytes(self.record(areas), largest) }.to_vec();
         (area, self.record_number(areas))
     }
 
     /// What WRITE and REWRITE write of the record at `from`.
     fn record_bytes(&mut self, file: u32, areas: &Areas, from: *const u8, length: u64, rewrites: bool) -> Option<Vec<u8>> {
-        let given = areas.length.is_there().then(|| usize::try_from(self.integer_of(&areas.length)).ok());
+        let given = areas.length.is_there().then(|| usize::try_from(self.integer_of(Some(areas), &areas.length)).ok());
+        let at = self.record(areas);
         let f = &self.meta.files[file as usize];
         // SAFETY: the program gives the record and the area with their lengths.
-        let (record, area) = unsafe { (bytes(from, length), bytes(areas.record, f.shape.largest as u64)) };
+        let (record, area) = unsafe { (bytes(from, length), bytes(at, f.shape.largest as u64)) };
         let written = connection::record_bytes(record, area, &f.shape, given, f.cuts_lengths, rewrites);
         self.check_written(from, length, written.as_ref().map(Vec::len));
         written
@@ -1268,25 +1317,27 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
         PREVIOUS => Reading::Previous,
         _ => Reading::Key(key as usize),
     };
+    // As the interpreter: the record area first.
+    let size = ctx.meta.files[file as usize].shape.largest;
+    let at = ctx.record(areas);
     let number = match by {
         Reading::Key(_) | Reading::Previous => ctx.record_number(areas),
         Reading::Next => None,
     };
-    let size = ctx.meta.files[file as usize].shape.largest;
-    let area = bytes_mut(areas.record, size as u64);
+    let area = bytes_mut(at, size as u64);
     let mut record = area.to_vec();
     let (status, length, number) = ctx.files[file as usize].opened.read(&mut record, by, number);
     ctx.undefined.read = None;
     // Otherwise the record stays as it is.
     if status[0] == b'0' {
-        ctx.undefined.defines(areas.record, size as u64);
-        ctx.undefined.has_read(areas.record, size, length, file);
+        ctx.undefined.defines(at, size as u64);
+        ctx.undefined.has_read(at, size, length, file);
         area.copy_from_slice(&record);
         if areas.length.is_there() {
-            ctx.set_integer(&areas.length, length as i128);
+            ctx.set_integer(areas, &areas.length, length as i128);
         }
         if areas.length_read.is_there() {
-            ctx.set_integer(&areas.length_read, length.min(size) as i128);
+            ctx.set_integer(areas, &areas.length_read, length.min(size) as i128);
         }
         if !matches!(by, Reading::Key(_)) {
             ctx.set_number(areas, number);
@@ -1359,7 +1410,7 @@ pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Are
 fn keyed_area(ctx: &mut Ctx, file: u32, areas: &Areas) -> (Vec<u8>, Option<u64>) {
     let size = ctx.meta.files[file as usize].shape.largest;
     // SAFETY: the area of the records has the longest.
-    let area = unsafe { bytes(areas.record, size as u64) }.to_vec();
+    let area = unsafe { bytes(ctx.record(areas), size as u64) }.to_vec();
     (area, ctx.record_number(areas))
 }
 
@@ -1621,7 +1672,7 @@ impl Ctx {
 
     /// The program has put 16 in SORT-RETURN.
     fn is_stopped(&mut self, file: u32, item: &Item) -> bool {
-        !item.ptr.is_null() && !self.rules_of(file).sorts_without_files && self.integer_of(item) == sorting::FAILED
+        !item.ptr.is_null() && !self.rules_of(file).sorts_without_files && self.integer_of(None, item) == sorting::FAILED
     }
 
     fn not_stopped(&mut self, file: u32, item: &Item, when: &str) {
@@ -1733,7 +1784,7 @@ pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, area
     let records = ctx.work(file).as_mut().map(Work::take_records).unwrap_or_default();
     let whole = ctx.rules_of(to).sorts_whole_area;
     for (i, record) in records.iter().enumerate() {
-        let given = (areas.length.is_there() && whole).then(|| ctx.integer_of(&areas.length));
+        let given = (areas.length.is_there() && whole).then(|| ctx.integer_of(Some(areas), &areas.length));
         let status = sorting::give(&mut ctx.files[to as usize].opened, record, i, &lengths, given);
         ctx.sort_file_done("writing", to, areas, status);
     }

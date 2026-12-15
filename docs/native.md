@@ -122,7 +122,11 @@ writes LLVM IR as text. What the generated code does itself:
   `OCCURS DEPENDING ON` moves a place or changes its length, the code computes what is left
   out count by count, as the interpreter's `within` does, and `cbl_occurrences` checks each
   count. A parameter which the program was not called with, or which is too short, ends the
-  run with the message of the interpreter.
+  run with the message of the interpreter. A parameter of a program around this one (a
+  `GLOBAL` item in its `LINKAGE SECTION`) is in the last call of that program which has not
+  come back, as the interpreter's `parameter` finds it: the code asks the runtime for it
+  (`cbl_frame`), which knows what each call has (`cbl_frame_enter`) when there are programs in
+  others. A description of the input which names such an item finds it in the same way.
 - **Order.** The interpreter finds each place when a statement comes to it, which matters
   where a subscript depends on what the statement stored before, as in `UNSTRING … INTO A(I)
   COUNT IN I`. Statements whose operands are found as they go on (`STRING`, `UNSTRING`,
@@ -234,17 +238,23 @@ too).
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:
-the name in `ASSIGN` when it is an item, the FILE STATUS, the record area, and four items as
+the name in `ASSIGN` when it is an item, the FILE STATUS, the record area and a `Reach` for it, and four items as
 pointer, length, index of the `Kind` and position of the name (the RELATIVE KEY, the item of
 `RECORD VARYING DEPENDING ON`, the item which receives the length read, and LINAGE-COUNTER),
 with a null pointer for those which the file does not have. After the name, the FILE STATUS and
 each of the four items comes a `Reach`, for one which is in a parameter: whether the program was
 called with all of it, the name for the message, the end of the item and the length of the
 parameter. The runtime ends the run when it uses such an item and cannot, as the interpreter
-finds where an item is only when it uses it; for the same reason an item which is subscripted,
-reference-modified or moved by `OCCURS DEPENDING ON` is refused. The last field is the index of
-the declaratives for the statement in the metadata: the declarative of each mode of `OPEN`,
-which `connection::done` chooses from. What the runtime does with a file is in
+finds where an item is only when it uses it. For the same reason an item which is not always at
+the same place (subscripted, reference-modified, moved by `OCCURS DEPENDING ON`, in the
+`LOCAL-STORAGE SECTION`, in a record which is where a pointer says, or a parameter of a program
+around this one), and a record area which is not at a fixed place, is `LOCATED` in its `Reach`:
+the runtime finds it each time it uses it, after what the statement did before, with a function
+of the program for the file, `@loc<program>.<file>`. It gets which item it is (`ASSIGNED`,
+`STATUS` and so on) and what the call of the program has (its arguments), and finds the place
+with the same code as a statement does. Then come the index of the declaratives for the
+statement in the metadata: the declarative of each mode of `OPEN`, which `connection::done`
+chooses from; and that function with what it gets, or null pointers. What the runtime does with a file is in
 `cobaltite_runtime::connection`, which the interpreter uses too: `Connection` is the file of
 a connector with its mode and lock, `Opened` the sequential, keyed or sort file, `Shape`
 what opening needs to know, which `cobaltite_ir::shape` makes, and `done` what a status
