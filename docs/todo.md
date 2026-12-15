@@ -279,7 +279,7 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   `sql`, `cics` and `ims`.
 - `BY VALUE`, `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, pointers.
 - Files whose name, record or key is not at a fixed place, or whose status is so other than as a
-  parameter; files in `INITIAL` programs.
+  parameter.
 - `MODULE-CALLER-ID`, which needs to know the caller, and the `DISPLAY` of an argument which
   `ORD-MAX` and the like pick, for `GC`.
 - Screens, `EXEC SQL`, CICS, DL/I, XML and JSON, object-oriented COBOL.

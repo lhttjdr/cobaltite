@@ -552,7 +552,7 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 10] = [
+        let checks: [(bool, &str); 9] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
             (p.is_recursive, "RECURSIVE programs"),
@@ -561,7 +561,6 @@ impl<'a> Gen<'a> {
             (!p.cursors.is_empty(), "EXEC SQL"),
             (!p.local.is_empty(), "LOCAL-STORAGE"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
-            (self.renewed[i] && !p.files.is_empty(), "files in INITIAL programs"),
             (!p.by_value.iter().all(Option::is_none) || p.returning.is_some(), "parameters BY VALUE and RETURNING"),
         ];
         for (is_there, what) in checks {
