@@ -10,7 +10,9 @@
 //!
 //!     COBALTITE_GOLDEN=full cargo test --release -p cobaltite-cli --test nist -- --nocapture
 //!
-//! executes all of them. `COBALTITE_NIST=NC,IC101A` executes those whose names
+//! executes all of them. This is so with `COBALTITE_NIST_COMPILE` and `COBALTITE_NIST_JAVA`
+//! below as well: without `COBALTITE_GOLDEN=full` they too only take the few programs.
+//! `COBALTITE_NIST=NC,IC101A` executes those whose names
 //! start like that. With `COBALTITE_NIST_UPDATE=1` the rows of what is executed
 //! are written to the tables instead of compared.
 //!
@@ -674,7 +676,7 @@ fn print_java(dialect: &str, java: &BTreeMap<String, (&str, String)>) {
 fn check(dialect: &'static str) {
     if is_compiled() {
         if let Err(why) = native::options() {
-            return eprintln!("Skipped: {why}.");
+            panic!("COBALTITE_NIST_COMPILE is set, but programs cannot be compiled: {why}.");
         }
     }
     let kind = if is_compiled() { "nist-compiled" } else if is_java() { "nist-java" } else { "nist" };
