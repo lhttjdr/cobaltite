@@ -6,7 +6,7 @@ use cobaltite_description::sql::{self, Memory};
 use cobaltite_runtime::pointer as addresses;
 use cobaltite_runtime::sql::{AreasUse, Cursor, Occurrence, Sql, SqlArea, SqlOutcome};
 use cobaltite_runtime::statements::{self, Wrong};
-use cobaltite_runtime::{Decimal, Kind};
+use cobaltite_runtime::{move_to, Decimal, Kind, Source};
 use serde::{Deserialize, Serialize};
 
 use crate::described::text_of;
@@ -215,6 +215,106 @@ pub unsafe extern "C" fn cbl_sql(ctx: *mut Ctx, index: u32, locate: SqlLocate, e
 pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
     let outcome = [SqlOutcome::NotFound, SqlOutcome::Error, SqlOutcome::Warning][outcome as usize];
     ctx.described.as_ref().is_some_and(|d| d.sql.ended(outcome))
+}
+
+/// Whether a CALL of a program which is not there is one of SQLGLM or SQLGLS of the SQLLIB of
+/// Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 8-9, 8-16).
+///
+/// # Safety
+///
+/// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
+    let routine = crate::programs::name_in(name, len).to_uppercase();
+    matches!(routine.as_str(), "SQLGLM" | "SQLGLS")
+}
+
+fn oracle_prefix(text: &str, size: usize) -> &str {
+    let mut end = text.len().min(size);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+fn oracle_number(ctx: &mut Ctx, arg: (*mut u8, u64, u32), what: &str) -> i128 {
+    let (ptr, len, kind) = arg;
+    let kind = ctx.kind(kind).clone();
+    if !matches!(kind, Kind::Number(_)) {
+        ctx.fail(&format!("CALL of SQLLIB: {what} is not a number"));
+    }
+    match statements::integer_of(&kind, unsafe { bytes(ptr, len) }, what) {
+        Ok(n) => n,
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+fn oracle_need(ctx: &mut Ctx, routine: &str, have: usize, n: usize) {
+    if have != n {
+        ctx.fail(&format!("CALL \"{routine}\" needs {n} arguments, not {have}"));
+    }
+}
+
+fn oracle_put_number(ctx: &mut Ctx, arg: (*mut u8, u64, u32), n: i128, what: &str) {
+    let (ptr, len, kind) = arg;
+    let kind = ctx.kind(kind).clone();
+    if let Err(text) = statements::put_integer(&kind, unsafe { bytes_mut(ptr, len) }, n, what) {
+        ctx.fail(&text);
+    }
+}
+
+fn oracle_put_text(ctx: &mut Ctx, arg: (*mut u8, u64, u32), text: &str, what: &str) {
+    let (ptr, len, kind) = arg;
+    let kind = ctx.kind(kind).clone();
+    if !matches!(kind, Kind::Text | Kind::RightText) {
+        ctx.fail(&format!("CALL \"{what}\": argument is not PIC X"));
+    }
+    if let Err(fault) = move_to(&kind, unsafe { bytes_mut(ptr, len) }, Source::Text(text.as_bytes())) {
+        ctx.fault(fault);
+    }
+}
+
+/// CALL "SQLGLM" and CALL "SQLGLS" of the SQLLIB of Pro*COBOL, after [`cbl_is_oracle_call`]:
+/// the arguments of the call are at `ptrs`, with `lens` bytes and the kinds `kinds`, `count` of
+/// them. The program goes on after the call.
+///
+/// # Safety
+///
+/// `ptrs`, `lens` and `kinds` have `count` places each, as the program gives them.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, kinds: *const u32, count: u64) {
+    let routine = crate::programs::name_in(name, len).to_uppercase();
+    let args: Vec<(*mut u8, u64, u32)> = (0..count as usize).map(|i| (*ptrs.add(i), *lens.add(i), *kinds.add(i))).collect();
+    let ctx = &mut *ctx;
+    let (message, last) = ctx.described.as_ref().map(|d| (d.sql.last_message.clone(), d.sql.last_statement.clone())).unwrap_or((None, None));
+    if let Some(why) = ctx.described.as_ref().and_then(|d| d.sql.unknown.clone()) {
+        ctx.fail(&format!("CALL \"{routine}\" gives what is not known, as it comes from {why}"));
+    }
+    match routine.as_str() {
+        "SQLGLM" => {
+            oracle_need(ctx, &routine, args.len(), 3);
+            let max = oracle_number(ctx, args[1], "MAX-SIZE");
+            let size = args[0].1 as usize;
+            let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
+            let text = oracle_prefix(&message.unwrap_or_default(), limit).to_string();
+            oracle_put_text(ctx, args[0], &text, "SQLGLM");
+            oracle_put_number(ctx, args[2], text.len() as i128, "MSG-LENGTH");
+        }
+        "SQLGLS" => {
+            oracle_need(ctx, &routine, args.len(), 3);
+            let stmlen_in = oracle_number(ctx, args[1], "STMLEN");
+            let size = args[0].1 as usize;
+            let valid = matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
+            let (text, code) = match (valid, last) {
+                (true, Some((text, code))) => (oracle_prefix(&text, stmlen_in as usize).to_string(), code),
+                _ => (String::new(), 0),
+            };
+            oracle_put_text(ctx, args[0], &text, "SQLGLS");
+            oracle_put_number(ctx, args[1], text.len() as i128, "STMLEN");
+            oracle_put_number(ctx, args[2], code as i128, "SQLFC");
+        }
+        _ => ctx.fail(&format!("CALL \"{runtime}\": not a routine of SQLLIB which is known", runtime = routine)),
+    }
 }
 
 /// The outcomes of [`cbl_sql_ended`].

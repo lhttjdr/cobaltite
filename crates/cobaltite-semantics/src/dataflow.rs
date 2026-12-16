@@ -603,13 +603,26 @@ impl Finder<'_> {
         Some(Given { exec, partial })
     }
 
-    /// The statement in a text. `None` if it is not understood.
+    /// The statement in a text. `None` if it is not understood. A text of a block of PL/SQL,
+    /// which is BEGIN or DECLARE, is parsed as it follows EXECUTE in a program (Pro*COBOL
+    /// Programmer's Guide 10.2, 9-22).
     fn parsed(&self, text: &str) -> Option<Rc<Tree>> {
-        let exec = (self.parse_sql)(text.trim().trim_end_matches(';'))?;
-        let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
-        // One of these in another one is an error.
-        let is_known = !["unknown", "atDatabase", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
-        is_known.then_some(exec)
+        let text = text.trim().trim_end_matches(';');
+        fn known(exec: Rc<Tree>) -> Option<Rc<Tree>> {
+            let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
+            let is_known = !["unknown", "atDatabase", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
+            is_known.then_some(exec)
+        }
+        if let Some(exec) = (self.parse_sql)(text).and_then(known) {
+            return Some(exec);
+        }
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let starts = |at: usize, w: &str| words.get(at).is_some_and(|x| x.eq_ignore_ascii_case(w));
+        let is_block = starts(0, "BEGIN") || starts(0, "DECLARE") || (starts(0, "EXECUTE") && (starts(1, "BEGIN") || starts(1, "DECLARE")));
+        if is_block {
+            return (self.parse_sql)(&format!("EXECUTE {text}")).and_then(known);
+        }
+        None
     }
 
     fn prepared_statements(&mut self) {
