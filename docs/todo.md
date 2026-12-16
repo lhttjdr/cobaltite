@@ -506,8 +506,10 @@ no longer reserved is reported. Left out:
   one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
   `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 - Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
-  `--directives` and the files `DIRECTIVES` or `USE` name are read; `cobopt` and `COBOPT` of the `cob` command
-  are not, nor are `DIALECT` and the other settings of a project of the IDE.
+  `$COBDIR/etc/cobopt` and `COBOPT` (on UNIX alone, as the manual has it), `--directives` and the files
+  `DIRECTIVES` or `USE` name are read; `DIALECT` and the other settings of a project of the IDE are not. Of the
+  options of `cob` only `-C` is taken, whose text is as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): what
+  else in them sets directives is not told.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
   syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported. Searched all the manuals here,

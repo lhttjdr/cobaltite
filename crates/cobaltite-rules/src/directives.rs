@@ -2,8 +2,8 @@
 //! `cobol.dir`, of the project and of the command line, and those in the files which
 //! `DIRECTIVES` and `USE` name. The compiler takes them in this order, and then the `$SET`
 //! statements of the source, so that these override the others ("コンパイラ指令の処理順序",
-//! GUID-BC811861 of Visual COBOL 8.0). Left out are `$COBDIR/etc/cobopt` and `COBOPT`,
-//! which hold options of the command `cob` on UNIX.
+//! GUID-BC811861 of Visual COBOL 8.0). `$COBDIR/etc/cobopt` and `COBOPT` hold options of
+//! the command `cob`, which are read on UNIX alone, as the manual has it.
 
 use std::path::{Path, PathBuf};
 
@@ -31,6 +31,13 @@ impl Directives {
     /// looks for `cobol.dir` first in the current folder, then in `etc` below that of COBDIR
     /// (HHBUCHCOMP09), and for other files in these two folders (HHBUCHCOMP0A).
     pub fn gather(current: &Path, cobdir: Option<&Path>, lines: &[String]) -> Result<Directives, String> {
+        let cobopt = if cfg!(unix) { std::env::var("COBOPT").ok() } else { None };
+        Self::gather_with(current, cobdir, cobopt.as_deref(), lines)
+    }
+
+    /// As [`Directives::gather`], with what the environment variable `COBOPT` holds in place
+    /// of the variable, which is only read on UNIX.
+    fn gather_with(current: &Path, cobdir: Option<&Path>, cobopt: Option<&str>, lines: &[String]) -> Result<Directives, String> {
         let folders: Vec<PathBuf> = std::iter::once(current.to_path_buf()).chain(cobdir.map(Path::to_path_buf)).collect();
         let mut out = Directives { outside: Vec::new(), folders };
         // COBOLDIR cannot be in $SET (cyadir of Object COBOL 4.1), so only these lines can have it.
@@ -48,6 +55,15 @@ impl Directives {
         if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| f.is_file()) {
             let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             out.outside.push(out.expand(&file_text(&text))?);
+        }
+        // After `cobol.dir` and before the lines: the directives which the options of `cob` in
+        // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone.
+        if cfg!(unix) {
+            let file = cobdir.map(|d| d.join("etc").join("cobopt")).filter(|f| f.is_file());
+            let text = file.map(|f| std::fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))).transpose()?;
+            for directive in text.as_deref().into_iter().chain(cobopt).flat_map(directives_of_cob) {
+                out.outside.push(out.expand(&directive)?);
+            }
         }
         for line in lines {
             out.outside.push(out.expand(line)?);
@@ -100,6 +116,37 @@ impl Directives {
             self.folders.iter().map(|f| f.join(t)).find(|f| f.is_file())
         })
     }
+}
+
+/// The directives which options of the command `cob` give: each `-C` has a text as after
+/// `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0: `cob -C 'addsyn "low" == "lowlight"' a.cbl`).
+/// The other options are no directives.
+fn directives_of_cob(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = text.trim_start();
+    while !rest.is_empty() {
+        let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let (word, tail) = rest.split_at(end);
+        rest = tail.trim_start();
+        if word != "-C" {
+            continue;
+        }
+        match rest.chars().next() {
+            Some(quote @ ('\'' | '"')) => {
+                let body = &rest[quote.len_utf8()..];
+                let close = body.find(quote).unwrap_or(body.len());
+                found.push(body[..close].to_string());
+                rest = body[(close + quote.len_utf8()).min(body.len())..].trim_start();
+            }
+            Some(_) => {
+                let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+                found.push(rest[..end].to_string());
+                rest = rest[end..].trim_start();
+            }
+            None => {}
+        }
+    }
+    found
 }
 
 /// `DIRECTIVES"file"`, `DIR"file"` and `USE"file"` (cyadir of Object COBOL 4.1).
@@ -195,6 +242,24 @@ mod tests {
         assert!(d.expand("USE\"nowhere\"").unwrap_err().contains("nowhere"));
         let without = Directives::gather(&f.0, None, &lines(&["NOCOBOLDIR", "TRUNC"])).unwrap();
         assert_eq!(without.outside, ["NOCOBOLDIR", "TRUNC"]);
+    }
+
+    #[test]
+    fn options_of_cob() {
+        assert_eq!(directives_of_cob("cob -C 'addsyn \"low\" == \"lowlight\"' a.cbl"), ["addsyn \"low\" == \"lowlight\""]);
+        assert_eq!(directives_of_cob("-C 'NOMF' -x -C \"ANS85\"\n-C OSVS -C 'USE\"mine\"'"), ["NOMF", "ANS85", "OSVS", "USE\"mine\""]);
+        assert_eq!(directives_of_cob("-C"), Vec::<String>::new());
+        assert_eq!(directives_of_cob("-CNOMF x -c 'OSVS'"), Vec::<String>::new());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cobopt_and_cobopt_of_the_system() {
+        let f = Folder::new("cobopt", &[("etc/cobopt", "-C 'NOMF' -C 'USE\"mine\"'\n"), ("mine.dir", "OSVS\n")]);
+        let d = Directives::gather_with(&f.0, Some(&f.0), Some("-C \"ANS85\" -v"), &lines(&["MF\"18\""])).unwrap();
+        assert_eq!(d.outside, ["NOMF", "OSVS", "ANS85", "MF\"18\""]);
+        let d = Directives::gather_with(&f.0, None, None, &[]).unwrap();
+        assert_eq!(d.outside, Vec::<String>::new());
     }
 
     #[test]
