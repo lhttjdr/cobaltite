@@ -97,6 +97,8 @@ pub struct Model {
     pub programs: Vec<Program>,
     /// What the preprocessor of HiRDB adds to each of them.
     pub sqlca: AddedSqlca,
+    /// Its SQL is for Pro*COBOL, of Oracle.
+    pub pro_cobol: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -225,6 +227,12 @@ pub struct DataItem {
 impl DataItem {
     pub fn is_group(&self) -> bool {
         !self.children.is_empty()
+    }
+
+    /// Whether Pro*COBOL made it of `PIC X(n) VARYING`, as NAME-LEN or NAME-ARR: then its node is
+    /// the picture clause, and not an entry.
+    pub fn is_varying_part(&self) -> bool {
+        self.node.is_node_named("pictureClause")
     }
 
     /// Whether it is a TYPEDEF.
@@ -587,6 +595,7 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
 
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
+    model.pro_cobol = options.pro_cobol;
     build::programs(tree, &mut model, &options.rules, &options.directives);
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);

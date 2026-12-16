@@ -185,8 +185,11 @@ interpreter decides what is right, and the tests compare with it.
   the program always sets it before it uses it, as Java finds whether a variable is definitely
   assigned (`assigned.rs`). After a `PERFORM` it may be unset only if it may be unset before the
   `PERFORM` and at the end of the procedure, so a paragraph which is performed at the start does not
-  count for later ones. Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
-  used before it is set on some path, or that is not known. That is so for a number in a table, with
+  count for later ones. A number which is only used by its value (in arithmetic, comparisons of
+  numbers and `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
+  reads from those bytes with `Number::get`, also when the program starts anew. Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
+  used before it is set on some path, or that is not known. Each occurrence of a table with at most 64
+  is followed alone where its subscripts are numbers. It is not known for a number in a larger table, with
   `REDEFINES`, `GLOBAL` or `EXTERNAL`, given to a `CALL`, changed by `ACCEPT` of a line, `STRING`,
   `UNSTRING`, `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
   number stored into all of it, and in programs with pointers or `ALTER`. `BINARY`,

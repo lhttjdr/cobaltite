@@ -1,0 +1,5 @@
+format = 1
+name = 'gc-picture'
+extends = ['GC']
+[run]
+binary = 'picture'

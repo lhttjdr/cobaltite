@@ -721,3 +721,79 @@ fn wrong_answers() {
     wrong("other-sql = { row-count = 1 }", "line 2: other-sql needs sqlcode");
     wrong("not-found = 0", "line 2: not-found must be more than zero");
 }
+
+/// A parameter which the description does not have, or only in part with `rest = "unknown"`:
+/// what is not known can be moved into the text of a dynamic statement, which is then known in
+/// part. What that statement does is not known, nor anything else which uses those bytes.
+#[test]
+fn text_known_in_part() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 Q PIC X(60). 01 N PIC 9.
+LINKAGE SECTION.\n01 W PIC X(10). 01 K. 05 K-T PIC X(4). 05 K-W PIC X(6).\nPROCEDURE DIVISION USING W K.\n{procedure}\n"
+        )
+    };
+    let run = |toml: &str, procedure: &str| outcome(toml, &program(procedure));
+    let part = cobaltite_runtime::unknown::PART;
+    let other = "other-sql = { sqlcode = 0 }";
+    let text = "MOVE 'DELETE FROM T WHERE ' TO Q. MOVE W TO Q(21:10).";
+
+    let (out, result, d) = run(other, &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. DISPLAY 'ON'. SQL{{PREPARE S1 FROM :Q}}. SQL{{EXECUTE S1}}. DISPLAY 'END'."));
+    assert_eq!((out.as_str(), result), ("ON\nEND\n", Ok(0)));
+    let known = format!("DELETE FROM T WHERE {part}");
+    let seen: Vec<_> = d.statements().iter().map(|s| (s.dynamic.clone(), s.executes.clone(), s.code, s.partial)).collect();
+    assert_eq!(
+        seen,
+        [
+            (Some(known.clone()), Some(known.clone()), None, true),
+            (Some(known.clone()), None, Some(0), false),
+            (None, Some(known.clone()), None, true),
+        ]
+    );
+    // All of it can be not known.
+    let (_, result, d) = run(other, "MOVE W TO Q. SQL{EXECUTE IMMEDIATE :Q}.");
+    assert_eq!((result, d.statements()[0].executes.clone()), (Ok(0), Some(part.to_string())));
+
+    let missing = "W is used, but what is in it is not known, as it comes from the parameter W, which the description of the input does not have";
+    let fails = |toml: &str, procedure: &str| run(toml, procedure).1.unwrap_err();
+    assert_eq!(fails(other, "IF W = SPACES DISPLAY 'X' END-IF."), missing);
+    assert_eq!(fails(other, "MOVE W TO N."), missing);
+    assert_eq!(fails(other, "DISPLAY W."), missing);
+    // How the statement ended is not known.
+    let executed = "an SQL statement of which only part of the text is known: EXECUTE IMMEDIATE :Q";
+    assert_eq!(fails(other, &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. DISPLAY SQLCODE.")), format!("SQLCODE is used, but what is in it is not known, as it comes from {executed}"));
+    let whenever = format!("SQL{{WHENEVER SQLERROR GO TO E}}. {text} SQL{{EXECUTE IMMEDIATE :Q}}. STOP RUN. E. DISPLAY 'E'.");
+    assert_eq!(fails(other, &whenever), format!("WHENEVER looks at how the last SQL statement ended, which is not known, as it is {executed}"));
+    // After another statement it is known again.
+    let (out, result, _) = run(other, &format!("{text} SQL{{EXECUTE IMMEDIATE :Q}}. SQL{{COMMIT}}. DISPLAY SQLCODE."));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let open = format!("SQL{{DECLARE C1 CURSOR FOR S1}}. {text} SQL{{PREPARE S1 FROM :Q}}. SQL{{OPEN C1}}.");
+    assert!(fails(other, &open).starts_with("not supported: OPEN C1, as only part of the text of the statement is known"));
+
+    // The description tells part of it.
+    let k = format!("{other}\n[[parameters]]\nname = 'W'\nvalue = 'abc'\n[[parameters]]\nname = 'K'\nrest = 'unknown'\n[parameters.values]\nK-T = 'SELE'");
+    let (out, result, _) = run(&k, "DISPLAY W '|' K-T. DISPLAY K-W.");
+    let rest = "K-W is used, but what is in it is not known, as it comes from the parameter K, of which the description of the input does not tell all";
+    assert_eq!((out.as_str(), result), ("abc       |SELE\n", Err(rest.to_string())));
+    let (_, result, d) = run(&k, "MOVE K TO Q. SQL{EXECUTE IMMEDIATE :Q}.");
+    assert_eq!((result, d.statements()[0].executes.clone()), (Ok(0), Some(format!("SELE{part}"))));
+}
+
+/// Pro*COBOL makes NAME-LEN and NAME-ARR at level 05 of `PIC X(n) VARYING`, a VARCHAR (G 4-21),
+/// also for the text of a dynamic statement.
+#[test]
+fn varying_of_pro_cobol() {
+    let source = |procedure: &str| {
+        source(procedure).replace("01 C PIC -(4)9.", "01 C PIC -(4)9. 01 EN PIC X(10) VARYING. 77 TX PIC X(30) VARYING.")
+    };
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        (out, result, d)
+    };
+    let (out, result, _) = run(&answer("SELECT ...", "rows = [['ab']]"), "SQL{SELECT NAME INTO :EN FROM T}. DISPLAY EN-LEN '[' EN-ARR ']'.");
+    assert_eq!((out.as_str(), result), ("+0002[ab        ]\n", Ok(0)));
+    let (out, result, d) = run(&answer("DELETE FROM T", "sqlcode = 0"), "MOVE 'DELETE FROM T WHERE' TO TX-ARR. MOVE 13 TO TX-LEN. SQL{EXECUTE IMMEDIATE :TX}. DISPLAY SQLCODE.");
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].executes.as_deref(), Some("DELETE FROM T"));
+}

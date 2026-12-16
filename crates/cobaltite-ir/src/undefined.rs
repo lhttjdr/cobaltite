@@ -177,13 +177,13 @@ pub fn end_uses(end: &End) -> Vec<&Place> {
 }
 
 /// A place and what it depends on.
-fn place<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
+pub(crate) fn place<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
     inside(p, out);
     out.push(p);
 }
 
 /// What the bytes of a place depend on.
-fn inside<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
+pub(crate) fn inside<'a>(p: &'a Place, out: &mut Vec<&'a Place>) {
     for s in &p.subscripts {
         expression(&s.value, out);
     }
@@ -204,7 +204,7 @@ fn cut<'a>(c: &'a crate::Cut, out: &mut Vec<&'a Place>) {
     c.within.iter().for_each(|c| cut(c, out));
 }
 
-fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
+pub(crate) fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
     match e {
         Expression::Item(p) => place(p, out),
         Expression::Function(f) => {
@@ -231,7 +231,7 @@ fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
     }
 }
 
-fn operand<'a>(o: &'a Operand, out: &mut Vec<&'a Place>) {
+pub(crate) fn operand<'a>(o: &'a Operand, out: &mut Vec<&'a Place>) {
     match o {
         Operand::Item(p) => place(p, out),
         Operand::Function(f) => {

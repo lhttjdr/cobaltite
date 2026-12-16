@@ -2,6 +2,7 @@
 //! statement does is in `cobaltite_description::sql`, which compiled programs use too; here is
 //! where the interpreter has the host variables.
 
+use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
@@ -32,8 +33,11 @@ pub struct Statement {
     /// The host variables which it uses, and what was in them. `None` for NULL.
     pub values: Vec<(String, Option<String>)>,
     /// `None` if the description does not have what it needs, so that the
-    /// program did not get any further.
+    /// program did not get any further, or if it is [`Statement::partial`].
     pub code: Option<i32>,
+    /// Only part of the text of the statement which it executes is known, with
+    /// `cobaltite_runtime::unknown::PART` for the rest, so what it does is not known.
+    pub partial: bool,
 }
 
 fn to_wrong(p: Problem) -> Wrong {
@@ -57,15 +61,30 @@ impl Memory for Machine<'_> {
 
     fn bytes(&self, p: &Place) -> Result<&[u8], Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
+        self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
     }
 
     fn bytes_mut(&mut self, p: &Place) -> Result<&mut [u8], Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
+        self.defines(&range);
         Ok(&mut self.memory[range])
     }
 
+    fn text_bytes(&self, p: &Place) -> Result<(&[u8], Vec<Range<usize>>), Wrong> {
+        let range = self.range(p).map_err(to_wrong)?;
+        let unknown = self.unknown.within(&range).into_iter().map(|(r, _)| r).collect();
+        Ok((&self.memory[range], unknown))
+    }
+
+    fn not_known(&mut self, p: &Place, why: &str) -> Result<(), Wrong> {
+        let range = self.range(p).map_err(to_wrong)?;
+        self.unknown.mark(range, why);
+        Ok(())
+    }
+
     fn hexadecimal(&self, p: &Place) -> Result<Decimal, Wrong> {
+        self.unknown.check(self.range(p).map_err(to_wrong)?, &p.name).map_err(Wrong::Text)?;
         self.evaluate(&Expression::Item(p.clone())).map_err(to_wrong)
     }
 
@@ -112,9 +131,9 @@ impl Machine<'_> {
         self.sql = session;
         let d = self.described.as_mut().expect("it is there");
         d.answers = given;
-        if let (Some(all), Some(Seen { dynamic, executes, values, code })) = (d.statements.as_mut(), seen) {
+        if let (Some(all), Some(Seen { dynamic, executes, values, code, partial })) = (d.statements.as_mut(), seen) {
             let (position, text) = (position.clone(), s.text.clone());
-            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code });
+            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial });
         }
         result.map_err(|w| match w {
             Wrong::Text(t) => Problem::Text(t),

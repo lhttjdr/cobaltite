@@ -133,6 +133,23 @@ writes LLVM IR as text. What the generated code does itself:
   come back, as the interpreter's `parameter` finds it: the code asks the runtime for it
   (`cbl_frame`), which knows what each call has (`cbl_frame_enter`) when there are programs in
   others. A description of the input which names such an item finds it in the same way.
+- **Numbers in the code.** Arithmetic goes through the runtime (`cbl_n_item`, `cbl_n_binary`,
+  `cbl_store` and the like), with the numbers which the interpreter computes with. Where that
+  can be found to be the same when compiling, the code does it itself, with integers of 128
+  bits (`cobaltite-llvm`'s `emit/inline.rs`): `COMPUTE`, `ADD`, `SUBTRACT` and `MULTIPLY`
+  without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
+  items are binary integers (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`) and the
+  operators are `+`, `-` and `*`. Each expression has the bounds of its values, from the bytes
+  of its items as the runtime reads them; it is only done if no value can get past 38 digits,
+  nor past the digits of the form where the rules compute with decimals of limited digits, so
+  that nothing can fail or be cut off but where the item is stored. That is done as
+  `cobaltite_runtime::Number::put` does: without a sign the absolute value, the digits of the
+  picture for `BINARY` under `TRUNC(STD)` and the like, and else what fits the bytes. A
+  subscript which is not within its table ends the run with the message of `cbl_occurrence`
+  (`cbl_bad_occurrence`). Subscripts within an expression which the runtime computes are left
+  to it, as after a fault it does not check them. Not done at all where a program follows
+  undefined bytes, as the runtime forgets them when it stores something, nor with `USE FOR
+  DEBUGGING`, nor when `COBALTITE_NO_INLINE` is set when compiling, which the tests use.
 - **Order.** The interpreter finds each place when a statement comes to it, which matters
   where a subscript depends on what the statement stored before, as in `UNSTRING … INTO A(I)
   COUNT IN I`. Statements whose operands are found as they go on (`STRING`, `UNSTRING`,
@@ -311,7 +328,7 @@ too).
 | `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |
 | `cbl_limited_division`, `cbl_whole_quotient`, `cbl_remainder`, `cbl_puts_remainder` | `DIVIDE … REMAINDER`. |
 | `cbl_outcome`, `cbl_succeed` | Whether the last statement failed, for `ON SIZE ERROR`, `AT END` and the like. |
-| `cbl_occurrence`, `cbl_occurrences`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
+| `cbl_occurrence`, `cbl_bad_occurrence`, `cbl_occurrences`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
 | `cbl_order`, `cbl_order_floating`, `cbl_compare`, `cbl_class`, `cbl_characters`, `cbl_switch`, `cbl_target` | Conditions, and `GO TO … DEPENDING ON`. `cbl_compare` takes the program, for its collating sequence. |
 | `cbl_set_switch` | `SET` of a switch. |
 | `cbl_fill` | `INITIALIZE` of an item whose length changes. |
@@ -417,11 +434,18 @@ The tests of GitHub Actions run on Windows (`windows-latest`), whose clang is on
 
 - `apps/cobaltite-cli/tests/compile.rs` compiles the programs in `tests/compile`, executes
   them, and checks that their output, messages, exit code and files are those of
-  `cobaltite run`. It also checks that what is not supported is reported.
+  `cobaltite run`. It also checks that what is not supported is reported, and that the
+  programs in `tests/inline` do the same with `cobaltite run`, compiled, and compiled with
+  `COBALTITE_NO_INLINE`, with each of the rules in `tests/inline/rules` which `<name>.rules`
+  names: of IBM, Micro Focus and GnuCOBOL, with binaries by the picture or by the bytes, and
+  arithmetic which is limited, exact or of 40 digits.
 - `COBALTITE_NIST_COMPILE=1` makes `tests/nist.rs` compile the programs of the COBOL 85 test
   suite instead of executing them with `cobaltite run`. Those which are compiled have to give
   the rows of the tables of `cobaltite run`; `target/tmp/nist-compiled/<dialect>/messages.tsv`
-  tells what keeps the others from being compiled, by how many programs it keeps.
+  tells what keeps the others from being compiled, by how many programs it keeps. A compiled
+  program is taken away once its row is that of the table; only those which differ stay there.
+  A program which is not compiled for another reason than that it is refused, such as a full
+  disk or a linker which failed, fails the test with its name.
 
       COBALTITE_CLANG=…/clang COBALTITE_NIST_COMPILE=1 COBALTITE_NIST=NC \
           cargo test --release -p cobaltite-cli --test nist -- --nocapture

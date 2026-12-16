@@ -41,7 +41,10 @@
 //! the native program is executed; see docs/native.md. Its row has to be that of the table, or
 //! else it was refused. Those which need `--input`, `--debugging` or the operator are refused, as
 //! compiled programs do not have them yet. The work is in `target/tmp/nist-compiled/<dialect>`;
-//! `messages.tsv` there tells what keeps how many programs from being compiled.
+//! `messages.tsv` there tells what keeps how many programs from being compiled. A program
+//! which is compiled is taken away when its row is that of the table, so that the suite does
+//! not fill the disk; one which is not compiled for another reason than that it is refused
+//! (with exit code 1), as a disk which is full or clang which failed, is an error of the test.
 //!
 //! With `COBALTITE_NIST_JAVA=1` each program is also translated with `cobaltite java`, compiled
 //! with `javac` and executed with `java`, which have to be on the PATH; see docs/java.md. Its
@@ -429,6 +432,9 @@ impl Suite {
                 .unwrap();
             if !o.status.success() {
                 let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+                // Only what is not supported is refused, with 1. Anything else, such as a disk which
+                // is full or clang which failed, is an error of the test, not of the program.
+                assert_eq!(o.status.code(), Some(1), "{program} was not compiled, though not as it is refused:\n{errors}");
                 return Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
             }
             let mut child = Command::new(&executable)
@@ -688,6 +694,11 @@ fn check(dialect: &'static str) {
         suite.chains.iter().filter_map(|c| Some(&c[..=c.iter().rposition(is_chosen)?])).collect();
     assert!(!chains.is_empty(), "there are no such programs");
 
+    let table = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/nist/{dialect}.tsv"));
+    let text = fs::read_to_string(&table).unwrap_or_default();
+    let mut expected: BTreeMap<String, String> =
+        text.lines().skip(1).map(|l| (l.split('\t').next().unwrap().to_string(), l.to_string())).collect();
+
     let next = Mutex::new(chains.iter());
     let results = Mutex::new((BTreeMap::new(), BTreeMap::new(), BTreeSet::new(), BTreeMap::new()));
     std::thread::scope(|scope| {
@@ -717,6 +728,11 @@ fn check(dialect: &'static str) {
                         in_java(&result, &folder, &translated)
                     });
                     let Result { row, errors, failures } = result;
+                    // A compiled program has some MB: only one which does something else is kept, to
+                    // look at.
+                    if is_compiled() && expected.get(program) == Some(&row) {
+                        let _ = fs::remove_file(folder.join(format!("{program}.bin")));
+                    }
                     let mut results = results.lock().unwrap();
                     results.0.insert(program.clone(), row);
                     results.1.insert(program.clone(), errors);
@@ -765,10 +781,6 @@ fn check(dialect: &'static str) {
     assert!(new.is_empty(), "{dialect}: tests fail, and failures.tsv does not tell why: {new:?}\nSee {}.", work.display());
     assert!(gone.is_empty(), "{dialect}: these tests no longer fail, so take them out of failures.tsv: {gone:?}");
 
-    let table = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/nist/{dialect}.tsv"));
-    let text = fs::read_to_string(&table).unwrap_or_default();
-    let mut expected: BTreeMap<String, String> =
-        text.lines().skip(1).map(|l| (l.split('\t').next().unwrap().to_string(), l.to_string())).collect();
     if std::env::var("COBALTITE_NIST_UPDATE").is_ok_and(|v| v == "1") {
         expected.extend(rows);
         expected.retain(|program, _| suite.chains.iter().flatten().any(|p| p == program));

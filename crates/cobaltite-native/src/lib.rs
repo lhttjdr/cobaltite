@@ -801,6 +801,16 @@ pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u
     }
 }
 
+/// A subscript which the code computed, of 128 bits in two halves, is not within its table:
+/// ends the run as `cbl_occurrence` does.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, name: u32) -> ! {
+    let ctx = &mut *ctx;
+    let n = ((hi as u128) << 64 | lo as u128) as i128;
+    let text = statements::occurrence(Some(n), max, ctx.text(name)).expect_err("is not within the table");
+    ctx.fail(&text)
+}
+
 /// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, max: u64, name: u32) -> u64 {

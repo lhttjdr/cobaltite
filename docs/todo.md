@@ -17,16 +17,96 @@ cobaltite was found not to have, checked here as noted:
 
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
-  `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.
-- Statements of which only a part is known. A common shape: the fixed start of a `SELECT`, with its
-  tables, comes from the `VALUE` of an item and is moved into `TEXT(1:n)`; the `WHERE` part is moved
-  into `TEXT(n + 1:)` from a parameter of the caller; then `PREPARE S FROM :TEXT`. In their tool a
-  move to a part of an item first replaced the whole item, so the unknown second part emptied it and
-  no table was found; they changed it to add candidates. `cobaltite sql` stops with an error where a
-  description lacks the parameter, and only says that the statement writes or reads SQL which is not
-  known. Wanted: keep the bytes of an item which are known apart from those which are not, and take the
-  tables from the known part of the text, marked as found from part of it. A statement which is all
-  from the caller stays unknown.
+  `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
+- Statements of which only a part is known: done for MOVE, see "Parameters" in input.md. Still to do: STRING,
+  INSPECT, UNSTRING and functions such as TRIM over bytes which are not known stop the program, though
+  STRING of characters could move them on as MOVE does; the GUI and the API do not show that a table was
+  found from part of a text (`Transfer::partial`).
+
+## Pro*COBOL
+
+Checked on 2026-12-16 against the Pro*COBOL 10.2 Programmer's Guide ("G", pages as in its footers), with the 10.1 Guide,
+the Pro*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more. Kinds: **parse**, the
+statement is not understood, so the program is refused and its tables are not found; **run**, it is understood but
+refused or wrong when executed; **find**, tables are missed. "Checked" means a test showed it; the others are from
+reading the code.
+
+Precompiler options:
+
+1. None can be set; only `--sql oracle` exists, and `not-found` of a description stands for END_OF_FETCH. Those which
+   change what a program does: MODE (G 14-22), END_OF_FETCH (14-14), CLOSE_ON_COMMIT (14-11), DECLARE_SECTION
+   (14-13), VARCHAR (14-31), PICX (14-25), UNSAFE_NULL (14-30), SELECT_ERROR (14-27), DYNAMIC and TYPE_CODE
+   (14-14, 14-29), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9), DEFINE (14-14), COMMON_PARSER (11.1 and
+   later). Their defaults are not all followed either, see 13 to 18. **run**
+2. `EXEC ORACLE OPTION (...)` in the PROCEDURE DIVISION refuses the program (checked); in the DATA DIVISION it is
+   skipped, so ORACA=YES does nothing (G 14-5 to 14-7). **run**
+3. `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` leave nothing out: both branches are compiled, executed
+   and searched for tables (G 2-18, "Conditional Precompilations"). **parse, find**
+
+Declarations and host variables:
+
+4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
+5. A group of two items at level 49 is always a VARCHAR; with the default VARCHAR=NO of Pro*COBOL it is a group of
+   two host variables (G 4-21, 14-31). With `PIC N` or `PIC G` it is refused. **run**
+6. `SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB`, `SQL-BFILE` are not usages
+   (checked for SQL-CURSOR; G Table 4-6, 4-27, 6-23, 12-6, 13-5). **parse**
+7. `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are not understood (checked for VAR); VAR would also change how
+   the item is converted (G 4-34 to 4-36, E-66, 6-12). **parse, run**
+8. An indicator which is a group, for a host variable which is a group, is refused; so is one elementary indicator
+   table for a table of groups, or fewer indicators than items (G 4-20, 7-15). **run**
+9. A value longer than its host variable is an error of the description, not a truncation with the length in the
+   indicator and `SQLWARN1` (G 4-18, 5-5, 7-7); no answer can set `SQLWARN` at all (G 8-8). **run**
+10. NULL without an indicator is an error of the description, not SQLCODE -1405 (G 4-19, 14-30, UNSAFE_NULL=NO). **run**
+11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
+    NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
+    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). **run**
+
+Statements:
+
+12. Not understood (checked for each): the `AT db` prefix (G E-6 and each statement); `DECLARE ... STATEMENT` and
+    `DECLARE ... DATABASE` (E-19 to E-21); the PL/SQL block `EXECUTE BEGIN ... END; END-EXEC` (E-28, ch. 6), which is
+    taken for the EXECUTE of a statement named BEGIN; `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
+    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `CONNECT ... AT` and `ALTER
+    AUTHORIZATION` (E-13); `RETURNING ... INTO` of INSERT, UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO`
+    (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40,
+    E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`,
+    `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE
+    THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
+13. `ROLLBACK TO sp` without the word SAVEPOINT, and `ROLLBACK FORCE`, are executed as a whole ROLLBACK, which ends
+    every cursor (G E-56, E-57). **run**
+14. COMMIT ends the cursors which are not WITH HOLD and ROLLBACK all of them, as with Db2; with the default
+    CLOSE_ON_COMMIT=NO they stay open (G 3-11, 14-11). DDL commits before and after itself (G 3-10, E-57), which is
+    not counted. **run**
+15. OPEN of an open cursor is refused; with MODE=ORACLE it is opened again (G E-52, 14-22). **run**
+16. The end of the rows is SQLCODE +100 unless a description says `not-found = 1403`; the default of Pro*COBOL is
+    +1403 (G 14-14, 8-11). **run**
+17. `SQLERRD(3)` is not set by SELECT INTO, nor by FETCH into host variables which are not tables (G 8-6, 8-8, E-35). **run**
+18. `MINUS` is not a set operator: the tables after it are not found (checked); `START WITH` and `CONNECT BY` stay as
+    text, so a host variable in them refuses the program (G E-60). `LOCK TABLE` gives no table (checked). **find, parse**
+19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
+20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file
+    (G E-69, 8-15). **run**
+21. Words of Pro*COBOL as names are not refused (G appendix B). **parse**
+
+Dynamic SQL:
+
+22. Method 4 with the SQLDA of Oracle (SQLDNUM, SQLDFND, SELDV, ...) is refused, as only that of Db2 is known
+    (G 11-4 to 11-9); `DESCRIBE BIND VARIABLES FOR` and `DESCRIBE SELECT LIST FOR` take BIND and SELECT for the name of
+    the statement (checked; G 11-22 to 11-25); `FOR :n` with a descriptor is refused (G 11-30, 9-21); SQLADR, SQLNUL,
+    SQLPRC and SQLPR2 are not there (G 11-10, 11-14, 11-15). **parse, run**
+23. ANSI dynamic SQL: `ALLOCATE DESCRIPTOR`, `DEALLOCATE DESCRIPTOR` and `GET DESCRIPTOR` are not understood
+    (checked); `SET DESCRIPTOR` without a host variable is sent to the description as SQL (checked); `DESCRIBE INPUT
+    | OUTPUT ... USING [SQL] DESCRIPTOR`, `GLOBAL` and `LOCAL`, a descriptor named by a literal (checked for OPEN),
+    `INTO DESCRIPTOR` after `USING` of EXECUTE and OPEN, and `FOR` without a colon are not understood; a host
+    variable which holds the name of a descriptor is taken for the descriptor (G ch. 10, 10-9 to 10-19). **parse, run**
+24. `EXECUTE IMMEDIATE` with the text not in quotes (checked) or a host variable without its colon is refused
+    (G E-32, 10-17). **run**
+25. A PL/SQL block of method 2 cannot give values back through USING (G 9-22), and the tables in a block of dynamic
+    SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**
+
+Names of tables:
+
+26. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 
@@ -199,13 +279,27 @@ refused with an error. Still missing, with what is probably needed most first:
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`). After a `PERFORM` only what may be unset
-    before it counts; of the programs of `IBM`, about 250 numbers are in an area only for this, of
+    before it counts, and numbers which are only used by their values are fields anyway; of the
+    programs of `IBM`, about 190 numbers are in an area only for this, of
     about 420 before. Most of them are only not known to be set first, which the analysis could
     follow too:
     - a `CALL ... BY REFERENCE`: when the program which is called is translated with it, whether it
       reads the item before it sets it;
     - `REDEFINES`, and the records of files: their bytes, followed for each description;
-    - tables, a `MOVE` of characters or into a group, and comparisons of characters.
+    - a `MOVE` of characters or into a group, and comparisons of characters;
+    - tables which a loop fills. Each occurrence of a table with at most 64 is followed alone, but
+      a number stored with a subscript which is not a number sets none of them. A loop which
+      sets all of them would have to be proved to: its subscripts start at 1 and go up by 1, the
+      condition ends it after the last occurrence (of each phrase with `AFTER` as well), it
+      stores into the occurrence each time whatever happens in it, and nothing else changes the
+      subscript or leaves the loop. A `PERFORM ... TIMES` which adds to the subscript itself
+      cannot be proved so. Of the programs of `IBM` that would be about 22 numbers: NC233A (7),
+      NC237A (6), NC238A (4), NC134A (3, `TIMES`), NC131A and NC135A.
+    - where it is known to have still its bytes from the start, what a statement gets from them
+      could be a constant, computed when it is translated with the code of the interpreter, and
+      where it is known to be set, the field. This needs whether a number may be set besides
+      whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
+      a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
   RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
@@ -533,5 +627,6 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells
   what is known.
 - The COBOL 85 test suite compiled on Windows (`COBALTITE_NIST_COMPILE=1` of `tests/nist.rs`).
-- Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
-  same as the runtime does.
+- Speed: only binary integers are computed in the code ([native.md](native.md#how-it-is-made),
+  "Numbers in the code"). Numbers in `DISPLAY` and packed, those with decimals, `DIVIDE`,
+  `ROUNDED` and `ON SIZE ERROR` still go through the runtime, as does `PERFORM`.

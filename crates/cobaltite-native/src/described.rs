@@ -276,7 +276,9 @@ impl Ctx {
                 DataArea::Parameter(n) if n as usize > i => Err(Wrong::Text(statements::missing_parameter(&p.parameters[n as usize]))),
                 _ => Ok(0),
             };
-            given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area).map_err(text_of)?;
+            if !given::fill_parameter(i, given, record, &items, &p.name, &mut bytes, &mut area).map_err(text_of)?.is_empty() {
+                return Err(format!("not supported in compiled programs: `rest = \"unknown\"` for the parameter {}", given.name));
+            }
             all.push(bytes);
         }
         Ok(all)

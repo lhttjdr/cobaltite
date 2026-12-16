@@ -136,7 +136,7 @@ pub fn parameter_record(items: &[Item], number: usize, p: &Parameter) -> Result<
 /// Fills parameter `number` of the first program, `bytes`, which were low values, as the
 /// description tells in `p`. `items` are those of the program, `record` the one of the
 /// parameter; `area` gives where the area of an item which is named starts, as for [`find`],
-/// with the parameter at 0.
+/// with the parameter at 0. Gives the ranges of bytes which are not known, by `rest = "unknown"`.
 pub fn fill_parameter(
     number: usize,
     p: &Parameter,
@@ -145,10 +145,10 @@ pub fn fill_parameter(
     program: &str,
     bytes: &mut [u8],
     area: &mut dyn FnMut(usize, usize) -> Result<usize, Wrong>,
-) -> Result<(), Wrong> {
+) -> Result<Vec<Range<usize>>, Wrong> {
     let record = &items[record];
     if let Some(value) = &p.value {
-        return give(&p.name, record.kind, bytes, value);
+        return give(&p.name, record.kind, bytes, value).map(|()| Vec::new());
     }
     if matches!(p.rest, Some(Rest::Spaces | Rest::Initialized)) {
         bytes.fill(b' ');
@@ -165,7 +165,7 @@ pub fn fill_parameter(
             }
         }
     }
-    let mut is_told = vec![p.rest.is_some(); record.size];
+    let mut is_told = vec![matches!(p.rest, Some(r) if r != Rest::Unknown); record.size];
     let programs = [items.to_vec()];
     for (name, value) in &p.values {
         let (_, i, range) = find(&programs, program, name, area)?;
@@ -176,11 +176,21 @@ pub fn fill_parameter(
         is_told[range.clone()].fill(true);
         give(&name.text, d.kind, &mut bytes[range], value)?;
     }
+    if p.rest == Some(Rest::Unknown) {
+        let mut out: Vec<Range<usize>> = Vec::new();
+        for i in (0..is_told.len()).filter(|&i| !is_told[i]) {
+            match out.last_mut() {
+                Some(r) if r.end == i => r.end = i + 1,
+                _ => out.push(i..i + 1),
+            }
+        }
+        return Ok(out);
+    }
     if let Some(i) = is_told.iter().position(|t| !t) {
         let text = format!("the description of the input does not tell what is in {} from byte {} on: it needs more values, or `rest`", p.name, i + 1);
         return Err(Wrong::Text(text));
     }
-    Ok(())
+    Ok(Vec::new())
 }
 
 // -- programs which are not there ------------------------------------------------

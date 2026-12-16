@@ -130,6 +130,9 @@ pub enum Rest {
     LowValues,
     /// Zeros in numbers, and spaces in others.
     Initialized,
+    /// Not known: the bytes which `values` do not give can only be moved on as characters, as
+    /// into the text of a dynamic SQL statement, which is then known only in part.
+    Unknown,
 }
 
 /// What a program does which is not there.
@@ -585,7 +588,7 @@ fn parameter((table, span): Entry) -> Read<Parameter> {
             "value" => value = Some(value_of(key, item)?),
             "values" => values = items(key, item)?,
             "rest" => {
-                let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized)];
+                let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized), ("unknown", Rest::Unknown)];
                 rest = Some(choice(key, item, &all, "")?);
             }
             _ => return Err(unknown(key, "a parameter", item)),
