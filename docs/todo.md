@@ -123,9 +123,13 @@ Open:
    for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
    everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
    of precompilers.
-4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
-   looked up.
-5. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
+   migration guide are not in `reference/` (listed there as not found).
+5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL; what `reference/`
+   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
+   extend 9.0 to 10.2 themselves; RM/COBOL manuals before 12; the Japanese text of the Hitachi
+   change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
+   for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 
 ## Record layouts of GnuCOBOL
 

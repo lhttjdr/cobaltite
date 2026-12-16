@@ -100,6 +100,27 @@ What we have of these is in the table of [compatibility.md](compatibility.md#dia
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
 
+Dialects without versions, and what `reference/` has for them (2026-12):
+
+- ILE COBOL: only the Language Reference of IBM i 7.3; COBOL/400 V3R0M5 is the compiler before
+  ILE. Versions need a second release of ILE COBOL.
+- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0 to 10.2. Their
+  compiler changes: inline `DISPLAY` of .NET components (9.0), `SORT` of a table with a
+  collating sequence (10.0), `$` in place of `FUNCTION` and the functions `INTERVAL-TIMER`,
+  `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Cobaltite has none of
+  these yet, so there is nothing for versions to tell apart.
+- RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries
+  from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Manuals of
+  earlier versions are not in `reference/`.
+- Hitachi COBOL2002: three editions of the 拡張仕様編 (3021-3-605-40, -50, -60, for 04-00 to
+  04-70) and 3020-3-D45-Q0 (01-00 to 03-05) have a history of changes, but `pdftotext` here lacks
+  the Japanese CMaps (poppler-data), so only the Latin words of it come out: `STRING`,
+  `EC-ARGUMENT-FUNCTION`, `DISPLAY-OF` and `NATIONAL-OF` with 04-70, `CONVERT-CODE` with 04-60.
+- NonStop COBOL: one manual (862332-003, 2018).
+- GnuCOBOL: cobc 3.2 itself, the manual of 3.2-dev, and the `NEWS` of the sources of 3.2 (not in
+  `reference/`), which lists the new syntax of each release since OpenCOBOL 1.0. The reserved words
+  of releases before 3.2 are not there.
+
 Of the standard, strict mode also checks what the grammar cannot tell (2026-12):
 
 - `OCCURS` at level 01 or 77 is refused by all of them: 5.8.3 rule (1)a of ANSI X3.23-1985

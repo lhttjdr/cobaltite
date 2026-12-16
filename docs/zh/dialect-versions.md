@@ -57,6 +57,15 @@
 | RM/COBOL | Language Reference Manual 12 及其补充 12.14 | 无；即使只有 2.0 版本的选项才使其成为名字，它的词也是保留的 |
 | Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），Linux 版 V12 和 Windows 版 V13 的发行说明 | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话） |
 
+没有版本的方言，以及 `reference/` 中有关它们的资料（2026-12）：
+
+- ILE COBOL：只有 IBM i 7.3 的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。要区分版本，需要 ILE COBOL 的另一个发行版。
+- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。Cobaltite 目前都没有这些，所以版本没有可区分的内容。
+- RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。更早版本的手册不在 `reference/` 中。
+- Hitachi COBOL2002：拡張仕様編的三个版次（3021-3-605-40、-50、-60，对应 04-00 到 04-70）和 3020-3-D45-Q0（01-00 到 03-05）都有变更历史，但这里的 `pdftotext` 缺少日文 CMap（poppler-data），只能取出其中的拉丁字母词：04-70 的 `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF` 和 `NATIONAL-OF`，04-60 的 `CONVERT-CODE`。
+- NonStop COBOL：只有一本手册（862332-003，2018）。
+- GnuCOBOL：cobc 3.2 本身、3.2-dev 的手册，以及 3.2 源码中的 `NEWS`（不在 `reference/` 中），后者列出了自 OpenCOBOL 1.0 以来每个发行版的新语法。3.2 之前发行版的保留字没有资料。
+
 对标准，严格模式还检查文法分辨不了的内容（2026-12）：
 
 - 所有版本的标准都不允许 01 或 77 级的 `OCCURS`：ANSI X3.23-1985（FIPS 21-2）5.8.3 规则 (1)a、2001 年 FCD 的 13.16.36.2 规则 1a、2009 年 CD 1.2 的 13.18.37.2 规则 1a，针对 01、66、77 和 88 级。其他方言不做这项检查。
