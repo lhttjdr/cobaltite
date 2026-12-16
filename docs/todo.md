@@ -492,7 +492,9 @@ no longer reserved is reported. Left out:
   are not, nor are `DIALECT` and the other settings of a project of the IDE.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
-  syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported.
+  syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported. Searched all the manuals here,
+  from Object COBOL 4.1 to Visual COBOL and Enterprise Developer 11.0: these words are only in the tables of
+  reserved words (lrares, HRLHLHARES01U005), and `ACTUAL` only in `ACTUAL-PARAMS`.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
   no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1).
 - A quote in the text of NOTE, as in `NOTE DON'T.`, starts no literal only where the dialect of the sources is
