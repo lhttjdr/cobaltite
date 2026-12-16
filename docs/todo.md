@@ -553,8 +553,10 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
   takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
-  or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
-  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895, whose title is in the
+  messages of Visual COBOL and Enterprise Developer 5.0 to 11.0, though no copy here has the page; Object COBOL 4.1 and
+  Server Express 1.0 to 2.2 SP1, cyadir, only tell that it allows the syntax of the module, and Net Express 3.0, lrpdf1,
+  that Communication is supported and told in the Language Reference - Additional Topics, which is not here), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
