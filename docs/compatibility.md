@@ -239,7 +239,8 @@ GUID-5F718DAC does: each `PERFORM` keeps the parameters, the `RETURNING` item an
 its statements use, and gives them back after it. Control which goes on into a parameterized section ends the
 program, as HRLHLHPDF601 does not allow it. The examples of GUID-B798A606 give the output shown there; that of
 example 2 has `i0 =` for `i1 =`, that of example 6 one digit less than `BINARY-LONG` has, and example 4 writes
-`b(a(8,9 + c(5)))`, where `8,9` is taken here for a decimal ([todo](todo.md)).
+`b(a(8,9 + c(5)))` with an output for two arguments, while a comma is only a separator with a space after it
+(HRLHLHCLANU904), so `8,9` is a decimal here. Enterprise Developer 9.0 has the same page; 10.0 and 11.0 have none.
 
 Refused, as GUID-5F718DAC, HRLHLHPDF601, GUID-FF194F09, GUID-7241BE36, GUID-E7356F19, GUID-4987D1E4 and the
 examples of GUID-B798A606 of 9.0 do not tell it, and 10.0 and 11.0 do not have the pages:

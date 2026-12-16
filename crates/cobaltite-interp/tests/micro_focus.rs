@@ -919,8 +919,8 @@ fn names_for_channels() {
 
 /// Parameterized sections, with the examples of GUID-B798A606 of Visual COBOL 9.0 and the
 /// output it gives for them. Example 2 there shows "i0 =" for "i1 =", and example 6 one digit
-/// less than BINARY-LONG has. Example 4 writes `b(a(8,9 + c(5)))`, which is taken here for the
-/// decimal 8,9 (see docs/todo.md); its output is for two arguments.
+/// less than BINARY-LONG has. Example 4 writes `b(a(8,9 + c(5)))`, where `8,9` is a decimal, as a
+/// comma is a separator only with a space after it (HRLHLHCLANU904); its output is for two arguments.
 #[test]
 fn parameterized_sections() {
     let one = "declare i0 as binary-long perform m2(3) returning i0 display \"i0 = \" i0\n\
