@@ -472,7 +472,11 @@ no longer reserved is reported. Left out:
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985.
-- The words of the levels 23 and 24 of `MF` are not known, so these levels change nothing.
+- The words of the levels 23 and 24 of `MF` (`LANGLEVEL` since 11.0) are not known, so these levels change
+  nothing. The page of the directive names them (HRCDRHCDIR4E of Visual COBOL 11.0: 23 is 10.0, the default
+  is 24), but the tables of reserved words (HRLHLHARES01U005) of 8.0, 10.0 and 11.0, of Visual COBOL and
+  Enterprise Developer, are the same, no word in them has `MF23` or `MF24`, and no release notes name new
+  reserved words. Whether these levels add none is not told.
 - `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
