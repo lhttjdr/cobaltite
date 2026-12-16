@@ -1258,17 +1258,34 @@ fn words(rule: &str) -> String {
     out
 }
 
-/// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case. This
-/// has to be found out before anything is parsed.
+/// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case, and the
+/// names of paragraphs and sections in a procedure division: a word between two periods, or
+/// between a period and SECTION. Words which are reserved are left out by the caller, so these
+/// are headers. This has to be found out before anything is parsed.
 pub fn declared(source: &[Data]) -> Vec<String> {
     let pieces = pieces(source);
     let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
     let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
+    let after = |i: usize| pieces.get(i + 1).map_or("", String::as_str);
+    // Whether each piece is in a procedure division.
+    let mut in_procedures = Vec::with_capacity(pieces.len());
+    let mut is_in = false;
+    for (i, p) in pieces.iter().enumerate() {
+        match (p.as_str(), after(i)) {
+            ("PROCEDURE", "DIVISION") => is_in = true,
+            ("IDENTIFICATION" | "ID" | "ENVIRONMENT" | "DATA", "DIVISION") => is_in = false,
+            ("END", "PROGRAM" | "METHOD" | "CLASS" | "FACTORY" | "OBJECT" | "FUNCTION" | "INTERFACE") => is_in = false,
+            (p, _) if p.ends_with("-ID") => is_in = false,
+            _ => {}
+        }
+        in_procedures.push(is_in);
+    }
     let is_declared = |&i: &usize| match at(i, 1) {
         "FD" | "SD" | "SELECT" => true,
         "OPTIONAL" => at(i, 2) == "SELECT",
         "INDEXED" => i > 0,
         "BY" => at(i, 2) == "INDEXED",
+        "." if in_procedures[i] && matches!(after(i), "." | "SECTION") => true,
         level => i > 0 && is_level(level) && at(i, 2) == ".",
     };
     (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()

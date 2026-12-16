@@ -89,6 +89,8 @@ Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません
 
 Micro Focus が文脈依存と呼ぶ語は、ほかの場所では名前なので一覧に入っていません。ただし 5.0 までの表はそれらを予約語の中にも入れています。いくつかは後になって文脈依存になりました：6.0 の表は `PARSE`、`ENCODING` などを、2.3 の表は `NAME` を移しています。`TRANSACTION` は 3.0 からなくなっています。
 
+方言が予約しないものの、ほかの方言がある構文の始まりとする語は、ソースがそれを名前として定義している場合には名前であり、その構文は探しません：データ、ファイル、指標の名前、および 2026-12 からは手続き部の段落とセクションの名前、つまり二つの終止符の間か `SECTION` の前の語です。Micro Focus ではそれは `ERASE`、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM`、`INITIALISE` です（どれも `MF.txt` になく、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM` は `OSVS`、`DOSVS`、`VSC2` のときだけ予約語）。`DEFAULT` はレベル 11 から予約語で、`INITIALIZE ... TO DEFAULT` はレベル 12 からです：Net Express 4.0 の `INITIALIZE` にはこの指定があり、Net Express 3.0 と 3.1（レベル 11）、Object COBOL 4.1、Server Express 2.0 のものにはありません（`lrpdf9.htm`）。したがってレベル 11 より前では、`INITIALIZE DEFAULT OF G` は項目 `DEFAULT` のことです。Pro\*COBOL はここで語を加えません：その Programmer's Guide（10.1、10.2）の付録 B はキーワードを挙げ、その中に `DEFAULT` と `ERASE` があり、変数にはできないと述べていますが、同じガイドはその一覧の `HOUR` と `MINUTE` をホスト変数として使っており（第 4 章のホスト構造体）、Precompilers のガイド 1.8（付録 B）は Oracle のキーワードを再定義できる語としています。そのため拒否しません。
+
 マニュアルのある場所（2026-12）：
 
 - Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`。`HRLHLHARES01U005.html`（予約語）、`HRLHLHARES04.html`（文脈依存語）、`HRCDRHCDIR4E.html`（レベル）があります。製品は `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` などです。すべてのバージョンの変更は docs-be.rocketsoftware.com の "Cumulative Changes from Server Express to Visual COBOL" にあります。これらはプログラムで読めます。

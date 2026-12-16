@@ -5407,7 +5407,9 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS)
       ( entry: categoryName [DATA] BY (identifier | literal) )+
   end
 
-  where def toDefault =  %except(IBM<6.1 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) [THEN] [TO] DEFAULT  end
+  # [MF] Net Express 4.0 (level 12) has it, 3.0 and 3.1 do not (lrpdf9.htm), nor Object COBOL 4.1
+  # and Server Express 2.0.
+  where def toDefault =  %except(IBM<6.1 MF<12 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) [THEN] [TO] DEFAULT  end
 
   where def categoryName =
       ( ALPHABETIC 

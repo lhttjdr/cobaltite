@@ -111,10 +111,12 @@ Open:
    (listed in dialect-versions.md). Needs the Language Reference (COBOL文法書, `cobwr32.pdf`)
    of V13, which was not found online.
 2. ISO 2023: reserved words, and checking the marks; needs the standard.
-3. Words which the dialect does not reserve can be names of data and files, but not of
-   paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
-   in dialects whose reserved words we do not know either. And `DEFAULT` is not
-   understood in `INITIALIZE DEFAULT OF G`.
+3. Words which the dialect does not reserve are names where the source defines them, also as
+   paragraphs and sections, and then syntax of other dialects is not looked for
+   ([dialect-versions.md](dialect-versions.md); Micro Focus and Pro*COBOL are done there). Open:
+   dialects whose reserved words we do not know (ACUCOBOL-GT, HP NonStop, Hitachi) have no such
+   names, so `INITIALIZE DEFAULT OF G` is taken there for the phrase `TO DEFAULT`, which their
+   grammar marks do not exclude; whether their `INITIALIZE` has that phrase is not looked up.
    For GnuCOBOL, of the 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and
    `ACCEPT`, only `AUTO` still differs: cobc also refuses it as an argument of `CALL`, which
    is not followed here. That these words are names where cobc takes them for names was

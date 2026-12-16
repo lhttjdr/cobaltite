@@ -89,6 +89,8 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative
 
 Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。`TRANSACTION` 自 3.0 起已不存在。
 
+方言不保留、但其他方言用来开始某种语法的词，在源程序把它定义为名字的地方就是名字，此时不再按那种语法解析：数据、文件和索引的名字，以及自 2026-12 起过程部中段落和节的名字，即两个句点之间或 `SECTION` 之前的词。对 Micro Focus 来说，这些词是 `ERASE`、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM` 和 `INITIALISE`（都不在 `MF.txt` 中；`EXAMINE`、`NOTE`、`SERVICE` 和 `TRANSFORM` 只在 `OSVS`、`DOSVS` 或 `VSC2` 下保留）。`DEFAULT` 自级别 11 起保留，而 `INITIALIZE ... TO DEFAULT` 随级别 12 出现：Net Express 4.0 的 `INITIALIZE` 有这个短语，Net Express 3.0 和 3.1（级别 11）、Object COBOL 4.1 和 Server Express 2.0 的没有（`lrpdf9.htm`）。所以在级别 11 以下，`INITIALIZE DEFAULT OF G` 指的是数据项 `DEFAULT`。Pro\*COBOL 在这里不增加词：其 Programmer's Guide（10.1、10.2）的附录 B 列出了它的关键字，其中有 `DEFAULT` 和 `ERASE`，并说它们不能作为变量；但同一本指南把该列表中的 `HOUR` 和 `MINUTE` 用作宿主变量（第 4 章的宿主结构），而 Precompilers 指南 1.8（附录 B）称 Oracle 关键字可以被重新定义。因此不拒绝它们。
+
 手册的位置（2026-12）：
 
 - Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`，包括 `HRLHLHARES01U005.html`（保留字）、`HRLHLHARES04.html`（上下文相关词）和 `HRCDRHCDIR4E.html`（级别）；产品为 `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` 等。所有版本的变更在 docs-be.rocketsoftware.com 的 "Cumulative Changes from Server Express to Visual COBOL" 中。这些可以由程序读取。

@@ -157,6 +157,20 @@ list, though the tables up to 5.0 have them among the reserved words, too. A few
 context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
 `NAME`. `TRANSACTION` is gone since 3.0.
 
+A word which the dialect does not reserve, though other dialects start syntax with it, is a name where
+the source defines it as one, so that syntax is not looked for: names of data, files and indexes, and
+since 2026-12 also of paragraphs and sections, a word between two periods or before `SECTION` in a
+procedure division. For Micro Focus these are `ERASE`, `EXAMINE`, `NOTE`, `SERVICE`, `TRANSFORM` and
+`INITIALISE` (not in `MF.txt`; `EXAMINE`, `NOTE`, `SERVICE` and `TRANSFORM` only with `OSVS`, `DOSVS` or
+`VSC2`). `DEFAULT` is reserved from level 11 on, and `INITIALIZE ... TO DEFAULT` came with level 12: the
+`INITIALIZE` of Net Express 4.0 has the phrase, those of Net Express 3.0 and 3.1 (level 11), Object COBOL
+4.1 and Server Express 2.0 do not (`lrpdf9.htm`). So below level 11 `INITIALIZE DEFAULT OF G` is about an
+item `DEFAULT`. Pro\*COBOL adds no words here: Appendix B of its Programmer's Guide (10.1, 10.2) lists
+its keywords, among them `DEFAULT` and `ERASE`, and says they cannot be variables, but the same guide
+uses `HOUR` and `MINUTE` of that list as host variables (a host structure in chapter 4), and the
+Precompilers guide 1.8 (Appendix B) calls Oracle keywords words which can be redefined. They are not
+refused.
+
 Where the manuals are (2026-12):
 
 - Micro Focus: `https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`, with
