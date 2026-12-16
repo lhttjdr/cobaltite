@@ -31,8 +31,10 @@ what programs which are not there do (`calls`). As with `--input`, there cannot 
 end. With `sql` the description has the answers to `EXEC SQL`, as for `cobaltite run`; a program
 with `EXEC SQL` needs a description, or else it ends before it starts, as `cobaltite run` does.
 With `cics` it has what CICS gives, as for `cobaltite run`, for the commands which compiled
-programs have (see below), and with `ims` what IMS gives for `EXEC DLI`. Compiled programs
-refuse a description with `keys`, as they have no screens, before the program starts. `COBALTITE_MCS` gives the message control system as
+programs have (see below), and with `ims` what IMS gives for `EXEC DLI`. With `keys` it has what is typed on the
+screen, and the screens are written to the standard output, as for `cobaltite run` without a
+terminal. Without `keys` the screen is the terminal, when the standard input and output are
+one, as for `cobaltite run`; without either, a statement on the screen ends the run. `COBALTITE_MCS` gives the message control system as
 `--mcs` does: a file, or a host with a port; `COBALTITE_STARTED_BY` and
 `COBALTITE_STARTED_BY_TERMINAL` are `--started-by` and `--started-by-terminal`.
 
@@ -238,6 +240,16 @@ writes LLVM IR as text. What the generated code does itself:
   asks `cbl_is_dli` whether one is a call of DL/I, as the interpreter does, and if it is,
   `cbl_dli_call` does it with where all its arguments are, and the count which comes first if
   the first is a binary number.
+- **The screen.** `DISPLAY` and `ACCEPT` on the screen, the `SCREEN SECTION` and `CALL X"AF"`
+  of Micro Focus are executed by the runtime (`cbl_screen`) with
+  `cobaltite_description::screens`, which the interpreter uses too, through its `Executes`
+  trait, for both the rules of Micro Focus and those of GnuCOBOL. The statement is
+  `cobaltite_runtime::screen::program`, as the interpreter has it, with the numbers of places,
+  which are found as those of `EXEC CICS`, by a function `@scr<n>` of the code. `DISPLAY`,
+  `ACCEPT` and `STOP` with a literal for the console go to the screen while it is used, as in
+  the interpreter, so `cbl_display_end` and `cbl_pause` take the program. The terminal is
+  `cobaltite_console::Console`, which `cobaltite run` uses too; it is as before again when the
+  run ends, before what the run says at its end.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
@@ -291,7 +303,7 @@ too).
 | `cbl_set_switch` | `SET` of a switch. |
 | `cbl_fill` | `INITIALIZE` of an item whose length changes. |
 | `cbl_move_from`, `cbl_move_to` | `MOVE` of an item or a constant, to one or more items. |
-| `cbl_display_item`, `cbl_display_constant`, `cbl_display_end` | `DISPLAY`. |
+| `cbl_display_item`, `cbl_display_constant`, `cbl_display_end` | `DISPLAY`. `cbl_display_end` takes the program, as the console is on the screen while it is used. |
 | `cbl_accept`, `cbl_accept_clock` | `ACCEPT` of a line, or of records of 80 characters; of the date, the day or the time. |
 | `cbl_string_start`, `cbl_string_item`, `cbl_string_pointer` | `STRING`. |
 | `cbl_unstring_start`, `cbl_unstring_delimiter`, `cbl_unstring_more`, `cbl_unstring_field`, `cbl_unstring_end`, `cbl_unstring_count` | `UNSTRING`. |
@@ -310,7 +322,8 @@ too).
 | `cbl_debug`, `cbl_debugs` | `USE FOR DEBUGGING`: the `PERFORM` of a section for it, which keeps the conditions about the last statement, and whether to perform one. |
 | `cbl_outside_operand`, `cbl_outside`, `cbl_choose_argument` | The arguments, the command line and the environment, with `cobaltite_runtime::outside`, which the interpreter uses too. |
 | `cbl_print`, `cbl_print_page` | The lines and pages of a report. |
-| `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does. |
+| `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does, and on the screen while it is used. |
+| `cbl_screen`, `cbl_accept_escape_key` | `DISPLAY` and `ACCEPT` on the screen and `CALL X"AF"`: statement `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`. And `ACCEPT … FROM ESCAPE KEY` of GnuCOBOL. |
 | `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
 | `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
 | `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |

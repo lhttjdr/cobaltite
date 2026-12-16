@@ -1,0 +1,15 @@
+format = 1
+keys = [
+    'abcdef{Left}{Left}X{Delete}{Insert}Q{Home}1{End}2{Enter}',
+    '{Home}X{End}Y{Backspace}{Enter}',
+    'ab{Enter}',
+    '{Enter}ab{Enter}cde{Enter}',
+    'ab{Backspace}{Enter}',
+    'aB{Enter}',
+    'abcdefgh{Enter}',
+    '12{Backspace}{Left}{Delete}{Enter}',
+    'ab{BackTab}',
+    'ab{Enter}',
+    'q{Enter}',
+    'abc{Enter}',
+]

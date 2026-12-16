@@ -45,7 +45,7 @@
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。
-- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。
+- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **文件：** `read()` 在结束时返回 null。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。 `READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。 `UNLOCK` 只设置 `FILE STATUS`。
@@ -70,6 +70,11 @@
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
 - 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。
 - **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
+- **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 仍自己读图像。
+- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- **带 AFTER 的 PERFORM WITH TEST AFTER VARYING** 是一个 `while (true)`，在末尾先测试最内层的数据项，用 `continue` 继续（`perform_varying_after`）。
+- **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字的 `REPLACING` 和 `CONVERTING` 被拒绝，因为对 IBM，负数即使变成零也保留符号，而 Java 的数字表示不了。
+- **WHEN-COMPILED** 为程序启动的时间，与 `cobaltite run` 相同：`Cobol.STARTED`，在加载 `Cobol` 时取时间。属性 `cobaltite.clock` 为测试把这个时钟设为固定的。
 - 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
 - 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节： `READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`， `WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
 - **日期和时间**来自 `Cobol.clock`，以便测试可以设置它。

@@ -367,6 +367,7 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
 | `cobaltite-java` | Translating programs to Java |
 | `cobaltite-llvm`, `cobaltite-native` | Compiling programs with LLVM, and the runtime of compiled programs |
+| `cobaltite-console` | The terminal as the screen of `ACCEPT` and `DISPLAY`, for `cobaltite run` and compiled programs |
 | `cobaltite-stage` | Runs the grammar tests (`.stage` files) |
 | `cobaltite-api`, `cobaltite-backend` | What the desktop application and the language server talk to |
 | `cobaltite-cli` | The `cobaltite` command |

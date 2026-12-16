@@ -1,0 +1,10 @@
+[package]
+name = "cobaltite-console"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The terminal as the screen of ACCEPT and DISPLAY, for cobaltite run and compiled programs"
+
+[dependencies]
+cobaltite-runtime = { path = "../cobaltite-runtime" }
+crossterm = "0.29"

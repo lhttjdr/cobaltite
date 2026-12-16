@@ -1,0 +1,7 @@
+format = 1
+keys = [
+    'Jo{Tab}{Tab}xyz{Enter}',
+    'p{Down}q{Up}{Up}r{Right}{Right}{Right}{Right}s{Enter}',
+    '12{Enter}',
+    '{Enter}',
+]

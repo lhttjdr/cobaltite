@@ -163,22 +163,22 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 359, 358 and 358 are translated, and all of them
-  have the same report (before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  programs for `GC`, `IBM` and `ISO:1985`, 370, 367 and 369 are translated, and all of them
+  have the same report (before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
-  - Single statements, which the message names (NC programs): `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT`
-    of a number with a sign, `INITIALIZE ... REPLACING ALPHABETIC`, `MOVE` of an edited item to a number, an
-    index as characters (2), `WHEN-COMPILED`, `IS NUMERIC` of a number with `P` in its picture (NC174A), and in
-    NC203A an edited item with `P` in its picture (`the PICTURE of NE-0009`). `DISPLAY` of a number with `P` in
-    its picture is refused as well, but no NC program needs it.
+  - Single statements are done for the NC programs. Still refused: `DISPLAY` of a number with `P` in its
+    picture, `MOVE` to a number of an edited item with `P` in its picture, `INSPECT ... REPLACING` or
+    `CONVERTING` in a signed number, and `INITIALIZE ... REPLACING` of a group with `OCCURS` or `REDEFINES`.
+    `Cobol.edit` could use the codes of `Editing::symbol_codes` too, as `Cobol.deEdit` does, instead of
+    reading the picture once more.
   - `ALTER` (6). Five of them test segments (SG): an altered `GO TO` in an independent segment goes where it went
     at first again when control comes into the segment from another one (`run.independent-segments`), and Java
     has no segments. It would need to know in which segment control is, also after a `PERFORM` comes back.
   - Reports (4), the record of a
-    `SORT` file which is also that of another file (2), the characters of a number which are not a
-    number (2), `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
+    `SORT` file which is also that of another file (2),
+    `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
   - `USE FOR DEBUGGING` (DB102A).
   - Programs which need `--input`, `--debugging` or an operator are not tried.
@@ -190,8 +190,9 @@ refused with an error. Still missing, with what is probably needed most first:
     area anyway). Most of them are only not known to be set first: in a `REDEFINES`, a table, a
     `CALL` or a record. The analysis could follow these too.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GOBACK` and `EXIT PROGRAM` with `GIVING` are refused, and so is `CALL ... GIVING` of a program without
-  `RETURNING` (`crates/cobaltite-java/src/statements.rs`). The value could go into the field `returnCode`.
+- `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
+  RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
+  (`crates/cobaltite-java/src/calls.rs`). The system area of Micro Focus could be a field of each program.
 
 ## Before publishing
 
@@ -510,9 +511,7 @@ compares random programs; it does not make any with files yet.
 compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- `keys` of a description of the input needs screens, which compiled programs do not have yet.
-  Both are planned on their own, after CICS and DL/I: they are not part of the work for those.
-- Screens, XML and JSON, object-oriented COBOL.
+- XML and JSON, object-oriented COBOL.
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells

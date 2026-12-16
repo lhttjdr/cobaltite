@@ -3,15 +3,15 @@
 
 use std::time::Duration;
 
-use cobaltite_ir::{Blank, Colours, Corner, Erase, Expression, Operand, Operation, Piece, Place, ScreenForm, Showing, Spot, Step, What};
 use cobaltite_runtime::screen::gnucobol::{key_alone, Field, Form, Reaction, Shape, ENTER, NO_FIELDS, PLAIN, TIMED_OUT};
-use cobaltite_runtime::screen::{Key, Look, Screen, Verb};
-use cobaltite_runtime::{move_to, Figurative, Kind, Source};
+use cobaltite_runtime::screen::program::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input, Piece, Showing, Spot, Step, What};
+use cobaltite_runtime::screen::{Key, Look, Screen, Verb, Waited};
+use cobaltite_runtime::{move_to, Decimal, Kind, Source as Moved};
 
-use super::Waited;
-use crate::{Machine, Outcome, Problem, Result1};
+use super::{Done, Item, Number, Shared, Source, Text};
+use crate::executing::Problem;
 
-fn refused<T>(what: &str) -> Result1<T> {
+fn refused<T>(what: &str) -> Done<T> {
     Err(Problem::Text(format!("not supported: {what}")))
 }
 
@@ -20,21 +20,29 @@ fn is_shown(b: u8) -> bool {
     (b' '..=b'~').contains(&b)
 }
 
-impl Machine<'_> {
-    pub(crate) fn has_screens_of_gnucobol(&self) -> bool {
-        self.rules().screens == cobaltite_ir::Screens::GnuCobol
+/// The shape of what is typed for an item, and how many columns it has.
+fn shape_of(kind: &Kind, size: usize, comma_is_point: bool) -> (Shape, usize) {
+    match kind {
+        Kind::Number(n) => (Shape::Digits { signed: n.signed }, n.digits as usize),
+        Kind::Edited(e) if e.is_numeric => (Shape::Edited { point: if comma_is_point { b',' } else { b'.' } }, size),
+        _ => (Shape::Text, size),
+    }
+}
+
+pub(super) trait GnuCobol: Shared {
+    fn whole_for_screen(&self, e: &Number<Self>) -> Done<i128> {
+        Ok(self.number(e)?.to_integer().unwrap_or(-1))
     }
 
-    pub(crate) fn escape_key(&self) -> i128 {
-        self.on_screen.escape_key as i128
-    }
-
-    fn whole_for_screen(&self, e: &Expression) -> Result1<i128> {
-        Ok(self.evaluate(e)?.to_integer().unwrap_or(-1))
+    /// Puts what MOVE would into an item.
+    fn move_into(&mut self, place: &Item<Self>, source: Moved) -> Done<()> {
+        let mut bytes = self.bytes(place)?;
+        move_to(self.item(place).kind, &mut bytes, source)?;
+        self.put_bytes(place, &bytes)
     }
 
     /// Where an operand starts, if that is on the screen.
-    fn corner_for_gnucobol(&self, at: &Corner, verb: Verb, screen: &Screen, behind: usize) -> Result1<Option<usize>> {
+    fn corner_for_gnucobol(&self, at: &Corner<Self::Parts>, verb: Verb, screen: &Screen, behind: usize) -> Done<Option<usize>> {
         Ok(match at {
             Corner::First => Some(0),
             Corner::Behind => Some(behind),
@@ -44,7 +52,7 @@ impl Machine<'_> {
     }
 
     /// The look of what a statement or an entry tells, and nothing else.
-    fn look(&self, c: &Colours) -> Result1<Look> {
+    fn look(&self, c: &Colours<Self::Parts>) -> Done<Look> {
         let mut look = PLAIN;
         if let Some(e) = &c.foreground {
             match self.whole_for_screen(e)? {
@@ -73,7 +81,7 @@ impl Machine<'_> {
 
     /// Where each piece is: those of the SCREEN SECTION by their lines and columns, from
     /// the start. Where that is not on the screen, the piece goes behind the one before.
-    fn places_for_gnucobol(&self, pieces: &[Piece], start: usize, screen: &Screen) -> Result1<Vec<usize>> {
+    fn places_for_gnucobol(&self, pieces: &[Piece<Self::Parts>], start: usize, screen: &Screen) -> Done<Vec<usize>> {
         let (lines, columns) = (screen.lines() as i128, screen.columns() as i128);
         let (first_line, first_column) = (start as i128 / columns, start as i128 % columns);
         // In the record, from 1 on; the column is the one behind the item before.
@@ -115,18 +123,18 @@ impl Machine<'_> {
     }
 
     /// The characters of what DISPLAY shows.
-    fn text_for_gnucobol(&self, from: &Operand, size: &Option<Expression>) -> Result1<Vec<u8>> {
+    fn text_for_gnucobol(&self, from: &Text<Self>, size: &Option<Number<Self>>) -> Done<Vec<u8>> {
         let size = match size {
             Some(e) => Some(self.whole_for_screen(e)?).filter(|n| *n > 0).map(|n| n.min(1 << 16) as usize),
             None => None,
         };
-        let mut text = match from {
-            Operand::Item(place) => self.memory[self.range(place)?].to_vec(),
-            Operand::Figurative(Figurative::All(t)) => match size {
+        let mut text = match self.source(from) {
+            Source::Item(place) => self.bytes(place)?,
+            Source::All(t) => match size {
                 Some(size) => t.iter().copied().cycle().take(size).collect(),
-                None => t.clone(),
+                None => t.to_vec(),
             },
-            other => self.characters(other, size.unwrap_or(1))?,
+            Source::Other => self.characters(from, size.unwrap_or(1))?,
         };
         if let Some(size) = size {
             text.resize(size, b' ');
@@ -139,7 +147,7 @@ impl Machine<'_> {
 
     /// Clears what BLANK and ERASE tell, and gives where it ends, if it is something that
     /// has an end.
-    fn show_for_gnucobol(&self, p: &Piece, at: usize, screen: &mut Screen) -> Result1<Option<usize>> {
+    fn show_for_gnucobol(&self, p: &Piece<Self::Parts>, at: usize, screen: &mut Screen) -> Done<Option<usize>> {
         let look = self.look(&p.colours)?;
         let colours = (look.foreground, look.background);
         match p.blank {
@@ -170,7 +178,7 @@ impl Machine<'_> {
         }
     }
 
-    pub(crate) fn display_for_gnucobol(&mut self, all: &[Showing]) -> Result1<()> {
+    fn display_for_gnucobol(&mut self, all: &[Showing<Self::Parts>]) -> Done<()> {
         let mut screen = self.take_screen()?;
         let mut behind = screen.end_of(Verb::Display);
         let mut has_bell = false;
@@ -189,7 +197,7 @@ impl Machine<'_> {
     }
 
     /// A DISPLAY on the console while the screen is used: it is in the first line.
-    pub(crate) fn print_for_gnucobol(&mut self, text: &[u8]) -> Result1<()> {
+    fn print_for_gnucobol(&mut self, text: &[u8]) -> Done<()> {
         let mut screen = self.take_screen()?;
         let (text, is_line) = match text.strip_suffix(b"\n") {
             Some(t) => (t, true),
@@ -208,9 +216,9 @@ impl Machine<'_> {
     // -- ACCEPT --------------------------------------------------------------
 
     /// What is typed next: `None` if the time went by first.
-    fn typed_for_gnucobol(&mut self, described: &mut Option<std::vec::IntoIter<Key>>, seconds: Option<u64>) -> Result1<Option<Key>> {
+    fn typed_for_gnucobol(&mut self, described: &mut Option<std::vec::IntoIter<Key>>, seconds: Option<u64>) -> Done<Option<Key>> {
         let Some(seconds) = seconds.filter(|_| described.is_none()) else { return self.typed(described).map(Some) };
-        let terminal = self.terminal.as_mut().expect("the screen is on it");
+        let terminal = self.terminal().expect("the screen is on it");
         match terminal.key_within(Duration::from_secs(seconds))? {
             Waited::Key(key) => Ok(Some(key)),
             Waited::Late => Ok(None),
@@ -218,7 +226,7 @@ impl Machine<'_> {
         }
     }
 
-    fn timeout_seconds(&self, form: &ScreenForm) -> Result1<Option<u64>> {
+    fn timeout_seconds(&self, form: &ScreenForm<Self::Parts>) -> Done<Option<u64>> {
         let Some(e) = &form.timeout else { return Ok(None) };
         if self.has_described_keys() {
             return refused("TIMEOUT with keys in a description of the input");
@@ -230,77 +238,71 @@ impl Machine<'_> {
     }
 
     /// CURSOR at the start: the place, if it is on the screen.
-    fn wanted_place(&self, form: &ScreenForm, screen: &Screen) -> Result1<Option<usize>> {
+    fn wanted_place(&self, form: &ScreenForm<Self::Parts>, screen: &Screen) -> Done<Option<usize>> {
         let Some(p) = &form.cursor else { return Ok(None) };
         let place = self.halves(p)?.filter(|&(l, c)| (1..=screen.lines()).contains(&l) && (1..=screen.columns()).contains(&c));
         Ok(place.map(|(l, c)| (l - 1) * screen.columns() + c - 1))
     }
 
     /// What ended an ACCEPT goes into CRT STATUS and CURSOR.
-    fn ended_for_gnucobol(&mut self, form: &ScreenForm, status: u16, cursor: usize, columns: usize) -> Result1<()> {
-        self.on_screen.escape_key = status;
-        self.outcome = if status == ENTER { Outcome::Succeeded } else { Outcome::Failed };
+    fn ended_for_gnucobol(&mut self, form: &ScreenForm<Self::Parts>, status: u16, cursor: usize, columns: usize) -> Done<()> {
+        self.on_screen_mut().escape_key = status;
+        self.set_failed(status != ENTER);
         if let Some(place) = &form.status {
-            let range = self.range(place)?;
+            let size = self.bytes(place)?.len();
             let digits = format!("{status:04}");
-            match (&*place.kind, range.len()) {
-                (Kind::Number(_), _) => move_to(&place.kind, &mut self.memory[range], Source::Literal(cobaltite_runtime::Decimal::new(status as i128, 0), 4))?,
-                (_, 4) => self.memory[range].copy_from_slice(digits.as_bytes()),
+            match (self.item(place).kind, size) {
+                (Kind::Number(_), _) => self.move_into(place, Moved::Literal(Decimal::new(status as i128, 0), 4))?,
+                (_, 4) => self.put_bytes(place, digits.as_bytes())?,
                 // As measured for Enter and the function keys.
-                (_, _) if status == ENTER => self.memory[range].copy_from_slice(b"00\0"),
-                (_, _) if status / 100 == 10 => self.memory[range].copy_from_slice(&[b'1', (status % 100) as u8, 0]),
+                (_, _) if status == ENTER => self.put_bytes(place, b"00\0")?,
+                (_, _) if status / 100 == 10 => self.put_bytes(place, &[b'1', (status % 100) as u8, 0])?,
                 _ => return refused("this CRT STATUS in 3 bytes, as it was not measured"),
             }
         }
         if let Some(place) = &form.cursor {
             let (line, column) = (cursor / columns + 1, cursor % columns + 1);
-            let half = place.size / 2;
+            let half = self.item(place).size / 2;
             let text = format!("{line:0half$}{column:0half$}");
-            let range = self.range(place)?;
-            match &*place.kind {
-                Kind::Number(_) => move_to(&place.kind, &mut self.memory[range], Source::Text(text.as_bytes()))?,
-                _ => self.memory[range].copy_from_slice(text.as_bytes()),
+            match self.item(place).kind {
+                Kind::Number(_) => self.move_into(place, Moved::Text(text.as_bytes()))?,
+                _ => self.put_bytes(place, text.as_bytes())?,
             }
         }
         Ok(())
     }
 
-    pub(crate) fn accept_for_gnucobol(&mut self, form: &ScreenForm) -> Result1<()> {
+    fn accept_for_gnucobol(&mut self, form: &ScreenForm<Self::Parts>) -> Done<()> {
         match form.fields.pieces.iter().any(|p| matches!(p.spot, Spot::Grid { .. })) {
             true => self.accept_screen_for_gnucobol(form),
             false => self.accept_item_for_gnucobol(form),
         }
     }
 
-    /// The shape of what is typed for an item, and how many columns it has.
-    fn shape_of(place: &Place, comma_is_point: bool) -> (Shape, usize) {
-        match &*place.kind {
-            Kind::Number(n) => (Shape::Digits { signed: n.signed }, n.digits as usize),
-            Kind::Edited(e) if e.is_numeric => (Shape::Edited { point: if comma_is_point { b',' } else { b'.' } }, place.size),
-            _ => (Shape::Text, place.size),
-        }
-    }
-
-    fn accept_item_for_gnucobol(&mut self, form: &ScreenForm) -> Result1<()> {
+    fn accept_item_for_gnucobol(&mut self, form: &ScreenForm<Self::Parts>) -> Done<()> {
         let mut screen = self.take_screen()?;
-        self.on_screen.accepted += 1;
+        self.on_screen_mut().accepted += 1;
         let [piece] = &form.fields.pieces[..] else { unreachable!("an item is one field") };
         let What::Field(input) = &piece.what else { unreachable!("it is a field") };
         let Some(start) = self.corner_for_gnucobol(&form.fields.at, Verb::Accept, &screen, 0)? else {
             return refused("ACCEPT at a place which is not on the screen, as cobc then puts the field elsewhere");
         };
         let place = &input.place;
-        let (shape, width) = Self::shape_of(place, form.comma_is_point);
+        let (kind, size, name) = {
+            let i = self.item(place);
+            (i.kind.clone(), i.size, i.name.to_string())
+        };
+        let (shape, width) = shape_of(&kind, size, form.comma_is_point);
         // A part of the item, by reference modification.
-        let width = if let Shape::Digits { .. } = shape { width } else { self.range(place)?.len() };
+        let width = if let Shape::Digits { .. } = shape { width } else { self.bytes(place)?.len() };
         let width = input.options.size.unwrap_or(width);
         if start % screen.columns() + width > screen.columns() {
-            return refused(&format!("ACCEPT of {}, which does not end on the line where it starts, as cobc then shows it elsewhere", place.name));
+            return refused(&format!("ACCEPT of {name}, which does not end on the line where it starts, as cobc then shows it elsewhere"));
         }
-        let bytes = self.memory[self.range(place)?].to_vec();
-        let content = match (input.options.updates, &*place.kind) {
+        let bytes = self.bytes(place)?;
+        let content = match (input.options.updates, &kind) {
             (false, _) => vec![b' '; width],
-            (true, Kind::Number(_)) => cobaltite_runtime::screen::shown(&place.kind, &bytes),
+            (true, Kind::Number(_)) => cobaltite_runtime::screen::shown(&kind, &bytes),
             (true, _) => bytes.clone(),
         };
         let mut content = content;
@@ -313,7 +315,7 @@ impl Machine<'_> {
             _ => None,
         };
         let look = self.look(&piece.colours)?;
-        let mut field = Field::new(start, content, backdrop, shape, (*place.kind).clone(), look, input.options);
+        let mut field = Field::new(start, content, backdrop, shape, kind, look, input.options);
         if let Some(wanted) = self.wanted_place(form, &screen)? {
             if (start + 1..start + width).contains(&wanted) {
                 return refused("CURSOR inside a field, as cobc then stores what is typed elsewhere");
@@ -332,12 +334,12 @@ impl Machine<'_> {
             screen.cursor = field.cursor();
             self.put_screen(screen)?;
             if std::mem::take(&mut is_first) {
-                self.write_screen(&format!("for ACCEPT {}", self.on_screen.accepted))?;
+                self.write_screen(&format!("for ACCEPT {}", self.on_screen().accepted))?;
             }
             let key = self.typed_for_gnucobol(&mut described, seconds)?;
             screen = self.take_screen()?;
             let Some(key) = key else { break TIMED_OUT };
-            match key_alone(&mut field, key, &mut self.on_screen.inserts) {
+            match key_alone(&mut field, key, &mut self.on_screen_mut().inserts) {
                 Reaction::Done => {}
                 Reaction::Rings => self.bell()?,
                 Reaction::Ended(status) => break status,
@@ -351,27 +353,23 @@ impl Machine<'_> {
         let cursor = field.cursor();
         screen.end_at(Verb::Accept, start + width);
         self.put_screen(screen)?;
-        let range = self.range(place)?;
         match shape {
-            Shape::Text => move_to(&place.kind, &mut self.memory[range], Source::Text(&field.content))?,
+            Shape::Text => self.move_into(place, Moved::Text(&field.content))?,
             _ => {
                 let Some(number) = field.number_alone() else {
-                    return refused(&format!("what was typed for {}, as it is not known what cobc stores then", place.name));
+                    return refused(&format!("what was typed for {name}, as it is not known what cobc stores then"));
                 };
                 let digits = field.content.iter().filter(|b| b.is_ascii_digit()).count().max(1) as u32;
-                move_to(&place.kind, &mut self.memory[range], Source::Literal(number, digits))?;
+                self.move_into(place, Moved::Literal(number, digits))?;
             }
         }
-        self.ended_for_gnucobol(form, status, cursor, self.on_screen_columns())
+        let columns = self.on_screen().screen.as_ref().map_or(80, |s| s.columns());
+        self.ended_for_gnucobol(form, status, cursor, columns)
     }
 
-    fn on_screen_columns(&self) -> usize {
-        self.on_screen.screen.as_ref().map_or(80, |s| s.columns())
-    }
-
-    fn no_more_keys(&self, described: Option<std::vec::IntoIter<Key>>) -> Result1<()> {
+    fn no_more_keys(&self, described: Option<std::vec::IntoIter<Key>>) -> Done<()> {
         if described.is_some_and(|mut rest| rest.next().is_some()) {
-            let text = format!("value {} of `keys` in the description of the input goes on after the end of this ACCEPT", self.on_screen.accepted);
+            let text = format!("value {} of `keys` in the description of the input goes on after the end of this ACCEPT", self.on_screen().accepted);
             return Err(Problem::Text(text));
         }
         Ok(())
@@ -379,28 +377,22 @@ impl Machine<'_> {
 
     /// ACCEPT of an item without a position while the screen is used: a field in the
     /// upper left corner, with `_` for what is not typed.
-    pub(crate) fn accept_plain_for_gnucobol(&mut self, to: &Place) -> Result1<()> {
-        if !matches!(&*to.kind, Kind::Text | Kind::RightText) {
-            return refused(&format!("ACCEPT of {} without a position while the screen is used, as it is not alphanumeric", to.name));
+    fn accept_plain_for_gnucobol(&mut self, to: &Item<Self>) -> Done<()> {
+        if !matches!(self.item(to).kind, Kind::Text | Kind::RightText) {
+            return refused(&format!("ACCEPT of {} without a position while the screen is used, as it is not alphanumeric", self.item(to).name));
         }
         let options = cobaltite_runtime::screen::FieldOptions { prompt: Some(b'_'), ..Default::default() };
-        let input = cobaltite_ir::ScreenInput { place: to.clone(), to: Vec::new(), options };
+        let input = Input { place: to.clone(), to: Vec::new(), options };
         let piece = Piece { spot: Spot::Offset(0), size: 0, what: What::Field(Box::new(input)), colours: Colours::default(), blank: None, erase: None, has_bell: false, control: None };
-        let form = ScreenForm {
-            fields: Showing { at: Corner::First, pieces: vec![piece] },
-            status: None,
-            cursor: None,
-            comma_is_point: false,
-            timeout: None,
-        };
+        let form = ScreenForm { fields: Showing { at: Corner::First, pieces: vec![piece] }, status: None, cursor: None, comma_is_point: false, timeout: None };
         self.accept_item_for_gnucobol(&form)
     }
 
     // -- SCREEN SECTION ------------------------------------------------------
 
-    fn accept_screen_for_gnucobol(&mut self, form: &ScreenForm) -> Result1<()> {
+    fn accept_screen_for_gnucobol(&mut self, form: &ScreenForm<Self::Parts>) -> Done<()> {
         let mut screen = self.take_screen()?;
-        self.on_screen.accepted += 1;
+        self.on_screen_mut().accepted += 1;
         let start = self.corner_for_gnucobol(&form.fields.at, Verb::Accept, &screen, 0)?.unwrap_or(0);
         let places = self.places_for_gnucobol(&form.fields.pieces, start, &screen)?;
         let columns = screen.columns();
@@ -414,16 +406,17 @@ impl Machine<'_> {
                 continue;
             };
             let place = &input.place;
-            let (shape, width) = (Self::shape_of(place, false).0, place.size);
+            let (kind, size) = (self.item(place).kind.clone(), self.item(place).size);
+            let (shape, width) = (shape_of(&kind, size, false).0, size);
             if at % screen.columns() + width > screen.columns() {
                 return refused("an item of the screen which does not end on the line where it starts, as cobc then shows it elsewhere");
             }
-            let content = self.memory[self.range(place)?].to_vec();
+            let content = self.bytes(place)?;
             if !content.iter().all(|b| is_shown(*b)) {
                 return refused("characters other than those of ASCII which are shown, in fields on the screen");
             }
             let look = self.look(&p.colours)?;
-            fields.push(Field::new(at, content, None, shape, (*place.kind).clone(), look, input.options));
+            fields.push(Field::new(at, content, None, shape, kind, look, input.options));
             inputs.push(input);
         }
         let shown_cursor = screen.cursor;
@@ -452,12 +445,12 @@ impl Machine<'_> {
             screen.cursor = typing.cursor();
             self.put_screen(screen)?;
             if std::mem::take(&mut is_first) {
-                self.write_screen(&format!("for ACCEPT {}", self.on_screen.accepted))?;
+                self.write_screen(&format!("for ACCEPT {}", self.on_screen().accepted))?;
             }
             let key = self.typed_for_gnucobol(&mut described, seconds)?;
             screen = self.take_screen()?;
             let Some(key) = key else { break TIMED_OUT };
-            match typing.key(key, &mut self.on_screen.inserts) {
+            match typing.key(key, &mut self.on_screen_mut().inserts) {
                 Reaction::Done => {}
                 Reaction::Rings => self.bell()?,
                 Reaction::Ended(status) => break status,
@@ -470,11 +463,10 @@ impl Machine<'_> {
             if let Shape::Digits { .. } = f.shape {
                 match f.as_stored() {
                     Some(bytes) => f.content = bytes,
-                    None => return refused(&format!("what was typed for {}, as it is not known what cobc stores then", input.place.name)),
+                    None => return refused(&format!("what was typed for {}, as it is not known what cobc stores then", self.item(&input.place).name)),
                 }
             }
-            let range = self.range(&input.place)?;
-            self.memory[range].copy_from_slice(&f.content);
+            self.put_bytes(&input.place, &f.content)?;
             screen.paint_field(f.at, &f.shown_in_screen(), f.look);
         }
         let cursor = typing.cursor();
@@ -484,9 +476,10 @@ impl Machine<'_> {
         self.put_screen(screen)?;
         // The first which goes to an item wins.
         for input in inputs.iter().rev() {
-            let store = Operation::Move { from: Operand::Item(input.place.clone()), to: input.to.clone() };
-            self.operation(&store, &Default::default())?;
+            self.move_item(&input.place, &input.to)?;
         }
         self.ended_for_gnucobol(form, status, cursor, columns)
     }
 }
+
+impl<E: Shared + ?Sized> GnuCobol for E {}

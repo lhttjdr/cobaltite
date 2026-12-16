@@ -17,6 +17,7 @@ use crate::{Error, Tables};
 
 mod cics;
 mod dli;
+mod screens;
 mod sql;
 mod undefined;
 
@@ -55,7 +56,7 @@ declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
-declare void @cbl_display_end(ptr, i1 zeroext, i1 zeroext)
+declare void @cbl_display_end(ptr, i32, i1 zeroext, i1 zeroext)
 declare void @cbl_accept(ptr, i32, i32, ptr, i64, i32, i64)
 declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext)
 declare void @cbl_open_page(ptr, i32, ptr)
@@ -86,7 +87,7 @@ declare void @cbl_frame_leave(ptr, i32, i32)
 declare void @cbl_frame(ptr, i32, ptr, ptr, ptr)
 declare void @cbl_print(ptr, i32, ptr, i32, ptr, i64)
 declare void @cbl_print_page(ptr, i32, ptr, i1)
-declare void @cbl_pause(ptr)
+declare void @cbl_pause(ptr, i32)
 declare void @cbl_initial_cd(ptr, i32, i32, ptr, i1 zeroext)
 declare zeroext i1 @cbl_is_new(ptr, i32)
 declare void @cbl_receive(ptr, i32, i32, ptr, ptr, i64, i1 zeroext, i1 zeroext)
@@ -267,6 +268,7 @@ pub(crate) struct Gen<'a> {
     sql_locators: Vec<(usize, Vec<Place>)>,
     cics_locators: Vec<(usize, Vec<cics::Entry>)>,
     dli_locators: Vec<(usize, Vec<cics::Entry>)>,
+    screen_locators: Vec<(usize, Vec<cics::Entry>)>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -338,6 +340,7 @@ impl<'a> Gen<'a> {
             sql_locators: Vec::new(),
             cics_locators: Vec::new(),
             dli_locators: Vec::new(),
+            screen_locators: Vec::new(),
         }
     }
 
@@ -713,6 +716,7 @@ impl<'a> Gen<'a> {
         self.sql_locators.clear();
         self.cics_locators.clear();
         self.dli_locators.clear();
+        self.screen_locators.clear();
         self.labels = cics::labels(p);
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
@@ -786,6 +790,9 @@ impl<'a> Gen<'a> {
         }
         for (index, entries) in std::mem::take(&mut self.dli_locators) {
             self.cics_locator("dli", index, &entries);
+        }
+        for (index, entries) in std::mem::take(&mut self.screen_locators) {
+            self.cics_locator("scr", index, &entries);
         }
     }
 
@@ -1533,14 +1540,16 @@ impl<'a> Gen<'a> {
             }
             Operation::Display { items, newline, to_errors } => {
                 items.iter().for_each(|i| self.display(i));
-                self.line(format!("call void @cbl_display_end(ptr %ctx, i1 {newline}, i1 {to_errors})"));
+                self.line(format!("call void @cbl_display_end(ptr %ctx, i32 {program}, i1 {newline}, i1 {to_errors})"));
             }
             Operation::Accept { to, from } => {
                 let record = match from {
                     Input::Line => 0,
                     Input::Records => Input::RECORD,
                     Input::EscapeKey => {
-                        self.refuse("ACCEPT FROM ESCAPE KEY");
+                        let a = self.place(to);
+                        let kind = self.t.kind(&to.kind);
+                        self.line(format!("call void @cbl_accept_escape_key(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                         return;
                     }
                     _ => {
@@ -1703,9 +1712,10 @@ impl<'a> Gen<'a> {
                 }
             }
             Operation::Pause { text } => {
-                // As DISPLAY of it, without screens, which are not compiled.
-                self.operation(&Operation::Display { items: vec![text.clone()], newline: true, to_errors: false });
-                self.line("call void @cbl_pause(ptr %ctx)");
+                // What DISPLAY would show of it, which the runtime shows.
+                self.display(text);
+                let program = self.program;
+                self.line(format!("call void @cbl_pause(ptr %ctx, i32 {program})"));
             }
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::SortBegin { file, after } => {
@@ -1791,7 +1801,9 @@ impl<'a> Gen<'a> {
                 let paths = cobaltite_native::communication::PATHS.iter().position(|p| p == paths).expect("is one of them");
                 self.line(format!("call void @cbl_switch_paths(ptr %ctx, i32 {program}, i32 {cd}, ptr {area}, i1 {on}, i32 {paths})"));
             }
-            Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => self.refuse("screens"),
+            Operation::DisplayOnScreen(all) => self.screen(screens::OnScreen::Display(all)),
+            Operation::AcceptOnScreen(form) => self.screen(screens::OnScreen::Accept(form)),
+            Operation::CallForScreen(call) => self.screen(screens::OnScreen::Call(call)),
             Operation::Sql(s) => self.sql(s),
             Operation::Markup(_) => self.refuse("XML and JSON"),
             Operation::Outside(what) => self.outside(what),
@@ -3121,6 +3133,7 @@ impl<'a> Gen<'a> {
         out.push_str(sql::DECLARATIONS);
         out.push_str(cics::DECLARATIONS);
         out.push_str(dli::DECLARATIONS);
+        out.push_str(screens::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);

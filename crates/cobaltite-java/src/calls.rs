@@ -19,6 +19,8 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::size_of;
 use crate::nest::Program;
+use crate::numbers::{Num, Type, PRIMARY};
+use crate::places::floating_of;
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::Reach;
 use crate::stored::Format;
@@ -103,6 +105,9 @@ impl<'a> World<'a> {
             out.classes.push(classes.add(&names::class_name(&lowered.written_name)));
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
+            // For GnuCOBOL RETURNING of a CALL can get the RETURN-CODE of the program.
+            let gets_code = |b: &ir::Block| matches!(b.end, End::Call { returning: Some(Returning::Item(_)), .. });
+            out.uses_return_code |= lowered.rules.passes_integers() && lowered.blocks.iter().any(gets_code);
         }
         out.all = all;
         let calls = |i: usize| -> BTreeSet<usize> {
@@ -270,9 +275,6 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let call = Call { copies: copies.collect(), arguments, returning: returning.as_ref() };
-        if self.ir.rules.passes_integers() && matches!(returning, Some(Returning::Item(_))) {
-            return self.no("CALL with RETURNING, which gives the RETURN-CODE of the program");
-        }
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
             return self.no("CALL with OMITTED");
         }
@@ -326,6 +328,8 @@ impl<'a> Translator<'a> {
         let returns_the_same = match (call.returning, &there.returning) {
             (Some(Returning::Item(to)), Some(from)) => to.size == from.size && to.kind == from.kind,
             (Some(Returning::Nothing), _) => true,
+            // For GnuCOBOL what is after RETURNING gets the RETURN-CODE of the program.
+            (Some(Returning::Item(_)), None) => self.ir.rules.passes_integers(),
             (to, from) => to.is_some() == from.is_some(),
         };
         returns_the_same && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some())
@@ -482,6 +486,22 @@ impl<'a> Translator<'a> {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
             }
             let code = self.take_back(id, p, a, &object)?;
+            self.method.line(code + ";");
+        }
+        if let (Some(Returning::Item(a)), None) = (call.returning, &to.returning) {
+            if !is_outer {
+                return self.no(format!("CALL with RETURNING of {name}, which is contained in another program"));
+            }
+            // A MOVE of its RETURN-CODE, which an int holds.
+            let code = format!("{object}.returnCode");
+            let code = match floating_of(a) {
+                Some(_) => assigned(&self.path(a)?, &code),
+                None => {
+                    let target = self.path(a)?;
+                    let value = self.stored_any(Num::new(code, PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true), a, false)?;
+                    assigned(&target, &value)
+                }
+            };
             self.method.line(code + ";");
         }
         if to.ir.is_initial {

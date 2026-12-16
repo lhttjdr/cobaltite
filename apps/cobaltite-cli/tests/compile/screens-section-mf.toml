@@ -1,0 +1,2 @@
+format = 1
+keys = ['{Enter}', 'Jones{Tab}7{Tab}new{Enter}', 'xy{Enter}', 'zw{Enter}', 'q{Enter}']

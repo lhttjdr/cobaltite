@@ -30,6 +30,7 @@ pub mod functions;
 mod headed;
 pub mod json;
 pub mod keyed;
+pub mod markup;
 mod moves;
 mod national;
 mod number;

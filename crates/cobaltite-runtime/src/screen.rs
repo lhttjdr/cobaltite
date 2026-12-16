@@ -1,5 +1,5 @@
 //! The screen of ACCEPT and DISPLAY as Micro Focus has them: what is on it,
-//! and how fields on it are edited. It does not know of any terminal.
+//! and how fields on it are edited. It knows of a terminal only by [`Terminal`].
 //!
 //! Places are counted from 0 through all lines. One byte takes one column, as
 //! the manual tells it for items.
@@ -7,6 +7,33 @@
 use crate::{move_to, Decimal, Kind, Repr, SignPlace, Source};
 
 pub mod gnucobol;
+pub mod program;
+
+/// What came of waiting for a key for a limited time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Waited {
+    Key(Key),
+    /// The time went by first.
+    Late,
+    /// There will not be any more keys.
+    Over,
+}
+
+/// Where the screen of a program is shown, and its keys are typed.
+pub trait Terminal {
+    /// How many lines and columns it has.
+    fn size(&self) -> std::io::Result<(usize, usize)>;
+    /// Shows all of it, with the cursor.
+    fn show(&mut self, screen: &Screen) -> std::io::Result<()>;
+    fn bell(&mut self) -> std::io::Result<()>;
+    /// Waits for a key. `None` if there will not be any more.
+    fn key(&mut self) -> std::io::Result<Option<Key>>;
+    /// Waits for a key at most so long, for TIMEOUT of GnuCOBOL.
+    fn key_within(&mut self, limit: std::time::Duration) -> std::io::Result<Waited> {
+        let _ = limit;
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "this terminal cannot wait for a key for a limited time"))
+    }
+}
 
 /// How a character looks. Colours from 8 on are the bright ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -252,7 +279,7 @@ pub enum Key {
 }
 
 /// What ACCEPT tells of a field.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct FieldOptions {
     /// It goes on as soon as the field is full.
     pub skips: bool,
