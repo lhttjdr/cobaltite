@@ -83,6 +83,8 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    /// MS: the special registers LIN and COL.
+    pub lin_col: Option<(Place, Place)>,
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
     pub asks_exceptions: std::cell::Cell<bool>,
@@ -295,6 +297,7 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        lin_col: None,
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
@@ -730,6 +733,12 @@ impl<'a> Lowerer<'a> {
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
+    /// MS: LIN and COL, each PIC S9(4) COMP, which the system declares (HRLHLHDMSO01U902).
+    fn screen_register(&mut self, name: &str) -> Place {
+        let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
+        Place { kind: Rc::new(Kind::Number(Number { repr, ..Number::counter(4) })), ..self.counter(name, 4) }
+    }
+
     /// How much of its own memory the program has so far.
     pub fn size(&self) -> usize {
         self.size
@@ -775,6 +784,9 @@ impl<'a> Lowerer<'a> {
             Some(place) => place,
             None => self.register("RETURN-CODE"),
         };
+        if p.settings.ms {
+            self.lin_col = Some((self.screen_register("LIN"), self.screen_register("COL")));
+        }
         let uses = |p: &sem::Program| p.references.iter().any(|r| r.name == "SORT-RETURN" && r.outcome == Outcome::BuiltIn);
         let id = self.id;
         let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
@@ -1658,6 +1670,10 @@ impl<'a> Lowerer<'a> {
                 return alone(Place { kind, ..hidden(&text, self.indexes[i], 9) });
             }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
+            None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
+                let (lin, col) = self.lin_col.clone().expect("it is there");
+                return alone(if text == "LIN" { lin } else { col });
+            }
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }

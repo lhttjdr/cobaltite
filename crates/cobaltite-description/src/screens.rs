@@ -246,6 +246,8 @@ pub trait Screens: Executes {
             has_bell |= p.has_bell;
             let look = self.controlled(p)?;
             let paint = self.paint(&look.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
+            // MS without UPDATE: only fields of characters, see the IR.
+            let bytes = if look.field.starts_empty { vec![b' '; bytes.len()] } else { bytes };
             fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point));
             inputs.push(input);
         }
@@ -438,6 +440,7 @@ trait Shared: Executes {
         let (line, column) = match at {
             Corner::First => (1, 1),
             Corner::Behind => return Ok(behind),
+            Corner::Cursor => return Ok(screen.cursor),
             Corner::Numbers(line, column) => (self.not_negative(self.number(line)?, "the line")?, self.not_negative(self.number(column)?, "the column")?),
             Corner::Packed(p) => {
                 self.halves(p)?.ok_or_else(|| Problem::Text(format!("{} has other characters than digits, so it is no place on the screen", self.item(p).name)))?

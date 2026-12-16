@@ -594,9 +594,7 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
-  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
-  takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
-  or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
+  `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
   messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file

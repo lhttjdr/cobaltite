@@ -104,6 +104,7 @@ impl Entries {
         let at = match &s.at {
             Corner::First => Corner::First,
             Corner::Behind => Corner::Behind,
+            Corner::Cursor => Corner::Cursor,
             Corner::Packed(p) => Corner::Packed(self.item(p)),
             Corner::Numbers(line, column) => Corner::Numbers(self.number(line), self.number(column)),
         };

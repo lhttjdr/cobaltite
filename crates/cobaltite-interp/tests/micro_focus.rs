@@ -1177,6 +1177,41 @@ fn acu_extensions() {
     refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
 }
 
+/// MS (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0): COMP is DISPLAY, COMP-0 is S9(4) COMP up to
+/// 4 digits and DISPLAY above, and with MS"2" LOCKING, OPEN LOCKING and the WAIT and LOCK of
+/// READ and START are taken, and do nothing. See tests/screens.rs for the screen.
+#[test]
+fn microsoft() {
+    let lower = |set: &str, data: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let data = "01 A PIC 9(3) COMP VALUE 12.\n01 AR REDEFINES A PIC X(3).\n01 B PIC 99 COMP-0 VALUE -5.\n\
+                01 C PIC 9(6) COMP-0 VALUE 7.\n01 G COMP.\n   05 G1 PIC 99 VALUE 34.";
+    let procedure = "    DISPLAY LENGTH OF A ' ' LENGTH OF B\n    DISPLAY LENGTH OF C ' ' LENGTH OF G\n    \
+                     DISPLAY AR ' ' C ' ' G1\n    ADD 1 TO A SUBTRACT 9 FROM B\n    DISPLAY A ' ' B";
+    assert_eq!(shown(lower("MS", data, procedure)), "000000003 000000002\n000000006 000000002\n012 000007 34\n013 -0014\n");
+    // Without MS COMP is binary, and COMP-0 not known.
+    assert!(lower("", "01 A PIC 9(3) COMP VALUE 12.", "    DISPLAY LENGTH OF A").is_ok_and(|p| shown(Ok(p)) == "000000002\n"));
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-ms-locks", std::process::id()));
+    let source = |locking: &str| {
+        format!(
+            "$SET MS\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' {locking}.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n 05 K PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN LOCKING IS EXCLUSIVE OUTPUT F MOVE 'AAAA' TO K WRITE R CLOSE F\n\
+             OPEN NO LOCKING I-O F MOVE 'AAAA' TO K READ F WAIT DISPLAY R CLOSE F.\n",
+            path.display()
+        )
+    };
+    let indexed = source("ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K LOCKING IS MANUAL");
+    let indexed = indexed.replace("READ F WAIT", "START F LOCK WAIT KEY = K READ F NEXT RECORD WAIT");
+    for source in [source("LOCKING IS EXCLUSIVE"), indexed] {
+        let mut out = Vec::new();
+        run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "AAAA\n", "{source}");
+        let _ = std::fs::remove_file(&path);
+    }
+    let errors = lowered_source(&source("LOCKING IS MANUAL")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a sequential file can only have LOCKING IS EXCLUSIVE")), "{errors:?}");
+}
+
 /// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
 /// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
 /// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not

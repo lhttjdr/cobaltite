@@ -1360,8 +1360,31 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   manual here with the page; 3L and 52 of 11.0). `DG` has no levels (HRCDRHCDIR2O). These columns are the same in Visual
   COBOL and Enterprise Developer 6.0 to 11.0; 3.0 to 5.0 have the names of SQL types and some words of the screen
   more, and Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 give all words of `MS` as `MS2`,
-  without `DG`. The pages of `DIALECT` all have `NOMS`, `NOIBM-MS`, `NOPC1` and `NODG`. `run` and `java` still refuse
-  `MS`, `IBM-MS` and `PC1`: their pages do not tell what else they change for Microsoft COBOL V1 and V2 or IBM COBOL 1.00.
+  without `DG`. The pages of `DIALECT` all have `NOMS`, `NOIBM-MS`, `NOPC1` and `NODG`.
+- `MS`, `MS"2"`, `IBM-MS` and `PC1` set `DEFAULTBYTE"0"` and `ACCEPTREFRESH` (HRCDRHCDIR4H of Visual COBOL 8.0, cyadir of
+  Object COBOL 4.1). What else they change is in the chapter of Microsoft COBOL of the language reference
+  (HRLHLHDMSO01, the same in Visual COBOL and Enterprise Developer 5.0 to 11.0, and lhdmso01 of Net Express 5.0), and
+  `run` and `java` do it as follows:
+  - `COMP` is `DISPLAY`. `COMP-0` with at most four digits and no decimals is `PIC S9(4) COMP`, otherwise `DISPLAY`.
+  - The registers `LIN` and `COL` are `PIC S9(4) COMP`. A position `(LIN + 2, COL - 1)` takes a register, a name or an
+    integer, each with an integer added or taken away.
+  - `ACCEPT` and `DISPLAY` with screen phrases take a group as one elementary item, and start at the cursor when they
+    have no position; an item of the screen section still starts at line 1, column 1. `ERASE` clears from the cursor on.
+  - `ACCEPT` without `UPDATE` starts with spaces in the field, not with the value of the item, and the item gets
+    what the field holds at the end. For a numeric or edited field the chapter does not tell what it gets then, so `run` refuses that `ACCEPT` without
+    `UPDATE`. `LENGTH-CHECK` implies `EMPTY-CHECK`.
+  - With `ACCEPTREFRESH` (HRCDRHCDIR10), before the `ACCEPT` of a screen of the screen section each item of a `USING`
+    is moved into its field, and each field with `TO` alone is set to spaces or zero. `run` refuses a field with both
+    `FROM` and `TO`, as the page does not tell which wins.
+  - The colours 0 to 15 of `MS` (8 to 15 with highlight in the foreground and blink in the background), `PRINTER IS`
+    and `SWITCH-n` in `SPECIAL-NAMES` were already supported. `PROMPT` without a character shows a space, as before.
+    `EXHIBIT`, whose default under `MS` is `NAMED`, and `UNLOCK` are still refused for Micro Focus.
+  - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
+    (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
+    `WAIT` of `READ` and `LOCK` and `WAIT` of `START` change nothing in a run. Only one program runs at a time here, so
+    the kind of locking changes nothing either.
+  - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
+    the same.
 - Micro Focus does not reserve `COLUMNS` (HRLHLHARES01U005), and its report writer has only `COLUMN NUMBER`
   (HRLHLHRWRI0S). A word after a level number which an integer follows is not taken as a name, so
   `05 COLUMNS 1 PIC X` in a report is the column clause of ISO 2002, which strict mode reports, and not a parse error;

@@ -31,6 +31,8 @@ pub struct Showing<P: Parts> {
 pub enum Corner<P: Parts> {
     /// The upper left corner.
     First,
+    /// Where the cursor is, for MS of Micro Focus.
+    Cursor,
     /// Where the operand before it in the same statement ended.
     Behind,
     /// An item with the line in its first half, and the column in the other one.

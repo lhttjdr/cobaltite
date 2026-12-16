@@ -1415,6 +1415,7 @@ def selectStatement =
      | reserveClause
      | accessModeClause
      | lockModeClause
+     | lockingClause
      | relativeKeyClause
      | recordKeyClause
      | (alternateRecordKeyClause)+
@@ -1577,6 +1578,11 @@ def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2
     | MANUAL [lockModeWithClause]
     | AUTOMATIC [lockModeWithClause]
     )
+end
+
+# [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 in SELECT (HRLHLHDMSO01U913).
+def lockingClause = %only(MF)
+    LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC)
 end
 
 def lockModeWithClause =
@@ -5724,6 +5730,8 @@ end
 def openStatement =
     OPEN
     [%only(ACU GC) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
+    # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING.
+    [%only(MF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
     ( ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
@@ -5931,7 +5939,8 @@ def readStatement =
 
     # [MF] PREVIOUS and WITH LOCK or WAIT are Micro Focus (HRLHLHPDFB02 of Enterprise
     # Developer 11.0).
-    [ %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] ( [%except(IBM ILE TANDEM FUJITSU RM ISO) KEPT | NO | %except(IBM ILE FUJITSU RM ISO) IGNORE] LOCK
+    [ %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] ( [%except(IBM ILE TANDEM FUJITSU RM ISO) KEPT | NO | %except(IBM ILE FUJITSU RM ISO) IGNORE] LOCK [%only(MF) WAIT]
+             # [MF] LOCK WAIT of Microsoft COBOL V2.0 (HRLHLHDMSO01U915) above.
              | WAIT
              )
     ]
@@ -6358,6 +6367,9 @@ def startStatement =
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) startThread
     | fileName
     
+    # [MF] With MS"2": LOCK and WAIT of Microsoft COBOL V2.0, documentary (HRLHLHDMSO01U916).
+    [%only(MF) LOCK] [%only(MF) WAIT]
+
     [noLock]              # [FJ COBOL2000]
     
     [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI) [RECORD] KEY [IS] identifier]
