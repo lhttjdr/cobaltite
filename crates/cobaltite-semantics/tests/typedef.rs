@@ -297,4 +297,28 @@ mod micro_focus {
             ["there are several types S before this", "the length of X is not known: the rules of MF do not tell the size of USAGE S", "A OF X is not defined"]
         );
     }
+
+    #[test]
+    fn types_of_a_call_prototype() {
+        // HRLHLHPDF40P: a TYPEDEF in a call prototype can be referenced in any later source
+        // line of the compilation group. HRLHLHPDF101: a compilation group is the source file
+        // given to the compiler.
+        let source = |first: &str, second: &str| {
+            format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. PROT IS EXTERNAL PROGRAM.\nDATA DIVISION.\nLINKAGE SECTION.\n{first}\n\
+                 PROCEDURE DIVISION.\nEND PROGRAM PROT.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{second}\n\
+                 PROCEDURE DIVISION.\nDISPLAY A OF X.\nEND PROGRAM M.\n"
+            )
+        };
+        let issues = |first: &str, second: &str| {
+            let m = model_mf(&source(first, second));
+            m.programs[1].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(issues(S, "01 X USAGE S."), Vec::<String>::new());
+        assert_eq!(
+            issues("01 S PIC X.", "01 X USAGE S."),
+            ["the length of X is not known: the rules of MF do not tell the size of USAGE S", "A OF X is not defined"]
+        );
+    }
 }

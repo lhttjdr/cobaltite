@@ -196,8 +196,8 @@ impl<'a> Walk<'a> {
     }
 }
 
-pub(crate) fn analyze(p: &mut Program) {
-    p.flow = build(p);
+pub(crate) fn analyze(p: &mut Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool)>>>) {
+    p.flow = build(p, whenevers);
     report(p);
 }
 
@@ -259,7 +259,7 @@ fn only_ends(statement: &Rc<Tree>) -> bool {
 
 // -- building the graph ------------------------------------------------------
 
-fn build(p: &Program) -> Flow {
+fn build(p: &Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool)>>>) -> Flow {
     let mut divisions = Vec::new();
     find_divisions(&p.node, &mut divisions);
     let mut b = Builder {
@@ -269,6 +269,7 @@ fn build(p: &Program) -> Flow {
         names: HashMap::new(),
         altered: HashMap::new(),
         on_sql: HashMap::new(),
+        whenevers,
     };
     for r in &p.references {
         let targets: &[Target] = match &r.outcome {
@@ -350,6 +351,9 @@ struct Builder<'a> {
     altered: HashMap<usize, Vec<usize>>,
     /// Where WHENEVER makes an SQL statement go, and whether it performs it (DO PERFORM).
     on_sql: HashMap<*const Tree, Vec<(usize, bool)>>,
+    /// For Pro*COBOL: those of the whole source file, by the statement, as the names of
+    /// paragraphs; `None` for the WHENEVERs of the program unit itself.
+    whenevers: Option<&'a HashMap<*const Tree, Vec<(String, bool)>>>,
 }
 
 impl Builder<'_> {
@@ -413,6 +417,9 @@ impl Builder<'_> {
                         text.split(|c: char| c.is_whitespace() || c == ':').filter(|w| !w.is_empty()).collect();
                     match words.get(2..).unwrap_or_default() {
                         ["INCLUDE", name, ..] if !matches!(*name, "SQLCA" | "SQLDA") => self.flow.complete = false,
+                        // Pro*COBOL: WHENEVER holds to the end of the source file, so its state is
+                        // that of the whole file (G 8-15, E-69).
+                        ["WHENEVER", ..] if self.whenevers.is_some() => {}
                         ["WHENEVER", rest @ ..] => {
                             let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO");
                             let condition = rest.iter().take_while(|w| !is_action(w)).copied().collect::<Vec<_>>().join(" ");
@@ -429,8 +436,23 @@ impl Builder<'_> {
                             whenever.insert(condition, targets);
                         }
                         _ => {
-                            let targets: BTreeSet<(usize, bool)> = whenever.values().flatten().copied().collect();
-                            self.on_sql.insert(Rc::as_ptr(&c), targets.into_iter().collect());
+                            if let Some(all) = self.whenevers {
+                                let empty = Vec::new();
+                                let mut found = Vec::new();
+                                for (label, performs) in all.get(&Rc::as_ptr(&c)).unwrap_or(&empty) {
+                                    let at = self.p.procedures.iter().position(|x| x.name == *label);
+                                    self.flow.complete &= at.is_some();
+                                    if let Some(t) = at {
+                                        found.push((t, *performs));
+                                    }
+                                }
+                                if !found.is_empty() {
+                                    self.on_sql.insert(Rc::as_ptr(&c), found);
+                                }
+                            } else {
+                                let targets: BTreeSet<(usize, bool)> = whenever.values().flatten().copied().collect();
+                                self.on_sql.insert(Rc::as_ptr(&c), targets.into_iter().collect());
+                            }
                         }
                     }
                     continue;

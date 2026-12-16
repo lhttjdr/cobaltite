@@ -27,6 +27,8 @@ pub struct ProgramArea {
     star_in_sequence: bool,
     /// See [`ProgramArea::with_comment_directives`].
     comment_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// Lines of which it is not known whether they are comments, see [`ProgramArea::problems`].
+    problems: Vec<String>,
 }
 
 /// Does the character, found in the indicator area, mark a comment line ?
@@ -90,13 +92,25 @@ impl ProgramArea {
             cheap_tabs,
             star_in_sequence: false,
             comment_directives: None,
+            problems: Vec::new(),
         }
     }
 
     /// In fixed and variable format a line with `*` in its first column is a comment line, as
-    /// with the directive MFCOMMENT of Micro Focus, which is on by default.
+    /// with the directive MFCOMMENT of Micro Focus, which is on by default. So is one with a
+    /// control character there, below the space in ASCII (the sequence number in HRLHLHINTR01U905
+    /// and HRLHLHCPRO01U979 of Visual COBOL 8.0, and in lrintr and lrcpro of Net Express 3.0 to 4.0
+    /// and Server Express 2.0), but for a tab, see [`ProgramArea::problems`].
     pub fn with_comments_by_sequence_numbers(self, yes: bool) -> ProgramArea {
         ProgramArea { star_in_sequence: yes, ..self }
+    }
+
+    /// The lines which have a tab in their first column where a control character there makes a
+    /// comment line: the compiler puts tabs to their stops (SOURCETABSTOP, HRCDRHCDIRCE of Visual
+    /// COBOL 8.0), and no page tells whether it does so before it looks at the first column. Such a
+    /// line is taken as program text.
+    pub fn problems(&self) -> &[String] {
+        &self.problems
     }
 
     /// Whether a line with `*` in its first column is a comment line after each directive, when
@@ -213,7 +227,15 @@ impl ProgramArea {
                     (indicator_column - offset, indicator_column + 1 - offset, 72 - offset);
                 self.extract(line, -offset, indicator_from, Tag::SEQUENCE_NUMBER_AREA, format);
                 let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
-                let is_starred = self.star_in_sequence && offset == 0 && format != SourceFormat::TANDEM && text.starts_with('*');
+                let first = text.chars().next().filter(|_| self.star_in_sequence && offset == 0 && format != SourceFormat::TANDEM);
+                let is_starred = matches!(first, Some(c) if c == '*' || (c < ' ' && c != '\t'));
+                if first == Some('\t') {
+                    let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+                    self.problems.push(format!(
+                        "{file}line {}: not supported: a tab in the first column, as it is not known whether Micro Focus takes the line for a comment",
+                        line.start().linenumber
+                    ));
+                }
                 let line_is_comment =
                     is_starred || indicator.and_then(|i| i.char_at(0)).map(indicates_comment).unwrap_or(false);
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };

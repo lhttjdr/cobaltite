@@ -55,8 +55,10 @@ not supported (GUID-68FB85DA), and the grammars do not have it for Micro Focus. 
   level in the same hierarchy, nor subordinate items: none with a higher level number other
   than 78, so 66 and 88 included.
 - The type has to be defined before it is used, in the same source file: in the same program
-  or in any program which comes before it. If there are several with that name, the item is
-  refused.
+  or in any program which comes before it. A `TYPEDEF` in a call prototype (a program with
+  `EXTERNAL` in its `PROGRAM-ID` paragraph) can be used in any later source line of the
+  compilation group (HRLHLHPDF40P), which is the source file given to the compiler
+  (HRLHLHPDF101). If there are several with that name, the item is refused.
 - The type itself is not a data item: it has no storage, and a statement cannot name it. What
   is in the type is named only where the type is used, and qualified there.
 - An item of the type has what the type has: "an identical structure", as if all that is
@@ -66,9 +68,6 @@ not supported (GUID-68FB85DA), and the grammars do not have it for Micro Focus. 
   `05 B STRUCT-1.`
 - Refused, as no manual of Micro Focus tells it: `OCCURS DEPENDING ON` in a type which names
   an item of the type.
-- Not done: a `TYPEDEF` in a call prototype (a program with `EXTERNAL` in its `PROGRAM-ID`
-  paragraph) can be referenced in any later source line of the compilation group, which is
-  more than one source file.
 
 ## In the model
 

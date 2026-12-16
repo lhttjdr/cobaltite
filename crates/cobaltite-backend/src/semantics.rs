@@ -151,7 +151,7 @@ pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> R
 
     let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
     let executed = steps(retained, &model, outside.executed)?;
-    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &executed[p], oracle: model.pro_cobol };
+    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &executed[p], oracle: model.pro_cobol, varchar: model.oracle.varchar };
     let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
     Ok(Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 })

@@ -728,3 +728,160 @@ mod tests {
         assert_eq!(texts(&out), vec!["ABZ"]);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Names which COPY changes by where they are
+// ---------------------------------------------------------------------------
+
+/// How COPY changes the names of the data which a copybook describes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Renaming {
+    /// `PREFIXING word-3` and `SUFFIXING word-4` of Micro Focus (format 2 of HRLHLHCOMP02 of Visual
+    /// COBOL 11.0, "Hitachi's syntax"): the words are put right before and after the names, which
+    /// are those after a level number but FILLER, after REDEFINES but in an entry of level 01, the
+    /// names and qualifiers after RENAMES, and in OCCURS the index names and the names and
+    /// qualifiers after KEY IS.
+    Prefixing { prefix: String, suffix: String },
+    /// `JOINING word AS PREFIX` or `AS SUFFIX` without DISJOINING: the word and a hyphen before
+    /// the names, or a hyphen and the word after them. The names are those after a level number
+    /// but FILLER and after REDEFINES: for Micro Focus not in an entry of level 01 (format 3 of
+    /// HRLHLHCOMP02), for Fujitsu in any (format 3 of COPY in the NetCOBOL V11.1 Language
+    /// Reference, for the form and file descriptors of XMDLIB and XFDLIB).
+    Joining { word: String, is_prefix: bool, redefines_of_01: bool },
+}
+
+/// What the next word is, by the words before it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Expected {
+    #[default]
+    Anything,
+    /// After a level number.
+    Name,
+    /// After REDEFINES.
+    Redefined,
+    /// After RENAMES, up to the end of the clause.
+    Renamed,
+    /// After INDEXED in OCCURS.
+    Indexes,
+    /// After KEY in OCCURS.
+    Keys,
+}
+
+#[derive(Default)]
+struct RenamingState {
+    /// Whether the next word starts an entry.
+    at_entry: bool,
+    level: Option<u32>,
+    expected: Expected,
+    in_occurs: bool,
+}
+
+/// Renames the names of a copybook, see [`Renaming`]. It goes through the copybook word by word, so
+/// that it knows where each word is. `reserves` tells which words are reserved, and so no names.
+pub struct RenameNames {
+    how: Renaming,
+    reserves: Box<dyn Fn(&str) -> bool>,
+    state: std::cell::RefCell<RenamingState>,
+}
+
+impl RenameNames {
+    pub fn new(how: Renaming, reserves: Box<dyn Fn(&str) -> bool>) -> RenameNames {
+        let state = RenamingState { at_entry: true, ..Default::default() };
+        RenameNames { how, reserves, state: std::cell::RefCell::new(state) }
+    }
+
+    fn is_name(&self, word: &str) -> bool {
+        word.starts_with(|c: char| c.is_alphanumeric())
+            && word.chars().any(|c| c.is_alphabetic())
+            && word.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+            && !(self.reserves)(word)
+    }
+
+    /// Whether the word is renamed here, and changes what is expected after it.
+    fn renames(&self, word: &str, is_period: bool) -> bool {
+        let upper = word.to_uppercase();
+        let mut s = self.state.borrow_mut();
+        let is_prefixing = matches!(self.how, Renaming::Prefixing { .. });
+        if is_period {
+            *s = RenamingState { at_entry: true, ..Default::default() };
+            return false;
+        }
+        let level = upper.parse::<u32>().ok().filter(|n| (1..=49).contains(n) || matches!(n, 66 | 77 | 78 | 88));
+        if s.at_entry && level.is_some() && upper.chars().all(|c| c.is_ascii_digit()) {
+            *s = RenamingState { level, expected: Expected::Name, ..Default::default() };
+            return false;
+        }
+        s.at_entry = false;
+        let is_name = self.is_name(word);
+        match s.expected {
+            Expected::Name => {
+                s.expected = Expected::Anything;
+                if is_name {
+                    return true;
+                }
+            }
+            Expected::Redefined => {
+                s.expected = Expected::Anything;
+                let in_01 = s.level == Some(1);
+                let of_01 = matches!(self.how, Renaming::Joining { redefines_of_01: true, .. });
+                if is_name {
+                    return !in_01 || of_01;
+                }
+            }
+            Expected::Renamed if matches!(upper.as_str(), "OF" | "IN" | "THRU" | "THROUGH") => return false,
+            Expected::Indexes if upper == "BY" => return false,
+            Expected::Keys if matches!(upper.as_str(), "IS" | "OF" | "IN") => return false,
+            Expected::Renamed | Expected::Indexes | Expected::Keys if is_name => return true,
+            Expected::Renamed | Expected::Indexes | Expected::Keys => s.expected = Expected::Anything,
+            Expected::Anything => {}
+        }
+        match upper.as_str() {
+            "REDEFINES" => s.expected = Expected::Redefined,
+            "RENAMES" if is_prefixing => s.expected = Expected::Renamed,
+            "OCCURS" => s.in_occurs = true,
+            "INDEXED" if is_prefixing && s.in_occurs => s.expected = Expected::Indexes,
+            "KEY" if is_prefixing && s.in_occurs => s.expected = Expected::Keys,
+            _ => {}
+        }
+        false
+    }
+
+    fn renamed(&self, word: &str) -> String {
+        match &self.how {
+            Renaming::Prefixing { prefix, suffix } => format!("{prefix}{word}{suffix}"),
+            Renaming::Joining { word: joined, is_prefix: true, .. } => format!("{joined}-{word}"),
+            Renaming::Joining { word: joined, is_prefix: false, .. } => format!("{word}-{joined}"),
+        }
+    }
+}
+
+impl ReplacingPhrase for RenameNames {
+    fn applied_to(&self, library: &mut dyn Source, new_tokens: &mut VecDeque<Data>) -> bool {
+        let mut seen: Vec<TokenRef> = Vec::new();
+        skip_to_non_blank_program_text(library, &mut seen);
+        let before = seen.len();
+        let Some(word) = non_blank_program_text(library, &mut seen).filter(|w| !w.is_empty()) else {
+            unshift_stack(library, &mut seen);
+            return false;
+        };
+        let text = text(Some(&word)).unwrap_or_default();
+        let is_period = text == "." && at_blank(library);
+        if !self.renames(&text, is_period) {
+            new_tokens.extend(seen.into_iter().map(Data::Token));
+            return true;
+        }
+        let (first, last) = (&word[0], &word[word.len() - 1]);
+        let renamed = Token::new(self.renamed(&text), first.start().clone(), last.end().clone(), &joined_tags(&word));
+        new_tokens.extend(seen[..before].iter().cloned().map(Data::Token));
+        new_tokens.push_back(Data::Token(renamed.as_replacing(first.replaced())));
+        // What is in the word and no program text, as the indicator area of a continued line.
+        new_tokens.extend(seen[before..].iter().filter(|t| !is_program_text(t)).cloned().map(Data::Token));
+        true
+    }
+}
+
+impl fmt::Display for RenameNames {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "RENAMING {:?}", self.how)
+    }
+}

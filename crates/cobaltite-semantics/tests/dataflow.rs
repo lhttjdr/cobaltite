@@ -90,7 +90,7 @@ fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, 
     let steps: Vec<usize> = (0..p.flow.steps.len()).filter(|&i| is_sql(&p.flow.steps[i].kind)).collect();
     let executed: Vec<Executed> =
         executed.iter().map(|&(n, text, input)| Executed { step: steps[n], text: text.into(), input: input.into() }).collect();
-    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed, oracle: m.pro_cobol });
+    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed, oracle: m.pro_cobol, varchar: m.oracle.varchar });
     let found: Vec<String> = d
         .transfers
         .iter()
@@ -346,6 +346,16 @@ fn database_links() {
 fn varying_text() {
     let procedure = "A. MOVE 'DELETE FROM T1' TO VT-ARR. MOVE 14 TO VT-LEN. EXEC SQL EXECUTE IMMEDIATE :VT END-EXEC.";
     check_for(procedure, &[], "A>T1", true);
+}
+
+/// Pro*COBOL: the tables in a block of PL/SQL which is the text of dynamic SQL (G 9-22).
+#[test]
+fn dynamic_blocks_of_pl_sql() {
+    let block = "BEGIN DELETE FROM T1; UPDATE T2 SET C = 1; END;";
+    let run = format!("A. MOVE '{block}' TO Q. EXEC SQL PREPARE S1 FROM :Q END-EXEC. EXEC SQL EXECUTE S1 END-EXEC.");
+    check_for(&run, &[], "A>T1 A>T2", true);
+    let immediate = "A. EXEC SQL EXECUTE IMMEDIATE 'BEGIN DELETE FROM T1; UPDATE T2 SET C = 1; END;' END-EXEC.";
+    check_for(immediate, &[], "A>T1 A>T2", true);
 }
 
 /// Pro*COBOL: the database of AT, by its name or a host variable, is told apart from the table;

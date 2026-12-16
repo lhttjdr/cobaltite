@@ -756,6 +756,9 @@ const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\" or SIGN\"EBCDIC\"";
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].
 pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
+    // DIALECT"MF" is called DIALECT"ROCKET" since Visual COBOL 11.0, and both work ("What was new
+    // in 11.0", page 28 of the Cumulative Changes of 12.0). So are the other values below.
+    let dialect = if dialect.eq_ignore_ascii_case("ROCKET") { "MF" } else { dialect };
     MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map(|(_, directives)| *directives)
 }
 
@@ -781,9 +784,9 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFDCLEAR", ""), ("NOFPROUNDING", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
-    ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"),
+    ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REMAINDER", "1"), ("REPORTLINE", "256"),
-    ("NORM", ""), ("RTNCODESIZE", "4"), ("NOSAA", ""), ("SEQUENTIAL", "RECORD"), ("SIGN", "ASCII"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("NORM", ""), ("RTNCODESIZE", "4"), ("NOSAA", ""), ("SEQUENTIAL", "RECORD"), ("SIGN", "ASCII"), ("SIGN", "MF"), ("SIGN", "ROCKET"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -799,7 +802,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
-    ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""),
+    ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""), ("NOSYNC", ""),
     ("NOMVS", ""), ("NATIVE", "ASCII"), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
     ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("PRESERVECASE", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
     ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
@@ -825,7 +828,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
     match (name.as_str(), s.argument()) {
         ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
         ("APOST", _) if is_plain => rule("run.quote", "\"apostrophe\""),
-        ("ARITHMETIC", Some("MF" | "ISO2002" | "ANSI")) => rule("run.arithmetic", "\"40-digits\""),
+        ("ARITHMETIC", Some("MF" | "ROCKET" | "ISO2002" | "ANSI")) => rule("run.arithmetic", "\"40-digits\""),
         ("TRUNC", Some("ANSI")) => rule("run.binary", "\"picture\""),
         ("TRUNC", _) if is_plain => rule("run.binary", "\"picture\""),
         ("NOTRUNC", _) if is_plain => rule("run.binary", "\"bytes\""),
@@ -833,6 +836,12 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("COMP5", Some("2")) => rule("run.comp-5", "\"wraps\""),
         ("CASE", _) if is_plain => rule("run.program-names", "\"same-case\""),
         ("NOCASE", _) if is_plain => rule("run.program-names", "\"any-case\""),
+        // CHECKDIV"ILZERO" is only in the release notes of 12.0 ("What's New in Visual COBOL 12.0",
+        // page 23 of the Cumulative Changes), "for or JVM COBOL compilations", a name missing; the
+        // pages of CHECKDIV and TRUNC of 8.0 and 11.0 have neither value. TRUNC"ACU" is only in what
+        // DIALECT"ACU" and ACU set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0), and in those notes.
+        ("CHECKDIV", Some("ILZERO")) => Refused("which the release notes of 12.0 tell for managed COBOL only"),
+        ("TRUNC", Some("ACU")) => Refused("as no manual tells what it does but for a MOVE to COMP-5"),
         ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
@@ -869,6 +878,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
         ("MS", _) if is_plain => Effect::Ms(true),
         ("NOMS", _) if is_plain => Effect::Ms(false),
+        ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => Effect::Flag(Some("MF".into())),
         ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
         ("FLAGAS", Some(severity)) => Effect::FlagAs(severity.chars().next().map(|c| c.to_ascii_uppercase())),
@@ -883,8 +893,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.
-        ("MF" | "MFLEVEL", _) if is_plain => Effect::NoMf(false),
-        ("NOMF" | "NOMFLEVEL", _) if is_plain => Effect::NoMf(true),
+        ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::NoMf(false),
+        ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
         ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
@@ -894,7 +904,9 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         },
         // The grammars do it, see `Dialect::comments_by_sequence_numbers_after` in
         // cobaltite-grammars.
-        ("MFCOMMENT" | "NOMFCOMMENT", _) if is_plain => Effect::None,
+        ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
+        // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
+        ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
         // `needs_national` and the DBCS literals in cobaltite-ir, and its tests.
         ("NODBCS" | "NODBCHECK" | "NODBSPACE", _) if is_plain => Effect::None,
@@ -1020,6 +1032,25 @@ mod tests {
         }
     }
 
+    /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
+    /// the old names do. SIGN"MF" is SIGN"ASCII" (HRCDRHCDIR61 of Visual COBOL 11.0).
+    #[test]
+    fn micro_focus_names_of_11() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        let renamed = "ARITHMETIC\"ROCKET\" PERFORM-TYPE\"ROCKET\" SIGN\"ROCKET\" SIGN\"MF\" NOSYNC LANGLEVEL NOALTCOMMENT ALTCOMMENT";
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(renamed.into()), Place::InProgram), [""; 0]);
+        assert_eq!(set("ARITHMETIC\"ROCKET\"").rules.run, set("ARITHMETIC\"MF\"").rules.run);
+        assert_eq!(set("FLAG\"ROCKET\"").flag, set("FLAG\"MF\"").flag);
+        assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
+        assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
+        // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
+        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\"", "TRUNC\"ACU\""] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+    }
+
     #[test]
     fn micro_focus_dialects() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
@@ -1034,6 +1065,9 @@ mod tests {
         assert_eq!((back.call_names_cut, back.comma_in_subscripts), (Some(8), true));
         assert!(Settings { call_names_cut: None, comma_in_subscripts: false, ..back }.does_same(&plain));
         assert!(set("DIALECT\"mf\"").does_same(&plain));
+        // Its name since Visual COBOL 11.0.
+        assert!(set("DIALECT\"ROCKET\"").does_same(&plain));
+        assert!(set("DIALECT\"ANS85\" DIALECT\"ROCKET\"").does_same(&set("DIALECT\"ANS85\" DIALECT\"MF\"")));
         // What is set after it counts.
         assert_eq!(set("DIALECT\"ANS85\" TRUNCCALLNAME\"10\"").call_names_cut, Some(10));
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);

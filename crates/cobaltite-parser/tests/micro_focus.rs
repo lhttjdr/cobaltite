@@ -163,6 +163,40 @@ fn comments_by_sequence_numbers_set() {
     assert_eq!(stops("      $SET CONSTANT NOMFCOMMENT \"X\"\n"), 1);
     assert_eq!(stops("      $SET DIALECT\"ANS85\"\n"), 2);
     assert_eq!(stops("      $SET DIALECT\"ANS85\" DIALECT\"MF\"\n"), 1);
+    // The names of Visual COBOL 11.0.
+    assert_eq!(stops("      $SET NOALTCOMMENT\n"), 2);
+    assert_eq!(stops("      $SET DIALECT\"ANS85\" DIALECT\"ROCKET\"\n"), 1);
+}
+
+/// A control character below the space in the first column makes a comment line too, as `*` does
+/// (HRLHLHINTR01U905 and HRLHLHCPRO01U979 of Visual COBOL 8.0, lrintr of Net Express 3.1). A tab
+/// is put to its stop (SOURCETABSTOP), and whether that comes first is not told: such a program
+/// is not executed, and only a warning is given otherwise.
+#[test]
+fn control_characters_by_sequence_numbers() {
+    let source = |first: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{first}00010     STOP RUN.\n           STOP RUN.\n")
+    };
+    let stops = |first: &str| {
+        let r = parse(&source(first), config("MF", SourceFormat::FIXED));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{first:?}");
+        count(r.tree.as_ref().unwrap(), "stopStatement")
+    };
+    assert_eq!(stops("\x0C"), 1);
+    assert_eq!(stops("\x01"), 1);
+    assert_eq!(stops(" "), 2);
+    let tab = "\t     STOP RUN.\n";
+    let text = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{tab}");
+    let why = "line 4: not supported: a tab in the first column, as it is not known whether Micro Focus takes the line for a comment";
+    let r = parse(&text, config("MF", SourceFormat::FIXED));
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>(), [why]);
+    let r = parse(&text, ParserConfig { executing: true, ..config("MF", SourceFormat::FIXED) });
+    assert!(!r.valid);
+    assert_eq!(r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>(), [why]);
+    // Not with NOMFCOMMENT, nor for others.
+    let r = parse(&format!("      $SET NOMFCOMMENT\n{text}"), config("MF", SourceFormat::FIXED));
+    assert!(r.warnings.is_empty(), "{:?}", r.warnings);
 }
 
 /// `$REGION` and `$END-REGION`, nested, only for the IDE.
@@ -172,18 +206,75 @@ fn regions() {
     assert_eq!(complaints(&parse(source, config("MF", SourceFormat::FIXED))), Vec::<String>::new());
 }
 
-/// The program is incomplete, rather than having the names of the copybook.
-#[test]
-fn copy_prefixing_is_refused() {
-    let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-{}", std::process::id()));
+/// The entries of the data division which a COPY statement gives, with the problems. Free format.
+fn copied(name: &str, book: &str, copy: &str, dialect: &str) -> (Vec<String>, Vec<String>) {
+    fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
+        if t.is_node_named("dataDescriptionEntry") {
+            out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+        t.children().iter().for_each(|c| walk(c, out));
+    }
+    let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("BOOK.CPY"), "01 A PIC X.\n").unwrap();
-    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY BOOK PREFIXING ZZ SUFFIXING Y.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    std::fs::write(dir.join("BOOK.CPY"), book).unwrap();
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
     let paths: Vec<PathBuf> = vec![dir.clone()];
-    let r = parse(source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config("MF", SourceFormat::FREE) });
+    let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config(dialect, SourceFormat::FREE) });
     let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(r.preprocessing_problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK"]);
     assert!(r.valid, "{:?}", r.errors);
+    let mut out = Vec::new();
+    walk(r.tree.as_ref().unwrap(), &mut out);
+    (out, r.preprocessing_problems)
+}
+
+/// Format 2 of COPY (HRLHLHCOMP02 of Visual COBOL 11.0, the syntax of Hitachi): PREFIXING and
+/// SUFFIXING put their words before and after the names after a level number but FILLER, after
+/// REDEFINES but in an entry of level 01, and the names and qualifiers after RENAMES, and in OCCURS
+/// the index names and the names after KEY IS. Not compared with the compiler.
+#[test]
+fn copy_prefixing() {
+    let book = "01 REC.\n  05 A PIC X.\n  05 B REDEFINES A PIC X.\n  05 FILLER PIC X.\n  05 PIC X.\n  05 T OCCURS 3 ASCENDING KEY IS K INDEXED BY I J.\n    10 K PIC 9.\n\
+                01 ALSO1 REDEFINES REC PIC X(9).\n66 R RENAMES A THRU B.\n88 C VALUE 'X'.\n";
+    let (entries, problems) = copied("prefixing", book, "COPY BOOK PREFIXING ZZ SUFFIXING Y.", "MF");
+    assert_eq!(problems, [""; 0]);
+    assert_eq!(
+        entries,
+        [
+            "01 ZZRECY.",
+            "05 ZZAY PIC X.",
+            "05 ZZBY REDEFINES ZZAY PIC X.",
+            "05 FILLER PIC X.",
+            "05 PIC X.",
+            "05 ZZTY OCCURS 3 ASCENDING KEY IS ZZKY INDEXED BY ZZIY ZZJY.",
+            "10 ZZKY PIC 9.",
+            "01 ZZALSO1Y REDEFINES REC PIC X(9).",
+            "66 ZZRY RENAMES ZZAY THRU ZZBY.",
+            "88 ZZCY VALUE 'X'.",
+        ]
+    );
+    let (entries, _) = copied("prefix-only", "01 REC PIC X.\n", "COPY BOOK PREFIXING NEW.", "MF");
+    assert_eq!(entries, ["01 NEWREC PIC X."]);
+    // The page also names address names, which no page explains.
+    let (entries, problems) = copied("address", "01 P USAGE POINTER VALUE ADDRESS OF Q.\n", "COPY BOOK PREFIXING ZZ.", "MF");
+    assert!(entries.is_empty());
+    assert_eq!(problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK, as it has ADDRESS, and the manual does not tell which address names they change"]);
+}
+
+/// Format 3 of COPY (HRLHLHCOMP02): JOINING without DISJOINING puts the word and a hyphen before
+/// the names after a level number and after REDEFINES but in an entry of level 01, or after them.
+#[test]
+fn copy_joining_names() {
+    let book = "01 REC.\n  05 A PIC X.\n  05 B REDEFINES A PIC X.\n01 ALSO1 REDEFINES REC PIC X.\n";
+    let (entries, problems) = copied("joining", book, "COPY BOOK JOINING NEW AS PREFIX.", "MF");
+    assert_eq!(problems, [""; 0]);
+    assert_eq!(entries, ["01 NEW-REC.", "05 NEW-A PIC X.", "05 NEW-B REDEFINES NEW-A PIC X.", "01 NEW-ALSO1 REDEFINES REC PIC X."]);
+    let (entries, _) = copied("joining-suffix", book, "COPY BOOK JOINING NEW AS SUFFIX.", "MF");
+    assert_eq!(entries, ["01 REC-NEW.", "05 A-NEW PIC X.", "05 B-NEW REDEFINES A-NEW PIC X.", "01 ALSO1-NEW REDEFINES REC PIC X."]);
+    // Fujitsu has it only for the descriptors of XMDLIB and XFDLIB.
+    let (entries, problems) = copied("joining-fujitsu", book, "COPY BOOK JOINING NEW AS PREFIX.", "FUJITSU");
+    assert!(entries.is_empty());
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].starts_with("not supported: the names of COPY BOOK, as Fujitsu NetCOBOL"), "{problems:?}");
 }
 
 /// A screen item has USAGE DISPLAY or DISPLAY-1 (HRLHLHPDF50V). Other usages, and words

@@ -48,6 +48,14 @@ fn to_wrong(p: Problem) -> Wrong {
     }
 }
 
+fn prefix_text(text: &str, size: usize) -> &str {
+    let mut end = text.len().min(size);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
 impl Memory for Machine<'_> {
     type Place = Place;
 
@@ -121,8 +129,19 @@ impl Machine<'_> {
         self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Number(Decimal::new(n, 0)))
     }
 
-    /// CALL of a routine of the SQLLIB of Pro*COBOL: SQLADR, SQLPRC, SQLPR2 and SQLNUL
-    /// (Pro*COBOL Programmer's Guide 11-10, 11-14, 11-15). Gives whether it was one.
+    /// Puts a text into an argument of a routine of SQLLIB.
+    fn oracle_put_text(&mut self, a: &Argument, text: &str, what: &str) -> Result1<()> {
+        if !matches!(&*a.place.kind, Kind::Text | Kind::RightText) {
+            return Err(Problem::Text(format!("CALL \"{what}\": {} is not PIC X", a.place.name)));
+        }
+        let range = self.range(&a.place)?;
+        let kind = a.place.kind.clone();
+        self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Text(text.to_string()))
+    }
+
+    /// CALL of a routine of the SQLLIB of Pro*COBOL: SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL
+    /// Programmer's Guide 11-10, 11-14, 11-15), and SQLGLM and SQLGLS (8-9, 8-16). Gives whether
+    /// it was one.
     pub(crate) fn call_oracle(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
         if self.programs[self.current.program].oracle.is_none() {
             return Ok(false);
@@ -130,7 +149,7 @@ impl Machine<'_> {
         let routine = name.to_uppercase();
         let count = match routine.as_str() {
             "SQLADR" => 2,
-            "SQLPRC" | "SQLPR2" | "SQLNUL" => 3,
+            "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" => 3,
             _ => return Ok(false),
         };
         let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
@@ -171,6 +190,38 @@ impl Machine<'_> {
                 };
                 self.oracle_put(args[1], p)?;
                 self.oracle_put(args[2], s)?;
+            }
+            // "MSG-TEXT ... The field in which to store the error message. (Oracle9i blank-pads
+            // to the end of this field.)", MSG-LENGTH "the actual length of the error message"
+            // (Pro*COBOL Programmer's Guide 10.2, 8-9, 8-10).
+            "SQLGLM" | "SQLGLS" if self.sql.unknown.is_some() => {
+                let why = self.sql.unknown.clone().unwrap_or_default();
+                return Err(Problem::Text(format!("CALL \"{routine}\" gives what is not known, as it comes from {why}")));
+            }
+            "SQLGLM" => {
+                let max = self.oracle_argument(args[1], "MAX-SIZE")?;
+                let size = self.range(&args[0].place)?.len();
+                let message = self.sql.last_message.clone().unwrap_or_default();
+                let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
+                let text = prefix_text(&message, limit);
+                self.oracle_put_text(args[0], text, "SQLGLM")?;
+                self.oracle_put(args[2], text.len() as i128)?;
+            }
+            // "SQLSTM ... blank padded to the length of the buffer. STMLEN returns the actual
+            // number of bytes in the returned statement text, not counting the blank padding.
+            // However, STMLEN returns a zero if an error occurred. ... SQLFC ... the SQL
+            // function code for the SQL command in the statement" (G 10.2, 8-16, 8-17).
+            "SQLGLS" => {
+                let stmlen_in = self.oracle_argument(args[1], "STMLEN")?;
+                let size = self.range(&args[0].place)?.len();
+                let valid = matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
+                let (text, code) = match (valid, self.sql.last_statement.clone()) {
+                    (true, Some((text, code))) => (prefix_text(&text, stmlen_in as usize).to_string(), code),
+                    _ => (String::new(), 0),
+                };
+                self.oracle_put_text(args[0], &text, "SQLGLS")?;
+                self.oracle_put(args[1], text.len() as i128)?;
+                self.oracle_put(args[2], code as i128)?;
             }
             _ => unreachable!("it is one of the routines"),
         }

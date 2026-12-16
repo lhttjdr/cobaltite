@@ -15,8 +15,14 @@ procedure-pointer = 4
 
 # PROGRAM-POINTER is a procedure-pointer (HRLHLHPDF40Q), so it is as long. POINTER-32 is always 4
 # (GUID-1DBCBAE5), as in common.toml. No page tells the size of FUNCTION-POINTER.
+# NCHAR and JAPANESE, the same (HRLHLHEDBC01), have only N, B, / and 0 in the picture, each a
+# character of two bytes (HRLHLHEDBC0N, HRLHLHEDBC0O of Visual COBOL and Enterprise Developer
+# 3.0 to 11.0); SYNCHRONIZED is ignored, as [storage.sync] other does. No manual tells the size
+# of EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER, SEMAPHORE-POINTER or THREAD-POINTER.
 [storage.usage]
 PROGRAM-POINTER = 4
+NCHAR = "two-bytes-each"
+JAPANESE = "two-bytes-each"
 
 [storage.binary]
 signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
@@ -65,3 +71,5 @@ numeric-literals = "micro-focus"
 "types.micro-focus" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.usage.PROGRAM-POINTER" = "manual"
+"storage.usage.NCHAR" = "manual"
+"storage.usage.JAPANESE" = "manual"

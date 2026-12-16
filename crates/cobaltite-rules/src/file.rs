@@ -496,6 +496,9 @@ fn usage_size(v: &Value) -> Result<UsageSize, String> {
     match v.as_str() {
         Some("comp-x") => Ok(UsageSize::CompX),
         Some("two-digits-per-byte") => Ok(UsageSize::TwoDigitsPerByte),
-        _ => bytes(v).map(UsageSize::Bytes).map_err(|e| format!("{e}, \"comp-x\" or \"two-digits-per-byte\"")),
+        Some("two-bytes-each") => Ok(UsageSize::TwoBytesEach),
+        _ => bytes(v)
+            .map(UsageSize::Bytes)
+            .map_err(|e| format!("{e}, \"comp-x\", \"two-digits-per-byte\" or \"two-bytes-each\"")),
     }
 }

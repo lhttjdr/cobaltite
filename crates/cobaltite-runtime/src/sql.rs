@@ -52,6 +52,9 @@ pub struct Sql<P> {
     pub using_oracle: Option<OracleSqlda<P>>,
     /// For Pro*COBOL: USING DESCRIPTOR of FETCH with an SQLDA of Oracle dynamic SQL Method 4.
     pub into_oracle: Option<OracleSqlda<P>>,
+    /// For Pro*COBOL: the runtime context of the CONTEXT USE before it, `None` for DEFAULT or
+    /// without one (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15).
+    pub context: Option<Host<P>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -75,6 +78,103 @@ pub enum SqlAction<P> {
     DeallocateDescriptor { name: AnsiDescriptor<P> },
     SetDescriptor { name: AnsiDescriptor<P>, set: AnsiSet<P> },
     GetDescriptor { name: AnsiDescriptor<P>, get: AnsiGet<P> },
+    /// Pro*COBOL: ALLOCATE of a cursor variable, a ROWID or a locator of a LOB, or CONTEXT
+    /// ALLOCATE of a runtime context, which puts a new handle into it (G E-7, E-14).
+    Allocate { host: Host<P>, kind: HandleKind },
+    /// FREE of the same, and CONTEXT FREE, which puts a null pointer into it (G E-37, E-15).
+    Free { host: Host<P>, kind: HandleKind },
+    /// Pro*COBOL: ENABLE THREADS (G 12-6, E-27).
+    EnableThreads,
+    /// Pro*COBOL: a statement of LOBs (G 13-8 to 13-19, E-42 to E-50).
+    Lob(LobStatement<P>),
+}
+
+/// What a handle of Pro*COBOL is for: the pseudotype of its host variable (G Table 4-6, 4-12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HandleKind {
+    Context,
+    Cursor,
+    Rowid,
+    Blob,
+    Clob,
+    Nclob,
+    Bfile,
+}
+
+impl HandleKind {
+    pub fn is_lob(self) -> bool {
+        matches!(self, HandleKind::Blob | HandleKind::Clob | HandleKind::Nclob | HandleKind::Bfile)
+    }
+}
+
+/// `LOB verb ...`, with its host variables in their order, each for what it is.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LobStatement<P> {
+    pub verb: LobVerb,
+    pub hosts: Vec<(LobRole, Host<P>)>,
+    /// Those of DESCRIBE, for its host variables of `LobRole::Into` in their order.
+    pub attributes: Vec<LobAttribute>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobVerb {
+    Append,
+    Assign,
+    Close,
+    Copy,
+    CreateTemporary,
+    Describe,
+    DisableBuffering,
+    EnableBuffering,
+    Erase,
+    FileCloseAll,
+    FileSet,
+    FlushBuffer,
+    FreeTemporary,
+    Load,
+    /// READ WRITE, or READ ONLY, the default.
+    Open { write: bool },
+    Read,
+    Trim,
+    Write { append: bool, piece: LobPiece },
+}
+
+/// How WRITE gives its data: in one piece, or by polling (G 13-17, 13-20).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobPiece {
+    One,
+    First,
+    Next,
+    Last,
+}
+
+/// What a host variable of a statement of LOBs is: `amt`, `src`, `src_offset`, `dst` (also
+/// `file` of FILE SET), `dst_offset`, `buffer`, `buflen` (also `newlen` of TRIM), the alias
+/// and the file name of FILE SET, and what DESCRIBE puts an attribute into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobRole {
+    Amount,
+    Source,
+    SourceAt,
+    Target,
+    TargetAt,
+    Buffer,
+    Length,
+    Directory,
+    Filename,
+    Into,
+}
+
+/// The attributes of DESCRIBE (G Table 13-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobAttribute {
+    ChunkSize,
+    Directory,
+    FileExists,
+    FileName,
+    IsOpen,
+    IsTemporary,
+    Length,
 }
 
 /// Which row a FETCH gets, or which rowset.
@@ -229,6 +329,12 @@ pub struct Host<P> {
     /// How many there are, if it is a table. The last subscript of its places tells
     /// which one it is, and is 1 here.
     pub occurs: Option<u64>,
+    /// What EXEC SQL VAR gave it (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-36).
+    pub external: Option<External>,
+    /// What EXEC SQL ARRAYLEN says how many elements of a table are used (G 6-12, 6-13).
+    pub arraylen: Option<ArrayLen<P>>,
+    /// Pro*COBOL: it is of a pseudotype, SQL-BLOB and the others, so it holds a handle (G Table 4-6).
+    pub handle: Option<HandleKind>,
 }
 
 impl<P: Occurrence> Host<P> {
@@ -239,8 +345,154 @@ impl<P: Occurrence> Host<P> {
             value: self.value.occurrence(n),
             indicator: self.indicator.as_ref().map(|p| p.occurrence(n)),
             occurs: None,
+            external: self.external.clone(),
+            arraylen: None,
+            handle: self.handle,
         }
     }
+}
+
+/// The dimension of a host table from EXEC SQL ARRAYLEN.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ArrayLen<P> {
+    /// The host variable which stores the dimension.
+    pub dimension: P,
+    /// With the keyword EXECUTE (G 6-13).
+    pub execute: bool,
+}
+
+/// The external datatypes which EXEC SQL VAR assigns (G Table 4-2 on 4-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExternalType {
+    Char,
+    CharF,
+    CharZ,
+    Date,
+    Decimal,
+    Display,
+    DisplayTrailing,
+    Float,
+    Integer,
+    Long,
+    LongRaw,
+    LongVarchar,
+    LongVarraw,
+    Number,
+    OverpunchLeading,
+    OverpunchTrailing,
+    Raw,
+    Rowid,
+    String,
+    Unsigned,
+    UnsignedDisplay,
+    Varchar,
+    Varchar2,
+    Varnum,
+    Varraw,
+}
+
+impl ExternalType {
+    /// The code of Table 4-2 on page 4-3. CHAR is 96 here, as PICX=CHARF is the default (4-23).
+    pub fn code(self) -> i32 {
+        match self {
+            ExternalType::Char | ExternalType::CharF => 96,
+            ExternalType::CharZ => 97,
+            ExternalType::Date => 12,
+            ExternalType::Decimal => 7,
+            ExternalType::Display => 91,
+            ExternalType::DisplayTrailing => 152,
+            ExternalType::Float => 4,
+            ExternalType::Integer => 3,
+            ExternalType::Long => 8,
+            ExternalType::LongRaw => 24,
+            ExternalType::LongVarchar => 94,
+            ExternalType::LongVarraw => 95,
+            ExternalType::Number => 2,
+            ExternalType::OverpunchLeading => 172,
+            ExternalType::OverpunchTrailing => 154,
+            ExternalType::Raw => 23,
+            ExternalType::Rowid => 11,
+            ExternalType::String => 5,
+            ExternalType::Unsigned => 68,
+            ExternalType::UnsignedDisplay => 153,
+            ExternalType::Varchar => 9,
+            ExternalType::Varchar2 => 1,
+            ExternalType::Varnum => 6,
+            ExternalType::Varraw => 15,
+        }
+    }
+
+    /// The name of Table 4-2.
+    pub fn name(self) -> &'static str {
+        match self {
+            ExternalType::Char => "CHAR",
+            ExternalType::CharF => "CHARF",
+            ExternalType::CharZ => "CHARZ",
+            ExternalType::Date => "DATE",
+            ExternalType::Decimal => "DECIMAL",
+            ExternalType::Display => "DISPLAY",
+            ExternalType::DisplayTrailing => "DISPLAY TRAILING",
+            ExternalType::Float => "FLOAT",
+            ExternalType::Integer => "INTEGER",
+            ExternalType::Long => "LONG",
+            ExternalType::LongRaw => "LONG RAW",
+            ExternalType::LongVarchar => "LONG VARCHAR",
+            ExternalType::LongVarraw => "LONG VARRAW",
+            ExternalType::Number => "NUMBER",
+            ExternalType::OverpunchLeading => "OVERPUNCH LEADING",
+            ExternalType::OverpunchTrailing => "OVERPUNCH TRAILING",
+            ExternalType::Raw => "RAW",
+            ExternalType::Rowid => "ROWID",
+            ExternalType::String => "STRING",
+            ExternalType::Unsigned => "UNSIGNED",
+            ExternalType::UnsignedDisplay => "UNSIGNED DISPLAY",
+            ExternalType::Varchar => "VARCHAR",
+            ExternalType::Varchar2 => "VARCHAR2",
+            ExternalType::Varnum => "VARNUM",
+            ExternalType::Varraw => "VARRAW",
+        }
+    }
+
+    /// The bytes of the length field which the host variable has, or `None` if it has none.
+    pub fn varying(self) -> Option<usize> {
+        match self {
+            ExternalType::Varchar | ExternalType::Varraw => Some(2),
+            ExternalType::LongVarchar | ExternalType::LongVarraw => Some(4),
+            _ => None,
+        }
+    }
+
+    /// Whether it is a character string which is not numeric.
+    pub fn is_text(self) -> bool {
+        matches!(
+            self,
+            ExternalType::Char
+                | ExternalType::CharF
+                | ExternalType::CharZ
+                | ExternalType::Long
+                | ExternalType::LongVarchar
+                | ExternalType::String
+                | ExternalType::Varchar
+                | ExternalType::Varchar2
+        )
+    }
+
+    /// Whether it is binary data.
+    pub fn is_raw(self) -> bool {
+        matches!(self, ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw)
+    }
+}
+
+/// What EXEC SQL VAR gives a host variable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct External {
+    pub kind: ExternalType,
+    /// The length or precision and scale which the VAR statement gives.
+    pub length: Option<u64>,
+    pub precision: Option<i64>,
+    pub scale: Option<i64>,
+    /// CONVBUFSZ, which only tells the runtime how large its conversion buffer is (4-36).
+    pub conv_buffer: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -391,6 +643,7 @@ impl<P> Sql<P> {
             describes_oracle: self.describes_oracle.as_ref().map(|(d, is_bind)| (d.map(f), *is_bind)),
             using_oracle: self.using_oracle.as_ref().map(|d| d.map(f)),
             into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
+            context: self.context.as_ref().map(|h| h.map(f)),
         }
     }
 }
@@ -466,6 +719,14 @@ impl<P> SqlAction<P> {
             SqlAction::DeallocateDescriptor { name } => SqlAction::DeallocateDescriptor { name: name.map(f) },
             SqlAction::SetDescriptor { name, set } => SqlAction::SetDescriptor { name: name.map(f), set: set.map(f) },
             SqlAction::GetDescriptor { name, get } => SqlAction::GetDescriptor { name: name.map(f), get: get.map(f) },
+            SqlAction::Allocate { host, kind } => SqlAction::Allocate { host: host.map(f), kind: *kind },
+            SqlAction::Free { host, kind } => SqlAction::Free { host: host.map(f), kind: *kind },
+            SqlAction::EnableThreads => SqlAction::EnableThreads,
+            SqlAction::Lob(l) => SqlAction::Lob(LobStatement {
+                verb: l.verb,
+                hosts: l.hosts.iter().map(|(role, h)| (*role, h.map(f))).collect(),
+                attributes: l.attributes.clone(),
+            }),
         }
     }
 
@@ -531,7 +792,15 @@ impl<P> SqlText<P> {
 
 impl<P> Host<P> {
     pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Host<Q> {
-        Host { name: self.name.clone(), value: self.value.map(f), indicator: self.indicator.as_ref().map(&mut *f), occurs: self.occurs }
+        Host {
+            name: self.name.clone(),
+            value: self.value.map(f),
+            indicator: self.indicator.as_ref().map(&mut *f),
+            occurs: self.occurs,
+            external: self.external.clone(),
+            arraylen: self.arraylen.as_ref().map(|a| ArrayLen { dimension: f(&a.dimension), execute: a.execute }),
+            handle: self.handle,
+        }
     }
 }
 

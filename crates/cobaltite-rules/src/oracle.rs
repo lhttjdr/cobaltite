@@ -32,6 +32,11 @@ pub struct OracleOptions {
     pub type_code_ansi: bool,
     /// UNSAFE_NULL (14-30)
     pub unsafe_null: bool,
+    /// VARCHAR=YES (14-31): a group of two items at level 49 is a VARCHAR.
+    pub varchar: bool,
+    /// THREADS=YES (14-29, 12-5): a program can have ENABLE THREADS, and each executable
+    /// statement must be after a CONTEXT USE of a runtime context of its own.
+    pub threads: bool,
 }
 
 impl Default for OracleOptions {
@@ -44,6 +49,8 @@ impl Default for OracleOptions {
             dynamic_ansi: false,
             type_code_ansi: false,
             unsafe_null: false,
+            varchar: false,
+            threads: false,
         }
     }
 }
@@ -53,7 +60,7 @@ impl Default for OracleOptions {
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
 
 /// The micro options which [`OracleOptions`] has.
-const MICRO: [&str; 6] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL"];
+const MICRO: [&str; 7] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL", "VARCHAR"];
 
 /// The page of an option of [`OracleOptions`], which says that it cannot be in the program, with
 /// EXEC ORACLE OPTION. `None` for other options.
@@ -65,6 +72,8 @@ pub fn not_inline(name: &str) -> Option<&'static str> {
         "MODE" => "14-22",
         "TYPE_CODE" => "14-29",
         "UNSAFE_NULL" => "14-30",
+        "VARCHAR" => "14-31",
+        "THREADS" => "14-29",
         _ => return None,
     })
 }
@@ -111,7 +120,7 @@ impl OracleOptions {
                 if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") {
                     continue;
                 }
-                if name != "MODE" && !MICRO.contains(&name.as_str()) {
+                if name != "MODE" && name != "THREADS" && !MICRO.contains(&name.as_str()) {
                     return Err(format!("not supported: the option {name}={value} of Pro*COBOL"));
                 }
                 given.retain(|(n, _, _)| *n != name);
@@ -157,6 +166,8 @@ impl OracleOptions {
             dynamic_ansi: one_of("DYNAMIC")?,
             type_code_ansi: one_of("TYPE_CODE")?,
             unsafe_null: yes_no("UNSAFE_NULL")?,
+            varchar: yes_no("VARCHAR")?,
+            threads: yes_no("THREADS")?,
         };
         if out.unsafe_null && mode != Mode::Oracle {
             return Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into());
@@ -192,14 +203,23 @@ mod tests {
         assert!(!of(&["MODE=ANSI14", "CLOSE_ON_COMMIT=NO"], &[]).unwrap().close_on_commit);
         assert!(!of(&["MODE=ANSI"], &["CLOSE_ON_COMMIT=NO"]).unwrap().close_on_commit);
         assert_eq!(of(&["DYNAMIC=ANSI"], &["MODE=ANSI13"]).unwrap().dynamic_ansi, true);
+        // THREADS is not a micro option of MODE (14-29).
+        assert!(of(&["THREADS=YES"], &[]).unwrap().threads);
+        assert!(!of(&["MODE=ANSI"], &[]).unwrap().threads);
+        assert!(of(&["THREADS=MAYBE"], &[]).is_err());
     }
 
     #[test]
     fn wrong_options() {
         assert_eq!(of(&["MODE=ANSI", "UNSAFE_NULL=YES"], &[]), Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into()));
         assert_eq!(of(&["TYPE_CODE=ANSI"], &[]), Err("TYPE_CODE=ANSI is allowed only with DYNAMIC=ANSI (10-9)".into()));
-        assert_eq!(of(&["VARCHAR=YES"], &[]), Err("not supported: the option VARCHAR=YES of Pro*COBOL".into()));
+        assert_eq!(of(&["VARCHAR=MAYBE"], &[]), Err("VARCHAR=MAYBE is neither YES nor NO".into()));
         assert_eq!(of(&["END_OF_FETCH=0"], &[]), Err("END_OF_FETCH=0 is neither 100 nor 1403 (14-14)".into()));
         assert!(of(&["MAXOPENCURSORS=20", "ORACA=NO"], &[]).is_ok());
+        assert!(!of(&[], &[]).unwrap().varchar);
+        assert!(!of(&["MODE=ANSI"], &[]).unwrap().varchar);
+        assert!(of(&["VARCHAR=YES"], &[]).unwrap().varchar);
+        assert!(of(&["VARCHAR=YES"], &["MODE=ANSI"]).unwrap().varchar);
+        assert!(of(&["MODE=ANSI"], &["VARCHAR=YES"]).unwrap().varchar);
     }
 }

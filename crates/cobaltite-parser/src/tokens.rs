@@ -64,6 +64,11 @@ pub fn cobol_tokens(
     let tokens = TokenSeparator::new(Box::new(area));
     let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
     let comments = if executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+    // The text of NOTE has no literals, also for COPY and REPLACE.
+    let comments: Box<dyn Source> = match dialect {
+        Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
+        None => comments,
+    };
 
     let preprocessing = project.is_preprocessing(file);
     let grammar = cobaltite_grammars::COBOL;
@@ -83,7 +88,9 @@ pub fn cobol_tokens(
         Replacing::new(if debugging_lines { Box::new(DebuggingLines::new(source)) } else { source })
     };
     let ignores_libraries = dialect.is_some_and(|d| d.ignores_missing_libraries());
-    let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines).ignoring_missing_libraries(ignores_libraries);
+    let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines)
+        .ignoring_missing_libraries(ignores_libraries)
+        .with_dialect(dialect);
     let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone());
     // After the copybooks, which can have SQL as well.
     let continuations = ContinuationOfLines::new(Box::new(SqlComments::new(Box::new(sql))));

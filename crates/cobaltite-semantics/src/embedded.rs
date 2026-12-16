@@ -78,6 +78,10 @@ fn sql_access(within: &[String]) -> Access {
     let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "bareHostParameterSpecification" | "indicator"));
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "returningInto" | "callInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
+        // Pro*COBOL: ALLOCATE puts a handle in it, CONTEXT FREE a null pointer (E-7, E-14, E-15,
+        // 12-7); a locator of a LOB which the manual marks IN OUT can be changed (13-8 to 13-18).
+        "allocateHostStatement" | "contextAllocate" | "contextFree" | "lobOut" => Access::Write,
+        "freeHostStatement" | "lobInOut" => Access::Any,
         _ if is("executeInto") => Access::Write,
         // Only the procedure knows which of its parameters it sets, the block of PL/SQL which of
         // its host variables, and the program of WHENEVER ... DO CALL which of its own.
@@ -110,7 +114,7 @@ fn cursor(exec: &Rc<Tree>, statement: &str) -> Option<String> {
 /// Whether the statement sets SQLCODE and the like; not if it is only for the
 /// precompiler.
 pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
-    const DECLARATIONS: [&str; 7] = [
+    const DECLARATIONS: [&str; 9] = [
         "includeStatement",
         "wheneverStatement",
         "declareCursorStatement",
@@ -118,9 +122,13 @@ pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
         "declareSectionStatement",
         "declareDatabaseStatement",
         "declareStatementStatement",
+        "varStatement",
+        "arraylenStatement",
     ];
+    // CONTEXT USE is a directive of Pro*COBOL, as WHENEVER is (12-6, E-15).
+    let is_directive = |s: &Rc<Tree>| s.child_named("contextStatement").is_some_and(|c| c.has_child("contextUse"));
     exec.is_node_named("execSQLStatement")
-        && first_below(exec, "sqlStatement").is_some_and(|s| !DECLARATIONS.iter().any(|d| s.has_child(d)))
+        && first_below(exec, "sqlStatement").is_some_and(|s| !DECLARATIONS.iter().any(|d| s.has_child(d)) && !is_directive(&s))
 }
 
 // -- HTML --------------------------------------------------------------------
