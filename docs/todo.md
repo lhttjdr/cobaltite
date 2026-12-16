@@ -234,6 +234,20 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
 
+## Speed of parsing
+
+- Embedded SQL with nested subqueries takes time in proportion to the number of tokens
+  times how deep they are nested, though programs take time in proportion to their size
+  (`parse_speed time sql`). Each `WHERE`, search condition and term in parentheses in
+  `SQL.kg` has its own `%upto` (`whereBoundary`, `or`, `and`, `%notnested ')'`) and its
+  own `%balancing`. As `%notnested` looks at the balancer of its own level, every level
+  tests its boundary at every token within it, and the answers of the levels may differ.
+  How often a limiter was tried, for subqueries nested 1 to 6 deep: 872, 2,056, 3,678,
+  5,748, 8,301 and 11,267. It could be one `%balancing` for the whole statement, with
+  the boundaries of the levels told apart by how deep the parentheses are, or the
+  operands of `AND` and `OR` found by one pass over the tokens. Either may change the
+  trees, which are now those of Koopa.
+
 ## Translating to Java
 
 How it works is in [java.md](java.md), and what is supported in
@@ -382,9 +396,8 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
   their parameters are known in the section, but not their types, and the arguments are not checked
-  against them (GUID-7241BE36). A section with `RETURNING` used as a function, `DISPLAY ADDVARS(I1, I2)`, is
-  taken for an item with subscripts and reported as not defined. Locals of `DECLARE` are reported as not
-  defined as well, also outside such sections.
+  against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
+  a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
