@@ -81,7 +81,19 @@ const PROGRAMS: &[(&str, &str)] = &[
     (N, "PERFORM 4 TIMES ADD 1 TO I EVALUATE I WHEN 1 WHEN 2 DISPLAY 'A' WHEN 3 EXIT PERFORM WHEN OTHER DISPLAY 'B' END-EVALUATE END-PERFORM
          MOVE 'B' TO X EVALUATE X WHEN 'A' DISPLAY 'NO' WHEN 'B ' DISPLAY 'YES' END-EVALUATE."),
     (N, "IF N = 0 IF I = 1 DISPLAY 1 ELSE DISPLAY 2 ELSE DISPLAY 3. IF N = 1 NEXT SENTENCE ELSE IF I = 0 DISPLAY 4 IF J = 0 DISPLAY 5."),
+    ("01 S PIC S9(5) VALUE -12345.\n01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -505.\n01 D PIC S9 VALUE 3.\n01 N PIC 99 VALUE 0.\n01 M PIC 99 VALUE 0.",
+     "INSPECT S TALLYING N FOR ALL '-' M FOR ALL '5'. DISPLAY N M. INSPECT L TALLYING N FOR CHARACTERS M FOR ALL '5' BEFORE D. DISPLAY N M.
+      MOVE ZERO TO N INSPECT S TALLYING N FOR LEADING '1' CHARACTERS AFTER D. DISPLAY N."),
+    ("01 G.\n 05 P1 PIC 99PP VALUE 1200.\n 05 P2 PIC SVPP99 VALUE -0.0012.\n 05 P3 PIC PP9 COMP-3 VALUE 0.003.", "IF P1 IS NUMERIC AND P2 IS NUMERIC AND P3 IS NUMERIC DISPLAY 'ALL'.
+      MOVE 'A1' TO G(1:2) IF P1 IS NOT NUMERIC DISPLAY 'NOT P1'. MOVE '12' TO G(3:2) IF P2 IS NUMERIC DISPLAY 'P2'. MOVE 'x' TO G(5:1) IF P3 NOT NUMERIC DISPLAY 'NOT P3'."),
+    ("01 P1 PIC S9PP VALUE 200.\n01 P2 PIC S9P(17) SIGN LEADING SEPARATE VALUE -100000000000000000.\n01 P3 PIC 99PPP VALUE 12000.\n01 X PIC X(20).",
+     "MOVE P1 TO X DISPLAY X '|'. MOVE P2 TO X DISPLAY X '|'. MOVE P3 TO X DISPLAY X '|'. MOVE 7 TO P1 MOVE P1 TO X DISPLAY X '|'."),
     // PERFORM and jumps.
+    (N, "PERFORM WITH TEST AFTER VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER J FROM 5 BY -2 UNTIL J < 2 DISPLAY I J END-PERFORM DISPLAY I J.
+         PERFORM TEST AFTER VARYING I FROM 1 BY 1 UNTIL I >= 2 AFTER J FROM 1 BY 1 UNTIL J >= 2 AFTER N FROM 7 BY 3 UNTIL N > 9 DISPLAY I J N END-PERFORM.
+         PERFORM TEST AFTER VARYING I FROM 3 BY 1 UNTIL I > 0 AFTER J FROM 3 BY 1 UNTIL J > 0 DISPLAY 'ONCE' I J END-PERFORM."),
+    ("01 K PIC 9.\n01 L PIC 9.", "PERFORM TEST AFTER VARYING K FROM 1 BY 1 UNTIL K = 2 AFTER L FROM 1 BY 1 UNTIL L = 3 DISPLAY 'A' END-PERFORM.
+         PERFORM TEST AFTER VARYING K FROM 1 BY 1 UNTIL K = 2 AFTER L FROM 1 BY 1 UNTIL L = 2 DISPLAY 'B' END-PERFORM."),
     (N, "PERFORM B VARYING I FROM 1 BY 1 UNTIL I > 2 AFTER J FROM I BY 1 UNTIL J > 3. DISPLAY '|' I J. PERFORM C THRU D 2 TIMES.
          DISPLAY '.'. STOP RUN. B. DISPLAY I J ' ' NO ADVANCING. C. DISPLAY 'C' NO ADVANCING. D. DISPLAY 'D' NO ADVANCING."),
     (N, "MOVE 1 TO I PERFORM WITH TEST AFTER UNTIL I > 1 DISPLAY I ADD 5 TO I END-PERFORM
@@ -250,6 +262,7 @@ const PROGRAMS: &[(&str, &str)] = &[
     (VALUES, "STRING FUNCTION TRIM(X) '/' FUNCTION TRIM(X LEADING) INTO W DISPLAY W. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X)) + 1 DISPLAY N. MOVE FUNCTION LENGTH(X) TO N DISPLAY N."),
     (VALUES, "DISPLAY FUNCTION CURRENT-DATE. MOVE FUNCTION CURRENT-DATE TO W DISPLAY W '|'. MOVE FUNCTION CURRENT-DATE(1:8) TO W DISPLAY W. DISPLAY FUNCTION CURRENT-DATE(9:4) FUNCTION CURRENT-DATE(2:3).
               MOVE FUNCTION CURRENT-DATE(5:2) TO N DISPLAY N. MOVE FUNCTION CURRENT-DATE(17:5) TO W DISPLAY W."),
+    (VALUES, "DISPLAY FUNCTION WHEN-COMPILED. DISPLAY FUNCTION WHEN-COMPILED(1:8) '|' FUNCTION WHEN-COMPILED(9:6). MOVE FUNCTION WHEN-COMPILED TO W DISPLAY W '|'."),
     (VALUES, "COMPUTE R = FUNCTION NUMVAL(V) DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C(' $1,234.56CR') * 2 DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C('- CHF 1,2 ' 'CHF') DISPLAY R. COMPUTE R = FUNCTION NUMVAL-C('C 5CR' 'C') DISPLAY R.
               MOVE 'F' TO C COMPUTE R = FUNCTION NUMVAL-C('F7' C) DISPLAY R. MOVE '.5' TO V COMPUTE R ROUNDED = FUNCTION NUMVAL(V) / 3 DISPLAY R.
               MOVE '12 -' TO V COMPUTE N = FUNCTION NUMVAL(V) DISPLAY N. IF FUNCTION NUMVAL(V) = -12 DISPLAY 'SAME'. MOVE 'x' TO V COMPUTE N = FUNCTION NUMVAL(V) DISPLAY 'NO'."),
@@ -492,11 +505,10 @@ fn what_is_refused() {
         refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
     }
     let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";
-    refused(edited, "MOVE E TO N.", "not supported in Java: MOVE of the edited E to a number");
-    refused(edited, "MOVE E TO F.", "not supported in Java: MOVE of the edited E to a number");
-    refused(edited, "INSPECT S TALLYING N FOR ALL '1'.", "not supported in Java: INSPECT with S, which has a sign");
-    refused(edited, "INSPECT E TALLYING N FOR ALL S.", "not supported in Java: INSPECT with S, which has a sign");
-    refused(edited, "INITIALIZE F REPLACING NUMERIC-EDITED BY N.", "not supported in Java: INITIALIZE F");
+    refused("01 E PIC ZZPP.\n01 N PIC 9(4).", "MOVE E TO N.", "not supported in Java: MOVE of the edited E, which has P in its picture, to a number");
+    refused(edited, "INSPECT S REPLACING ALL '1' BY '2'.", "not supported in Java: REPLACING or CONVERTING in S, which has a sign");
+    refused(edited, "INSPECT S CONVERTING '1' TO '2'.", "not supported in Java: REPLACING or CONVERTING in S, which has a sign");
+    refused("01 G.\n 05 E PIC X OCCURS 2.", "INITIALIZE G REPLACING ALPHANUMERIC BY 'A'.", "not supported in Java: INITIALIZE G REPLACING, as it has OCCURS or REDEFINES");
     refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
     refused("01 U PIC N(2).", "MOVE SPACES TO U.", "not supported in Java: U, which has national or DBCS characters");
     refused("01 X PIC X(2).", "DISPLAY N'ab'.", "not supported in Java: national literals");
@@ -678,13 +690,15 @@ fn what_scaled_pictures_look_like() {
 /// remainder, and of numbers with a P in their picture.
 const SIZES: &str = "01 G.\n 05 A PIC 99 VALUE 95.\n 05 B PIC S9V9 VALUE 1.5.\n 05 C PIC 9 VALUE 3.\n01 H.\n 05 A PIC 99 VALUE 10.\n 05 B PIC S9V9 VALUE 9.\n 05 C PIC 9 VALUE 8.\n\
                      01 Q PIC S99 VALUE 0.\n01 Q2 PIC S9V9 VALUE 0.\n01 R PIC S9V99 VALUE 0.\n01 N PIC S9(3) VALUE 17.\n01 Z PIC 9 VALUE 0.\n\
-                     01 P1 PIC 99PP VALUE 0.\n01 P2 PIC PP99 VALUE 0.\n01 P3 PIC SVPP9 VALUE 0.\n01 W PIC S9(6)V9(6).\n01 E1 PIC $999.00.\n01 E2 PIC .9999/99.";
+                     01 P1 PIC 99PP VALUE 0.\n01 P2 PIC PP99 VALUE 0.\n01 P3 PIC SVPP9 VALUE 0.\n01 W PIC S9(6)V9(6).\n01 E1 PIC $999.00.\n01 E2 PIC .9999/99.\n01 E3 PIC ***99.";
 const SIZE_ERRORS: &[&str] = &[
     "SUBTRACT -9 FROM N GIVING E1 ROUNDED ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-SUBTRACT DISPLAY E1.
      MULTIPLY N BY 100 GIVING E1 Q ROUNDED ON SIZE ERROR DISPLAY 'SE' END-MULTIPLY DISPLAY E1 ' ' Q.
      MULTIPLY N BY 3.456 GIVING Q E1 ROUNDED ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-MULTIPLY DISPLAY E1 ' ' Q.
      DIVIDE 3.14159 BY 7 GIVING Q2 REMAINDER E2 ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-DIVIDE DISPLAY Q2 ' ' E2.
-     DIVIDE N BY 0.5 GIVING Q REMAINDER E2 ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY Q ' ' E2.",
+     DIVIDE N BY 0.5 GIVING Q REMAINDER E2 ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY Q ' ' E2.
+     DIVIDE 2 INTO 103 GIVING Q REMAINDER E3 DISPLAY Q ' ' E3. DIVIDE 1.7 BY 0.5 GIVING Q2 ROUNDED REMAINDER E2 DISPLAY Q2 ' ' E2.
+     DIVIDE 7 INTO 103 GIVING E1 REMAINDER E3 DISPLAY E1 ' ' E3. DIVIDE 7 INTO 103 GIVING E1 ROUNDED REMAINDER R ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY E1 ' ' R END-DIVIDE.",
     "ADD CORRESPONDING G TO H ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-ADD DISPLAY H.
      ADD CORRESPONDING H TO G ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-ADD DISPLAY G.",
     "SUBTRACT CORRESPONDING G FROM H ROUNDED ON SIZE ERROR DISPLAY 'SE' END-SUBTRACT DISPLAY H.
@@ -719,4 +733,69 @@ fn renamed_edited_item() {
     let data = "01 W.\n 02 W1 PIC 99V9.\n 02 W2 PIC ***,***.**.\n 02 W3 PIC XXXX.\n 66 R11 RENAMES W2.";
     let procedure = "MOVE SPACE TO W. MOVE 234.5 TO R11. DISPLAY W2 '|'. IF W2 = '****234.50' DISPLAY 'OK'.";
     check_all("renamed-edited", &[source("T", data, procedure)]);
+}
+
+/// WITH TEST AFTER and AFTER: the innermost item is tested first after each round.
+#[test]
+fn test_after_varying() {
+    let procedure = "PERFORM TEST AFTER VARYING K FROM 1 BY 1 UNTIL K = 2 AFTER L FROM 1 BY 1 UNTIL L = 3 DISPLAY 'A' END-PERFORM.";
+    let expected = "if (l != 3) {\n                l = (l + 1) % 10;\n                continue;\n            }\n            if (k != 2) {\n                k = (k + 1) % 10;\n                l = 1;\n                continue;\n            }\n            break;";
+    has("01 K PIC 9.\n01 L PIC 9.", procedure, &[expected]);
+}
+
+/// INITIALIZE with REPLACING sets only the items of the categories it names.
+const REPLACED: &str = "01 G.\n 03 G1 PIC 9(6) VALUE 1.\n 03 G2 PIC $(3)9.99 VALUE '$12.34'.\n 03 G3 PIC X(10) VALUE 'old'.\n 03 G4 PIC XXBXX/XX VALUE 'ab cd/ef'.\n\
+                        03 G5 PIC A(6) VALUE 'xyz'.\n 03 FILLER PIC X(3) VALUE '---'.\n 03 G6 PIC S9(3) COMP VALUE -4.\n 03 G7 PIC X(4) JUSTIFIED RIGHT VALUE 'r'.\n\
+                        01 N PIC 9(4) VALUE 1234.\n01 T PIC X(3) VALUE 'tt'.";
+const REPLACING: &[&str] = &[
+    "INITIALIZE G REPLACING ALPHABETIC BY 'AB' NUMERIC BY 7. DISPLAY G1 '|' G2 '|' G3 '|' G4 '|' G5 '|' G6 '|' G7 '|'.",
+    "INITIALIZE G REPLACING NUMERIC-EDITED BY 5.5 ALPHANUMERIC-EDITED BY 'WXYZ12' ALPHANUMERIC BY 'q'. DISPLAY G.",
+    "INITIALIZE G REPLACING NUMERIC BY N ALPHANUMERIC BY T. DISPLAY G1 '|' G3 '|' G6 '|' G7 '|' G5 '|'.",
+    "INITIALIZE G3 REPLACING ALPHANUMERIC BY 'one'. INITIALIZE G6 REPLACING NUMERIC BY -12. DISPLAY G3 '|' G6.",
+    "MOVE '$99.99' TO G2 MOVE 'abcdefgh' TO G4 INITIALIZE G2 G4 G3 G1. DISPLAY G2 '|' G4 '|' G3 '|' G1.",
+    "MOVE ALL 'x' TO G. INITIALIZE G. DISPLAY G '|'.",
+];
+
+#[test]
+fn initialize_replacing() {
+    for (what, dialect) in [("replacing", Dialect::Ibm), ("gc-replacing", Dialect::GnuCobol)] {
+        let sources: Vec<_> = REPLACING.iter().enumerate().map(|(i, p)| vec![source(&format!("R{i}"), REPLACED, p)]).collect();
+        check_groups_by(what, &sources, &[], dialect);
+    }
+}
+
+/// MOVE of a numeric-edited item to a number: the number which it shows, also
+/// as characters which were put into it.
+const DE_EDITED: &str = "01 E1 PIC $(4)9.99CR VALUE ' $123.45CR'.\n01 E2 PIC --9B.99B99/99 VALUE '-12 .34 56/78'.\n\
+                         01 E3 PIC ***,**9.99 VALUE '**1,234.50'.\n01 E4 PIC ZZ9V99 VALUE '  789'.\n01 E5 PIC +ZZ9.9DB VALUE '+ 12.5DB'.\n\
+                         01 E6 PIC $$$,$$9 VALUE '   $0'.\n01 E7 PIC 9B9-.\n01 E8 PIC ZZZ.ZZ VALUE ' '.\n\
+                         01 N1 PIC S9(4)V99.\n01 N2 PIC S99V9(6).\n01 N3 PIC 9(6)V9.\n01 F PIC -ZZ,ZZ9.99.\n01 W PIC X(13).";
+const DE_EDITING: &[&str] = &[
+    "MOVE E1 TO N1 DISPLAY N1. MOVE E2 TO N2 DISPLAY N2. MOVE E3 TO N3 DISPLAY N3. MOVE E4 TO N1 DISPLAY N1.
+     MOVE E5 TO N1 DISPLAY N1. MOVE E6 TO N3 DISPLAY N3. MOVE E8 TO N1 DISPLAY N1. MOVE E1 TO F DISPLAY F. MOVE E2 TO F DISPLAY F.",
+    "MOVE 1234.5 TO E1 MOVE E1 TO N1 DISPLAY E1 ' ' N1. MOVE -0.5 TO E1 MOVE E1 TO N1 DISPLAY E1 ' ' N1.
+     MOVE '  $12.00  ' TO E1 MOVE E1 TO N1 DISPLAY N1. MOVE '1 2-' TO E7 MOVE E7 TO N1 DISPLAY N1.",
+    "MOVE ' $12.x5CR' TO E1 MOVE E1 TO N1 DISPLAY 'NO'.",
+    "MOVE '1-2 ' TO E7 MOVE E7 TO N1 DISPLAY 'NO'.",
+];
+
+#[test]
+fn de_editing() {
+    for (what, dialect) in [("de-editing", Dialect::Ibm), ("gc-de-editing", Dialect::GnuCobol)] {
+        let sources: Vec<_> = DE_EDITING.iter().enumerate().map(|(i, p)| vec![source(&format!("D{i}"), DE_EDITED, p)]).collect();
+        check_groups_by(what, &sources, &[], dialect);
+    }
+}
+
+/// IS of a CLASS from SPECIAL-NAMES: all bytes of the item, also of a number.
+#[test]
+fn classes_of_characters() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CLASSES.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+                   CLASS VOWEL IS 'A' 'E' 'I' 'O' 'U'\n CLASS HEX IS '0' THRU '9' 'A' THRU 'F'.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 X PIC X(4) VALUE 'AEIO'.\n01 Y PIC X(4) VALUE 'AE O'.\n01 N PIC 9(3) VALUE 123.\n01 G.\n 05 G1 PIC XX VALUE 'BE'.\n 05 G2 PIC 99 VALUE 7.\n\
+                   PROCEDURE DIVISION.\n    IF X IS VOWEL DISPLAY 'X'.\n    IF Y IS NOT VOWEL DISPLAY 'NOT Y'.\n    IF N HEX DISPLAY 'N'.\n\
+                   IF G IS HEX DISPLAY 'G'.\n    MOVE 'Z' TO G1(1:1) IF G NOT HEX DISPLAY 'NOT G'.\n    STOP RUN.\n";
+    for (i, dialect) in [Dialect::Ibm, Dialect::GnuCobol].into_iter().enumerate() {
+        check_groups_by(&format!("classes-{i}"), &[vec![program.to_string()]], &[], dialect);
+    }
 }

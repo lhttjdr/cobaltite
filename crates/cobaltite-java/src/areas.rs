@@ -299,6 +299,8 @@ impl Translator<'_> {
             let mut bytes = vec![b' '; size];
             if let Some(n) = self.format(item) {
                 n.clear(&mut bytes);
+            } else if let Some(edited) = self.edited_initial(item) {
+                bytes = edited;
             } else if self.initialized(item).is_none() {
                 return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
             }

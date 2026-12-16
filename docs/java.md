@@ -213,6 +213,18 @@ interpreter decides what is right, and the tests compare with it.
   after a size error of the quotient only GnuCOBOL still stores the remainder (`divide_by_store`). For a
   picture with `P` only its digits are tested and stored, and for a numeric-edited item the digits of its
   picture before the point (`checked_value`).
+- **MOVE of a numeric-edited item to a number** is `Cobol.deEdit`, a port of `Editing::number` of
+  the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
+  read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
+- **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
+  item which they cover (`initialize_replacing`). With an item after `BY` it is the `MOVE`s of the IR.
+- **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
+  item first, and goes on with `continue` (`perform_varying_after`).
+- **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
+  (`inspected`). `REPLACING` and `CONVERTING` in such a number are refused, as for IBM a negative number keeps
+  its sign there also when it becomes zero, which a Java number cannot have.
+- **WHEN-COMPILED** is when the program started, as with `cobaltite run`: `Cobol.STARTED`, which takes the
+  time when `Cobol` is loaded. The property `cobaltite.clock` makes that clock a fixed one for tests.
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
   as it was, for which each `READ` would have to look at it.

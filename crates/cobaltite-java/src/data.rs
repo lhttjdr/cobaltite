@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Area, Condition, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
-use cobaltite_runtime::{Number, Repr, SignPlace};
+use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
@@ -1016,7 +1016,28 @@ impl<'a> Translator<'a> {
         let picture = i.picture.as_ref()?;
         // An edited zero, or spaces with slashes in them.
         let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
-        is_plain.then(|| "\"\"".into())
+        if is_plain {
+            return Some("\"\"".into());
+        }
+        self.edited_initial(item).map(|bytes| quoted(&bytes))
+    }
+
+    /// The bytes which INITIALIZE puts into an edited item: an edited zero, or
+    /// spaces with the characters which its picture inserts, as in the IR.
+    pub fn edited_initial(&self, item: ItemId) -> Option<Vec<u8>> {
+        let i = &self.program.items[item];
+        let picture = i.picture.as_ref()?;
+        let comma = self.program.pictures.decimal_point_is_comma;
+        let numeric = || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok();
+        let (editing, source) = match picture.category {
+            Category::NumericEdited => (numeric()?, Figurative::Zero),
+            Category::Numeric if i.blank_when_zero => (numeric()?, Figurative::Zero),
+            Category::AlphanumericEdited => (Editing::text(&picture.text).ok()?, Figurative::Space),
+            _ => return None,
+        };
+        let mut bytes = vec![0; size_of(i)];
+        move_to(&Kind::Edited(editing), &mut bytes, Source::Figurative(&source)).ok()?;
+        Some(bytes)
     }
 }
 
