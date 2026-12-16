@@ -411,7 +411,8 @@ end
 def classObjectDefinition = %only(MF FUJITSU)
     [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
     'CLASS-OBJECT' .
-    [OBJECT-STORAGE SECTION . (recordDescriptionEntry)*]
+    # [MF OO COBOL] The data of the class (HRLHLHOOXT05).
+    [objectStorageSection | OBJECT-STORAGE SECTION . (recordDescriptionEntry)*]
     definitionBody
     END 'CLASS-OBJECT' .
 end
@@ -7396,6 +7397,7 @@ def identifier_format6 =
     ( %except(IBM ILE TANDEM ACU RM ISO<2002) EXCEPTION-OBJECT
     | NULL
     | SELF
+    | %only(MF) SELFCLASS               # [MF OO COBOL] The class object of SELF.
     | [ className OF ] SUPER
     )
 end

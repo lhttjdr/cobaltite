@@ -24,8 +24,6 @@
 #   "innermost", but not told for files. Nor would it matter yet: every program with a
 #   declarative for a mode is refused by files.declaratives-after-close.
 # - display-numbers: not for all items, see below.
-# - objects: classes of Micro Focus are its own (native, .NET and JVM COBOL), not as IBM has
-#   them for Java, which is the only other value.
 format = 1
 name = "MF-run"
 
@@ -147,6 +145,10 @@ pointers = "micro-focus"
 # HRLHLHPDF306 in 8.0), so the pages do not agree for one with RECURSIVE and without it, which
 # is refused.
 recursion = "micro-focus"
+# Classes of native OO COBOL (HRLHLHOOXT01 to 08), with Base and Behavior of the class library
+# as "OO Programming with Object COBOL" and the class library reference of Server Express 2.0
+# tell them; the help of Visual COBOL on the class library, nxrclr.chm, is not here.
+objects = "micro-focus"
 # COMP-5 has the bytes in the order of the operating system (HRLHLHCLANU943), and pointers as
 # well, as they are those of other languages (HRLHLHCLANU944); POINTER redefined as COMP is treated
 # as COMP-5 (the directive RDEFPTR of Object COBOL 4.1). Windows on Intel is assumed.
@@ -264,6 +266,7 @@ tables = "by-sequence"
 "run.by-value" = "manual"
 "run.pointers" = "assumed"
 "run.recursion" = "manual"
+"run.objects" = "manual"
 "run.byte-order" = "assumed"
 "run.quote" = "assumed"
 "run.integer-dates" = "manual"

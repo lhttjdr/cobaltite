@@ -516,17 +516,39 @@ impl<'a> Lowerer<'a> {
         for (node, why) in &self.program.refused {
             self.fail(Error { position: position(node), text: why.clone() });
         }
-        if self.program.settings.no_mf {
+        let p = &self.program;
+        let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
+        let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
+        let data_names: Vec<_> = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).collect();
+        let mut all = Vec::new();
+        if p.settings.no_mf {
             // LANGLEVEL"10" and below cut data names to 30 characters (HRCDRHCDIR4E), but its page
             // does not say which level NOLANGLEVEL is.
-            let p = &self.program;
-            let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
-            let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
-            let long = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).filter(|(name, _)| name.chars().count() > 30);
-            let all = long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }).collect::<Vec<_>>();
-            for e in all {
-                self.fail(e);
-            }
+            let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
+            all.extend(long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }));
+        }
+        let files = p.files.iter().map(|f| (&f.name, &f.name_node));
+        let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
+        let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
+        // IDENTIFIERLEN: only so much of a name counts, so that two names which differ after it would
+        // be the same. Such names are refused rather than cut. The parser takes words of any length.
+        if let Some(n) = p.settings.identifier_length {
+            // 30 and 31 are characters, 62 and 128 bytes (GUID-E0DE015B).
+            let length = |name: &str| if n < 62 { name.chars().count() } else { name.len() };
+            let what = if n < 62 { "characters" } else { "bytes" };
+            all.extend(names.filter(|(name, _)| length(name) > n).map(|(name, node)| Error {
+                position: position(node),
+                text: format!("not supported: the name {name}, which has more than {n} {what}, of which only so many count with IDENTIFIERLEN\"{n}\""),
+            }));
+        } else if let Some(n) = p.settings.rules.name_length {
+            // Other compilers do not take such a name at all (names.length).
+            all.extend(names.filter(|(name, _)| name.chars().count() > n).map(|(name, node)| Error {
+                position: position(node),
+                text: format!("the name {name} has more than {n} characters, the most which the dialect allows"),
+            }));
+        }
+        for e in all {
+            self.fail(e);
         }
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
@@ -678,8 +700,9 @@ impl<'a> Lowerer<'a> {
                     }
                 }
                 (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
-                    // Each invocation has its own.
-                    Some(_) if is_method => (Area::Own, self.size),
+                    // Each invocation has its own, BY VALUE; for Micro Focus they are as those of a
+                    // program: "Usually parameters are passed by reference" (11.6.1).
+                    Some(_) if is_method && !self.is_micro_focus_objects() => (Area::Own, self.size),
                     Some(n) => (Area::Parameter(n), 0),
                     None if self.returning == Some(i) => (Area::Own, self.size),
                     None => continue,
@@ -808,6 +831,19 @@ impl<'a> Lowerer<'a> {
                     out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
                 out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); 4])));
+                // "A data item of class object is initialized to null" (lrpdf4 of Server Express
+                // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
+                // (HRCDRHCDIR3V).
+                for (i, item) in p.items.iter().enumerate() {
+                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
+                    if item.usage == Usage::ObjectReference && item.value.is_none() && is_own && p.items[p.record_of(i)].file.is_none() {
+                        let size = item.layout.map_or(0, |l| l.size as usize);
+                        match self.everywhere(i, vec![0; size]) {
+                            Ok(values) => out.extend(values),
+                            Err(e) => self.fail(e),
+                        }
+                    }
+                }
             }
         }
         for (i, item) in p.items.iter().enumerate() {

@@ -43,7 +43,8 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   comments up to the period, also as the first sentence of a paragraph, as there is no area A: no manual tells of
   NOTE in free format (the sections "Free Format" of lrintr of Net Express 3.0 to 4.0, Server Express 2.0 and Object
   COBOL 4.1 only say that areas A and B are not told apart). Its text is split into tokens first, so the dialect
-  of the sources has to be given for this.
+  of the sources has to be given for this. This is only in the procedure division, or before any division, as in a
+  copybook: elsewhere NOTE is a name, as in `CLASS NOTE IS 'A'`, which strict mode reports where NOTE is reserved.
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since
   that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.

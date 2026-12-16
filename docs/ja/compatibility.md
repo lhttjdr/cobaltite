@@ -139,7 +139,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 53 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
+プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 54 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
 
 ### CALL の引数としての数字定数
 
@@ -258,6 +258,17 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ データの流れについては他と同じ呼び出し；`--input` 付きで実行される。[dli.md](dli.md) を参照 |
 | `EXEC HTML` その他 | ◐ テキストは保持するが、中身は調べない |
+
+解析にかかる時間は、テストに使うマシンで `parse_speed time` と `parse_speed time sql` が測ったもので、1 行あたりの µs で示します。1,000 から 30,000 行の架空の COBOL プログラムでは 37 から 44 で、以前と同じです。埋め込み SQL はこれより遅く、サブクエリの入れ子が深いほど遅くなります。`SQL.kg` では括弧の各レベルがそれぞれ自分の `%upto` と `%balancing` を持つためです：
+
+| サブクエリの入れ子 | 1 | 2 | 3 | 4 | 5 | 6 | SQL 2,000 行 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 以前 | 176 | 318 | 481 | 663 | 873 | 1,106 | 581 |
+| 現在 | 117 | 197 | 285 | 389 | 514 | 658 | 345 |
+
+すべてのリミッター（limiter）はトークンごとに試され、すべてのバランサー（balancer）もトークンごとに対の始まりと終わりを探します。その試行が先を読むことで、ほかのものにも試させます。現在は、試す前に次に来るトークンを位置ごとに一度だけ見て、パーサーがそれで始まりえなければ試しません。これは、試行が読んだトークンをバランサーに知らせない場所でだけ行います：バランサー自身の試行の中と、バランサーのない場所です。それ以外では、バランサーはリミッターの試行中に見つけたものを覚えていて、試さないと木が変わります（`embedded_select_with_a_subquery`）：バランサーは対を括弧の直前のトークンに記録し、それを閉じるものを、そのとき有効な制限の下で試します。`WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A` では、サブクエリの `%notnested ')'` がその `)` でストリームを止めるので、パーサーが `T2` を読むとき、外側の `WHERE` のバランサーはその `)` が自分の対を閉じることを見つけられません。見つけるのは、`T2` で `WHERE` の `whereBoundary` を試している間（制限が効かないとき）だけで、パーサーがもう一度 `T2` を読むときのためにそれを取っておきます。Koopa も同じです：このような一致を取っておくことが、このプログラムに対する Koopa の修正（37fc33c、テストもこれで加わった）ですが、バランサーがなぜ自分でその `)` をもう一度見つけられないのかは、そこには書かれていません。木は変わっていません：テスト、golden ファイルの全件、および架空の SQL（`parse_speed write-sql`）とテストのプログラムに対する `parse_speed digest` は、以前と同じ結果を出します。
+
+バランサーが聞いている場所でルールの結果を覚えておくこと（バランサーが覚えているもの全部とリミッターの順序で区別し、その後の状態を戻す）は、木は同じでしたが遅くなりました：入れ子 6 レベルで再び使えた一致は 22% だけで、残りはバランサーが覚えているものかリミッターの順序が違っていました（6 レベルで 1 行 939 µs、SQL 2,000 行で 495）。そのため採用していません。
 
 ## プログラムの実行
 
@@ -412,7 +423,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ `ADDRESS OF` も | ✔ ただし `BY VALUE ADDRESS OF` は不可（cobc 3.2 が誤って扱う） | IBM と同じ |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 | IBM と同じ |
 | `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ 入れ子プログラムの `ENTRY` は不可 | ✔ 未知の名前は `NULL` になる | IBM と同じ |
-| Java | ✘ | ✘ | ✘ |
+| Java | ◐ `ALLOCATE`、`FREE` とプログラムへのポインタはまだない（[Java への変換](#java-への変換)を参照） | ◐ 同左 | ◐ 同左 |
 
 Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` は拒否されます。その大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要です。
 
@@ -548,7 +559,25 @@ IBM では、COBOL で書かれたクラスとメソッドが、Enterprise COBOL
 
 オブジェクトは決して解放されませんが、プログラムにはそれがわかりません。
 
-Micro Focus は独自のオブジェクト指向を持ちます。それについて、およびオブジェクト指向を持たない GnuCOBOL については、これらは拒否されます。
+GnuCOBOL はオブジェクト指向を持たないので、これらは拒否されます。Micro Focus は独自のものを持ちます。[後述](#micro-focus-のオブジェクト指向-cobol)を参照してください。
+
+### Micro Focus のオブジェクト指向 COBOL
+
+Micro Focus については、ネイティブの OO COBOL を Server Express 2.0（1999）の『OO Programming with Object COBOL』とそのクラスライブラリのリファレンスの説明どおりに実行します。構文は HRLHLHOOXT01 から 08 によります。Visual COBOL 3.0 から 11.0 のクラスライブラリは、そのリファレンス（nxrclr.chm）がここにないため確認できませんでした。テストは `crates/cobaltite-interp/tests/objects.rs` の `micro_focus_*` です。
+
+- `OBJECT SECTION` の `CLASS-CONTROL`。各クラスのファイルを指定し、クラスはその名前で実行のファイルの中から探されます。`INHERITS FROM` と `DATA IS PROTECTED`、`PRIVATE`、`RESTRICTED` 付きの `CLASS-ID`。`INHERITS` のないクラスは独自の階層の根です。そのクラスオブジェクトにはメタクラス Behavior の `new` がありますが、そのオブジェクトには Base のメソッドがありません（11.3）。
+- クラスの `WORKING-STORAGE`。そのすべてのオブジェクトが共有します（11.5.2）。`CLASS-OBJECT` とその `OBJECT-STORAGE`。クラスオブジェクトは階層の各クラスについて 1 つずつ持ちます（11.4.1）。`OBJECT` とその `OBJECT-STORAGE`。オブジェクトごとに 1 つ、継承したものも同じです（11.3.2）。
+- 名前がリテラルまたは語の `METHOD-ID`。`USING` と `RETURNING` は呼ばれるプログラムと同じで（11.6.1）、パラメーターは `BY REFERENCE` です。`LOCAL-STORAGE`、`EXIT METHOD`。
+- クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER` の `INVOKE`。メソッド名はリテラル、または汎用オブジェクト参照なら項目の中。`USING` `BY REFERENCE`、クラスのオブジェクト参照なら `BY CONTENT` も。`RETURNING` と `GIVING`。メソッドは名前で、大文字小文字を区別せずに（OOCTRL(+F) が名前を畳むため）、そのクラスと継承元のクラス、クラスオブジェクトならさらに Behavior、そして Base の順に探されます。どこにもなければ Base が "doesNotUnderstand" を送り、実行が終わります（11.3.1）。
+- オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。
+- クラスライブラリのうち：Behavior の `new`。Behavior の `initializeClass`、つまり "Empty initialization method for classes"（clbeha0c）。`isClass`。`finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。`class`、つまりクラスオブジェクト。`copy` と `basicCopy`、浅いコピー。`equal`、同じオブジェクトかどうかを 1 か 0 で（17.2.1）。`hash`、"the object reference to the object"（17.3）、ここでは Cobaltite 独自の番号です。
+
+次のものは拒否されます：
+
+- `WITH DATA`。Checker が自分の作るファイルから継承元のクラスのデータをソースにコピーするものです（11.3.2.1）。`EXTEND`。クラスの `PROCEDURE DIVISION`、クラスを一度だけ初期化するもの（11.4.2）。`BY VALUE` の引数とパラメーター。`INVOKE` の `ON EXCEPTION`、Micro Focus のマニュアルにはありません。クラスメソッドの中の `SELFCLASS`、それはメタクラス Behavior です。OOCTRL の設定。
+- クラスが自分で持つ "doesNotUnderstand"。マニュアルがそれに何が渡されるかを述べていないためです。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
+- Base と Behavior のほかのメソッド：`basicnew`、残っているリファレンスの写しにそのページがありません。`className`、`description`、`display`、`respondsTo`、`implements`、`Name`、これらは CharacterArray のオブジェクトを必要とします。そしてその他すべて。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
+- オブジェクト参照の `INITIALIZE` と `REPLACING OBJECT-REFERENCE`。
 
 ### コマンドラインと環境
 
@@ -603,7 +632,7 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 - Visual COBOL 11.0 は `MFLEVEL` と `MF` を `LANGLEVEL` に、`MFCOMMENT` を `ALTCOMMENT` に、`MFSYNC` を `SYNC` に改名し、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` を `"ROCKET"` に改名しました。古い名前も引き続き使え、同じ動作をします（12.0 の Cumulative Changes 28 ページ "What was new in 11.0"）。新しい名前は古い名前として扱います。`SIGN"MF"` は `SIGN"ASCII"` です（HRCDRHCDIR61）。`FP-ROUNDING` のページ（HRCDRHCDIR8R）には値 `"MF"` がなく、`COPYSEARCH` はサポートしないので、どちらの名前でも拒否されたままです。
 - 12.0 で加わった `CHECKDIV"ILZERO"` は拒否されます：12.0 のリリースノートにしかなく、マネージ COBOL 向けです（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページには、これも `TRUNC"ACU"` もなく、12.0 のページはここにも amc.rocketsoftware.co.jp にもありません。
 - `TRUNC"ACU"` は `DIALECT"ACU"` と `ACU` が設定する指令（8.0 の GUID-338E190E、11.0 の GUID-04C1CFF2）と 12.0 のノートにしかありません。ノートによれば、12.0 からは `COMP-5` 項目への `MOVE` で数が 10 進で切り捨てられます（Cumulative Changes の 23 ページ）。これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING` と関数の `MOVE` も）は数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。`COMP`、`BINARY`、`COMP-4` に対して何をするかは、Micro Focus のどのページにもありません。切り捨てオプションのない ACUCOBOL-GT は「full ANSI COBOL rules」で、各項目はピクチャまでの数を持ちます（extend 9.2.5、10.0.1、10.5.1 の Truncation Options、BKUSUSCOMPUS2.2.10.1。Visual COBOL 3.0 と 6.0 の GUID-FEFEB219 はオプションを挙げますが、デフォルトは挙げていません）。そこで `run.binary = "picture"` を設定し、`TRUNC"ANSI"` と同じになります。どちらの規則も open です：前者は 12.0 より前はそうではなく、12.0 は 11.0 と同じレベルです。後者は ACUCOBOL-GT から取っただけです。そのような項目と、同じレコードの他の項目への `MOVE` は拒否されます。その項目は他の項目より後に数を受け取るからです。
-- `DIALECT"ACU"` が設定する指令のうち（GUID-04C1CFF2）：`COMP1"BINARY"` は `COMP-1` 項目を、ピクチャにかかわらず `S9(4) COMP` にします。「ACUCOBOL-GT と RM/COBOL の動作」です（GUID-45C29E5B。規則 `storage.comp-1 = "s9(4)-comp"`）。`COMP6"1"`、`"2"`、`"3"` は `COMP-6` 項目だけを変えますが（HRCDRHCDIR21）、Micro Focus の `COMP-6` 項目は拒否されます。`DISPLAY"CRT"` のもとでは、`UPON` のない `DISPLAY` は `UPON CRT` と同じになります（GUID-4A9B6F3D）。`DISPLAY"CONSOLE"` までです。そのページは `$SET DISPLAY` をどこに置いてもよいとしていますが、プログラムの中では拒否します。プログラム全体に効く他の指令と同じです。
+- `DIALECT"ACU"` が設定する指令のうち（GUID-04C1CFF2）：`COMP1"BINARY"` は `COMP-1` 項目を、ピクチャにかかわらず `S9(4) COMP` にします。「ACUCOBOL-GT と RM/COBOL の動作」です（GUID-45C29E5B。規則 `storage.comp-1 = "s9(4)-comp"`）。`COMP6"1"`、`"2"`、`"3"` は `COMP-6` 項目だけを変えますが（HRCDRHCDIR21）、Micro Focus の `COMP-6` 項目は拒否されます。`DISPLAY"CRT"` のもとでは、`UPON` のない `DISPLAY` は `UPON CRT` と同じになります（GUID-4A9B6F3D）。`DISPLAY"CONSOLE"` までです。そのページは `$SET DISPLAY` をどこに置いてもよいとしていますが、プログラムの中では拒否します。プログラム全体に効く他の指令と同じです。`IDENTIFIERLEN"n"` のもとでは、名前は最初の 30 または 31 文字、あるいは 62 または 128 バイトだけが意味を持ちます（GUID-E0DE015B。デフォルトは 128）。そのため、その後でしか違わない名前は同じものになります：項目、条件、指標、定数、ファイル、段落、節の名前やその他の名前がそれより長ければ、切り詰めずに拒否します。パーサーは任意の長さの語を受け付けるので、デフォルトでは 100 文字の名前も使えます。名前の最大長は規則 `names.length`（文字数）で、パーサーが任意の長さの語を受け付けるため、解析の後で検査します：IBM は 30（「The maximum size of a COBOL user-defined word is 30 bytes」、6.4）、Fujitsu（B1WD-3304-05ENZ0）と 1985 年の規格（IV-5）も 30、Hitachi は 31（拡張仕様編の 24 章、3021-3-605-60）、GnuCOBOL は 63 で、cobc 3.2 で測りました。`-std=ibm`、`mf`、`acu`、`rm`、`gcos`、`mvs`、`bs2000`、`realia` でも同じで、`-std=cobol85` では 30 です。それより長い名前はプログラムの誤りです。Micro Focus では代わりに `IDENTIFIERLEN` が効きます。Micro Focus の `ACU-UNDERSCORE`（`DIALECT"ACU"` と `ACU` が設定します）のもとでは、COBOL の語の下線はハイフンです（GUID-EBF6F038）。したがって `WS_A` は `WS-A` で、`WORKING_STORAGE` のような予約語でも同じです。ページは COBOL の語と言っているので、定数と、`EXEC` と `END-EXEC` の間はそのままです。`COPY` の名前も、先に処理されるのでそのままです。設定された所から `NOACU-UNDERSCORE` まで効きます。
 - Micro Focus の `SAA`（HRCDRHCDIR97）は、予約語の表がそのレベルに割り当てている語（HRLHLHARES01U005）、たとえば `FORMAT` や `TRANSACTION` を予約します。レベルがなければ `SAA"2"` です。ほかに設定する `DBSPACE` と `DBCS"2"` は DBCS 項目にしか効かず、DBCS 項目は拒否されます。`NORM` は `COMP-6"2"`、`SEQUENTIAL"RECORD"`、`TRUNC"ANSI"`、`NOOLDINDEX`、`OPTIONAL-FILE`、`NORETRYLOCK`、`ALIGN"8 OPT"` を設定します（HRCDRHCDIR5R）。ただし方言のページの中では設定しません。そのページは最終的な設定を示しているからです：`ANS85` のページでは `NORM` の前に `NOOPTIONAL-FILE` があります。`RM` は拒否します。`OLDINDEX` と `RETRYLOCK` を設定するからです。`NOANS85` と `ANS85"SYNTAX"` も拒否します。これらは ANSI'74 のファイル状態を返しますが（HRCDRHCDIR18、Server Express 2.0 の fhmisc）、ANSI'85 で別の状態を持つ条件について、マニュアルが示しているのはわずかだからです：ファイルがないときの 9/013（fhmisc）と、04、05、07 に対する 00（Server Express 2.0 の emfsta）だけで、14 と 35 から 49 は示されていません。`NOANS85` を設定する `DIALECT"ISO2002"` も同じ理由で拒否します。
 - Micro Focus の `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：長さ 0 の二つの集団の間の比較、および長さ 0 の項目と表意定数の間の比較は、関係の種類を問わずすべて偽になります。
 - Micro Focus の `TRUNCCALLNAME"n"`（HRCDRHCDIR99）：`CALL` が呼び出すプログラムの名前は、リテラルでも項目の中でも `n` 文字に切り詰められます。同じソースの中のプログラムの名前も切り詰めるかどうかは、マニュアルに書かれていません：そのようなプログラムが、ほかの名前を切り詰めたものと同じ名前を持つ場合、または名前が、切り詰めた名前を収められる項目の中にある場合、その呼び出しは拒否されます。`n` 文字を超える名前の `CANCEL` と `ENTRY` は拒否されます。そのページは `CALL` が呼び出す名前についてしか述べていないからです。
@@ -738,7 +767,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
-| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照 |
+| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照。Micro Focus について、COBOL で書かれたクラスとクラスライブラリの Base と Behavior の、Server Express 2.0 による。[上述](#micro-focus-のオブジェクト指向-cobol)を参照 |
 | `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可。Micro Focus では `LOCAL-STORAGE SECTION` を持つプログラムは再帰的であり、その中のプログラムも同様。`RECURSIVE` を持ち、その節を持たないプログラムは拒否する。マニュアルが、それは再帰的であるとも、`LOCAL-STORAGE SECTION` を持つプログラムだけが再び呼び出せるとも述べているため（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## Java への変換
@@ -756,7 +785,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
 | 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて。再帰的なプログラム（`RECURSIVE`、Micro Focus では `LOCAL-STORAGE SECTION` を持つものも）は、戻る前に（ほかのプログラムを通しても）再び呼べます。ただし中にプログラム、パラメータ付きの節、`DECLARE` を持つものは除きます。ほかのプログラムは、そのように呼ばれうる場合は拒否します |
-| ポインタ、`ADDRESS OF`、`SET ADDRESS OF` | ◐ ポインタはレコードの領域とその中の位置です：`SET`、`SET UP BY` と `DOWN BY`（Micro Focus ではレコードの中で）、`=` と `<>`、ポインタの `MOVE`、`INITIALIZE`（`REPLACING DATA-POINTER` も）、ポインタを渡す `CALL`、`LINKAGE SECTION` とファイルのレコード。`CANCEL` の後の記憶域、および呼び出しの後の `LOCAL-STORAGE` は、そのアドレスが使われた場所でインタプリタと同じくプログラムを終わらせます。Java ではポインタは数値を持たないので、ポインタの `DISPLAY`、ポインタを含む集団項目の全体としての使用、アドレスを取られるレコードの中のポインタ、どちらのアドレスが小さいかの比較は拒否します。プログラムのパラメータのアドレス（Java では引数の写しか、呼び出しの間だけ記憶域を共有するもの）、パラメータ付きの節のパラメータのアドレス、`ALLOCATE`、`FREE`、プログラムへのポインタも拒否します |
+| ポインタ、`ADDRESS OF`、`SET ADDRESS OF` | ◐ ポインタは数、つまり `cobaltite run` が与えるアドレスなので、表示されるアドレスも同じです：`SET`、`SET UP BY` と `DOWN BY`（Micro Focus ではレコードの中）、すべての比較、`DISPLAY`、ポインタの `MOVE`、ポインタを含む集団項目の全体としての使用、`INITIALIZE`（`REPLACING DATA-POINTER` も）、ポインタを渡す `CALL`、`LINKAGE SECTION` とファイルのレコード、プログラムがアドレスを使うパラメータ（引数のある場所にあります）、Micro Focus の `GIVING ADDRESS OF`。`CANCEL` の後、および呼び出しの後の `LOCAL-STORAGE` でなくなった記憶域は、インタプリタと同じく、そのアドレスが使われたところでプログラムを終わらせます。拒否するもの：そのようなパラメータを写しで呼ぶこと、プログラムが渡すだけのパラメータのアドレス、パラメータ付きセクションのパラメータのアドレス（Java では写しです）。`ALLOCATE`、`FREE` とプログラムへのポインタはまだありません |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘ |
 | `COMMON` と `GLOBAL` を伴う入れ子プログラム | ✔ |
 | クラス、メソッド、`INVOKE`、オブジェクト参照 | ✘ |

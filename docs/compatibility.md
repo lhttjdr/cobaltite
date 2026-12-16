@@ -203,7 +203,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 53 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 54 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -357,6 +357,41 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ for the flow of data a call like any other; executed with `--input`, see [dli.md](dli.md) |
 | `EXEC HTML` and others | ◐ the text is kept, and not looked into |
+
+How long parsing takes, in µs a line, as `parse_speed time` and `parse_speed time sql`
+measure it on the machine of the tests: made-up COBOL of 1,000 to 30,000 lines takes 37
+to 44, as before. Embedded SQL takes longer, and longer the deeper subqueries are nested,
+as each level of parentheses in `SQL.kg` has a `%upto` and a `%balancing` of its own:
+
+| Subqueries nested | 1 | 2 | 3 | 4 | 5 | 6 | 2,000 lines of SQL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 176 | 318 | 481 | 663 | 873 | 1,106 | 581 |
+| Now | 117 | 197 | 285 | 389 | 514 | 658 | 345 |
+
+Every limiter is tried at every token, and every balancer at every token looks for what
+opens or closes a pair; each try reads on, and so has the others try theirs. Now a try
+first looks at the token which comes next, once for each place, and a parser which can
+not start with it is not tried. This is done only where trying would not tell the
+balancers about the tokens it reads: in the tries of the balancers themselves, and where
+there is no balancer. Elsewhere the balancers remember what they found while a limiter
+was tried, and not trying changes the trees (`embedded_select_with_a_subquery`): a
+balancer notes a pair at the token before its parenthesis, and tries what closes it with
+the limits which apply. In `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A` the
+`%notnested ')'` of the subquery stops the stream at its `)`, so the balancers of the
+`WHERE` around it do not find that `)` closes their pair when the parser reads `T2`.
+They find it only while the `whereBoundary` of the `WHERE` is tried at `T2`, as limits
+do not apply then, and keep it for when the parser reads `T2` again. Koopa does the same:
+keeping such matches is its fix for this program (37fc33c, which brought the test), but
+nothing there tells why the balancers can not find the `)` again by themselves. The
+trees did not change: the tests, the golden files in full, and `parse_speed digest` of
+the made-up SQL (`parse_speed write-sql`) and of the programs of the tests give the same
+as before.
+
+Remembering what came of rules where balancers listen, by all that the balancers
+remember and the limiters in their order, and putting back what they were left with,
+gave the same trees, but took longer: only 22% of the matches at six levels were found
+again, as in the others what the balancers remember or the order of the limiters is not
+the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is not done.
 
 ## Executing programs
 
@@ -761,7 +796,7 @@ their bytes is that of `COMP-5` (see above).
 | `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
 | `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
 | `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
-| Java | ✘ | ✘ | ✘ |
+| Java | ◐ not yet `ALLOCATE`, `FREE` and pointers to programs (see [Translating to Java](#translating-to-java)) | ◐ the same | ◐ the same |
 
 `USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` of Micro
 Focus are refused. No manual tells their size: neither the `USAGE` clause of Visual COBOL and Enterprise
@@ -1028,7 +1063,55 @@ These are refused:
 
 Objects are never freed, which a program cannot tell.
 
-Micro Focus has its own object orientation; for it, and for GnuCOBOL, which has none, these are refused.
+GnuCOBOL has no object orientation, so these are refused for it. Micro Focus has its own, see
+[below](#object-oriented-cobol-of-micro-focus).
+
+### Object-oriented COBOL of Micro Focus
+
+For Micro Focus, native OO COBOL is executed as "OO Programming with Object COBOL" of Server
+Express 2.0 (1999) and the reference of its class library describe it; the syntax is that of
+HRLHLHOOXT01 to 08. The class library of Visual COBOL 3.0 to 11.0 could not be checked, as its
+reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
+`crates/cobaltite-interp/tests/objects.rs`.
+
+- `CLASS-CONTROL` in the `OBJECT SECTION`, which names the file of each class; a class is found by
+  that name among the files of the run. `CLASS-ID` with `INHERITS FROM` and `DATA IS PROTECTED`,
+  `PRIVATE` or `RESTRICTED`. A class without `INHERITS` is the root of a hierarchy of its own: its
+  class object still has `new` of the metaclass Behavior, but its objects have no method of Base
+  (11.3).
+- The `WORKING-STORAGE` of a class, which all its objects share (11.5.2); `CLASS-OBJECT` with its
+  `OBJECT-STORAGE`, of which the class object has one copy for each class of its hierarchy (11.4.1);
+  `OBJECT` with its `OBJECT-STORAGE`, one copy for each object, also of what it inherits (11.3.2).
+- `METHOD-ID` with the name as a literal or a word; `USING` and `RETURNING`, which are as for a program
+  which is called (11.6.1), so the parameters are `BY REFERENCE`; `LOCAL-STORAGE`, `EXIT METHOD`.
+- `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS` and `SUPER`, with the name of the
+  method as a literal or, for a universal object reference, in an item; `USING` `BY REFERENCE` and, for
+  an object reference of a class, `BY CONTENT`; `RETURNING` and `GIVING`. A method is found by its name,
+  in any case, as OOCTRL(+F) folds names, in the class and those it inherits from, then for a class
+  object in Behavior, then in Base. If none has it, Base sends "doesNotUnderstand", which ends the run
+  (11.3.1).
+- Object references are `NULL` at first, also where the other data is spaces: "A data item of class
+  object is initialized to null" (lrpdf4, HRLHLHPDF40R).
+- Of the class library: `new` of Behavior; `initializeClass` of Behavior, an "Empty initialization method for classes" (clbeha0c);
+  `isClass`; `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it
+  later ends the run; `class`, the class object; `copy` and `basicCopy`, a shallow copy; `equal`,
+  whether it is the same object, as 1 or 0 (17.2.1); `hash`, "the object reference to the object"
+  (17.3), here a number of Cobaltite's own.
+
+These are refused:
+
+- `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
+  files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
+  (11.4.2); arguments and parameters `BY VALUE`; `ON EXCEPTION` of `INVOKE`, which the manuals of
+  Micro Focus do not have; `SELFCLASS` in a class method, which is the metaclass Behavior; settings
+  of OOCTRL.
+- A "doesNotUnderstand" which a class has of its own, as the manual does not tell what it gets, and a
+  message which an object of a class without Base has no method for.
+- The other methods of Base and Behavior: `basicnew`, whose page is not in the copies of the reference
+  which are left; `className`, `description`, `display`, `respondsTo`, `implements` and `Name`,
+  which need objects of CharacterArray; and all others. The other classes of the library are
+  listed in [todo.md](todo.md).
+- `INITIALIZE` of object references, and `REPLACING OBJECT-REFERENCE`.
 
 ### The command line and the environment
 
@@ -1200,6 +1283,19 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), which are refused for Micro Focus; and with
   `DISPLAY"CRT"` a `DISPLAY` without `UPON` is as with `UPON CRT` (GUID-4A9B6F3D), until `DISPLAY"CONSOLE"`. Its page
   lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
+  With `IDENTIFIERLEN"n"` only the first 30 or 31 characters, or 62 or 128 bytes, of a name count (GUID-E0DE015B;
+  128 is the default), so that names which differ only after them would be one: a longer name of an item, condition,
+  index, constant, file, paragraph or section, or another name, is refused rather than cut. The parser takes words of
+  any length, so a name of 100 characters is taken with the default.
+- How long a name can be is the rule `names.length`, in characters, checked after parsing, as the parser takes words of any
+  length: 30 for IBM ("The maximum size of a COBOL user-defined word is 30 bytes", 6.4), Fujitsu (B1WD-3304-05ENZ0) and
+  the standard of 1985 (IV-5); 31 for Hitachi (24 of the 拡張仕様編, 3021-3-605-60); 63 for GnuCOBOL, measured with cobc
+  3.2, also with `-std=ibm`, `mf`, `acu`, `rm`, `gcos`, `mvs`, `bs2000` and `realia`, and 30 with `-std=cobol85`. A
+  longer name is an error of the program. For Micro Focus `IDENTIFIERLEN` counts instead.
+- With `ACU-UNDERSCORE` of Micro Focus, which `DIALECT"ACU"` and `ACU` set, underscores in COBOL words are hyphens
+  (GUID-EBF6F038), so `WS_A` is `WS-A`, also in reserved words such as `WORKING_STORAGE`. Its page says COBOL words, so
+  literals and what is between `EXEC` and `END-EXEC` are left as they are, and so are the names in `COPY`, which come
+  before. It holds from where it is set, up to `NOACU-UNDERSCORE`.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
@@ -1443,7 +1539,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base and Behavior of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -1471,7 +1567,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, but not if it has programs in it, parameterized sections or `DECLARE`; others are refused if they can be |
-| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is the area of a record and a place in it: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), `=` and `<>`, `MOVE` of a pointer, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, and records of the `LINKAGE SECTION` and of files. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. A pointer has no number in Java, so `DISPLAY` of it, a group with one used as a whole, a record with one whose address is taken, and which address is lower are refused; so are the address of a parameter of the program, which Java has as a copy of the argument or shares only during the call, and of a parameter of a parameterized section, `ALLOCATE`, `FREE` and pointers to programs |
+| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, and `GIVING ADDRESS OF` of Micro Focus. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: such a parameter called with a copy, the address of a parameter which the program only passes on, or of a parameter of a parameterized section, which Java has as copies; `ALLOCATE`, `FREE` and pointers to programs not yet |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | Classes, methods, `INVOKE`, object references | ✘ |

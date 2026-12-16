@@ -111,6 +111,9 @@ pub struct Settings {
     /// DISPLAY"CRT" of Micro Focus, which DIALECT"ACU" and DIALECT"RM" set: a DISPLAY without UPON is
     /// as with UPON CRT (GUID-4A9B6F3D). DISPLAY"CONSOLE", its default, sets it back.
     pub displays_on_crt: bool,
+    /// IDENTIFIERLEN of Micro Focus: how much of a name counts, 30 or 31 characters, or 62 or 128
+    /// bytes, its default (GUID-E0DE015B). `None` for others.
+    pub identifier_length: Option<usize>,
 }
 
 /// The compilers whose options are known here.
@@ -150,6 +153,7 @@ enum Effect {
     InitializePointers(bool),
     FastInit(bool),
     DisplayOnCrt(bool),
+    IdentifierLength(usize),
     NativeEbcdic(bool),
     /// FDCLEAR or NOFDCLEAR.
     ClearAfterWrite(bool),
@@ -217,6 +221,8 @@ impl Settings {
         // VLR(STANDARD) is its default.
         let checks_varying = (Family::of(&rules) == Some(Family::Ibm)).then_some(false);
         let fast_init = Family::of(&rules) == Some(Family::MicroFocus);
+        // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
+        let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
         Settings {
             rules,
             is_initial: false,
@@ -240,6 +246,7 @@ impl Settings {
             folds_call_names: false,
             clears_after_write: false,
             displays_on_crt: false,
+            identifier_length,
             native_ebcdic: false,
         }
     }
@@ -340,6 +347,7 @@ impl Settings {
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
             Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
+            Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
             Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
             // Its registers are known, though such programs are not executed.
@@ -1120,6 +1128,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
         ("DISPLAY", Some("CRT")) => Effect::DisplayOnCrt(true),
         ("DISPLAY", Some("CONSOLE")) => Effect::DisplayOnCrt(false),
+        ("IDENTIFIERLEN", Some(n @ ("30" | "31" | "62" | "128"))) => Effect::IdentifierLength(n.parse().expect("a number")),
         ("FDCLEAR", _) if is_plain => Effect::ClearAfterWrite(true),
         ("FDCLEAR", Some("1")) => Effect::ClearAfterWrite(true),
         ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run"),
@@ -1167,6 +1176,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // The grammars do it, see `Dialect::comments_by_sequence_numbers_after` in
         // cobaltite-grammars.
         ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
+        // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
+        ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see

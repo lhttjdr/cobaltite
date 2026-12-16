@@ -30,6 +30,16 @@ fn objections(source: &str, dialect: &str) -> Vec<String> {
     r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
 
+/// The same, parsed as the command line and the backend do: with the dialect too, whose names are
+/// names and whose NOTE starts a comment (`ParserConfig::dialect`).
+fn objections_as_the_dialect(source: &str, dialect: &str) -> Vec<String> {
+    let strict = Some(Dialect::from_name(dialect).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    assert!(r.valid, "{:?} in {}", r.errors, source);
+    r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
+}
+
 /// Who objects to the statement.
 fn who(data: &str, statement: &str) -> Vec<&'static str> {
     let source = program(data, statement);
@@ -300,13 +310,7 @@ fn columns_in_a_report_of_micro_focus() {
                   SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R.\nWORKING-STORAGE SECTION.\n\
                   01 A PIC X.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n\
                   05 COLUMNS 1 PIC X SOURCE A.\nPROCEDURE DIVISION.\nMAIN.\nGENERATE D.\n";
-    let as_the_dialect = |source: &str| {
-        let strict = Some(Dialect::from_name("MF").unwrap());
-        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
-        assert!(r.valid, "{:?} in {}", r.errors, source);
-        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
-    };
+    let as_the_dialect = |source: &str| objections_as_the_dialect(source, "MF");
     for objections in [objections(source, "MF"), as_the_dialect(source)] {
         assert_eq!(objections, ["COLUMNS"]);
     }
@@ -1089,7 +1093,10 @@ fn reserved_words_as_special_names_and_screen_names() {
              CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. {data}\n\
              PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
-        objections(&source, "MF")
+        // Also with the dialect, where NOTE starts a comment in the procedure division only.
+        let alone = objections(&source, "MF");
+        assert_eq!(objections_as_the_dialect(&source, "MF"), alone, "{special} {data}");
+        alone
     };
     let none = "WORKING-STORAGE SECTION. 01 A PIC X.";
     for special in [
