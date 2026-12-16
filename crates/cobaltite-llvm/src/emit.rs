@@ -687,11 +687,9 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 5] = [
+        let checks: [(bool, &str); 3] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program) && p.rules.objects != Objects::MicroFocus, "object-oriented COBOL of IBM"),
-            (matches!(p.unit, Unit::Class { initializes: true, .. }), "the procedure division of a class"),
-            (matches!(p.unit, Unit::Class { with_data: true, .. }), "WITH DATA"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
         ];
         for (is_there, what) in checks {
@@ -3103,6 +3101,10 @@ impl<'a> Gen<'a> {
             return self.unsupported("object-oriented COBOL of IBM");
         };
         let is_class = |name: &str| programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name));
+        // Where the INVOKE is executed again after the PROCEDURE DIVISION of a class.
+        let again = self.label();
+        self.line(format!("br label %{again}"));
+        self.start(&again);
         let (kind, target, target_len, target_name) = match &invoke.target {
             Invoked::Class(c) if !is_class(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
             Invoked::Object(p) => {
@@ -3177,10 +3179,18 @@ impl<'a> Gen<'a> {
                 cases.push((id + programs.len(), id, false));
             }
         }
+        // The classes with a PROCEDURE DIVISION of their own.
+        let classes: Vec<usize> = (0..programs.len()).filter(|&k| matches!(programs[k].unit, Unit::Class { initializes: true, .. })).collect();
         let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
+        let initializing: Vec<String> = classes.iter().map(|_| self.label()).collect();
         let done = self.label();
-        let arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
+        let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
+        arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for (&k, label) in classes.iter().zip(&initializing) {
+            self.start(label);
+            self.call_found_to(k, false, false, &[], Some(&Returning::Nothing), &again);
+        }
         for ((_, id, with_arguments), label) in cases.iter().zip(&labels) {
             self.start(label);
             let arguments: &[cobaltite_ir::Argument] = if *with_arguments { arguments } else { &[] };
@@ -3192,6 +3202,11 @@ impl<'a> Gen<'a> {
     }
 
     fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.call_found_to(id, is_dynamic, by_name, arguments, returning, &format!("b{then}"));
+    }
+
+    /// The same, going on at the label `then`.
+    fn call_found_to(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: &str) {
         let programs = self.programs;
         let program = self.program;
         let callee = &programs[id];
@@ -3309,7 +3324,7 @@ impl<'a> Gen<'a> {
             },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
-        self.line(format!("br label %b{then}"));
+        self.line(format!("br label %{then}"));
     }
 
     /// As the interpreter's `leave`: the item `to` after GIVING of a CALL of program `id` needs
@@ -3574,7 +3589,9 @@ fn is_within(programs: &[Program], i: usize, outer: usize) -> bool {
 fn unit_meta(p: &Program) -> UnitMeta {
     match &p.unit {
         Unit::Program => UnitMeta::Program,
-        Unit::Class { name, parent, word, extends, .. } => UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone() },
+        Unit::Class { name, parent, word, extends, initializes, with_data } => {
+            UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone(), initializes: *initializes, with_data: *with_data }
+        }
         Unit::Factory => UnitMeta::Factory,
         Unit::Object => UnitMeta::Object,
         Unit::Method(m) => UnitMeta::Method { name: m.name.clone(), is_factory: m.is_factory, returns: p.returning.is_some(), has_parameters: !p.parameters.is_empty() },
