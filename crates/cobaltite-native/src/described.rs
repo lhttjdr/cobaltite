@@ -413,10 +413,6 @@ pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const 
         _ => given::Returning::Item(&returning_name),
     };
     let Some(d) = ctx.described.as_mut() else { return false };
-    let is_dli = cobaltite_description::dli::exec::is_dli_call(&name).is_some();
-    if is_dli && d.description.ims.is_some() && !d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(&name)) {
-        ctx.fail(&format!("not supported when compiling: CALL '{name}' of DL/I"));
-    }
     let call = d.calls.next(&d.description, &name, has_case).cloned();
     let call = call.and_then(|call| given::check_returning(&name, &call.does, how).map(|_| call));
     match call {

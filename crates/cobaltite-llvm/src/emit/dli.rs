@@ -6,6 +6,7 @@ use cobaltite_ir::{Argument, BlockId, Dli, DliValue, Expression, Operand, Place}
 use cobaltite_native::cics::{CicsPlace, Compiled, NameOf, NumberOf};
 use cobaltite_native::dli::DliMeta;
 use cobaltite_runtime::dli::{Command, Condition, Segment, Value};
+use cobaltite_runtime::{Kind, Repr};
 
 use super::cics::Entry;
 use super::Gen;
@@ -13,6 +14,8 @@ use super::Gen;
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_dli(ptr, i32, ptr, ptr)
+declare zeroext i1 @cbl_is_dli(ptr, ptr, i64)
+declare void @cbl_dli_call(ptr, ptr, i64, ptr, ptr, i64, i32)
 ";
 
 /// The places which the function of a command finds.
@@ -116,5 +119,38 @@ impl Gen<'_> {
         self.line(format!("call void @cbl_dli(ptr %ctx, i32 {index}, ptr @dli{index}, ptr {env})"));
         let then = self.to(then);
         self.line(format!("br label %{then}"));
+    }
+}
+
+impl Gen<'_> {
+    /// A CALL of a program which is not there, whose name is at `name`, `length` bytes: if it is
+    /// one of DL/I, as the interpreter's `call_dli` tells, the runtime does it and the program
+    /// goes on to `then`; else the code after this is for the other calls.
+    pub(super) fn dli_call(&mut self, name: &str, length: &str, arguments: &[Argument], then: BlockId) {
+        let (yes, no) = (self.label(), self.label());
+        let is = self.call("i1", "cbl_is_dli", &format!("ptr %ctx, ptr {name}, i64 {length}"));
+        self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
+        self.start(&yes);
+        // A count of the rest can come first, as a binary fullword.
+        let (number, rest) = match arguments.split_first() {
+            Some((first, rest)) if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed)) => {
+                (self.evaluate(&Expression::Item(first.place.clone())), rest)
+            }
+            _ => (u32::MAX.to_string(), arguments),
+        };
+        let count = rest.len();
+        let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+        for (i, a) in rest.iter().enumerate() {
+            let (ptr, len) = self.argument_range(a);
+            let (ps, ls) = (self.value(), self.value());
+            self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store ptr {ptr}, ptr {ps}"));
+            self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store i64 {len}, ptr {ls}"));
+        }
+        self.line(format!("call void @cbl_dli_call(ptr %ctx, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, i64 {count}, i32 {number})"));
+        let then = self.to(then);
+        self.line(format!("br label %{then}"));
+        self.start(&no);
     }
 }

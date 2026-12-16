@@ -1,0 +1,17 @@
+format = 1
+now = 2024-12-31T08:30:05.25+01:00
+
+[ims]
+mode = "single"
+[[ims.pcbs]]
+type = "io"
+[[ims.pcbs]]
+type = "alternate"
+destination = "PRINTER1"
+[[ims.messages]]
+terminal = "LTERM1"
+text = "HELLO"
+user = "USER1"
+[[ims.messages]]
+terminal = "LTERM2"
+segments = ["A1", "B2"]

@@ -16,6 +16,8 @@ use serde::{Deserialize, Serialize};
 use crate::cics::{CicsLocate, CicsPlace, Compiled, NameOf, NumberOf, ARGUMENT, NUMBER, PLACE};
 use crate::{bytes, bytes_mut, Ctx};
 
+pub use cobaltite_description::dli::exec::is_dli_call;
+
 /// A command, whose places are indexes into [`DliMeta::places`], as for EXEC CICS.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DliMeta {
@@ -194,6 +196,39 @@ pub unsafe extern "C" fn cbl_dli(ctx: *mut Ctx, index: u32, locate: CicsLocate, 
     let meta = &all.dli[index as usize];
     let mut run = DliRun { ctx, command: Some((meta, locate, env)) };
     if let Err(p) = run.exec_dli(&meta.command) {
+        (*ctx).fail(&text_of_problem(p));
+    }
+}
+
+/// Whether a CALL of a program which is not there is one of DL/I, as the interpreter's
+/// `call_dli` tells: 'CBLTDLI' or 'AIBTDLI', when the description of the input has IMS and does
+/// not tell of a program of that name.
+///
+/// # Safety
+///
+/// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_is_dli(ctx: *const Ctx, name: *const u8, len: u64) -> bool {
+    let name = crate::programs::name_in(name, len);
+    exec::is_dli_call(&name).is_some()
+        && (*ctx).described.as_ref().is_some_and(|d| d.description.ims.is_some() && !d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(&name)))
+}
+
+/// CALL 'CBLTDLI' or 'AIBTDLI', after [`cbl_is_dli`]: where its arguments are, up to the end of
+/// their records, `count` of them. If the first argument is a binary number, it is not among
+/// them: `number` is the handle of its value, which is the count of the rest; else it is
+/// `u32::MAX`. The program goes on after it, or the run ends.
+///
+/// # Safety
+///
+/// `ptrs` and `lens` have `count` places each, as the program gives them.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_dli_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, count: u64, number: u32) {
+    let name = crate::programs::name_in(name, len);
+    let arguments: Vec<Range<usize>> = (0..count as usize).map(|i| *ptrs.add(i) as usize..*ptrs.add(i) as usize + *lens.add(i) as usize).collect();
+    let given = (number != u32::MAX).then(|| (*ctx).decimal(number).to_integer());
+    let mut run = DliRun { ctx, command: None };
+    if let Err(p) = exec::Calls::call_dli(&mut run, &name, given, &arguments) {
         (*ctx).fail(&text_of_problem(p));
     }
 }

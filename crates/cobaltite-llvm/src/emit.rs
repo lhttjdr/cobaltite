@@ -2655,7 +2655,7 @@ impl<'a> Gen<'a> {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
                     Ok(None) => {
                         let g = self.bytes_global(name.as_bytes());
-                        self.described(&g, &name.len().to_string(), arguments, returning, then);
+                        self.described(&g, &name.len().to_string(), Some(&name), arguments, returning, then);
                         match otherwise {
                             Some(o) => {
                                 let o = self.to(o);
@@ -2681,7 +2681,7 @@ impl<'a> Gen<'a> {
                     self.call_found(i, true, true, arguments, returning, then);
                 }
                 self.start(&none);
-                self.described(&name.ptr, &name.len, arguments, returning, then);
+                self.described(&name.ptr, &name.len, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
                         let o = self.to(o);
@@ -2712,7 +2712,7 @@ impl<'a> Gen<'a> {
                 let (name, length) = (self.value(), self.value());
                 self.line(format!("{name} = load ptr, ptr {called}"));
                 self.line(format!("{length} = load i64, ptr {called_len}"));
-                self.described(&name, &length, arguments, returning, then);
+                self.described(&name, &length, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
                         let o = self.to(o);
@@ -2756,8 +2756,12 @@ impl<'a> Gen<'a> {
 
     /// A CALL of a program which is not there, whose name is at `name`: if the description of
     /// the input tells what it does, it does that and goes on to `then`, as the interpreter's
-    /// `call_described`; else the code after this is for the program which is not there.
-    fn described(&mut self, name: &str, length: &str, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+    /// `call_described`; else the code after this is for the program which is not there. Before
+    /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
+    fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
+            self.dli_call(name, length, arguments, then);
+        }
         let programs = self.programs;
         let program = self.program;
         let (yes, no) = (self.label(), self.label());
