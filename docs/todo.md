@@ -17,7 +17,7 @@ cobaltite was found not to have, checked here as noted:
 
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
-  `cobaltite sql` follows the flow by executing; whether it handles the database link is not checked.
+  `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
 - Statements of which only a part is known: done for MOVE, see "Parameters" in input.md. Still to do: STRING,
   INSPECT, UNSTRING and functions such as TRIM over bytes which are not known stop the program, though
   STRING of characters could move them on as MOVE does; the GUI and the API do not show that a table was
@@ -108,8 +108,7 @@ Dynamic SQL:
 
 Names of tables:
 
-26. A database link stays in the name of the table: `EMP@REMOTE`, `SCOTT.EMP@REMOTE`, and with dots
-    `EMP@REMOTE.EXAMPLE.COM`, are each one table (checked). **find**
+26. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 

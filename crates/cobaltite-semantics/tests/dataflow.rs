@@ -68,6 +68,12 @@ fn check(procedure: &str, expected: &str) {
 /// executed, and the name of the input: `A>F{one}`.
 #[track_caller]
 fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &str) {
+    check_for(procedure, executed, expected, false);
+}
+
+/// For Pro*COBOL, if `pro_cobol`.
+#[track_caller]
+fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, pro_cobol: bool) {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO 'IN.DAT'. SELECT G ASSIGN TO OUTDD. SELECT S ASSIGN TO SORTWK. SELECT H ASSIGN TO PRT.\n\
@@ -77,14 +83,14 @@ fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &
          REPORT SECTION.\nRD R1.\n01 LINE-1 TYPE DETAIL LINE PLUS 1.\n  05 COLUMN 1 PIC X SOURCE X.\n\
          PROCEDURE DIVISION.\n{procedure}\n"
     );
-    let m = analyze(&parse(&source), Options::default());
+    let m = analyze(&parse(&source), Options { pro_cobol, ..Options::default() });
     let p = &m.programs[0];
     let passed = calls::passed(&m, others());
     let is_sql = |k: &flow::StepKind| matches!(k, flow::StepKind::Statement(s) if s.has_child("execSQLStatement"));
     let steps: Vec<usize> = (0..p.flow.steps.len()).filter(|&i| is_sql(&p.flow.steps[i].kind)).collect();
     let executed: Vec<Executed> =
         executed.iter().map(|&(n, text, input)| Executed { step: steps[n], text: text.into(), input: input.into() }).collect();
-    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed });
+    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed, oracle: m.pro_cobol });
     let found: Vec<String> = d
         .transfers
         .iter()
@@ -101,6 +107,7 @@ fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &
                 StoreKind::DynamicSql => "sql".to_string(),
                 StoreKind::Container if !s.detail.is_empty() => format!("{}/{}", s.detail, s.name),
                 StoreKind::File if !s.detail.is_empty() => format!("{}[{}]", s.name, s.detail),
+                StoreKind::Table | StoreKind::SqlProcedure if !s.detail.is_empty() => format!("{:?}:{} via {}", s.kind, s.name, s.detail),
                 StoreKind::File | StoreKind::Table | StoreKind::Program => s.name.clone(),
                 kind => format!("{kind:?}:{}", s.name),
             };
@@ -314,4 +321,21 @@ fn sql_in_a_group() {
     let run = "EXEC SQL EXECUTE IMMEDIATE :W END-EXEC.";
     check(&format!("A. MOVE 'T1' TO W-NAME. {run}"), "A>S.T1");
     check(&format!("A. ACCEPT W-NAME. {run}"), "A<terminal A>S.?~");
+}
+
+/// Oracle: `@` and the name of a database link after that of a table or a procedure, which is
+/// told apart. For Db2 `@` can be in a name.
+#[test]
+fn database_links() {
+    let sql = |s: &str| format!("A. EXEC SQL {s} END-EXEC.");
+    let oracle = |procedure: &str, expected: &str| check_for(procedure, &[], expected, true);
+    oracle(&sql("DELETE FROM EMP@REMOTE"), "A>Table:EMP via REMOTE");
+    oracle(&sql("SELECT C INTO :X FROM SCOTT.EMP@REMOTE"), "A<Table:SCOTT.EMP via REMOTE");
+    oracle(&sql("SELECT C INTO :X FROM EMP@REMOTE.EXAMPLE.COM"), "A<Table:EMP via REMOTE.EXAMPLE.COM");
+    oracle(&sql("SELECT C INTO :X FROM SCOTT.EMP@REMOTE.EXAMPLE.COM"), "A<Table:SCOTT.EMP via REMOTE.EXAMPLE.COM");
+    oracle(&sql("INSERT INTO T SELECT C FROM EMP@REMOTE"), "A>T A<Table:EMP via REMOTE");
+    oracle(&sql("CALL RAISE_SALARY@DALLAS(:N)"), "A<>SqlProcedure:RAISE_SALARY via DALLAS");
+    check(&sql("DELETE FROM EMP@REMOTE"), "A>EMP@REMOTE");
+    let run = "A. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
+    check_for(run, &[(0, "DELETE FROM EMP@REMOTE", "one")], "A-sql A>Table:EMP via REMOTE{one}", true);
 }

@@ -323,3 +323,7 @@ printed with `…` for each part which is not known, and its tables are found fr
 the statement does is not known, so neither is what it puts into the SQLCA or into host variables,
 and using that, as WHENEVER does, ends the program. A cursor for such a statement cannot be opened,
 nor can it be described. A statement which is all from such bytes is SQL which is not known.
+
+For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
+`SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link
+REMOTE.EXAMPLE.COM`. For other databases `@` is part of the name.

@@ -195,7 +195,7 @@ fn print_program(file: &Path, model: &Model, id: usize, p: &Program, executed: &
     let parse_sql = |sql: &str| parse(parser, sql);
     // What calls do with their arguments is not shown here.
     let passed = vec![Vec::new(); p.calls.len()];
-    let data = dataflow::analyze(&model.programs, id, &Context { passed: &passed, parse_sql: &parse_sql, executed: &seen });
+    let data = dataflow::analyze(&model.programs, id, &Context { passed: &passed, parse_sql: &parse_sql, executed: &seen, oracle: model.pro_cobol });
     let of_sql = |t: &&Transfer| {
         use StoreKind::*;
         matches!(data.stores[t.store].kind, Table | Cursor | DynamicSql | SqlProcedure)
@@ -229,6 +229,8 @@ fn transfer(p: &Program, data: &DataFlow, t: &Transfer) -> String {
         StoreKind::SqlProcedure => format!("the procedure {}", store.name),
         _ => store.name.clone(),
     };
+    // Of Oracle.
+    let name = if store.detail.is_empty() { name } else { format!("{name} through the database link {}", store.detail) };
     let from = t.procedure.map_or("(start)", |i| p.procedures[i].name.as_str());
     let never = if t.reached { "" } else { "  (never executed)" };
     let with = if t.inputs.is_empty() { String::new() } else { format!(", with {}", t.inputs.join(", ")) };

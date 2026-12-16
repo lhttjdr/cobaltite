@@ -47,7 +47,8 @@ pub struct Store {
     /// Upper case; as it is written if that is the name of an item, of which
     /// the value is not known. With `?` for a part which is not known.
     pub name: String,
-    /// What a file is assigned to, or the channel of a container.
+    /// What a file is assigned to, or the channel of a container, or the database link
+    /// of a table or a procedure of Oracle.
     pub detail: String,
     /// Where it is declared: the name in the FD, SD or SELECT entry.
     pub node: Option<Rc<Tree>>,
@@ -120,6 +121,10 @@ pub struct Context<'a> {
     /// What was seen when this program was executed. It is not all there can
     /// be, so it only comes in addition to what its text tells.
     pub executed: &'a [Executed],
+    /// The SQL is that of Oracle, where `@` after the name of a table or a procedure is followed
+    /// by the name of a database link, as `[schema.]table[@dblink]` (the Pro*COBOL Programmer's
+    /// Guide, DELETE in appendix E, and CALL of stored subprograms). See [`crate::Model::pro_cobol`].
+    pub oracle: bool,
 }
 
 /// Finds it for a program of `programs`.
@@ -141,6 +146,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         unsure: false,
         input: None,
         partial: false,
+        oracle: context.oracle,
     };
     // The other programs of the source can use them as well.
     programs.iter().for_each(|other| f.declared_cursors(&other.node));
@@ -277,6 +283,8 @@ struct Finder<'a> {
     input: Option<String>,
     /// See [`Given::partial`].
     partial: bool,
+    /// See [`Context::oracle`].
+    oracle: bool,
 }
 
 impl Finder<'_> {
@@ -428,7 +436,16 @@ impl Finder<'_> {
         if name.chars().all(|c| matches!(c, '?' | '.')) {
             self.add(StoreKind::DynamicSql, String::new(), way);
         } else {
-            self.add(StoreKind::Table, name, way);
+            let (name, link) = self.linked(name);
+            self.put(Store { kind: StoreKind::Table, name, detail: link, node: None }, way);
+        }
+    }
+
+    /// The name of a table or a procedure, and that of the database link after it, if any.
+    fn linked(&self, name: String) -> (String, String) {
+        match name.split_once('@').filter(|_| self.oracle) {
+            Some((name, link)) => (name.to_string(), link.to_string()),
+            None => (name, String::new()),
         }
     }
 
@@ -471,7 +488,10 @@ impl Finder<'_> {
                 let has_arguments = !all_below(&s, "functionArgument").is_empty();
                 let name = s.child_named("procedureName").or_else(|| s.child_named("hostParameterSpecification"));
                 let way = if has_arguments { Way::Both } else { Way::None };
-                name.iter().for_each(|n| self.add(StoreKind::SqlProcedure, joined(n), way));
+                if let Some(n) = name {
+                    let (name, link) = self.linked(joined(&n));
+                    self.put(Store { kind: StoreKind::SqlProcedure, name, detail: link, node: None }, way);
+                }
             }
             _ => {
                 for (name, way) in tables(exec) {
