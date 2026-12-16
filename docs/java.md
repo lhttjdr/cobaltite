@@ -108,6 +108,11 @@ interpreter decides what is right, and the tests compare with it.
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
+- **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
+  DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
+  keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
+  had, so a section can perform itself (`sections.rs`). `BY REFERENCE` copies the item into the parameter and back after
+  the call; `BY CONTENT` only into it. Control which goes on into such a section throws an `IllegalStateException`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.

@@ -60,6 +60,7 @@ pub(crate) struct Lowerer<'a> {
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     pub uses_pointers: Cell<bool>,
+    pub uses_other_pointers: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -262,6 +263,7 @@ fn program<'a>(
         extents: HashMap::new(),
         based: Vec::new(),
         uses_pointers: Cell::new(false),
+        uses_other_pointers: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -441,6 +443,7 @@ fn program<'a>(
         records,
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
+        uses_other_pointers: l.uses_other_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         local: std::mem::take(&mut l.local),
         frames: l.frame_ranges(),

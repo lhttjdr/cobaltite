@@ -307,3 +307,60 @@ fn record_cleared_after_write_with_keys() {
     ];
     check_groups_by("mf-fdclear-keys", &groups, &[], Dialect::MicroFocus);
 }
+
+/// Parameterized sections (GUID-5F718DAC of Visual COBOL 9.0), with the examples of GUID-B798A606:
+/// PERFORM with arguments and RETURNING, sections as functions, also inside the arguments of
+/// others, default values, BY REFERENCE of an item and of a group, BY CONTENT, and a section
+/// which performs itself.
+#[test]
+fn parameterized_sections() {
+    let examples = [
+        ("", "declare i0 as binary-long perform m2(3) returning i0 display \"i0 = \" i0\n\
+              declare i1 as binary-long = m2(4) display \"i1 = \" i1 goback.\n\
+              m2 section (i1 as binary-long) returning ret as binary-long.\ncompute ret = i1 + 1."),
+        ("", "declare i1 as binary-long = m1() display \"i1 = \" i1\n\
+              declare i2 as binary-long = m2(4) display \"i2 = \" i2 goback.\n\
+              m1 section() returning ret as binary-long.\nmove 103 to ret.\n\
+              m2 section(i1 as binary-long) returning ret as binary-long.\nadd 1 to i1 giving ret."),
+        ("", "display a(b(3)) goback.\na section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 + 2.\n\
+              b section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 3."),
+        ("", "display a(b(3), b(5)) display a(b(3), c(5)) display a(b(3), 7) display a(8, c(5))\n\
+              display a(8, 9 + c(5)) display b(a(8, 9 + c(5))) goback.\n\
+              a section(i1 as binary-long, i2 as binary-long) returning ret as binary-long.\ncompute ret = i1 + i2.\n\
+              b section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 3.\n\
+              c section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 4."),
+        ("", "declare i1 as binary-long = m2(4) display \"i1 = \" i1\n\
+              compute i1 = m2() display \"i1 using optional param = \" i1 goback.\n\
+              m2 section(i1 as binary-long = 998) returning ret as binary-long.\ncompute ret =i1 + 1."),
+        ("01 n1 binary-long value 2.", "perform a(reference n1) display \"Value on exit = \" n1 goback.\n\
+              a section(reference i1 as binary-long).\ndisplay \"value on entry = \" i1 move 999 to i1."),
+        ("01 td typedef.\n03 pic x.\n03 n1 pic 9(4).\n03 pic x.\n03 x1 pic x(40).\n01 g1 td.",
+         "move 1234 to n1 of g1. display \"value before = \" n1 of g1.\nperform a(reference g1).\n\
+              display \"value on exit = \" n1 of g1. goback.\n\
+              a section (reference g2 as td).\ndisplay \"value on entry = \" n1 of g2 move 999 to n1 of g2."),
+        ("", "display fib(10) goback.\nfib section (n as binary-long) returning r as binary-long.\n\
+              declare k as binary-long = n\nif n < 2 move n to r exit section end-if\n\
+              compute r = fib(n - 1) + fib(n - 2)\nif k not = n display \"changed\" end-if."),
+        ("01 n1 binary-long value 2.", "perform a(content n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display i1."),
+        ("01 n1 binary-long value 2.", "if sq(n1) > 3 display \"big \" sq(3) else display \"small\" end-if goback.\n\
+              sq section(i as binary-long) returning r as binary-long.\ndeclare k as binary-long\nadd 1 to k compute r = i * i + k."),
+        // Control does not go on into a parameterized section.
+        ("", "display \"before\".\na section(i1 as binary-long).\ndisplay i1."),
+    ];
+    let groups: Vec<Vec<String>> =
+        examples.iter().enumerate().map(|(n, (data, procedure))| vec![source(&format!("PS{n}"), data, procedure)]).collect();
+    check_groups_by("mf-sections", &groups, &[], Dialect::MicroFocus);
+}
+
+/// What is passed BY REFERENCE is a copy in Java, which is not the same if the section also uses
+/// it by its own name.
+#[test]
+fn parameterized_section_with_its_argument_by_name() {
+    let program = source(
+        "PSALIAS",
+        "01 n1 binary-long value 2.",
+        "perform a(reference n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display n1.",
+    );
+    let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which also uses it by its name")), "{errors:?}");
+}
