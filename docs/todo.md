@@ -445,6 +445,14 @@ no longer reserved is reported. Left out:
   this form are the next column and the next line of a screen item (`%only(ACU MF) (%not integer)` in `columnClause`
   and `lineClause`). Either the parser should record them, or they should take the `%at` form; then check what that
   reports.
+- `WRITE ... AFTER POSITIONING` (HRLHLHPDFC32IMG of Enterprise Developer 11.0, icon `OSVS`): only after `AFTER`,
+  and only with an identifier or an integer and `LINES`. `writeStatement` takes `POSITIONING` after `BEFORE` too,
+  and with `PAGE`, `TAB`, `FORMFEED` and a mnemonic name. Whether OS/VS COBOL itself allows more is not settled;
+  only Micro Focus with `OSVS`, `DOSVS` or `VSC2"1"`/`"2"` reaches it.
+- A declarative section without its `USE` sentence: the box of HRLHLHPDF601IMG has `MF` only, but the rule of
+  the same page has `VSC2` and `MF` (a declarative section need not have a declarative sentence).
+  `omittedUseSentence` follows the diagram (`%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)`); by the rule it would
+  lose `FLAGVSC2`. Which one is right is not settled.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
