@@ -1010,3 +1010,30 @@ fn subquery_as_the_table() {
     assert_eq!(nodes(&r, "subquery"), ["(SELECT A, T.B FROM T WHERE A = :N)", "(SELECT A FROM T)", "(SELECT * FROM U)"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: EXPLAIN PLAN, AUDIT, NOAUDIT, ANALYZE and COMMENT ON, whose syntax is that of the
+/// SQL Language Reference 23, as the Pro*COBOL Programmer's Guide only names them (Table 2-1).
+#[test]
+fn explain_and_auditing_statements() {
+    let r = free(&code("EXEC SQL EXPLAIN PLAN SET STATEMENT_ID = 'X' INTO PLAN_TABLE FOR SELECT A FROM T WHERE A = :N END-EXEC.
+        EXEC SQL EXPLAIN PLAN FOR UPDATE T SET A = 1 END-EXEC.
+        EXEC SQL AUDIT SELECT TABLE, UPDATE TABLE BY hr, oe WHENEVER NOT SUCCESSFUL END-EXEC.
+        EXEC SQL AUDIT POLICY pol BY USERS WITH GRANTED ROLES DBA, APP_ROLE WHENEVER SUCCESSFUL END-EXEC.
+        EXEC SQL AUDIT SELECT ON hr.employees WHENEVER SUCCESSFUL END-EXEC.
+        EXEC SQL AUDIT CONTEXT NAMESPACE userenv ATTRIBUTES current_user, db_name BY hr END-EXEC.
+        EXEC SQL NOAUDIT SELECT ON hr.employees BY hr WHENEVER NOT SUCCESSFUL END-EXEC.
+        EXEC SQL NOAUDIT POLICY pol BY hr END-EXEC.
+        EXEC SQL ANALYZE TABLE orders PARTITION (P1) COMPUTE STATISTICS FOR ALL INDEXED COLUMNS SIZE 2 END-EXEC.
+        EXEC SQL ANALYZE INDEX inv_ix VALIDATE STRUCTURE CASCADE ONLINE END-EXEC.
+        EXEC SQL ANALYZE TABLE customers LIST CHAINED ROWS INTO chained_rows END-EXEC.
+        EXEC SQL ANALYZE CLUSTER personnel DELETE STATISTICS END-EXEC.
+        EXEC SQL COMMENT ON TABLE hr.employees IS 'People' END-EXEC.
+        EXEC SQL COMMENT ON COLUMN hr.employees.job_id IS 'Job' END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "explainPlanStatement").len(), 2);
+    assert_eq!(nodes(&r, "auditStatement").len(), 4);
+    assert_eq!(nodes(&r, "noauditStatement").len(), 2);
+    assert_eq!(nodes(&r, "analyzeStatement").len(), 4);
+    assert_eq!(nodes(&r, "commentStatement").len(), 2);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

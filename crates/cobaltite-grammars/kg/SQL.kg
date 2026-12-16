@@ -55,6 +55,11 @@ def sqlStatement =
     | truncateStatement
     | grantStatement
     | revokeStatement
+    | explainPlanStatement
+    | auditStatement
+    | noauditStatement
+    | analyzeStatement
+    | commentStatement
     | signalStatement
     | locatorStatement
 
@@ -1020,6 +1025,186 @@ end
 ## ############################################################################
 ## Data Definition Language Statements
 ## ----------------------------------------------------------------------------
+
+# EXPLAIN PLAN: its clauses, and the statement which it explains, are those of Oracle (SQL Language
+# Reference 23, EXPLAIN PLAN). The Pro*COBOL Programmer's Guide only names it (Table 2-1).
+def explainPlanStatement =
+    EXPLAIN PLAN
+    [ explainStatementId ]
+    [ explainInto ]
+    FOR explainableStatement
+
+  where def explainStatementId =
+      SET STATEMENT_ID '=' stringLiteral
+  end
+
+  where def explainInto =  INTO tableName  end
+
+  where def explainableStatement =
+      ( selectStatement
+      | withSelectStatement
+      | insertStatement
+      | updateStatement
+      | deleteStatement
+      | mergeStatement
+      | createStatement
+      | alterStatement
+      )
+  end
+end
+
+# AUDIT and NOAUDIT: traditional and unified auditing (SQL Language Reference 23, AUDIT and
+# NOAUDIT). The Pro*COBOL Programmer's Guide has no syntax of them, only their names in Table 2-1.
+def auditStatement =
+    AUDIT
+    ( auditingPolicyClause
+    | auditingContextClause
+    | auditingTraditional
+    )
+    [unknown: --> eof]
+
+  where def auditingPolicyClause =
+      POLICY identifier [ auditingBy ] [ auditingExcept ] [ auditingWhenever ]
+  end
+
+  where def auditingExcept =  EXCEPT auditingNames  end
+end
+
+def noauditStatement =
+    NOAUDIT
+    ( noauditingPolicyClause
+    | auditingContextClause
+    | auditingTraditional
+    )
+    [unknown: --> eof]
+
+  where def noauditingPolicyClause =
+      POLICY identifier [ auditingBy ] [ auditingWhenever ]
+  end
+end
+
+private def auditingContextClause =
+    CONTEXT NAMESPACE identifier ATTRIBUTES auditingNames [ auditingBy ]
+end
+
+private def auditingTraditional =
+    ( auditingObjectClause
+    | NETWORK
+    | DIRECT_PATH LOAD
+    | auditingOperationClause
+    )
+    [ auditingBy ]
+    [ auditingAccess ]
+    [ auditingWhenever ]
+    [ auditingContainer ]
+end
+
+private def auditingObjectClause =
+    auditingOperation (',' auditingOperation)* ON auditingTarget
+end
+
+private def auditingOperationClause =
+    auditingOperation (',' auditingOperation)*
+end
+
+# An operation of auditing is one or more words, as SELECT TABLE or DELETE ANY TABLE; the
+# boundaries stop it at the next clause or comma.
+private def auditingOperation =
+    auditingWord+
+end
+
+private def auditingWord =
+    (%not (',' | ON | BY | WHENEVER | CONTAINER | EXCEPT)) identifier
+end
+
+private def auditingTarget =
+    ( DEFAULT
+    | DIRECTORY identifier
+    | MINING MODEL tableName
+    | SQL TRANSLATION PROFILE tableName
+    | tableName
+    )
+    [ DEFAULT ]
+end
+
+private def auditingBy =
+    BY ( USERS WITH GRANTED ROLES auditingNames
+       | (%not (ACCESS | SESSION)) auditingNames
+       )
+end
+
+private def auditingNames =
+    identifier (',' identifier)*
+end
+
+private def auditingAccess =
+    BY ( SESSION | ACCESS )
+end
+
+private def auditingWhenever =
+    WHENEVER [NOT] SUCCESSFUL
+end
+
+private def auditingContainer =
+    CONTAINER '=' ( CURRENT | ALL )
+end
+
+# ANALYZE TABLE, INDEX and CLUSTER (SQL Language Reference 23, ANALYZE).
+def analyzeStatement =
+    ANALYZE
+    ( TABLE tableName
+    | INDEX tableName
+    | CLUSTER tableName
+    )
+    [ analyzePartition ]
+    [ analyzeWhat ]
+    [unknown: --> eof]
+
+  where def analyzePartition =
+      ( PARTITION | SUBPARTITION )
+      [ FOR ]
+      '(' ( identifier | numericLiteral | stringLiteral )
+          (',' ( identifier | numericLiteral | stringLiteral ))* ')'
+  end
+
+  where def analyzeWhat =
+      ( COMPUTE [SYSTEM] STATISTICS [ analyzeFor ]
+      | ESTIMATE [SYSTEM] STATISTICS
+          [ SAMPLE numericLiteral ( ROW | ROWS | PERCENT ) ]
+          [ analyzeFor ]
+      | DELETE [SYSTEM] STATISTICS
+      | LIST CHAINED ROWS [ INTO tableName ]
+      | VALIDATE REF UPDATE [ SET DANGLING TO NULL ]
+      | VALIDATE STRUCTURE
+          ( CASCADE [FAST] | ONLINE | OFFLINE | INTO tableName )*
+      )
+  end
+
+  where def analyzeFor =
+      FOR ( TABLE
+          | ALL [INDEXED] COLUMNS [ SIZE numericLiteral ]
+          | COLUMNS ( columnReference [ SIZE numericLiteral ]
+                      (',' columnReference [ SIZE numericLiteral ])* )
+          )
+  end
+end
+
+# COMMENT ON (SQL Language Reference 23, COMMENT).
+def commentStatement =
+    COMMENT ON
+    ( COLUMN tableName
+    | TABLE tableName
+    | MATERIALIZED VIEW tableName
+    | MINING MODEL tableName
+    | OPERATOR tableName
+    | INDEXTYPE tableName
+    | EDITION identifier
+    | PROPERTY GRAPH tableName
+    | AUDIT POLICY identifier
+    )
+    IS stringLiteral
+    [unknown: --> eof]
+end
 
 def alterStatement =
     ALTER
