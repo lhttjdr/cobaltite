@@ -998,3 +998,15 @@ fn partition_of_pro_cobol() {
     assert_eq!(nodes(&r, "targetTable"), ["EMP PARTITION (P1)", "DEPT PARTITION (P2)", "EMP"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: a subquery as the table of INSERT, UPDATE and DELETE (G E-23, E-40, E-64).
+#[test]
+fn subquery_as_the_table() {
+    let r = free(&code("EXEC SQL DELETE FROM (SELECT A, T.B FROM T WHERE A = :N) WHERE B = 1 END-EXEC.
+        EXEC SQL UPDATE (SELECT A FROM T) SET A = 1 END-EXEC.
+        EXEC SQL INSERT INTO (SELECT * FROM U) VALUES (1) END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "targetTable").len(), 2);
+    assert_eq!(nodes(&r, "subquery"), ["(SELECT A, T.B FROM T WHERE A = :N)", "(SELECT A FROM T)", "(SELECT * FROM U)"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

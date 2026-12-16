@@ -77,10 +77,10 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): a subquery as the table of INSERT, UPDATE and DELETE (E-23, E-40, E-64);
-    `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`,
-    `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS`
-    (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Not understood (checked for each): `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1);
+    cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`,
+    `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18).
+    **parse**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -108,6 +108,11 @@ Statements:
       **parse, run**
     - `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE` is not understood: where `RELEASE` stands among them
       the manual does not show (E-11). **parse**
+    - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
+      table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
+      analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
+      its list of columns, or a join, to be changed unless it has INSTEAD OF triggers; a join can also be updatable
+      where a table is key-preserved, which is not known here (SQL Language Reference 23, CREATE VIEW). **run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
@@ -146,10 +151,12 @@ Dynamic SQL:
 30. Done: `COMMIT ... COMMENT`, which ends the current transaction as `COMMIT` does, and `COMMIT ... FORCE`, which
     commits only the in-doubt transaction and leaves the current one (G E-11, 3-17).
 31. Done: `PARTITION (p)` of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
+32. Done: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its base table as
+    that of a view is (G E-23, E-40, E-64).
 
 Names of tables:
 
-32. Done: a database link after a table or a procedure is told apart from its name (see input.md).
+33. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 

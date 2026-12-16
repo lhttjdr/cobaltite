@@ -381,3 +381,29 @@ MAIN SECTION.
     assert!(out.contains("MAIN writes DEPT\n"), "{out}");
     assert!(out.contains("MAIN writes LOG\n"), "{out}");
 }
+
+/// Pro*COBOL: the base table of a subquery which is the table of INSERT, UPDATE or DELETE is
+/// changed, as that of a view is (G E-23, E-40, E-64).
+#[test]
+fn sql_subquery_as_the_table() {
+    let p = Place::new("sql-subquery-table");
+    p.write("t.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 N PIC S9(4) COMP.
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL DELETE FROM (SELECT A FROM EMP WHERE A = :N) WHERE B = 1 END-EXEC.
+    EXEC SQL UPDATE (SELECT A FROM DEPT) SET A = :N END-EXEC.
+    EXEC SQL INSERT INTO (SELECT * FROM LOG) VALUES (:N) END-EXEC.
+    GOBACK.
+");
+    p.write("a.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    for table in ["EMP", "DEPT", "LOG"] {
+        assert!(out.contains(&format!("MAIN reads and writes {table}\n")), "{out}");
+    }
+}

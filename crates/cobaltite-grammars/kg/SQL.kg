@@ -428,7 +428,7 @@ def selectStatement =
 end
 
 def insertStatement =
-    [ arrayRows ] INSERT INTO tableName [ targetPartition ]
+    [ arrayRows ] INSERT INTO ( tableName [ targetPartition ] | subquery )
     [ insertColumns ]
     [ insertSource ]
     [ insertRows ]
@@ -1791,7 +1791,7 @@ def tableName =
   where def catalogName =  identifier  end
 end
 
-def targetTable =  ( ONLY '(' tableName ')' | tableName [ targetPartition ] )   end
+def targetTable =  ( ONLY '(' tableName ')' | tableName [ targetPartition ] | subquery )   end
 
 # The partition of the table which a statement changes: its name (G E-23, E-40, E-64).
 def targetPartition =

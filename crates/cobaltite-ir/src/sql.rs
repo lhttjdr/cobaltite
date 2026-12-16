@@ -205,6 +205,14 @@ impl Lowerer<'_> {
                 }
             }
         }
+        let target_subquery = match s.name().unwrap_or_default() {
+            "insertStatement" => s.child_named("subquery"),
+            "updateStatement" | "deleteStatement" => s.child_named("targetTable").and_then(|t| t.child_named("subquery")),
+            _ => None,
+        };
+        if let Some(subquery) = target_subquery {
+            self.target_subquery(&s, &subquery)?;
+        }
         let describing = match s.name() {
             Some("describeStatement") => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
@@ -434,6 +442,49 @@ impl Lowerer<'_> {
         }
         if exprs.iter().any(|e| has_below(e, "selectStatement") || has_below(e, "withSelectStatement")) {
             return error(s, format!("{} has a subquery in RETURNING, where none is allowed", text_of(s)));
+        }
+        Ok(())
+    }
+
+    /// The table of INSERT, UPDATE and DELETE can be a subquery (G E-23, E-40, E-64): the rows are
+    /// changed in its base table, as in that of a view. The manual does not allow that for a query
+    /// with a set operator, DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, MODEL,
+    /// CONNECT BY or START WITH clause, an expression or a subquery in its list of columns, or a
+    /// join, unless the view has INSTEAD OF triggers (SQL Language Reference 23, CREATE VIEW). A
+    /// join can also be updatable where a table is key-preserved, which is not known here.
+    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() {
+            return error(s, format!("not supported: {}, as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL", text_of(s)));
+        }
+        let no = |why: &str| error(s, format!("not supported: {}, as the subquery of its table {why}", text_of(s)));
+        let is_empty = |n: &Rc<Tree>| n.all_text().trim().is_empty();
+        fn has_unknown(node: &Rc<Tree>) -> bool {
+            node.children().iter().any(|c| (c.is_node_named("unknown") && !c.all_text().trim().is_empty()) || has_unknown(c))
+        }
+        let Some(select) = subquery.child_named("selectStatement") else { return no("is not a SELECT") };
+        if has_unknown(subquery) {
+            return no("has something in it which is not understood");
+        }
+        for c in select.children().into_iter().filter(|c| c.is_node()) {
+            match c.name().unwrap_or_default() {
+                "selectList" | "from" | "where" => {}
+                "unknown" if is_empty(&c) => {}
+                "setQuantifier" if c.has_child("distinct") => return no("has DISTINCT"),
+                "setQuantifier" => {}
+                _ => return no("has more than a list of columns, a table and a WHERE clause"),
+            }
+        }
+        let Some(list) = select.child_named("selectList") else { return no("has no list of columns") };
+        for item in list.children().into_iter().filter(|c| c.is_node()) {
+            match item.name().unwrap_or_default() {
+                "columnReference" | "allColumns" => {}
+                "unknown" if is_empty(&item) => {}
+                _ => return no("has more than names of columns in its list of columns"),
+            }
+        }
+        let references = select.child_named("from").and_then(|f| f.child_named("tableReferenceList")).map(|l| l.children_named("tableReference")).unwrap_or_default();
+        if references.len() != 1 || !references[0].has_child("tableName") {
+            return no("is not a single table");
         }
         Ok(())
     }
