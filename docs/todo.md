@@ -213,10 +213,8 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   or the order of the limiters is not the same. It took longer: 939 µs a line at six
   levels, 495 for 2,000 lines of SQL, with the matches of the balancers in lists which
   share what they have in common (without that, 1,873); those lists alone gave 636 and
-  337. So it was not kept. Otherwise it could be one `%balancing` for the whole
-  statement, with the boundaries of the levels told apart by how deep the parentheses
-  are, or the operands of `AND` and `OR` found by one pass over the tokens. Either may
-  change the trees, which are now those of Koopa.
+  337. So it was not kept. Other ways, which may change the trees, are in the next two
+  items.
 - To be decided by the user: should balancers look for what closes their pair past the
   limiters of other levels? Now a balancer tries what opens or closes a pair with the
   limits which apply, as in Koopa. In `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A`
@@ -232,6 +230,18 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   parenthesis from a balancer, the balancer would count it, so trees may differ from
   Koopa's; all of the tests, golden and digests would have to be checked, and each
   difference explained.
+- To be decided by the user: should `SQL.kg` have one `%balancing` for a whole statement?
+  Now each `WHERE`, search condition, term in parentheses and subquery has its own
+  `%upto` and `%balancing`, so at every token each level tries its boundary and each
+  balancer looks for pairs. With one balancer for the statement, the boundary of a level
+  would be where the parentheses are as deep as where the level began: `%notnested`
+  would have to compare with that depth, which the engine can not do yet, or the
+  operands of `AND` and `OR` be found by one pass over the tokens, as a native parser.
+  The risk: `SQL.kg` is upstream's grammar (4fa7939), whose comments say that explicit
+  parentheses or a nested balancing region there "disturbs" the balancer of the search
+  condition; the trees would differ from Koopa's wherever the levels end elsewhere, so
+  all of the tests, golden and digests would have to be checked, and each difference
+  explained.
 
 ## Translating to Java
 
@@ -497,10 +507,10 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `DOSVS` | DOSVS | not started |  |
    | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
    | `ENTCOBOL` | ENTCOBOL | not started |  |
-   | `FPROUNDING"ENTCOBOL"` | ENTCOBOL | not started |  |
-   | `FPROUNDING"OS390"` | OS390 | not started |  |
-   | `FPROUNDING"OSVS"` | OSVS, DOSVS | not started |  |
-   | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | not started |  |
+   | `FPROUNDING"ENTCOBOL"` | ENTCOBOL | in progress | cf |
+   | `FPROUNDING"OS390"` | OS390 | in progress | cf |
+   | `FPROUNDING"OSVS"` | OSVS, DOSVS | in progress | cf |
+   | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | in progress | cf |
    | `HOSTCONTZERO` | the 12 of IBM | not started |  |
    | `HOSTFD` | the 12 of IBM | not started |  |
    | `HOSTNUMCOMPARE` | the 12 of IBM | in progress | mf-rules |
@@ -512,7 +522,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
    | `NODYNAM` | the 12 of IBM | not started |  |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `ODOOSVS` | OSVS, DOSVS | not started |  |
+   | `ODOOSVS` | OSVS, DOSVS | in progress | cf |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
    | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | not started |  |
@@ -524,16 +534,16 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `PERFORMTYPE"VSC2"` | VSC21 to VSC24 | in progress | mf-rules |
    | `RDW` | the 12 of IBM | not started |  |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
-   | `REMAINDER"2"` | the 12 of IBM | not started |  |
+   | `REMAINDER"2"` | the 12 of IBM | in progress | cf |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
-   | `RTNCODESIZE"2"` | the 12 of IBM | not started |  |
+   | `RTNCODESIZE"2"` | the 12 of IBM | in progress | cf |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
    | `STICKYLINKAGE"1"` | the 12 of IBM | in progress | mf-rules |
    | `STICKYPERFORM` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
    | `SYSPUNCH"80"` | the 12 of IBM | not started |  |
    | `TRACE` | OSVS, DOSVS | not started |  |
-   | `TRUNCCOPY"8"` | the 12 of IBM | not started |  |
+   | `TRUNCCOPY"8"` | the 12 of IBM | in progress | cf |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
