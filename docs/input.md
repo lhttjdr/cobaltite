@@ -187,6 +187,8 @@ the file, and with `repeat = true` for all from then on.
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
 | `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."` |
+| `CALL ... INTO` of Pro*COBOL | the same as `CALL`, and `rows` with one row for the value which is returned, or with none |
+| `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
 
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
@@ -210,6 +212,10 @@ rows = [["SMITH"]]
 
 A name in `with` is written as in the statement; one of a table is `"NAMES(2)"`, one in a
 structure `"REC.ID"`. It is an error if the statement does not use it.
+
+In `OPEN ... USING`, the names in `with` are those of the host variables of the query of the cursor. A table
+of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` is the number of `FOR :n OPEN`,
+and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
 
 ### Several rows, and not the next one
 
@@ -388,3 +394,35 @@ the default database. With `AT :DB-NAME` it is `"AT :DB-NAME DELETE ..."`, and `
 `PREPARE`, `EXECUTE` and `DESCRIBE` that of the `DECLARE STATEMENT` of their statement. `COMMIT` and
 `ROLLBACK` close only the cursors at their own database. A table is shown as `EMP at the database
 REMOTE`.
+
+## Directives of Micro Focus
+
+The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
+settings of its project properties are not either, such as the `DIALECT` there. What such a
+setting says is written as a directive of Micro Focus, each a text as after `$SET`, in
+`cobaltite.toml` or on the command line. They are only for the dialect `mf`.
+
+```toml
+[source]
+dialect = "mf"
+directives = ['DIALECT"OSVS"', 'USE"proj"']
+```
+
+```
+cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+```
+
+`DIRECTIVES"file"`, `DIR"file"` and `USE"file"` read a file of directives where they are. A
+file is looked for in the folder of the project (on the command line: the current folder)
+and then in the folder of the environment variable `COBDIR`; a name without an extension is
+tried with `.dir` first.
+
+The directives count in the order of the manual of Micro Focus (GUID-BC811861 of Visual
+COBOL 8.0), and what comes later overrides what comes before it:
+
+1. `cobol.dir`, in the current folder and then in `etc` below `COBDIR`, unless `NOCOBOLDIR`
+   is given.
+2. The options `-C` in `$COBDIR/etc/cobopt`, then those in the environment variable `COBOPT`.
+   The manual has these for UNIX only, so they are read on UNIX only.
+3. The directives of `cobaltite.toml` and those of the command line.
+4. `$SET` in the source.

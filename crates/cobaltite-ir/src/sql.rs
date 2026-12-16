@@ -14,7 +14,7 @@ use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
 use crate::statements::{part, Context};
-use crate::syntax::{below, error, nodes, parts, text_of, unsupported, upper, Part, Result};
+use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Part, Result};
 use crate::*;
 
 pub use cobaltite_runtime::sql::{AreasUse, Occurrence, SqlOutcome};
@@ -123,7 +123,7 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
 /// it may have a host variable, or be the kind of the statement.
 pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
     let is_in = |name: &str| n.within.is_node_named(name) || n.within.ancestor(name).is_some();
-    let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "hostAssignment"];
+    let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "returningInto", "callInto", "hostAssignment"];
     let is_kind = ["execSQLStatement", "sqlStatement"].iter().any(|k| n.within.is_node_named(k));
     is_in("sqlStatement") && !is_kind && !has_targets.iter().any(|t| n.within.is_node_named(t)) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
 }
@@ -202,6 +202,10 @@ fn ansi_item(node: &Rc<Tree>, is_set: bool) -> Result<(AnsiItem, bool)> {
     Ok((item, is_ref))
 }
 
+fn below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { below(c, name) })
+}
+
 fn has_below(node: &Rc<Tree>, name: &str) -> bool {
     node.children().iter().any(|c| c.is_node_named(name) || has_below(c, name))
 }
@@ -246,6 +250,12 @@ impl Lowerer<'_> {
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
         }
+        if let Some(clause) = below(&s, "returningClause") {
+            self.returning(&s, &clause)?;
+        }
+        if s.has_child("callInto") && self.oracle.is_none() {
+            return error(&s, format!("not supported: {}, as INTO of CALL is of Pro*COBOL", text_of(&s)));
+        }
         let describing = match s.name() {
             Some("describeStatement") => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
@@ -278,14 +288,8 @@ impl Lowerer<'_> {
                     }
                 }
                 "fetchStatement" => {
-                    let c = clause("fetchUsingDescriptor");
-                    if let Some(c) = &c {
-                        if upper(c).starts_with("USING") {
-                            let text = format!("not supported: {}, as FETCH of Pro*COBOL has INTO [SQL] DESCRIPTOR (Pro*COBOL Programmer's Guide 10.2, 10-19)", text_of(c));
-                            return error(c, text);
-                        }
-                    }
-                    into_ansi = c.map(|c| self.ansi_descriptor(&c)).transpose()?;
+                    // The syntax has INTO (10-19), and the example on 10-7 writes USING.
+                    into_ansi = clause("fetchUsingDescriptor").map(|c| self.ansi_descriptor(&c)).transpose()?;
                 }
                 _ => {}
             }
@@ -300,11 +304,12 @@ impl Lowerer<'_> {
                 }
                 Some(_) => {}
             }
-            if s.has_child("arrayRows") {
-                let text = format!("not supported: {}, as arrays for bulk operations with a descriptor are not supported (Pro*COBOL Programmer's Guide 10.2, 10-7)", text_of(&s));
-                return error(&s, text);
-            }
         }
+        // FOR n with a descriptor is for tables (G 10-7).
+        let array = match (has_ansi, s.child_named("arrayRows")) {
+            (true, Some(c)) => Some(self.number_in(&c)?),
+            _ => None,
+        };
         if !has_ansi && described.is_none() && through.is_none() && has_below(&s, "descriptorName") {
             return error(&s, format!("not supported: {} with a descriptor", text_of(&s)));
         }
@@ -315,7 +320,10 @@ impl Lowerer<'_> {
         } else {
             self.hosts(&s, false, &mut uses, &mut into)?;
         }
-        let rows = self.sql_rows(&s, &uses, &into)?;
+        let rows = match &array {
+            Some(n) => Some(SqlRows { most: None, wanted: Some(n.clone()) }),
+            None => self.sql_rows(&s, &uses, &into)?,
+        };
         let action = match s.name().unwrap_or_default() {
             "describeStatement" => {
                 let is_input = parts(&s).iter().any(|p| matches!(p, Part::Word(w) if w == "INPUT"));
@@ -328,10 +336,10 @@ impl Lowerer<'_> {
                 let name = rest.split(" INTO ").next().and_then(|t| t.split(" USING ").next()).unwrap_or_default().replace(' ', "");
                 SqlAction::Describe { name }
             }
-            "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)? },
+            "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },
-            "getDescriptorStatement" => SqlAction::GetDescriptor { name: self.ansi_descriptor(&s)?, get: self.ansi_get(&s)? },
-            "setDescriptorStatement" => SqlAction::SetDescriptor { name: self.ansi_descriptor(&s)?, set: self.ansi_set(&s)? },
+            "getDescriptorStatement" => SqlAction::GetDescriptor { name: self.ansi_descriptor(&s)?, get: self.ansi_get(&s, array)? },
+            "setDescriptorStatement" => SqlAction::SetDescriptor { name: self.ansi_descriptor(&s)?, set: self.ansi_set(&s, array)? },
             "associateLocatorsStatement" | "allocateCursorStatement" | "includeStatement" => return unsupported(&s),
             // A block of PL/SQL can set its host variables as well, as a procedure can.
             "callStatement" | "plsqlBlockStatement" => SqlAction::Call,
@@ -362,7 +370,7 @@ impl Lowerer<'_> {
                 SqlAction::Open { cursor }
             }
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
-            "fetchStatement" => self.fetch(&s, &into, rows.as_ref())?,
+            "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some())?,
             _ => SqlAction::Execute,
         };
         // These are used as well, but they are not in a row.
@@ -477,10 +485,10 @@ impl Lowerer<'_> {
     /// A host variable for a number of a descriptor, with these many digits: the manual has
     /// PIC S9(9) COMP or PIC S9(4) COMP for all numeric values, and PIC S9(4) COMP for
     /// indicator and returned length values (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4).
-    fn ansi_number_host(&self, spec: &Rc<Tree>, what: &str, digits: &[u32]) -> Result<Host> {
+    fn ansi_number_host(&self, spec: &Rc<Tree>, what: &str, digits: &[u32], is_table: bool) -> Result<Host> {
         let hosts = self.host(spec)?;
         let fits = |h: &Host| match &h.value {
-            HostValue::Item(p) if h.indicator.is_none() && h.occurs.is_none() => match &*p.kind {
+            HostValue::Item(p) if h.indicator.is_none() && h.occurs.is_some() == is_table => match &*p.kind {
                 Kind::Number(n) => n.scale == 0 && n.repr == Repr::Binary && digits.contains(&n.digits),
                 _ => false,
             },
@@ -496,15 +504,11 @@ impl Lowerer<'_> {
     }
 
     /// Any other host variable of an item: one item, without an indicator.
-    fn ansi_item_host(&self, spec: &Rc<Tree>, what: &str) -> Result<Host> {
+    fn ansi_item_host(&self, spec: &Rc<Tree>, what: &str, is_table: bool) -> Result<Host> {
         let hosts = self.host(spec)?;
         match hosts.as_slice() {
-            [h] if h.indicator.is_none() && h.occurs.is_none() => Ok(h.clone()),
-            [Host { occurs: Some(_), .. }, ..] => {
-                let text = format!("not supported: {what} in {}, as arrays for bulk operations with a descriptor are not supported (Pro*COBOL Programmer's Guide 10.2, 10-7)", text_of(spec));
-                error(spec, text)
-            }
-            _ => error(spec, format!("not supported: {what} in {}", text_of(spec))),
+            [h] if h.indicator.is_none() && h.occurs.is_some() == is_table => Ok(h.clone()),
+            _ => error(spec, format!("not supported: {what} in {}, as it must be {}one item without an indicator", text_of(spec), if is_table { "a table of " } else { "" })),
         }
     }
 
@@ -512,54 +516,59 @@ impl Lowerer<'_> {
     fn ansi_number(&self, value: &Rc<Tree>) -> Result<SqlNumber> {
         let item = part(value, "item")?;
         if item.has_child("hostParameterSpecification") {
-            return Ok(SqlNumber::Host(self.ansi_number_host(&item, "the number of a VALUE", &[4, 9])?));
+            return Ok(SqlNumber::Host(self.ansi_number_host(&item, "the number of a VALUE", &[4, 9], false)?));
         }
         text_of(&item).trim().parse::<i64>().map(SqlNumber::Constant).map_err(|_| Error { position: crate::syntax::position(&item), text: format!("{} is not an integer", text_of(&item)) })
     }
 
     /// The host variable of an item of a descriptor, by what the item is.
-    fn ansi_item_value(&self, node: &Rc<Tree>, item: AnsiItem) -> Result<Host> {
+    fn ansi_item_value(&self, node: &Rc<Tree>, item: AnsiItem, is_table: bool) -> Result<Host> {
         let Some(spec) = node.child_named("hostParameterSpecification") else { return unsupported(node) };
         let what = ansi_item_name(item);
         match item {
-            AnsiItem::Data => self.ansi_item_host(&spec, what),
+            AnsiItem::Data => self.ansi_item_host(&spec, what, is_table),
             AnsiItem::Name | AnsiItem::CharacterSetName => {
-                let host = self.ansi_item_host(&spec, what)?;
+                let host = self.ansi_item_host(&spec, what, is_table)?;
                 match &host.value {
                     HostValue::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) => Ok(host),
                     _ => error(&spec, format!("not supported: {what} in {}, as it must be a character string", text_of(&spec))),
                 }
             }
-            AnsiItem::Indicator => self.ansi_number_host(&spec, what, &[4]),
-            AnsiItem::ReturnedLength => self.ansi_number_host(&spec, what, &[4]).map_err(|e| Error {
+            AnsiItem::Indicator => self.ansi_number_host(&spec, what, &[4], is_table),
+            AnsiItem::ReturnedLength => self.ansi_number_host(&spec, what, &[4], is_table).map_err(|e| Error {
                 position: e.position,
                 text: format!("{}, though its example on page 10-6 has PIC S9(9) COMP", e.text),
             }),
-            _ => self.ansi_number_host(&spec, what, &[4, 9]),
+            _ => self.ansi_number_host(&spec, what, &[4, 9], is_table),
         }
     }
 
     /// What GET DESCRIPTOR gets.
-    fn ansi_get(&self, s: &Rc<Tree>) -> Result<AnsiGet<Place>> {
+    fn ansi_get(&self, s: &Rc<Tree>, array: Option<SqlNumber>) -> Result<AnsiGet<Place>> {
         if let Some(c) = s.child_named("count") {
             let Some(spec) = c.child_named("hostParameterSpecification") else { return unsupported(&c) };
-            return Ok(AnsiGet::Count(self.ansi_number_host(&spec, "COUNT", &[4, 9])?));
+            return Ok(AnsiGet::Count(self.ansi_number_host(&spec, "COUNT", &[4, 9], false)?));
         }
         let value = part(s, "value")?;
+        let is_table = array.is_some();
         let mut items = Vec::new();
         for node in value.children_named("descriptorItem") {
             let (item, _) = ansi_item(&node, false)?;
-            items.push((item, self.ansi_item_value(&node, item)?));
+            if is_table && !matches!(item, AnsiItem::Data | AnsiItem::Indicator | AnsiItem::ReturnedLength) {
+                return error(&node, format!("not supported: {} in a GET DESCRIPTOR with FOR, which can have DATA, INDICATOR and RETURNED_LENGTH only (Pro*COBOL Programmer's Guide 10.2, 10-11)", ansi_item_name(item)));
+            }
+            items.push((item, self.ansi_item_value(&node, item, is_table)?));
         }
-        Ok(AnsiGet::Value { number: self.ansi_number(&value)?, items })
+        Ok(AnsiGet::Value { number: self.ansi_number(&value)?, array, items })
     }
 
     /// What SET DESCRIPTOR sets.
-    fn ansi_set(&self, s: &Rc<Tree>) -> Result<AnsiSet<Place>> {
+    fn ansi_set(&self, s: &Rc<Tree>, array: Option<SqlNumber>) -> Result<AnsiSet<Place>> {
         if let Some(c) = s.child_named("count") {
             return Ok(AnsiSet::Count(self.ansi_number(&c)?));
         }
         let value = part(s, "value")?;
+        let is_table = array.is_some();
         let mut items = Vec::new();
         for node in value.children_named("setDescriptorItem") {
             let (item, is_ref) = ansi_item(&node, true)?;
@@ -572,13 +581,16 @@ impl Lowerer<'_> {
             if item == AnsiItem::ReturnedLength && !is_ref {
                 return error(&node, "not supported: RETURNED_LENGTH without REF in SET DESCRIPTOR, which the Pro*COBOL Programmer's Guide 10.2 says on page 10-14 can only be set with reference semantics");
             }
-            items.push((item, is_ref, self.ansi_item_value(&node, item)?));
+            if is_table && !matches!(item, AnsiItem::Data | AnsiItem::Indicator | AnsiItem::ReturnedLength) {
+                return error(&node, format!("not supported: {} in a SET DESCRIPTOR with FOR, which can have DATA, INDICATOR and RETURNED_LENGTH only (Pro*COBOL Programmer's Guide 10.2, 10-13)", ansi_item_name(item)));
+            }
+            items.push((item, is_ref, self.ansi_item_value(&node, item, is_table)?));
         }
-        Ok(AnsiSet::Value { number: self.ansi_number(&value)?, items })
+        Ok(AnsiSet::Value { number: self.ansi_number(&value)?, array, items })
     }
 
     /// Where a FETCH gets its rows from.
-    fn fetch(&self, s: &Rc<Tree>, into: &[Host], rows: Option<&SqlRows>) -> Result<SqlAction> {
+    fn fetch(&self, s: &Rc<Tree>, into: &[Host], rows: Option<&SqlRows>, is_ansi: bool) -> Result<SqlAction> {
         let cursor = self.cursor(s)?;
         let c = &self.cursors[cursor];
         let is_table = into.iter().any(|h| h.occurs.is_some());
@@ -617,7 +629,7 @@ impl Lowerer<'_> {
             Some(_) if !into.is_empty() && !is_table => return no("a rowset needs tables".into()),
             None if s.has_child("fetchFor") => return no("FOR n ROWS needs ROWSET".into()),
             None if is_table && !matches!(from, FetchFrom::Next) => return no("without ROWSET only the next rows can be put into tables".into()),
-            None if !is_table && rows.is_some() => return no("it has no tables".into()),
+            None if !is_table && rows.is_some() && !is_ansi => return no("it has no tables".into()),
             None if !into.is_empty() && !has_row => return no("there is no row there".into()),
             _ => {}
         }
@@ -639,13 +651,17 @@ impl Lowerer<'_> {
         let (used, set) = (tables(uses), tables(into));
         if set > 0 {
             match () {
+                // The manual of Pro*COBOL does not tell how tables of host variables are used in
+                // RETURNING.
+                _ if below(s, "returningClause").is_some() => return no("the host variables of its RETURNING are tables"),
                 _ if set != into.len() => return no("only some of its host variables are tables"),
                 _ if used > 0 || !["fetchStatement", "selectStatement", "withSelectStatement"].contains(&kind) => return no("it has tables"),
                 _ => {}
             }
         } else if used > 0 {
             match () {
-                _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement"].contains(&kind) => return no("it has tables"),
+                // The tables of OPEN are those of USING (G 9-21).
+                _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),
                 // With Db2 each row gets those which are not.
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
@@ -658,6 +674,24 @@ impl Lowerer<'_> {
             return no("it has no tables");
         }
         Ok(Some(SqlRows { most: uses.iter().chain(into).filter_map(|h| h.occurs).min(), wanted }))
+    }
+
+    /// RETURNING of Pro*COBOL (G 5-7, E-23, E-40, E-64): there are as many expressions as host
+    /// variables, and no subquery among them (SQL Language Reference 23, "Type Constructor
+    /// Expressions").
+    fn returning(&self, s: &Rc<Tree>, clause: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() {
+            return error(s, format!("not supported: {}, as RETURNING is of Pro*COBOL", text_of(s)));
+        }
+        let exprs: Vec<Rc<Tree>> = clause.children_named("returningExprs").into_iter().flat_map(|e| e.children_named("returningExpr")).collect();
+        let targets = clause.child_named("returningInto").map_or(0, |i| i.children_named("hostParameterSpecification").len());
+        if exprs.len() != targets {
+            return error(s, format!("{} has {} expressions and {} host variables in RETURNING, which have to be as many of one as of the other", text_of(s), exprs.len(), targets));
+        }
+        if exprs.iter().any(|e| has_below(e, "selectStatement") || has_below(e, "withSelectStatement")) {
+            return error(s, format!("{} has a subquery in RETURNING, where none is allowed", text_of(s)));
+        }
+        Ok(())
     }
 
     /// The number in a clause, which is a constant or in a host variable.
@@ -991,7 +1025,7 @@ impl Lowerer<'_> {
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
                 "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" => {}
-                "into" | "fetchInto" | "valuesInto" | "executeInto" => self.hosts(&c, true, uses, into)?,
+                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }
         }

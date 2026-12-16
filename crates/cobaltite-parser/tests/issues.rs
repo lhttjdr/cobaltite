@@ -925,3 +925,47 @@ fn whenever_of_pro_cobol() {
     assert_eq!(nodes(&r, "bareHostParameterName"), ["WS-A", "WS-B.C"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: RETURNING and RETURN after VALUES of INSERT and after WHERE of UPDATE and
+/// DELETE (G 5-7, E-23, E-40, E-64). With a subquery it is not allowed, so it is not parsed.
+#[test]
+fn returning_of_pro_cobol() {
+    let r = free(&code("EXEC SQL INSERT INTO EMP (EMPNO, ENAME) VALUES (:EMPNO, :ENAME) RETURNING EMPNO, ENAME, DEPTNO
+            INTO :NEW-EMP-NUMBER, :NEW-EMP-NAME, :DEPT END-EXEC.
+        EXEC SQL UPDATE EMP SET SAL = :SAL WHERE EMPNO = :EMPNO RETURNING SAL * 2 INTO :NEW-SAL:IND-SAL END-EXEC.
+        EXEC SQL DELETE FROM EMP WHERE EMPNO = :EMPNO RETURN ROWID INTO :RID END-EXEC.
+        EXEC SQL DELETE FROM EMP WHERE CURRENT OF C1 RETURNING COUNT(*) INTO :N END-EXEC.
+        EXEC SQL INSERT INTO EMP SELECT * FROM OLD END-EXEC.
+        EXEC SQL INSERT INTO EMP SELECT * FROM OLD RETURNING EMPNO INTO :N END-EXEC"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "returningClause").len(), 4);
+    assert_eq!(nodes(&r, "returningExpr"), ["EMPNO", "ENAME", "DEPTNO", "SAL * 2", "ROWID", "COUNT(*)"]);
+    assert_eq!(nodes(&r, "returningInto"), ["INTO :NEW-EMP-NUMBER, :NEW-EMP-NAME, :DEPT", "INTO :NEW-SAL:IND-SAL", "INTO :RID", "INTO :N"]);
+    // The table of INSERT is in the statement itself.
+    assert_eq!(nodes(&r, "targetTable").len(), 3);
+    // The last one has a host variable in what is not known.
+    assert_eq!(nodes(&r, "unknown").iter().filter(|u| !u.is_empty()).count(), 1, "{:?}", nodes(&r, "unknown"));
+}
+
+/// Pro*COBOL: FOR :n before OPEN (G 7-12, E-51).
+#[test]
+fn for_of_open() {
+    let r = free(&code("EXEC SQL FOR :N OPEN C1 END-EXEC. EXEC SQL FOR :LIMIT OPEN C2 USING :A, :T END-EXEC. EXEC SQL OPEN C3 END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "openStatement"), ["FOR :N OPEN C1", "FOR :LIMIT OPEN C2 USING :A, :T", "OPEN C3"]);
+    assert_eq!(nodes(&r, "arrayRows"), ["FOR :N", "FOR :LIMIT"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
+
+/// Pro*COBOL: CALL ... INTO, the host variable which receives the returned value of a function,
+/// with its indicator (G E-9, 6-16).
+#[test]
+fn call_into_of_pro_cobol() {
+    let r = free(&code("EXEC SQL CALL mathpkge.fact(:N) INTO :FACT END-EXEC.
+        EXEC SQL CALL mypkge.getsal(:EMP-NUMBER, :D-EMP-NUMBER, :EMP-NAME) INTO :SALARY INDICATOR :SAL-IND END-EXEC.
+        EXEC SQL CALL raise_salary(:EMP-ID, :INCREASE) END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "callStatement").len(), 3);
+    assert_eq!(nodes(&r, "callInto"), ["INTO :FACT", "INTO :SALARY INDICATOR :SAL-IND"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

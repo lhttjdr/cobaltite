@@ -63,7 +63,7 @@ pub enum SqlAction<P> {
     /// DESCRIBE
     Describe { name: String },
     /// ALLOCATE DESCRIPTOR of Pro*COBOL, with at most `most` items.
-    AllocateDescriptor { name: AnsiDescriptor<P>, most: i64 },
+    AllocateDescriptor { name: AnsiDescriptor<P>, most: i64, array: Option<SqlNumber<P>> },
     DeallocateDescriptor { name: AnsiDescriptor<P> },
     SetDescriptor { name: AnsiDescriptor<P>, set: AnsiSet<P> },
     GetDescriptor { name: AnsiDescriptor<P>, get: AnsiGet<P> },
@@ -156,14 +156,14 @@ pub enum AnsiItem {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum AnsiSet<P> {
     Count(SqlNumber<P>),
-    Value { number: SqlNumber<P>, items: Vec<(AnsiItem, bool, Host<P>)> },
+    Value { number: SqlNumber<P>, array: Option<SqlNumber<P>>, items: Vec<(AnsiItem, bool, Host<P>)> },
 }
 
 /// What GET DESCRIPTOR gets: COUNT, or the items of one VALUE.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum AnsiGet<P> {
     Count(Host<P>),
-    Value { number: SqlNumber<P>, items: Vec<(AnsiItem, Host<P>)> },
+    Value { number: SqlNumber<P>, array: Option<SqlNumber<P>>, items: Vec<(AnsiItem, Host<P>)> },
 }
 
 /// Where the text of a dynamic statement is.
@@ -357,9 +357,11 @@ impl<P> AnsiSet<P> {
     pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiSet<Q> {
         match self {
             AnsiSet::Count(n) => AnsiSet::Count(n.map(f)),
-            AnsiSet::Value { number, items } => {
-                AnsiSet::Value { number: number.map(f), items: items.iter().map(|(i, r, h)| (*i, *r, h.map(f))).collect() }
-            }
+            AnsiSet::Value { number, array, items } => AnsiSet::Value {
+                number: number.map(f),
+                array: array.as_ref().map(|n| n.map(f)),
+                items: items.iter().map(|(i, r, h)| (*i, *r, h.map(f))).collect(),
+            },
         }
     }
 }
@@ -368,7 +370,9 @@ impl<P> AnsiGet<P> {
     pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiGet<Q> {
         match self {
             AnsiGet::Count(h) => AnsiGet::Count(h.map(f)),
-            AnsiGet::Value { number, items } => AnsiGet::Value { number: number.map(f), items: items.iter().map(|(i, h)| (*i, h.map(f))).collect() },
+            AnsiGet::Value { number, array, items } => {
+                AnsiGet::Value { number: number.map(f), array: array.as_ref().map(|n| n.map(f)), items: items.iter().map(|(i, h)| (*i, h.map(f))).collect() }
+            }
         }
     }
 }
@@ -386,7 +390,9 @@ impl<P> SqlAction<P> {
             SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
             SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
             SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
-            SqlAction::AllocateDescriptor { name, most } => SqlAction::AllocateDescriptor { name: name.map(f), most: *most },
+            SqlAction::AllocateDescriptor { name, most, array } => {
+                SqlAction::AllocateDescriptor { name: name.map(f), most: *most, array: array.as_ref().map(|n| n.map(f)) }
+            }
             SqlAction::DeallocateDescriptor { name } => SqlAction::DeallocateDescriptor { name: name.map(f) },
             SqlAction::SetDescriptor { name, set } => SqlAction::SetDescriptor { name: name.map(f), set: set.map(f) },
             SqlAction::GetDescriptor { name, get } => SqlAction::GetDescriptor { name: name.map(f), get: get.map(f) },

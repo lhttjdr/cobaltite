@@ -642,3 +642,136 @@ fn recursion_by_local_storage() {
     let e = lowered_source(&shared).unwrap_err();
     assert!(e.iter().any(|e| e.contains("RECURSIVE without a LOCAL-STORAGE SECTION")), "{e:?}");
 }
+
+/// TRUNCCALLNAME (HRCDRHCDIR99): the name of the program which CALL calls is cut to so many
+/// characters. The manual does not tell whether the names of the programs in the same source are
+/// cut as well, and of CANCEL and ENTRY it tells nothing.
+#[test]
+fn call_names_cut() {
+    let source = |set: &str, other: &str, procedure: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        set + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC X(12) VALUE \"ABCDEFGHIJ\".\n01 M PIC X(12) VALUE \"ABCDEFGH\".\n\
+             PROCEDURE DIVISION.\n{procedure}\n    STOP RUN.\n{other}"
+        ))
+    };
+    let short = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ABCDEFGH.\nPROCEDURE DIVISION.\n    DISPLAY \"CALLED\".\n";
+    let long = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ABCDEFGHIJ.\nPROCEDURE DIVISION.\n    DISPLAY \"LONG\".\n";
+    let run = |set: &str, other: &str, procedure: &str| lowered_as(&source(set, other, procedure), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    assert_eq!(run("", short, "    CALL \"ABCDEFGHIJ\"").unwrap(), "there is no program \"ABCDEFGHIJ\"");
+    assert_eq!(run("TRUNCCALLNAME\"8\"", short, "    CALL \"ABCDEFGHIJ\"").unwrap(), "CALLED\n");
+    assert_eq!(run("TRUNCCALLNAME\"8\"", short, "    CALL N").unwrap(), "CALLED\n");
+    assert_eq!(run("TRUNCCALLNAME\"8\"", short, "    MOVE \"ABCDEFGH\" TO N\n    CALL N").unwrap(), "CALLED\n");
+    assert_eq!(run("TRUNCCALLNAME\"10\"", short, "    CALL \"ABCDEFGHIJ\"").unwrap(), "there is no program \"ABCDEFGHIJ\"");
+    assert_eq!(run("TRUNCCALLNAME\"8\" NOTRUNCCALLNAME", short, "    CALL \"ABCDEFGHIJ\"").unwrap(), "there is no program \"ABCDEFGHIJ\"");
+    // The program of the same source has the name which another is cut to.
+    let same = "not known whether the names of programs in the same source are cut as well";
+    for procedure in ["    CALL \"ABCDEFGHIJ\"", "    CALL \"ABCDEFGH\"", "    CALL N", "    CALL N(1:8)"] {
+        let e = run("TRUNCCALLNAME\"8\"", long, procedure).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(same)), "{procedure}: {e:?}");
+    }
+    let e = run("TRUNCCALLNAME\"8\"", short, "    CANCEL \"ABCDEFGHIJ\"").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: CANCEL with a name of more than 8 characters with TRUNCCALLNAME")), "{e:?}");
+    let e = run("TRUNCCALLNAME\"8\"", short, "    CANCEL N").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: CANCEL with a name of more than 8 characters with TRUNCCALLNAME")), "{e:?}");
+    // FOLD-CALL-NAME"UPPER" (HRCDRHCDIR3F): the names are in upper case, as they are anyway
+    // without CASE.
+    assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    CALL \"abcdefgh\"").unwrap(), "CALLED\n");
+    assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    MOVE \"abcdefgh\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
+}
+
+/// ZEROLENGTHFALSE (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between
+/// an item of length 0 and a figurative constant, are false, whatever the relation.
+#[test]
+fn zero_length_false() {
+    let data = "01 N PIC 9 VALUE {n}.\n01 A.\n   05 F PIC X OCCURS 0 TO 3 TIMES DEPENDING ON N.\n\
+                01 B.\n   05 G PIC X OCCURS 0 TO 3 TIMES DEPENDING ON N.";
+    let run = |set: &str, n: u8, relation: &str| {
+        let source = fixed(set, &data.replace("{n}", &n.to_string()), &format!("    IF A {relation} B DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF\n    IF A {relation} SPACES DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF"));
+        shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap()))
+    };
+    for relation in ["=", "<>", "<", ">", "<=", ">="] {
+        let is_true = matches!(relation, "=" | "<=" | ">=");
+        let (first, second) = if is_true { ("Y", "Y") } else { ("N", "N") };
+        assert_eq!(run("", 0, relation), format!("{first}\n{second}\n"), "without, N = 0, {relation}");
+        assert_eq!(run("ZEROLENGTHFALSE", 0, relation), "N\nN\n", "with, N = 0, {relation}");
+        assert_eq!(run("ZEROLENGTHFALSE", 2, relation), format!("{first}\n{second}\n"), "with, N = 2, {relation}");
+        assert_eq!(run("ZEROLENGTHFALSE NOZEROLENGTHFALSE", 0, relation), format!("{first}\n{second}\n"), "without again, N = 0, {relation}");
+    }
+    // Not for items which cannot have the length 0.
+    let source = fixed("ZEROLENGTHFALSE", "01 A PIC XX VALUE \"  \".\n01 B PIC XX VALUE \"  \".", "    IF A = B DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "Y\n");
+}
+
+/// NOMF (HRCDRHCDIR4E): with LANGLEVEL"10" and below data names are cut to 30 characters, and
+/// the page does not tell which level NOLANGLEVEL is.
+#[test]
+fn no_mf_names() {
+    let of = |length: usize| "A".repeat(length);
+    let source = |set: &str, length: usize| fixed(set, &format!("01 {} PIC X.", of(length)), "    DISPLAY \"OK\"");
+    assert_eq!(shown(Ok(lowered_as(&source("NOMF", 30), SourceFormat::FIXED, None).unwrap())), "OK\n");
+    let e = lowered_as(&source("NOMF", 31), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: the name AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA, which has more than 30 characters, with NOMF")), "{e:?}");
+    assert_eq!(shown(Ok(lowered_as(&source("", 31), SourceFormat::FIXED, None).unwrap())), "OK\n");
+    assert_eq!(shown(Ok(lowered_as(&source("NOMF MF", 31), SourceFormat::FIXED, None).unwrap())), "OK\n");
+}
+
+/// DPC-IN-SUBSCRIPT (HRCDRHCDIRCG): with DECIMAL-POINT IS COMMA, a comma between digits in a
+/// subscript is a decimal point.
+#[test]
+fn decimal_point_in_subscripts() {
+    let source = |set: &str, subscript: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        set + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 T.\n   05 E OCCURS 3.\n      10 F PIC X OCCURS 3.\nPROCEDURE DIVISION.\n\
+             MOVE \"ABCDEF\" TO T\n    DISPLAY F({subscript})\n    STOP RUN."
+        ))
+    };
+    let run = |set: &str, subscript: &str| lowered_as(&source(set, subscript), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    assert_eq!(run("", "1,2").unwrap(), "B\n");
+    assert_eq!(run("DPCINSUBSCRIPT", "1, 2").unwrap(), "B\n");
+    assert_eq!(run("DPCINSUBSCRIPT", "1 ,2").unwrap(), "B\n");
+    let e = run("DPCINSUBSCRIPT", "1,2").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: a comma between digits in subscripts with DPC-IN-SUBSCRIPT")), "{e:?}");
+    // Without DECIMAL-POINT IS COMMA the directive does nothing.
+    let source = fixed("DPCINSUBSCRIPT", "01 T.\n   05 E OCCURS 3.\n      10 F PIC X OCCURS 3.", "    MOVE \"ABCDEF\" TO T\n    DISPLAY F(1,2)");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "B\n");
+}
+
+/// NODBCS, NODBCHECK and NODBSPACE change nothing: items and literals with DBCS or national
+/// characters are refused for Micro Focus in any case, as they are only for IBM.
+#[test]
+fn dbcs_directives_change_nothing() {
+    let data = "01 N PIC N(2).\n01 G PIC G(2) USAGE DISPLAY-1.\n01 X PIC X(4).";
+    for set in ["", "NODBCS", "NODBCHECK", "NODBSPACE", "NODBCS NODBCHECK NODBSPACE", "DBCS\"3\"", "DIALECT\"MF\"", "DIALECT\"ANS85\""] {
+        for procedure in ["    MOVE SPACES TO N", "    MOVE SPACES TO G", "    DISPLAY N\"ab\"", "    DISPLAY G\"ab\"", "    MOVE N\"ab\" TO X"] {
+            let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
+            // Items are only for IBM; the code page of literals is not known.
+            assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+        }
+    }
+}
+
+/// TYPEDEF and USAGE with the name of a type, as the manual of Visual COBOL 11.0 has them
+/// (HRLHLHPDF40P, HRLHLHPDF40Q, and the example of HRLHLHEXAM0G).
+#[test]
+fn types_of_micro_focus() {
+    let data = "01 STRUCT-1 TYPEDEF.\n   05 PART-1 PIC X(20).\n   05 PART-2 PIC X(10).\n\
+                01 USHORT PIC 9(4) COMP-5 TYPEDEF.\n\
+                01 A.\n   05 B STRUCT-1.\n   05 X USHORT.";
+    let run = |data: &str, procedure: &str| lowered_as(&fixed("", data, procedure), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    assert_eq!(run(data, "    MOVE \"Hello\" TO PART-1 OF B\n    MOVE 42 TO X\n    DISPLAY PART-1 OF B\n    DISPLAY PART-2 OF B\n    DISPLAY X").unwrap(), "Hello               \n          \n00042\n");
+    // The type itself is not a data item.
+    let e = run(data, "    DISPLAY STRUCT-1").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("STRUCT-1 is a type, which is not a data item")), "{e:?}");
+    // VALUE is not for the items in a type, and not beside USAGE with the name of a type.
+    let e = run("01 S TYPEDEF.\n   05 A PIC X(5) VALUE \"brown\".\n01 X USAGE S.", "    DISPLAY A OF X").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("VALUE cannot be given in A, which is in a type")), "{e:?}");
+    let e = run("01 S TYPEDEF.\n   05 A PIC X(5).\n01 X USAGE S VALUE \"brown\".", "    DISPLAY A OF X").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("VALUE cannot be given beside USAGE S")), "{e:?}");
+}

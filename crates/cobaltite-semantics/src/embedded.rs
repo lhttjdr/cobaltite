@@ -77,7 +77,7 @@ fn sql_access(within: &[String]) -> Access {
     let is = |name: &str| within.iter().any(|w| w == name);
     let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "bareHostParameterSpecification" | "indicator"));
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
-        "into" | "fetchInto" | "valuesInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
+        "into" | "fetchInto" | "valuesInto" | "returningInto" | "callInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
         _ if is("executeInto") => Access::Write,
         // Only the procedure knows which of its parameters it sets, the block of PL/SQL which of
         // its host variables, and the program of WHENEVER ... DO CALL which of its own.

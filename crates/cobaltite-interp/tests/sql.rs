@@ -1064,6 +1064,45 @@ fn defaults_of_pro_cobol() {
     assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
 }
 
+/// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,
+/// as SELECT INTO does; without a row the statement is NOT FOUND (G 5-7, E-23, E-40, E-64, 7-6).
+#[test]
+fn returning_of_pro_cobol() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        ((out, result), d)
+    };
+    let insert = "MOVE 'x' TO NAME MOVE 1 TO PRICE. SQL{INSERT INTO CUST (NAME) VALUES (:NAME) RETURNING NAME, PRICE INTO :NAME, :PRICE:I}. DISPLAY NAME PRICE I SQLCODE SQLERRD(3).";
+    let (shown, d) = run(&answer("INSERT INTO CUST ... RETURNING ...", "rows = [['ABC', -12.50]]"), insert);
+    assert_eq!(shown, ("ABC  -00012.50+0000+0000000000+0000000001\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string()))]);
+    let (shown, _) = run(&answer("INSERT INTO CUST ... RETURNING ...", "rows = [['ABC', { null = true }]]"), insert);
+    assert_eq!(shown, ("ABC  +00001.00-0001+0000000000+0000000001\n".to_string(), Ok(0)));
+
+    // Without a row the host variables keep what they had, and WHENEVER NOT FOUND goes.
+    let update = "MOVE 'old' TO NAME. SQL{WHENEVER NOT FOUND GO TO NONE}. SQL{UPDATE CUST SET NAME = :NAME WHERE N = :N RETURNING NAME INTO :NAME}.
+        DISPLAY 'AFTER' NAME SQLCODE SQLERRD(3). STOP RUN. NONE. DISPLAY 'NONE' NAME SQLCODE SQLERRD(3).";
+    let (shown, _) = run(&answer("UPDATE CUST ... RETURNING ...", "rows = [['NEW']]"), update);
+    assert_eq!(shown, ("AFTERNEW  +0000000000+0000000001\n".to_string(), Ok(0)));
+    let (shown, _) = run(&answer("UPDATE CUST ... RETURNING ...", "rows = []"), update);
+    assert_eq!(shown, ("NONEold  +0000001403+0000000000\n".to_string(), Ok(0)));
+    let (_, result, _) = outcome_for(&answer("UPDATE CUST ... RETURNING ...", "rows = [['A'], ['B']]"), &source(update), true);
+    assert_eq!(result.unwrap_err(), "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
+        UPDATE CUST SET NAME = :NAME WHERE N = :N RETURNING NAME INTO :NAME");
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("SQL{INSERT INTO T VALUES (:N) RETURNING A, B INTO :N}.", "has 2 expressions and 1 host variables in RETURNING");
+    refused("SQL{DELETE FROM T RETURNING (SELECT A FROM U) INTO :N}.", "has a subquery in RETURNING, where none is allowed");
+    refused("SQL{DELETE FROM T RETURNING A INTO :NAMES}.", "not supported: DELETE FROM T RETURNING A INTO :NAMES, as the host variables of its RETURNING are tables");
+    // After a subquery it is not allowed, so it is not parsed.
+    refused("SQL{INSERT INTO T SELECT * FROM U RETURNING A INTO :N}.", "INTO :N");
+    let errors = lowered(&source("SQL{DELETE FROM T RETURNING A INTO :N}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM T RETURNING A INTO :N, as RETURNING is of Pro*COBOL")), "{errors:?}");
+}
+
 /// Pro*COBOL with options from outside the source (G 14-3).
 #[test]
 fn precompiler_options() {
@@ -1196,8 +1235,165 @@ fn ansi_dynamic_sql() {
     // Without the option.
     let text = why(&[], "SQL{ALLOCATE DESCRIPTOR 'in'}.");
     assert!(text.contains("need the precompiler option DYNAMIC=ANSI"), "{text}");
-    let text = why(&ansi, "SQL{FOR 20 ALLOCATE DESCRIPTOR 'out'}.");
-    assert!(text.contains("arrays for bulk operations"), "{text}");
+    let text = why(&ansi, "SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{FOR 20 SET DESCRIPTOR 'out' VALUE 1 TYPE = :EMPNO-TYP}.");
+    assert!(text.contains("in a SET DESCRIPTOR with FOR"), "{text}");
     let text = why(&ansi, "SQL{EXECUTE s INTO DESCRIPTOR 'b' USING DESCRIPTOR 'a'}.");
     assert!(text.contains("Pro*COBOL has USING before INTO in EXECUTE"), "{text}");
+}
+
+/// Pro*COBOL: FOR :n before OPEN tells how many elements of the tables of USING are processed; the
+/// elements go by the name of the host variable of the query (G 7-12, E-51, 9-21).
+#[test]
+fn for_of_open() {
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q}.";
+    let open = |how: &str| {
+        format!("MOVE 'AA' TO NAMES(1). MOVE 'BB' TO NAMES(2). MOVE 'CC' TO NAMES(3). MOVE 2 TO N. {declare} SQL{{{how} OPEN C1 USING :NAMES}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.")
+    };
+    let of = |element: &str, row: &str| answer("SELECT NAME FROM CUST WHERE A = :Q", &format!("with = {{ '{element}' = '{row}' }}\nrows = [['B']]"));
+    let run = |toml: &str, how: &str| {
+        let (out, result, d) = outcome(toml, &source(&open(how)));
+        ((out, result), d)
+    };
+    let (shown, d) = run(&of("Q(2)", "BB"), "FOR :N");
+    assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":Q(1)".to_string(), Some("AA".to_string())), (":Q(2)".to_string(), Some("BB".to_string())), (":N".to_string(), Some("2".to_string()))]);
+    // Without FOR all the elements are used.
+    assert_eq!(run(&of("Q(3)", "CC"), "").0, ("B    \n".to_string(), Ok(0)));
+    // The answer can be for the OPEN itself, with or without the FOR clause.
+    let own = answer("OPEN C1 USING :NAMES", "with = { 'Q(2)' = 'BB' }\nrows = [['C']]");
+    assert_eq!(run(&own, "FOR :N").0, ("C    \n".to_string(), Ok(0)));
+    let why = run(&answer("OPEN C1 USING :NAMES", "with = { 'Q(2)' = 'CC' }\nrows = [['C']]"), "FOR :N").0.1.unwrap_err();
+    assert!(why.contains("has no answer with :Q(1) = AA, :Q(2) = BB, :N = 2 for FOR :N OPEN C1 USING :NAMES"), "{why}");
+    // More than the table has.
+    let too_many = format!("MOVE 'AA' TO NAMES(1). MOVE 4 TO N. {declare} SQL{{FOR :N OPEN C1 USING :NAMES}}.");
+    assert_eq!(outcome(&of("Q(1)", "AA"), &source(&too_many)).1.unwrap_err(), "there are 4 rows, but a table only has 3: FOR :N OPEN C1 USING :NAMES");
+
+    let two = "SQL{DECLARE C2 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q AND B = :Y}.";
+    refused(&format!("{declare} SQL{{FOR :N OPEN C1}}."), "not supported: FOR :N OPEN C1, as it has no tables");
+    refused(&format!("{declare} SQL{{FOR :N OPEN C1 USING :Q}}."), "not supported: FOR :N OPEN C1 USING :Q, as it has no tables");
+    refused(&format!("{two} SQL{{FOR :N OPEN C2 USING :NAMES, :Q}}."), "as only some of its host variables are tables");
+}
+
+/// Pro*COBOL: CALL ... INTO receives the value which the function returns, with its indicator
+/// (G E-9, 6-16). What happens when there is none is not told, so the SQLCODE is the one of the
+/// answer.
+#[test]
+fn call_into_of_pro_cobol() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        ((out, result), d)
+    };
+    let call = "MOVE 5 TO N MOVE 1 TO PRICE. SQL{CALL MATHPKG.FACT(:N) INTO :PRICE:I}. DISPLAY N PRICE I SQLCODE.";
+    let of = |rest: &str| answer("CALL MATHPKG.FACT ... INTO ...", rest);
+    let (shown, d) = run(&of("rows = [[120]]"), call);
+    assert_eq!(shown, ("+0005+00120.00+0000+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("5".to_string()))]);
+    let (shown, _) = run(&of("rows = [[{ null = true }]]"), call);
+    assert_eq!(shown, ("+0005+00001.00-0001+0000000000\n".to_string(), Ok(0)));
+    // What it sets as well.
+    let (shown, _) = run(&of("rows = [[6]]\n[sql.sets]\nN = 7"), call);
+    assert_eq!(shown, ("+0007+00006.00+0000+0000000000\n".to_string(), Ok(0)));
+    let (shown, _) = run(&of("rows = []"), call);
+    assert_eq!(shown, ("+0005+00001.00+0000+0000000000\n".to_string(), Ok(0)));
+    let (shown, _) = run(&of("sqlcode = -1403"), call);
+    assert_eq!(shown, ("+0005+00001.00+0000-0000001403\n".to_string(), Ok(0)));
+    assert_eq!(run(&of("sqlcode = 0"), call).0.1.unwrap_err(), "the answer in line 2 of the description of the input needs `rows`, as this statement gets a row");
+    assert_eq!(run(&of("rows = [[1], [2]]"), call).0.1.unwrap_err(), "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
+        CALL MATHPKG.FACT(:N) INTO :PRICE:I");
+    // Without host variables in its arguments.
+    assert_eq!(run(&answer("CALL P INTO :N", "rows = [[7]]"), "SQL{CALL P INTO :N}. DISPLAY N.").0, ("+0007\n".to_string(), Ok(0)));
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("SQL{CALL P(:N) INTO :NAMES}.", "not supported: CALL P(:N) INTO :NAMES, as it has tables");
+    refused("SQL{CALL P(:N) INTO :N, :C}.", "not understood");
+    let errors = lowered(&source("SQL{CALL P(:N) INTO :C}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: CALL P(:N) INTO :C, as INTO of CALL is of Pro*COBOL")), "{errors:?}");
+}
+
+/// ANSI dynamic SQL of Pro*COBOL with FOR n: tables in the descriptors, for OPEN, EXECUTE and
+/// FETCH (G 10-7), and the INTO descriptor of OPEN for RETURNING (10-18).
+#[test]
+fn ansi_arrays() {
+    let data = "01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5).
+        01 DYN-STATEMENT PIC X(80) VALUE \"SELECT ENAME FROM EMP WHERE DEPTNO =:DEPTNO-DAT\".
+        01 DML-STATEMENT PIC X(120) VALUE \"INSERT INTO EMP (ENAME, DEPTNO) VALUES (:ENAME-DAT, :DEPTNO-DAT) RETURNING EMPNO INTO :EMPNO-OUT\".
+        01 DEPTNO-TYP PIC S9(9) COMP VALUE 96. 01 DEPTNO-LEN PIC S9(9) COMP VALUE 5.
+        01 DEPTNO-TAB. 05 DEPTNO-DAT PIC X(5) OCCURS 3.
+        01 ENAME-TYP PIC S9(9) COMP VALUE 96. 01 ENAME-LEN PIC S9(9) COMP VALUE 6.
+        01 ENAME-TAB. 05 ENAME-DAT PIC X(6) OCCURS 3.
+        01 EMPNO-TYP PIC S9(9) COMP VALUE 3. 01 EMPNO-LEN PIC S9(9) COMP VALUE 4.
+        01 EMPNO-TAB. 05 EMPNO-OUT PIC S9(9) COMP OCCURS 2.
+        01 NAME PIC X(6). 01 N PIC S9(9) COMP VALUE 2.";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options(&["DYNAMIC=ANSI"]));
+        (out, result)
+    };
+    let values = "MOVE 'AA' TO DEPTNO-DAT(1). MOVE 'BB' TO DEPTNO-DAT(2). MOVE 'CC' TO DEPTNO-DAT(3).";
+    // The elements go by the name of the bind variable with the number of the element, as for a
+    // table of host variables.
+    let query = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT ENAME FROM EMP WHERE DEPTNO =:DEPTNO-DAT'\nwith = { 'DEPTNO-DAT(2)' = 'BB' }\nrows = [['SMITH'], ['JONES']]\n";
+    let open = format!("{values}
+        SQL{{FOR :N ALLOCATE DESCRIPTOR 'in'}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}.
+        SQL{{PREPARE s FROM :DYN-STATEMENT}}.
+        SQL{{SET DESCRIPTOR 'in' COUNT = 1}}.
+        SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :DEPTNO-TYP, LENGTH = :DEPTNO-LEN}}.
+        SQL{{FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :DEPTNO-DAT}}.
+        SQL{{DECLARE c CURSOR FOR s}}.
+        SQL{{FOR :N OPEN c USING DESCRIPTOR 'in'}}.
+        SQL{{FETCH c INTO :NAME}}. DISPLAY NAME.");
+    assert_eq!(run(query, &open), ("SMITH \n".to_string(), Ok(0)));
+    // Two rows into a table with value semantics, which GET DESCRIPTOR takes.
+    let fetch = format!("{values}
+        SQL{{FOR :N ALLOCATE DESCRIPTOR 'in'}}. SQL{{FOR :N ALLOCATE DESCRIPTOR 'out'}}.
+        SQL{{PREPARE s FROM :DYN-STATEMENT}}.
+        SQL{{SET DESCRIPTOR 'in' COUNT = 1}}.
+        SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :DEPTNO-TYP, LENGTH = :DEPTNO-LEN}}.
+        SQL{{FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :DEPTNO-DAT}}.
+        SQL{{SET DESCRIPTOR 'out' COUNT = 1}}.
+        SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :ENAME-TYP, LENGTH = :ENAME-LEN}}.
+        SQL{{FOR :N SET DESCRIPTOR 'out' VALUE 1 DATA = :ENAME-DAT}}.
+        SQL{{DECLARE c CURSOR FOR s}}.
+        SQL{{FOR :N OPEN c USING DESCRIPTOR 'in'}}.
+        SQL{{FOR :N FETCH c INTO DESCRIPTOR 'out'}}.
+        SQL{{FOR :N GET DESCRIPTOR 'out' VALUE 1 :ENAME-DAT = DATA}}.
+        DISPLAY ENAME-DAT(1). DISPLAY ENAME-DAT(2). DISPLAY SQLCODE.");
+    assert_eq!(run(query, &fetch), ("SMITH \nJONES \n+000000000\n".to_string(), Ok(0)));
+    // The sizes must be the same (10-7).
+    let other = open.replace("SQL{FOR :N OPEN c", "SQL{OPEN c");
+    let text = run(query, &other).1.unwrap_err();
+    assert!(text.contains("the manual says that the sizes must be the same"), "{text}");
+    // A cursor for a statement with RETURNING: OPEN ... INTO DESCRIPTOR gets the rows.
+    let dml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'INSERT INTO EMP ...'\nwith = { 'ENAME-DAT(1)' = 'Tom', 'ENAME-DAT(2)' = 'Dick' }\nrows = [[8001], [8002]]\n";
+    let insert = format!("{values} MOVE 'Tom' TO ENAME-DAT(1). MOVE 'Dick' TO ENAME-DAT(2).
+        SQL{{FOR :N ALLOCATE DESCRIPTOR 'in'}}. SQL{{FOR :N ALLOCATE DESCRIPTOR 'out'}}.
+        SQL{{PREPARE d FROM :DML-STATEMENT}}.
+        SQL{{SET DESCRIPTOR 'in' COUNT = 2}}.
+        SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :ENAME-TYP, LENGTH = :ENAME-LEN}}.
+        SQL{{FOR :N SET DESCRIPTOR 'in' VALUE 1 DATA = :ENAME-DAT}}.
+        SQL{{SET DESCRIPTOR 'in' VALUE 2 TYPE = :DEPTNO-TYP, LENGTH = :DEPTNO-LEN}}.
+        SQL{{FOR :N SET DESCRIPTOR 'in' VALUE 2 DATA = :DEPTNO-DAT}}.
+        SQL{{SET DESCRIPTOR 'out' COUNT = 1}}.
+        SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :EMPNO-TYP, LENGTH = :EMPNO-LEN}}.
+        SQL{{FOR :N SET DESCRIPTOR 'out' VALUE 1 REF DATA = :EMPNO-OUT}}.
+        SQL{{DECLARE d1 CURSOR FOR d}}.
+        SQL{{FOR :N OPEN d1 USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}}.
+        DISPLAY EMPNO-OUT(1). DISPLAY EMPNO-OUT(2). DISPLAY SQLCODE.");
+    assert_eq!(run(dml, &insert), ("+000008001\n+000008002\n+000000000\n".to_string(), Ok(0)));
+    // A returning clause needs REF DATA.
+    let text = run(dml, &insert.replace("VALUE 1 REF DATA = :EMPNO-OUT", "VALUE 1 DATA = :EMPNO-OUT")).1.unwrap_err();
+    assert!(text.contains("requires the REF form of SET DESCRIPTOR"), "{text}");
+    // INTO DESCRIPTOR is for a statement with RETURNING.
+    let text = run(query, &open.replace("SQL{FOR :N OPEN c USING DESCRIPTOR 'in'}", "SQL{FOR :N OPEN c USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}")).1.unwrap_err();
+    assert!(text.contains("INTO DESCRIPTOR is for a statement with RETURNING"), "{text}");
 }
