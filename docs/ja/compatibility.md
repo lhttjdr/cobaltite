@@ -576,6 +576,7 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - CharacterArray のメソッド。`CharacterArray is class "chararry"`（clchar00）：`withValue`、null で終わる文字列から（clchar1g）。`withLengthValue`、項目の指定バイト数から（clchar1f）。`display`、その文字を表示（clchar0k）。`getValue`、少なくとも同じ長さの項目へ（clchar0p）。`setValue`、"the same number of bytes ... as the current size" を読みます（clchar19）。`sizeInBytes`（clchar1a）。`equal`、1 か 0（clchar0l）。長さの異なる文字列は、長い方が短い方の後に空白しか持たない場合を除き等しくありません。そして Base の `finalize` と `isClass`。クラスライブラリの "display" は行を終えません：コレクションの "display" は各要素に "display" を送ってすべての要素を "between parentheses" に表示し（17.4.1）、コレクションのチュートリアルでは CharacterArray の "display" の後に `display " "` があります（7.1）。
 - `CLASS-CONTROL` のクラス名を値として、`INVOKE` の `USING` の後と `SET` で："It creates a data item for each class named. At run-time, these data items hold an object handle to the class object"（5.1.2）。クラスのオブジェクト参照へは設定できません。
 - Dictionary（`dictionary is class "dictinry"`、cldict00）の "ofValues"。Association クラスそのもの（`Association is class "associtn"`、classn00）をテンプレートとし、キーとデータはオブジェクトです（7.3）：`atPut`、`at`、`atOrNil`、`includesKey`、`removeKey`、データについての `includes` と `occurrencesOf`、`size`（clbagg0d）、`isEmpty`（clcoll0s）、`finalize`。キーとデータはコレクションと同じく "equal" で比べます（7.1）：Base のもの（オブジェクト参照を比べる）、NilObject のもの、CharacterArray のもの。持たないキーの `at` と `removeKey` は例外を起こし、ハンドラが登録されていないので実行が終わります（20.2.6）。
+- Bag（`Bag is class "bag"`、clbagg00）の "ofReferences"、つまり "a collection which stores non-ordered elements"。上と同じく "equal" で比べます：`add`、`addwithOccurrences`、`includes`、`occurrencesOf`、持っている要素の `remove`、`size`、`isEmpty`、`isIndexed`（0）、`finalize`。
 - null のオブジェクト参照、したがって `NIL` へのメッセージは NilObject、つまり "the object invoked whenever you try to invoke an object with a null object reference"（clnill00、10.6.1）に送られます：その `equal`、"Return true if anObject is equal to NULL" を 1 か 0 で（clnill06）、および `NULL` を返す `shallowCopy`（clnill0a）を実行します。それが持たない名前では、実行は "doesNotUnderstand" で終わります（10.6.1）。
 
 次のものは拒否されます：
@@ -586,7 +587,8 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - NilObject のほかのメソッド（clnill02）：`asParameter`、`copy`、`deepCopy`、`display`、`finalize`、`getAddress`、`new`。残っている Server Express 2.0 のクラスライブラリリファレンスの写しにそのページがありません。探した Net Express 3.0、3.1、4.0、Server Express 4.0、5.1、Object COBOL 4.1 のリファレンスはアーカイブされておらず、後のマニュアルには nilobject クラスがありません。`storingObjects`、そのページ（clnill0b）は NilObject に対して何を返すかを述べていません。また Base と Behavior のメソッド、NilObject がそれらをどう扱うかをリファレンスは述べていません。
 - Base と Behavior のほかのメソッド：`basicnew` と `Name`、残っているリファレンスの写しにそのページがありません。クラスオブジェクトに対する、また CLASS-ID の小文字形が CLASS-CONTROL の与えるファイル名と異なるクラスのオブジェクトに対する `className`、`description`、`display`、実行時にどちらの名前でクラスを呼ぶかをマニュアルが述べていないためです（11.2）。`implements`、インスタンスが継承したメソッドを数えるかをリファレンスが述べていないためです。そしてその他すべて。
 - CharacterArray のほかのメソッド：その中に `new` と `withLength`、その "contents are undefined"（clchar14、clchar1e）。`hash`、"calculated from its contents" ですが計算の仕方をページが述べていません（clchar0x）。`description`、そのテキストをページが述べていません（clchar0j）。末尾の空白だけが異なる文字列の `equal`、等しいかどうかをページが述べていません。項目の終わりを越える読み書き。CharacterArray を継承するクラス。
-- Dictionary のうち："newClass" で作る、キーまたはデータが固有データの Association の複製（7.3）。Association のインスタンスを格納する "ofAssociations"。項目の順序に依存するメソッド（リファレンスは順序を述べていません）、たとえば `keys`、`do`、`display`。自分の "equal" や "hash" を持つクラスのキーやデータ、COBOL で書かれたメソッドはクラスライブラリから実行されないためです。CharacterArray と別のクラスのオブジェクトとの比較。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
+- Dictionary のうち："newClass" で作る、キーまたはデータが固有データの Association の複製（7.3）。Association のインスタンスを格納する "ofAssociations"。項目の順序に依存するメソッド（リファレンスは順序を述べていません）、たとえば `keys`、`do`、`display`。自分の "equal" や "hash" を持つクラスのキーやデータ、COBOL で書かれたメソッドはクラスライブラリから実行されないためです。CharacterArray と別のクラスのオブジェクトとの比較。
+- Bag のうち："ofValues"、固有クラスの複製が必要です。持たない要素の `remove`、ページが述べていません。null の要素。`copy`。イテレータ。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
 
 ### コマンドラインと環境
 
@@ -775,7 +777,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
-| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照。Micro Focus について、COBOL で書かれたクラスとクラスライブラリの Base、Behavior、CharacterArray と Dictionary の一部の、Server Express 2.0 による。[上述](#micro-focus-のオブジェクト指向-cobol)を参照 |
+| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照。Micro Focus について、COBOL で書かれたクラスとクラスライブラリの Base、Behavior、CharacterArray、Dictionary、Bag の一部の、Server Express 2.0 による。[上述](#micro-focus-のオブジェクト指向-cobol)を参照 |
 | `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可。Micro Focus では `LOCAL-STORAGE SECTION` を持つプログラムは再帰的であり、その中のプログラムも同様。`RECURSIVE` を持ち、その節を持たないプログラムは拒否する。マニュアルが、それは再帰的であるとも、`LOCAL-STORAGE SECTION` を持つプログラムだけが再び呼び出せるとも述べているため（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## Java への変換

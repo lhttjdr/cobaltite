@@ -576,6 +576,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 - CharacterArray 的方法，`CharacterArray is class "chararry"`（clchar00）：`withValue`，取以 null 结尾的字符串（clchar1g）；`withLengthValue`，取数据项中指定字节数（clchar1f）；`display`，显示其字符（clchar0k）；`getValue`，放入至少同样长的数据项（clchar0p）；`setValue`，读取 "the same number of bytes ... as the current size"（clchar19）；`sizeInBytes`（clchar1a）；`equal`，返回 1 或 0（clchar0l），长度不同的字符串不相等，除非较长者在较短者之后只有空格；以及 Base 的 `finalize` 和 `isClass`。类库的 "display" 不换行：集合的 "display" 通过向每个元素发送 "display" 把所有元素显示在 "between parentheses" 之中（17.4.1），而集合教程在 CharacterArray 的 "display" 之后有 `display " "`（7.1）。
 - `CLASS-CONTROL` 中的类名作为值，用在 `INVOKE` 的 `USING` 之后和 `SET` 中："It creates a data item for each class named. At run-time, these data items hold an object handle to the class object"（5.1.2）；不能设置到某个类的对象引用中。
 - Dictionary（`dictionary is class "dictinry"`，cldict00）的 "ofValues"，以 Association 类本身（`Association is class "associtn"`，classn00）为模板，键和数据都是对象（7.3）：`atPut`、`at`、`atOrNil`、`includesKey`、`removeKey`、对数据的 `includes` 和 `occurrencesOf`、`size`（clbagg0d）、`isEmpty`（clcoll0s）和 `finalize`。键和数据像集合那样用 "equal" 比较（7.1）：Base 的（比较对象引用）、NilObject 的以及 CharacterArray 的。对没有的键执行 `at` 和 `removeKey` 会引发异常，由于没有登记处理程序，运行结束（20.2.6）。
+- Bag（`Bag is class "bag"`，clbagg00）的 "ofReferences"，即 "a collection which stores non-ordered elements"，如上用 "equal" 比较：`add`、`addwithOccurrences`、`includes`、`occurrencesOf`、对已有元素的 `remove`、`size`、`isEmpty`、`isIndexed`（0）和 `finalize`。
 - 发给 null 对象引用（因而也包括 `NIL`）的消息发给 NilObject，即 "the object invoked whenever you try to invoke an object with a null object reference"（clnill00，10.6.1）：执行它的 `equal`，即 "Return true if anObject is equal to NULL"，以 1 或 0 表示（clnill06），以及 `shallowCopy`，返回 `NULL`（clnill0a）。对它没有的方法名，运行以 "doesNotUnderstand" 结束（10.6.1）。
 
 以下内容会被拒绝：
@@ -586,7 +587,8 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 - NilObject 的其他方法（clnill02）：`asParameter`、`copy`、`deepCopy`、`display`、`finalize`、`getAddress` 和 `new`，留存的 Server Express 2.0 类库参考副本中没有它们的页面；查找过的 Net Express 3.0、3.1 和 4.0、Server Express 4.0 和 5.1 以及 Object COBOL 4.1 的参考都没有存档，之后的手册没有 nilobject 类；`storingObjects`，其页面（clnill0b）没有说明它对 NilObject 返回什么；以及 Base 和 Behavior 的方法，参考没有说明 NilObject 对它们做什么。
 - Base 和 Behavior 的其他方法：`basicnew` 和 `Name`，留存的参考副本中没有它们的页面；对类对象，以及对 CLASS-ID 的小写形式与 CLASS-CONTROL 给出的文件名不同的类的对象，`className`、`description` 和 `display`，因为手册没有说明运行时用哪一个名字称呼类（11.2）；`implements`，因为参考没有说明实例继承的方法是否算在内；以及其余所有方法。
 - CharacterArray 的其他方法：其中有 `new` 和 `withLength`，其 "contents are undefined"（clchar14、clchar1e）；`hash`，"calculated from its contents"，但页面没有说明怎样计算（clchar0x）；`description`，页面没有说明其文本（clchar0j）；仅末尾空格不同的字符串的 `equal`，页面没有说明它们是否相等；以及读写超出数据项末尾的情况。继承 CharacterArray 的类。
-- Dictionary 的：由 "newClass" 生成、键或数据为固有数据的 Association 克隆（7.3）；存放 Association 实例的 "ofAssociations"；依赖条目顺序的方法（参考没有说明顺序），如 `keys`、`do` 和 `display`；其类自己定义了 "equal" 或 "hash" 的键或数据，因为不能从类库中执行用 COBOL 编写的方法；以及 CharacterArray 与其他类的对象的比较。类库的其他类列在 [todo.md](../todo.md) 中。
+- Dictionary 的：由 "newClass" 生成、键或数据为固有数据的 Association 克隆（7.3）；存放 Association 实例的 "ofAssociations"；依赖条目顺序的方法（参考没有说明顺序），如 `keys`、`do` 和 `display`；其类自己定义了 "equal" 或 "hash" 的键或数据，因为不能从类库中执行用 COBOL 编写的方法；以及 CharacterArray 与其他类的对象的比较。
+- Bag 的："ofValues"，它需要固有类的克隆；对没有的元素执行 `remove`，页面没有说明；null 元素；`copy`；以及迭代器。类库的其他类列在 [todo.md](../todo.md) 中。
 
 ### 命令行和环境
 
@@ -775,7 +777,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM、Micro Focus 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
 | `JSON PARSE`、`XML PARSE` | ◐ 对 IBM 和 Micro Focus；cobc 3.2 没有它们 |
-| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol)；对 Micro Focus，限于用 COBOL 编写的类以及类库的 Base、Behavior 和 CharacterArray、Dictionary 的一部分，依据 Server Express 2.0，参见[上文](#micro-focus-的面向对象-cobol) |
+| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol)；对 Micro Focus，限于用 COBOL 编写的类以及类库的 Base、Behavior 和 CharacterArray、Dictionary、Bag 的一部分，依据 Server Express 2.0，参见[上文](#micro-focus-的面向对象-cobol) |
 | `RECURSIVE` | ✔ 对 IBM，但不能带指针。对 Micro Focus，有 `LOCAL-STORAGE SECTION` 的程序是递归的，其中的程序也是；带 `RECURSIVE` 而没有该节的程序会被拒绝，因为手册既说它是递归的，又说只有带 `LOCAL-STORAGE SECTION` 的程序才能再次被调用（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## 翻译为 Java

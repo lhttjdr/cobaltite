@@ -533,7 +533,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -621,7 +621,7 @@ fn micro_focus_dictionary_and_class_names() {
                INVOKE Account \"new\" RETURNING A\n";
     let refused = [
         (format!("{new}INVOKE D \"atPut\" USING S A\nINVOKE D \"atPut\" USING A S"),
-         "not supported: \"atPut\" of a Dictionary, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
+         "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
         (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
          "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association is executed, for keys and data which are objects"),
         (format!("{new}INVOKE D \"keys\" RETURNING U"), "not supported: the method \"keys\" of a Dictionary of the class library"),
@@ -633,4 +633,31 @@ fn micro_focus_dictionary_and_class_names() {
     for (statements, expected) in refused {
         assert_eq!(mf_characters(&statements), expected, "{statements}");
     }
+}
+
+#[test]
+fn micro_focus_bag() {
+    // A Bag "ofReferences" (clbagg0a), which counts elements of the same value (clbagg00).
+    let statements = "INVOKE Bag \"ofReferences\" USING I RETURNING D\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE D \"add\" USING S\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\nMOVE 2 TO L\nINVOKE D \"addwithOccurrences\" USING T L\n\
+                      INVOKE D \"occurrencesOf\" USING S RETURNING L\nDISPLAY L\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      MOVE \"cherry\" TO X\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING U\n\
+                      INVOKE D \"includes\" USING U RETURNING R\nDISPLAY R\nINVOKE D \"includes\" USING T RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"remove\" USING T\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"isIndexed\" RETURNING R\nDISPLAY R\nINVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"remove\" USING U";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000003\n+0000000003\n000\n001\n+0000000002\n000\n000\n\
+         not supported: \"remove\" of a Bag which does not have U, as the class library reference does not tell what it does then"
+    );
+    assert_eq!(
+        mf_characters("INVOKE Bag \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING NIL"),
+        "not supported: \"add\" of a Bag with NIL, which is null"
+    );
+    assert_eq!(
+        mf_characters("INVOKE Bag \"ofValues\" USING A I RETURNING D"),
+        "not supported: the method \"ofValues\" of the class Bag of the class library"
+    );
 }

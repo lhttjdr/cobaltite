@@ -585,7 +585,7 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray and Dictionary, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, Dictionary and Bag, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
 - `WITH DATA`, `EXTEND`, the `PROCEDURE DIVISION` of a class, OOCTRL, a "doesNotUnderstand" of a class's own with
@@ -597,7 +597,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag "ofReferences" is executed (see compatibility.md); Array waits for the pages of SequencedCollection, OrderedCollection for its own. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary "ofValues" with Association itself as the template, of objects, is executed (see compatibility.md). Clones of Association with intrinsic keys or data (7.3) need classes made at run time; "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | The intrinsic classes are templates cloned for each size of `PIC X`, `COMP-X` and `COMP-5` data (opcolu); classes made at run time are not executed. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray, `withValue`, `withLengthValue`, `display`, `getValue`, `setValue`, `sizeInBytes`, `equal` of the same length, `finalize` and `isClass` are executed (see compatibility.md); its other methods wait, among them `new` and `withLength`, whose "contents are undefined", `hash`, "calculated from its contents" in a way the page does not tell, `description`, whose text it does not tell, and the comparisons with code pages and DBCS. ByteArray and DBCSCharacterArray: not read. |

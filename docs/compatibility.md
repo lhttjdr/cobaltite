@@ -1130,6 +1130,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   data are compared as a collection does, by "equal" (7.1): of Base, which compares the object
   references, of the NilObject and of CharacterArray. `at` and `removeKey` of a key which it does
   not have raise an exception, which ends the run as no handler is registered (20.2.6).
+- A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
+  elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
+  `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
@@ -1173,6 +1176,8 @@ These are refused:
   order of the entries, which the reference does not tell, as `keys`, `do` and `display`; keys or
   data of a class which has an "equal" or "hash" of its own, as methods written in COBOL are not
   executed from the class library; and a CharacterArray compared with an object of another class.
+- Of Bag: "ofValues", which needs a clone of an intrinsic class; `remove` of an element which it
+  does not have, which the page does not tell; null elements; `copy`; and iterators.
   The other classes of the library are listed in [todo.md](todo.md).
 
 ### The command line and the environment
@@ -1600,7 +1605,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray and Dictionary of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray, Dictionary and Bag of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
