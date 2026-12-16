@@ -69,7 +69,7 @@
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。
 - **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
-- **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。
+- **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。
 - **`SEARCH`** 是一个 `while (true)` 循环，与解释器相同（`cobaltite-ir/src/searching.rs`）：索引超过开始时的出现次数就执行 `AT END`，依次检查各个 `WHEN`，然后索引和 `VARYING` 的数据项前进。`SEARCH ALL` 用 `low` 和 `high` 把表中剩下的部分逐个键地对半分。`WHEN` 中的 `EXIT PERFORM` 通过标签离开内联 `PERFORM`。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。

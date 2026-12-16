@@ -137,11 +137,14 @@ impl Translator<'_> {
                 let at = (&file.record.area, file.record.address);
                 let together = p.files.iter().zip(&self.ir.files).filter(|(_, l)| l.outer.is_none() && l.shares_record && (&l.record.area, l.record.address) == at);
                 let (mut all, mut size, mut first) = (Vec::new(), 0, None);
+                // The record which is described first, as the area is declared before it.
                 for (g, l) in together {
-                    first = first.or(g.records.first().copied());
+                    first = first.into_iter().chain(g.records.first().copied()).min();
                     all.extend(g.records.iter().copied().filter(|r| used.contains(r)));
                     size = size.max(l.record.size);
                 }
+                // The area is declared before the first one.
+                all.sort_unstable();
                 self.add_area(first.expect("a file with records"), all, size);
             } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
                 self.add_area(f.records[0], records, file.record.size);

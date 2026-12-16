@@ -211,7 +211,8 @@ interpreter decides what is right, and the tests compare with it.
   `closeReel()`, and `OPEN … NO REWIND` is `noRewind()`. They give the statuses of the interpreter: a file
   closed with `LOCK` gives 38 when it is opened again, and one which is not a tape gives 07.
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
-  largest of them; a smaller record is a part of it.
+  largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
+  record which is described first, whatever the order of the `SELECT`s is.
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
   and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
   so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is

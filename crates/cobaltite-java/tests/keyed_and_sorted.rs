@@ -368,3 +368,23 @@ fn same_record_area() {
         check_groups_by(&format!("same-{by}"), &groups, &[], dialect);
     }
 }
+
+/// SAME RECORD AREA of a SORT file and another file, whose SELECT comes after that of the SORT
+/// file and whose record is described before: what RELEASE and RETURN have is in the record of
+/// the other file too.
+#[test]
+fn same_record_area_of_a_sort_file() {
+    let select = "SELECT S ASSIGN TO '@/s'.\nSELECT F ASSIGN TO '@/f' FILE STATUS FS.\n\
+                  I-O-CONTROL.\n SAME RECORD AREA FOR S F.";
+    let files = "FD F.\n01 FR.\n 05 F1 PIC X(2).\n 05 F2 PIC 9(3).\nSD S.\n01 SR.\n 05 SK PIC 9(3).\n 05 ST PIC X(2).";
+    let data = "01 FS PIC XX.\n01 EOF PIC X VALUE 'N'.";
+    let program = "SORT S DESCENDING KEY SK INPUT PROCEDURE IS P1 OUTPUT PROCEDURE IS P2. STOP RUN.
+        P1 SECTION. P11. MOVE '98712' TO FR. DISPLAY SK '|' ST. RELEASE SR. MOVE 7 TO SK MOVE 'CD' TO ST RELEASE SR.
+        DISPLAY FR. RELEASE SR FROM '005EF'.
+        P2 SECTION. P21. OPEN OUTPUT F. PERFORM UNTIL EOF = 'Y' RETURN S AT END MOVE 'Y' TO EOF
+        NOT AT END DISPLAY SR '|' F1 '|' F2 WRITE FR END-RETURN END-PERFORM. CLOSE F. DISPLAY FS.";
+    let groups = [vec![with_files("SAMESORT", select, files, data, program)]];
+    for (dialect, by) in [(Dialect::Ibm, "ibm"), (Dialect::GnuCobol, "gc"), (Dialect::Iso1985, "iso")] {
+        check_groups_by(&format!("same-sort-{by}"), &groups, &[], dialect);
+    }
+}

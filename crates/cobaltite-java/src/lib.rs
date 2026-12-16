@@ -208,11 +208,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let text = format!("not supported in Java: {what} {}", f.name);
             errors.extend(syntax::error::<()>(&described.name_node, text).err());
         }
-        // Others share an area (`find_areas`).
-        for f in lowered.files.iter().filter(|f| f.shares_record && f.outer.is_none() && f.is_for_sort) {
-            let text = format!("not supported in Java: the file {}, whose record is also that of another file", f.name);
-            errors.extend(syntax::error::<()>(&program.node, text).err());
-        }
         errors.extend(rules::unsupported(program, lowered));
     }
     if !errors.is_empty() {
