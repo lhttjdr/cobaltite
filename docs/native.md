@@ -138,13 +138,17 @@ writes LLVM IR as text. What the generated code does itself:
   can be found to be the same when compiling, the code does it itself, with integers of 128
   bits (`cobaltite-llvm`'s `emit/inline.rs`): `COMPUTE`, `ADD`, `SUBTRACT` and `MULTIPLY`
   without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
-  items are binary integers (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`) and the
+  items are binary integers (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`) or zoned
+  (`DISPLAY`) or packed (`COMP-3`) integers without a decimal point, and the
   operators are `+`, `-` and `*`. Each expression has the bounds of its values, from the bytes
   of its items as the runtime reads them; it is only done if no value can get past 38 digits,
   nor past the digits of the form where the rules compute with decimals of limited digits, so
   that nothing can fail or be cut off but where the item is stored. That is done as
   `cobaltite_runtime::Number::put` does: without a sign the absolute value, the digits of the
-  picture for `BINARY` under `TRUNC(STD)` and the like, and else what fits the bytes. A
+  picture for `BINARY` under `TRUNC(STD)` and the like, and else what fits the bytes. Zoned
+  and packed items are read and written as `Number::get` and `Number::put` do it, with the
+  sign in the first or the last digit, in a character of its own, or in the last half byte;
+  bytes which are not a number end the run as `cbl_n_item` ends it (`cbl_not_a_number`). A
   subscript which is not within its table ends the run with the message of `cbl_occurrence`
   (`cbl_bad_occurrence`). Subscripts within an expression which the runtime computes are left
   to it, as after a fault it does not check them. Not done at all where a program follows
@@ -324,7 +328,7 @@ too).
 | `cbl_at(ctx, position)` | The statement which is executed now, for messages. |
 | `cbl_fail(ctx, text)` | Ends the run with a message, exit code 3. |
 | `cbl_stop(ctx, kind, ptr, len)` | Closes files and ends with the RETURN-CODE at `ptr`. |
-| `cbl_n_literal`, `cbl_n_item`, `cbl_n_binary`, `cbl_n_negate`, `cbl_n_decimal` | Numbers. |
+| `cbl_n_literal`, `cbl_n_item`, `cbl_n_binary`, `cbl_n_negate`, `cbl_n_decimal`, `cbl_not_a_number` | Numbers. |
 | `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |
 | `cbl_limited_division`, `cbl_whole_quotient`, `cbl_remainder`, `cbl_puts_remainder` | `DIVIDE … REMAINDER`. |
 | `cbl_outcome`, `cbl_succeed` | Whether the last statement failed, for `ON SIZE ERROR`, `AT END` and the like. |

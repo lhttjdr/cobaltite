@@ -515,10 +515,7 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
         return 0;
     }
     let bytes = bytes(ptr, len);
-    let not_a_number = |ctx: &mut Ctx| -> ! {
-        let text = statements::not_a_number(ctx.text(name), bytes);
-        ctx.fail(&text)
-    };
+    let not_a_number = |ctx: &mut Ctx| -> ! { cbl_not_a_number(ctx, ptr, len, name) };
     match ctx.kind(kind).clone() {
         Kind::Floating(f) => {
             let Ok(number) = f.get(bytes) else { not_a_number(ctx) };
@@ -533,6 +530,15 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
         }
         _ => unreachable!("expressions are made of numbers"),
     }
+}
+
+/// What `cbl_n_item` does with an item which is not a number. The code which reads an item
+/// itself calls this where it finds that the bytes are not a number.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_not_a_number(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) -> ! {
+    let ctx = &mut *ctx;
+    let text = statements::not_a_number(ctx.text(name), bytes(ptr, len));
+    ctx.fail(&text)
 }
 
 pub const ADD: u32 = 0;

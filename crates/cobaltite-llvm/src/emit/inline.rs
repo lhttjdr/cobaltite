@@ -1,8 +1,12 @@
-//! Arithmetic of binary integers in the code itself, instead of calls of the runtime: only where
+//! Arithmetic of integers in the code itself, instead of calls of the runtime: only where
 //! it is the same as what the runtime does, which is found when compiling. The values are
 //! integers of 128 bits; each expression has bounds, found from the bytes of its items, and it
 //! is only done where these show that no result can be too large for what the runtime computes
 //! with. Then nothing can fail, and there is nothing which the runtime would keep.
+//!
+//! The items are binary integers, or zoned (`DISPLAY`) and packed (`COMP-3`) ones without a
+//! decimal point. These are read and written as `cobaltite_runtime::Number` does it, with their
+//! signs; bytes which are not a number end the run as `cbl_n_item` ends it.
 //!
 //! Not done for any program of the run unit if one of them follows undefined bytes (the runtime
 //! forgets the marks of what it stores) or has USE FOR DEBUGGING, nor with `COBALTITE_NO_INLINE`,
@@ -10,7 +14,7 @@
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store};
-use cobaltite_runtime::{Kind, Number, Repr};
+use cobaltite_runtime::{Kind, Number, Repr, SignPlace};
 
 use super::Gen;
 
@@ -18,6 +22,7 @@ use super::Gen;
 pub(super) const DECLARATIONS: &str = "\
 declare i64 @llvm.bswap.i64(i64)
 declare void @cbl_bad_occurrence(ptr, i64, i64, i64, i32) noreturn
+declare void @cbl_not_a_number(ptr, ptr, i64, i32) noreturn
 ";
 
 /// No value of 128 bits gets as far as this: as the runtime's decimals, which have 38 digits.
@@ -61,20 +66,50 @@ pub(super) fn inlines(programs: &[Program]) -> bool {
     std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p))
 }
 
-/// An item which is a binary integer: its description, if the code can read and write it.
-fn binary(p: &Place) -> Option<Number> {
+/// An item which holds an integer that the code can read and write: its description, if it is
+/// a binary integer of 1 to 8 bytes, or zoned or packed digits without a decimal point, and no
+/// part of an item.
+fn integer(p: &Place) -> Option<Number> {
     let Kind::Number(n) = &*p.kind else { return None };
-    let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. });
     let is_plain = p.part.is_none() && p.cut.is_none() && p.slides.is_none();
-    (is_binary && is_plain && n.scale == 0 && (1..=8).contains(&p.size)).then_some(*n)
+    if !is_plain || n.scale != 0 || p.size == 0 {
+        return None;
+    }
+    let fits = match n.repr {
+        Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => (1..=8).contains(&p.size),
+        // As many digits as the picture has, and a character for a separate sign.
+        Repr::Zoned(place) => {
+            let separate = separate_sign(n, place);
+            p.size as u32 == n.digits + separate as u32 && n.digits <= 38
+        }
+        // The last half byte is the sign.
+        Repr::Packed => n.digits == 2 * p.size as u32 - 1 && n.digits <= 37,
+        // In UTF-16.
+        Repr::National(_) => false,
+    };
+    fits.then_some(*n)
+}
+
+fn is_binary(n: &Number) -> bool {
+    matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. })
+}
+
+/// Whether a zoned item has a character for its sign, as `Number::write` has it.
+fn separate_sign(n: &Number, place: SignPlace) -> bool {
+    n.signed && matches!(place, SignPlace::Leading | SignPlace::Trailing)
 }
 
 fn is_big_endian(n: &Number) -> bool {
     matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { is_little: false } | Repr::Integer { is_little: false } | Repr::Wrapped { is_little: false })
 }
 
-/// The values which an item can have, as the runtime reads it: all which fit its bytes.
+/// The values which an item can have, as the runtime reads it: all which fit its bytes, or all
+/// which its digits can make.
 fn item_bounds(n: &Number, size: usize) -> Bounds {
+    if !is_binary(n) {
+        let most = 10i128.pow(n.digits) - 1;
+        return Bounds { least: if n.signed { -most } else { 0 }, most };
+    }
     let bits = 8 * size as u32;
     if n.signed {
         Bounds { least: -(1i128 << (bits - 1)), most: (1i128 << (bits - 1)) - 1 }
@@ -88,7 +123,7 @@ fn item_bounds(n: &Number, size: usize) -> Bounds {
 fn bounds(e: &Expression, numbers: Numbers, value: Option<Bounds>) -> Option<Bounds> {
     match e {
         Expression::Number(d) if d.scale == 0 => Bounds::of(d.value, d.value),
-        Expression::Item(p) => binary(p).map(|n| item_bounds(&n, p.size)),
+        Expression::Item(p) => integer(p).map(|n| item_bounds(&n, p.size)),
         Expression::Value(_) => value,
         Expression::Negate(e) => bounds(e, numbers, value).map(Bounds::opposite),
         Expression::Binary { operator, left, right, form } => {
@@ -127,6 +162,135 @@ impl Gen<'_> {
         self.inlines && !self.in_arithmetic
     }
 
+    /// The byte at `at` of the storage at `ptr`, as an `i8`.
+    fn byte_at(&mut self, ptr: &str, at: usize) -> String {
+        let (at_ptr, b) = (self.value(), self.value());
+        self.line(format!("{at_ptr} = getelementptr i8, ptr {ptr}, i64 {at}"));
+        self.line(format!("{b} = load i8, ptr {at_ptr}, align 1"));
+        b
+    }
+
+    fn store_byte(&mut self, ptr: &str, at: usize, v: &str) {
+        let at_ptr = self.value();
+        self.line(format!("{at_ptr} = getelementptr i8, ptr {ptr}, i64 {at}"));
+        self.line(format!("store i8 {v}, ptr {at_ptr}, align 1"));
+    }
+
+    /// Ends the run as `cbl_n_item` does with an item which is not a number, unless `valid`.
+    fn unless_not_a_number(&mut self, valid: &str, p: &Place) {
+        let a = self.place(p);
+        let name = self.text(&p.name);
+        let (bad, good) = (self.label(), self.label());
+        self.line(format!("br i1 {valid}, label %{good}, label %{bad}"));
+        self.start(&bad);
+        self.line(format!("call void @cbl_not_a_number(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+        self.line("unreachable");
+        self.start(&good);
+    }
+
+    /// The opposite of `v` if `negative`, else `v`.
+    fn negated(&mut self, v: &str, negative: &str) -> String {
+        let (opposite, out) = (self.value(), self.value());
+        self.line(format!("{opposite} = sub i128 0, {v}"));
+        self.line(format!("{out} = select i1 {negative}, i128 {opposite}, i128 {v}"));
+        out
+    }
+
+    /// Adds a digit, the `i8` `d`, to the value `v`, and to `valid` that it is a digit.
+    fn add_digit(&mut self, d: &str, valid: &mut Option<String>, v: &mut String) {
+        let ok = self.value();
+        self.line(format!("{ok} = icmp ule i8 {d}, 9"));
+        let both = match valid.take() {
+            None => ok,
+            Some(was) => {
+                let both = self.value();
+                self.line(format!("{both} = and i1 {was}, {ok}"));
+                both
+            }
+        };
+        *valid = Some(both);
+        let w = self.value();
+        self.line(format!("{w} = zext i8 {d} to i128"));
+        let t = self.value();
+        self.line(format!("{t} = mul i128 {v}, 10"));
+        let sum = self.value();
+        self.line(format!("{sum} = add i128 {t}, {w}"));
+        *v = sum;
+    }
+
+    /// The last digit of `rest`, which is not negative, and what is left without it.
+    fn next_digit(&mut self, rest: &mut String) -> String {
+        let (d, q) = (self.value(), self.value());
+        self.line(format!("{d} = urem i128 {rest}, 10"));
+        self.line(format!("{q} = udiv i128 {rest}, 10"));
+        *rest = q;
+        d
+    }
+
+    /// The value of an item which is [`integer`], as an `i128`: as `Number::get` reads it. An
+    /// item whose bytes are not a number ends the run as `cbl_n_item` does.
+    fn load_integer(&mut self, p: &Place, n: &Number) -> String {
+        if is_binary(n) {
+            return self.load_binary(p, n);
+        }
+        let a = self.place(p);
+        let (mut valid, mut v) = (None, "0".to_string());
+        if let Repr::Zoned(place) = n.repr {
+            let separate = separate_sign(n, place);
+            let first = if separate && place == SignPlace::Leading { 1 } else { 0 };
+            for i in 0..if separate { p.size - 1 } else { p.size } {
+                let b = self.byte_at(&a.ptr, first + i);
+                let d = self.value();
+                self.line(format!("{d} = and i8 {b}, 15"));
+                self.add_digit(&d, &mut valid, &mut v);
+            }
+            self.unless_not_a_number(&valid.expect("has digits"), p);
+            if !n.signed {
+                return v;
+            }
+            // The sign is in the first or the last byte.
+            let b = self.byte_at(&a.ptr, if matches!(place, SignPlace::First | SignPlace::Leading) { 0 } else { p.size - 1 });
+            let negative = self.value();
+            match place {
+                SignPlace::First | SignPlace::Last => {
+                    let zone = self.value();
+                    self.line(format!("{zone} = and i8 {b}, 240"));
+                    self.line(format!("{negative} = icmp eq i8 {zone}, 112"));
+                }
+                SignPlace::Leading | SignPlace::Trailing => self.line(format!("{negative} = icmp eq i8 {b}, 45")),
+            }
+            return self.negated(&v, &negative);
+        }
+        for i in 0..p.size {
+            let b = self.byte_at(&a.ptr, i);
+            let high = self.value();
+            self.line(format!("{high} = lshr i8 {b}, 4"));
+            self.add_digit(&high, &mut valid, &mut v);
+            if i + 1 < p.size {
+                let low = self.value();
+                self.line(format!("{low} = and i8 {b}, 15"));
+                self.add_digit(&low, &mut valid, &mut v);
+            }
+        }
+        // The last half byte is the sign, which is no digit.
+        let last = self.byte_at(&a.ptr, p.size - 1);
+        let sign = self.value();
+        self.line(format!("{sign} = and i8 {last}, 15"));
+        let is_sign = self.value();
+        self.line(format!("{is_sign} = icmp ugt i8 {sign}, 9"));
+        let both = self.value();
+        self.line(format!("{both} = and i1 {}, {is_sign}", valid.expect("has digits")));
+        self.unless_not_a_number(&both, p);
+        if !n.signed {
+            return v;
+        }
+        let (is_b, is_d, negative) = (self.value(), self.value(), self.value());
+        self.line(format!("{is_b} = icmp eq i8 {sign}, 11"));
+        self.line(format!("{is_d} = icmp eq i8 {sign}, 13"));
+        self.line(format!("{negative} = or i1 {is_b}, {is_d}"));
+        self.negated(&v, &negative)
+    }
+
     /// The value of an item which is [`binary`], as an `i128`.
     fn load_binary(&mut self, p: &Place, n: &Number) -> String {
         let a = self.place(p);
@@ -153,6 +317,91 @@ impl Gen<'_> {
         self.line(format!("{swapped} = call i64 @llvm.bswap.i64(i64 {shifted})"));
         self.line(format!("{back} = trunc i64 {swapped} to i{bits}"));
         back
+    }
+
+    /// Puts a value with these bounds into an item which is [`integer`], as
+    /// `cobaltite_runtime::Number::put` does without ROUNDED and ON SIZE ERROR.
+    fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number) {
+        if is_binary(n) {
+            return self.store_binary(v, b, to, n);
+        }
+        // Without a sign it is the absolute value.
+        let (v, b) = if !n.signed && b.least < 0 {
+            let negative = self.value();
+            self.line(format!("{negative} = icmp slt i128 {v}, 0"));
+            let abs = self.negated(v, &negative);
+            (abs, Bounds { least: 0, most: b.largest() })
+        } else {
+            (v.to_string(), b)
+        };
+        // Only the digits of the picture.
+        let picture = 10i128.pow(n.digits);
+        let v = if b.largest() >= picture {
+            let cut = self.value();
+            self.line(format!("{cut} = srem i128 {v}, {picture}"));
+            cut
+        } else {
+            v
+        };
+        let negative = self.value();
+        self.line(format!("{negative} = icmp slt i128 {v}, 0"));
+        let mut rest = self.negated(&v, &negative);
+        let a = self.place(to);
+        if let Repr::Zoned(place) = n.repr {
+            let separate = separate_sign(n, place);
+            let first = if separate && place == SignPlace::Leading { 1 } else { 0 };
+            let count = if separate { to.size - 1 } else { to.size };
+            if separate {
+                let sign = self.value();
+                self.line(format!("{sign} = select i1 {negative}, i8 45, i8 43"));
+                self.store_byte(&a.ptr, if place == SignPlace::Leading { 0 } else { to.size - 1 }, &sign);
+            }
+            for i in (0..count).rev() {
+                let d = self.next_digit(&mut rest);
+                let narrow = self.value();
+                self.line(format!("{narrow} = trunc i128 {d} to i8"));
+                let c = self.value();
+                self.line(format!("{c} = add i8 {narrow}, 48"));
+                // The sign is in the first or the last digit.
+                let has_sign = n.signed && !separate && (place == SignPlace::First && i == 0 || place == SignPlace::Last && i + 1 == count);
+                let c = if has_sign {
+                    let minus = self.value();
+                    self.line(format!("{minus} = or i8 {c}, 64"));
+                    let signed = self.value();
+                    self.line(format!("{signed} = select i1 {negative}, i8 {minus}, i8 {c}"));
+                    signed
+                } else {
+                    c
+                };
+                self.store_byte(&a.ptr, first + i, &c);
+            }
+            return;
+        }
+        let sign = if n.signed {
+            let s = self.value();
+            self.line(format!("{s} = select i1 {negative}, i8 13, i8 12"));
+            s
+        } else {
+            "15".to_string()
+        };
+        for (i, at) in (0..to.size).rev().enumerate() {
+            let low = if i == 0 {
+                sign.clone()
+            } else {
+                let d = self.next_digit(&mut rest);
+                let narrow = self.value();
+                self.line(format!("{narrow} = trunc i128 {d} to i8"));
+                narrow
+            };
+            let d = self.next_digit(&mut rest);
+            let narrow = self.value();
+            self.line(format!("{narrow} = trunc i128 {d} to i8"));
+            let h = self.value();
+            self.line(format!("{h} = shl i8 {narrow}, 4"));
+            let byte = self.value();
+            self.line(format!("{byte} = or i8 {h}, {low}"));
+            self.store_byte(&a.ptr, at, &byte);
+        }
     }
 
     /// Puts a value with these bounds into an item which is [`binary`], as
@@ -191,8 +440,8 @@ impl Gen<'_> {
         match e {
             Expression::Number(d) => d.value.to_string(),
             Expression::Item(p) => {
-                let n = binary(p).expect("is binary");
-                self.load_binary(p, &n)
+                let n = integer(p).expect("is an integer");
+                self.load_integer(p, &n)
             }
             Expression::Value(_) => value.expect("is only used after something was computed").to_string(),
             Expression::Negate(e) => {
@@ -226,7 +475,7 @@ impl Gen<'_> {
         let Some(computed) = bounds(value, numbers, None) else { return false };
         let mut targets = Vec::new();
         for s in stores {
-            let Some(n) = binary(&s.to).filter(|_| !s.rounded) else { return false };
+            let Some(n) = integer(&s.to).filter(|_| !s.rounded) else { return false };
             let b = match &s.with {
                 None => computed,
                 Some(e) => match bounds(e, numbers, Some(computed)) {
@@ -244,7 +493,7 @@ impl Gen<'_> {
                 None => v.clone(),
                 Some(e) => self.inline_value(e, Some(&v)),
             };
-            self.store_binary(&w, b, &s.to, &n);
+            self.store_integer(&w, b, &s.to, &n);
         }
         self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));
         true
@@ -320,5 +569,10 @@ mod tests {
         assert_eq!(b(-(1 << 64), 1 << 64).product(b(0, 1 << 64)), None);
         assert_eq!(item_bounds(&Number { repr: Repr::Binary, digits: 4, scale: 0, signed: true }, 2), b(-32768, 32767));
         assert_eq!(item_bounds(&Number { repr: Repr::Wrapped { is_little: true }, digits: 4, scale: 0, signed: false }, 8), b(0, u64::MAX as i128));
+        // Zoned and packed: all that the digits can make.
+        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true }, 3), b(-999, 999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Leading), digits: 3, scale: 0, signed: false }, 3), b(0, 999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: false }, 3), b(0, 99999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: true }, 3), b(-99999, 99999));
     }
 }
