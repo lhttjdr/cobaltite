@@ -289,6 +289,19 @@ fn names_like_the_start_of_a_literal() {
     }
 }
 
+/// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
+/// and has only COLUMN NUMBER (HRLHLHRWRI0S), but a word which an integer follows after a level
+/// number is no name, so the clause is parsed and strict mode reports it.
+#[test]
+fn columns_in_a_report_of_micro_focus() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+                  SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R.\nWORKING-STORAGE SECTION.\n\
+                  01 A PIC X.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n\
+                  05 COLUMNS 1 PIC X SOURCE A.\nPROCEDURE DIVISION.\nMAIN.\nGENERATE D.\n";
+    assert_eq!(objections(source, "MF"), ["COLUMNS"]);
+    assert_eq!(objections(&source.replace("COLUMNS", "COLUMN"), "MF"), [""; 0]);
+}
+
 /// Checked with cobc 3.2, see the example compare_cobc of cobaltite-semantics.
 #[test]
 fn usages_and_types() {
@@ -941,6 +954,12 @@ fn micro_focus_with_the_words_of_other_dialects() {
     assert_eq!(name("$SET MVS DIALECT\"ENTCOBOL\" NOENTCOBOL", "INSERT"), [""; 0]);
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "ALLOW"), ["ALLOW"]);
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "CHECKING"), ["CHECKING"]);
+    // Micro Focus reserves the words of X/Open itself; without MF, XOPEN reserves them at both
+    // its levels, as each word of the column XO has both. The pages of DIALECT have NOXOPEN.
+    assert_eq!(name("$SET NOMF", "CRT"), [""; 0]);
+    assert_eq!(name("$SET NOMF XOPEN\"3\"", "CRT"), ["CRT"]);
+    assert_eq!(name("$SET NOMF XOPEN", "CRT"), ["CRT"]);
+    assert_eq!(name("$SET XOPEN DIALECT\"ANS85\"", "CRT"), [""; 0]);
     let r = parse(
         &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
         "MF",
@@ -1584,4 +1603,3 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert_eq!(r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>(), ["."]);
     assert!(!fixed("            MAIN.").valid);
 }
-

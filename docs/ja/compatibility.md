@@ -534,7 +534,8 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 | GnuCOBOL | `DYNAMIC` または `EXTERNAL` を伴う `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus の `DIALECT"x"` は、その方言のページが挙げている指令を設定します（HRCDRHCDIR2P）。それぞれを単独で指定したかのように扱います。`DIALECT"MF"` と `DIALECT"ANS85"` は受け付けます。ほかの方言は拒否され、そのページの中でサポートされていない最初の指令を示します。`DIALECT"MF"` は指令を既定値に設定しますが、そのページには `NOTRUNCCALLNAME` も `NODPC-IN-SUBSCRIPT` もないため、この二つはそのままになります。
-- 厳格モードでは、Micro Focus の指令 `COBOL370`、`ENTCOBOL`、`MVS`、`OS390`、`SAA`、`ISO2002`、`BS2000` は、予約語一覧表（HRLHLHARES01U005）の列 `C370`、`ENT`、`MVS`、`OS390`、`SAA`、`I2`、`BS` の語を予約します。`OSVS`、`DOSVS`、`VSC2` がそれぞれの語を予約するのと同じです。レベルのない `COBOL370` と `SAA` はレベル 2 です（HRCDRHCDIR8L、97）。対応する `DIALECT` が拒否されるかどうかにかかわらず、予約語はそのページのとおりに設定されます（HRCDRHCDIRB0 から BC）：`DIALECT"MF"` のページには `MVS`、`ISO2002`、`BS2000` がないので、これらはそのままです。`XOPEN` の語は持っていません。そのレベルは 3 と 4 ですが（HRCDRHCDIR7E）、列 `XO` は 1 と 2 だからです。`MS` と `DG` の語も持っていません。
+- 厳格モードでは、Micro Focus の指令 `COBOL370`、`ENTCOBOL`、`MVS`、`OS390`、`SAA`、`ISO2002`、`BS2000`、`XOPEN` は、予約語一覧表（HRLHLHARES01U005）の列 `C370`、`ENT`、`MVS`、`OS390`、`SAA`、`I2`、`BS`、`XO` の語を予約します。`OSVS`、`DOSVS`、`VSC2` がそれぞれの語を予約するのと同じです。レベルのない `COBOL370` と `SAA` はレベル 2 です（HRCDRHCDIR8L、97）。対応する `DIALECT` が拒否されるかどうかにかかわらず、予約語はそのページのとおりに設定されます（HRCDRHCDIRB0 から BC）：`DIALECT"MF"` のページには `MVS`、`ISO2002`、`BS2000` がないので、これらはそのままです。`XOPEN` のレベルは 3 と 4 で（HRCDRHCDIR7E）、列 `XO` のレベルは 1 と 2 ですが、この列のどの語も両方のレベルを持ち、Net Express 4.0 のこの列（lrares）にはレベルがないので、レベルは予約語を変えません。`MS` と `DG` の語は持っていません。
+- Micro Focus は `COLUMNS` を予約せず（HRLHLHARES01U005）、そのレポートライターには `COLUMN NUMBER` しかありません（HRLHLHRWRI0S）。レベル番号の後にあり、整数が続く語は名前とは見なさないので、レポート中の `05 COLUMNS 1 PIC X` は ISO 2002 の列句で、厳格モードが報告し、構文エラーにはなりません。
 - Visual COBOL 11.0 は `MFLEVEL` と `MF` を `LANGLEVEL` に、`MFCOMMENT` を `ALTCOMMENT` に、`MFSYNC` を `SYNC` に改名し、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` を `"ROCKET"` に改名しました。古い名前も引き続き使え、同じ動作をします（12.0 の Cumulative Changes 28 ページ "What was new in 11.0"）。新しい名前は古い名前として扱います。`SIGN"MF"` は `SIGN"ASCII"` です（HRCDRHCDIR61）。`FP-ROUNDING` のページ（HRCDRHCDIR8R）には値 `"MF"` がなく、`COPYSEARCH` はサポートしないので、どちらの名前でも拒否されたままです。
 - 12.0 で変わった `CHECKDIV"ILZERO"` と `TRUNC"ACU"` は拒否されます。前者は 12.0 のリリースノートにしかなく、マネージ COBOL 向けです（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。後者は `DIALECT"ACU"` が設定する指令（11.0 の GUID-04C1CFF2）とそのノートにしかなく、ノートは `MOVE` の受け取り側が `COMP-5` のときピクチャの桁数で切り捨てることしか述べていません。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページにはどちらの値もなく、12.0 のページはここにも amc.rocketsoftware.co.jp にもありません。
 - Micro Focus の `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：長さ 0 の二つの集団の間の比較、および長さ 0 の項目と表意定数の間の比較は、関係の種類を問わずすべて偽になります。
@@ -759,6 +760,8 @@ Linux と Windows でテストしています。[native.md](native.md#windows) �
 | `IBM` でのプログラムの実行 | `-std=ibm` 付きの GnuCOBOL 3.2、同じ種類のプログラム | 二つが同じ規則を持つところでは同じ；IBM のコンパイラとは比較していない |
 | `ISO:1985`、`IBM`、`GC` でのプログラムの実行 | COBOL 85 テストスイート（NIST）、自己検査する 403、392、403 プログラム | すべて最後まで実行される。`ISO:1985` では 9,582 のテストが合格して失敗なし、`IBM` では 9,435 で失敗なし、`GC` では 9,546 で失敗 35（GnuCOBOL が規格と異なる動作をするところ）。`IBM` ではさらに 11 を除外（持っていないモジュールのため）；[詳細](../todo.md#the-cobol-85-test-suite) |
 | Java への変換 | `cobaltite run`。算術と `MOVE` を含むランダムな 1,300 プログラム、`PERFORM` と `GO TO` を含む 1,900、レコード、`CALL`、ファイルを含む 200、入れ子プログラムと共有パラメータを含む 300、`OCCURS DEPENDING ON` を含む 300、長さの異なるレコードを含む 300；`GC` の規則で、商を含む 250、長さの異なるレコードを含む 150、キー付きファイルを含む 100、正確な結果を持たない関数を含む 8,900 の文（`IBM` でも 8,900）、それらに極端な値を与える 500、および算術、テキスト、制御の流れ、レコード、入れ子プログラムをそれぞれ約 100 | 同じ；`PERFORM` が戻る前に再び実行される場合は GnuCOBOL 3.2 と同じ |
+
+構文のメッセージも比較している。“Incomplete parse” は Koopa と同じく、最後に一致したトークンの直後に出る。これは解析できなかったテキストより何行も前になることがある（例えば段落名の後のピリオド）。そのためコマンドラインはそのテキストの始まりも示し（“The text which could not be parsed starts at 9:5.”）、エディタと言語サーバはそこにエラーを示す。
 
 ## プラットフォーム
 

@@ -668,3 +668,20 @@ fn directives_and_copy_statements_have_tokens() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// "Incomplete parse" is shown where the text starts which could not be parsed,
+/// not on the period after the name of the paragraph, the last token which was
+/// matched, a line before.
+#[test]
+fn incomplete_parse_is_where_the_text_starts_which_could_not_be_parsed() {
+    let b = CobaltiteBackend::new();
+    let settings = ParserSettings { format: SourceFormat::Free, ..Default::default() };
+    let text = format!("{FREE_SAMPLE}THIRD-PARA.\n    ) DISPLAY \"A\".\n");
+    let r = b.parse_text("bad.cbl", text, &settings).unwrap();
+    assert!(!r.valid_input);
+    let e = &r.messages[0];
+    assert!(e.text.starts_with("Incomplete parse"), "{}", e.text);
+    assert_eq!(e.token_text.as_deref(), Some(")"));
+    assert_eq!((e.line, e.column), (Some(10), Some(5)));
+    check_consistency(&r);
+}

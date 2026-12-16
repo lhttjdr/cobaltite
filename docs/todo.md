@@ -194,15 +194,6 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
 
 - The debug window and the log levels of the Java version did not seem worth adding,
   see [gui-features.md](gui-features.md).
-- "Incomplete parse" is reported where the last token which was matched starts (`Parse::final_position`, as
-  Koopa does), which can be lines before the text which could not be parsed: for a program in free format whose
-  statements start on line 9, it said 8:6, the period after the name of the paragraph. (The line numbers
-  are not from 0, as was thought.)
-- An entry such as `05 COLUMNS 1 PIC X` in a report of Micro Focus is a parse error, not a warning of strict
-  mode: the entry itself declares COLUMNS, which Micro Focus does not reserve, as a name (`declared` looks after
-  the level number), and so the column clause of other dialects is not tried for it (`Dialect::names`). Micro
-  Focus too would take COLUMNS as the name here, and then not have the `1`; whether strict mode should say
-  more than that needs a rule of its own, for what counts as declared when only syntax of other dialects follows.
 
 ## Running programs in the desktop application
 
@@ -383,6 +374,12 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
+- In a report group entry, `COLUMNS` and `COLS` are no names for Micro Focus, which does not reserve them:
+  `05 COLUMNS COLUMN 1 PIC X` and `05 COLS COLUMN 1 PIC X` are parse errors, and the parse takes the word for the
+  column clause of other dialects, though `Dialect::names` has it as declared. In the working-storage section
+  `01 COLUMNS PIC X` parses. Where the keyword check (`Parse::is_keyword`, `Names::is_keyword_in_scope`) lets the
+  word through in one place and not in the other is not yet found.
+
 Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
@@ -462,9 +459,7 @@ no longer reserved is reported. Left out:
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
-- The words of `XOPEN` are not kept: its levels are 3 and 4 (HRCDRHCDIR7E), but the column `XO` of the table of
-  reserved words (HRLHLHARES01U005) has 1 and 2, and no page tells which is which. Those of `MS` and `DG` are not
-  kept either.
+- The words of `MS` and `DG` are not kept.
 - A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
   whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object

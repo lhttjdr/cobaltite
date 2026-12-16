@@ -69,8 +69,8 @@ pub struct Dialect {
 /// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
 /// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
 /// II, and are off by default (HRCDRHCDIR4Y, 8N, 76); so are COBOL370, ENTCOBOL, MVS, OS390,
-/// SAA, ISO2002 and BS2000, with the columns C370, ENT, MVS, OS390, SAA, I2 and BS of the table
-/// (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K). The words of the standard of 1974 need
+/// SAA, ISO2002, BS2000 and XOPEN, with the columns C370, ENT, MVS, OS390, SAA, I2, BS and XO of the table
+/// (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K, 7E). The words of the standard of 1974 need
 /// no directive, as the table says. The level of MF only changes the words of Micro Focus itself
 /// (HRCDRHCDIR4E), so those of the standards count at every level: at levels before 7 the table
 /// gives some words of the standard of 1985, such as BINARY, to ANS85 alone, and ANS85 is on by
@@ -94,6 +94,7 @@ pub struct WordDirectives {
     pub saa: Option<u8>,
     pub iso2002: bool,
     pub bs2000: bool,
+    pub xopen: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -114,22 +115,22 @@ const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", 
 /// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
 /// [`WordDirectives::set`].
 const DIALECT_WORDS: &[(&str, &str)] = &[
-    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF"),
-    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF"#),
-    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF"#),
-    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
-    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
-    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
-    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2"#),
-    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2"#),
-    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF"#),
-    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA"#),
-    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2"#),
-    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2"#),
-    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1""#),
-    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2""#),
-    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3""#),
-    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4""#),
+    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF NOXOPEN"),
+    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN"#),
+    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN"#),
+    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN"#),
+    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN"#),
+    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN"#),
+    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN"#),
+    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN"#),
+    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF NOXOPEN"#),
+    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA NOXOPEN"#),
+    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2 NOXOPEN"#),
+    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2 NOXOPEN"#),
+    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1" NOXOPEN"#),
+    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2" NOXOPEN"#),
+    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3" NOXOPEN"#),
+    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4" NOXOPEN"#),
 ];
 
 impl WordDirectives {
@@ -146,6 +147,7 @@ impl WordDirectives {
         saa: None,
         iso2002: false,
         bs2000: false,
+        xopen: false,
         mf_level: None,
         flag: None,
         flag_as: None,
@@ -162,8 +164,7 @@ impl WordDirectives {
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
     /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0 to BC, and
     /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS), see [`DIALECT_WORDS`]. Not known
-    /// are the words of the levels of MF after 22, and of XOPEN, whose levels are 3 and 4 while
-    /// the column XO of the table has 1 and 2 (HRCDRHCDIR7E).
+    /// are the words of the levels of MF after 22, and of MS and DG.
     fn set(mut self, text: &str) -> WordDirectives {
         let parts = set_parts(text);
         for (i, part) in parts.iter().enumerate() {
@@ -223,6 +224,10 @@ impl WordDirectives {
                 ("NOISO2002", _) => self.iso2002 = false,
                 ("BS2000", _) => self.bs2000 = true,
                 ("NOBS2000", _) => self.bs2000 = false,
+                // Each word of its column is reserved at both levels (HRLHLHARES01U005), so the level
+                // does not matter.
+                ("XOPEN", _) => self.xopen = true,
+                ("NOXOPEN", _) => self.xopen = false,
                 ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
@@ -285,6 +290,7 @@ impl WordDirectives {
             || (self.os390 && listed(include_str!("../words/MF-OS390.txt")))
             || (self.iso2002 && listed(include_str!("../words/MF-ISO2002.txt")))
             || (self.bs2000 && listed(include_str!("../words/MF-BS2000.txt")))
+            || (self.xopen && listed(include_str!("../words/MF-XOPEN.txt")))
     }
 
     /// Whether some words of Micro Focus are no longer reserved.
@@ -1332,7 +1338,7 @@ impl std::fmt::Display for WordDirectives {
         if let Some(l) = self.saa {
             set.push(format!("SAA\"{l}\""));
         }
-        for (on, name) in [(self.iso2002, "ISO2002"), (self.bs2000, "BS2000")] {
+        for (on, name) in [(self.iso2002, "ISO2002"), (self.bs2000, "BS2000"), (self.xopen, "XOPEN")] {
             if on {
                 set.push(name.to_string());
             }
@@ -1365,17 +1371,20 @@ fn words(rule: &str) -> String {
 }
 
 /// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case. This
-/// has to be found out before anything is parsed.
+/// has to be found out before anything is parsed. A word after a level number which an integer
+/// follows is no name: the clauses after a data name start with a word, so it is a clause, as
+/// `COLUMNS 1` of a report of ISO 2002 in an entry without a name.
 pub fn declared(source: &[Data]) -> Vec<String> {
     let pieces = pieces(source);
     let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
     let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
+    let integer_after = |i: usize| pieces.get(i + 1).is_some_and(|p| p.chars().all(|c| c.is_ascii_digit()));
     let is_declared = |&i: &usize| match at(i, 1) {
         "FD" | "SD" | "SELECT" => true,
         "OPTIONAL" => at(i, 2) == "SELECT",
         "INDEXED" => i > 0,
         "BY" => at(i, 2) == "INDEXED",
-        level => i > 0 && is_level(level) && at(i, 2) == ".",
+        level => i > 0 && is_level(level) && at(i, 2) == "." && !integer_after(i),
     };
     (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()
 }
