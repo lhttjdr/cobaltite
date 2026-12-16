@@ -144,7 +144,9 @@ programs use some of them as host variables. See todo.md.
 indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
 `WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
 runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, and the options
-in [Options of Pro\*COBOL](input.md#options-of-procobol). Refused, with the reason: `FETCH` and `CLOSE` of a
+in [Options of Pro\*COBOL](input.md#options-of-procobol). The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`,
+`SQLPRC`, `SQLPR2` and `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
+Refused, with the reason: `FETCH` and `CLOSE` of a
 cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
 What else is open is in todo.md.
 
@@ -441,6 +443,16 @@ For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items ar
 characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
 For Micro Focus it is not known what it does.
 
+Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
+bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
+HRLHLHEDBC0O of Visual COBOL and Enterprise Developer 3.0 to 11.0). So records which have them are laid out, and
+can be moved and written as a whole. The items themselves are refused. Their characters are in the code page of
+the locale, Shift JIS or EUC (HRLHLHEDBC0N; National Language Support of Object COBOL 4.1). The code page
+decides the space of two bytes with which `MOVE` pads and comparisons fill in (HRLHLHEDBC0T, HRLHLHEDBC0Y). And
+`MOVE` turns characters of one byte into the characters of two bytes which match them, but no manual has that
+table. We looked in the Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express
+3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1.
+
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
 numbers have such a letter only if they are zoned (`12B`). Here a zoned number always has it, on the
@@ -668,6 +680,12 @@ their bytes is that of `COMP-5` (see above).
 | `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
 | Java | ✘ | ✘ | ✘ |
 
+`USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` of Micro
+Focus are refused. No manual tells their size: neither the `USAGE` clause of Visual COBOL and Enterprise
+Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0. The pages on the routines
+`CBL_EVENT_OPEN` and the like are not among those we have. Their `OPEN`, `CLOSE`, `SET` and `WAIT` also need
+the threads of the run-time system.
+
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file. They are never given out twice, so a pointer to storage which is gone, such as the
 `LOCAL-STORAGE` of a program which has ended, one which was cancelled, or what `FREE` gave back, is an error where it is
@@ -816,6 +834,17 @@ These are refused, as it is not known what the compiler does:
 - A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
   codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
   not declared. These are given to the processing procedure.
+- The XML syntax of Micro Focus: `ORGANIZATION IS XML`, `XD`, `IDENTIFIED BY`, `IS ATTRIBUTE`, `COUNT IN`,
+  `NAMESPACE`, `PROCESSING-INSTRUCTION`, and `OPEN`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE`
+  of such files. It is parsed, but its programs are refused. Its pages (HRLHLHXMLS01 to HRLHLHXMLS17 and the
+  guide of the XML syntax extensions, in Visual COBOL and Enterprise Developer 3.0 to 11.0) give the syntax,
+  the status codes and two examples which read. They do not tell how a value becomes the text of an element or
+  attribute: spaces, numbers, signs, characters such as `<` and `&`. Nor do they tell what `READ` leaves in items
+  without an element, what is cut off, which declaration and new lines are written (`LINE ADVANCING`), or the
+  encoding. The status of a `WRITE` is the size of what is written, so all of that would have to be exact.
+  `CHECK VALIDITY` needs schemas, and the streams can be URLs, pipes and CGI. The pages on accessing the
+  records and on the preprocessor `PREXML` are not among those we have. Net Express, Server Express and Object
+  COBOL 4.1 do not have the syntax.
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on

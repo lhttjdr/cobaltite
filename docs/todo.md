@@ -460,9 +460,7 @@ with `OCCURS` (one occurrence or all? "the size of the storage allocated for" it
 Express 4.0, Server Express 2.0 and Object COBOL 4.1, and "the current number of bytes of storage used by" it,
 HRLHLHCLANU020 and lrclan, do not tell), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
 they are used before the items are laid out, as in a `PICTURE` (other expressions are worked out, by the rule
-`types.constant-logic`); and the
-XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
-`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. `COPY ... PREFIXING` leaves out a copybook with
+`types.constant-logic`). `COPY ... PREFIXING` leaves out a copybook with
 `ADDRESS` in it, as the Japanese page names "アドレス名" among what is prefixed and no page we have explains it
 (HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0, Enterprise Developer 3.0 to 11.0; not in Net Express 3.0 to 4.0, Server
 Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page could

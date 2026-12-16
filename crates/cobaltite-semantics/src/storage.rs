@@ -227,6 +227,14 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
     if let Some((size, name)) = special {
         return match size {
             UsageSize::CompX => comp_x(&format!("USAGE {name}")),
+            // Only N, B, / and 0, each a character of two bytes (HRLHLHEDBC0N, HRLHLHEDBC0O).
+            UsageSize::TwoBytesEach
+                if p.is_national()
+                    && p.text.chars().all(|c| matches!(c.to_ascii_uppercase(), 'N' | 'B' | '/' | '(' | ')' | '0'..='9')) =>
+            {
+                Ok(2 * positions)
+            }
+            UsageSize::TwoBytesEach => Err(cannot_have(&format!("USAGE {name}"))),
             _ if p.is_numeric() => Ok(digits.div_ceil(2)),
             _ => Err(cannot_have(&format!("USAGE {name}"))),
         };
@@ -333,6 +341,16 @@ mod tests {
         assert!(size("9(4)", "COMP(17)", Dialect::MicroFocus).is_err());
         assert!(size("9(4)", "COMP(2)", Dialect::GnuCobol).is_err());
         assert!(size("X(8)", "COMP", Dialect::MicroFocus).is_err());
+    }
+
+    /// HRLHLHEDBC0N, HRLHLHEDBC0O: N, B, / and 0 are characters of two bytes.
+    #[test]
+    fn micro_focus_nchar_sizes() {
+        let mf = |p, u| size(p, u, Dialect::MicroFocus);
+        assert_eq!((mf("N(5)", "NCHAR"), mf("NBN/N0", "JAPANESE"), mf("N(2)B(3)", "NCHAR")), (Ok(10), Ok(12), Ok(10)));
+        assert!(matches!(mf("X(4)", "NCHAR"), Err(NoSize::Wrong(_))));
+        assert!(matches!(mf("N(4)", "EVENT-POINTER"), Err(NoSize::Unknown(_))));
+        assert!(matches!(size("N(4)", "NCHAR", Dialect::Ibm), Err(NoSize::Unknown(_))));
     }
 
     #[test]
