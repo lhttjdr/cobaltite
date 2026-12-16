@@ -1288,8 +1288,9 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // not cut as the mainframe is refused in cobaltite-ir, see `has_host_arithmetic`.
         ("ARITHMETIC", Some("VSC2")) => rules(&[("run.arithmetic", "\"limited\""), ("run.max-digits", "18")]),
         ("ARITHMETIC", Some("ENTCOBOL" | "OS390")) => rules(&[("run.arithmetic", "\"limited-31\""), ("run.max-digits", "31")]),
-        // "The rules differ slightly for each version of COBOL" (HRLHLPDF603S005), and those of OS/VS COBOL
-        // are in IBM VS COBOL for OS/VS, which is not here.
+        // "The rules differ slightly for each version of COBOL" (HRLHLPDF603S005), and those of OS/VS COBOL        // are in IBM VS COBOL for OS/VS, which is not here. cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1
+        // only says "truncate according to the rules of OS/VS COBOL"; the Migration Guide of Enterprise COBOL 6.4
+        // tells only that ON SIZE ERROR of MULTIPLY and DIVIDE counted for intermediate results too.
         ("ARITHMETIC", Some("OSVS")) => Refused("as the rules of OS/VS COBOL for intermediate results, which differ from those of VS COBOL II, are not in the manuals here"),
         // All segment numbers count as 0 (HRCDRHCDIR5V), so that no segment is independent.
         ("NOSEG", _) if is_plain => rule("run.independent-segments", "\"as-left\""),
@@ -1312,8 +1313,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // SWITCH-TYPE"3" is for the switches TSW-n and USW-n of BS2000 COBOL, with an add-on of BS2000
         // for the run-time system (HRCDRHCDIR6V).
         ("SWITCHTYPE", Some("3")) => Refused("as it needs the add-on of BS2000 for the run-time system"),
-        // Their pages (GUID-A34A0AD2, GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and
-        // 11.0, but not in any copy here, nor in Server Express, Net Express or Object COBOL. HRLHLHCLANU020
+        // Their pages (GUID-A34A0AD2, GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and        // 11.0, but not in any copy here, nor in Server Express, Net Express or Object COBOL; Enterprise Developer
+        // 4.0 to 11.0 and Visual COBOL 10.0 name RTNCODE-TYPE only on the two pages which follow. HRLHLHCLANU020
         // tells only that RTNCODE-TYPE changes the size of RETURN-CODE, and HRLHLHDSNI01U905 that RETURN-CODE is
         // PIC S9(8) COMP-5 SYNC with DIALECT"BS2000", which sets RTNCODE-TYPE"COMP5", but not what it is else.
         ("RTNCODETYPE", _) => Refused("as no manual here has its page"),
@@ -1501,8 +1502,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("PERFORMTYPE", Some("MF")) => Effect::PerformDepth(None),
         ("PERFORMTYPE", Some("OSVS" | "VSC2" | "COBOL370" | "ENTCOBOL" | "OS390")) => Effect::PerformDepth(Some(2)),
         ("PERFORMTYPE", Some("RM")) => Effect::PerformDepth(Some(1)),
-        // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of
-        // PERFORM-TYPE in 11.0 and those of Server Express 1.0 and 2.0 and Object COBOL 4.1 do not.
+        // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of        // PERFORM-TYPE in 11.0 and those of Server Express 1.0, 2.0 and 2.2 SP1 and Object COBOL 4.1 do not.
         ("PERFORMTYPE", Some("MVS")) => Refused("as no page tells what it does"),
         ("STICKYPERFORM", _) if is_plain => Effect::StickyPerform(true),
         ("NOSTICKYPERFORM", _) if is_plain => Effect::StickyPerform(false),
@@ -1540,9 +1540,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // The record area of a file is there only while the file is open, and using it else "may"
         // give COBRT203 or COBRT114 (HRCDRHCDIR8S).
         ("HOSTFD", _) if is_plain => Refused("as the record area of a file is there only while the file is open, which is not followed here"),
-        // ACCEPT and DISPLAY become READ and WRITE of a file (HRCDRHCDIR3O, HRCDRHCDIR4Z, and
-        // cyadir of Server Express 2.0, which adds the code of the characters). No version tells
-        // when the file is opened and closed, nor what a DISPLAY longer than the record or an
+        // ACCEPT and DISPLAY become READ and WRITE of a file (HRCDRHCDIR3O, HRCDRHCDIR4Z, and        // cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, which add the code of the characters; Object
+        // COBOL 4.1 also that the files are line sequential and longer records are cut, for SYSIN). No version tells        // when the file is opened and closed, nor what a shorter record or an
         // ACCEPT at the end of the file does.
         ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
         ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {

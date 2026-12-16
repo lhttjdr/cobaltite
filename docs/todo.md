@@ -460,17 +460,17 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused | mf-rules |
-   | `BS2000` | BS2000 | refused | mf-rules |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused, checked again in the older books (compatibility.md) | mf-rules |
+   | `BS2000` | BS2000 | refused, checked again in the older books (compatibility.md) | mf-rules |
    | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
-   | `DPCINDATA"XML"` | ENTCOBOL | refused | mf-rules |
+   | `DPCINDATA"XML"` | ENTCOBOL | refused, checked again in the older books (compatibility.md) | mf-rules |
    | `HOSTFD` | the 12 of IBM | refused | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused, checked again in the older books (compatibility.md) | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RTNCODETYPE"COMP5"` | BS2000 | refused | mf-rules |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused, checked again in the older books (compatibility.md) | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | refused, checked again in the older books (compatibility.md) | mf-rules |
+   | `RTNCODETYPE"COMP5"` | BS2000 | refused, checked again in the older books (compatibility.md) | mf-rules |
    | `SWITCHTYPE"3"` | BS2000 | refused | mf-rules |
 
 

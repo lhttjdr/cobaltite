@@ -1649,7 +1649,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   what happens: with more `PERFORM`s which end at the same place than two, one for `"RM"`; when a `PERFORM` is executed
   again before it came back, as after a `GO TO` out of its range and back; and, but for `"RM"`, with `PERFORM`s of a
   section and of its last paragraph at once, whose ends Server Express 2.0 calls the same point and Visual COBOL 11.0
-  different ones. `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8), is refused. Java
+  different ones. `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8; the pages of `PERFORM-TYPE` of Visual COBOL 11.0, Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 do not have it), is refused. Java
   refuses all but `"MF"`.
 - `STICKY-PERFORM` of Micro Focus (HRCDRHCDIR6T): with `PERFORM-TYPE"OSVS"` or one like it, or `"RM"`, `EXIT PROGRAM`
   and `GOBACK` do not clear the buckets, so that what a program had not come back to is there in its next call; `CANCEL`
@@ -1685,16 +1685,15 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - Refused for Micro Focus: `COBFSTATCONV` (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1), as the
   module which the environment variable `COBFSTATCONV` names, which converts the file statuses, is not called;
   `HOSTFD` (HRCDRHCDIR8S), as the record area of a file is there only while the file is open, and using it else "may"
-  give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Server Express 2.0), which
+  give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), which
   make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
-  happens to what does not fit the records or at the end of the file.
+  happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
 - `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, HRLHLPDF603S005):
   the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
   results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
   two those of 31 digits, as `ARITH(EXTEND)`. Micro Focus stops cutting them as the mainframe does where they have
   more than 18 digits before or after the point, and in floating point, so such expressions are refused with these.
-  `ARITHMETIC"OSVS"` is refused, as "the rules differ slightly for each version of COBOL", and those of OS/VS COBOL
-  are not in the manuals here.
+  `ARITHMETIC"OSVS"` is refused, as "the rules differ slightly for each version of COBOL", and those of OS/VS COBOL are not in the manuals here: cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 only says "truncate according to the rules of OS/VS COBOL", and the Migration Guide of Enterprise COBOL 6.4 tells only that `ON SIZE ERROR` of `MULTIPLY` and `DIVIDE` counted for intermediate results too.
 - `NOSEG` of Micro Focus (HRCDRHCDIR5V): all segment numbers count as 0, so no segment is independent, and an
   `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
 - `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.
@@ -1710,11 +1709,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   the defaults (HRCDRHCDIR4Y, 8N, 8Y, 91, 9D, 8L); `VSC2"n"` reserves the words of VS COBOL II and, with `"1"` and
   `"2"`, takes away the syntax which its releases 1.0 and 2.0 lack (HRCDRHCDIR76). `DBCS"n"` and `DBCSSOSI`
   (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
-- Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K), whose page tells only that it changes certain features of the
+- Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K; cyadir of Server Express 2.0 and 2.2 SP1 the same), whose page tells only that it changes certain features of the
   compiler, not which; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
   need an add-on of BS2000 for the run-time system; `RTNCODE-TYPE` and `DPC-IN-DATA`, whose pages (GUID-A34A0AD2,
-  GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and 11.0 but in no copy here, nor in Server
-  Express, Net Express or Object COBOL. Of `RTNCODE-TYPE`, HRLHLHCLANU020 tells only that it changes the size of
+  GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and 11.0 but in no copy here, nor in Server Express, Net Express or Object COBOL; Enterprise Developer 4.0 to 11.0 and Visual COBOL 10.0 name `RTNCODE-TYPE` only on the two pages below. Of `RTNCODE-TYPE`, HRLHLHCLANU020 tells only that it changes the size of
   `RETURN-CODE`, and HRLHLHDSNI01U905 that `RETURN-CODE` is `PIC S9(8) COMP-5 SYNC` with `DIALECT"BS2000"`, which
   sets `RTNCODE-TYPE"COMP5"`, but not what it is otherwise.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
