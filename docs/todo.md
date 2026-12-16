@@ -558,7 +558,11 @@ Parsed, but not executed, and partly not checked:
   their parameters are known in the section, but not their types, and the arguments are not checked
   against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
   a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
-- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
+- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
+  is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
+  (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
+  `PIC X` item, with or without its trailing spaces, or for a number is not told there; the native form, with
+  literals only, is HRLHLHCLANU014F006. Managed programs are not executed here in any case (`run.objects`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
