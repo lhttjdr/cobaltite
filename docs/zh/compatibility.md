@@ -575,7 +575,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 带 `LOCK`、`REEL`、`UNIT` 和 `NO REWIND` 的 `CLOSE`，带 `NO REWIND` 的 `OPEN` | ✔ 没有磁带，因此 `REEL` 和 `UNIT` 使文件保持打开，`FILE STATUS` 为 07 |
 | `OPTIONAL` 文件 | ✔ |
 | 开关：`UPSI-0` 至 `UPSI-7`，对 GnuCOBOL 还有 `SWITCH-0` 至 `SWITCH-36` | ✔ 起初为关，或按 `--switches` 或 `--input` 的指定 |
-| `SPECIAL-NAMES` 中用于 `DISPLAY`、`ACCEPT` 和 `ADVANCING` 的设备名 | ✔ 不包括 `SYSPUNCH`。对于 `ADVANCING`，IBM 在这里只有表示下一页的 `C01` 和表示同一行的 `CSP`，因为其他的取决于打印机；对 GnuCOBOL，它们全部转到下一页 |
+| `SPECIAL-NAMES` 中用于 `DISPLAY`、`ACCEPT` 和 `ADVANCING` 的设备名 | ✔ 不包括 `SYSPUNCH`。对于 `ADVANCING`，IBM 在这里只有表示下一页的 `C01` 和表示同一行的 `CSP`，因为其他的取决于打印机；对 GnuCOBOL，它们全部转到下一页；对 Micro Focus，`C01` 至 `C12`、`S01` 至 `S05` 和 `CSP` 相当于 `AFTER ADVANCING 1 LINE` |
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
 | `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 只适用于 GnuCOBOL，且不排斥其他程序，参见上文 |

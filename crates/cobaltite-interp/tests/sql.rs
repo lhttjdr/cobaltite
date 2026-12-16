@@ -1524,6 +1524,7 @@ fn explain_and_auditing_statements() {
     assert_eq!(after(for_update, "SQL{EXECUTE IMMEDIATE 'EXPLAIN PLAN FOR SELECT A FROM T2'}"), stays);
     // A cursor which is not FOR UPDATE stays open across them with MODE=ORACLE.
     assert_eq!(after("SELECT NAME FROM CUST", "SQL{AUDIT SELECT TABLE}"), stays);
+}
 
 /// Oracle dynamic SQL Method 4 of Pro*COBOL (G chapter 11): the SQLDA which the program declares,
 /// SQLADR, SQLNUL and SQLPRC, DESCRIBE BIND VARIABLES FOR, DESCRIBE SELECT LIST FOR, OPEN ... USING

@@ -115,10 +115,11 @@ fn rules_for_executing() {
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // One of them, run.objects, is for its classes, which are not as those of IBM.
-    assert_eq!(missing.len(), 5);
+    assert_eq!(missing.len(), 4);
     assert!(missing.contains(&"run.objects") && !missing.contains(&"run.recursion"), "{missing:?}");
     assert_eq!(Rules::of(Dialect::MicroFocus).run.recursion, Some(cobaltite_rules::Recursion::MicroFocus));
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
+    assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
     assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 57);

@@ -396,16 +396,19 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 52 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 5 are not known, and the file
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 53 of them, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 4 are not known, and the file
 says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
-Eleven rules have values which are only for Micro Focus:
+Twelve rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
 - `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
+- `files.advancing-names = "as-after-1"`: `ADVANCING` with `C01` to `C12`, `S01` to `S05` or `CSP` acts as
+  `AFTER ADVANCING 1 LINE`, also where the statement says `BEFORE`, as on DOS, Windows and OS/2 of Object
+  COBOL 4.1 (its Programmer's Guide, `prdevc.htm`).
 - `files.same-area = "storage"`: the files of `SAME AREA` share all their storage, and so their records, whatever their
   organization.
 - `reports = "micro-focus"`: as in COBOL 85, but a page ends with empty lines up to `PAGE LIMIT` in place of a form
