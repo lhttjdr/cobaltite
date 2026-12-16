@@ -106,6 +106,53 @@ syntax which the standard does not have and strict mode does not report.
 GnuCOBOL, and `cobaltite layout` marks what depends on that with `!`. The rules, and how each is
 known, are in [ISO1985.toml](../crates/cobaltite-rules/rules/ISO1985.toml).
 
+### Precompilers
+
+Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`). No option chooses its version, so
+each row tells how far that version's programs are understood. The columns are those above, and
+**Running**: how far `--input` executes its SQL, with answers from a [description](input.md#sql).
+
+| Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁵ | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁵ | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese |
+
+¹¹ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
+(G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
+[todo.md](todo.md) name them at each point: for example the pseudotypes, `WHENEVER ... DO CALL`, and
+`COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
+points.
+
+¹² No version of Pro\*COBOL is chosen: the statements of all versions are taken in any, so those which
+came later, such as the statements of LOBs in 8.1.5 and `ENABLE THREADS` in 8.1.6, are not reported for
+an older one. SQL which the grammar does not know is skipped and reported, as for other precompilers.
+
+¹³ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own
+programs use some of them as host variables. See todo.md.
+
+¹⁴ The same for each version. Executed: queries, cursors (also scrollable ones, and `WITH HOLD`),
+`INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
+indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
+`WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE`, runtime
+contexts, `ENABLE THREADS`, and the options in [Options of Pro\*COBOL](input.md#options-of-procobol).
+Refused, with the reason: the statements of LOBs, `FETCH` and `CLOSE` of a cursor variable, and
+`FOR :n ALLOCATE`. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
+What else is open is in todo.md.
+
+¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,
+`SQL-ROWID` or ANSI dynamic SQL; 8.1.5 has them, and runtime contexts, but says "Multithreaded
+applications are not supported in Pro\*COBOL"; 8.1.6 adds `ENABLE THREADS` and THREADS=YES. From 11.1
+on, `COMMON_PARSER=YES` does not take a host variable without a colon in `INTO`; its default, `NO`, is
+taken here.
+
 ### Compilers which are not compared
 
 Some vendors do not permit that their compilers are executed to compare the results with those
