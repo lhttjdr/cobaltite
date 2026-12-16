@@ -126,16 +126,16 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
             (false, true, _) => Repr::Binary,
             (false, false, _) => Repr::WholeBinary,
         };
-        return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed });
+        return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false });
     }
     if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
         let repr = wrapped(i.usage == Usage::NativeBinary);
         let picture = i.picture.as_ref().filter(|_| !i.blank_when_zero)?;
         // PIC X(2) COMP-X is a number with 2 bytes.
         return match picture.category {
-            Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed }),
+            Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false }),
             Category::Alphanumeric if (1..=8).contains(&picture.positions) => {
-                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false })
+                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false, ebcdic_sign: false })
             }
             _ => None,
         };

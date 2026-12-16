@@ -1263,8 +1263,8 @@ program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
 `COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign, and its files: records of different lengths
-with their headers, and `LINE SEQUENTIAL`. Constants of level 78 and `TYPEDEF` are translated too. Still refused for Micro Focus:
-pointers and `ADDRESS OF`, recursion, `COMP-1` and `COMP-2`, `INITIALIZE` of a table whose elements have a `FILLER`,
+with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR` and `DECLARE` are translated too. Still refused for Micro Focus:
+pointers and `ADDRESS OF`, recursion, parameterized sections, `FDCLEAR` for files with keys, `COMP-1` and `COMP-2`, `INITIALIZE` of a table whose elements have a `FILLER`,
 and items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
 is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).

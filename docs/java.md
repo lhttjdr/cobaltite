@@ -121,7 +121,8 @@ interpreter decides what is right, and the tests compare with it.
   `RETURNING` gets it, or else the RETURN-CODE of the program which called; the program which runs
   first gives it to `System.exit`. Only integers in `COMP-5` are given and get it, as they have
   the bytes of the area as they are; others are refused.
-- **Files:** `read()` gives null at the end. A record which is only used by
+- **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
+  of `DEFAULTBYTE` after each `write` of a file without keys, also one which fails (`clear_record`). A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
   and `withLength(n)` comes before `write`. What is written is the start of the

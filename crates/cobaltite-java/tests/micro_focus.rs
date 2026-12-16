@@ -243,3 +243,34 @@ fn typedef() {
                          01 A.\n   05 B STRUCT-1.\n   05 X USHORT.",
           "MOVE 'Hello' TO PART-1 OF B MOVE 42 TO X DISPLAY PART-1 OF B DISPLAY PART-2 OF B DISPLAY X. STOP RUN.");
 }
+
+/// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
+/// after one which fails; not for a file with SAME RECORD AREA.
+#[test]
+fn record_cleared_after_write() {
+    let program = |id: &str, set: &str, same: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/fd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+             SELECT G ASSIGN TO '@/unused' ORGANIZATION LINE SEQUENTIAL.\n{same}DATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\n01 Q PIC X(2).\nFD G.\n01 RG PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABCD' TO R WRITE R DISPLAY '[' R ']' MOVE 'XY' TO Q WRITE Q \
+             DISPLAY '[' R ']' CLOSE F WRITE R DISPLAY S '[' R ']' STOP RUN.\n"
+        )
+    };
+    let groups = [
+        vec![program("T1", "$SET FDCLEAR\n", "")],
+        vec![program("T2", "$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", "")],
+        vec![program("T3", "$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n")],
+    ];
+    check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus);
+}
+
+/// DECLARE (GUID-E7356F19) outside of parameterized sections.
+#[test]
+fn declare() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SD.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D1 AS BINARY-LONG = 3\n    \
+                   DISPLAY D1\n    DECLARE D2 AS BINARY-LONG = D1 * 4 + 1\n    DECLARE D4 AS BINARY-SHORT = D2 / 3\n    \
+                   DISPLAY D2 ' ' D4\n    GOBACK.\n";
+    check_groups_by("mf-declare", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

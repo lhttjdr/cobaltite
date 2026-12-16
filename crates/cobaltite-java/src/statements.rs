@@ -221,7 +221,7 @@ impl<'a> Translator<'a> {
 
     fn statement_itself(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         match s.name().unwrap_or_default() {
-            "moveStatement" | "setStatement" => {
+            "moveStatement" | "setStatement" | "declareStatement" => {
                 for o in self.operations(s) {
                     self.operation(o, s)?;
                 }
