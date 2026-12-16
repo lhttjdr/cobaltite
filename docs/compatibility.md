@@ -143,15 +143,20 @@ programs use some of them as host variables. See todo.md.
 `INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
 indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
 `WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
-runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, the flags of
-`SQLWARN` (also from an answer) and a text cut in characters for `PIC N`, the SQLCA which MODE=ORACLE needs in
-the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR,
-VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
+runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, cursor variables
+which a block of PL/SQL opens with the rows of its answer, the flags of `SQLWARN` (also from an answer) and a
+text cut in characters for `PIC N`, the SQLCA which MODE=ORACLE needs in the scope of each statement (GLOBAL
+with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR, VARRAW, RAW, LONG RAW, LONG VARCHAR
+and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
 [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
 COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
 `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
-Refused, with the reason: `FETCH` and `CLOSE` of a
-cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
+Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which,
+cursor variables in dynamic SQL, which the manual does not support, and those in
+[Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused). A block of
+PL/SQL is executed as a `CALL`
+is, by its answer; the PL/SQL in it is not, though its structure is parsed to find its tables and what it
+does with its host variables (see [Finding dynamic SQL](input.md#finding-dynamic-sql)).
 What else is open is in todo.md.
 
 ¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,
@@ -229,10 +234,34 @@ HRLHLHPDF601), which `PERFORM` gives arguments (format 4 in GUID-FF194F09) and w
   sections and methods as blocks, but do not tell whether a statement such as `IF` is one as well, in 9.0 to
   11.0; it is taken not to be.
 
-Not told, and not checked: the type of a parameter or `RETURNING` item without `AS` (the examples of GUID-B798A606
-leave it out); whether `BY VALUE` and `BY REFERENCE` of the argument have to be those of the parameter (GUID-7241BE36)
-or the section's win (GUID-FF194F09); which constants can be passed `BY REFERENCE`; and pointers `BY VALUE`. Such
-sections are not executed.
+`run` and `compile` execute them. `PERFORM` and a function give each parameter `BY VALUE` a copy, which is first
+moved as `MOVE` would, and make a parameter `BY REFERENCE` the argument itself; `BY CONTENT` passes a copy of it.
+The section's way wins over that of the statement, as example 6 of GUID-B798A606 says. A parameter without an
+argument gets its default. The `RETURNING` item is moved to the item after `RETURNING` of the `PERFORM`, or is the
+value of the function; functions are performed before their statement, those in arguments first. `DECLARE` gives
+its items their values each time it is executed. A section can perform itself, as the Fibonacci example of
+GUID-5F718DAC does: each `PERFORM` keeps the parameters, the `RETURNING` item and the locals of the section, and what
+its statements use, and gives them back after it. Control which goes on into a parameterized section ends the
+program, as HRLHLHPDF601 does not allow it. The examples of GUID-B798A606 give the output shown there; that of
+example 2 has `i0 =` for `i1 =`, that of example 6 one digit less than `BINARY-LONG` has, and example 4 writes
+`b(a(8,9 + c(5)))` with an output for two arguments, while a comma is only a separator with a space after it
+(HRLHLHCLANU904), so `8,9` is a decimal here. Enterprise Developer 9.0 has the same page; 10.0 and 11.0 have none.
+
+Refused, as GUID-5F718DAC, HRLHLHPDF601, GUID-FF194F09, GUID-7241BE36, GUID-E7356F19, GUID-4987D1E4 and the
+examples of GUID-B798A606 of 9.0 do not tell it, and 10.0 and 11.0 do not have the pages:
+
+- A parameter, `RETURNING` item or `DECLARE` without `AS` (the examples leave it out, and no page gives the type),
+  and `DECLARE` with `OCCURS`, which GUID-E7356F19 only shows for managed COBOL.
+- A section as a function in a statement which can take its value more than once or not at all, such as
+  `PERFORM UNTIL`, `PERFORM VARYING` or `EVALUATE`: GUID-7241BE36 does not tell when it is performed there.
+- A function with a parameter `BY REFERENCE`.
+- An item of the section itself passed to it `BY REFERENCE` or `BY CONTENT`, and `BY CONTENT` from the section
+  itself: performing it again would change what the parameter is.
+- `PERFORM` of a parameterized section with `THRU`, `TIMES`, `UNTIL` or `VARYING`: GUID-4987D1E4 allows only the
+  simple `PERFORM`.
+- Java, which does not keep the items of a section for a `PERFORM` within it.
+
+Not told, and not checked: which constants can be passed `BY REFERENCE`, and pointers `BY VALUE`.
 
 ### Products which programs use
 
@@ -929,21 +958,19 @@ one they are refused. In a project, the current folder is that of the project. `
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
-In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
-What the grammar cannot tell is found from the rest of the program: a split key (`K` of `RECORD KEY IS K = A B`) in `READ` and `START` (READ format 5, START format 2); a procedure pointer as the program of `CALL` (GUID-53ED6D97); a data name after `+` or `-` of an index name in a subscript, which a constant of level 78 is not (HRLHLHCLANU045F002); and, for `FLAG"VSC2"` with `VSC2"3"` or `"4"`, the default, `NOT INVALID KEY` and `END-WRITE` of a `WRITE` to a file which is not relative, indexed or line sequential, which only format 3 has (HRLHLHPDFC33IMG; format 4 has them for all). A procedure division without its header (HRLHLHPDF602IMG) is reported at the word before it; it is taken only after another part of the program, up to the end of the program, and in fixed and variable format only from a word in area A, the name of a paragraph or section or `DECLARATIVES`; so statements alone, as in a copybook, are no program, and what a division before it could not take is not tried as one. A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.` (HRLHLHPDFX05IMG; directive `PROGID-COMMENT`, HRCDRHCDIR94), is reported at its first word; it begins in area B with a word which is not `IS`, `AS` or one of the words of the attributes, and ends at the end of the line in free format, or before a word which starts another paragraph or division there, as free format has no area A, and before the next word in area A otherwise (Net Express 3.1, lrpdfx), so `REPLACE OFF.` in area A after it stays a statement. Function names are `C01` to `C12` (HRLHLHPDF205).
+In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. What is left out is reported at the word before it, as a missing period, or at the first word of the source. What is checked is the source with its copybooks in it, so a header left out before a `COPY` is reported unless the copybook has it; only when the copybook is not found is that not known, and then the missing copybook is reported instead. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
+What the grammar cannot tell is found from the rest of the program: a split key (`K` of `RECORD KEY IS K = A B`) in `READ` and `START` (READ format 5, START format 2); a procedure pointer as the program of `CALL` (GUID-53ED6D97); a data name after `+` or `-` of an index name in a subscript, which a constant of level 78 is not (HRLHLHCLANU045F002); and, for `FLAG"VSC2"` with `VSC2"3"` or `"4"`, the default, `NOT INVALID KEY` and `END-WRITE` of a `WRITE` to a file which is not relative, indexed or line sequential, which only format 3 has (HRLHLHPDFC33IMG; format 4 has them for all). A procedure division without its header (HRLHLHPDF602IMG) is reported at the word before it; it is taken only after another part of the program, up to the end of the program, and in fixed and variable format only from a word in area A, the name of a paragraph or section or `DECLARATIVES`; so statements alone, as in a copybook, are no program, and what a division before it could not take is not tried as one. A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.` (HRLHLHPDFX05IMG; directive `PROGID-COMMENT`, HRCDRHCDIR94), is reported at its first word; it begins in area B with a word which is not `IS`, `AS` or one of the words of the attributes, and ends at the end of the line in free format, or before a word which starts another paragraph or division there, as free format has no area A, and before the next word in area A otherwise (Net Express 3.1, lrpdfx), so `REPLACE OFF.` in area A after it stays a statement. Function names are `C01` to `C12` (HRLHLHPDF205). An arithmetic expression as a subscript, as `T(I * 2)`, is reported: with these `FLAG`s no function can be defined (the `REPOSITORY` paragraph, prototypes and definitions are reported), so a name with parentheses after it and without `FUNCTION` is a table (HRLHLHCLANU045F004). `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C` and `TEST-NUMVAL-F` are reported as `ABS` is: their diagrams have no box, but their pages begin with the icons `ISO2002`, `ENT` and `MF` (GUID-5166B535, BDDC067E, 3BEA678D, 65449310 of Visual COBOL and Enterprise Developer 6.0 to 11.0). Data names in the `LABEL` clause of the file description of a report are reported for `VSC2`, as their box has the icon `OSVS` alone (HRLHLHRWRI01IMG, the same in all 18 versions here).
 With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object COBOL 4.1): at level 1 a scope terminator is reported in a statement which has no conditional phrase, as `END-ADD` without `ON SIZE ERROR`; at levels 1 and 2 also `NOT` phrases, `CLASS` and `SYMBOLIC CHARACTERS`, and `ALSO` of `EVALUATE` at level 1. `END-IF`, `END-EVALUATE`, `END-PERFORM` and `END-SEARCH` stay at every level: what these statements have are conditional expressions (lrglos of Net Express 3.1), not conditional phrases, whose examples are `AT END` and `ON SIZE ERROR`, and the diagram of `IF` has `END-IF` with the icon `VSC2`. Level 4 is the same as level 3: the page of Object COBOL 4.1 and Server Express 1.0 says so, and the table of reserved words has the same words for both.
-
-A mnemonic name of `SPECIAL-NAMES` which is also the name of a device, as `PRINTER` in `SYSOUT IS PRINTER`, is reported where Micro Focus reserves it: a mnemonic name is a user-defined word, and reserved words are apart from these (HRLHLHPDF205 and HRLHLHCLANU005 of Visual COBOL and Enterprise Developer 3.0 to 11.0; lrpdf2 and lrclan of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0). `PRINTER` is reserved from `MF"3"`, `CONSOLE` from `MF"1"` and with `DIALECT"OSVS"` (HRLHLHARES01U005). That a function name such as `PRINTER` can stand where a mnemonic name can (HRLHLHPDF205) is for using it, not for defining one. Where the word is not reserved, as `PRINTER` with `MF"2"`, it is a name there, and not reported as a keyword which is no longer reserved. The other dialects have the same rule: Enterprise COBOL 6.4 and ILE COBOL 7.3 ("COBOL words", `SPECIAL-NAMES`), NetCOBOL 11.1 (1.2.2.3), ACUCOBOL-GT 8.1.3, RM/COBOL 12, HPE COBOL for NonStop and the standard of 1985 say both, and cobc 3.2 refuses `SYSOUT IS COMMAND-LINE`, and `SYSOUT IS PRINTER` with the words of `-std=mf` or `realia`, but takes those which its words do not reserve. So it is reported for all of them, as `CONSOLE` for ILE COBOL; IBM, Fujitsu and HP NonStop COBOL reserve none of these names.
 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `SAA`, `SIGN`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
-  only the default does what we do, as `SIGN"ASCII"` for Micro Focus. For Micro Focus these are the settings of
+  only the default does what we do, as `NATIVE"ASCII"` for Micro Focus. For Micro Focus these are the settings of
   `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
   11.0, as `TERMPAGE` or `LITVAL-SIZE"4"`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
@@ -952,6 +979,28 @@ A mnemonic name of `SPECIAL-NAMES` which is also the name of a device, as `PRINT
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
   has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are.
+- `SIGN` of Micro Focus (HRCDRHCDIR61): with `SIGN"EBCDIC"` or `SIGN"IBM"` the sign of a zoned item which is not
+  separate is in its digit as in the table of the DISPLAY format (HRLHLHCLANU933): `{` and `A` to `I` for positive
+  numbers, `}` and `J` to `R` for negative ones (the rule `storage.embedded-sign`). The test `NUMERIC` takes only
+  these there, as it needs a valid sign (HRLHLHPDF60H), so a digit without a sign is not numeric then. A digit with
+  the sign of `SIGN"ASCII"` is read as well, as the page says the runtime does. `SIGN"LEADING"`, `"TRAILING"` or
+  `"INCLUDED"`, `"LEADING-SEPARATE"`, and `"TRAILING-SEPARATE"` or `"SEPARATE"` place the sign of items without a
+  `SIGN` clause, unless there is `NUMERIC SIGN` (the rule `storage.default-sign`). `CHARSET"ASCII"` sets
+  `SIGN"ASCII"` and `DEFAULTBYTE"32"` (HRCDRHCDIR1T). Refused are `SIGN` with `acu`, `mbp` and `realia`, whose
+  characters the page does not give, with `ncr` and `vax`, which change `COMP-3` as well, and `CHARSET"EBCDIC"`, as
+  literals, data and the order of characters are ASCII here. So are the dialects which set it, as `DIALECT"OSVS"`.
+- `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
+  of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
+  leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
+  the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
+  the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files.
+- In strict mode, the directives `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `SAA`, `ISO2002` and `BS2000` of Micro Focus
+  reserve the words of the columns `C370`, `ENT`, `MVS`, `OS390`, `SAA`, `I2` and `BS` of the table of reserved words
+  (HRLHLHARES01U005), as `OSVS`, `DOSVS` and `VSC2` do theirs; `COBOL370` and `SAA` without a level are level 2
+  (HRCDRHCDIR8L, 97). Whether or not their `DIALECT` is refused, the words follow its page (HRCDRHCDIRB0 to BC):
+  `DIALECT"MF"` leaves `MVS`, `ISO2002` and `BS2000` as they are, as its page does not have them. The words of `XOPEN`
+  are not kept, as its levels are 3 and 4 (HRCDRHCDIR7E) and the column `XO` has 1 and 2; neither are those of `MS`
+  and `DG`.
 - Visual COBOL 11.0 renamed `MFLEVEL` and `MF` to `LANGLEVEL`, `MFCOMMENT` to `ALTCOMMENT` and `MFSYNC` to `SYNC`,
   and the value `"MF"` to `"ROCKET"` in `ARITHMETIC`, `COPYSEARCH`, `DIALECT`, `FLAG`, `FP-ROUNDING`, `PERFORM-TYPE`
   and `SIGN`; the old names still work and do the same ("What was new in 11.0", page 28 of the Cumulative Changes of
@@ -962,6 +1011,16 @@ A mnemonic name of `SPECIAL-NAMES` which is also the name of a device, as `PRINT
   `DIALECT"ACU"` sets (GUID-04C1CFF2 of 11.0) and in those notes, which tell only that a `MOVE` to `COMP-5` is cut
   to the digits of the picture. The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
   neither value; there are no pages of 12.0 here or at amc.rocketsoftware.co.jp.
+- `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
+  (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
+  `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
+  `SEQUENTIAL"RECORD"`, `TRUNC"ANSI"`, `NOOLDINDEX`, `OPTIONAL-FILE`, `NORETRYLOCK` and `ALIGN"8 OPT"` (HRCDRHCDIR5R),
+  but not within the page of a dialect, which gives what is set in the end: that of `ANS85` has `NOOPTIONAL-FILE`
+  before `NORM`. `RM` is refused, as it sets `COMP-6"1"`, `OLDINDEX` and `RETRYLOCK`. `NOANS85` and `ANS85"SYNTAX"`
+  are refused, as they give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express 2.0), which the
+  manuals give for few of the conditions with other statuses in ANSI'85: 9/013 for a missing file (fhmisc), and 00
+  for 04, 05 and 07 (emfsta of Server Express 2.0), but not those for 14 and 35 to 49. So is `DIALECT"ISO2002"`,
+  which sets `NOANS85`.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
@@ -1157,6 +1216,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page; for Micro Focus `C01` to `C12`, `S01` to `S05` and `CSP` act as `AFTER ADVANCING 1 LINE` |
 | Concatenation expressions (`&`) | ◐ of literals and constants of level 78, for Micro Focus and GnuCOBOL: one literal with their values one after the other, with a figurative constant as one character of the class of the others; not of alphanumeric and national literals together, of numbers, or with a figurative constant with `ALL`, and for Micro Focus not with more than 160 characters (HRLHLHCLANU014F006; cobc 3.2 takes more, also with `-std=mf`). Those with other operands are of managed COBOL, and refused with the reason: it converts an operand which is no string by `ToString` or `toString` (GUID-CF8F85BD of Visual COBOL 8.0, the only version which says so), and what that gives for a `PIC X` item, with or without its trailing spaces, or for a number, no Language Reference of Visual COBOL or Enterprise Developer 3.0 to 11.0 tells; the older ones have only literals. These are parsed, and their names checked |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
+| `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
 | `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
 | `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and other programs are not kept out, see above |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
@@ -1201,8 +1261,10 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
-`--dialect IBM`, and nearly all of those of `--dialect GC` and `--dialect ISO:1985`. A program which needs another one
-is refused with the name of the rule, such as `run.data-without-value = "spaces"`: see
+`--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
+Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
+`COMP-5` and `COMP-X`, which keep the last bytes of a number with its sign. A program which needs another one
+is refused with the name of the rule, such as `run.files.line-sequential = "micro-focus"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
@@ -1226,7 +1288,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ◐ the same as with `cobaltite run`, also `USE GLOBAL` ones of a program around the one of the file. That one is needed again before it has come to its end is only found while it was performed after an error, not while a `PERFORM` executes it |
-| `ALTER`, `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module | ✘ |
+| `ALTER`, `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |

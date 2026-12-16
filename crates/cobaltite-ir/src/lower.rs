@@ -54,7 +54,7 @@ pub(crate) struct Lowerer<'a> {
     outcomes: HashMap<*const Tree, &'a Outcome>,
     /// Where level 01 and 77 items start. Not for those of the LINKAGE SECTION
     /// which are not parameters.
-    records: HashMap<ItemId, (Area, usize)>,
+    pub(crate) records: HashMap<ItemId, (Area, usize)>,
     /// Where records of the program itself end, by where they start.
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
@@ -128,6 +128,8 @@ pub(crate) struct Lowerer<'a> {
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
+    /// For parameterized sections.
+    pub(crate) sections: crate::sections::Sections,
     pub cics_area: Option<CicsArea>,
     /// The DL/I interface block, in a program with EXEC DLI.
     pub dib: Option<Place>,
@@ -296,6 +298,7 @@ fn program<'a>(
         arraylens: HashMap::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
+        sections: Default::default(),
         cics_area: None,
         dib: None,
         starts_at_entry: false,
@@ -440,6 +443,7 @@ fn program<'a>(
         uses_pointers: l.uses_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         local: std::mem::take(&mut l.local),
+        frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
         procedures: std::mem::take(&mut l.procedures),
@@ -557,6 +561,11 @@ impl<'a> Lowerer<'a> {
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
+    /// How much of its own memory the program has so far.
+    pub fn size(&self) -> usize {
+        self.size
+    }
+
     /// Characters for the program's own use.
     pub fn temporary(&mut self, name: &str, size: usize) -> Place {
         let place = Place { size, kind: Rc::new(Kind::Text), ..hidden(name, self.size, 4) };
@@ -630,7 +639,7 @@ impl<'a> Lowerer<'a> {
             };
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
-                _ if self.is_based(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
+                _ if self.is_based(i) || self.is_by_reference_local(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
                         Ok(area) => {
                             if item.section == Section::LocalStorage {
@@ -710,6 +719,7 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, 9).address;
             self.indexes.push(address);
         }
+        self.transfers();
     }
 
     pub fn parameters(&self) -> &[ItemId] {
@@ -844,7 +854,8 @@ impl<'a> Lowerer<'a> {
         }
         match self.kind_of(id).ok()? {
             Kind::Text | Kind::RightText => Some(b' '),
-            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) => Some(b'0'),
+            // Zero has a sign in a digit with the signs of IBM.
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(b'0'),
             _ => None,
         }
     }
@@ -1252,6 +1263,7 @@ impl<'a> Lowerer<'a> {
                     digits: 9,
                     scale: 0,
                     signed: true,
+                    ebcdic_sign: false,
                 }),
                 // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
                 // value which COBOL moves, as pointer items of the length of an address.
@@ -1266,7 +1278,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
-            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed }));
+            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, ebcdic_sign: false }));
         }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
@@ -1345,11 +1357,17 @@ impl<'a> Lowerer<'a> {
         // PIC X(2) COMP-X is a number with 2 bytes.
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
             return match picture.positions {
-                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false })),
+                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, ebcdic_sign: false })),
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }
         self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
+    }
+
+    /// Whether a zoned item has the signs of IBM in its digits: see `storage.embedded-sign` in
+    /// cobaltite-rules.
+    fn ebcdic_sign(&self, repr: Repr) -> bool {
+        matches!(repr, Repr::Zoned(_)) && self.program.settings.rules.storage.ebcdic_signs == Some(true)
     }
 
     /// What an item with a picture holds, or why that is not supported.
@@ -1370,7 +1388,7 @@ impl<'a> Lowerer<'a> {
             // The clause makes it numeric-edited.
             Category::Numeric if blank_when_zero => numeric()?,
             Category::Numeric => {
-                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })
+                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: self.ebcdic_sign(repr) })
             }
             Category::NumericEdited => numeric()?,
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,

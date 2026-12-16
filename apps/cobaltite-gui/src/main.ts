@@ -8,7 +8,7 @@ import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { marked } from "marked";
-import { api, DIALECTS, errorText, type Place } from "./api";
+import { api, DIALECTS, errorText, type DetectedDialect, type Dialect, type Place } from "./api";
 import { clear, h, soon } from "./dom";
 import { FileView } from "./fileview";
 import { GrammarView } from "./grammarview";
@@ -37,6 +37,20 @@ const REOPEN = "reopen";
 const KEEP = 10;
 
 const at = (start: number): Place => ({ start, end: start, line: null, column: null, resource: null });
+
+/** The name of a dialect of the settings. */
+const dialectName = (d: Dialect): string => DIALECTS.find(([own]) => own === d)?.[1] ?? d;
+
+/** Which compiler was detected, in short. */
+const detectedName = (d: DetectedDialect): string => d.title ?? (d.candidates.join(", ") || t.status.verdicts[d.verdict]);
+
+/** What was detected, and why. */
+function detectedText(d: DetectedDialect): string {
+  const s = t.status;
+  const what = d.syntax ? `${detectedName(d)} (${s.verdicts[d.verdict]})` : detectedName(d);
+  const why = d.why && d.line !== null ? ` — ${s.why(d.why, d.line)}` : "";
+  return `${s.detected(what)}${why}`;
+}
 
 const LOGO = `<svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true"><path d="M11 1 20.5 6.5 11 12 1.5 6.5z" fill="#f2f7f7"/><path d="M1 8 10.4 13.4V23.4L1 18z" fill="#8fd3e6"/><path d="M21 8 11.6 13.4V23.4L21 18z" fill="#ffdf85"/></svg>`;
 
@@ -72,6 +86,10 @@ class App {
   private main = h("main", {});
   private body = h("div", { class: "body" });
   private configStatus = h("button", { onclick: () => this.go({ view: "settings" }) });
+  private dialectStatus = h("button", { "aria-haspopup": "menu", "aria-expanded": "false", onclick: () => this.toggleDialects() });
+  private dialectMenu = h("div", { class: "dialect-menu", role: "menu" });
+  /** What was detected in the files, by their paths. */
+  private detected = new Map<string, DetectedDialect>();
   private note = h("span", { class: "note", role: "status" });
   private indexStatus = h("button", { class: "index-status", onclick: () => this.go({ view: "overview" }) });
   private logEl = h("div", { class: "log mono" });
@@ -85,7 +103,23 @@ class App {
       h("header", { class: "bar" }, logo, h("div", { class: "history" }, this.backButton, this.forwardButton), this.crumbs, this.palette.el, this.runButton, this.optionsButton,
         h("button", { title: "Ctrl+O", onclick: () => void this.pickFolder() }, t.openFolder), this.settingsButton),
       this.body,
-      h("footer", {}, this.configStatus, this.note, this.indexStatus));
+      h("footer", {}, this.configStatus, this.dialectStatus, this.note, this.indexStatus),
+      this.dialectMenu);
+    this.dialectMenu.hidden = true;
+    this.dialectMenu.addEventListener("keydown", (e) => {
+      const items = [...this.dialectMenu.querySelectorAll("button")];
+      const at = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+      else if (e.key === "Escape") {
+        this.closeDialects();
+        this.dialectStatus.focus();
+      } else return;
+      e.preventDefault();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      const on = e.target as Node;
+      if (!this.dialectMenu.hidden && !this.dialectMenu.contains(on) && !this.dialectStatus.contains(on)) this.closeDialects();
+    });
     this.layOut(false);
     this.shortcuts();
     void getCurrentWebview().onDragDropEvent(({ payload }) => {
@@ -216,7 +250,7 @@ class App {
   private drawStatus(): void {
     const p = this.project;
     const s = t.status;
-    this.configStatus.hidden = this.indexStatus.hidden = p === null;
+    this.configStatus.hidden = this.dialectStatus.hidden = this.indexStatus.hidden = p === null;
     if (!p) return;
     const { source, copybooks } = p.info.config;
     const has = p.info.config_text !== null;
@@ -224,10 +258,96 @@ class App {
     this.configStatus.textContent = p.error ? s.configError
       : p.info.missing_folders.length ? s.missingFolders(p.info.missing_folders.join(", "))
       : [has ? "cobaltite.toml" : s.noConfig, t.project.formats[source.format], source.encoding || "UTF-8",
-          DIALECTS.find(([d]) => d === source.dialect)?.[1] ?? source.dialect, copybooks.expand ? s.expanded : s.notExpanded].join(" · ");
+          copybooks.expand ? s.expanded : s.notExpanded].join(" · ");
+    this.drawDialect();
     const busy = p.progress;
     this.indexStatus.textContent = busy ? s.indexing(busy.done, busy.total)
       : p.undecided || p.error ? "" : s.ready(p.programs.length, p.info.files.length - p.programs.length);
+  }
+
+  /** What was detected in the file which is shown, if it was. */
+  private detectedHere(): DetectedDialect | null {
+    return this.here.view === "file" ? this.detected.get(this.here.file) ?? null : null;
+  }
+
+  /** The dialect of the settings, of the file which is shown if there is one, and what
+   * was detected in it, marked where they differ. */
+  private drawDialect(): void {
+    const p = this.project;
+    if (!p) return;
+    const s = t.status;
+    const found = this.detectedHere();
+    const dialect = found?.configured ?? p.info.config.source.dialect;
+    const differs = found !== null && found.fits.length > 0 && !found.fits.includes(dialect);
+    this.dialectStatus.className = differs ? "differs" : "";
+    this.dialectStatus.textContent = differs ? `${dialectName(dialect)} ≠ ${s.detected(detectedName(found))}` : dialectName(dialect);
+    const lines = [p.error ? s.configError : s.dialectHint];
+    if (found) lines.push(detectedText(found));
+    if (differs) lines.push(s.differs);
+    this.dialectStatus.title = lines.join("\n");
+  }
+
+  private toggleDialects(): void {
+    if (!this.dialectMenu.hidden) return this.closeDialects();
+    const p = this.project;
+    if (!p) return;
+    const s = t.status;
+    const found = this.detectedHere();
+    const own = p.info.config.source.dialect;
+    const items = DIALECTS.map(([d, name]) => {
+      const item = h("button", { role: "menuitemradio", "aria-checked": String(d === own), disabled: p.error !== null, onclick: () => void this.switchDialect(d) },
+        h("span", {}, name));
+      if (found?.fits.includes(d)) item.append(h("span", { class: "dim" }, s.detectedMark));
+      return item;
+    });
+    const notes = [h("p", { class: "dim" }, p.error ? s.configError : s.dialectMenu)];
+    if (found) notes.push(h("p", {}, detectedText(found)));
+    if (found && found.configured !== own) notes.push(h("p", { class: "bad" }, s.overridden(dialectName(found.configured))));
+    this.dialectMenu.replaceChildren(...notes, ...items);
+    const box = this.dialectStatus.getBoundingClientRect();
+    this.dialectMenu.style.left = `${box.left}px`;
+    this.dialectMenu.style.bottom = `${window.innerHeight - box.top + 4}px`;
+    this.dialectMenu.hidden = false;
+    this.dialectStatus.setAttribute("aria-expanded", "true");
+    (items.find((i) => i.getAttribute("aria-checked") === "true") ?? items[0])?.focus();
+  }
+
+  private closeDialects(): void {
+    this.dialectMenu.hidden = true;
+    this.dialectStatus.setAttribute("aria-expanded", "false");
+  }
+
+  /** Writes the dialect into cobaltite.toml, as the project settings do; the project is
+   * then read again with it, and the file which is shown is parsed again. */
+  private async switchDialect(dialect: Dialect): Promise<void> {
+    this.closeDialects();
+    const project = this.project;
+    if (!project || project.error || dialect === project.info.config.source.dialect) return;
+    const { config_text, proposal } = project.info;
+    const config = structuredClone(project.info.config);
+    config.source.dialect = dialect;
+    try {
+      const text = await api.updateConfig(config_text ?? proposal ?? "", config);
+      await api.saveConfig(text);
+    } catch (e) {
+      return this.say(errorText(e), true);
+    }
+    this.say(t.status.switched(dialectName(dialect)));
+    await this.configSaved(false);
+  }
+
+  /** Detects the dialect of a file for the status bar. */
+  private async detect(file: string): Promise<void> {
+    const project = this.project;
+    try {
+      const found = await api.detectDialect(file);
+      if (project !== this.project) return;
+      this.detected.set(file, found);
+    } catch (e) {
+      this.log(`Could not detect the dialect of ${file}: ${errorText(e)}`);
+      return;
+    }
+    this.drawDialect();
   }
 
   // --- views ------------------------------------------------------------------
@@ -369,6 +489,7 @@ class App {
     }
     this.layOut(this.project !== null && to.view !== "start");
     this.drawBar();
+    this.drawDialect();
     if (this.tree) {
       if (to.view === "file") this.tree.reveal(to.file);
       else {
@@ -431,6 +552,7 @@ class App {
           }, result);
         }
         this.log(`Parsed ${file}: ${result.metrics.tokens} tokens, ${result.metrics.coverage.toFixed(1)}% understood, ${result.elapsed_ms} ms`);
+        if (!this.detected.has(file)) void this.detect(file);
         this.note.textContent = "";
       } catch (e) {
         this.say(t.failed(basename(file), errorText(e)), true);
@@ -464,10 +586,12 @@ class App {
   private filesStale(files: string[] | null): void {
     this.grammar = files === null ? null : this.grammar;
     for (const [file, v] of this.files) if (!files || files.some((f) => samePath(f, file))) v.stale = true;
+    for (const file of [...this.detected.keys()]) if (!files || files.some((f) => samePath(f, file))) this.detected.delete(file);
     if (this.file?.stale) void this.showFile((this.here as { file: string }).file, undefined, this.moves);
   }
 
-  private async configSaved(): Promise<void> {
+  /** @param leave whether to go to the overview. */
+  private async configSaved(leave = true): Promise<void> {
     const project = this.project!;
     const first = project.undecided || project.error !== null;
     await project.refresh(["cobaltite.toml"]);
@@ -479,7 +603,7 @@ class App {
     }
     if (project !== this.project || project.error) return;
     if (first) project.start();
-    this.go({ view: "overview" });
+    if (leave) this.go({ view: "overview" });
   }
 
   private goWithout(): void {

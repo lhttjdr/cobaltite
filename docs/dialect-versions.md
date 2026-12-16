@@ -17,8 +17,10 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   which needs none of these words is `%only(MF)`, such as `= TO`, `> THAN`, `A (= B OR > C)`
   and headers of sections and paragraphs without a period. `$SET` reads `VSC2(2)` as
   `VSC2"2"`, as parentheses can take the place of quotes (HRCDRHCDIR0X).
-- `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`: what these
-  directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2).
+- `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`, `MF-COBOL370.txt`,
+  `MF-ENTCOBOL.txt`, `MF-MVS.txt`, `MF-OS390.txt`, `MF-SAA.txt`, `MF-ISO2002.txt`, `MF-BS2000.txt`: what these
+  directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2, COBOL370 and SAA;
+  `C370,(2)` of `RETURNING`, in all versions, is read as `C370(2)`).
   `MF-ANS85.txt` and `MF-ANS74.txt` are its columns `85` (directive ANS85) and `74` (no directive). They
   count at every level, as the level (`MF"n"`) only changes the words of Micro Focus itself (HRCDRHCDIR4E) and
   ANS85 is on by default (HRCDRHCDIR18): so `BINARY`, which `MF.txt` has from level 7, is reserved from level 1.
@@ -156,6 +158,20 @@ Words which Micro Focus calls context-sensitive are names elsewhere, so they are
 list, though the tables up to 5.0 have them among the reserved words, too. A few became
 context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
 `NAME`. `TRANSACTION` is gone since 3.0.
+
+A reserved word is no mnemonic name, also not after the name of a device, as `PRINTER` in `SYSOUT IS PRINTER`:
+it is reported. A mnemonic name is a user-defined word (HRLHLHPDF205 of Visual COBOL and Enterprise Developer 3.0
+to 11.0, lhpdf205 of Server Express 5.0, lrpdf2 of Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1),
+and reserved words are apart from user-defined words, system names and function names (HRLHLHCLANU005, lrclan).
+That a function name can stand where a mnemonic name is used does not let it define one. `PRINTER`, `CONSOLE` and
+`SYSOUT` are in the tables of reserved words from Object COBOL 4.1 on (lrares; MF3, MF1 and `OSVS` in
+HRLHLHARES01U005), so where they are reserved they are no mnemonic names. `CONSOLE IS CRT` is a clause of its own.
+Where the word is not reserved, as `PRINTER` with `MF"2"`, it is a name there, and not reported as a keyword which
+is no longer reserved. The other dialects have the same rule, and it is reported for them too: Enterprise COBOL 6.4
+and ILE COBOL 7.3 ("COBOL words", `SPECIAL-NAMES`), NetCOBOL 11.1 (1.2.2.3), ACUCOBOL-GT 8.1.3, RM/COBOL 12, HPE
+COBOL for NonStop and the standard of 1985 say both, and cobc 3.2 refuses `SYSOUT IS COMMAND-LINE`, and `SYSOUT IS
+PRINTER` with the words of `-std=mf` or `realia`, but takes those which its words do not reserve. So `CONSOLE` is
+reported for ILE COBOL; IBM, Fujitsu and HP NonStop COBOL reserve none of these names.
 
 Where the manuals are (2026-12):
 

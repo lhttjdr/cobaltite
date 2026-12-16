@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{MissingForUpdate, RecordHeader, RecordLengths};
+use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths};
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
@@ -916,6 +916,7 @@ impl Lowerer<'_> {
         }
         self.debug_record(s)?;
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
+        self.clear_after_write(file, s)?;
         if has_page {
             let done = self.declare(file, s);
             self.either(s, "atEndOfPage", "notAtEndOfPage", context)?;
@@ -923,6 +924,29 @@ impl Lowerer<'_> {
             return Ok(());
         }
         self.either_key(file, s, context)
+    }
+
+    /// FDCLEAR of Micro Focus (HRCDRHCDIR35): after each WRITE, also one which fails, the record
+    /// area has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA.
+    fn clear_after_write(&mut self, file: FileId, s: &Rc<Tree>) -> Result<()> {
+        if !self.program.settings.clears_after_write {
+            return Ok(());
+        }
+        let Some(f) = self.files[file].as_ref() else {
+            return error(s, "not supported: FDCLEAR for the file of another program");
+        };
+        if f.shares_record {
+            return Ok(());
+        }
+        let byte = match self.rules.first_value {
+            FirstValue::Spaces => b' ',
+            FirstValue::LowValues => 0,
+            FirstValue::Initialized => return error(s, "not supported: FDCLEAR without DEFAULTBYTE\"32\" or \"0\""),
+        };
+        let to = f.record.clone();
+        let pieces = vec![(0, vec![byte; to.size])];
+        self.add(Operation::Fill { to, pieces }, s);
+        Ok(())
     }
 
     pub fn rewrite(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {

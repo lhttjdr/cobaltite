@@ -136,7 +136,7 @@ impl Lowerer<'_> {
         let mut is_first = true;
         for c in nodes(node) {
             match c.name().unwrap_or_default() {
-                "header" | "paragraphName" | "sectionName" | "segmentNumber" | "declaratives" => {}
+                "header" | "paragraphName" | "sectionName" | "segmentNumber" | "declaratives" | "sectionParameters" => {}
                 // Control goes past it, as if there was only the header.
                 "sentence" if c.descendant(&["statement", "useStatement"]).is_some() => {}
                 "sentence" => {
@@ -157,12 +157,20 @@ impl Lowerer<'_> {
                         self.falls_through(header, &c);
                     }
                     (header, is_first) = (None, false);
+                    // [MF] Only PERFORM runs it (HRLHLHPDF601 of Visual COBOL 9.0).
+                    if self.program.is_parameterized(i) {
+                        let name = &self.program.procedures[i].name;
+                        let text = format!("control went on into the parameterized section {name}, which only PERFORM can run");
+                        self.add(Operation::Fail(text), &c);
+                    }
                     self.end(End::Jump(self.starts[i]), &c, self.starts[i]);
                     self.segment = self.segment_of(i);
                     let outer = self.is_debugging;
                     self.is_debugging |= is_for_debugging;
                     self.debug_procedure(i, &c);
+                    let before = self.size();
                     self.contents(&c, Some(i));
+                    self.sections.scratch.insert(i, before..self.size());
                     self.is_debugging = outer;
                     self.end(End::Jump(self.ends[i]), &c, self.ends[i]);
                     let next = self.block();
@@ -209,7 +217,10 @@ impl Lowerer<'_> {
         }
         let mentions = self.mentioned(&s)?;
         let outer = std::mem::replace(&mut self.mentions, mentions);
-        let done = self.lower_statement(&s, context).and_then(|_| self.debug_statement(&s));
+        // [MF] Sections as functions are performed first.
+        let values = std::mem::take(&mut self.sections.values);
+        let done = self.section_functions(&s, context.procedure).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        self.sections.values = values;
         self.mentions = outer;
         done
     }
@@ -232,6 +243,7 @@ impl Lowerer<'_> {
             "ifStatement" => self.if_statement(&s, context),
             "evaluateStatement" => self.evaluate(&s, context),
             "performStatement" => self.perform(&s, context),
+            "declareStatement" => self.declare_locals(&s),
             "setStatement" => self.set(&s),
             "goToStatement" => self.go_to(&s, context),
             "alterStatement" => self.alter(&s),
@@ -609,7 +621,7 @@ impl Lowerer<'_> {
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
                     let digits = cobaltite_runtime::binary_digits(p.size) as u32;
-                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed };
+                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed, ebcdic_sign: false };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
                 }
                 _ => Operand::Item(p),
@@ -1032,7 +1044,7 @@ impl Lowerer<'_> {
 
     fn perform(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let mut names = Vec::new();
-        let (mut phrase, mut body) = (None, None);
+        let (mut phrase, mut body, mut arguments) = (None, None, None);
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
                 "procedureName" => {
@@ -1043,8 +1055,29 @@ impl Lowerer<'_> {
                 }
                 "times" | "until" | "varying" => phrase = Some(n),
                 "nestedStatements" => body = Some(n),
+                "sectionArguments" => arguments = Some(n),
                 "end" => {}
                 _ => return unsupported(s),
+            }
+        }
+        // [MF] Parameterized sections, and what has DECLARE in it.
+        if let Some(arguments) = arguments {
+            return self.perform_with_arguments(&names, &arguments, s, context.procedure);
+        }
+        let mut frame = None;
+        if let (Some(&first), Some(&last)) = (names.first(), names.last()) {
+            let program = self.program;
+            let in_header = |i: usize| program.is_parameterized(i) || program.procedures[i].section.is_some_and(|s| program.is_parameterized(s));
+            if names.len() == 1 && phrase.is_none() && program.is_parameterized(first) {
+                return self.perform_section(first, Vec::new(), None, s, context.procedure, false);
+            }
+            if (first..=last).any(in_header) {
+                let text = "a parameterized section can only be performed alone, without THRU, TIMES, UNTIL or VARYING, \
+                            and its paragraphs not at all (GUID-4987D1E4 of Visual COBOL 9.0)";
+                return error(s, text);
+            }
+            if self.has_locals(first, last) {
+                frame = Some(self.frame(first, last));
             }
         }
         let test_after =
@@ -1060,8 +1093,14 @@ impl Lowerer<'_> {
                     l.at_line(s);
                     l.because("PERFORM LOOP", s);
                 }
-                l.end(End::Perform { first: l.starts[first], last, then: again }, s, again);
+                if let Some(frame) = frame {
+                    l.add(Operation::SaveFrame(frame), s);
+                }
+                l.end(End::Perform { first: l.starts[first], last, then: again, again: false }, s, again);
                 l.back_at(s);
+                if let Some(frame) = frame {
+                    l.add(Operation::RestoreFrame(frame), s);
+                }
             } else {
                 if let Some(body) = &body {
                     l.statements(body, context);

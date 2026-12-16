@@ -105,3 +105,46 @@ pub fn of_parameter(name: &str) -> String {
 pub fn of_rest(name: &str) -> String {
     format!("the parameter {name}, of which the description of the input does not tell all")
 }
+
+/// A character which may not be known, to find out whether what STRING, UNSTRING and INSPECT
+/// do depends on those which are not. Those only compare characters, so if they compare none
+/// which is not known, what they do is the same whatever those are. Comparing one is noted in
+/// `seen`, and is false: then it is not known what they do.
+#[derive(Clone, Copy, Debug)]
+pub struct Symbol<'a> {
+    pub value: Option<u16>,
+    seen: &'a std::cell::Cell<bool>,
+}
+
+impl<'a> Symbol<'a> {
+    /// The characters of a text, with those at the positions which `unknown` has not known.
+    pub fn text(text: &[u16], unknown: &[bool], seen: &'a std::cell::Cell<bool>) -> Vec<Symbol<'a>> {
+        text.iter().enumerate().map(|(i, c)| Symbol { value: (!unknown.get(i).copied().unwrap_or(false)).then_some(*c), seen }).collect()
+    }
+
+    /// The characters of a text which is known.
+    pub fn known(text: &[u16], seen: &'a std::cell::Cell<bool>) -> Vec<Symbol<'a>> {
+        text.iter().map(|c| Symbol { value: Some(*c), seen }).collect()
+    }
+}
+
+impl PartialEq for Symbol<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        match (self.value, other.value) {
+            (Some(a), Some(b)) => a == b,
+            _ => {
+                self.seen.set(true);
+                false
+            }
+        }
+    }
+}
+
+/// Of `length` positions from the start of `range`, those which are not known.
+pub fn positions(unknown: &[(Range<usize>, &str)], length: usize) -> Vec<bool> {
+    let mut out = vec![false; length];
+    for (r, _) in unknown {
+        out[r.start.min(length)..r.end.min(length)].fill(true);
+    }
+    out
+}

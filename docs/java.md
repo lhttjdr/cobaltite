@@ -214,7 +214,9 @@ interpreter decides what is right, and the tests compare with it.
   on the result of a function, such as `NUMVAL`, the program finds out, as for floating point. Division by
   zero, which changes nothing there, becomes an `if`. If there is also a function which can end the program, takes
   long or is `RANDOM`, nothing can be tested before: then it is a `Functions.DivisionByZero`, which is
-  caught (`unless_any_is_zero`). Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`.
+  caught (`unless_any_is_zero`). Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`. For Micro Focus
+  each result is cut to 40 digits, a quotient too (`Cobol.forty`, `Cobol.fortyQuotient`), and its `COMP-5` and
+  `COMP-X` keep the last bytes of a number with its sign (`stored_as`); `ON SIZE ERROR` goes by their picture.
 - **A size error with several targets** sets a `boolean sizeError`, and `ON SIZE ERROR` is chosen by it at the
   end. A target which does not fit, or whose own division is by zero, is left as it was, and the others are
   stored. `ADD` and `SUBTRACT CORRESPONDING` share the flag among their pairs. `DIVIDE ... REMAINDER` with

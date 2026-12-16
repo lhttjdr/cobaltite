@@ -915,6 +915,40 @@ fn micro_focus_without_its_own_words() {
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", "EXEC SQL UPDATE T SET C = 1 END-EXEC."), [""; 0]);
 }
 
+/// The words which COBOL370, ENTCOBOL, MVS, OS390, SAA, ISO2002 and BS2000 reserve, by the columns
+/// C370, ENT, MVS, OS390, SAA, I2 and BS of the table of reserved words (HRLHLHARES01U005), and
+/// what DIALECT sets of them (HRCDRHCDIRB0 to BC).
+#[test]
+fn micro_focus_with_the_words_of_other_dialects() {
+    let name = |set: &str, word: &str| {
+        let source = program(&format!("01 {word} PIC X."), "STOP RUN.").replace("IDENTIFICATION", &format!("{set}\nIDENTIFICATION"));
+        objections(&source.replace("DATA DIVISION", "ENVIRONMENT DIVISION.\nDATA DIVISION"), "MF")
+    };
+    for set in ["$SET ENTCOBOL", "$SET MVS", "$SET OS390", "$SET COBOL370", "$SET COBOL370\"1\""] {
+        assert_eq!(name("", "INSERT"), [""; 0]);
+        assert_eq!(name(set, "INSERT"), ["INSERT"], "{set}");
+        assert_eq!(name(&format!("{set} NO{}", &set[5..].split('"').next().unwrap()), "INSERT"), [""; 0], "{set}");
+    }
+    assert_eq!(name("$SET SAA", "FORMAT"), ["FORMAT"]);
+    assert_eq!(name("$SET ISO2002", "ALLOW"), ["ALLOW"]);
+    assert_eq!(name("$SET BS2000", "CHECKING"), ["CHECKING"]);
+    assert_eq!(name("", "CHECKING"), [""; 0]);
+    // DIALECT sets them as its page lists: that of MF does not have NOMVS, that of ENTCOBOL has.
+    assert_eq!(name("$SET DIALECT\"ENTCOBOL\"", "INSERT"), ["INSERT"]);
+    assert_eq!(name("$SET DIALECT\"COBOL371\"", "INSERT"), ["INSERT"]);
+    assert_eq!(name("$SET ENTCOBOL DIALECT\"MF\"", "INSERT"), [""; 0]);
+    assert_eq!(name("$SET MVS DIALECT\"MF\"", "INSERT"), ["INSERT"]);
+    assert_eq!(name("$SET MVS DIALECT\"ENTCOBOL\" NOENTCOBOL", "INSERT"), [""; 0]);
+    assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "ALLOW"), ["ALLOW"]);
+    assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "CHECKING"), ["CHECKING"]);
+    let r = parse(
+        &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
+        "MF",
+    );
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["ALLOW is a reserved word of Micro Focus MFLEVEL 22 with NOMF, NOANS85 and ISO2002."]);
+}
+
 /// MF"n" reserves the words of Micro Focus up to that level: the table gives JSON the level 19
 /// and DECLARE 21 (HRLHLHARES01U005). Those of the standards stay.
 #[test]
@@ -940,6 +974,33 @@ fn levels_of_micro_focus() {
     let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
+}
+
+/// SAA reserves the words of the column SAA of the table (HRLHLHARES01U005): FORMAT and
+/// TRANSACTION, which Micro Focus does not reserve otherwise, at both levels, and RETURN-CODE,
+/// which comes with MF"5", at level 2 only. SAA without a level is SAA"2" (HRCDRHCDIR97).
+#[test]
+fn words_of_saa() {
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8).\n{data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let format = "01 FORMAT PIC X.";
+    assert_eq!(with("", format), [""; 0]);
+    assert_eq!(with("$SET SAA\"1\"\n", format), ["FORMAT"]);
+    assert_eq!(with("$SET SAA\n", "01 TRANSACTION PIC X."), ["TRANSACTION"]);
+    assert_eq!(with("$SET SAA NOSAA\n", format), [""; 0]);
+    assert_eq!(with("$SET SAA DIALECT\"MF\"\n", format), [""; 0]);
+    let return_code = "01 RETURN-CODE PIC X.";
+    assert_eq!(with("$SET MF\"4\"\n", return_code), [""; 0]);
+    assert_eq!(with("$SET MF\"4\" SAA\"1\"\n", return_code), [""; 0]);
+    assert_eq!(with("$SET MF\"4\" SAA\n", return_code), ["RETURN-CODE"]);
+    let r = parse(&program(format, "STOP RUN.").replace("IDENTIFICATION", "$SET SAA\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus MFLEVEL 22 with SAA\"2\"."]);
 }
 
 /// Directives from outside the source come before its `$SET`, and a file which `USE` names in
@@ -1010,6 +1071,7 @@ fn reserved_words_as_mnemonic_names_of_devices() {
     assert_eq!(with("", "SYSOUT IS PRINTER."), ["PRINTER"]);
     assert_eq!(with("", "SYSIN IS CONSOLE."), ["CONSOLE"]);
     assert_eq!(with("", "SYSOUT PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSLIST PRINTER."), ["PRINTER"]);
     assert_eq!(with("", "SYSOUT IS LISTING CONSOLE IS CRT."), [""; 0]);
     assert_eq!(with("$SET MF\"2\"\n", "SYSOUT IS PRINTER."), [""; 0]);
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS PRINTER."), [""; 0]);
@@ -1384,6 +1446,29 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
     assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
 }
 
+/// A header which is left out before a `COPY` is reported if the copybook does not have it either:
+/// what is checked is the source with the copybooks in it. Only a copybook which is not found
+/// could have it.
+#[test]
+fn headers_left_out_before_copy() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let with = |copy: &str| {
+        let source = format!(
+            "      $SET FLAG\"VSC2\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+             \x20      COPY {copy}.\n       PROCEDURE DIVISION.\n       MAIN.\n           STOP RUN.\n"
+        );
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?}", r.errors);
+        let words: Vec<String> = r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect();
+        (words, r.preprocessing_problems.len())
+    };
+    assert_eq!(with("DATAHEAD"), (vec![], 0));
+    assert_eq!(with("WSONLY"), (vec![".".to_string()], 0));
+    assert_eq!(with("NOTTHERE"), (vec![], 1));
+}
+
 /// FLAG on a comment entry after the program name (HRLHLHPDFX05IMG of Enterprise Developer
 /// 11.0).
 #[test]
@@ -1591,4 +1676,20 @@ fn reserved_words_as_mnemonic_names_of_devices_elsewhere() {
     assert_eq!(with("GC", "SYSIN IS CONSOLE."), [""; 0]);
     assert_eq!(with("ILE", "SYSIN IS CONSOLE."), ["CONSOLE"]);
     assert_eq!(with("IBM", "SYSIN IS CONSOLE."), [""; 0]);
+}
+
+/// NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F have no box on their diagrams, but the
+/// line of icons ISO2002, ENT and MF at the top of their pages, as ABS (GUID-5166B535, BDDC067E,
+/// 3BEA678D and 65449310 of Enterprise Developer 6.0 to 11.0).
+#[test]
+fn flags_of_micro_focus_on_numval_functions() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    for f in ["NUMVAL-F", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F"] {
+        let source = program("01 A PIC X(5) VALUE '1'. 01 N PIC 9.", &format!("MOVE FUNCTION {f}(A) TO N.\nSTOP RUN."));
+        assert_eq!(objections(&source, "MF"), [""; 0], "{f}");
+        // OS/VS COBOL has no functions at all, nor a program without its environment division.
+        assert_eq!(objections(&format!("{osvs}{source}"), "MF"), [".", "FUNCTION"], "{f}");
+        assert_eq!(objections(&format!("{vsc2}{source}"), "MF"), [f], "{f}");
+    }
 }

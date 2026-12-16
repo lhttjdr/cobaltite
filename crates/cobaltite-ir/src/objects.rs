@@ -575,7 +575,7 @@ impl<'a> Lowerer<'a> {
             let floating = if self.rules.has_binary_floats { Floating::Long } else { Floating::HexadecimalLong };
             (Java::Double, Kind::Floating(floating), 8)
         } else {
-            let int = (Java::Int, Kind::Number(Number { repr: Repr::Binary, digits: 9, scale: 0, signed: true }), 4);
+            let int = (Java::Int, Kind::Number(Number { repr: Repr::Binary, digits: 9, scale: 0, signed: true, ebcdic_sign: false }), 4);
             match self.literal(node)? {
                 Operand::Number(n, digits) if n.scale <= 0 && digits <= 9 => int,
                 Operand::Figurative(Figurative::Zero) => int,

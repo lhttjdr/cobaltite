@@ -127,6 +127,7 @@ fn main() {
             project::update_config,
             project::save_config,
             project::parse_file,
+            project::detect_dialect,
             project::semantics,
             project::grammar,
             run::run_program,

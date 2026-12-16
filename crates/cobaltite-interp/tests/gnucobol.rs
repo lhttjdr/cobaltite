@@ -2267,3 +2267,12 @@ fn constant_expressions() {
     let text = source(data, "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7.");
     assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "9 1 0 -3 0 1 3\n");
 }
+
+/// NUMERIC SIGN counts for signed zoned items without a SIGN clause: with cobc 3.2 the record
+/// has `12-q2`. cobc takes only TRAILING SEPARATE there.
+#[test]
+fn numeric_sign() {
+    let data = "01 G.\n 05 A PIC S99 VALUE -12.\n 05 B PIC S99 SIGN LEADING VALUE -12.";
+    let text = with_names("NUMERIC SIGN IS TRAILING SEPARATE", data, "DISPLAY G.");
+    assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "12-q2\n");
+}

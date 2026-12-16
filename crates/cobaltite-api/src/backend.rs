@@ -190,4 +190,10 @@ pub trait Backend: Send + Sync {
     fn grammar(&self, _settings: &ParserSettings) -> Result<GrammarText, ApiError> {
         Err(ApiError::new("grammar view not supported by this backend"))
     }
+
+    /// For which compiler the file was written, by what is in it. The settings
+    /// give how to read it; their dialect does not matter.
+    fn detect_dialect(&self, _path: &str, _settings: &ParserSettings) -> Result<DetectedDialect, ApiError> {
+        Err(ApiError::new("detecting the dialect is not supported by this backend"))
+    }
 }

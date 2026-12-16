@@ -98,6 +98,9 @@ impl Lowerer<'_> {
 
     /// The same, also for pointers.
     pub fn any_place(&self, node: &Rc<Tree>) -> Result<Place> {
+        if let Some(value) = self.section_value(node) {
+            return Ok(value);
+        }
         if let Some(counter) = linage_counter(node) {
             return self.linage_counter(&counter);
         }
@@ -263,7 +266,7 @@ impl Lowerer<'_> {
     }
 
     /// `1`, `I` or `I + 1`
-    fn subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
+    pub(crate) fn subscript(&self, node: &Rc<Tree>) -> Result<Expression> {
         if is_all(node) {
             return error(node, "the subscript ALL is only for arguments of functions which can have any number of them");
         }
@@ -470,6 +473,9 @@ impl Lowerer<'_> {
     }
 
     pub fn value(&self, node: &Rc<Tree>) -> Result<Value> {
+        if let Some(value) = self.section_value(node) {
+            return Ok(Value::Operand(Operand::Item(value)));
+        }
         if let Some(special) = self.function_value(node).or_else(|| self.length_of(node)) {
             return special;
         }
