@@ -458,13 +458,72 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
    [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
    `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
-   and are refused by the first which is not supported. Of those, these are refused: `ADV`, `AREACHECK`, `ARITHMETIC`
-   `"OSVS"`, `"VSC2"`, `"OS390"` and `"ENTCOBOL"`, `BS2000`, `BYTEMODEMOVE`, `COBFSTATCONV`, `COBOL370"1"` and `"2"`, `DBCS"2"`,
-   `DBCSSOSI`, `DOSVS`, `DPC-IN-DATA"XML"`, `ENTCOBOL`, `FP-ROUNDING` (four values), `HOSTCONTZERO`, `HOSTFD`,
-   `HOSTNUMCOMPARE`, `HOSTNUMMOVE`, `INDD`, `ISO2002`, `MAPNAME`, `MVS`, `NOANS85`, `NODYNAM`, `NOSEG`, `ODOOSVS`, `OS390`,
-   `OSVS`, `OUTDD`, `PERFORM-TYPE` (six values), `RDW`, `RECMODE"OSVS"`, `REMAINDER"2"`, `REPORTLINE"132"`,
-   `RTNCODE-SIZE"2"`, `RTNCODE-TYPE"COMP5"`, `STICKY-LINKAGE"1"`, `STICKY-PERFORM`, `SWITCH-TYPE"3"`, `SYSPUNCH`, `TRACE`,
-   `TRUNCCOPY"8"`, `VSC2"1"` to `"4"`, `ZWB`.
+   and are refused by the first which is not supported. The directives of theirs which are refused, one by
+   one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
+   to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
+   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes.
+
+   | Directive | Set by | State | Session |
+   |---|---|---|---|
+   | `ADV` | COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | in progress | mf-rules |
+   | `AREACHECK` | the 12 of IBM | in progress | mf-rules |
+   | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
+   | `ARITHMETIC"OS390"` | OS390 | not started |  |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
+   | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
+   | `BS2000` | BS2000 | not started |  |
+   | `BYTEMODEMOVE` | the 12 of IBM | not started |  |
+   | `COBFSTATCONV` | the 12 of IBM | not started |  |
+   | `COBOL370"1"` | COBOL371 | not started |  |
+   | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
+   | `DBCS"2"` | VSC21 to VSC24 | not started |  |
+   | `DBCSSOSI"14""15"` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
+   | `DOSVS` | DOSVS | not started |  |
+   | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
+   | `ENTCOBOL` | ENTCOBOL | not started |  |
+   | `FPROUNDING"ENTCOBOL"` | ENTCOBOL | not started |  |
+   | `FPROUNDING"OS390"` | OS390 | not started |  |
+   | `FPROUNDING"OSVS"` | OSVS, DOSVS | not started |  |
+   | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | not started |  |
+   | `HOSTCONTZERO` | the 12 of IBM | not started |  |
+   | `HOSTFD` | the 12 of IBM | not started |  |
+   | `HOSTNUMCOMPARE` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTNUMMOVE` | the 12 of IBM | in progress | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | not started |  |
+   | `ISO2002` | BS2000 | refused |  |
+   | `MAPNAME` | the 12 of IBM | not started |  |
+   | `MVS` | MVS | not started |  |
+   | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
+   | `NODYNAM` | the 12 of IBM | not started |  |
+   | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
+   | `ODOOSVS` | OSVS, DOSVS | not started |  |
+   | `OS390` | OS390 | not started |  |
+   | `OSVS` | OSVS | not started |  |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | not started |  |
+   | `PERFORMTYPE"COBOL370"` | COBOL370 to COBOL372 | in progress | mf-rules |
+   | `PERFORMTYPE"ENTCOBOL"` | ENTCOBOL | in progress | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | in progress | mf-rules |
+   | `PERFORMTYPE"OS390"` | OS390 | in progress | mf-rules |
+   | `PERFORMTYPE"OSVS"` | OSVS, DOSVS | in progress | mf-rules |
+   | `PERFORMTYPE"VSC2"` | VSC21 to VSC24 | in progress | mf-rules |
+   | `RDW` | the 12 of IBM | not started |  |
+   | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
+   | `REMAINDER"2"` | the 12 of IBM | not started |  |
+   | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
+   | `RTNCODESIZE"2"` | the 12 of IBM | not started |  |
+   | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
+   | `STICKYLINKAGE"1"` | the 12 of IBM | in progress | mf-rules |
+   | `STICKYPERFORM` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
+   | `SWITCHTYPE"3"` | BS2000 | not started |  |
+   | `SYSPUNCH"80"` | the 12 of IBM | not started |  |
+   | `TRACE` | OSVS, DOSVS | not started |  |
+   | `TRUNCCOPY"8"` | the 12 of IBM | not started |  |
+   | `VSC2"1"` | VSC21 | not started |  |
+   | `VSC2"2"` | VSC22 | not started |  |
+   | `VSC2"3"` | VSC23 | not started |  |
+   | `VSC2"4"` | VSC24 | not started |  |
+   | `ZWB` | the 12 of IBM | not started |  |
+
 
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
