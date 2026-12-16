@@ -1,6 +1,6 @@
 # Java への変換：その仕組み
 
-この文書は英語版 [`docs/java.md`](../java.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
+この文書は英語版 [`docs/java.md`](../java.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `9b436501` です。
 
 `crates/cobaltite-java` を変更する人のための文書です。サポートされているものは [compatibility.md](compatibility.md#java-への変換) にあります。
 
