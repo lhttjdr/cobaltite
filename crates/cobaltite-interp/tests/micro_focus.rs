@@ -756,3 +756,22 @@ fn dbcs_directives_change_nothing() {
         }
     }
 }
+
+/// TYPEDEF and USAGE with the name of a type, as the manual of Visual COBOL 11.0 has them
+/// (HRLHLHPDF40P, HRLHLHPDF40Q, and the example of HRLHLHEXAM0G).
+#[test]
+fn types_of_micro_focus() {
+    let data = "01 STRUCT-1 TYPEDEF.\n   05 PART-1 PIC X(20).\n   05 PART-2 PIC X(10).\n\
+                01 USHORT PIC 9(4) COMP-5 TYPEDEF.\n\
+                01 A.\n   05 B STRUCT-1.\n   05 X USHORT.";
+    let run = |data: &str, procedure: &str| lowered_as(&fixed("", data, procedure), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    assert_eq!(run(data, "    MOVE \"Hello\" TO PART-1 OF B\n    MOVE 42 TO X\n    DISPLAY PART-1 OF B\n    DISPLAY PART-2 OF B\n    DISPLAY X").unwrap(), "Hello               \n          \n00042\n");
+    // The type itself is not a data item.
+    let e = run(data, "    DISPLAY STRUCT-1").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("STRUCT-1 is a type, which is not a data item")), "{e:?}");
+    // VALUE is not for the items in a type, and not beside USAGE with the name of a type.
+    let e = run("01 S TYPEDEF.\n   05 A PIC X(5) VALUE \"brown\".\n01 X USAGE S.", "    DISPLAY A OF X").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("VALUE cannot be given in A, which is in a type")), "{e:?}");
+    let e = run("01 S TYPEDEF.\n   05 A PIC X(5).\n01 X USAGE S VALUE \"brown\".", "    DISPLAY A OF X").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("VALUE cannot be given beside USAGE S")), "{e:?}");
+}

@@ -176,7 +176,14 @@ Still open:
 
 The rules are in [typedef.md](typedef.md). Still open:
 
-- What Micro Focus does differently from GnuCOBOL has not been looked up.
+- Micro Focus: a `TYPEDEF` in a call prototype (a program with `EXTERNAL` in its `PROGRAM-ID` paragraph) can
+  be referenced in any later source line of the compilation group (HRLHLHPDF40P of Visual COBOL 11.0), which
+  is more than the source file which the model is made from.
+- Micro Focus: what `OCCURS DEPENDING ON` in a type names, when it is an item of the type, is in no manual
+  here. Looked up in HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 3.0 to 11.0 and Enterprise Developer 3.0
+  to 11.0, in 8.1.1.22 and 8.1.1.23 of the language reference of Object COBOL 4.1, Net Express 3.0, 3.1
+  and 4.0 and Server Express 2.0, and by searching all of them for `TYPEDEF` together with `DEPENDING`. It
+  is refused.
 
 ## Data of GnuCOBOL's test suite
 

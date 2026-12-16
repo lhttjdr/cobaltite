@@ -34,6 +34,42 @@ Measured with cobc 3.2 (`-std=default`). Other compilers have not been tried.
 - Not reported: cobc also refuses a level 66 or 88 right after such an item, with a
   message about a missing `PICTURE`.
 
+## Micro Focus
+
+`TYPEDEF` and `USAGE` with the name of a type are as the manual of Visual COBOL 11.0 has them
+(HRLHLHPDF40P, HRLHLHPDF40Q). Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0
+have the same rules in English, 8.1.1.22 and 8.1.1.23 of their language reference. `SAME AS` is
+not supported (GUID-68FB85DA), and the grammars do not have it for Micro Focus. The rules are
+`types.micro-focus` in `MF.toml`, with `build.rs`, `layout.rs` and `resolve.rs` of
+`cobaltite-semantics`.
+
+- `TYPEDEF` is only for an item of level 01, which has a name, and cannot be given with
+  `DYNAMIC LENGTH`, `EXTERNAL`, `GLOBAL`, `OCCURS` or `REDEFINES`. The older manuals also
+  exclude `SYNCHRONIZED` and `VALUE` there; Visual COBOL 11.0 has `VALUE` on the item with
+  `TYPEDEF`.
+- `VALUE` is not for the items in a type, condition names (88) aside. The page which shows
+  how to do without `SAME AS` (GUID-68FB85DA) has an example with `VALUE` in the items of a
+  type, which the syntax rule of every version excludes; the syntax rule is followed here.
+- An item with `USAGE` and the name of a type cannot have `BLANK WHEN ZERO`, `JUSTIFIED`,
+  `PICTURE`, `SIGN`, `SYNCHRONIZED` or `VALUE`, nor an explicit `USAGE` clause at a higher
+  level in the same hierarchy, nor subordinate items: none with a higher level number other
+  than 78, so 66 and 88 included.
+- The type has to be defined before it is used, in the same source file: in the same program
+  or in any program which comes before it. If there are several with that name, the item is
+  refused.
+- The type itself is not a data item: it has no storage, and a statement cannot name it. What
+  is in the type is named only where the type is used, and qualified there.
+- An item of the type has what the type has: "an identical structure", as if all that is
+  subordinate to the type had been written under the item (HRLHLHEXAM0G).
+- `TYPE` with the name of a type is refused: Micro Focus has `TYPE` for a type of .NET or JVM
+  in managed COBOL, and `USAGE` for a type of `TYPEDEF`. The word `USAGE` can be left out:
+  `05 B STRUCT-1.`
+- Refused, as no manual of Micro Focus tells it: `OCCURS DEPENDING ON` in a type which names
+  an item of the type.
+- Not done: a `TYPEDEF` in a call prototype (a program with `EXTERNAL` in its `PROGRAM-ID`
+  paragraph) can be referenced in any later source line of the compilation group, which is
+  more than one source file.
+
 ## In the model
 
 - `DataItem::type_of`: the type, or the item it is the same as.
