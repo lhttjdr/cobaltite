@@ -406,7 +406,15 @@ pub struct Parse<'g> {
     words: Recent<(Place, Word)>,
     outcomes: FastMap<(usize, P), Outcome>,
     limits: FastMap<Limit, bool>,
+    /// How often `limits` was cleared, and how often a limiter was tried.
+    limits_cleared: u64,
+    limits_tried: u64,
+    /// Where none of these limiters is, as found in `limits` before it was
+    /// cleared this often: by the place, the balance number and the limiters.
+    no_limits: FastMap<(usize, usize, bool, u64), (Vec<u64>, u64)>,
     numbers: Numbers,
+    /// The last [`Parse::balance_number`], after the numbers it was made of.
+    balance: (Vec<u64>, u64),
     /// Set when a parser looked at the stack or at what was accepted before,
     /// and when it looked at the pairs which are open. What it finds may then
     /// be different the next time.
@@ -506,7 +514,11 @@ impl<'g> Parse<'g> {
             words: Recent::new(1024),
             outcomes: FastMap::default(),
             limits: FastMap::default(),
+            limits_cleared: 0,
+            limits_tried: 0,
+            no_limits: FastMap::default(),
             numbers: Numbers::default(),
+            balance: (Vec::new(), 0),
             asked_stack: Cell::new(false),
             asked_balance: false,
             units: Vec::new(),
@@ -1125,8 +1137,19 @@ impl<'g> Parse<'g> {
         self.limits_enabled = false;
         let mut at_limit = false;
         // Trying one may add others, but these are gone again afterwards.
+        // What the balancers remember only changes when a limiter is tried.
+        let mut balance = self.balance_number();
+        let place = (self.generation, self.position, self.is_set(Opt::NoSkip), balance);
+        let ids = || self.limiters.iter().map(|l| l.id);
+        if let Some((known, cleared)) = self.no_limits.get(&place) {
+            if *cleared == self.limits_cleared && known.iter().copied().eq(ids()) {
+                self.limits_enabled = true;
+                return false;
+            }
+        }
+        let tried = self.limits_tried;
         for idx in 0..self.limiters.len() {
-            if self.is_at_limiter(idx) {
+            if self.is_at_limiter(idx, &mut balance) {
                 at_limit = true;
                 let l = self.limiters.remove(idx);
                 self.limiters.insert(0, l);
@@ -1134,26 +1157,39 @@ impl<'g> Parse<'g> {
             }
         }
         self.limits_enabled = true;
+        // When all of them were known, they all are the next time.
+        if !at_limit && tried == self.limits_tried {
+            if self.no_limits.len() > MOST_FINDINGS {
+                self.no_limits.clear();
+            }
+            let known = self.limiters.iter().map(|l| l.id).collect();
+            self.no_limits.insert(place, (known, self.limits_cleared));
+        }
         at_limit
     }
 
-    fn is_at_limiter(&mut self, idx: usize) -> bool {
+    /// Is the stream at this limiter? `balance` is the [`Parse::balance_number`]
+    /// as it is, and afterwards.
+    fn is_at_limiter(&mut self, idx: usize, balance: &mut u64) -> bool {
         let Limiter { id: limiter, parser, ref head } = self.limiters[idx];
         let head = head.clone();
-        let balance = self.balance_number();
+        let before = *balance;
         let (generation, position, no_skip) = (self.generation, self.position, self.is_set(Opt::NoSkip));
-        let limit = Limit { generation, position, no_skip, limiter, balance };
+        let limit = Limit { generation, position, no_skip, limiter, balance: before };
         if let Some(&hit) = self.limits.get(&limit) {
             return hit;
         }
+        self.limits_tried += 1;
         self.bookmark();
         let hit = self.accepts_closure(parser, head);
         self.rewind();
         // Balancers may have noticed something. They should do so again the
         // next time, even if that gives the same answer.
-        if self.balance_number() == balance {
+        *balance = self.balance_number();
+        if *balance == before {
             if self.limits.len() > MOST_FINDINGS {
                 self.limits.clear();
+                self.limits_cleared += 1;
             }
             self.limits.insert(limit, hit);
         }
@@ -1169,12 +1205,22 @@ impl<'g> Parse<'g> {
         if self.observers.is_empty() {
             return 0;
         }
-        let mut number = self.notifications_in_progress as u64;
-        for &b in &self.observers {
-            let balancer = self.balancers[b].as_ref().unwrap();
-            number = self.numbers.of(number, balancer.pushed.number());
-            number = self.numbers.of(number, balancer.popped.number());
+        // Most of the time, it is the same as the last time.
+        let parts = || {
+            let numbers = self.observers.iter().map(|&b| self.balancers[b].as_ref().unwrap());
+            std::iter::once(self.notifications_in_progress as u64)
+                .chain(numbers.flat_map(|b| [b.pushed.number(), b.popped.number()]))
+        };
+        if parts().eq(self.balance.0.iter().copied()) {
+            return self.balance.1;
         }
+        let mut parts: Vec<u64> = parts().collect();
+        let mut number = parts[0];
+        for &part in &parts[1..] {
+            number = self.numbers.of(number, part);
+        }
+        std::mem::swap(&mut self.balance.0, &mut parts);
+        self.balance.1 = number;
         number
     }
 
