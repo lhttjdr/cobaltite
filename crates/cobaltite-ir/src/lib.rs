@@ -153,6 +153,10 @@ pub struct Program {
     /// without RETURNING gives back its value: those of an address (HRLHLHPDF804). `None` for
     /// others, or if the length of addresses is not known.
     pub system_area: Option<usize>,
+    /// PERFORM-TYPE"OSVS", "RM" and those like them of Micro Focus, with which the end of a
+    /// procedure comes back from any PERFORM which ends there, see [`cobaltite_runtime::performs`].
+    /// `None` with PERFORM-TYPE"MF", and for others, where only the innermost one does.
+    pub buckets: Option<cobaltite_runtime::performs::Buckets>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.
@@ -914,6 +918,8 @@ pub enum Condition {
     Succeeded,
     /// How the last SQL statement ended.
     Sql(SqlOutcome),
+    /// Stops the program with this text: what the condition gives is not known.
+    Fail(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

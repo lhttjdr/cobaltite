@@ -139,6 +139,8 @@ pub struct Ctx {
     /// input can leave it unknown.
     debugging: Option<bool>,
     debugs: Vec<u32>,
+    /// With STICKY-PERFORM, for each program the PERFORMs which had not come back when it did.
+    sticky: Vec<Vec<Performed>>,
     /// The arguments of the run, without the name of the program, what programs have done to
     /// them and to the environment, and the operands of the next `cbl_outside`.
     arguments: Vec<String>,
@@ -251,6 +253,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         ways: vec![Default::default(); count],
         debugging: None,
         debugs: vec![0; count],
+        sticky: (0..count).map(|_| Vec::new()).collect(),
         arguments,
         changed: Default::default(),
         given: Vec::new(),
@@ -1617,8 +1620,13 @@ impl Performs {
 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Performs {
-    let p = Box::into_raw(Box::new(Performs { all: Vec::new(), ctx, program, declarative: None, frames: Vec::new() }));
     let ctx = &mut *ctx;
+    // Not for a call before it came back, or one of its declaratives.
+    let all = match ctx.stacks.iter().any(|&s| (*s).program == program) {
+        false => std::mem::take(&mut ctx.sticky[program as usize]),
+        true => Vec::new(),
+    };
+    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: Vec::new() }));
     ctx.stacks.push(p);
     p
 }
@@ -1630,6 +1638,12 @@ pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
         ctx.stacks.remove(i);
     }
     let mut p = Box::from_raw(p);
+    let program = p.program as usize;
+    let is_sticky = ctx.meta.programs[program].buckets.as_ref().is_some_and(|b| b.sticky);
+    if is_sticky && !ctx.stacks.iter().any(|&s| (*s).program == p.program) {
+        let (debugs, kept) = std::mem::take(&mut p.all).into_iter().partition(|x| x.debugs.is_some());
+        (p.all, ctx.sticky[program]) = (debugs, kept);
+    }
     p.cut(0);
 }
 
@@ -1703,6 +1717,15 @@ pub unsafe extern "C" fn cbl_frame(ctx: *mut Ctx, program: u32, args: *mut *cons
 #[no_mangle]
 pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then: u32) {
     let p = &mut *p;
+    let ctx = &mut *p.ctx;
+    if let Some(buckets) = &ctx.meta.programs[p.program as usize].buckets {
+        let active = p.all.iter().map(|x| (x.by as usize, x.last as usize));
+        if let Some(text) = buckets.refused(active, by as usize, last as usize) {
+            ctx.fail(&text);
+        }
+        p.push(by, last, then);
+        return;
+    }
     // If this one is still active it was left by a GO TO, as a PERFORM must not be executed
     // within itself. So all since then were left as well.
     if let Some(i) = p.all.iter().position(|x| x.by == by) {
@@ -1759,7 +1782,14 @@ pub unsafe extern "C" fn cbl_performing(ctx: *mut Ctx, program: u32, last: u32) 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32) -> u32 {
     let p = &mut *p;
-    match p.all.pop_if(|x| x.last == procedure) {
+    // With PERFORM-TYPE"OSVS" and the like the last of those which end there, see
+    // `cobaltite_runtime::performs`.
+    let ctx = &*p.ctx;
+    let returned = match ctx.meta.programs[p.program as usize].buckets {
+        None => p.all.pop_if(|x| x.last == procedure),
+        Some(_) => p.all.iter().rposition(|x| x.last == procedure).map(|i| p.all.remove(i)),
+    };
+    match returned {
         Some(Performed { then, debugs, .. }) => {
             if let Some((outcome, declared)) = debugs {
                 let ctx = &mut *p.ctx;

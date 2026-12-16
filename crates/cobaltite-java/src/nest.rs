@@ -451,7 +451,7 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Same(..) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Same(..) | Condition::Fail(_) => {}
         Condition::Addresses(a, _, b) => {
             address(a, f);
             address(b, f);
