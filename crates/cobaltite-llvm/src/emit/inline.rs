@@ -78,6 +78,17 @@ impl Scaled {
     }
 }
 
+/// What becomes of a value which does not fit its item where the statement has ON SIZE ERROR:
+/// the runtime is given the value, which is where the statement ends with a size error.
+struct Checked<'a> {
+    /// The kind of numbers which the statement computes with, as `cbl_n_literal` takes it.
+    ty: u32,
+    /// The value as it was computed, and its scale.
+    value: &'a str,
+    scale: i32,
+    rounded: bool,
+}
+
 /// Whether the arithmetic of these programs can be in the code: see above.
 pub(super) fn inlines(programs: &[Program]) -> bool {
     let debugs = |p: &Program| p.blocks.iter().any(|b| matches!(b.end, End::Debug { .. }));
@@ -398,10 +409,39 @@ impl Gen<'_> {
         t
     }
 
+    /// Whether the value, which is at the scale of the item, is within what an item which is
+    /// [`integer`] can hold, as `Number::put` tells it with ON SIZE ERROR: of the bytes for
+    /// those which hold whatever fits them, else of the digits of the picture. Of the others
+    /// the absolute value is what is stored, and so what is checked.
+    fn fits(&mut self, v: &str, n: &Number, size: usize) -> String {
+        // Wrapped goes by its digits, though it holds the bytes.
+        let holds_bytes = matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
+        let bits = 8 * size as u32;
+        if holds_bytes && n.signed {
+            // From -2^(bits-1) to 2^(bits-1) - 1, which is not the same both ways.
+            let half = 1i128 << (bits - 1);
+            let (low, high, both) = (self.value(), self.value(), self.value());
+            self.line(format!("{low} = icmp sge i128 {v}, {}", -half));
+            self.line(format!("{high} = icmp slt i128 {v}, {half}"));
+            self.line(format!("{both} = and i1 {low}, {high}"));
+            return both;
+        }
+        let limit = if holds_bytes { Some(1i128 << bits) } else { 10i128.checked_pow(n.digits) };
+        // More digits than any value which is in the code can have.
+        let Some(limit) = limit else { return "true".to_string() };
+        let negative = self.value();
+        self.line(format!("{negative} = icmp slt i128 {v}, 0"));
+        let abs = self.negated(v, &negative);
+        let fits = self.value();
+        self.line(format!("{fits} = icmp ult i128 {abs}, {limit}"));
+        fits
+    }
+
     /// Puts a value with these bounds, which is at the scale `from`, into an item which is
-    /// [`integer`], as `cobaltite_runtime::Number::put` does without ROUNDED and ON SIZE ERROR.
-    fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, from: i32) {
-        // The digits of the item: more after the point, or fewer, which are cut off.
+    /// [`integer`], as `cobaltite_runtime::Number::put` does it: with `rounded`, and with
+    /// `checked` for a statement which has ON SIZE ERROR.
+    fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, from: i32, rounded: bool, checked: Option<&Checked>) {
+        // The digits of the item: more after the point, or fewer, which are cut off or rounded.
         let v = match n.scale - from {
             0 => v.to_string(),
             by if by > 0 => {
@@ -410,16 +450,82 @@ impl Gen<'_> {
                 t
             }
             by => {
+                let unit = 10i128.pow(by.unsigned_abs());
+                let v = if rounded {
+                    // Half away from zero.
+                    let (negative, below, above, sum) = (self.value(), self.value(), self.value(), self.value());
+                    self.line(format!("{negative} = icmp slt i128 {v}, 0"));
+                    self.line(format!("{below} = sub i128 {v}, {}", unit / 2));
+                    self.line(format!("{above} = add i128 {v}, {}", unit / 2));
+                    self.line(format!("{sum} = select i1 {negative}, i128 {below}, i128 {above}"));
+                    sum
+                } else {
+                    v.to_string()
+                };
                 let t = self.value();
-                self.line(format!("{t} = sdiv i128 {v}, {}", 10i128.pow(by.unsigned_abs())));
+                self.line(format!("{t} = sdiv i128 {v}, {unit}"));
                 t
             }
         };
+        if let Some(checked) = checked {
+            // Nothing is stored where the value does not fit: the runtime is given it.
+            let fits = self.fits(&v, n, to.size);
+            let (store, bad, after) = (self.label(), self.label(), self.label());
+            self.line(format!("br i1 {fits}, label %{store}, label %{bad}"));
+            self.start(&bad);
+            let (lo, shifted, hi) = (self.value(), self.value(), self.value());
+            self.line(format!("{lo} = trunc i128 {} to i64", checked.value));
+            self.line(format!("{shifted} = ashr i128 {}, 64", checked.value));
+            self.line(format!("{hi} = trunc i128 {shifted} to i64"));
+            let h = self.call("i32", "cbl_n_literal", &format!("ptr %ctx, i32 {}, i64 {lo}, i64 {hi}, i32 {}", checked.ty, checked.scale));
+            let kind = self.t.kind(&to.kind);
+            let a = self.place(to);
+            self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {}, i1 true)", a.ptr, a.len, checked.rounded));
+            self.line(format!("br label %{after}"));
+            self.start(&store);
+            self.write_integer(&v, b, to, n, true);
+            self.line(format!("br label %{after}"));
+            self.start(&after);
+            return;
+        }
+        self.write_integer(&v, b, to, n, false);
+    }
+
+    /// Writes a value which is at the scale of the item, as `Number::write` does it. `fits`: it
+    /// is within what the item can hold; else what does not fit is cut off.
+    fn write_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, fits: bool) {
+        let a = self.place(to);
         if is_binary(n) {
-            return self.store_binary(&v, b, to, n);
+            let wraps = matches!(n.repr, Repr::Wrapped { .. });
+            // Without a sign it is the absolute value.
+            let (v, b) = if !wraps && !n.signed && (fits || b.least < 0) {
+                let (negative, opposite, abs) = (self.value(), self.value(), self.value());
+                self.line(format!("{negative} = icmp slt i128 {v}, 0"));
+                self.line(format!("{opposite} = sub i128 0, {v}"));
+                self.line(format!("{abs} = select i1 {negative}, i128 {opposite}, i128 {v}"));
+                (abs, Bounds { least: 0, most: b.largest() })
+            } else {
+                (v.to_string(), b)
+            };
+            // Only the digits of the picture; others keep what fits their bytes.
+            let picture = 10i128.checked_pow(n.digits).filter(|_| n.repr == Repr::Binary);
+            let v = match picture.filter(|p| !fits && b.largest() >= *p) {
+                Some(picture) => {
+                    let cut = self.value();
+                    self.line(format!("{cut} = srem i128 {v}, {picture}"));
+                    cut
+                }
+                None => v,
+            };
+            let bits = 8 * to.size;
+            let low = self.value();
+            self.line(format!("{low} = trunc i128 {v} to i{bits}"));
+            let low = if is_big_endian(n) && to.size > 1 { self.swapped(&low, bits) } else { low };
+            self.line(format!("store i{bits} {low}, ptr {}, align 1", a.ptr));
+            return;
         }
         // Without a sign it is the absolute value.
-        let (v, b) = if !n.signed && b.least < 0 {
+        let (v, b) = if !n.signed && (fits || b.least < 0) {
             let negative = self.value();
             self.line(format!("{negative} = icmp slt i128 {v}, 0"));
             let abs = self.negated(&v, &negative);
@@ -429,7 +535,7 @@ impl Gen<'_> {
         };
         // Only the digits of the picture.
         let picture = 10i128.pow(n.digits);
-        let v = if b.largest() >= picture {
+        let v = if !fits && b.largest() >= picture {
             let cut = self.value();
             self.line(format!("{cut} = srem i128 {v}, {picture}"));
             cut
@@ -439,7 +545,6 @@ impl Gen<'_> {
         let negative = self.value();
         self.line(format!("{negative} = icmp slt i128 {v}, 0"));
         let mut rest = self.negated(&v, &negative);
-        let a = self.place(to);
         if let Repr::Zoned(place) = n.repr {
             let separate = separate_sign(n, place);
             let first = if separate && place == SignPlace::Leading { 1 } else { 0 };
@@ -496,38 +601,6 @@ impl Gen<'_> {
             self.store_byte(&a.ptr, at, &byte);
         }
     }
-
-    /// Puts a value with these bounds into an item which is [`binary`], as
-    /// `cobaltite_runtime::Number::put` does without ROUNDED and ON SIZE ERROR.
-    fn store_binary(&mut self, v: &str, b: Bounds, to: &Place, n: &Number) {
-        let wraps = matches!(n.repr, Repr::Wrapped { .. });
-        // Without a sign it is the absolute value.
-        let (v, b) = if !wraps && !n.signed && b.least < 0 {
-            let (negative, opposite, abs) = (self.value(), self.value(), self.value());
-            self.line(format!("{negative} = icmp slt i128 {v}, 0"));
-            self.line(format!("{opposite} = sub i128 0, {v}"));
-            self.line(format!("{abs} = select i1 {negative}, i128 {opposite}, i128 {v}"));
-            (abs, Bounds { least: 0, most: b.largest() })
-        } else {
-            (v.to_string(), b)
-        };
-        // Only the digits of the picture; others keep what fits their bytes.
-        let picture = 10i128.checked_pow(n.digits).filter(|_| n.repr == Repr::Binary);
-        let v = if let Some(picture) = picture.filter(|p| b.largest() >= *p) {
-            let cut = self.value();
-            self.line(format!("{cut} = srem i128 {v}, {picture}"));
-            cut
-        } else {
-            v
-        };
-        let bits = 8 * to.size;
-        let low = self.value();
-        self.line(format!("{low} = trunc i128 {v} to i{bits}"));
-        let low = if is_big_endian(n) && to.size > 1 { self.swapped(&low, bits) } else { low };
-        let a = self.place(to);
-        self.line(format!("store i{bits} {low}, ptr {}, align 1", a.ptr));
-    }
-
     /// The value of an expression for which [`bounds`] has some, as an `i128` at its scale.
     fn inline_value(&mut self, e: &Expression, value: Option<(&str, i32)>) -> String {
         match e {
@@ -583,14 +656,14 @@ impl Gen<'_> {
 
     /// COMPUTE and the like, if it can be in the code: then it is, and this gives true.
     pub(super) fn inline_compute(&mut self, value: &Expression, stores: &[Store], checked: bool, continues: bool) -> bool {
-        if !self.may_inline() || checked {
+        if !self.may_inline() {
             return false;
         }
         let numbers = arithmetic::computed_with(self.rules(), value, stores);
         let Some(computed) = bounds(value, numbers, None) else { return false };
         let mut targets = Vec::new();
         for s in stores {
-            let Some(n) = integer(&s.to).filter(|_| !s.rounded) else { return false };
+            let Some(n) = integer(&s.to) else { return false };
             let b = match &s.with {
                 None => computed,
                 Some(e) => match bounds(e, numbers, Some(computed)) {
@@ -599,11 +672,15 @@ impl Gen<'_> {
                 },
             };
             // As Number::put has it: with the digits of the item, which are cut off where
-            // there are more.
+            // there are more, or rounded half away from zero.
             let at_item = match n.scale - b.scale {
                 by if by < 0 => {
                     let unit = 10i128.pow(by.unsigned_abs());
-                    let cut = match (b.bounds.least.checked_div(unit), b.bounds.most.checked_div(unit)) {
+                    let cut = |v: i128| {
+                        let v = if s.rounded { v.checked_add(unit / 2 * v.signum())? } else { v };
+                        v.checked_div(unit)
+                    };
+                    let cut = match (cut(b.bounds.least), cut(b.bounds.most)) {
                         (Some(least), Some(most)) => Bounds::of(least, most),
                         _ => None,
                     };
@@ -627,7 +704,8 @@ impl Gen<'_> {
                 None => v.clone(),
                 Some(e) => self.inline_value(e, Some((&v, computed.scale))),
             };
-            self.store_integer(&w, b, &s.to, &n, from);
+            let checked = checked.then(|| Checked { ty: super::numbers(numbers), value: &w, scale: from, rounded: s.rounded });
+            self.store_integer(&w, b, &s.to, &n, from, s.rounded, checked.as_ref());
         }
         self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));
         true
