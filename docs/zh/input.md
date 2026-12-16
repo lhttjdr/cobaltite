@@ -1,6 +1,6 @@
 # 描述程序的输入
 
-本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `0495ce8`。
+本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `751b633d`。
 
 `cobaltite run --input case.toml PROG.cbl` 按一个文件的描述执行程序：`ACCEPT` 得到什么、文件在哪里、程序以什么参数被调用、日期和时间、各开关的初始状态，以及不存在的程序会做什么。
 
@@ -152,6 +152,7 @@ sqlstate = "40001"
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
 | 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
 | Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
 | 其他任何语句 | `sqlcode`；没有条目时，按 `other-sql` 所述 |
 
 有 `rows` 时，若没有 `sqlcode` 则为 0。一行为每个宿主变量给出一个值，对结构则为其中每个数据项给出一个值。表在每个出现中得到一行。`{ null = true }` 需要指示变量，并使该变量保持原值。还可以有以下内容：
@@ -215,15 +216,15 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 ### Pro*COBOL 的选项
 
-改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出： `--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
+改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
 
 | 选项 | 改变什么 |
 |---|---|
-| `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、 `SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
+| `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
 | `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。 |
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
-| `DYNAMIC`、 `TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
+| `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写那些不起作用的选项，因为手册规定上表中的选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
@@ -257,3 +258,26 @@ PROGRAM PROG
 
 对于 Pro*COBOL（`--sql oracle`），其后用 `@` 指名数据库链接的表或过程，例如 `SCOTT.EMP@REMOTE.EXAMPLE.COM`，显示为 `SCOTT.EMP through the database link REMOTE.EXAMPLE.COM`。对于其他数据库，`@` 是名字的一部分。
 对 Pro*COBOL，`AT` 和数据库名写在答案所对应的语句前面：`AT REMOTE DELETE FROM T1` 需要 `statement = "AT REMOTE DELETE ..."`，因为 `DELETE ...` 的答案是给默认数据库的。用 `AT :DB-NAME` 时写成 `"AT :DB-NAME DELETE ..."`，再用 `with = { DB-NAME = "ORACLE1" }` 区分不同的数据库。游标的 `OPEN` 带有其 `DECLARE` 的 `AT`；`PREPARE`、`EXECUTE` 和 `DESCRIBE` 带有其语句的 `DECLARE STATEMENT` 的 `AT`。`COMMIT` 和 `ROLLBACK` 只关闭同一数据库上的游标。表显示为 `EMP at the database REMOTE`。
+
+## Micro Focus 的指令
+
+不读 Micro Focus IDE 的项目文件（`.cblproj`、`.mfproj`），也不读其项目属性中的设置，例如其中的 `DIALECT`。这类设置所表达的内容，写成 Micro Focus 的指令：每条指令是 `$SET` 之后的文本，写在 `cobaltite.toml` 或命令行中。它们只用于方言 `mf`。
+
+```toml
+[source]
+dialect = "mf"
+directives = ['DIALECT"OSVS"', 'USE"proj"']
+```
+
+```
+cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+```
+
+`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。
+
+指令按 Micro Focus 手册（Visual COBOL 8.0 的 GUID-BC811861）的顺序生效，后面的覆盖前面的：
+
+1. `cobol.dir`：先在当前文件夹中找，再到 `COBDIR` 下的 `etc` 中找；给出 `NOCOBOLDIR` 时不读。
+2. `$COBDIR/etc/cobopt` 中的 `-C` 选项，然后是环境变量 `COBOPT` 中的。手册注明这两项仅适用于 UNIX，所以只在 UNIX 上读取。
+3. `cobaltite.toml` 的指令和命令行的指令。
+4. 源程序中的 `$SET`。

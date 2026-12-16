@@ -77,18 +77,24 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): `COMMIT ... COMMENT` and `FORCE` (E-11); `RETURNING ... INTO` of INSERT,
-    UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO` (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE
-    ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`,
-    `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
-    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
-    statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Not understood (checked for each): `COMMIT ... COMMENT` and `FORCE` (E-11); `CALL ... INTO` (E-9, 6-18); `FOR :n
+    OPEN` (7-12, E-51); `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`,
+    `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE`
+    of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27);
+    all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
       **find**
-    - `WHENEVER ... DO CALL` of a name without quotes is refused: the manual only says that the name may have to
-      be in quotes (8-13). **run**
+    - `WHENEVER ... DO CALL` of a name without quotes is refused. The manual says only that the name "may have to be
+      in double quotes" (8-13), and its example has them. Looked for more in the Programmer's Guide of 8.1.5 to 26
+      (the same sentence in each), in the Release Notes of 12.1 to 23 and the Getting Started guides (not mentioned),
+      in the Precompilers 1.8 Programmer's Guide (where DO CALL is for FORTRAN) and in the Pro*COBOL 1.8 Supplement
+      (not mentioned): none says what a name without quotes is. **run**
+    - Tables of host variables in `RETURNING ... INTO` are refused. The manual of Pro*COBOL does not tell how they
+      are used (5-7, E-23, E-40, E-64); the same in its versions of 8.1.5 to 26 and in the FOR clause (7-12). The
+      SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
+      **run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
@@ -120,10 +126,12 @@ Dynamic SQL:
     SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**
 
 26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
+27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and
+    is NOT FOUND without one (G 5-7, E-23, E-40, E-64, 8-15).
 
 Names of tables:
 
-27. Done: a database link after a table or a procedure is told apart from its name (see input.md).
+28. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 
@@ -480,10 +488,11 @@ no longer reserved is reported. Left out:
     `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it.
   - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
     whether it is flagged needs to know whether the word is a constant.
-  - `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0.
-  - Data names in the `LABEL` clause of the file description of a report, for `VSC2`: the box could not be read
-    with certainty.
   A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
+  Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
+  Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
+  for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
+  Visual COBOL and Enterprise Developer here; no other manual here has that diagram.
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
   A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
   before a `COPY` is not reported: the copybook may hold it.
@@ -521,15 +530,28 @@ no longer reserved is reported. Left out:
   one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
   `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 - Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
-  `--directives` and the files `DIRECTIVES` or `USE` name are read; `cobopt` and `COBOPT` of the `cob` command
-  are not, nor are `DIALECT` and the other settings of a project of the IDE.
+  `$COBDIR/etc/cobopt` and `COBOPT` (on UNIX alone, as the manual has it), `--directives` and the files
+  `DIRECTIVES` or `USE` name are read; `DIALECT` and the other settings of a project of the IDE are not. Of the
+  options of `cob` only `-C` is taken, whose text is as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): what
+  else in them sets directives is not told. Looked up in all the manuals here, and in those of the worktree
+  `mf-rules` (Server Express 2.0), which ways to write `-C` are shown: in single quotes (`cob -C 'addsyn "low"
+  == "lowlight"' a.cbl`, HRCDRHCDIR13, 4C and 50 of Visual COBOL 11.0, cyadir of Server Express 2.0), in double
+  quotes (`cob filename -C "[ directives ] preprocess( preproc ) [ preproc-params ]"`, prprep of Server Express
+  2.0) and without quotes (`cob class1.cbl -C jvmgen -C ilref(class2)`, HRCDRHCDIRBT of Visual COBOL 11.0,
+  GUID-5A026D58 of Visual COBOL 8.0). No manual shows `-C` joined to its text, as `-CNOMF`, which is therefore
+  not taken. The pages about `cobopt` and `COBOPT` apart from GUID-BC811861 (BKCYCYAENV of Enterprise Developer
+  3.0 and Visual COBOL 3.0, fhname of Net Express 3.0) tell no more.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
   syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported. Searched all the manuals here,
   from Object COBOL 4.1 to Visual COBOL and Enterprise Developer 11.0: these words are only in the tables of
   reserved words (lrares, HRLHLHARES01U005), and `ACTUAL` only in `ACTUAL-PARAMS`.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
-  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1).
+  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1). Looked up in
+  all the manuals here and in those of the worktree `mf-rules`: the pages which have both NOTE and free format
+  are only tables of contents; the sections "Free Format" (lrintr of Net Express 3.0, 3.1 and 4.0, Server Express
+  2.0 and Object COBOL 4.1, which lrcpro refers to) say that there is no distinction between area A and area B,
+  and nothing of NOTE.
 - A quote in the text of NOTE, as in `NOTE DON'T.`, starts no literal only where the dialect of the sources is
   given and reserves NOTE at that point (Micro Focus with `OSVS`, `DOSVS` or `VSC2` 1 or 2, Fujitsu): the
   literals are split up again after COPY and REPLACE, which still see them, so a `COPY` which follows such a

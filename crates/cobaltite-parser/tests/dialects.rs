@@ -1184,6 +1184,12 @@ fn flags_of_micro_focus_by_file_formats() {
     assert_eq!(with(osvs, seq, &fd(" REPORT R RECORDING MODE IS F")), [""; 0]);
     assert_eq!(with(vsc2, seq, &fd(" REPORT R DATA RECORDS ARE R")), ["DATA"]);
     assert_eq!(with(osvs, seq, &fd(" REPORT R DATA RECORDS ARE R")), [""; 0]);
+    // Data names in the LABEL clause of a report file are OS/VS COBOL and Micro Focus.
+    let named = "FD F REPORT R LABEL RECORDS ARE R. 01 R PIC X.";
+    assert_eq!(with(vsc2, seq, named), ["R"]);
+    assert_eq!(with(osvs, seq, named), [""; 0]);
+    assert_eq!(with("", seq, named), [""; 0]);
+    assert_eq!(with(vsc2, seq, "FD F LABEL RECORDS ARE R. 01 R PIC X."), [""; 0]);
     // A sort file: EXTERNAL or DYNAMIC after ASSIGN TO, and FILE STATUS or SORT STATUS.
     let sd = "SD F. 01 R PIC X.";
     assert_eq!(with(osvs, "SELECT F ASSIGN TO EXTERNAL \"F\".", sd), ["EXTERNAL"]);

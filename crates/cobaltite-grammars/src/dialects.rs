@@ -1234,6 +1234,10 @@ fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)>
             // Of a report file (HRLHLHRWRI0G): what OS/VS COBOL has, which VS COBOL II lacks.
             found.extend(find(entry, "recordingMode").and_then(|m| m.start_token()).map(|t| (t, "recording mode of a report file")));
             found.extend(find(entry, "dataRecords").and_then(|m| m.start_token()).map(|t| (t, "DATA RECORDS of a report file")));
+            // The icon OSVS is on the box of the data names, as the icons of this diagram are on
+            // their boxes (HRLHLHRWRI01IMG).
+            let names = find(entry, "labelRecords").and_then(|l| find(&l, "dataName"));
+            found.extend(names.and_then(|n| n.start_token()).map(|t| (t, "data name in the LABEL clause of a report file")));
         }
         if !is_fd {
             continue;
