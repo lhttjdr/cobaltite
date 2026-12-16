@@ -1,14 +1,15 @@
 # 方言のバージョン：その仕組みと出所
 
-> これは英語の `docs/dialect-versions.md` の翻訳です。正となるのは英語版です。コミット `50744e7` から翻訳しました。英語版：[dialect-versions.md](../dialect-versions.md)
+この文書は英語版 [`docs/dialect-versions.md`](../dialect-versions.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
-これに取り組む人のための文書です。何を選べるかは [README](README.md#バージョン) に、何がサポートされているかは [compatibility.md](compatibility.md) にあります。各バージョンがいつ出たかは [dialect-history.md](../dialect-history.md) にあります。
+これに取り組む人のための文書です。何を選べるかは [README](README.md#バージョン) に、何がサポートされているかは [compatibility.md](compatibility.md) にあります。各バージョンがいつ出たかは [dialect-history.md](dialect-history.md) にあります。
 
 ## コードの中で
 
 - `crates/cobaltite-grammars/src/dialects.rs`：方言とそのバージョン。古いものが先です。バージョンなしの名前は最新のものを意味します。
-- `crates/cobaltite-grammars/kg/Cobol.kg`：規則の一部の前に付ける印。たとえば `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比較の後のバージョンは、 `dialects.rs` の一覧にあるものでなければなりません。
-- `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、 `WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
+- `crates/cobaltite-grammars/kg/Cobol.kg`：規則の一部の前に付ける印。たとえば `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比較の後のバージョンは、`dialects.rs` の一覧にあるものでなければなりません。`OSVS`、`DOSVS`、`VSC2<3` は、その指令を伴う Micro Focus で、この指令は IBM の古いコンパイラの語を予約します。そのような構文はその指令があるときだけ存在し、`%except(MF OSVS)` の中でも同様です。指令は語を予約するだけなので（HRLHLHNOTN）、マニュアルで `OSVS` と印の付いた構文のうち、これらの語をどれも必要としないものは `%only(MF)` です。たとえば `= TO`、`> THAN`、`A (= B OR > C)`、ピリオドのない節と段落の見出しです。括弧は引用符の代わりになるので、`$SET` は `VSC2(2)` を `VSC2"2"` として読みます（HRCDRHCDIR0X）。
+- `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`：これらの指令が予約するもの。Visual COBOL 8.0 の表によります（VSC2 のレベルについては `WORD 1 2`）。`MF-ANS85.txt` と `MF-ANS74.txt` は、その表の列 `85`（指令 ANS85）と `74`（指令なし）です。これらはどのレベルでも数えます。レベル（`MF"n"`）は Micro Focus 自身の語しか変えず（HRCDRHCDIR4E）、ANS85 はデフォルトで有効だからです（HRCDRHCDIR18）：そのため、`MF.txt` ではレベル 7 からある `BINARY` は、レベル 1 から予約されます。レベル 22 では `MF.txt` がそれらをすべて持ちます。`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"ANS85"` が設定する `NOMF` があると、それらだけが数えられます。`NOMF` または `NOANS85` があると、厳格モードは、もう予約されていないキーワードを報告します。語を必要とする構文は、その語が予約されているところにしか存在しないからです。これらのファイルはどれも、`MF.txt` と同じく、SQL の型の名前である `CHAR-VARYING` を除いています。作り直すには、`HRLHLHARES01U005.html` の最初の表の行を取ります：最初のセルが語で（`[EVALUATE]` の `[ ]` と `1. SELF` の番号は除きます）、続いて列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD、ACU が来ます。`...` は空のセルです。
+- `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。配置はバージョンに依存しません。
 
@@ -23,7 +24,7 @@
 
 ## detect の判定方法
 
-`cobaltite detect`（`crates/cobaltite-parser/src/detect.rs`）は、重み付けなしで3種類の証拠を持ちます：
+`cobaltite detect`（`crates/cobaltite-parser/src/detect.rs`）は、重み付けなしで 3 種類の証拠を持ちます：
 
 1. 方言やバージョンを除外するもの：文法の印による、それらが持たない構文と、それらが予約する名前。
 2. 一つだけが持つもの：そのような構文、いくつかの指令、そして Visual COBOL のプロジェクトファイル（`.cblproj`、`.cobolProj`、`.project`）。後者はソースが何でコンパイルされるかを示します。
@@ -56,9 +57,9 @@
 
 NetCOBOL について分かっていること：
 
-- `LOCAL-STORAGE` と `RECURSIVE` は、リリースノートによれば V10.4 で入りました（ほかのシステム向けの V10.5 はどちらも持っていません：その語は V10.2 のものです）。V11.0 はさらに5つの語を持ち、 UTF-32 と文字の変換に関わるものなので、そのバージョンのものとみなしています。 V10.4 自体の一覧は見つかりませんでした。
+- `LOCAL-STORAGE` と `RECURSIVE` は、リリースノートによれば V10.4 で入りました（ほかのシステム向けの V10.5 はどちらも持っていません：その語は V10.2 のものです）。V11.0 はさらに 5 つの語を持ち、UTF-32 と文字の変換に関わるものなので、そのバージョンのものとみなしています。V10.4 自体の一覧は見つかりませんでした。
 - `COMP-6` は V11.1 では .NET 用だけで、V12.0 でほかのものにも入りました。語の一覧は V11.1 からそれと `COL` を持っています。V12.0 と V12.2 の一覧は同じです。
-- V13.0 は次のものを追加しました：`COPY` と `REPLACE` での語の一部、`ADD` と `SUBTRACT CORRESPONDING` での数字でないデータ項目を持つ集団項目、`INSPECT` の `TRAILING` 指定、`MOVE` の送り出し側としての整数関数と数値関数、整数が書けるところならどこでも `LENGTH`、`ACCEPT` と `DISPLAY` の `COMMAND-LINE`、そしてほかのコンパイラと同じような利用者語とゾーン10進数です。リリースノートは予約語について何も述べておらず、オプション `RSV` は V12 にも V13 にもセットを挙げていませんが、それは何の証明にもなりません： V11.1 の語についてもセットを持っていないからです。
+- V13.0 は次のものを追加しました：`COPY` と `REPLACE` での語の一部、`ADD` と `SUBTRACT CORRESPONDING` での数字でないデータ項目を持つ集団項目、`INSPECT` の `TRAILING` 指定、`MOVE` の送り出し側としての整数関数と数値関数、整数が書けるところならどこでも `LENGTH`、`ACCEPT` と `DISPLAY` の `COMMAND-LINE`、そしてほかのコンパイラと同じような利用者語とゾーン 10 進数です。リリースノートは予約語について何も述べておらず、オプション `RSV` は V12 にも V13 にもセットを挙げていませんが、それは何の証明にもなりません：V11.1 の語についてもセットを持っていないからです。
 
 `MFLEVEL` のレベル。その指令についてのページによります（11.0 からは `LANGLEVEL` と呼ばれます）：
 
@@ -73,22 +74,23 @@ NetCOBOL について分かっていること：
 | 16 | Visual COBOL R3 | 24 | 11.0 |
 | 17 | Visual COBOL 2.2 Update 1 | | |
 
-23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。
+23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。
 
 Micro Focus が文脈依存と呼ぶ語は、ほかの場所では名前なので一覧に入っていません。ただし 5.0 までの表はそれらを予約語の中にも入れています。いくつかは後になって文脈依存になりました：6.0 の表は `PARSE`、`ENCODING` などを、2.3 の表は `NAME` を移しています。`TRANSACTION` は 3.0 からなくなっています。
 
 マニュアルのある場所（2026-12）：
 
-- Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`。 `HRLHLHARES01U005.html`（予約語）、`HRLHLHARES04.html`（文脈依存語）、 `HRCDRHCDIR4E.html`（レベル）があります。製品は `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` などです。すべてのバージョンの変更は docs-be.rocketsoftware.com の "Cumulative Changes from Server Express to Visual COBOL" にあります。これらはプログラムで読めます。
+- Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`。`HRLHLHARES01U005.html`（予約語）、`HRLHLHARES04.html`（文脈依存語）、`HRCDRHCDIR4E.html`（レベル）があります。製品は `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` などです。すべてのバージョンの変更は docs-be.rocketsoftware.com の "Cumulative Changes from Server Express to Visual COBOL" にあります。これらはプログラムで読めます。
 - Fujitsu：`https://resources.global.fujitsu/software/manual/<number>/<edition>/`。たとえば `b1wd-3477/04enz000/b1wd-3477-04enz0.pdf`。これらもプログラムで読めます。
 
 さらに作業する前に知っておくとよいこと：
 
 - IBM の PDF の語の表は、`pdftotext -table` で抽出しないと列が崩れます。
 - Micro Focus の表は、SQL の型の名前（`CHAR`、`BLOB`、...）をすべての方言に与えています。それらは NIST のプログラムで名前として使われているので、除きました。
-- microfocus.com と docs.rocketsoftware.com（Visual COBOL のマニュアル）はプログラムに読まれることを望まず、 software.fujitsu.com はロボットを検査します。いずれもブラウザなら読めます。
-- Fujitsu の語の一覧のシステムの列は、`pdftotext -table` でないと正しい位置に来ません。 CODASYL と ANSI の列の印は NetCOBOL の語ではありません。
-- GnuCOBOL の NEWS は 3.2 で予約語が変わったと述べていますが、一つも挙げていません。 gnucobol.sourceforge.io/guides に 2.2 の Programmer's Guide があり、その一覧と比較できるでしょう。
+- Visual COBOL 8.0 の表では、`XML` はどちらの規格の語でもないのに、74、OS、DVS も含めてすべての列を持っています。`MF-ANS74.txt` と `MF-ANS85.txt` からは除いています。そうしないと、`MF.txt` では 12 から持つのに、すべてのレベルで予約されてしまうからです。DVS は、74 が持つ `OUTPUT`、`LENGTH`、`TABLE`、`LINAGE-COUNTER` と通信の語を持ちません。74 は指令を必要としない（表には "none" とあります）ので、これらは `DOSVS` でも予約されたままです。`EVALUATE` は `[EVALUATE]` と書かれており、そのために一度 `MF-VSC2.txt` から抜け落ちたことがあります。
+- microfocus.com と docs.rocketsoftware.com（Visual COBOL のマニュアル）はプログラムに読まれることを望まず、software.fujitsu.com はロボットを検査します。いずれもブラウザなら読めます。
+- Fujitsu の語の一覧のシステムの列は、`pdftotext -table` でないと正しい位置に来ません。CODASYL と ANSI の列の印は NetCOBOL の語ではありません。
+- GnuCOBOL の NEWS は 3.2 で予約語が変わったと述べていますが、一つも挙げていません。gnucobol.sourceforge.io/guides に 2.2 の Programmer's Guide があり、その一覧と比較できるでしょう。
 - GnuCOBOL は GPL の下にあります：そこからは事実を取り、テキストやコードは取らないでください。
 
 ## 比較したもの
@@ -106,6 +108,6 @@ Micro Focus が文脈依存と呼ぶ語は、ほかの場所では名前なの�
 510 ファイルのうち 18 は完全には構文解析されませんが、構文が足りないためのものはありません：
 
 - 459 のプログラムのうち 5 つ（`IX302M`、`RL302M`、`SQ302M`、`NC174A`、`NC254A`）は、句やリテラルの代わりに `XXXXX053` のようなプレースホルダを持ち、コンパイラごとに埋める必要があります。
-- 51 の登録集のうち 13 は、それ単独では COBOL ではありません：データ記述、ファイル記述、`IF` の途中で始まるか終わるもの（`K101A`、`K1FDA`、`K1P01`、`K1PRC`、`K1W01`、 `K1W02`、`K1W03`、`K3SML`、`K5SDA`、`K5SDB`、`KP009`）、または `REPLACING` が取り除く無意味なものを持つもの（`KP004`、`KP010`）です。それらをコピーするプログラムの中では（`--preprocess -I`）、そのテキストはすべて構文解析されます。
+- 51 の登録集のうち 13 は、それ単独では COBOL ではありません：データ記述、ファイル記述、`IF` の途中で始まるか終わるもの（`K101A`、`K1FDA`、`K1P01`、`K1PRC`、`K1W01`、`K1W02`、`K1W03`、`K3SML`、`K5SDA`、`K5SDB`、`KP009`）、または `REPLACING` が取り除く無意味なものを持つもの（`KP004`、`KP010`）です。それらをコピーするプログラムの中では（`--preprocess -I`）、そのテキストはすべて構文解析されます。
 
 IBM、Micro Focus、Fujitsu のどのバージョンも、そのコンパイラ自体とは比較していません。これは [行いません](compatibility.md#比較していないコンパイラ)。ベンダーがそれを許可していないからです。

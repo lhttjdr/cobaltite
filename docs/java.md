@@ -102,7 +102,8 @@ interpreter decides what is right, and the tests compare with it.
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in
   another program by the name of its module, from `Cobol.calledName`. If the two are the same,
-  `Cobol.calledApart` puts a `/` before the name of the module, and so do the cases.
+  `Cobol.calledApart` puts a `/` before the name of the module, and so do the labels of the
+  `case`s of the `switch` for the programs which are not in another one.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.

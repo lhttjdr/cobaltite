@@ -1,15 +1,15 @@
 # Java への変換：その仕組み
 
-> これは英語の `docs/java.md` の翻訳です。正となるのは英語版です。コミット `50744e7` から翻訳しました。英語版：[java.md](../java.md)
+この文書は英語版 [`docs/java.md`](../java.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
-`crates/cobaltite-java` を変更する人のための文書です。サポートされているものは [compatibility.md](compatibility.md#javaへの変換) にあります。
+`crates/cobaltite-java` を変更する人のための文書です。サポートされているものは [compatibility.md](compatibility.md#java-への変換) にあります。
 
 ## 目標
 
 - Java のコードは人が読み、保守するためのものです。COBOL を実行する手段ではありません：それは `cobaltite run` の役目です。
 - 段落はメソッドに、集団項目はクラスに、レベル 88 はメソッド `isXxx()` になり、注記は残します。COBOL のためにコードが醜くなる場合、醜くなるのはその箇所だけです。
 - プログラムが黙って別のことをすることは決してありません。可能な場合は注記を付けます。サポートしないものはエラーで拒否し、おおまかに変換することは決してしません。
-- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、 `HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。
+- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。
 
 ## 何がどこから来るか
 
@@ -27,12 +27,12 @@
 
 - **数値**は、その値の範囲によって `int`、`long`、`BigDecimal` になります。テキストは末尾の空白なしで保持します。
 - **`COMP-1` と `COMP-2`** は、GnuCOBOL の規則により `float` と `double` です。Java は各結果を丸めてしまうので、それらから計算するものは全桁を持つ `BigDecimal` です（`Cobol.exact`）。収まらない部分は `Cobol.toDouble` が切り捨てます。そのような数値が小数点以下を何桁持つかはプログラムしか知らないので、それを必要とする商は `Cobol.quotient` であり、その構成要素は `setScale` で小数桁を得ます（`Translator::exact`）。`Cobol.compareFloating` は、わずかに異なっていても等しいとみなす二つのデータ項目またはリテラルのためのものです。文字としては、それらは数値のバイトです（`stored.rs` の `Format`）。
-- **IBM の浮動小数点**は16進であり、`HexFloat`（`hexadecimal.rs`）です。式の中の何かが浮動小数点である場合、または結果を受け取るデータ項目が浮動小数点である場合、IBM と同じく、式全体を浮動小数点で計算します。 `SQRT` などの関数も同様です。両者とも最も近い数値に丸めるので、桁はインタプリタが持つものと同じです。 IBM でサイズエラーになる箇所には `HexFloat.SizeError` があり、プログラムを終了させるか、 `ON SIZE ERROR` のために捕捉されます。`HexFloat` は作られたもとのバイトを保持します。集団項目の `MOVE` は、どの結果も持たないバイトを与えうるからです。
+- **IBM の浮動小数点**は 16 進であり、`HexFloat`（`hexadecimal.rs`）です。式の中の何かが浮動小数点である場合、または結果を受け取るデータ項目が浮動小数点である場合、IBM と同じく、式全体を浮動小数点で計算します。`SQRT` などの関数も同様です。両者とも最も近い数値に丸めるので、桁はインタプリタが持つものと同じです。IBM でサイズエラーになる箇所には `HexFloat.SizeError` があり、プログラムを終了させるか、`ON SIZE ERROR` のために捕捉されます。`HexFloat` は作られたもとのバイトを保持します。集団項目の `MOVE` は、どの結果も持たないバイトを与えうるからです。
 - **厳密な結果を持たない関数**（`SQRT` など）は `Functions.java` にあり、インタプリタが GnuCOBOL について持つ桁を使います：最大 96 桁で、`elementary.rs` と同じように計算します。`HexFloat` も同じ級数を使い、自分の桁に丸めます。
 - **べき乗**で指数が整数リテラルでないものは、GnuCOBOL では `Functions.power` です。整数の指数では全桁を、それ以外では関数の桁を使います。`exact.rs` と同じです。負の数の小数を含むべき乗は `Functions.NoPower` であり、ゼロ除算と同じように捕捉されます。`ON SIZE ERROR` がある場合、文は `try` の中にあります（`compute_parts_checked`）。0 の 0 乗は 1 として格納しますが、そこではやはりサイズエラーです：そのとき `Functions.power` は `Functions.zeroPower` を設定し、文は事前にそれを false にします。
-- **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。 IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.limitedSum` と `HexFloat.limited` が `HexFloat.SizeError` を投げるので、`ON SIZE ERROR` は `try` の中にあります。 IBM では、それ以外の引数はほかの場所と同じく、各段階の桁で計算します。IBM が関数を浮動小数点で計算する場合（浮動小数点のデータ項目や、`MEAN` などの場合）、それは `HexFloat[]` です（`hexadecimal.rs` の `every_hexadecimal`、`all_arguments`）。
-- **数値を返す関数の DISPLAY** は、GnuCOBOL と同じように `Cobol.shownComputed` で表示します：それを収める余地のある2進数の桁、または必要なだけの桁です。`MAX`、`MIN`、`MEDIAN` は、それが該当する引数を表示します。添字 ALL が表すものも同様です：`shown_arguments` は、各引数について `DISPLAY` が示すものの `String[]` を作り、そこでは出現の経路がデータ項目の代わりになります（`occurrence`）。 `MEDIAN` がそうなるのは引数の数が奇数の場合だけで、同じ値の最初のものです（`Functions.shownMedian`）。
-- **RANDOM** はインタプリタと同じ数を返します。1回の実行のすべてのプログラムは一つの状態から進み、その状態は最初 0 です。文ごとにちょうど1回呼び出されます。`DISPLAY` が `MAX` や `MIN` の引数を示し、その中に `RANDOM` がある場合、まず位置を計算し、その後状態を戻して、表示するもののために引数を再び計算します。インタプリタと同じです（`Functions.pickedAgain`）。
+- **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.limitedSum` と `HexFloat.limited` が `HexFloat.SizeError` を投げるので、`ON SIZE ERROR` は `try` の中にあります。IBM では、それ以外の引数はほかの場所と同じく、各段階の桁で計算します。IBM が関数を浮動小数点で計算する場合（浮動小数点のデータ項目や、`MEAN` などの場合）、それは `HexFloat[]` です（`hexadecimal.rs` の `every_hexadecimal`、`all_arguments`）。
+- **数値を返す関数の DISPLAY** は、GnuCOBOL と同じように `Cobol.shownComputed` で表示します：それを収める余地のある 2 進数の桁、または必要なだけの桁です。`MAX`、`MIN`、`MEDIAN` は、それが該当する引数を表示します。添字 ALL が表すものも同様です：`shown_arguments` は、各引数について `DISPLAY` が示すものの `String[]` を作り、そこでは出現の経路がデータ項目の代わりになります（`occurrence`）。`MEDIAN` がそうなるのは引数の数が奇数の場合だけで、同じ値の最初のものです（`Functions.shownMedian`）。
+- **RANDOM** はインタプリタと同じ数を返します。1 回の実行のすべてのプログラムは一つの状態から進み、その状態は最初 0 です。文ごとにちょうど 1 回呼び出されます。`DISPLAY` が `MAX` や `MIN` の引数を示し、その中に `RANDOM` がある場合、まず位置を計算し、その後状態を戻して、表示するもののために引数を再び計算します。インタプリタと同じです（`Functions.pickedAgain`）。
 - **PERFORM と GO TO：** 実行（PERFORM）されるだけの段落はメソッドです。単なる早期リターンでないジャンプがある場合、メソッドは次の段落を返し、ループがそれで続きます。
 - **戻る前に再び実行される PERFORM** は、Java では GnuCOBOL での動作と同じことをします。インタプリタは Enterprise COBOL と同じように動作します。注記（`AGAIN`）がそれを知らせます。
 - **CALL：** 呼び出されるクラスは一つのオブジェクト `program` を持ちます。呼び出しの間でデータを保持するからです。パラメータはそのフィールドです：呼び出し側はそれを設定し、`run()` を呼び出し、そこで変更されうるものを取り戻します。それはコピーですが、ほかの何からも見えない間は記憶域そのものと同じです。
@@ -40,15 +40,15 @@
 - **入れ子のプログラム**は内部クラスで、それを囲むプログラムの中に一つのオブジェクトを持ちます。そのため、囲むプログラムと同じように GLOBAL データをフィールドとして使います。ソース単位の中で同じ名前を二度使うことはありません。ただし `run` と `closeFiles` は除きます。
 - **CANCEL** は新しいオブジェクトを作ります。プログラムのファイルは、その前に `closeFiles()` で閉じます。名前がデータ項目にある場合は、`CALL` と同じく `switch` です。
 - **複数のデータ項目への MOVE** は、それぞれについて転記するものを取り直します。そのうちの一つを設定することでそれが変わりうる場合は拒否します。
-- **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。 IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、 `Cobol.calledApart` がモジュールの名前の前に `/` を付け、case もそうします。
+- **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、`Cobol.calledApart` がモジュールの名前の前に `/` を付け、`switch` のうち他のプログラムの中にないプログラムの `case` のラベルもそうします。
 - **IBM のリテラルと NODYNAM による CALL**：プログラムのクラスは、プログラムが存在する間、どのように呼び出されたかを `calledDynamically` に保持します。そのようにも動的にも呼び出されるプログラムは二重に存在することになるので、それが起きた時点で拒否します。
 - **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。
 - 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
 - **ON EXCEPTION** は注記とともに省きます：プログラムはすべて揃っているからです。
 - **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
 - **ファイル：** `read()` は終わりで null を返します。`WRITE ... FROM` と `READ ... INTO` でしか使われないレコードはフィールドを持ちません。
-- **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、 `withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
-- **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます： `c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。 `try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS` （`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。
+- **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、`withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
+- **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。
 - **ファイルの規則**は、インタプリタと同じく、それぞれ独立に従います：`asGnuCobol()` は GnuCOBOL の状態コード（`files.status`）、`counted()` または `varying()` はレコードの前の長さ（`files.length-of-record`）、`over(...)` と相対ファイルの `keepsRest()` は領域の残り（`files.rest-of-area`）です。そのため規格は、IBM の状態コードと GnuCOBOL の長さと領域を併せ持てます。
 - `LOCK`、`NO REWIND`、`REEL` または `UNIT` を伴う **`CLOSE`** は `closeWithLock()`、`closeNoRewind()` または `closeReel()`、`OPEN … NO REWIND` は `noRewind()` です。状態コードはインタプリタと同じです：`LOCK` で閉じたファイルを再び開くと 38、テープでないファイルは 07 になります。
 - **`SAME RECORD AREA`**：これを共有するファイルのレコードは一つの `Cobol.Area` にあり、大きさは最大のレコードです。小さいレコードはその一部です。
@@ -59,7 +59,7 @@
 - **`EXTERNAL`** のレコードは領域で、その記憶域は `Cobol.external(record, name, size, program, canBeShorter)` が与えます。最初のプログラムがバイト 0 で作り、ほかのプログラムは長さが許す限り同じものを受け取ります。`EXTERNAL` ファイルは一つの `CobolFile` で、`CobolFile.external(name, () -> ...)` が最初のプログラムのために作ります。各プログラムはそれでも自分の `FILE STATUS` を設定し、自分の宣言部分を持ちます。
 - **ファイルのエラーの宣言部分**は、クラス `CobolFile.Declarative` のフィールドで、その節を実行します。文は、プログラムがそのファイルのために持つ宣言部分をファイルに指示します：`f.declaring(errors).openInput()`。`f.declare()` はそのとき必要なもの、つまりファイルを開いたモードに対する最初のものを実行します。実行した場合、文の残りは省かれます：`if (!f.declare()) { ... }`。`unexpected()` は、文にそのための指定がないので、ファイルの終わりや無効なキーがエラーであることを示します。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは、そのプログラムのクラスのフィールドで、そのクラスはこのプログラムのクラスを囲んでいます：`Outer.this.errUse`。
 - **名前がデータ項目にあるファイル**は、開く前に毎回名前を指示されます：`f.named(path).openInput()`。
-- **OPTIONAL ファイル**はそのことを指示されます（`optional()`）。存在しないファイルは、入力ではレコードを持たず、それ以外では作られます。インタプリタと同じです。そのとき `OPEN` の状態は "05" です。 `OUTPUT` については GnuCOBOL の行順ファイルの場合だけです。cobc と同じく、ディレクトリがない GnuCOBOL の I-O ファイル（順ファイルまたは相対ファイル）と、I-O で開いた行順ファイルは作られません：それらはレコードを持たず、`REWRITE` は "43"、相対ファイルへの `WRITE` は "24" を返します。GnuCOBOL では、存在しないファイルに対するキーによる最初の `READ` は終わりを知らせます。
+- **OPTIONAL ファイル**はそのことを指示されます（`optional()`）。存在しないファイルは、入力ではレコードを持たず、それ以外では作られます。インタプリタと同じです。そのとき `OPEN` の状態は "05" です。`OUTPUT` については GnuCOBOL の行順ファイルの場合だけです。cobc と同じく、ディレクトリがない GnuCOBOL の I-O ファイル（順ファイルまたは相対ファイル）と、I-O で開いた行順ファイルは作られません：それらはレコードを持たず、`REWRITE` は "43"、相対ファイルへの `WRITE` は "24" を返します。GnuCOBOL では、存在しないファイルに対するキーによる最初の `READ` は終わりを知らせます。
 - **レコード領域の残り**は、短いレコードを読み込んだとき、GnuCOBOL の規則により元のままです。そのため `read()` の前に `over(area.text())` がそこにあるものを知らせます。`READ ... INTO` は読み込んだものだけを受け取ります（`whole(text)`）。相対ファイルでは、レコードの長さとともに領域全体を保持します。
 - **SORT** は `CobolSort`（`sorting.rs`）で、メモリ上のリストです。各キーは、レコードのテキストから自分の部分を取り出す比較子です。レコードの長さが異なる場合、各レコードは自分に属する末尾の空白を保持しますが、GnuCOBOL の規則（`asGnuCobol`）では、すべて領域と同じ長さです。
 - **複数の見方をされる記憶域**は、文字を持つ `Cobol.Area` です（`areas.rs`）：ファイルの複数のレコード、複数のデータ項目が使われる `REDEFINES`、`RENAMES`、そして `IS NUMERIC` の場合や集団項目への `MOVE HIGH-VALUES` の後のように、数値でないことがありうる数値項目です。各記述は、そのデータ項目を取得・設定するメソッドを持つクラスです。それ以外のデータはすべてフィールドのままで、片側しか使われない `REDEFINES` もそうです。
@@ -68,7 +68,7 @@
 - **STRING** はテキストの和で、`Cobol.insert` でその受け取り側に入れます。直前の行が受け取り側、または `INSPECT TALLYING` のカウンタをクリアするだけの場合、文自身がそれを設定します（`take_clearing`）。最初のデータ項目の後で、受け取り側からも何かを取るものは拒否します。
 - **UNSTRING** は、オブジェクト `Cobol.Pieces` から断片を取り出します。**INSPECT** は、どの指定もほかの指定から何かを奪わない場合は `String.replace`、`Cobol.count` などを使い、それ以外では `Cobol.tally` と `Cobol.replacing` を使います。
 - 大きくなりすぎた**カウンタとポインタ**は、`Cobol.counted` でプログラムを終了させます。
-- **コンパイラの規則**は、それが問題になる箇所で `self.ir.rules` として問い合わせます。厳密な算術（GnuCOBOL）では、商は受け取り側が必要とする小数桁を持ち、除数が 100 のようなリテラルの場合は全桁を持ちます。そこからほかのものを計算する場合、商は 38 桁の小数を持ち、被除数が除数より多くの小数桁を持つ場合はさらに多く持ちます（`decimals_of`）。それが `NUMVAL` などの関数の結果に依存する場合は、浮動小数点の場合と同じく、プログラムが調べます。そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。 `MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。
+- **コンパイラの規則**は、それが問題になる箇所で `self.ir.rules` として問い合わせます。厳密な算術（GnuCOBOL）では、商は受け取り側が必要とする小数桁を持ち、除数が 100 のようなリテラルの場合は全桁を持ちます。そこからほかのものを計算する場合、商は 38 桁の小数を持ち、被除数が除数より多くの小数桁を持つ場合はさらに多く持ちます（`decimals_of`）。それが `NUMVAL` などの関数の結果に依存する場合は、浮動小数点の場合と同じく、プログラムが調べます。そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。`MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。
 - **受け取り側が複数ある桁あふれ**は `boolean sizeError` を設定し、最後にそれで `ON SIZE ERROR` を選びます。収まらない受け取り側や、それ自身の除算がゼロ除算になる受け取り側はそのままで、ほかは格納されます。`ADD` と `SUBTRACT CORRESPONDING` は各組でこのフラグを共有します。`ROUNDED` か `ON SIZE ERROR` のある `DIVIDE ... REMAINDER` は 2 回除算します。剰余は丸めていない商のものだからです。商が桁あふれした後も剰余を格納するのは GnuCOBOL だけです（`divide_by_store`）。`P` のある PICTURE では、その数字だけを検査して格納し、数字編集項目では PICTURE の小数点より前の桁数で検査します（`checked_value`）。
 - **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
 - **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。`BY` の後が項目の場合は、IR の `MOVE` です。
@@ -76,10 +76,12 @@
 - **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値の `REPLACING` と `CONVERTING` は拒否されます。IBM では負の数はゼロになっても符号を保ちますが、Java の数値はそれを持てないからです。
 - **WHEN-COMPILED** は `cobaltite run` と同じくプログラムが開始された時刻です：`Cobol.STARTED` で、`Cobol` が読み込まれた時刻を取ります。プロパティ `cobaltite.clock` はテストのためにその時計を固定します。
 - ファイルの終わりにある**完全でない固定長レコード**は、GnuCOBOL の規則によりプログラムを終了させます（`onlyWhole`）：領域の残りが元のままになり、そのために各 `READ` がそれを見なければならなくなるからです。
-- IBM で、短いレコードの後に **READ が未定義のまま残したバイト**は、インタプリタがプログラムを終了させる箇所で、`cobaltite_ir::undefined` の規則によりプログラムを終了させます（`undefined.rs`）。そのようなファイルのレコードは領域であり、`Cobol` は領域の未定義バイトを保持します：`READ` の後の `Cobol.readTo`、文が使うものに対する `Cobol.used`（文の開始時に検査します）、条件の中の `Cobol.defined`、 `WRITE` と `REWRITE` の前の `checking`、そしてインタプリタが追跡しない文（`ACCEPT` など）の開始時の `Cobol.forget` です。領域に入れたものはもう未定義ではありません。そのようなデータ項目の一部への `MOVE` は、その部分だけに入れます。
+- IBM で、短いレコードの後に **READ が未定義のまま残したバイト**は、インタプリタがプログラムを終了させる箇所で、`cobaltite_ir::undefined` の規則によりプログラムを終了させます（`undefined.rs`）。そのようなファイルのレコードは領域であり、`Cobol` は領域の未定義バイトを保持します：`READ` の後の `Cobol.readTo`、文が使うものに対する `Cobol.used`（文の開始時に検査します）、条件の中の `Cobol.defined`、`WRITE` と `REWRITE` の前の `checking`、そしてインタプリタが追跡しない文（`ACCEPT` など）の開始時の `Cobol.forget` です。領域に入れたものはもう未定義ではありません。そのようなデータ項目の一部への `MOVE` は、その部分だけに入れます。
 - **日付と時刻**は `Cobol.clock` から来るので、テストで設定できます。
-- 全体として設定される集団項目の中の**数値の中の空白**は 0 になります。数字でないそれ以外の文字はプログラムを終了させます。それぞれに注記があります。
+- `MOVE`（ゾーン 10 進数への `ZERO` の `MOVE` は除く）、`ACCEPT`、`STRING`、`UNSTRING`、`INSPECT` によって任意の文字を受け取る集団項目の中の**数値**と、プログラムが読み込むレコードの中の数値は、インタプリタと同じく文字を保持するように、`Cobol.Area` に入ります（`areas.rs` の `items_with_any_characters`）。数値は使われるときにだけ調べます。ゾーン 10 進数はその文字として表示・転記され（`xxxText()`）、集団項目から数値への `MOVE` はそこに文字を入れます（`setXxxText`）。それ以外の箇所、たとえば入れ子のプログラムが読み込むレコードでは、そのような数値の中の空白は 0 になり、数字でないそれ以外の文字はプログラムを終了させます。それぞれに注記があります。
 
 ## テスト
 
-`programs.rs`、`files_and_calls.rs`、`nested_and_shared.rs`、`keyed_and_sorted.rs` は機能ごとのプログラムを持ち、クラス全体をテキストとして比較することもします。`hexadecimal.rs` は IBM の浮動小数点用、 `gnucobol.rs` は GnuCOBOL の規則用のものを持ち、ランダムなプログラムも、拒否されなければそれらで比較します。 `random.rs` は、ランダムなデータ、文字列、制御の流れ、レコード、複数の記述や長さを持つレコード、入れ子のプログラム、レコードの長さが異なるファイル、キーを持つファイルを使うプログラムを作ります。 `COBALTITE_FUZZ` はその数、`COBALTITE_SEED` は開始点です。これらには JDK（17 以降）が必要です。 `COBALTITE_COBC` に `cobc` のパスを指定すると、注記 `AGAIN` を持つプログラムを GnuCOBOL と比較します。指定しなければそれらは省きます。
+`programs.rs`、`files_and_calls.rs`、`nested_and_shared.rs`、`keyed_and_sorted.rs` は機能ごとのプログラムを持ち、クラス全体をテキストとして比較することもします。`hexadecimal.rs` は IBM の浮動小数点用、`gnucobol.rs` は GnuCOBOL の規則用のものを持ち、ランダムなプログラムも、拒否されなければそれらで比較します。`random.rs` は、ランダムなデータ、文字列、制御の流れ、レコード、複数の記述や長さを持つレコード、入れ子のプログラム、レコードの長さが異なるファイル、キーを持つファイルを使うプログラムを作ります。`COBALTITE_FUZZ` はその数、`COBALTITE_SEED` は開始点です。これらには JDK（17 以降）が必要です。`COBALTITE_COBC` に `cobc` のパスを指定すると、注記 `AGAIN` を持つプログラムを GnuCOBOL と比較します。指定しなければそれらは省きます。
+
+`COBALTITE_NIST_JAVA=1` を指定すると、`apps/cobaltite-cli/tests/nist.rs` は COBOL 85 テストスイートのプログラムも変換し、その報告を `cobaltite run` のものと比較します。そのファイルの冒頭を参照してください。
