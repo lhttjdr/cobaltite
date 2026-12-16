@@ -394,19 +394,6 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-- The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
-  diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
-  sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the
-  categories of operands, what a statement does, where a clause can be), and an icon on a sentence which allows
-  something makes that an extension, but one on a sentence which forbids something makes the restriction that
-  of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
-  own. `sh tools/mf-manuals/texticon-candidates.sh > reference/micro-focus/boxes/candidates.tsv` sorts them: of the
-  2351 sentences with icons, 2141 lack OS/VS COBOL or VS COBOL II (ANS85 counting for it), and of these 250 allow
-  and 119 forbid something; the rest are categories, what is done when the program runs and explanations. These
-  369 and the 70 which only lack the other dialects of `FLAG` were read: `tools/mf-manuals/texticon-review.tsv`
-  has the line of each in `candidates.tsv` which is kept, and of each which is dropped for another reason than
-  that it names no syntax the parser sees (a category, a context, what is done when the program runs or an
-  explanation). 40 are kept; their marks in `Cobol.kg` are still to be made or checked.
 - The JVM COBOL reference of 11.0 (84 diagrams, found in the fifth batch of the diagrams, see
   [compatibility](compatibility.md)) has syntax the grammar refuses: `INDEXER-ID` ... `END INDEXER`, `ATTRIBUTE-ID`
   ... `END ATTRIBUTE`, `YIELDING` in a signature, `CONSTRAINTS` without `IS`, the expressions `RUN`, `NAME OF`,
