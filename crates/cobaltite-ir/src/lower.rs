@@ -1254,8 +1254,7 @@ impl<'a> Lowerer<'a> {
         let kind = self.kind_with_any_characters(id)?;
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
-            Kind::Edited(_) | Kind::NationalEdited(_) => Some("edited items"),
-            Kind::National | Kind::RightNational | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
             Kind::Dbcs => Some("DBCS items"),
             _ => None,
         };

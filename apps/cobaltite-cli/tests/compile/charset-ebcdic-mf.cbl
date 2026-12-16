@@ -24,6 +24,8 @@
        01 A PIC X VALUE 'a'.
        01 B PIC X VALUE 'A'.
        01 S PIC XX.
+       01 E PIC -ZZ9.99.
+       01 EX REDEFINES E PIC X(7).
        PROCEDURE DIVISION.
            IF T = X'C182F140' DISPLAY 'LITERAL' END-IF
            IF X = X'F0F1D2' DISPLAY 'ZONED' END-IF
@@ -53,6 +55,10 @@
            READ F AT END CONTINUE END-READ
            IF S = X'F1F0' DISPLAY 'STATUS ' S END-IF
            CLOSE F
+           MOVE -12.5 TO E
+           IF EX = X'6040F1F24BF5F0' DISPLAY 'EDITED ' E END-IF
+           MOVE E TO N
+           DISPLAY X
            STOP RUN.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SUB.

@@ -114,7 +114,6 @@ fn names_of_programs() {
 #[test]
 fn not_yet() {
     let with = |data: &str, procedure: &str| source(EBCDIC, data, procedure, "");
-    refused(&with("01 E PIC -9(3).", "    DISPLAY E"), "not supported: edited items with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    MOVE '\u{e9}' TO T"), "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION UPPER-CASE(T)"), "not supported: intrinsic functions with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY 'HOME' UPON ENVIRONMENT-NAME"), "not supported: ACCEPT and DISPLAY other than those of the standard with CHARSET\"EBCDIC\"");
@@ -302,4 +301,17 @@ fn sort() {
     assert_eq!(shown(&source, b""), "3+0+1- \nzZ5\n");
     assert_eq!(std::fs::read(path("out")).unwrap(), b"a9\nb2\nA1\n13\n");
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Edited items are made as for ASCII and converted: the sign, point, spaces, currency sign,
+/// asterisks and inserted characters are EBCDIC, and MOVE from one takes the number back.
+#[test]
+fn edited_items() {
+    let data = "01 E PIC -ZZ9.99.\n01 X REDEFINES E PIC X(7).\n01 F PIC $**9.\n01 Y REDEFINES F PIC X(4).\n\
+                01 A PIC XBX/X0.\n01 Z REDEFINES A PIC X(6).\n01 N PIC S9(3)V99.";
+    let procedure = "    MOVE -12.5 TO E\n    IF X = X'6040F1F24BF5F0' DISPLAY 'NUMERIC' END-IF\n\
+                     \x20   MOVE 5 TO F\n    IF Y = X'5B5C5CF5' DISPLAY 'CURRENCY' END-IF\n\
+                     \x20   MOVE 'ABCD' TO A\n    IF Z = X'C140C261C3F0' DISPLAY 'ALPHANUMERIC' END-IF\n\
+                     \x20   MOVE E TO N\n    IF N = -12.5 DISPLAY 'DE-EDITED' END-IF\n    DISPLAY E '|' F '|' A";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "NUMERIC\nCURRENCY\nALPHANUMERIC\nDE-EDITED\n- 12.50|$**5|A B/C0\n");
 }
