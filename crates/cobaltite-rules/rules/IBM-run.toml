@@ -59,6 +59,9 @@ write-without-advancing = "next-line"
 # Control characters other than the newline are data, and the file cannot be opened I-O
 # (Programming Guide 6.4, chapter 11).
 line-sequential = "as-bytes"
+# OPEN in the Language Reference of 6.4: a file which is not OPTIONAL has to be there for I-O
+# and EXTEND.
+missing-for-update = "error"
 too-large-length = "error"
 status = "ibm"
 declaratives-after-close = "no"
@@ -114,6 +117,7 @@ tables = "native"
 "run.files.rest-of-area" = "manual"
 "run.files.write-without-advancing" = "manual"
 "run.files.line-sequential" = "manual"
+"run.files.missing-for-update" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "manual"
 "run.files.first-declarative" = "manual"

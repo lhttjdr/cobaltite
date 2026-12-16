@@ -299,3 +299,19 @@ fn parameterized_sections() {
     let s = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION.\n{procedure}");
     assert_eq!(issues_of(&s, Dialect::MicroFocus), ["Q is not defined"]);
 }
+
+/// A section which gives back a value can be used as a function (GUID-5F718DAC and
+/// GUID-7241BE36 of Enterprise Developer 9.0), and what DECLARE declares is known up to the
+/// end of the paragraph or section it is in (GUID-E7356F19).
+#[test]
+fn sections_as_functions_and_declared_names() {
+    let data = "WORKING-STORAGE SECTION.\n01 I1 BINARY-LONG VALUE 3.\n01 I2 BINARY-LONG VALUE 4.";
+    let procedure = "MAIN SECTION.\nFIRST-ONE.\nDISPLAY ADDVARS(I1, I2)\n\
+                     DECLARE L1 AS BINARY-LONG = ADDVARS(I1, 2)\nDISPLAY L1 ADDVARS(L1, 2).\n\
+                     SECOND-ONE.\nDISPLAY L1\nDISPLAY SHOWIT(I1)\nGOBACK.\n\
+                     ADDVARS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG) RETURNING RES AS BINARY-LONG.\n\
+                     DECLARE L2 AS BINARY-LONG = 1\nADD P1 P2 L2 GIVING RES.\n\
+                     SHOWIT SECTION (P1 AS BINARY-LONG).\nDISPLAY P1 L2.\n";
+    let s = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION.\n{procedure}");
+    assert_eq!(issues_of(&s, Dialect::MicroFocus), ["L1 is not defined", "SHOWIT is not defined", "L2 is not defined"]);
+}

@@ -867,8 +867,10 @@ impl<'a> Translator<'a> {
                 .map(|n| {
                     let bytes = &self.ir.memory[start + n * size..][..size];
                     // A number whose bytes are not one is in an area if it can be used before it
-                    // is set (`assigned.rs`). Else what it has at first is never seen.
-                    let is_never_seen = i.value.is_none() && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
+                    // is set (`assigned.rs`). Else what it has at first is never seen, unless
+                    // it is only used by its value: then it has what they are read as.
+                    let is_by_value = self.fields.areas.by_value.contains(&item);
+                    let is_never_seen = i.value.is_none() && !is_by_value && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
                     match number {
                         _ if is_never_seen => Ok(none.clone()),
                         Some(n) => match n.constant(bytes) {

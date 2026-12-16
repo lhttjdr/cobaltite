@@ -1,0 +1,5 @@
+format = 1
+name = 'gc-wraps'
+extends = ['GC']
+[run]
+comp-5 = 'wraps'

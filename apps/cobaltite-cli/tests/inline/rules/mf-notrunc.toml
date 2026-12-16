@@ -1,0 +1,5 @@
+format = 1
+name = 'mf-notrunc'
+extends = ['MF']
+[run]
+binary = 'bytes'

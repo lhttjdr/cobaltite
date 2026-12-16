@@ -808,6 +808,75 @@ fn varying_of_pro_cobol() {
     assert_eq!(d.statements()[0].executes.as_deref(), Some("DELETE FROM T"));
 }
 
+/// Pro*COBOL: AT and its database go before the text of what an answer is for, also the AT of
+/// the DECLARE of a cursor at OPEN, and that of DECLARE STATEMENT at EXECUTE (G 3-4 to 3-6,
+/// E-19, E-20).
+#[test]
+fn databases_of_pro_cobol() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let shown = |out: &str| (out.to_string(), Ok(0));
+    let delete = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE DELETE FROM T1}. DISPLAY SQLCODE.";
+    assert_eq!(run(&answer("AT REMOTE DELETE FROM T1", "sqlcode = 100"), delete), shown("+0000000100\n"));
+    // That for the default database is not for another one.
+    let none = "the description of the input has no answer for AT REMOTE DELETE FROM T1";
+    assert_eq!(run(&answer("DELETE FROM T1", "sqlcode = 100"), delete), (String::new(), Err(none.to_string())));
+
+    // By the name in a host variable, when it is executed.
+    let at = |name: &str, code: i32| answer("AT :NAME DELETE ...", &format!("with = {{ NAME = '{name}' }}\nsqlcode = {code}"));
+    let toml = format!("{}{}", at("DB1", 100), at("DB2", -1));
+    let by_name = "MOVE 'DB2' TO NAME. SQL{AT :NAME DELETE FROM T1}. DISPLAY SQLCODE. MOVE 'DB1' TO NAME. SQL{AT :NAME DELETE FROM T1}. DISPLAY SQLCODE.";
+    assert_eq!(run(&toml, by_name), shown("-0000000001\n+0000000100\n"));
+
+    // With MODE=ORACLE a COMMIT closes only the cursors FOR UPDATE or of CURRENT OF (G 14-11,
+    // 3-10, 3-11, 5-11), and only those at its own database: not at another one.
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let fetch = "SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    let cursor = |query: &str| {
+        let toml = format!("{other}{}", answer(&format!("AT REMOTE {query}"), "rows = [['A'], ['B']]"));
+        (toml, format!("SQL{{AT REMOTE DECLARE C1 CURSOR FOR {query}}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME."))
+    };
+    let (toml, plain) = cursor("SELECT NAME FROM CUST");
+    assert_eq!(run(&toml, &format!("{plain} SQL{{AT REMOTE COMMIT}}. {fetch}")), shown("A    \nB    \n"));
+    let (toml, for_update) = cursor("SELECT NAME FROM CUST FOR UPDATE");
+    assert_eq!(run(&toml, &format!("{for_update} SQL{{COMMIT}}. {fetch}")), shown("A    \nB    \n"));
+    let unknown = "whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME";
+    assert_eq!(run(&toml, &format!("{for_update} SQL{{AT REMOTE COMMIT}}. {fetch}")), ("A    \n".to_string(), Err(unknown.to_string())));
+
+    // A prepared statement at the database of its DECLARE STATEMENT.
+    let prepared = "SQL{AT REMOTE DECLARE S1 STATEMENT}. SQL{PREPARE S1 FROM 'DELETE FROM T1'}. SQL{EXECUTE S1}. DISPLAY SQLCODE.";
+    assert_eq!(run(&format!("{other}{}", answer("AT REMOTE DELETE FROM T1", "sqlcode = 100")), prepared), shown("+0000000100\n"));
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{AT REMOTE OPEN C1}.", "OPEN, FETCH and CLOSE have no AT");
+    refused("SQL{AT REMOTE DECLARE S1 STATEMENT}. SQL{AT OTHER EXECUTE S1}.", "not supported: AT OTHER, as the statement is declared at a database as well");
+    refused("SQL{AT :NAMES DELETE FROM T1}.", "not supported: AT :NAMES, as its host variable is not one item");
+}
+
+/// Pro*COBOL: a block of PL/SQL is executed as CALL is, and the description tells which of its
+/// host variables it sets; a name without a colon in it is a variable of PL/SQL (G E-28, chapter 6).
+#[test]
+fn blocks_of_pl_sql() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        ((out, result), d)
+    };
+    let block = "MOVE 7 TO N MOVE 'x' TO NAME. SQL{EXECUTE BEGIN SELECT NAME INTO :NAME FROM CUST WHERE N = :N; :N := :N + 1; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("EXECUTE BEGIN SELECT NAME INTO :NAME FROM CUST ...", "with = { N = 7 }\nsqlcode = 0\n[sql.sets]\nNAME = 'ABC'\nN = 8");
+    let (shown, d) = run(&toml, block);
+    assert_eq!(shown, ("ABC  +0008+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string())), (":N".to_string(), Some("7".to_string()))]);
+    let local = "SQL{EXECUTE DECLARE V NUMBER; BEGIN SELECT PRICE INTO V FROM CUST; END;}. DISPLAY SQLCODE.";
+    assert_eq!(run("other-sql = { sqlcode = -6550 }", local).0, ("-0000006550\n".to_string(), Ok(0)));
+    let errors = lowered_for(&source("SQL{EXECUTE BEGIN UPDATE T SET A = :NAMES; END;}."), true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: :NAMES, as a table in a block of PL/SQL")), "{errors:?}");
+}
+
 /// A host variable in START WITH of Oracle (G E-60) is one of the statement.
 #[test]
 fn start_with() {

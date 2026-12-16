@@ -17,6 +17,8 @@ use crate::{Error, Tables};
 
 mod cics;
 mod dli;
+mod inline;
+mod markup;
 mod screens;
 mod sql;
 mod undefined;
@@ -269,6 +271,17 @@ pub(crate) struct Gen<'a> {
     cics_locators: Vec<(usize, Vec<cics::Entry>)>,
     dli_locators: Vec<(usize, Vec<cics::Entry>)>,
     screen_locators: Vec<(usize, Vec<cics::Entry>)>,
+    /// JSON and XML GENERATE and PARSE, whose functions also get the numbers of occurrences.
+    markup_locators: Vec<(usize, Vec<cics::Entry>)>,
+    /// Each XML PARSE by its number in the metadata, as its start and its events use it.
+    xml_statements: HashMap<*const cobaltite_ir::ParseXml, usize>,
+    /// The place whose first subscripts are the numbers of occurrences which the function of a
+    /// statement of JSON or XML gets.
+    given_numbers: Option<*const Place>,
+    /// Whether arithmetic of binary integers is in the code: see `inline`.
+    inlines: bool,
+    /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
+    in_arithmetic: bool,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -341,6 +354,11 @@ impl<'a> Gen<'a> {
             cics_locators: Vec::new(),
             dli_locators: Vec::new(),
             screen_locators: Vec::new(),
+            markup_locators: Vec::new(),
+            xml_statements: HashMap::new(),
+            given_numbers: None,
+            inlines: inline::inlines(programs),
+            in_arithmetic: false,
         }
     }
 
@@ -703,6 +721,7 @@ impl<'a> Gen<'a> {
             .iter()
             .filter_map(|b| match b.end {
                 End::Perform { then, .. } | End::Declare { then, .. } | End::Debug { then, .. } => Some(then),
+                End::XmlEvent(ref p) => Some(p.ask),
                 _ => None,
             })
             .collect();
@@ -717,6 +736,7 @@ impl<'a> Gen<'a> {
         self.cics_locators.clear();
         self.dli_locators.clear();
         self.screen_locators.clear();
+        self.markup_locators.clear();
         self.labels = cics::labels(p);
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
@@ -786,13 +806,16 @@ impl<'a> Gen<'a> {
             self.sql_locator(index, &places);
         }
         for (index, entries) in std::mem::take(&mut self.cics_locators) {
-            self.cics_locator("cics", index, &entries);
+            self.cics_locator("cics", index, &entries, false);
         }
         for (index, entries) in std::mem::take(&mut self.dli_locators) {
-            self.cics_locator("dli", index, &entries);
+            self.cics_locator("dli", index, &entries, false);
         }
         for (index, entries) in std::mem::take(&mut self.screen_locators) {
-            self.cics_locator("scr", index, &entries);
+            self.cics_locator("scr", index, &entries, false);
+        }
+        for (index, entries) in std::mem::take(&mut self.markup_locators) {
+            self.cics_locator("mk", index, &entries, true);
         }
     }
 
@@ -919,6 +942,16 @@ impl<'a> Gen<'a> {
         self.within_with(p, &base, known, last)
     }
 
+    /// The occurrence, from 0, which a subscript with the value of `e` stands for in a table of
+    /// `max`.
+    fn occurrence(&mut self, e: &Expression, max: u64, name: u32) -> String {
+        if let Some(n) = self.inline_occurrence(e, max, name) {
+            return n;
+        }
+        let h = self.evaluate(e);
+        self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}"))
+    }
+
     /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
     /// are from there, if that is checked.
     fn within(&mut self, p: &Place, base: &str, known: Option<String>) -> Address {
@@ -930,12 +963,37 @@ impl<'a> Gen<'a> {
         let name = self.text(&p.name);
         let count = p.subscripts.len();
         let mut offset = p.address.to_string();
+        // In the function of a statement of JSON or XML, the first `%given.count` subscripts
+        // are the numbers at `%given`, as the interpreter's `within` takes them.
+        let is_given = self.given_numbers == Some(p as *const Place);
         for (i, s) in p.subscripts.iter().enumerate() {
-            let h = match last {
-                Some(h) if i + 1 == count => h.to_string(),
-                _ => self.evaluate(&s.value),
+            let n = match last {
+                Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max)),
+                _ if is_given => {
+                    let slot = self.alloca("i64");
+                    let has = self.value();
+                    self.line(format!("{has} = icmp ult i64 {i}, %given.count"));
+                    let (given, own, after) = (self.label(), self.label(), self.label());
+                    self.line(format!("br i1 {has}, label %{given}, label %{own}"));
+                    self.start(&given);
+                    let at = self.value();
+                    self.line(format!("{at} = getelementptr i64, ptr %given, i64 {i}"));
+                    let number = self.value();
+                    self.line(format!("{number} = load i64, ptr {at}"));
+                    let n = self.call("i64", "cbl_given_occurrence", &format!("ptr %ctx, i64 {number}, i64 {}, i32 {name}", s.max));
+                    self.line(format!("store i64 {n}, ptr {slot}"));
+                    self.line(format!("br label %{after}"));
+                    self.start(&own);
+                    let n = self.occurrence(&s.value, s.max, name);
+                    self.line(format!("store i64 {n}, ptr {slot}"));
+                    self.line(format!("br label %{after}"));
+                    self.start(&after);
+                    let n = self.value();
+                    self.line(format!("{n} = load i64, ptr {slot}"));
+                    n
+                }
+                _ => self.occurrence(&s.value, s.max, name),
             };
-            let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
             offset = self.op("add", &offset, &m);
@@ -1340,6 +1398,10 @@ impl<'a> Gen<'a> {
                 return self.condition(b, yes, no);
             }
             Condition::Numbers(a, relation, b) => {
+                if let Some(holds) = self.inline_comparison(a, *relation, b) {
+                    self.line(format!("br i1 {holds}, label %{yes}, label %{no}"));
+                    return;
+                }
                 let order = match arithmetic::ordered_with(self.rules(), a, b) {
                     Ordered::Floating => {
                         let exact = cobaltite_native::EXACT;
@@ -1440,8 +1502,15 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {rounded}, i1 {checked})", a.ptr, a.len));
     }
 
+    /// A statement starts to compute something in the runtime, with ON SIZE ERROR if `checked`.
+    fn arithmetic(&mut self, checked: bool) {
+        self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+        self.in_arithmetic = true;
+    }
+
     /// Computes, and goes on at `then` only if there was no size error.
     fn computed(&mut self, checked: bool) -> String {
+        self.in_arithmetic = false;
         let program = self.program;
         let ok = self.call("i32", "cbl_computed", &format!("ptr %ctx, i32 {program}, i1 {checked}"));
         let (go, skip) = (self.label(), self.label());
@@ -1464,17 +1533,18 @@ impl<'a> Gen<'a> {
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 }
             }
+            Operation::Compute { value, stores, checked, continues } if self.inline_compute(value, stores, *checked, *continues) => {}
             Operation::Compute { value, stores, checked, continues } => {
                 let failed = self.call("i1", "cbl_compute_start", &format!("ptr %ctx, i1 {continues}"));
                 let ty = numbers(arithmetic::computed_with(self.rules(), value, stores));
-                self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                self.arithmetic(*checked);
                 let v = self.expression(value, ty, None);
                 let end = self.computed(*checked);
                 for s in stores {
                     match &s.with {
                         None => self.store(&v, &s.to, s.rounded, *checked),
                         Some(e) => {
-                            self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                            self.arithmetic(*checked);
                             let n = self.expression(e, ty, Some(&v));
                             let next = self.computed(*checked);
                             self.store(&n, &s.to, s.rounded, *checked);
@@ -1493,7 +1563,7 @@ impl<'a> Gen<'a> {
                 match arithmetic::divided_with(self.rules()) {
                     Some(n) => {
                         let ty = numbers(n);
-                        self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                        self.arithmetic(*checked);
                         let a = self.expression(dividend, ty, None);
                         let b = self.expression(divisor, ty, None);
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
@@ -1509,7 +1579,7 @@ impl<'a> Gen<'a> {
                         self.start(&end);
                     }
                     None => {
-                        self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                        self.arithmetic(*checked);
                         let a = self.evaluate(dividend);
                         let b = self.evaluate(divisor);
                         let end = self.computed(*checked);
@@ -1805,7 +1875,7 @@ impl<'a> Gen<'a> {
             Operation::AcceptOnScreen(form) => self.screen(screens::OnScreen::Accept(form)),
             Operation::CallForScreen(call) => self.screen(screens::OnScreen::Call(call)),
             Operation::Sql(s) => self.sql(s),
-            Operation::Markup(_) => self.refuse("XML and JSON"),
+            Operation::Markup(m) => self.markup(m),
             Operation::Outside(what) => self.outside(what),
             Operation::Point { to, at } => {
                 let address = self.address(at);
@@ -2544,7 +2614,7 @@ impl<'a> Gen<'a> {
                 for (to, n) in subscripts {
                     let store = Store { to: to.clone(), rounded: false, with: None };
                     let ty = numbers(arithmetic::computed_with(self.rules(), n, std::slice::from_ref(&store)));
-                    self.line("call void @cbl_arithmetic(ptr %ctx, i1 false)");
+                    self.arithmetic(false);
                     let v = self.expression(n, ty, None);
                     let skip = self.computed(false);
                     self.store(&v, &store.to, false, false);
@@ -2613,7 +2683,7 @@ impl<'a> Gen<'a> {
                 let next = self.to(*next);
                 self.line(format!("switch i32 {after}, label %{next} [{cases} ]"));
             }
-            End::XmlEvent(_) => self.unsupported("XML PARSE"),
+            End::XmlEvent(p) => self.xml_event(at, p),
             End::Cics { command, then } => self.cics(command, *then),
             End::Dli { command, then } => self.dli(command, *then),
             End::Invoke(_) => self.unsupported("object-oriented COBOL"),
@@ -3134,6 +3204,8 @@ impl<'a> Gen<'a> {
         out.push_str(cics::DECLARATIONS);
         out.push_str(dli::DECLARATIONS);
         out.push_str(screens::DECLARATIONS);
+        out.push_str(markup::DECLARATIONS);
+        out.push_str(inline::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);

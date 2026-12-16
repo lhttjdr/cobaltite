@@ -136,7 +136,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 49 of the 56 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 50 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -808,12 +808,14 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
+| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
-  only the default does what we do, as `SIGN"ASCII"` for Micro Focus.
+  only the default does what we do, as `SIGN"ASCII"` for Micro Focus. For Micro Focus these are the settings of
+  `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
+  11.0, as `TERMPAGE` or `LITVAL-SIZE"4"`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
@@ -940,6 +942,14 @@ x"0A" elsewhere. Such files can be opened `I-O`, and `REWRITE` replaces the line
 with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
 as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
 whose rest the next `READ` gets, and a control character without a NUL before it. Java is refused for these files.
+
+### Files which are not there, for Micro Focus
+
+With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
+unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
+an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. Before,
+only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and GnuCOBOL. With `NOOPTIONAL-FILE`, `I-O` gives
+35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
 
 ### What can be executed
 
@@ -1070,7 +1080,8 @@ position.
 | `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
 | `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ✔ |
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
-| `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ not screens |
+| `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ |
+| `ACCEPT` and `DISPLAY` on the screen, the `SCREEN SECTION`, `CALL X"AF"` | ✔ on the terminal, or with the `keys` of a description of the input |
 | `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
 | Intrinsic functions | ✔ not `EXCEPTION-STATUS` nor `EXCEPTION-FILE` |
 | Switches | ✔ with `compile --switches` |
@@ -1080,8 +1091,8 @@ position.
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
 | Arguments, the command line and the environment (`ACCEPT … FROM ARGUMENT-VALUE`, `ENVIRONMENT` and the like, `SET ENVIRONMENT`) | ✔ the program gets its arguments when it is executed |
 | `USE FOR DEBUGGING` | ✔ switched on by `COBALTITE_DEBUGGING=1` when the program is executed, as `run --debugging` does |
-| `STOP` with a literal | ✔ not screens |
-| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed; not `keys` and `ims` |
+| `STOP` with a literal | ✔ |
+| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed |
 | `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
 | The report writer | ✔ |
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
@@ -1089,7 +1100,8 @@ position.
 | `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
-| XML, JSON, screens, object-oriented COBOL | ✘ |
+| `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
+| Object-oriented COBOL | ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by

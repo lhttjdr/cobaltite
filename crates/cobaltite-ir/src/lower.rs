@@ -114,6 +114,9 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The statements which DECLARE STATEMENT puts at a database: the name, AT, and whether
+    /// it is in this program.
+    pub statements_at: Vec<(String, Rc<Tree>, bool)>,
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
@@ -270,6 +273,7 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        statements_at: Vec::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
         cics_area: None,
@@ -344,6 +348,7 @@ fn program<'a>(
     }));
     values.extend(l.describe_screens());
     l.describe_outer_files();
+    l.statements_at(model);
     l.declared_cursors(&p.node);
     l.foreign_cursors(model);
     match &division {

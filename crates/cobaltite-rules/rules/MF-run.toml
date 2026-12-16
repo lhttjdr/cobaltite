@@ -183,6 +183,10 @@ write-without-advancing = "next-line"
 # becomes of a control character without a NUL before it which is read: these end the program
 # too.
 line-sequential = "micro-focus"
+# OPTIONAL-FILE, the default (HRCDRHCDIR4W): a file which is opened I-O or EXTEND is OPTIONAL,
+# but with NOT OPTIONAL (OPEN in HRLHLHPDFA07). One which is not there is made then, with 05
+# (HRLHLPDF613U903 of Enterprise Developer 10.0).
+missing-for-update = "created"
 # (HRLHLHPDF40I)
 too-large-length = "error"
 # The codes of COBOL 85, with 02 for duplicates as IBM has it (HRLHLHASTA02, HRLHLHASTA03). But
@@ -254,6 +258,7 @@ tables = "by-sequence"
 "run.files.rest-of-area" = "open"
 "run.files.write-without-advancing" = "manual"
 "run.files.line-sequential" = "manual"
+"run.files.missing-for-update" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "assumed"
 "run.files.external-names" = "manual"

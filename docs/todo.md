@@ -77,15 +77,17 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): the `AT db` prefix (G E-6 and each statement); `DECLARE ... STATEMENT` and
-    `DECLARE ... DATABASE` (E-19 to E-21); the PL/SQL block `EXECUTE BEGIN ... END; END-EXEC` (E-28, ch. 6), which is
-    taken for the EXECUTE of a statement named BEGIN; `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
-    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `CONNECT ... AT` and `ALTER
-    AUTHORIZATION` (E-13); `RETURNING ... INTO` of INSERT, UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO`
-    (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40,
-    E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`,
-    `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE
-    THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Not understood (checked for each): `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
+    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `RETURNING ... INTO` of INSERT,
+    UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO` (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE
+    ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`,
+    `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
+    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
+    statements (E-42 to E-50, 13-8 to 13-18). **parse**
+    - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
+      itself is not parsed. **parse**
+    - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
+      **find**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
@@ -246,6 +248,20 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
 
+## Speed of parsing
+
+- Embedded SQL with nested subqueries takes time in proportion to the number of tokens
+  times how deep they are nested, though programs take time in proportion to their size
+  (`parse_speed time sql`). Each `WHERE`, search condition and term in parentheses in
+  `SQL.kg` has its own `%upto` (`whereBoundary`, `or`, `and`, `%notnested ')'`) and its
+  own `%balancing`. As `%notnested` looks at the balancer of its own level, every level
+  tests its boundary at every token within it, and the answers of the levels may differ.
+  How often a limiter was tried, for subqueries nested 1 to 6 deep: 872, 2,056, 3,678,
+  5,748, 8,301 and 11,267. It could be one `%balancing` for the whole statement, with
+  the boundaries of the levels told apart by how deep the parentheses are, or the
+  operands of `AND` and `OR` found by one pass over the tokens. Either may change the
+  trees, which are now those of Koopa.
+
 ## Translating to Java
 
 How it works is in [java.md](java.md), and what is supported in
@@ -276,11 +292,28 @@ refused with an error. Still missing, with what is probably needed most first:
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
-    they may be used before they are set (`assigned.rs`). Of the numbers in `DISPLAY` or `COMP-3`
-    without a `VALUE` in the programs which were translated at 225cc11, that are 130 of 1669 for `GC`, 350 of 1649
-    for `IBM` and 83 of 1010 for `ISO:1985` which would be fields otherwise (1000 more for `IBM` are in an
-    area anyway). Most of them are only not known to be set first: in a `REDEFINES`, a table, a
-    `CALL` or a record. The analysis could follow these too.
+    they may be used before they are set (`assigned.rs`). After a `PERFORM` only what may be unset
+    before it counts, and numbers which are only used by their values are fields anyway; of the
+    programs of `IBM`, about 190 numbers are in an area only for this, of
+    about 420 before. Most of them are only not known to be set first, which the analysis could
+    follow too:
+    - a `CALL ... BY REFERENCE`: when the program which is called is translated with it, whether it
+      reads the item before it sets it;
+    - `REDEFINES`, and the records of files: their bytes, followed for each description;
+    - a `MOVE` of characters or into a group, and comparisons of characters;
+    - tables which a loop fills. Each occurrence of a table with at most 64 is followed alone, but
+      a number stored with a subscript which is not a number sets none of them. A loop which
+      sets all of them would have to be proved to: its subscripts start at 1 and go up by 1, the
+      condition ends it after the last occurrence (of each phrase with `AFTER` as well), it
+      stores into the occurrence each time whatever happens in it, and nothing else changes the
+      subscript or leaves the loop. A `PERFORM ... TIMES` which adds to the subscript itself
+      cannot be proved so. Of the programs of `IBM` that would be about 22 numbers: NC233A (7),
+      NC237A (6), NC238A (4), NC134A (3, `TIMES`), NC131A and NC135A.
+    - where it is known to have still its bytes from the start, what a statement gets from them
+      could be a constant, computed when it is translated with the code of the interpreter, and
+      where it is known to be set, the field. This needs whether a number may be set besides
+      whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
+      a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
   RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
@@ -377,9 +410,8 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
   their parameters are known in the section, but not their types, and the arguments are not checked
-  against them (GUID-7241BE36). A section with `RETURNING` used as a function, `DISPLAY ADDVARS(I1, I2)`, is
-  taken for an item with subscripts and reported as not defined. Locals of `DECLARE` are reported as not
-  defined as well, also outside such sections.
+  against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
+  a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
@@ -450,7 +482,11 @@ no longer reserved is reported. Left out:
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985.
-- The words of the levels 23 and 24 of `MF` are not known, so these levels change nothing.
+- The words of the levels 23 and 24 of `MF` (`LANGLEVEL` since 11.0) are not known, so these levels change
+  nothing. The page of the directive names them (HRCDRHCDIR4E of Visual COBOL 11.0: 23 is 10.0, the default
+  is 24), but the tables of reserved words (HRLHLHARES01U005) of 8.0, 10.0 and 11.0, of Visual COBOL and
+  Enterprise Developer, are the same, no word in them has `MF23` or `MF24`, and no release notes name new
+  reserved words. Whether these levels add none is not told.
 - `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
@@ -460,17 +496,25 @@ no longer reserved is reported. Left out:
   whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
   COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
-  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005).
+  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005). Looked up
+  in Visual COBOL 11.0, Server Express 5.0 and Object COBOL 4.1 without more: there `PRINTER` is a function
+  name (HRLHLHPDF205, which lets a function name be used where a mnemonic name can, which is not defining
+  one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
+  `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 - Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
   `--directives` and the files `DIRECTIVES` or `USE` name are read; `cobopt` and `COBOPT` of the `cob` command
   are not, nor are `DIALECT` and the other settings of a project of the IDE.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
-  syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported.
+  syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported. Searched all the manuals here,
+  from Object COBOL 4.1 to Visual COBOL and Enterprise Developer 11.0: these words are only in the tables of
+  reserved words (lrares, HRLHLHARES01U005), and `ACTUAL` only in `ACTUAL-PARAMS`.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
-  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1). Its text is split into tokens first, so an apostrophe in it, as in `NOTE DON'T`, starts a literal.
-  To fix it, the text would have to be read before it is split into tokens, which only the parser can do, as
-  it depends on `$SET OSVS` and on where NOTE is.
+  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1).
+- A quote in the text of NOTE, as in `NOTE DON'T.`, starts no literal only where the dialect of the sources is
+  given and reserves NOTE at that point (Micro Focus with `OSVS`, `DOSVS` or `VSC2` 1 or 2, Fujitsu): the
+  literals are split up again after COPY and REPLACE, which still see them, so a `COPY` which follows such a
+  note on its line, as in `NOTE DON'T. COPY A.`, is not seen.
 
 Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
 `sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
@@ -603,11 +647,12 @@ compares random programs; it does not make any with files yet.
 compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- XML and JSON, object-oriented COBOL.
+- Object-oriented COBOL.
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells
   what is known.
 - The COBOL 85 test suite compiled on Windows (`COBALTITE_NIST_COMPILE=1` of `tests/nist.rs`).
-- Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
-  same as the runtime does.
+- Speed: only binary integers are computed in the code ([native.md](native.md#how-it-is-made),
+  "Numbers in the code"). Numbers in `DISPLAY` and packed, those with decimals, `DIVIDE`,
+  `ROUNDED` and `ON SIZE ERROR` still go through the runtime, as does `PERFORM`.

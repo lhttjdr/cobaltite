@@ -1,0 +1,5 @@
+format = 1
+name = 'ibm-bin'
+extends = ['IBM']
+[run]
+binary = 'bytes'

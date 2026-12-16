@@ -183,10 +183,16 @@ interpreter decides what is right, and the tests compare with it.
   `LOW-VALUES`, for GnuCOBOL what the rule `initialized` puts there. Text is those characters, such as
   `"\000".repeat(8)`. A `DISPLAY` or `COMP-3` number whose bytes are not a number is still a field if
   the program always sets it before it uses it, as Java finds whether a variable is definitely
-  assigned (`assigned.rs`). Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
-  used before it is set on some path, or that is not known. That is so for a number in a table, with
+  assigned (`assigned.rs`). After a `PERFORM` it may be unset only if it may be unset before the
+  `PERFORM` and at the end of the procedure, so a paragraph which is performed at the start does not
+  count for later ones. A number which is only used by its value (in arithmetic, comparisons of
+  numbers and `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
+  reads from those bytes with `Number::get`, also when the program starts anew. Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
+  used before it is set on some path, or that is not known. Each occurrence of a table with at most 64
+  is followed alone where its subscripts are numbers. It is not known for a number in a larger table, with
   `REDEFINES`, `GLOBAL` or `EXTERNAL`, given to a `CALL`, changed by `ACCEPT` of a line, `STRING`,
-  `UNSTRING`, `INSPECT REPLACING` or a file, and in programs with pointers or `ALTER`. `BINARY`,
+  `UNSTRING`, `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
+  number stored into all of it, and in programs with pointers or `ALTER`. `BINARY`,
   `COMP-5` and floating point are a number with any bytes, and stay fields.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
   cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method

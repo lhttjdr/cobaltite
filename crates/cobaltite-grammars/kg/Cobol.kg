@@ -6175,10 +6175,11 @@ private def setOther =
       | %only(MF) 'METHOD' managedExpression           # [MF managed COBOL]
       | anonymousMethod                      # [MF managed COBOL]
       | concatenation                        # [MF managed COBOL]
-      | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart))   # Otherwise it has to be an identifier.
+      # [MF managed COBOL] 23 & " is a number" is a literal (GUID-03C3FE69).
+      | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart | %only(MF) '&'))   # Otherwise it has to be an identifier.
       | identifier (%not moreArithmeticOp)
-      | integer (%not moreArithmeticOp)
-      | arithmeticExpression                 # STD Format 1
+      | integer (%not (moreArithmeticOp | %only(MF) '&'))
+      | arithmeticExpression (%not (%only(MF) '&'))   # STD Format 1
       | literal                              # [MF managed COBOL]
       | %only(MF) content: '(' (argument)+ ')'         # [MF managed COBOL]
       )

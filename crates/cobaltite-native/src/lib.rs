@@ -18,6 +18,7 @@ mod described;
 pub mod dli;
 mod levels;
 mod meta;
+pub mod markup;
 pub mod outside;
 mod pointers;
 mod programs;
@@ -180,6 +181,8 @@ pub struct Ctx {
     /// The terminal, when the program has one, as `cobaltite run` has it: only once the screen
     /// is used is it changed, and it is as before when this is dropped.
     console: Option<cobaltite_console::Console>,
+    /// The documents which XML PARSE is at.
+    documents: Vec<markup::Document>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -266,6 +269,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         dli: Default::default(),
         masks: Vec::new(),
         on_screen: Default::default(),
+        documents: Vec::new(),
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);
@@ -795,6 +799,16 @@ pub unsafe extern "C" fn cbl_occurrence(ctx: *mut Ctx, h: u32, max: u64, name: u
         Ok(n) => n as u64,
         Err(text) => ctx.fail(&text),
     }
+}
+
+/// A subscript which the code computed, of 128 bits in two halves, is not within its table:
+/// ends the run as `cbl_occurrence` does.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max: u64, name: u32) -> ! {
+    let ctx = &mut *ctx;
+    let n = ((hi as u128) << 64 | lo as u128) as i128;
+    let text = statements::occurrence(Some(n), max, ctx.text(name)).expect_err("is not within the table");
+    ctx.fail(&text)
 }
 
 /// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`.

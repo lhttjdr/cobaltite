@@ -297,3 +297,33 @@ fn precompiler_options() {
     assert_eq!(project(&[]), (0, "       100\n".into(), String::new()));
     assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
 }
+
+/// Pro*COBOL: the database of AT, by its name or what a host variable has, is shown after the
+/// table, apart from its name.
+#[test]
+fn sql_at_a_database() {
+    let p = Place::new("sql-at");
+    p.write("t.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 DB PIC X(8) VALUE 'SALES'.
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL DECLARE REMOTE DATABASE END-EXEC.
+    EXEC SQL AT REMOTE DELETE FROM EMP@LINK END-EXEC.
+    EXEC SQL AT :DB UPDATE DEPT SET N = 1 END-EXEC.
+    EXEC SQL INSERT INTO LOG VALUES (1) END-EXEC.
+    GOBACK.
+");
+    let answers = "[[sql]]\nstatement = 'AT REMOTE DELETE ...'\nsqlcode = 0\n\
+        [[sql]]\nstatement = 'AT :DB UPDATE ...'\nwith = { DB = 'SALES' }\nsqlcode = 0\n\
+        [[sql]]\nstatement = 'INSERT ...'\nsqlcode = 0\n";
+    p.write("a.toml", &format!("format = 1\n{answers}"));
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    assert!(out.contains("MAIN writes EMP through the database link LINK at the database REMOTE\n"), "{out}");
+    assert!(out.contains("MAIN writes DEPT at the database SALES\n"), "{out}");
+    assert!(out.contains("MAIN writes LOG\n"), "{out}");
+}
