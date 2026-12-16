@@ -26,9 +26,21 @@ pub mod link {
     #[cfg(all(unix, not(target_os = "macos")))]
     pub const LIBRARIES: &[&str] = &["gcc_s", "util", "rt", "pthread", "m", "dl", "c"];
 
-    /// Programs have not been compiled on macOS: these are not checked yet.
+    /// As rustc 1.91.1 tells for macOS on arm64. The list was not checked before, and had
+    /// `gcc_s`, which the linker of Xcode 26 does not find any more: the SDK has `libgcc_s.1.tbd`
+    /// only.
     #[cfg(target_os = "macos")]
-    pub const LIBRARIES: &[&str] = &["pthread", "dl", "m", "gcc_s", "c"];
+    pub const LIBRARIES: &[&str] = &["iconv", "System", "c", "m"];
+
+    /// The frameworks which `cobaltite compile` links a program with, as names of `-framework`.
+    /// They are to be those which `--print native-static-libs` of rustc tells for the runtime,
+    /// and the same test checks that.
+    #[cfg(target_os = "macos")]
+    pub const FRAMEWORKS: &[&str] = &["CoreFoundation"];
+
+    /// No other system has frameworks which the runtime needs.
+    #[cfg(not(target_os = "macos"))]
+    pub const FRAMEWORKS: &[&str] = &[];
 }
 
 pub mod report {
