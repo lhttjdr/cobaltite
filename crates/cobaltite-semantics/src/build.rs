@@ -146,7 +146,8 @@ fn program(
 /// Those which a program has if it does not say otherwise.
 fn pictures(settings: &Settings) -> PictureSettings {
     let default = PictureSettings::default();
-    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), ..default }
+    let numeric_sign = settings.rules.storage.default_sign.map(|s| Sign { leading: s.leading, separate: s.separate });
+    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), numeric_sign, ..default }
 }
 
 impl Program {
@@ -190,6 +191,9 @@ impl Program {
                 "copyStatement" => self.gaps.push(c.clone()),
                 _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
+                "numericSignIs" => {
+                    self.pictures.numeric_sign = Some(Sign { leading: c.has_child("leading"), separate: c.has_child("separate") });
+                }
                 "currencySignIs" => self.currency(&c),
                 "alphabetIs" => {
                     self.first_identifier(&c, "alphabet name");
@@ -1187,7 +1191,8 @@ impl DataBuilder<'_> {
         });
         let sign = clause("signClause")
             .map(|c| Sign { leading: c.has_child("leading"), separate: c.has_child("separate") })
-            .or_else(|| parent.and_then(|i| self.p.items[i].sign));
+            .or_else(|| parent.and_then(|i| self.p.items[i].sign))
+            .or(self.p.pictures.numeric_sign);
         let occurs = clause("occursClause").map(|c| {
             let number = |part: &str| {
                 let n = c.child_named("fixed")?.child_named(part)?;

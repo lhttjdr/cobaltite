@@ -917,6 +917,76 @@ fn names_for_channels() {
     }
 }
 
+/// SIGN"EBCDIC" (HRCDRHCDIR61): the sign in a digit is a character of the table of
+/// HRLHLHCLANU933, also for positive numbers. Without it, the digit of a positive number is as
+/// it is, and that of a negative one has the bit 0x40.
+#[test]
+fn signs_of_ibm() {
+    let data = "01 N PIC S9(3).\n01 X REDEFINES N PIC X(3).\n01 L PIC S9(3) SIGN LEADING.\n01 Y REDEFINES L PIC X(3).\n01 E PIC -9(3).";
+    let procedure = "    MOVE -125 TO N MOVE 125 TO L DISPLAY X ' ' Y\n    MOVE N TO E DISPLAY E\n    MOVE '12C' TO X MOVE N TO E DISPLAY E\n\
+                     \x20   IF N NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE '123' TO X IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("SIGN\"EBCDIC\""), "12N A25\n-125\n 123\nNUMERIC\nNOT NUMERIC\n");
+    assert_eq!(execute(""), "12u 125\n-125\n 123\n");
+    // CHARSET"ASCII" sets SIGN"ASCII" again.
+    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), "12u 125\n-125\n 123\n");
+}
+
+/// Where the sign is without a SIGN clause: by NUMERIC SIGN (HRLHLHPDF205), or else by the
+/// directive SIGN (HRCDRHCDIR61).
+#[test]
+fn numeric_sign() {
+    let data = "01 G.\n    05 A PIC S99 VALUE -12.\n    05 B PIC S99 SIGN LEADING VALUE -12.";
+    let source = |set: &str, names: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let names = if names.is_empty() { String::new() } else { format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    {names}.\n") };
+        let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{names}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n    DISPLAY G.");
+        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let execute = |set: &str, names: &str| shown(lowered_as(&source(set, names), SourceFormat::FIXED, None));
+    assert_eq!(execute("", ""), "1rq2\n");
+    assert_eq!(execute("", "NUMERIC SIGN IS TRAILING SEPARATE"), "12-q2\n");
+    assert_eq!(execute("", "NUMERIC SIGN LEADING SEPARATE CHARACTER"), "-12q2\n");
+    assert_eq!(execute("SIGN\"LEADING\"", ""), "q2q2\n");
+    assert_eq!(execute("SIGN\"TRAILING-SEPARATE\"", ""), "12-q2\n");
+    assert_eq!(execute("SIGN\"LEADING-SEPARATE\"", "NUMERIC SIGN TRAILING"), "1rq2\n");
+}
+
+/// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
+/// after one which fails; not for a file with SAME RECORD AREA, nor after REWRITE.
+#[test]
+fn record_cleared_after_write() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-fdclear", std::process::id()));
+    let source = |set: &str, same: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+             SELECT G ASSIGN TO 'unused' ORGANIZATION LINE SEQUENTIAL.\n{same}DATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\n01 Q PIC X(2).\nFD G.\n01 RG PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let execute = |set: &str, same: &str| {
+        let procedure = "OPEN OUTPUT F MOVE 'ABCD' TO R WRITE R DISPLAY '[' R ']' MOVE 'XY' TO Q WRITE Q DISPLAY '[' R ']' \
+                         CLOSE F WRITE R DISPLAY S '[' R ']' STOP RUN.";
+        shown(lowered_source(&source(set, same, procedure)))
+    };
+    assert_eq!(execute("", ""), "[ABCD]\n[XYCD]\n48[XYCD]\n");
+    assert_eq!(execute("$SET FDCLEAR\n", ""), "[    ]\n[    ]\n48[    ]\n");
+    assert_eq!(execute("$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", ""), "[\0\0\0\0]\n[\0\0\0\0]\n48[\0\0\0\0]\n");
+    assert_eq!(execute("$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n"), "[ABCD]\n[XYCD]\n48[XYCD]\n");
+    assert_eq!(execute("$SET FDCLEAR NOFDCLEAR\n", ""), "[ABCD]\n[XYCD]\n48[XYCD]\n");
+    let _ = std::fs::remove_file(&path);
+    for (set, why) in [
+        ("$SET FDCLEAR\"2\"\n", "not supported: the option FDCLEAR\"2\", as the manual does not tell whether"),
+        ("$SET FDCLEAR\"3\"\n", "not supported: the option FDCLEAR\"3\", as the manual does not tell which files are print files"),
+    ] {
+        let errors = lowered_source(&source(set, "", "STOP RUN.")).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    }
+}
+
 /// Parameterized sections, with the examples of GUID-B798A606 of Visual COBOL 9.0 and the
 /// output it gives for them. Example 2 there shows "i0 =" for "i1 =", and example 6 one digit
 /// less than BINARY-LONG has. Example 4 writes `b(a(8,9 + c(5)))`, where `8,9` is a decimal, as a

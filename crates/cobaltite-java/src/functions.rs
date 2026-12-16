@@ -263,8 +263,8 @@ impl Translator<'_> {
                 let code = match &call.texts[..] {
                     [Given::One(sign)] => {
                         let sign = self.characters(sign, 1)?;
-                        // By the rules of IBM spaces around it are an error.
-                        let sign = if self.ir.rules.is_exact() { format!("{}.trim()", sign.code) } else { sign.full };
+                        // By the rules of IBM spaces around it are an error; others leave them out.
+                        let sign = if !self.ir.rules.is_limited() { format!("{}.trim()", sign.code) } else { sign.full };
                         format!("Cobol.numvalC({}, {sign})", text.code)
                     }
                     _ => format!("Cobol.numval({})", text.code),
@@ -571,7 +571,12 @@ impl Translator<'_> {
         let most = self.ir.rules.most_digits().unwrap_or(MAX_DIGITS);
         let before = most - call.form.decimals.min(most);
         let limit = 10u128.checked_pow(before + decimals).unwrap_or(u128::MAX);
-        let can_be_too_large = |max: u128| !self.ir.rules.is_exact() && max >= limit;
+        let can_be_too_large = |max: u128| !self.keeps_digits() && max >= limit;
+        // Micro Focus cuts off what has more than 40 digits, in each step of a sum.
+        let sums = matches!(call.function, NumberFunction::Sum | NumberFunction::Range);
+        if self.is_forty() && sums && largest.saturating_mul(count.max(2)) >= 10u128.pow(38) {
+            return self.no(format!("{} with the subscript ALL, which can have more than 40 digits", function_name(call.function)));
+        }
         let limits = match call.function {
             NumberFunction::Sum => can_be_too_large(largest.saturating_mul(count)),
             NumberFunction::Range => can_be_too_large(largest.saturating_mul(2)),

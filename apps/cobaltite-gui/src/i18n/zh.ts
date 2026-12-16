@@ -61,6 +61,15 @@ export const zh: Messages = {
     exported: (path) => `已导出 ${path}`,
     parsing: (name) => `正在解析 ${name}`,
     missingFolders: (names) => `找不到文件夹：${names}`,
+    dialectHint: "设置中的方言。点击可换成另一个。",
+    dialectMenu: "项目的方言，写入 cobaltite.toml。文件会按它重新解析。",
+    detected: (name) => `检测结果：${name}`,
+    detectedMark: "检测结果",
+    why: (what, line) => `${what}，第 ${line} 行`,
+    verdicts: { certain: "确定", probable: "很可能", open: "不明确", common: "看不出是哪个编译器", unknown: "无法解析" },
+    differs: "这个文件里的内容不属于设置中的方言。",
+    overridden: (name) => `这个文件由 cobaltite.toml 里的 [[override]] 指定了自己的方言 ${name}，在这里修改对它不起作用。`,
+    switched: (name) => `方言已改为 ${name}，写入了 cobaltite.toml。`,
   },
 
   overview: {

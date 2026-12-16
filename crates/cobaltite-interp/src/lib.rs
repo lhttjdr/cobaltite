@@ -954,6 +954,11 @@ impl<'a> Machine<'a> {
         }
         match operation {
             Operation::Move { from, to } => {
+                // Of a function, which `check_known_in` let it use: before it is settled.
+                let of_function = match from {
+                    Operand::Function(f) => self.unknown_of_function(f)?,
+                    _ => Vec::new(),
+                };
                 let settled = self.settled(from)?;
                 let from = settled.as_ref().unwrap_or(from);
                 // A copy, as a target can overlap it.
@@ -968,7 +973,7 @@ impl<'a> Machine<'a> {
                 // What is not known of the characters it moves, which `check_known_in` let it move.
                 let taken = match from {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
-                    _ => Vec::new(),
+                    _ => of_function,
                 };
                 for t in to {
                     let range = self.range(t)?;

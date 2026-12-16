@@ -1,0 +1,2 @@
+       WORKING-STORAGE SECTION.
+       01 W PIC X.

@@ -561,6 +561,13 @@ impl Finder<'_> {
                 let statements = self.given(&s, self.step);
                 self.dynamic(statements);
             }
+            "plsqlBlockStatement" => {
+                for (name, way) in tables(exec) {
+                    self.table(name, way);
+                }
+                let statements = self.block_immediates(s);
+                self.dynamic(statements);
+            }
             "callStatement" => {
                 let has_arguments = !all_below(&s, "functionArgument").is_empty();
                 let name = s.child_named("procedureName").or_else(|| s.child_named("hostParameterSpecification"));
@@ -607,6 +614,91 @@ impl Finder<'_> {
             None => vec![calls::text_in(&text_of(part))],
         };
         texts.into_iter().map(|t| t.and_then(|t| self.text(&t))).collect()
+    }
+
+    /// Pro*COBOL: the statements which each `EXECUTE IMMEDIATE` of PL/SQL in a block can be
+    /// (PL/SQL Language Reference, EXECUTE IMMEDIATE): those of a literal, of a host variable
+    /// whose texts are known, or of a variable of the block to which only literals are assigned,
+    /// as `V := '...';` or in its declaration, and which is named nowhere else, as after INTO or
+    /// as an argument. Any other text, as one put together with `||`, is not known.
+    fn block_immediates(&self, block: &Rc<Tree>) -> Vec<Option<Given>> {
+        enum Part {
+            Word(String),
+            Host(Rc<Tree>),
+            Sql(Rc<Tree>),
+        }
+        // The tokens of the block, whether its structure is known or not; with the statements of
+        // SQL and the host variables as one each.
+        let mut parts: Vec<Part> = Vec::new();
+        let mut todo: Vec<Rc<Tree>> = block.children().into_iter().rev().collect();
+        while let Some(c) = todo.pop() {
+            let part = if c.is_node_named("hostParameterSpecification") {
+                Part::Host(c)
+            } else if c.is_node_named("plsqlSql") {
+                Part::Sql(c)
+            } else if c.is_node() {
+                todo.extend(c.children().into_iter().rev());
+                continue;
+            } else {
+                match c.token().filter(|t| counts(t)) {
+                    Some(t) => Part::Word(t.text().to_string()),
+                    None => continue,
+                }
+            };
+            // `:=` can be two tokens.
+            if let (Part::Word(w), Some(Part::Word(before))) = (&part, parts.last_mut()) {
+                if w == "=" && before == ":" {
+                    *before = ":=".into();
+                    continue;
+                }
+            }
+            parts.push(part);
+        }
+        let is = |i: usize, w: &str| matches!(parts.get(i), Some(Part::Word(x)) if x.eq_ignore_ascii_case(w));
+        let ends = |i: usize| i >= parts.len() || [";", "INTO", "USING", "RETURNING", "RETURN", "BULK"].iter().any(|w| is(i, w));
+        let is_literal = |i: usize| matches!(parts.get(i), Some(Part::Word(w)) if w.starts_with('\''));
+        let literal = |i: usize| match parts.get(i) {
+            Some(Part::Word(w)) => calls::text_in(w),
+            _ => None,
+        };
+        // What is assigned to a variable of the block: `None` if one is not a literal, or if it is
+        // named elsewhere, where it may get another value.
+        let assigned = |name: &str| -> Vec<Option<String>> {
+            let starts = [";", "DECLARE", "BEGIN", "THEN", "ELSE", "LOOP", "IS", "AS"];
+            let mut out = Vec::new();
+            for j in (1..parts.len()).filter(|&j| is(j, name)) {
+                if is(j - 1, "IMMEDIATE") && is(j.saturating_sub(2), "EXECUTE") {
+                    continue;
+                }
+                if !starts.iter().any(|w| is(j - 1, w)) {
+                    out.push(None);
+                    continue;
+                }
+                // A declaration without a value.
+                let Some(at) = (j + 1..parts.len()).take_while(|&k| !is(k, ";")).find(|&k| is(k, ":=")) else { continue };
+                out.push(if is_literal(at + 1) && is(at + 2, ";") { literal(at + 1) } else { None });
+            }
+            if out.is_empty() || parts.iter().any(|p| matches!(p, Part::Sql(s) if says(s, name))) {
+                out.push(None);
+            }
+            out
+        };
+        let mut out = Vec::new();
+        // The first word is the EXECUTE of the block.
+        for i in (1..parts.len()).filter(|&i| is(i, "EXECUTE") && is(i + 1, "IMMEDIATE")) {
+            let texts = match parts.get(i + 2) {
+                _ if !ends(i + 3) => vec![None],
+                Some(Part::Host(h)) => match first_below(h, "hostParameterName") {
+                    Some(name) => self.texts.at(&name, self.step),
+                    None => vec![None],
+                },
+                Some(Part::Word(_)) if is_literal(i + 2) => vec![literal(i + 2)],
+                Some(Part::Word(w)) if w.chars().next().is_some_and(char::is_alphabetic) => assigned(w),
+                _ => vec![None],
+            };
+            out.extend(texts.into_iter().map(|t| t.and_then(|t| self.text(&t))));
+        }
+        out
     }
 
     /// The statement in a text of dynamic SQL, with [`HOLE`] for each part which is not known.
@@ -785,7 +877,7 @@ pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
         return Vec::new();
     };
     let statements = match s.is_node_named("plsqlBlockStatement") {
-        true => s.children_named("plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
+        true => all_below(&s, "plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
         false => vec![s],
     };
     let mut out: Vec<(String, String)> = statements.iter().flat_map(statement_tables).collect();

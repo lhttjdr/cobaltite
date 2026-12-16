@@ -858,7 +858,7 @@ mod tests {
     use crate::{Editing, Number};
 
     fn zoned(digits: u32, scale: i32, signed: bool) -> Kind {
-        Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits, scale, signed })
+        Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits, scale, signed, ebcdic_sign: false })
     }
 
     fn field(kind: &Kind, content: &str, options: FieldOptions) -> Field {
