@@ -1237,6 +1237,28 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   executing, as the page tells only that it destroys one "if it is not on the stack";
   `description`, whose value the pages do not tell, the methods for dependents and
   `prepareToBeSaved`. ThreadedCallback is not executed.
+- The ExceptionManager (`Exceptionmanager is class "exptnmgr"`, clexpt00): `register` stores a
+  Callback as the exception handler of an object or a class object of a class written in COBOL
+  (clexpt06, 20.2.3), and `cancel` removes it, giving back 1, or 0 if none was registered
+  (20.2.4). `raiseException` (20.2.2), which the page of Base does not list, and
+  `raiseExceptionWithTextCollection` of Base (clbase1n) call the handler registered for the
+  object, or else for its class (20.2.2), with the object, the PIC X(4) COMP-5 exception
+  number and, for the second, null or an OrderedCollection of CharacterArrays, which "is
+  optional" (clexpt06); the INVOKE then gets what the handler gives back and the program goes
+  on after it (20.2.2, 8.3). The handler gets these parameters in the order of the class page.
+  The tutorial gives the number first (8.3), and the framework chapter and the class page give
+  the object first (20.2.5, clexpt06). Refused: an exception with no handler, as the system
+  exception handler "displays the error number and message", and the message is in a message
+  file; a handler registered only for a class which the class of the object inherits from; a
+  second `register` for one object; an entryCallback as the handler; handlers for objects of the
+  class library, whose exceptions are still not handled. Texts which are missing, so these are
+  refused too: the message files, that of the class library with its "approximately ninety
+  exception conditions" (8.1) and their numbers among them, which `errorMessage`,
+  `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
+  offsets depend on the files registered before; `setSystemHandler`, as the system handler also
+  gets those exceptions; the pages of `cancel`, `errorMessage` and `getSystemHandler`
+  which are not in the copies of Server Express 2.0; and
+  MessageFileHandler (clmsgf00), which reads National Language files.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -1965,7 +1987,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
