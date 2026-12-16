@@ -17,6 +17,7 @@ use crate::{Error, Tables};
 
 mod cics;
 mod dli;
+mod markup;
 mod screens;
 mod sql;
 mod undefined;
@@ -269,6 +270,13 @@ pub(crate) struct Gen<'a> {
     cics_locators: Vec<(usize, Vec<cics::Entry>)>,
     dli_locators: Vec<(usize, Vec<cics::Entry>)>,
     screen_locators: Vec<(usize, Vec<cics::Entry>)>,
+    /// JSON and XML GENERATE and PARSE, whose functions also get the numbers of occurrences.
+    markup_locators: Vec<(usize, Vec<cics::Entry>)>,
+    /// Each XML PARSE by its number in the metadata, as its start and its events use it.
+    xml_statements: HashMap<*const cobaltite_ir::ParseXml, usize>,
+    /// The place whose first subscripts are the numbers of occurrences which the function of a
+    /// statement of JSON or XML gets.
+    given_numbers: Option<*const Place>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -341,6 +349,9 @@ impl<'a> Gen<'a> {
             cics_locators: Vec::new(),
             dli_locators: Vec::new(),
             screen_locators: Vec::new(),
+            markup_locators: Vec::new(),
+            xml_statements: HashMap::new(),
+            given_numbers: None,
         }
     }
 
@@ -703,6 +714,7 @@ impl<'a> Gen<'a> {
             .iter()
             .filter_map(|b| match b.end {
                 End::Perform { then, .. } | End::Declare { then, .. } | End::Debug { then, .. } => Some(then),
+                End::XmlEvent(ref p) => Some(p.ask),
                 _ => None,
             })
             .collect();
@@ -717,6 +729,7 @@ impl<'a> Gen<'a> {
         self.cics_locators.clear();
         self.dli_locators.clear();
         self.screen_locators.clear();
+        self.markup_locators.clear();
         self.labels = cics::labels(p);
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
@@ -786,13 +799,16 @@ impl<'a> Gen<'a> {
             self.sql_locator(index, &places);
         }
         for (index, entries) in std::mem::take(&mut self.cics_locators) {
-            self.cics_locator("cics", index, &entries);
+            self.cics_locator("cics", index, &entries, false);
         }
         for (index, entries) in std::mem::take(&mut self.dli_locators) {
-            self.cics_locator("dli", index, &entries);
+            self.cics_locator("dli", index, &entries, false);
         }
         for (index, entries) in std::mem::take(&mut self.screen_locators) {
-            self.cics_locator("scr", index, &entries);
+            self.cics_locator("scr", index, &entries, false);
+        }
+        for (index, entries) in std::mem::take(&mut self.markup_locators) {
+            self.cics_locator("mk", index, &entries, true);
         }
     }
 
@@ -930,12 +946,41 @@ impl<'a> Gen<'a> {
         let name = self.text(&p.name);
         let count = p.subscripts.len();
         let mut offset = p.address.to_string();
+        // In the function of a statement of JSON or XML, the first `%given.count` subscripts
+        // are the numbers at `%given`, as the interpreter's `within` takes them.
+        let is_given = self.given_numbers == Some(p as *const Place);
         for (i, s) in p.subscripts.iter().enumerate() {
-            let h = match last {
-                Some(h) if i + 1 == count => h.to_string(),
-                _ => self.evaluate(&s.value),
+            let n = match last {
+                Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max)),
+                _ if is_given => {
+                    let slot = self.alloca("i64");
+                    let has = self.value();
+                    self.line(format!("{has} = icmp ult i64 {i}, %given.count"));
+                    let (given, own, after) = (self.label(), self.label(), self.label());
+                    self.line(format!("br i1 {has}, label %{given}, label %{own}"));
+                    self.start(&given);
+                    let at = self.value();
+                    self.line(format!("{at} = getelementptr i64, ptr %given, i64 {i}"));
+                    let number = self.value();
+                    self.line(format!("{number} = load i64, ptr {at}"));
+                    let n = self.call("i64", "cbl_given_occurrence", &format!("ptr %ctx, i64 {number}, i64 {}, i32 {name}", s.max));
+                    self.line(format!("store i64 {n}, ptr {slot}"));
+                    self.line(format!("br label %{after}"));
+                    self.start(&own);
+                    let h = self.evaluate(&s.value);
+                    let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
+                    self.line(format!("store i64 {n}, ptr {slot}"));
+                    self.line(format!("br label %{after}"));
+                    self.start(&after);
+                    let n = self.value();
+                    self.line(format!("{n} = load i64, ptr {slot}"));
+                    n
+                }
+                _ => {
+                    let h = self.evaluate(&s.value);
+                    self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max))
+                }
             };
-            let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
             offset = self.op("add", &offset, &m);
@@ -1805,7 +1850,7 @@ impl<'a> Gen<'a> {
             Operation::AcceptOnScreen(form) => self.screen(screens::OnScreen::Accept(form)),
             Operation::CallForScreen(call) => self.screen(screens::OnScreen::Call(call)),
             Operation::Sql(s) => self.sql(s),
-            Operation::Markup(_) => self.refuse("XML and JSON"),
+            Operation::Markup(m) => self.markup(m),
             Operation::Outside(what) => self.outside(what),
             Operation::Point { to, at } => {
                 let address = self.address(at);
@@ -2613,7 +2658,7 @@ impl<'a> Gen<'a> {
                 let next = self.to(*next);
                 self.line(format!("switch i32 {after}, label %{next} [{cases} ]"));
             }
-            End::XmlEvent(_) => self.unsupported("XML PARSE"),
+            End::XmlEvent(p) => self.xml_event(at, p),
             End::Cics { command, then } => self.cics(command, *then),
             End::Dli { command, then } => self.dli(command, *then),
             End::Invoke(_) => self.unsupported("object-oriented COBOL"),
@@ -3134,6 +3179,7 @@ impl<'a> Gen<'a> {
         out.push_str(cics::DECLARATIONS);
         out.push_str(dli::DECLARATIONS);
         out.push_str(screens::DECLARATIONS);
+        out.push_str(markup::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);

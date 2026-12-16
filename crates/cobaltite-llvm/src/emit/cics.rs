@@ -266,8 +266,9 @@ impl Gen<'_> {
     }
 
     /// The function which finds what `%which` of command `index` is, when the runtime uses it:
-    /// as `cobaltite_native::cics::CicsLocate` tells.
-    pub(super) fn cics_locator(&mut self, prefix: &str, index: usize, entries: &[Entry]) {
+    /// as `cobaltite_native::cics::CicsLocate` tells; `with_numbers`: as
+    /// `cobaltite_native::markup::MarkupLocate` tells, with the numbers of occurrences.
+    pub(super) fn cics_locator(&mut self, prefix: &str, index: usize, entries: &[Entry], with_numbers: bool) {
         use cobaltite_native::cics::{ADDRESS, ARGUMENT};
         self.body.clear();
         self.allocas.clear();
@@ -278,7 +279,11 @@ impl Gen<'_> {
             let _ = std::fmt::Write::write_fmt(&mut cases, format_args!(" i32 {which}, label %{label}"));
             self.start(&label);
             match e {
-                Entry::Place(p) => self.located(p),
+                Entry::Place(p) => {
+                    self.given_numbers = with_numbers.then_some(p as *const Place);
+                    self.located(p);
+                    self.given_numbers = None;
+                }
                 Entry::Number(n) => {
                     let h = self.evaluate(n);
                     let wide = self.value();
@@ -304,8 +309,9 @@ impl Gen<'_> {
         let _ = std::fmt::Write::write_fmt(
             &mut self.functions,
             format_args!(
-                "define internal void @{prefix}{index}(ptr %ctx, ptr %env, i32 %which, i32 %mode, ptr %ptr, ptr %len) {{\nentry:\n{}{start}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n\n",
-                self.allocas, self.body
+                "define internal void @{prefix}{index}(ptr %ctx, ptr %env, i32 %which, i32 %mode, {numbers}ptr %ptr, ptr %len) {{\nentry:\n{}{start}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n\n",
+                self.allocas, self.body,
+                numbers = if with_numbers { "ptr %given, i64 %given.count, " } else { "" }
             ),
         );
     }
