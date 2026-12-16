@@ -12,7 +12,10 @@ grammar SQL extends SQLBase.
 # I'm mostly basing this off [SQL-2003 BNF]. 
 
 def sqlStatement =
+    [ atDatabase ]                                   # [Pro*COBOL E-6]
     ( includeStatement
+    | declareDatabaseStatement
+    | declareStatementStatement
     | declareSessionStatement
     | declareGlobalTempTableStatement
     | declareTableStatement
@@ -61,6 +64,26 @@ end
 
 def includeStatement =
     INCLUDE identifier
+end
+
+# The database at which Pro*COBOL executes a statement: a name given by DECLARE DATABASE, or a
+# host variable which has one. OPEN, FETCH and CLOSE of a cursor have none: the database of
+# a cursor is the one of its DECLARE. [Pro*COBOL 3-4 to 3-6]
+def atDatabase =
+    AT ( hostParameterSpecification | databaseName )
+end
+
+def databaseName =  identifier  end
+
+def declareDatabaseStatement =                       # [Pro*COBOL E-19]
+    DECLARE databaseName DATABASE
+end
+
+# A name for a statement which is prepared after a cursor is declared for it.
+def declareStatementStatement =                      # [Pro*COBOL E-20]
+    DECLARE statementName STATEMENT
+
+  where def statementName =  identifier  end
 end
 
 def declareSessionStatement =
@@ -605,7 +628,10 @@ def connectStatement =
     CONNECT
     [ reset: RESET
     | TO connectionValue [AS connectionName] [USER user] [password]
-    | (user: connectionValue) [AS connectionName] [password] [USING connectionValue]
+    | (user: connectionValue) [AS connectionName] [password]
+      [atDatabase] [USING connectionValue]           # [Pro*COBOL E-12, E-13]
+      [ALTER AUTHORIZATION connectionValue]
+      [IN (SYSDBA | SYSOPER) MODE]
     ]
     [unknown: --> eof]
 

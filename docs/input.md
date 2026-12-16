@@ -327,3 +327,11 @@ nor can it be described. A statement which is all from such bytes is SQL which i
 For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
 `SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link
 REMOTE.EXAMPLE.COM`. For other databases `@` is part of the name.
+
+For Pro*COBOL, `AT` and the database go before the statement which an answer is for: `AT REMOTE
+DELETE FROM T1` needs `statement = "AT REMOTE DELETE ..."`, as an answer for `DELETE ...` is for
+the default database. With `AT :DB-NAME` it is `"AT :DB-NAME DELETE ..."`, and `with = { DB-NAME =
+"ORACLE1" }` tells the databases apart. `OPEN` of a cursor has the `AT` of its `DECLARE`, and
+`PREPARE`, `EXECUTE` and `DESCRIBE` that of the `DECLARE STATEMENT` of their statement. `COMMIT` and
+`ROLLBACK` close only the cursors at their own database. A table is shown as `EMP at the database
+REMOTE`.

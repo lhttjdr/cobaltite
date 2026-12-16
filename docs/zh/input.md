@@ -234,3 +234,5 @@ PROGRAM PROG
 前一组表总是成立。后一组只是这些输入所导致的结果：其他输入可能导致其他 SQL，所以未知的部分仍标为未知。程序显示的内容不会列出。程序写的文件会被写出，并供下一个输入使用。
 
 如果某个描述缺少内容，程序就在那里以错误结束。到那时为止找到的内容仍会打印，退出状态为 3。这往往正是编写描述的方法：错误会说明下一步需要什么。使用 `--all` 时，还会按执行顺序打印每个 SQL 语句，以及其宿主变量的值。
+
+对 Pro*COBOL，`AT` 和数据库名写在答案所对应的语句前面：`AT REMOTE DELETE FROM T1` 需要 `statement = "AT REMOTE DELETE ..."`，因为 `DELETE ...` 的答案是给默认数据库的。用 `AT :DB-NAME` 时写成 `"AT :DB-NAME DELETE ..."`，再用 `with = { DB-NAME = "ORACLE1" }` 区分不同的数据库。游标的 `OPEN` 带有其 `DECLARE` 的 `AT`；`PREPARE`、`EXECUTE` 和 `DESCRIBE` 带有其语句的 `DECLARE STATEMENT` 的 `AT`。`COMMIT` 和 `ROLLBACK` 只关闭同一数据库上的游标。表显示为 `EMP at the database REMOTE`。

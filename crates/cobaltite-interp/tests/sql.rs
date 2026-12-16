@@ -797,3 +797,47 @@ fn varying_of_pro_cobol() {
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[0].executes.as_deref(), Some("DELETE FROM T"));
 }
+
+/// Pro*COBOL: AT and its database go before the text of what an answer is for, also the AT of
+/// the DECLARE of a cursor at OPEN, and that of DECLARE STATEMENT at EXECUTE (G 3-4 to 3-6,
+/// E-19, E-20).
+#[test]
+fn databases_of_pro_cobol() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let shown = |out: &str| (out.to_string(), Ok(0));
+    let delete = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE DELETE FROM T1}. DISPLAY SQLCODE.";
+    assert_eq!(run(&answer("AT REMOTE DELETE FROM T1", "sqlcode = 100"), delete), shown("+0000000100\n"));
+    // That for the default database is not for another one.
+    let none = "the description of the input has no answer for AT REMOTE DELETE FROM T1";
+    assert_eq!(run(&answer("DELETE FROM T1", "sqlcode = 100"), delete), (String::new(), Err(none.to_string())));
+
+    // By the name in a host variable, when it is executed.
+    let at = |name: &str, code: i32| answer("AT :NAME DELETE ...", &format!("with = {{ NAME = '{name}' }}\nsqlcode = {code}"));
+    let toml = format!("{}{}", at("DB1", 100), at("DB2", -1));
+    let by_name = "MOVE 'DB2' TO NAME. SQL{AT :NAME DELETE FROM T1}. DISPLAY SQLCODE. MOVE 'DB1' TO NAME. SQL{AT :NAME DELETE FROM T1}. DISPLAY SQLCODE.";
+    assert_eq!(run(&toml, by_name), shown("-0000000001\n+0000000100\n"));
+
+    // A cursor, and COMMIT at another database, which does not close it.
+    let other = "other-sql = { sqlcode = 0 }\n";
+    let toml = format!("{other}{}", answer("AT REMOTE SELECT NAME FROM CUST", "rows = [['A'], ['B']]"));
+    let cursor = "SQL{AT REMOTE DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    let fetch = "SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    assert_eq!(run(&toml, &format!("{cursor} SQL{{COMMIT}}. {fetch}")), shown("A    \nB    \n"));
+    let unknown = "whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME";
+    assert_eq!(run(&toml, &format!("{cursor} SQL{{AT REMOTE COMMIT}}. {fetch}")), ("A    \n".to_string(), Err(unknown.to_string())));
+
+    // A prepared statement at the database of its DECLARE STATEMENT.
+    let prepared = "SQL{AT REMOTE DECLARE S1 STATEMENT}. SQL{PREPARE S1 FROM 'DELETE FROM T1'}. SQL{EXECUTE S1}. DISPLAY SQLCODE.";
+    assert_eq!(run(&format!("{other}{}", answer("AT REMOTE DELETE FROM T1", "sqlcode = 100")), prepared), shown("+0000000100\n"));
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{AT REMOTE OPEN C1}.", "OPEN, FETCH and CLOSE have no AT");
+    refused("SQL{AT REMOTE DECLARE S1 STATEMENT}. SQL{AT OTHER EXECUTE S1}.", "not supported: AT OTHER, as the statement is declared at a database as well");
+    refused("SQL{AT :NAMES DELETE FROM T1}.", "not supported: AT :NAMES, as its host variable is not one item");
+}

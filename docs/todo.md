@@ -63,11 +63,9 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): the `AT db` prefix (G E-6 and each statement); `DECLARE ... STATEMENT` and
-    `DECLARE ... DATABASE` (E-19 to E-21); the PL/SQL block `EXECUTE BEGIN ... END; END-EXEC` (E-28, ch. 6), which is
+12. Not understood (checked for each): the PL/SQL block `EXECUTE BEGIN ... END; END-EXEC` (E-28, ch. 6), which is
     taken for the EXECUTE of a statement named BEGIN; `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
-    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `CONNECT ... AT` and `ALTER
-    AUTHORIZATION` (E-13); `RETURNING ... INTO` of INSERT, UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO`
+    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `RETURNING ... INTO` of INSERT, UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO`
     (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40,
     E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`,
     `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE

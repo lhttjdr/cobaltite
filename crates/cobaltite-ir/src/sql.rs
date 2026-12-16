@@ -104,7 +104,29 @@ pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
 
 /// The statement in EXEC SQL, with its kind.
 fn statement(exec: &Rc<Tree>) -> Result<Rc<Tree>> {
-    exec.child_named("sqlStatement").and_then(|s| nodes(&s).into_iter().next()).map_or_else(|| unsupported(exec), Ok)
+    let s = exec.child_named("sqlStatement");
+    s.and_then(|s| nodes(&s).into_iter().find(|n| !n.is_node_named("atDatabase"))).map_or_else(|| unsupported(exec), Ok)
+}
+
+/// The AT of Pro*COBOL before a statement, which is the node of the statement.
+fn at_of(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
+    statement.parent().and_then(|s| s.child_named("atDatabase"))
+}
+
+/// The declarations of statements of Pro*COBOL at a database, by their names.
+fn declared_statements(node: &Rc<Tree>, out: &mut Vec<(String, Rc<Tree>)>) {
+    for c in node.children() {
+        match c.name().unwrap_or_default() {
+            "sourceUnit" => {}
+            "execSQLStatement" => {
+                let Some(d) = c.descendant(&["sqlStatement", "declareStatementStatement"]) else { continue };
+                if let (Some(name), Some(at)) = (d.child_named("statementName"), at_of(&d)) {
+                    out.push((upper(&name), at));
+                }
+            }
+            _ => declared_statements(&c, out),
+        }
+    }
 }
 
 fn has_below(node: &Rc<Tree>, name: &str) -> bool {
@@ -115,7 +137,14 @@ impl Lowerer<'_> {
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
         // These only tell something to the precompiler.
-        let is_declaration = ["wheneverStatement", "declareCursorStatement", "declareTableStatement", "declareSectionStatement"];
+        let is_declaration = [
+            "wheneverStatement",
+            "declareCursorStatement",
+            "declareTableStatement",
+            "declareSectionStatement",
+            "declareDatabaseStatement",
+            "declareStatementStatement",
+        ];
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
         }
@@ -166,6 +195,10 @@ impl Lowerer<'_> {
                         return error(&s, format!("not supported: {}, as USING has {m} host variables, but the query of {} has {n}", text_of(&s), c.name));
                     }
                 }
+                if c.is_foreign && matches!(c.at, Some(SqlText::Host(_))) {
+                    let why = "as the cursor is declared in another program, at the database which a host variable of that program names";
+                    return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+                }
                 SqlAction::Open { cursor }
             }
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
@@ -182,11 +215,12 @@ impl Lowerer<'_> {
         if let SqlAction::Prepare { from: SqlText::Host(h), .. } | SqlAction::ExecuteImmediate { from: SqlText::Host(h) } = &action {
             uses.retain(|u| u.name != h.name);
         }
+        let at = self.statement_at(&s, &action)?;
         let is_this = |k: &StepKind| matches!(k, StepKind::Statement(s) if s.child_named("execSQLStatement").is_some_and(|e| Rc::ptr_eq(&e, exec)));
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step })), exec);
+        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at })), exec);
         for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
             if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
@@ -462,7 +496,70 @@ impl Lowerer<'_> {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
         };
-        Ok(Cursor { is_foreign: true, ..cursor_of(d, query)? })
+        // A host variable of the other program cannot be used here: OPEN refuses it.
+        let at = match (at_of(d), &query) {
+            (Some(at), _) if at.has_child("databaseName") => Some(self.database(&at)?),
+            (Some(at), _) => Some(SqlText::Host(one(text_of(&at)))),
+            (None, Query::Prepared(name)) => self.prepared_at(name, d).unwrap_or_else(|_| Some(SqlText::Host(one(name.clone())))),
+            (None, Query::Text { .. }) => None,
+        };
+        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query)? })
+    }
+
+    /// The database of AT, by its name or a host variable which has it.
+    fn database(&self, at: &Rc<Tree>) -> Result<SqlText> {
+        if let Some(name) = at.child_named("databaseName") {
+            return Ok(SqlText::Literal(upper(&name)));
+        }
+        match self.host(&part(at, "hostParameterSpecification")?)?.as_slice() {
+            [h] if h.occurs.is_none() => Ok(SqlText::Host(h.clone())),
+            _ => error(at, format!("not supported: {}, as its host variable is not one item", text_of(at))),
+        }
+    }
+
+    /// The database of the DECLARE STATEMENT of a prepared statement, which can be in any
+    /// program of the source.
+    fn prepared_at(&self, name: &str, used: &Rc<Tree>) -> Result<Option<SqlText>> {
+        let Some((_, at, is_own)) = self.statements_at.iter().find(|(n, ..)| n == name) else { return Ok(None) };
+        if !is_own && !at.has_child("databaseName") {
+            let why = format!("as the statement {name} is declared in another program, at the database which a host variable of that program names");
+            return error(used, format!("not supported: {}, {why}", text_of(used)));
+        }
+        self.database(at).map(Some)
+    }
+
+    /// The database at which a statement is executed.
+    fn statement_at(&self, s: &Rc<Tree>, action: &SqlAction) -> Result<Option<SqlText>> {
+        let own = at_of(s);
+        if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
+            return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
+        }
+        let declared = match action {
+            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.prepared_at(name, s)?,
+            _ => None,
+        };
+        match (own, declared) {
+            (Some(at), Some(_)) => error(&at, format!("not supported: {}, as the statement is declared at a database as well", text_of(&at))),
+            (Some(at), None) => self.database(&at).map(Some),
+            (None, declared) => Ok(declared),
+        }
+    }
+
+    /// The statements which DECLARE STATEMENT puts at a database, in all programs of the source.
+    pub fn statements_at(&mut self, model: &cobaltite_semantics::Model) {
+        for (id, p) in model.programs.iter().enumerate() {
+            let mut all = Vec::new();
+            declared_statements(&p.node, &mut all);
+            for (name, at) in all {
+                if self.statements_at.iter().any(|(n, ..)| *n == name) {
+                    if id == self.id {
+                        self.fail(Error { position: crate::syntax::position(&at), text: format!("the statement {name} is declared at a database twice") });
+                    }
+                    continue;
+                }
+                self.statements_at.push((name, at, id == self.id));
+            }
+        }
     }
 
     fn declared_cursor(&self, d: &Rc<Tree>) -> Result<Cursor> {
@@ -482,7 +579,15 @@ impl Lowerer<'_> {
                 Query::Text { text: text_of(&query), uses }
             }
         };
-        cursor_of(d, query)
+        let at = match (at_of(d), &query) {
+            (Some(at), Query::Prepared(statement)) if self.prepared_at(statement, d)?.is_some() => {
+                return error(&at, format!("not supported: {}, as the statement {statement} is declared at a database as well", text_of(&at)));
+            }
+            (Some(at), _) => Some(self.database(&at)?),
+            (None, Query::Prepared(statement)) => self.prepared_at(statement, d)?,
+            (None, Query::Text { .. }) => None,
+        };
+        Ok(Cursor { at, ..cursor_of(d, query)? })
     }
 
     // -- host variables ------------------------------------------------------
@@ -727,6 +832,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
         counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,
+        at: None,
     })
 }
 

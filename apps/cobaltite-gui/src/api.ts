@@ -270,6 +270,8 @@ export interface DataStore {
   name: string;
   /** What a file is assigned to, or the channel of a container. */
   detail: string;
+  /** The database of Pro*COBOL at which a table or a procedure is used, as AT names it; may be empty. */
+  database: string;
   place: Place | null;
 }
 

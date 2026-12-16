@@ -893,3 +893,21 @@ fn copybooks_which_are_not_in_their_library() {
     let r = parse(&data("COPY OTHER IN SUB."), config(Some("GC")));
     assert_eq!(r.preprocessing_problems, ["Missing copybook OTHER in SUB"]);
 }
+
+/// Pro*COBOL: AT and a database before a statement, DECLARE DATABASE and DECLARE STATEMENT
+/// (G 3-4 to 3-6, E-12, E-19, E-20); also AT, ALTER AUTHORIZATION and IN SYSDBA MODE of CONNECT.
+#[test]
+fn databases_of_pro_cobol() {
+    let r = free(&code("EXEC SQL DECLARE REMOTE DATABASE END-EXEC. EXEC SQL AT REMOTE DECLARE S1 STATEMENT END-EXEC.
+        EXEC SQL AT :DB-NAME DELETE FROM T1 WHERE C = :X END-EXEC. EXEC SQL AT REMOTE DECLARE C1 CURSOR FOR SELECT A FROM T2 END-EXEC.
+        EXEC SQL AT REMOTE COMMIT RELEASE END-EXEC. EXEC SQL AT :DB-NAME EXECUTE IMMEDIATE :Q END-EXEC.
+        EXEC SQL CONNECT :U IDENTIFIED BY :P AT :DB-NAME USING :S END-EXEC.
+        EXEC SQL CONNECT :U IDENTIFIED BY :P ALTER AUTHORIZATION :NEW END-EXEC. EXEC SQL CONNECT :U IN SYSDBA MODE END-EXEC"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "atDatabase"), ["AT REMOTE", "AT :DB-NAME", "AT REMOTE", "AT REMOTE", "AT :DB-NAME", "AT :DB-NAME"]);
+    assert_eq!(nodes(&r, "databaseName"), ["REMOTE", "REMOTE", "REMOTE", "REMOTE"]);
+    assert_eq!(nodes(&r, "declareStatementStatement"), ["DECLARE S1 STATEMENT"]);
+    assert_eq!(nodes(&r, "cursorName"), ["C1"]);
+    assert_eq!(nodes(&r, "targetTable"), ["T1"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

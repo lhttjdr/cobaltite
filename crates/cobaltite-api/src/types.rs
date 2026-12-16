@@ -591,6 +591,9 @@ pub struct DataStore {
     pub name: String,
     /// What a file is assigned to, or the channel of a container.
     pub detail: String,
+    /// The database of Pro*COBOL at which a table or a procedure is used, as AT names it, if it
+    /// is not the default one.
+    pub database: String,
     /// Where it is declared, if it is.
     pub place: Option<Place>,
 }
