@@ -5,8 +5,8 @@
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
 Still open:
 
-- The picture in the desktop application shows the tables, but not the text of each
-  statement; the terminal has that. It was not tried in the window.
+- The picture in the desktop application shows the text of each statement on the line to its
+  tables (see input.md), but it was not tried in the window, only type-checked.
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as subset pointers of DL/I.
 
@@ -18,10 +18,9 @@ cobaltite was found not to have, checked here as noted:
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: done for MOVE, see "Parameters" in input.md. Still to do: STRING,
-  INSPECT, UNSTRING and functions such as TRIM over bytes which are not known stop the program, though
-  STRING of characters could move them on as MOVE does; the GUI and the API do not show that a table was
-  found from part of a text (`Transfer::partial`).
+- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
+  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
+  are not known stop the program.
 
 ## Pro*COBOL
 

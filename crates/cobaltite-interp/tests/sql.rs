@@ -810,6 +810,23 @@ LINKAGE SECTION.\n01 W PIC X(10). 01 K. 05 K-T PIC X(4). 05 K-W PIC X(6).\nPROCE
     assert_eq!((out.as_str(), result), ("abc       |SELE\n", Err(rest.to_string())));
     let (_, result, d) = run(&k, "MOVE K TO Q. SQL{EXECUTE IMMEDIATE :Q}.");
     assert_eq!((result, d.statements()[0].executes.clone()), (Ok(0), Some(format!("SELE{part}"))));
+
+    // STRING of characters moves them on as MOVE does, and keeps what is not known of the
+    // target where it does not put anything.
+    let executes = |toml: &str, procedure: &str| {
+        let (_, result, d) = run(toml, &format!("{procedure} SQL{{EXECUTE IMMEDIATE :Q}}."));
+        (result, d.statements().first().and_then(|s| s.executes.clone()))
+    };
+    let string = "MOVE SPACES TO Q. STRING 'DELETE FROM T WHERE ' DELIMITED BY SIZE W DELIMITED BY SIZE INTO Q.";
+    assert_eq!(executes(other, string), (Ok(0), Some(format!("DELETE FROM T WHERE {part}"))));
+    assert_eq!(executes(other, "MOVE W TO Q. STRING 'AB' DELIMITED BY SIZE INTO Q."), (Ok(0), Some(format!("AB{part}"))));
+    // A delimiter in what is known: what is after it is not moved.
+    let (out, result, _) = run(&k, "MOVE SPACES TO Q. STRING K DELIMITED BY 'L' '-' DELIMITED BY SIZE INTO Q. DISPLAY Q(1:4) '|'.");
+    assert_eq!((out.as_str(), result), ("SE- |\n", Ok(0)));
+    // Not there, it may be in what is not known.
+    let in_rest = "K is used, but what is in it is not known, as it comes from the parameter K, of which the description of the input does not tell all";
+    assert_eq!(fails(&k, "STRING K DELIMITED BY 'Z' INTO Q."), in_rest);
+    assert_eq!(fails(other, "STRING 'A' DELIMITED BY W INTO Q."), missing);
 }
 
 /// Pro*COBOL makes NAME-LEN and NAME-ARR at level 05 of `PIC X(n) VARYING`, a VARCHAR (G 4-21),

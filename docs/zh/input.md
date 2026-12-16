@@ -80,7 +80,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。
 
-`"unknown"` 的内容只能作为字符继续传送，即通过字符到非 JUSTIFIED 字符的 MOVE；传送到的目标此时也是未知的。对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、STRING、INSPECT、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
+`"unknown"` 的内容只能作为字符继续传送，即通过字符到非 JUSTIFIED 字符的 MOVE，或把字符 STRING 到字符中；传送到的目标此时也是未知的。STRING 在目标中没有放入内容的地方保留其未知部分。带 `DELIMITED BY` 时，并非全部已知的项只有在分隔符出现在其第一个未知字节之前时才会被取用；否则分隔符在哪里是未知的，程序结束。对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字的 STRING（或 STRING 到它们中）、分隔符或 POINTER 未知的 STRING、UNSTRING、INSPECT、TRIM 等函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
 
 如果程序在 `USING` 之后有 `COMMAREA`，它也以同样方式描述。对于带 `EXEC CICS` 的程序，它改为写在 `cics.commarea` 中。
 
@@ -294,7 +294,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 
 ## 查找动态 SQL
 
-桌面应用程序在 **Data** 下的 **Execute to find SQL…** 中做同样的事，并在其图中显示表。在命令行上，`cobaltite sql --input a.toml --input b.toml PROG.cbl` 为每个描述执行一次程序，并打印程序拼出的语句及其表：
+桌面应用程序在 **Data** 下的 **Execute to find SQL…** 中做同样的事，并在其图中显示表。鼠标指针停在通往这样找到的表的连线上时，会显示输入、找到它所依据的每条语句的文本（未知的部分写作 `…`），以及它是否只是从已知部分找到的。API 中它们是 `DataTransfer` 的 `inputs`、`texts` 和 `partial`。在命令行上，`cobaltite sql --input a.toml --input b.toml PROG.cbl` 为每个描述执行一次程序，并打印程序拼出的语句及其表：
 
 ```
 PROGRAM PROG

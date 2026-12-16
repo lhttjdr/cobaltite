@@ -95,9 +95,14 @@ Without that it is an error. Parameters at the end can be left out; then the pro
 without them, except for `cobaltite sql` (see below).
 
 What is `"unknown"` can only be moved on as characters, by a MOVE of characters to characters
-which are not JUSTIFIED; what it is moved to is then not known either. Any other use of it ends
-the program with an error which names the parameter: a comparison, arithmetic, DISPLAY, STRING,
-INSPECT, a call of a program which is not in the run, or a statement for files. It can be put into
+which are not JUSTIFIED, or by STRING of characters into characters; what it is moved to is then
+not known either. STRING keeps what is not known of its target where it puts nothing. With
+`DELIMITED BY` an item which is not all known is only taken if the delimiter is found before its
+first byte which is not known; otherwise where it is is not known, and the program ends. Any other
+use of it ends the program with an error which names the parameter: a comparison, arithmetic,
+DISPLAY, STRING of or into national characters or numbers, or with a delimiter or POINTER which is
+not known, UNSTRING, INSPECT, functions such as TRIM, a call of a program which is not in the run,
+or a statement for files. It can be put into
 the text of a dynamic SQL statement, which is then known only in part (see below). Compiled
 programs do not have it.
 
@@ -451,7 +456,10 @@ description.
 ## Finding dynamic SQL
 
 The desktop application does the same with **Execute to find SQL…** under **Data**, and
-shows the tables in its picture. On the command line,
+shows the tables in its picture. The line to a table found so tells, when the pointer is on it,
+the inputs, the text of each statement it was found from, with `…` for a part which is not known,
+and whether it was only found from such a part. The API has these as `inputs`, `texts` and
+`partial` of a `DataTransfer`. On the command line,
 `cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
 description, and prints the statements which it has put together, and their tables:
 
