@@ -10,6 +10,7 @@ use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::{display_as, display_computed, move_to, Arithmetic, Collation, Decimal, Exact, Source};
 
 use crate::exceptions::Exception;
+use crate::description::screens::Screens;
 use crate::{Machine, Problem, Result1};
 
 fn wrong(p: Problem) -> Wrong {
@@ -241,7 +242,7 @@ impl Machine<'_> {
 
     pub(crate) fn accept(&mut self, to: &Place, from: Input) -> Result1<()> {
         if matches!(from, Input::Line | Input::Records) && self.uses_screen() && self.has_screens_of_gnucobol() {
-            return self.accept_plain_for_gnucobol(to);
+            return self.accept_plain(to);
         }
         let range = self.range(to)?;
         if matches!(from, Input::Line | Input::Records) {
