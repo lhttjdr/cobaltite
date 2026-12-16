@@ -1156,11 +1156,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   grown, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array,
   OrderedCollection or set (clvalu04, clvalu0a) and `finalize`. "equal" is sent only to elements of
   the same hash, which here is that of Base, "based on object handles", or of CharacterArray,
-  "calculated from its contents" (clchar0x), so equal elements have the same hash. Adding an
-  element equal to one there is refused: the tutorial tells both that it "will cause an exception"
-  and that it "will not be added a second time" (opcolu). `remove` lists no returning parameter
-  but says it returns the element, so `RETURNING` with it is refused; `minus` with a collection
-  which compares otherwise is refused too, as no page tells which comparison is used.
+  "calculated from its contents" (clchar0x), so equal elements have the same hash. An element
+  equal to one there is not added, also by `concat`: "If you attempt to add a duplicate element,
+  it is ignored" (clvalu01 of Server Express 1.0, as the copy of 2.0 lacks the pages `add`, `do`
+  and `includes` of ValueSet); the class page settles the tutorial, which tells both that it "will
+  cause an exception" and that it "will not be added a second time" (opcolu). `remove` lists no
+  returning parameter but says it returns the element, so `RETURNING` with it is refused; `minus`
+  with a collection which compares otherwise is refused too, as no page tells which comparison is
+  used.
 - An Array (`Array is class "array"`, clarry00) "ofReferences", "an indexed collection of
   objects" whose indices "range in value between 1 and the size of the array": `atPut` and `at`,
   which raise an exception outside of them (clarry01, clarry02), `first` and `last` (clseqn0g,

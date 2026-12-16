@@ -687,11 +687,13 @@ fn micro_focus_sets_and_identity_dictionary() {
          a ValueSet does not have T for \"remove\", so it raises an exception, which ends the run as no exception handler is registered"
     );
     let two = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n";
-    // What adding a duplicate does, the tutorial tells in two ways (opcolu).
-    assert_eq!(
-        mf_characters(&format!("{two}INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING S\nINVOKE D \"add\" USING T")),
-        "not supported: \"add\" of an element to a ValueSet which has an equal one, as the class library tutorial tells both that this raises an exception and that the element is not added (opcolu)"
-    );
+    // "If you attempt to add a duplicate element, it is ignored" (clvalu01 of Server Express
+    // 1.0), as by "concat" of an IdentitySet with two elements which are equal by value.
+    let statements = "INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING S\nINVOKE D \"add\" USING T\n\
+                      INVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE IdentitySet \"ofReferences\" USING I RETURNING U\n\
+                      INVOKE U \"add\" USING S\nINVOKE U \"add\" USING T\nINVOKE D \"concat\" USING U RETURNING A\n\
+                      INVOKE A \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(mf_characters(&format!("{two}{statements}")), "+0000000001\n+0000000001\n");
     assert_eq!(
         mf_characters("INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"grow\"\nINVOKE D \"capacity\" RETURNING L"),
         "not supported: \"capacity\" of a ValueSet which has grown, as the class library reference does not tell by how much"

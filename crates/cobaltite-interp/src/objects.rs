@@ -1828,17 +1828,13 @@ fn first_of(all: &[usize], element: Option<usize>, equal: &Equality) -> Result<O
 }
 
 /// [MF] "add" of an element to a ValueSet or IdentitySet, in which "Duplicates are not allowed"
-/// (clvalu00, cliset00). What adding one does, the tutorial tells twice and differently: "trying
-/// to add an element which has the same value as one already in the collection will cause an
-/// exception", and of a ValueSet which "already contains an element with value "banana", so it
-/// will not be added a second time" (opcolu); so that is not executed.
-fn added_to_set(elements: &mut Vec<usize>, element: usize, which: &str, method: &str, equal: &Equality) -> Result<(), String> {
-    if first_of(elements, Some(element), equal)?.is_some() {
-        return Err(format!(
-            "not supported: {method:?} of an element to {which} which has an equal one, as the class library tutorial tells both that this raises an exception and that the element is not added (opcolu)"
-        ));
+/// (clvalu00, cliset00): "If you attempt to add a duplicate element, it is ignored" (clvalu01
+/// of Server Express 1.0, which the copy of 2.0 lacks). The class page settles what the
+/// tutorial tells in two ways, an exception and "it will not be added a second time" (opcolu).
+fn added_to_set(elements: &mut Vec<usize>, element: usize, equal: &Equality) -> Result<(), String> {
+    if first_of(elements, Some(element), equal)?.is_none() {
+        elements.push(element);
     }
-    elements.push(element);
     Ok(())
 }
 
@@ -1923,9 +1919,9 @@ impl<'a> Machine<'a> {
             let [e] = arguments else { return wrong("the method \"add\" has one parameter".into()) };
             nothing_back("add")?;
             let o = self.element_of("add", which, e)?;
-            added_to_set(&mut elements, o, which, "add", &self.equality("add", identity)).map_err(Problem::Text)?;
+            added_to_set(&mut elements, o, &self.equality("add", identity)).map_err(Problem::Text)?;
         } else if is("includes") || is("occurrencesOf") {
-            // "Return true if this collection includes anElement" (clcoll0p); "The result of this
+            // "Return true if this set contains anElement" (clvalu09 of 1.0); "The result of this
             // is either one or zero because two equal elements cannot be stored in a set"
             // (clvalu0b).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
@@ -1993,7 +1989,7 @@ impl<'a> Machine<'a> {
                     if is("concat") {
                         let mut made = elements.clone();
                         for m in members {
-                            added_to_set(&mut made, m, which, "concat", &equal).map_err(Problem::Text)?;
+                            added_to_set(&mut made, m, &equal).map_err(Problem::Text)?;
                         }
                         made
                     } else if by_reference == identity {
