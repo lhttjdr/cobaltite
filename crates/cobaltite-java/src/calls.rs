@@ -19,7 +19,7 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::size_of;
 use crate::nest::Program;
-use crate::numbers::{Num, Type, PRIMARY, UNARY};
+use crate::numbers::{field_type, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, number_of};
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::Reach;
@@ -355,21 +355,30 @@ impl<'a> Translator<'a> {
             },
             Some(Operand::Item(p)) => {
                 // The item has the bytes of the area.
-                let item = Place { kind: given.kind.clone(), ..p };
-                if !is_comp_5(&item, self.ir.rules.is_little_endian) {
-                    return self.no(format!("GIVING of {}, which is not an integer in COMP-5", item.name));
-                }
-                let v = self.number(&ir::Expression::Item(item.clone()))?;
-                match (v.kind, item.size) {
+                let item = Place { kind: given.kind.clone(), ..p.clone() };
+                let v = match is_comp_5(&item, self.ir.rules.is_little_endian) {
+                    true => Some(self.number(&ir::Expression::Item(item.clone()))?),
+                    false => None,
+                };
+                match (v, item.size) {
                     // An int becomes a long as it is.
-                    (Type::Int, _) | (Type::Long, 8) => v.code,
-                    (Type::Long, 4) => format!("(int) {}", v.at(UNARY)),
-                    _ => return self.no(format!("GIVING of {}", item.name)),
+                    (Some(v), _) if v.kind == Type::Int || v.kind == Type::Long && item.size == 8 => v.code,
+                    (Some(v), 4) if v.kind == Type::Long => format!("(int) {}", v.at(UNARY)),
+                    // Others by their bytes, as COMP-5 of the size of the area would have them.
+                    _ => {
+                        let bytes = self.bytes_of(&p)?.full;
+                        let little = self.ir.rules.is_little_endian;
+                        match item.size {
+                            4 => format!("(int) Cobol.pointerOf({bytes}, {little})"),
+                            _ => format!("Cobol.pointerOf({bytes}, {little})"),
+                        }
+                    }
                 }
             }
             _ => return self.no("GIVING of an address"),
         };
         self.method.line(format!("givenArea = {value};"));
+        self.method.line(format!("givenKind = \"{}\";", area_kind(&given.kind, self.ir.rules.is_little_endian)));
         self.method.line("isGiven = true;");
         if self.is_called() {
             return Ok(self.go_back());
@@ -406,7 +415,8 @@ impl<'a> Translator<'a> {
         // For Micro Focus the item after GIVING gets the system area, as COMP-5 of its size.
         let area = area_of(there).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
         if let (Some(size), Some(Returning::Item(to))) = (area, call.returning) {
-            let fits = to.size == size && (is_comp_5(to, self.ir.rules.is_little_endian) || matches!(&*to.kind, Kind::Pointer(_)));
+            // Its type and usage are checked when the program comes back, as the interpreter does.
+            let fits = to.size == size;
             return fits && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some());
         }
         let returns_the_same = match (call.returning, &there.returning) {
@@ -694,6 +704,52 @@ impl<'a> Translator<'a> {
             let area = self.method.names.add("area");
             self.method.line(format!("long {area} = {given};"));
             let half = 1u128 << (8 * size - 1);
+            let little = self.ir.rules.is_little_endian;
+            // What the program can give back, by the type and usage of the area.
+            let Ok((_, number)) = cobaltite_ir::system_area(to.ir) else { return self.no(format!("the system area of {name}")) };
+            let comp_5 = area_kind(&Kind::Number(number), little);
+            let mut kinds: Vec<(String, Option<Place>)> = vec![(comp_5.clone(), None)];
+            for b in &to.ir.blocks {
+                if let End::Leave { given: Some(g), .. } = &b.end {
+                    let kind = area_kind(&g.kind, little);
+                    if !kinds.iter().any(|k| k.0 == kind) {
+                        kinds.push((kind, Some(g.clone())));
+                    }
+                }
+            }
+            let kind_of_area = if gives { format!("{object}.areaKind") } else { format!("\"{comp_5}\"") };
+            // GIVING of the CALL names an item of that type and usage (HRLHLHPDF804).
+            if let Some(Returning::Item(a)) = call.returning {
+                let wanted = area_kind(&a.kind, little);
+                if kinds.len() > 1 || kinds[0].0 != wanted {
+                    let text = crate::texts::quoted(format!("{name} gives back the system area, but {} after RETURNING does not have its type and usage", a.name).as_bytes());
+                    self.method.line(format!("if (!\"{wanted}\".equals({kind_of_area})) {{\n    throw new IllegalStateException({text});\n}}"));
+                }
+            }
+            // RETURN-CODE gets it as a MOVE of what was given.
+            let mut area_code = area.clone();
+            if call.returning.is_none() && self.world.uses_return_code && kinds.len() > 1 {
+                let mut cases = Vec::new();
+                for (kind, g) in kinds.iter().skip(1) {
+                    let g = g.as_ref().expect("an item which was given");
+                    let n = number_of(g).filter(|n| n.scale == 0 && field_type(n, g.size).is_some_and(|t| t.0 != Type::Big));
+                    if kind == &comp_5 {
+                        continue;
+                    }
+                    let Some(n) = n else {
+                        return self.no(format!("RETURN-CODE from what {name} gives back, {}, which is not an integer", g.name));
+                    };
+                    let bytes = format!("Cobol.pointerBytes({}, {size}, {little}, \"\")", if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() });
+                    let value = crate::stored::decoded(&n, g.size, &bytes).expect("an integer");
+                    cases.push(format!("case \"{kind}\" -> (long) {value};"));
+                }
+                if !cases.is_empty() {
+                    let code = self.method.names.add("code");
+                    self.method.line(format!("long {code} = switch ({kind_of_area}) {{\n    {}\n    default -> {area};\n}};", cases.join("\n    ")));
+                    area_code = code;
+                }
+            }
+            let area = area_code;
             let value = match call.returning {
                 // An address, which GIVING ADDRESS OF gave.
                 Some(Returning::Item(a)) if matches!(&*a.kind, Kind::Pointer(_)) => {
@@ -703,12 +759,24 @@ impl<'a> Translator<'a> {
                     None
                 }
                 // Its bytes, which are COMP-5 of the same size there.
-                Some(Returning::Item(a)) => match number_of(a).map(|n| (n.signed, size)) {
+                Some(Returning::Item(a)) if is_comp_5(a, little) => match number_of(a).map(|n| (n.signed, size)) {
                     Some((true, 4)) => Some((a.clone(), Num::new(format!("(int) {area}"), UNARY, Type::Int, half, 0, true))),
                     Some((true, _)) => Some((a.clone(), Num::new(area, PRIMARY, Type::Long, half, 0, true))),
                     Some((false, 4)) => Some((a.clone(), Num::new(format!("({area} & 0xFFFFFFFFL)"), PRIMARY, Type::Long, 2 * half - 1, 0, false))),
-                    _ => return self.no(format!("CALL with GIVING {}, which has no sign", a.name)),
+                    _ => {
+                        let bytes = format!("Cobol.pointerBytes({area}, {size}, {little}, \"\")");
+                        let code = self.put_bytes(a, &bytes)?;
+                        self.method.line(code + ";");
+                        None
+                    }
                 },
+                // Of others the bytes, as the item is described as what was given.
+                Some(Returning::Item(a)) => {
+                    let value = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
+                    let code = self.put_bytes(a, &format!("Cobol.pointerBytes({value}, {size}, {little}, \"\")"))?;
+                    self.method.line(code + ";");
+                    None
+                }
                 // A MOVE of COMP-5 of its size.
                 None if self.world.uses_return_code => {
                     self.uses_return_code = true;
@@ -1093,6 +1161,29 @@ pub(crate) fn area_of(p: &ir::Program) -> Option<usize> {
 /// program, so that its class keeps that.
 pub(crate) fn gives(p: &ir::Program) -> bool {
     area_of(p).is_some() && p.blocks.iter().any(|b| matches!(b.end, End::Leave { given: Some(_), .. }))
+}
+
+/// What tells the type and usage of what is in the system area, as
+/// [`cobaltite_ir::is_of_type`] tells them apart.
+pub(crate) fn area_kind(kind: &Kind, is_little_endian: bool) -> String {
+    match kind {
+        Kind::Number(n) => match n.repr {
+            Repr::Zoned(_) => "display",
+            Repr::National(_) => "national",
+            Repr::Packed => "packed",
+            Repr::Decimal => "decimal",
+            Repr::Binary | Repr::WholeBinary => "binary",
+            Repr::Native { .. } | Repr::Integer { .. } => "comp-5",
+            Repr::Wrapped { is_little } if is_little == is_little_endian => "comp-5",
+            Repr::Wrapped { .. } => "comp-x",
+        }
+        .into(),
+        Kind::Text | Kind::RightText => "text".into(),
+        Kind::National | Kind::RightNational => "national-text".into(),
+        Kind::Floating(f) => format!("{f:?}"),
+        Kind::Pointer(p) => format!("pointer-{}", p.of_program),
+        other => format!("{:?}", std::mem::discriminant(other)),
+    }
 }
 
 /// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the

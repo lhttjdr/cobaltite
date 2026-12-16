@@ -520,3 +520,38 @@ mod tests {
         assert_eq!(show(2, 2, false, b"12"), ".12");
     }
 }
+
+/// Of a MOVE of characters to an item which starts within the source, after its start: how far after
+/// it, for `Program::byte_moves` of cobaltite-ir. `None` if it does not, or if they are not both
+/// alphanumeric items or groups.
+pub fn forward_overlap(source_kind: &Kind, source: std::ops::Range<usize>, target_kind: &Kind, target: usize) -> Option<usize> {
+    let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
+    (is_characters(source_kind) && is_characters(target_kind) && source.start < target && target < source.end).then(|| target - source.start)
+}
+
+/// Such a MOVE with BYTE-MODE-MOVE of Micro Focus, which moves one byte after the other
+/// (HRCDRHCDIR8G): what was moved is moved again, so each byte is that of the source `distance`
+/// bytes before. `Err` with the reason to end the program where it is not known what it does:
+/// without BYTE-MODE-MOVE, and to a justified item.
+pub fn move_overlapping(by_bytes: bool, source: &[u8], distance: usize, target_kind: &Kind, target: &mut [u8], name: &str) -> Result<(), String> {
+    if !by_bytes {
+        return Err(format!(
+            "not supported: a MOVE from {name} to an item which starts within it, without BYTE-MODE-MOVE, with which several bytes are moved at once, how many depends on the system"
+        ));
+    }
+    if !matches!(target_kind, Kind::Text) {
+        return Err(format!("not supported: a MOVE from {name} to a justified item which starts within it, as it is not known in which order BYTE-MODE-MOVE moves its bytes"));
+    }
+    let n = source.len().min(target.len());
+    for (i, byte) in target[..n].iter_mut().enumerate() {
+        *byte = source[i % distance];
+    }
+    target[n..].fill(charset::local(b' '));
+    Ok(())
+}
+
+/// Why a MOVE ends the program which has more targets after one which started within the source,
+/// see [`move_overlapping`].
+pub fn moved_over(name: &str) -> String {
+    format!("not supported: a MOVE from {name} to more items after one which starts within it, as it is not known whether they get what it was or what it is then")
+}

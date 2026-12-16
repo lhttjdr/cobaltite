@@ -111,21 +111,25 @@ fn ibm_has(version: Option<&str>, name: &str) -> Option<bool> {
 /// in the older books, the table "関数の定義" (`HRLHLHPDF795`) with the pages under it in the newer.
 /// Where products of one level differ, the level has the functions of all of them.
 const OF_MF: &[(u8, &[&str])] = &[
-    // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have the same 56, and so
-    // have Visual COBOL and Enterprise Developer 3.0 and 4.0 (19). The books of levels 13 to 18
-    // (Net Express 5.0 to 6.0, Visual COBOL R1 to 2.2) are not here; with the same functions
-    // before and after them, they are taken to have these too.
+    // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. FUNCTION
+    // is reserved from MF"7" on (lrares.htm), but the books of levels 7 to 9 (COBOL/2 2.5, Microsoft
+    // COBOL 4.5 and 5.0, COBOL 3.0 and 3.1) are not here, so their functions are not known.
     (
-        11,
+        10,
         &[
             "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "CHAR-NATIONAL", "COS", "CURRENT-DATE", "DATE-OF-INTEGER",
-            "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "DISPLAY-OF", "E", "EXP", "EXP10", "FACTORIAL",
+            "DAY-OF-INTEGER", "DISPLAY-OF", "E", "EXP", "EXP10", "FACTORIAL",
             "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LENGTH-AN", "LOG",
             "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C",
             "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE", "SIGN", "SIN", "SQRT",
-            "STANDARD-DEVIATION", "SUM", "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED", "YEAR-TO-YYYY",
+            "STANDARD-DEVIATION", "SUM", "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
         ],
     ),
+    // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have these too, 56 in all, and
+    // so have Visual COBOL and Enterprise Developer 3.0 and 4.0 (19). The books of levels 13 to 18 (Net
+    // Express 5.0 to 6.0, Visual COBOL R1 to 2.2) are not here; with the same functions before and
+    // after them, they are taken to have these too.
+    (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
     // Visual COBOL and Enterprise Developer 5.0.
     (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
     // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but

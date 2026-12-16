@@ -47,6 +47,8 @@ pub(crate) struct Lowerer<'a> {
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
     pub programs_named: Vec<&'a str>,
+    /// The names of the programs of the source which are in others.
+    pub nested_named: Vec<&'a str>,
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
@@ -84,6 +86,9 @@ pub(crate) struct Lowerer<'a> {
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
     pub asks_exceptions: std::cell::Cell<bool>,
+    /// The arithmetic statement being lowered rounds all its receivers, see
+    /// `rounds_after_floating` of the settings.
+    pub rounds_all: Cell<bool>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -266,6 +271,7 @@ fn program<'a>(
         oracle: model.pro_cobol.then_some(model.oracle),
         id,
         programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
+        nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,
         outer_files: Vec::new(),
@@ -291,6 +297,7 @@ fn program<'a>(
         sort_return: None,
         registers: Vec::new(),
         asks_exceptions: Default::default(),
+        rounds_all: Cell::new(false),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
@@ -379,6 +386,9 @@ fn program<'a>(
         l.fail(e);
         Unit::Program
     });
+    if let Err(e) = l.object_working_storage(&unit) {
+        l.fail(e);
+    }
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
@@ -435,8 +445,13 @@ fn program<'a>(
         Unit::Object => "OBJECT".into(),
         Unit::Method(m) => m.name.clone(),
     };
+    if matches!(unit, Unit::Program) {
+        if let Some(other) = same_by_mapname(model, id) {
+            return Err(wrong(format!("not supported: {} and {other}, which MAPNAME gives the same name {}", p.name, by_mapname(p, &p.name.to_uppercase()))));
+        }
+    }
     let name = match &unit {
-        Unit::Program => rules.program_names.defined(&written_name, p.parent.is_none()),
+        Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
         _ => written_name.clone(),
     };
     Ok(Program {
@@ -473,6 +488,7 @@ fn program<'a>(
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),
+        byte_moves: p.settings.moves_overlapping(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
@@ -562,6 +578,23 @@ fn buckets(p: &sem::Program) -> Option<cobaltite_runtime::performs::Buckets> {
 }
 
 /// It can be written as a literal.
+/// The name of the program as MAPNAME makes it, if it is outermost.
+fn by_mapname(p: &sem::Program, name: &str) -> String {
+    match p.settings.maps_names && p.parent.is_none() {
+        true => cobaltite_rules::options::mapped_name(name),
+        false => name.to_string(),
+    }
+}
+
+/// Another outermost program of the source to which MAPNAME gives the same name.
+fn same_by_mapname<'m>(model: &'m sem::Model, id: sem::ProgramId) -> Option<&'m str> {
+    let p = &model.programs[id];
+    let named = |q: &sem::Program| by_mapname(q, &q.name.to_uppercase());
+    let changes = |q: &sem::Program| named(q) != q.name.to_uppercase();
+    let others = model.programs.iter().enumerate().filter(|(i, q)| *i != id && q.parent.is_none() && !q.is_object);
+    others.map(|(_, q)| q).find(|q| (changes(p) || changes(q)) && named(q) == named(p)).map(|q| q.name.as_str())
+}
+
 fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
     let clean = |name: &str| name.trim_matches(['"', '\'']).trim().to_string();
     match below(heading, "programName").or_else(|| below(heading, "name")) {

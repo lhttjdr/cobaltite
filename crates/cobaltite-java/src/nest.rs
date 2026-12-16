@@ -361,7 +361,7 @@ fn operation(o: &mut Operation, f: Change) {
         }
         Operation::Free { pointer } => place(pointer, f),
         // Nor does one with these.
-        Operation::SetObject { .. } => {}
+        Operation::SetObject { .. } | Operation::SetClass { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}

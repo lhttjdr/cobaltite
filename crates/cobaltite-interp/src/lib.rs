@@ -157,7 +157,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -307,6 +307,8 @@ struct Machine<'a> {
     objects: Vec<objects::Instance>,
     /// [MF] The class object of each class which got a message, by the program of the class.
     class_objects: HashMap<usize, usize>,
+    /// [MF] The class extensions which a CALL registered, by their programs (17.3).
+    extensions: Vec<usize>,
     /// How programs which are not in others were called, if they are of IBM.
     ways: RefCell<HashMap<usize, Ways>>,
     /// Bytes of record areas which READ left undefined, with the name of the file. Using them
@@ -650,6 +652,13 @@ impl<'a> Machine<'a> {
                 id
             }
             Callable::Described(name) => {
+                // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives
+                // (17.3), as that of a class.
+                let extension = self.programs.iter().position(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name.to_lowercase()));
+                if let Some(id) = extension {
+                    self.register_extension(id, arguments, returning)?;
+                    return Ok(then);
+                }
                 for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
                     self.check_known(&[&a.place])?;
                 }
@@ -668,6 +677,7 @@ impl<'a> Machine<'a> {
         };
         let is_called_again = self.is_called_again(id)?;
         self.check_returning(&self.programs[id], returning)?;
+        cobaltite_ir::check_return_codes(&self.programs[self.current.program], &self.programs[id], returning).map_err(Problem::Text)?;
         let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
@@ -1020,10 +1030,29 @@ impl<'a> Machine<'a> {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
                     _ => of_function,
                 };
+                let mut moved_over = false;
                 for t in to {
                     let range = self.range(t)?;
                     self.defines(&range);
-                    move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    let byte_moves = self.programs[self.current.program].byte_moves;
+                    if let (true, Operand::Item(p)) = (moved_over, from) {
+                        return Err(Problem::Text(cobaltite_runtime::moved_over(&p.name)));
+                    }
+                    let overlap = match (byte_moves, from) {
+                        (Some(_), Operand::Item(p)) => {
+                            let at = self.range(p)?;
+                            cobaltite_runtime::forward_overlap(&p.kind, at.clone(), &t.kind, range.start).map(|d| (at, d, p))
+                        }
+                        _ => None,
+                    };
+                    if let (Some(by_bytes), Some((at, distance, p))) = (byte_moves, overlap) {
+                        // What is there now: an earlier target can have changed it.
+                        let now = self.memory[at].to_vec();
+                        cobaltite_runtime::move_overlapping(by_bytes, &now, distance, &t.kind, &mut self.memory[range.clone()], &p.name).map_err(Problem::Text)?;
+                        moved_over = true;
+                    } else {
+                        move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    }
                     if !taken.is_empty() {
                         self.unknown.put(&taken, range);
                     }
@@ -1080,6 +1109,7 @@ impl<'a> Machine<'a> {
             }
             Operation::Point { to, at } => self.point(to, at)?,
             Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
+            Operation::SetClass { to, class } => self.set_class(to, class)?,
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,

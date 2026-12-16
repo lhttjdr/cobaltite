@@ -278,6 +278,18 @@ impl<'a> Translator<'a> {
                     if i + 1 < to.len() && !is_itself && sources.iter().any(|s| self.can_overlap(s, t)) {
                         return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
                     }
+                    if let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) {
+                        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
+                        // Where both are known, only a target which starts within the source, after its start.
+                        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
+                        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
+                            true => p.address < t.address && t.address < p.address + p.size,
+                            false => self.can_overlap(p, t),
+                        };
+                        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
+                            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
+                        }
+                    }
                     let code = self.moved(from, t)?;
                     self.method.line(code + ";");
                 }
