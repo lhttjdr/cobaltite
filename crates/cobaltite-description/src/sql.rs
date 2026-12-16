@@ -519,7 +519,7 @@ fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) 
             if len != precision as usize / 2 + 1 {
                 return Err(format!("{field}: a packed decimal of {precision} digits has {} bytes, not {len}", precision / 2 + 1));
             }
-            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true };
+            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true, ebcdic_sign: false };
             Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None }, Kind::Number(number)))
         }
         2 => text(ExternalType::Number),

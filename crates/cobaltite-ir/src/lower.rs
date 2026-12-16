@@ -1253,6 +1253,7 @@ impl<'a> Lowerer<'a> {
                     digits: 9,
                     scale: 0,
                     signed: true,
+                    ebcdic_sign: false,
                 }),
                 // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
                 // value which COBOL moves, as pointer items of the length of an address.
