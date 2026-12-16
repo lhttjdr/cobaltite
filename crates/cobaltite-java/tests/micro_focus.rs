@@ -443,3 +443,18 @@ fn floating_point() {
     let one = |(i, s): (usize, &&str)| vec![source(&format!("MFFLOAT{i}"), FLOATS, &format!("{s} STOP RUN."))];
     check_groups_by("mf-floats", &statements.iter().enumerate().map(one).collect::<Vec<_>>(), &[], Dialect::MicroFocus);
 }
+
+/// Items of USAGE NCHAR and JAPANESE (HRLHLHEDBC0N) in a group which is used as a whole: their
+/// characters are bytes of the group, which nothing else looks at.
+#[test]
+fn nchar_in_groups() {
+    let data = "01 G.\n 05 A PIC X(2) VALUE 'ab'.\n 05 N PIC N(2) USAGE NCHAR.\n 05 J PIC N USAGE JAPANESE.\n 05 B PIC 9 VALUE 7.\n\
+                01 T.\n 05 TN PIC N(2) USAGE NCHAR OCCURS 2.\n 05 TX PIC X VALUE 'z'.\n01 H PIC X(11).\n01 S.\n 05 SN PIC N(2) USAGE NCHAR.";
+    let statements = [
+        "DISPLAY '[' G ']'. MOVE G TO H. DISPLAY '[' H ']'. MOVE 'abcdefghijk' TO G. DISPLAY '[' G ']' A B. MOVE H TO G. DISPLAY '[' G ']'.",
+        "DISPLAY '[' T ']'. MOVE '0123456789' TO T. DISPLAY '[' T ']' TX. IF G = H DISPLAY 'SAME' ELSE DISPLAY 'NOT'.",
+        "MOVE 'wxyz' TO S. DISPLAY S. MOVE SPACES TO G. DISPLAY '[' G ']'. MOVE ALL 'q' TO T. DISPLAY '[' T ']'.",
+    ];
+    let one = |(i, s): (usize, &&str)| vec![source(&format!("MFNCHAR{i}"), data, &format!("{s} STOP RUN."))];
+    check_groups_by("mf-nchar", &statements.iter().enumerate().map(one).collect::<Vec<_>>(), &[], Dialect::MicroFocus);
+}

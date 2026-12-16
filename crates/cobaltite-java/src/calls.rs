@@ -151,9 +151,8 @@ impl<'a> World<'a> {
         for (i, (p, lowered)) in out.all.iter().enumerate() {
             let reached = reached_from(i, &direct);
             // The programs around one are executed as well. A recursive program can call itself,
-            // also through others, if it has none in it: see `recursion.rs`.
-            let has_inner = out.parents.contains(&Some(i));
-            let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive && !has_inner);
+            // also through others: see `recursion.rs`.
+            let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive);
             if reached.iter().any(again) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
@@ -615,6 +614,10 @@ impl<'a> Translator<'a> {
         }
         // A call of a recursive program which can be running: it gets a frame of its own.
         let is_again = to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
+        // As in the interpreter, whose storage for such a call has no addresses.
+        if is_again && (to.ir.uses_pointers || !to.ir.based.is_empty()) {
+            return self.no(format!("a CALL of {name}, which can be running and uses pointers or parameters BY REFERENCE of sections"));
+        }
         let frame = self.method.names.add("frame");
         if is_again {
             self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));

@@ -157,12 +157,16 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
 }
 
 pub(crate) fn is_text(i: &DataItem) -> bool {
-    i.usage == Usage::Display
+    let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
             matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
                 || (p.category == Numeric && i.blank_when_zero)
-        })
+        });
+    // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
+    // representation refuses all which uses one of them by itself, as the interpreter does not
+    // know their code page, so only the groups with them are used.
+    is_display || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
 }
 
 pub(crate) fn size_of(i: &DataItem) -> usize {
@@ -667,7 +671,7 @@ impl<'a> Translator<'a> {
                 fields.extend(starts.into_iter().map(|s| format!("        {s}")));
                 fields.push("    }".into());
             }
-            if self.fields.start_local_storage.is_some() && self.program.items[item].section == Section::LocalStorage {
+            if self.fields.start_local_storage.is_some() && self.is_per_call(item) {
                 let (declared, starts, names) = set_later(fields.split_off(from));
                 fields.extend(declared);
                 local.extend(starts);
@@ -772,8 +776,14 @@ impl<'a> Translator<'a> {
 
     /// Whether there are data which are new for each call.
     pub fn has_local_storage(&self) -> bool {
-        let is_local = |i: ItemId| self.program.items[i].section == Section::LocalStorage;
-        self.is_called() && self.fields.records.iter().any(|r| is_local(r.0) && !self.fields.hidden.contains(&r.0))
+        self.is_called() && self.fields.records.iter().any(|r| self.is_per_call(r.0) && !self.fields.hidden.contains(&r.0))
+    }
+
+    /// Whether each call has a record of its own, as at first: LOCAL-STORAGE, and in a recursive
+    /// program those of DECLARE and of parameterized sections, as in the interpreter.
+    fn is_per_call(&self, record: ItemId) -> bool {
+        self.program.items[record].section == Section::LocalStorage
+            || self.ir.is_recursive && self.program.locals.iter().any(|l| l.item == record)
     }
 
     /// Groups in groups need the same methods as these.

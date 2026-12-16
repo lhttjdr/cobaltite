@@ -112,10 +112,13 @@ interpreter decides what is right, and the tests compare with it.
   both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **Recursive programs** have one object as well. A `CALL` of one which can be running keeps what the running call has
-  of its own with `saveFrame()`: its LOCAL-STORAGE (the objects which `startLocalStorage()` made), its parameters and
+  of its own with `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections (the
+  objects which `startLocalStorage()` made), its parameters and
   the item after RETURNING (the characters of a group or an area), where its LINKAGE records are, and the counters of
   loops. After the call it takes what is given back into local variables, gives the frame back with
   `restoreFrame()`, and only then stores into the items of the caller, which can be those of the frame (`recursion.rs`).
+  Programs in it have one object each, as the interpreter has one storage for them. A call of one which uses pointers
+  or has parameters `BY REFERENCE` of sections is refused, as the interpreter does not give addresses to such a frame.
 - **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
   DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
@@ -258,6 +261,8 @@ interpreter decides what is right, and the tests compare with it.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
   cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
   with the number of occurrences.
+- **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
+  all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
   statement sets it itself (`take_clearing`). What also takes something from its
