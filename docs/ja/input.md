@@ -1,6 +1,6 @@
 # プログラムの入力の記述
 
-この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
+この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `0495ce8` です。
 
 `cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、`ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
 
@@ -151,6 +151,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | カーソルが開いていれば何も要りません。ただし専用のエントリを持つこともできます |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
+| Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."` |
 | その他 | `sqlcode`。エントリがなければ `other-sql` の指定に従います |
 
 `rows` がある場合、`sqlcode` を書かなければ 0 です。1 行は各ホスト変数に対する値を持ち、構造の場合はその中の各データ項目に対する値を持ちます。表は各出現に 1 行ずつ受け取ります。`{ null = true }` には標識変数が必要で、ホスト変数は元の値のままです。次のものも書けます：
@@ -240,3 +241,4 @@ PROGRAM PROG
 記述にないパラメータは、`cobaltite sql` では、全体に `rest = "unknown"` を指定したかのように存在します。テキストの一部がそのようなバイトから来る動的な文は、分からない部分ごとに `…` を付けて出力され、その表は残りの部分から求められます。たとえば `CLEAR writes CUST2023, from part of the text, with a.toml` です。残りについては何も推測しません：文が何をするかは分からないので、それが SQLCA やホスト変数に入れるものも分からず、WHENEVER のようにそれを使うとプログラムは終了します。そのような文に対するカーソルは開けず、記述することもできません。すべてがそのようなバイトから来る文は、分からない SQL です。
 
 Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
+Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。

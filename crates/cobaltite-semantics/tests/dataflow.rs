@@ -111,6 +111,7 @@ fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, 
                 StoreKind::File | StoreKind::Table | StoreKind::Program => s.name.clone(),
                 kind => format!("{kind:?}:{}", s.name),
             };
+            let name = if s.database.is_empty() { name } else { format!("{name} at {}", s.database) };
             let from = t.procedure.map_or("", |i| p.procedures[i].name.as_str());
             assert!(!t.statements.is_empty());
             let inputs = if t.inputs.is_empty() { String::new() } else { format!("{{{}}}", t.inputs.join(",")) };
@@ -345,6 +346,38 @@ fn database_links() {
 fn varying_text() {
     let procedure = "A. MOVE 'DELETE FROM T1' TO VT-ARR. MOVE 14 TO VT-LEN. EXEC SQL EXECUTE IMMEDIATE :VT END-EXEC.";
     check_for(procedure, &[], "A>T1", true);
+}
+
+/// Pro*COBOL: the database of AT, by its name or a host variable, is told apart from the table;
+/// a cursor is at that of its DECLARE, a prepared statement at that of its DECLARE STATEMENT.
+#[test]
+fn databases_of_at() {
+    let sql = |s: &str| format!("EXEC SQL {s} END-EXEC.");
+    let oracle = |procedure: &str, expected: &str| check_for(procedure, &[], expected, true);
+    oracle(&format!("A. {}", sql("AT REMOTE DELETE FROM EMP")), "A>EMP at REMOTE");
+    oracle(&format!("A. {}", sql("AT REMOTE DELETE FROM EMP@LINK")), "A>Table:EMP via LINK at REMOTE");
+    oracle(&format!("A. MOVE 'oracle1' TO PGM. {}", sql("AT :PGM SELECT C INTO :X FROM EMP")), "A<EMP at ORACLE1");
+    oracle(&format!("A. {}", sql("AT REMOTE CALL RAISE_SALARY(:N)")), "A<>SqlProcedure:RAISE_SALARY at REMOTE");
+    let cursor = sql("AT REMOTE DECLARE C1 CURSOR FOR SELECT C FROM EMP");
+    oracle(&format!("A. {cursor} {} {}", sql("OPEN C1"), sql("FETCH C1 INTO :X")), "A<EMP at REMOTE");
+    let declared = sql("AT REMOTE DECLARE S1 STATEMENT");
+    let run = format!("A. {declared} MOVE 'DELETE FROM EMP' TO Q. {} {}", sql("PREPARE S1 FROM :Q"), sql("EXECUTE S1"));
+    oracle(&run, "A>EMP at REMOTE");
+    oracle(&format!("A. {} {}", sql("DECLARE REMOTE DATABASE"), sql("DELETE FROM EMP")), "A>EMP");
+}
+
+/// Pro*COBOL: the tables of the statements of SQL in a block of PL/SQL (G E-28, chapter 6). A
+/// name without a colon there is a variable of PL/SQL.
+#[test]
+fn blocks_of_pl_sql() {
+    let block = "EXECUTE DECLARE N NUMBER; BEGIN SELECT A INTO N FROM DEPT WHERE B = :X; \
+        IF N > 0 THEN UPDATE EMP SET SAL = :N WHERE C = N; ELSE INSERT INTO LOG VALUES (N); END IF; \
+        DELETE FROM OLD; END;";
+    check_for(&format!("A. EXEC SQL {block} END-EXEC."), &[], "A<DEPT A>EMP A>LOG A>OLD", true);
+    let exec = parse_sql(block).unwrap();
+    let found = dataflow::sql_tables(&exec);
+    let expected = [("DEPT", "SELECT"), ("EMP", "UPDATE"), ("LOG", "INSERT"), ("OLD", "DELETE")];
+    assert_eq!(found, expected.map(|(t, v)| (t.to_string(), v.to_string())));
 }
 
 /// MINUS, START WITH and CONNECT BY of Oracle (G E-60), and LOCK TABLE of more than one (G 3-17).

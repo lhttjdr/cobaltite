@@ -1,6 +1,6 @@
 # 编译程序：工作原理
 
-本文是英文版 [`docs/native.md`](../native.md) 的翻译，以英文版为准；译自提交 `78f4056`。
+本文是英文版 [`docs/native.md`](../native.md) 的翻译，以英文版为准；译自提交 `0495ce8`。
 
 `cobaltite compile` 用 LLVM 将 COBOL 程序生成本机程序。支持哪些内容见 [compatibility.md](compatibility.md#编译程序)；尚待完成的内容见 [todo.md](../todo.md#compile-programs)。本文面向修改 `crates/cobaltite-llvm` 和 `crates/cobaltite-native` 的人。
 
@@ -143,4 +143,4 @@ GitHub Actions 的测试在 Windows（`windows-latest`）上运行，其 clang �
       COBALTITE_CLANG=…/clang COBALTITE_NIST_COMPILE=1 COBALTITE_NIST=NC \
           cargo test --release -p cobaltite-cli --test nist -- --nocapture
 
-两者都先构建运行时，没有 clang 时跳过。
+两者都先构建运行时。没有 clang 时 `tests/compile.rs` 会跳过；`tests/nist.rs` 这时会失败，运行时无法构建时也会失败，因为要求了编译。没有 `COBALTITE_GOLDEN=full` 时，它只取少数几个程序，没有 `COBALTITE_NIST_COMPILE` 时也一样。

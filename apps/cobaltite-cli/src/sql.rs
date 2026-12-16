@@ -231,6 +231,7 @@ fn transfer(p: &Program, data: &DataFlow, t: &Transfer) -> String {
     };
     // Of Oracle.
     let name = if store.detail.is_empty() { name } else { format!("{name} through the database link {}", store.detail) };
+    let name = if store.database.is_empty() { name } else { format!("{name} at the database {}", store.database) };
     let from = t.procedure.map_or("(start)", |i| p.procedures[i].name.as_str());
     let never = if t.reached { "" } else { "  (never executed)" };
     let with = if t.inputs.is_empty() { String::new() } else { format!(", with {}", t.inputs.join(", ")) };

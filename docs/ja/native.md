@@ -1,6 +1,6 @@
 # プログラムのコンパイル：その仕組み
 
-この文書は英語版 [`docs/native.md`](../native.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
+この文書は英語版 [`docs/native.md`](../native.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `0495ce8` です。
 
 `cobaltite compile` は、LLVM を使って COBOL プログラムからネイティブプログラムを作ります。サポートされているものは [compatibility.md](compatibility.md#プログラムのコンパイル) に、まだ残っている作業は [todo.md](../todo.md#compile-programs) にあります。この文書は `crates/cobaltite-llvm` と `crates/cobaltite-native` を変更する人のためのものです。
 
@@ -143,4 +143,4 @@ GitHub Actions のテストは Windows（`windows-latest`）で実行され、�
       COBALTITE_CLANG=…/clang COBALTITE_NIST_COMPILE=1 COBALTITE_NIST=NC \
           cargo test --release -p cobaltite-cli --test nist -- --nocapture
 
-どちらもまずランタイムをビルドし、clang がない場合はスキップされます。
+どちらもまずランタイムをビルドします。clang がない場合、`tests/compile.rs` はスキップされます。`tests/nist.rs` はそのとき、およびランタイムをビルドできない場合に失敗します。コンパイルが求められているからです。`COBALTITE_GOLDEN=full` がない場合は、`COBALTITE_NIST_COMPILE` がない場合と同様に、ほんのいくつかのプログラムだけを対象にします。

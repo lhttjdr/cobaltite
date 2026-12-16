@@ -12,7 +12,10 @@ grammar SQL extends SQLBase.
 # I'm mostly basing this off [SQL-2003 BNF]. 
 
 def sqlStatement =
+    [ atDatabase ]                                   # [Pro*COBOL E-6]
     ( includeStatement
+    | declareDatabaseStatement
+    | declareStatementStatement
     | declareSessionStatement
     | declareGlobalTempTableStatement
     | declareTableStatement
@@ -36,6 +39,7 @@ def sqlStatement =
     | setStatement
     | getDiagnosticsStatement
     | prepareStatement
+    | plsqlBlockStatement
     | executeImmediateStatement
     | executeStatement
     | describeStatement
@@ -61,6 +65,26 @@ end
 
 def includeStatement =
     INCLUDE identifier
+end
+
+# The database at which Pro*COBOL executes a statement: a name given by DECLARE DATABASE, or a
+# host variable which has one. OPEN, FETCH and CLOSE of a cursor have none: the database of
+# a cursor is the one of its DECLARE. [Pro*COBOL 3-4 to 3-6]
+def atDatabase =
+    AT ( hostParameterSpecification | databaseName )
+end
+
+def databaseName =  identifier  end
+
+def declareDatabaseStatement =                       # [Pro*COBOL E-19]
+    DECLARE databaseName DATABASE
+end
+
+# A name for a statement which is prepared after a cursor is declared for it.
+def declareStatementStatement =                      # [Pro*COBOL E-20]
+    DECLARE statementName STATEMENT
+
+  where def statementName =  identifier  end
 end
 
 def declareSessionStatement =
@@ -634,7 +658,10 @@ def connectStatement =
     CONNECT
     [ reset: RESET
     | TO connectionValue [AS connectionName] [USER user] [password]
-    | (user: connectionValue) [AS connectionName] [password] [USING connectionValue]
+    | (user: connectionValue) [AS connectionName] [password]
+      [atDatabase] [USING connectionValue]           # [Pro*COBOL E-12, E-13]
+      [ALTER AUTHORIZATION connectionValue]
+      [IN (SYSDBA | SYSOPER) MODE]
     ]
     [unknown: --> eof]
 
@@ -818,6 +845,35 @@ def prepareStatement =
       INTO ( descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
            | unknown: --> FROM
            )
+  end
+end
+
+# An anonymous block of PL/SQL, which Pro*COBOL takes as one statement (E-28, ch. 6). Only the
+# statements of SQL in it are known, so that their tables are found, and its host variables;
+# each statement of SQL is walled at its semicolon, or at the parenthesis which closes a query
+# in PL/SQL, as `FOR R IN (SELECT ...) LOOP`, so that it does not take the PL/SQL after it.
+def plsqlBlockStatement =                            # [Pro*COBOL E-28]
+    EXECUTE (%at (DECLARE | BEGIN))
+    ( plsqlSql
+    | hostParameterSpecification
+    | plsql: _
+    )*
+
+  where def plsqlSql =
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+            <{ leftBracketTrigraph } { rightBracketTrigraph }>
+          ( ( selectStatement
+            | withSelectStatement
+            | insertStatement
+            | updateStatement
+            | deleteStatement
+            | mergeStatement
+            | lockTableStatement
+            ) %upto { %notnested (';' | ')') } )
+      )
   end
 end
 

@@ -809,6 +809,35 @@ fn notes_of_os_vs_cobol() {
     assert_eq!(count(&tree, "moveStatement"), 0);
 }
 
+/// What NOTE comments out has no literals: a quote in it, as in `DON'T`, starts none, so the
+/// note ends at its period all the same (HRLHLHPDFA05), in fixed and free format.
+#[test]
+fn notes_with_quotes() {
+    let fixed = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+                 \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
+                 \x20          NOTE IT'S A COMMENT, WITHOUT A PERIOD AT THE END\n\
+                 \x20      SECOND-ONE.\n\
+                 \x20          DISPLAY 'X Y'. NOTE DON'T. DISPLAY \"IT'S\".\n\
+                 \x20          NOTE \"HALF. DISPLAY 'Z'.\n\
+                 \x20          STOP RUN.\n";
+    let free = "$SET OSVS\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nFIRST-ONE.\n\
+                NOTE IT'S A COMMENT.\nDISPLAY 'X Y'. NOTE DON'T. DISPLAY \"IT'S\".\nNOTE \"HALF. DISPLAY 'Z'.\nSTOP RUN.\n";
+    for (source, format) in [(fixed, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { format, strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?}", r.errors);
+        assert_eq!(r.warnings.len(), 0, "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
+        let tree = r.tree.unwrap();
+        // In free format there is no area A: NOTE as the first sentence only comments up to the
+        // period, and DISPLAY 'X Y' is code.
+        assert_eq!(count(&tree, "notedParagraph"), 1, "{source}");
+        assert_eq!(count(&tree, "noteStatement"), 2, "{source}");
+        assert_eq!(count(&tree, "displayStatement"), 3, "{source}");
+        assert_eq!(count(&tree, "stopStatement"), 1, "{source}");
+    }
+}
+
 
 /// What DIALECT, MF and ANS85 do to the reserved words of Micro Focus: DIALECT"OSVS" sets NOMF,
 /// NOANS85 and OSVS (HRCDRHCDIRBA), DIALECT"DOSVS" NOMF, NOANS85 and DOSVS
