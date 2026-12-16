@@ -123,11 +123,9 @@ Open:
    for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
    everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
    of precompilers.
-4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
-   2014 may have removed.
-5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
+4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
    looked up.
-6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+5. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
 
 ## Record layouts of GnuCOBOL
 

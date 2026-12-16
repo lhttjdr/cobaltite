@@ -279,6 +279,16 @@ impl Dialect {
         self.name != "GC"
     }
 
+    /// Whether the dialect has debugging lines with this indicator: `D` in the indicator area,
+    /// or the floating `>>D`. The standard has the first since 1985 (FIPS 21-2, 7.3), the
+    /// second since 2002 (6.2.7 of the FCD of 2001), and has neither since 2014, which
+    /// removed them with WITH DEBUGGING MODE (Annex D.2 of the CD 1.2 of 2009). Other
+    /// dialects keep them.
+    pub fn has_debugging_indicator(&self, indicator: &str) -> bool {
+        let lacking = if indicator.contains(">>") { "ISO<2002 ISO>=2014" } else { "ISO>=2014" };
+        !lacking.split(' ').filter_map(Term::new).any(|t| t.covers(self))
+    }
+
     /// Whether COPY takes a copybook from elsewhere, as if the library had not been named,
     /// when the library does not have it. cobc 3.2 does, with a warning.
     pub fn ignores_missing_libraries(&self) -> bool {
@@ -807,7 +817,27 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).collect()
+        // OCCURS is not for level 01, 66, 77 or 88 in the standard (5.8.3 of ANSI X3.23-1985,
+        // 13.16.36.2 of the FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); the grammar takes it
+        // at any level. Levels 66 and 88 have no OCCURS there anyway.
+        let standard = self.name == "ISO";
+        let occurs = tree.filter(|_| standard).map(top_level_occurs).unwrap_or_default().into_iter().map(|(token, level)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{} has no OCCURS at level {level}.", self.full_title());
+            (word, say)
+        });
+        syntax
+            .chain(names)
+            .chain(freed)
+            .chain(dropped)
+            .chain(relative)
+            .chain(formats)
+            .chain(subscripts)
+            .chain(contextual)
+            .chain(right_names)
+            .chain(writes)
+            .chain(occurs)
+            .collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1351,6 +1381,34 @@ fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 }
             }
             todo.push(c);
+        }
+    }
+    found
+}
+
+/// The OCCURS clauses of data description entries at level 01 or 77, with that level.
+fn top_level_occurs(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        if !t.is_node_named("dataDescriptionEntry") {
+            todo.extend(t.children().into_iter().filter(|c| c.is_node()));
+            continue;
+        }
+        // The first level number is that of the entry; there are no entries within.
+        let mut level = None;
+        let mut within = vec![t.clone()];
+        while let Some(c) = within.pop() {
+            if c.is_node_named("levelNumber") && level.is_none() {
+                level = Some(c.program_text().trim().to_string());
+            } else if c.is_node_named("occursClause") {
+                let top = level.as_deref().and_then(|l| l.parse::<u32>().ok()).is_some_and(|l| l == 1 || l == 77);
+                if let Some(token) = c.start_token().filter(|_| top) {
+                    found.push((token, level.clone().unwrap_or_default()));
+                }
+            } else {
+                within.extend(c.children().into_iter().filter(|c| c.is_node()).rev());
+            }
         }
     }
     found

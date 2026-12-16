@@ -20,7 +20,7 @@ mod source_format;
 
 pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser};
 pub use continuation_of_lines::ContinuationOfLines;
-pub use debugging_lines::{is_debugging_text, DebuggingLines, DebuggingText};
+pub use debugging_lines::{is_debugging_text, DebuggingIndicators, DebuggingLines, DebuggingText};
 pub use debugging_mode::DebuggingMode;
 pub use inline_comments::InlineComments;
 pub use is_sql_include_named::{locate_sql_include_file, IsSqlIncludeNamed};

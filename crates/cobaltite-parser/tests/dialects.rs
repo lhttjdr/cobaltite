@@ -1566,3 +1566,29 @@ fn phrases_of_initialize() {
     assert_eq!(phrases("TANDEM"), [true, true, true, false]);
     assert_eq!(phrases("ACU"), [false, true, true, false]);
 }
+
+/// The standards have no OCCURS at level 01 or 77 (5.8.3 of ANSI X3.23-1985, 13.16.36.2 of the
+/// FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); other dialects are not checked for it.
+#[test]
+fn occurs_at_level_01() {
+    for dialect in ["ISO:1985", "ISO:2002", "ISO:2014"] {
+        assert_eq!(directive_words("       01 T PIC X OCCURS 3.", dialect), ["OCCURS"], "{dialect}");
+        assert_eq!(directive_words("       77 T PIC X OCCURS 3.", dialect), ["OCCURS"], "{dialect}");
+        assert_eq!(directive_warnings("       01 G.\n         05 T PIC X OCCURS 3.", dialect), 0, "{dialect}");
+    }
+    assert_eq!(directive_warnings("       01 T PIC X OCCURS 3.", "MF"), 0);
+}
+
+/// Debugging lines: `D` since 1985, `>>D` since 2002, neither since 2014, which removed them
+/// (Annex D.2 of the CD 1.2 of 2009).
+#[test]
+fn debugging_lines_of_the_standards() {
+    let fixed = "      D01 X PIC X.";
+    let floating = "       >>D 01 X PIC X.";
+    let warnings = |dialect| [directive_warnings(fixed, dialect), directive_warnings(floating, dialect)];
+    assert_eq!(warnings("ISO:1985"), [0, 1]);
+    assert_eq!(warnings("ISO:2002"), [0, 0]);
+    assert_eq!(warnings("ISO:2014"), [1, 1]);
+    assert_eq!(warnings("ISO:2023"), [1, 1]);
+    assert_eq!(warnings("IBM"), [0, 0]);
+}

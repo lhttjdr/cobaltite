@@ -100,6 +100,19 @@ What we have of these is in the table of [compatibility.md](compatibility.md#dia
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
 
+Of the standard, strict mode also checks what the grammar cannot tell (2026-12):
+
+- `OCCURS` at level 01 or 77 is refused by all of them: 5.8.3 rule (1)a of ANSI X3.23-1985
+  (FIPS 21-2), 13.16.36.2 rule 1a of the FCD of 2001, 13.18.37.2 rule 1a of the CD 1.2 of 2009,
+  for levels 01, 66, 77 and 88. Other dialects are not checked for it.
+- Debugging lines: the standard of 1985 has the `D` in the indicator area (7.3), that of 2002
+  also the floating `>>D` and calls both obsolete (6.2.7 of the FCD), and that of 2014 has
+  removed them, with `WITH DEBUGGING MODE` (Annex D.2 of the CD 1.2 of 2009). So `>>D` is
+  reported for 1985, both for 2014 and 2023.
+
+For 2023 we only have sample pages of the standard, so we assume it did not bring back what 2014
+removed.
+
 Known of NetCOBOL:
 
 - `LOCAL-STORAGE` and `RECURSIVE` came with V10.4, by the release notes (V10.5, for
