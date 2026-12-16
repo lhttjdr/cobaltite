@@ -352,6 +352,27 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | `CALL 'CBLTDLI'` | ◐ for the flow of data a call like any other; executed with `--input`, see [dli.md](dli.md) |
 | `EXEC HTML` and others | ◐ the text is kept, and not looked into |
 
+How long parsing takes, in µs a line, as `parse_speed time` and `parse_speed time sql`
+measure it on the machine of the tests: made-up COBOL of 1,000 to 30,000 lines takes 37
+to 44, as before. Embedded SQL takes longer, and longer the deeper subqueries are nested,
+as each level of parentheses in `SQL.kg` has a `%upto` and a `%balancing` of its own:
+
+| Subqueries nested | 1 | 2 | 3 | 4 | 5 | 6 | 2,000 lines of SQL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 176 | 318 | 481 | 663 | 873 | 1,106 | 581 |
+| Now | 117 | 197 | 285 | 389 | 514 | 658 | 345 |
+
+Every limiter is tried at every token, and every balancer at every token looks for what
+opens or closes a pair; each try reads on, and so has the others try theirs. Now a try
+first looks at the token which comes next, once for each place, and a parser which can
+not start with it is not tried. This is done only where trying would not tell the
+balancers about the tokens it reads: in the tries of the balancers themselves, and where
+there is no balancer. Elsewhere the balancers remember what they found while a limiter
+was tried, and not trying changes the trees (`embedded_select_with_a_subquery`). The
+trees did not change: the tests, the golden files in full, and `parse_speed digest` of
+the made-up SQL (`parse_speed write-sql`) and of the programs of the tests give the same
+as before.
+
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
