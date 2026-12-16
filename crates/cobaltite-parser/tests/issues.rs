@@ -969,3 +969,19 @@ fn call_into_of_pro_cobol() {
     assert_eq!(nodes(&r, "callInto"), ["INTO :FACT", "INTO :SALARY INDICATOR :SAL-IND"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: COMMIT with COMMENT for the current transaction, and with FORCE for an in-doubt one
+/// (G E-11, 3-17).
+#[test]
+fn commit_of_pro_cobol() {
+    let r = free(&code("EXEC SQL COMMIT COMMENT 'In-doubt trans; notify Order Entry' END-EXEC.
+        EXEC SQL COMMIT WORK FORCE '22.31.83', 5 END-EXEC.
+        EXEC SQL COMMIT FORCE '22.31.83' END-EXEC.
+        EXEC SQL COMMIT COMMENT 'a' FORCE 'b' END-EXEC.
+        EXEC SQL COMMIT WORK RELEASE END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "commitStatement").len(), 5);
+    assert_eq!(nodes(&r, "commitComment"), ["COMMENT 'In-doubt trans; notify Order Entry'", "COMMENT 'a'"]);
+    assert_eq!(nodes(&r, "commitForce"), ["FORCE '22.31.83', 5", "FORCE '22.31.83'", "FORCE 'b'"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
