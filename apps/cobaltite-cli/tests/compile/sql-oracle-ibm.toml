@@ -1,0 +1,25 @@
+format = 1
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT ENAME, COMM FROM EMP WHERE EMPNO = :NO"
+with = { NO = "7654" }
+rows = [["MARTIN", 482.50]]
+
+[[sql]]
+statement = "SELECT ENAME, COMM FROM EMP WHERE EMPNO = :NO"
+with = { NO = "7654" }
+rows = [["MARTIN", 482.50]]
+
+[[sql]]
+statement = "SELECT ENAME, COMM FROM EMP WHERE EMPNO = :NO"
+columns = [{ name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = "COMM", oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 1 }]
+
+[[sql]]
+statement = "SELECT COMM INTO :NB FROM EMP"
+rows = [[482.50]]
+
+[[sql]]
+statement = "DELETE FROM EMP WHERE EMPNO = 1"
+sqlcode = -2292
+message = "ORA-02292: integrity constraint (SCOTT.FK_DEPTNO) violated - child record found, for the row of EMPNO 1"

@@ -119,59 +119,6 @@ Statements:
 
 Dynamic SQL:
 
-22. Done in part: Oracle dynamic SQL Method 4 (G ch. 11). The grammar takes `DESCRIBE BIND VARIABLES FOR statement
-    INTO bind-descriptor` and `DESCRIBE SELECT LIST FOR statement INTO select-descriptor` (G 11-17, 11-22 to 11-25),
-    and `DESCRIBE statement INTO select-descriptor`. `INTO descriptor` of DESCRIBE, and `USING DESCRIPTOR` of OPEN,
-    EXECUTE and FETCH, name an SQLDA of the program when it is a group name without a colon or quotes (G 11-22), and
-    one of ANSI dynamic SQL when it is a literal or a host variable. The SQLDA which the program declares (G 11-4 to
-    11-10) has SQLDNUM, SQLDFND, and a table which OCCURS (SELDVAR or BNDDVAR) whose fields are SELD*/BNDD*: V, FMT,
-    VLN, FMTL, VTYP, I, H-VNAME, H-MAX-VNAMEL, H-CUR-VNAMEL, and optionally I-VNAME, I-MAX-VNAMEL and I-CUR-VNAMEL.
-    SELDFCLP/BNDDFCLP and SELDFCRCP/BNDDFCRCP (reserved, zero, 11-10) and the rest of the layout are not looked at;
-    the fields are found by those names, not by the layout.
-    In the interpreter `CALL "SQLADR"` stores the address of BUFFER in ADDRESS (11-10); `CALL "SQLPRC"` and
-    `CALL "SQLPR2"` extract the precision and scale from the low and next-higher bytes of the length (11-14, 11-15,
-    Table 11-4); `CALL "SQLNUL"` clears the high bit of the datatype code and gives the NULL status (11-15).
-    DESCRIBE BIND VARIABLES FOR sets SQLDFND (negative when more than SQLDNUM, 11-5), puts the placeholder names and
-    their lengths into the buffers of BNDDH-VNAME and BNDDH-CUR-VNAMEL (and the names of indicators, written
-    `:NAME:IND`, into BNDDI-*), and sets the datatype codes to zero (11-11). DESCRIBE SELECT LIST FOR sets SQLDFND,
-    the names, the internal datatype codes of Table 11-1 (11-11) with the high bit set when the column allows NULL
-    (11-8, 11-15), and SELDVLN: `oracle-length`, or for NUMBER the precision in the next-higher byte and the scale in
-    the low byte (11-7, 11-14). OPEN and EXECUTE ... USING DESCRIPTOR read the bind values from the buffers by the
-    external datatypes of Table 11-2 (11-11, 11-12), and an answer matches them by the names of the placeholders of
-    the statement. FETCH ... USING DESCRIPTOR puts the rows into the buffers by SELDVTYP and SELDVLN, left-justifying
-    characters and right-justifying numbers (11-28), and sets the indicator to -1 for a NULL, 0, or a positive
-    number when truncated (11-8). `FOR :n` of EXECUTE and FETCH is for host tables: the element for the next row
-    of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29). A `columns` entry of the description
-    needs `nullable`, and `precision` and `scale` for a NUMBER column (see input.md). What is not there:
-    - the compiled path: it has none of SQLADR, SQLPRC, SQLPR2 and SQLNUL, nor the SQLDA of Method 4;
-    - the conversion format strings SELDFMT/BNDDFMT and their lengths SELDFMTL/BNDDFMTL (11-6, 11-7): nothing is
-      done with them;
-    - a name longer than MAX-VNAMEL when DESCRIBE puts it in (the manual does not tell what Oracle writes then, 11-9):
-      refused; the name of a `?` placeholder (not told) is written as `?`;
-    - a NUMBER given in the rows of the description is put into a character buffer as it is written there: the rows
-      do not tell the scale of the column, so 482.50 in a NUMBER(7,2) column, written `482.50` in the description,
-      is in the description as 482.5 (its digits as the description has them) and right-justified as such;
-    - the description of the input does not tell what OPEN or EXECUTE does when the number of placeholders is not
-      SQLDNUM: refused.
-    What the manual leaves open:
-    - the two bytes of the precision and scale of NUMBER in SELDVLN: the manual says only "the low and next-higher
-      bytes" (11-7, 11-14) and not how a negative scale is written. Here the low byte is a signed byte of two's
-      complement and the next-higher byte is the precision. Checked in the Programmer's Guide 10.1, 10.2, 11.1,
-      11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26, the Pro*COBOL Supplement 1.8 and the Pro*C/C++ Programmer's Guide
-      1.8, and it is not told there either;
-    - which datatypes SQLPRC gives zero for: the manual says "certain SQL datatypes" (11-15). A scale of -127, which
-      Table 11-4 on 11-15 has for FLOAT, FLOAT(n), REAL and DOUBLE PRECISION, is taken to be what SQLPRC puts to
-      zero and what SQLPR2 gives back;
-    - the size of the buffer whose address is in SELDI/BNDDI: Figure 11-1 (11-4) declares PIC S9(4) COMP and the
-      examples on 11-18 and 11-26 PIC S9(9) COMP. A fullword of 4 bytes is written (and an indicator of a table is
-      taken to have 4 bytes between its elements, which is not told either);
-    - what DESCRIBE BIND VARIABLES does with a statement which has RETURNING ... INTO (Method 4 does not support DML
-      RETURNING, 11-1): refused;
-    - the names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM which a short list of the fields of Method 4 had:
-      the SQLDA of Method 4 has none of them in any version checked. SELTYP, SELPREC, SELLEN and SELNAME are items
-      of ANSI dynamic SQL (GET/SET DESCRIPTOR, 10-6), and SELSCL and SELNUL do not occur in the Programmer's Guide
-      8.0.5 to 26 at all; the precision and scale of a NUMBER are in SELDVLN, and its NULL status in the high bit
-      of SELDVTYP.
 23. Done in part: ANSI dynamic SQL (G ch. 10, appendix E). With DYNAMIC=ANSI `ALLOCATE`, `DEALLOCATE`, `SET` and `GET
     DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING` or `INTO [SQL] DESCRIPTOR` of
     EXECUTE, OPEN and FETCH are understood and executed, with `GLOBAL` or `LOCAL` and a name in a literal or a host

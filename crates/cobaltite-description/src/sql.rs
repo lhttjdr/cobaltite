@@ -437,9 +437,24 @@ fn oracle_date_of(bytes: &[u8]) -> Result<String, String> {
 /// formats are those of EXEC SQL VAR: "For more information about the datatypes and their
 /// formats, see 'The Oracle Database 10g Datatypes'" (Table 11-2 on 11-12), and the length field
 /// of VARCHAR and the like is in the buffer (its note 2).
-fn method4_type(code: u16, len: usize, field: &str) -> Result<(External, Kind), String> {
+/// `format`: the precision and scale of the conversion format string in SELDFMT or BNDDFMT, which
+/// is only for packed decimals (11-7, 11-8).
+fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) -> Result<(External, Kind), String> {
     let text = |kind| Ok((External { kind, length: None, precision: None, scale: None, conv_buffer: None }, Kind::Text));
     match code {
+        7 => {
+            let Some((precision, scale)) = format else {
+                return Err(format!("not supported: the external datatype 7 (DECIMAL) in {field} without a conversion format string, which gives its precision and scale (Pro*COBOL Programmer's Guide 11-7, 11-8)"));
+            };
+            if !(0..=precision as i32).contains(&scale) || !(1..=38).contains(&precision) {
+                return Err(format!("not supported: the format {precision:02}.{scale:+03} of {field}, which is no PIC S9(n)V9(m) COMP-3 (Pro*COBOL Programmer's Guide 11-7, 11-12)"));
+            }
+            if len != precision as usize / 2 + 1 {
+                return Err(format!("{field}: a packed decimal of {precision} digits has {} bytes, not {len}", precision / 2 + 1));
+            }
+            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true };
+            Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None }, Kind::Number(number)))
+        }
         2 => text(ExternalType::Number),
         6 => text(ExternalType::Varnum),
         9 => text(ExternalType::Varchar),
@@ -460,7 +475,7 @@ fn method4_type(code: u16, len: usize, field: &str) -> Result<(External, Kind), 
         }
         5 | 97 => Err(format!("not supported: the external datatype {code} in {field}, which is \"for use in an EXEC SQL VAR statement only\" (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)")),
         68 => Err(format!("not supported: the external datatype 68 (UNSIGNED) in {field}, which Table 11-2 on 11-12 has as \"not supported\"")),
-        7 | 91 => Err(format!("not supported: the external datatype {code} in {field}: the scale of DECIMAL and DISPLAY is not in the SQLDA of Method 4, which has only the length (Pro*COBOL Programmer's Guide 11-6, 11-12)")),
+        91 => Err(format!("not supported: the external datatype 91 (DISPLAY) in {field}: its scale is not in the SQLDA of Method 4, whose conversion format strings are only for packed decimals (Pro*COBOL Programmer's Guide 11-7, 11-12)")),
         _ => Err(format!("not supported: the external datatype {code} in {field} (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)")),
     }
 }
@@ -1732,6 +1747,36 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// The precision and scale of the conversion format string of item `j` of the SQLDA `d` of
+    /// Method 4, "PP.+SS or PP.-SS", if SELDFMTL(j) or BNDDFMTL(j) is not zero. It is only read for
+    /// DECIMAL (7): "You can currently use it only for COBOL packed decimals" (Pro*COBOL
+    /// Programmer's Guide 11-7, 11-8). `prefix` is SEL or BND.
+    fn method4_format(&self, d: &OracleSqlda<M::Place>, j: u64, prefix: &str, code: u16) -> Done<Option<(u32, i32)>> {
+        if code != 7 {
+            return Ok(None);
+        }
+        let n = self.sqlda_number(&d.fmt_len.occurrence(j))?;
+        if n == 0 {
+            return Ok(None);
+        }
+        let what = format!("the conversion format of {prefix}DFMT({j})");
+        let Some(at) = u64::try_from(self.sqlda_number(&d.fmt.occurrence(j))?).ok().filter(|&a| a != 0) else {
+            return wrong(format!("{what} has no address: CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-7)"));
+        };
+        let Ok(size) = usize::try_from(n) else { return wrong(format!("{prefix}DFMTL({j}) is {n}")) };
+        let p = self.m.at_number_address(at, size, Kind::Text, &what)?;
+        let text = String::from_utf8_lossy(self.m.bytes(&p)?).trim().to_string();
+        let parsed = text.split_once('.').and_then(|(pp, ss)| {
+            let sign = ss.chars().next().filter(|c| matches!(c, '+' | '-'))?;
+            let (p, s): (u32, i32) = (pp.parse().ok()?, ss[1..].parse().ok()?);
+            Some((p, if sign == '-' { -s } else { s }))
+        });
+        match parsed {
+            Some(f) => Ok(Some(f)),
+            None => wrong(format!("{what} is {text:?}, which is not PP.+SS or PP.-SS (Pro*COBOL Programmer's Guide 11-7)")),
+        }
+    }
+
     /// The bind values which the SQLDA `d` addresses, for OPEN or EXECUTE of the prepared
     /// statement `text` (Pro*COBOL Programmer's Guide 11-6, 11-7, 11-11 to 11-13). `rows`: for
     /// how many rows, with FOR n of host tables; `None` or 1 without it.
@@ -1799,7 +1844,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             written(self.number(&p)?)
                         }
                         other => {
-                            let (e, kind) = match method4_type(other, len as usize, &format!("BNDDVTYP({j})")) {
+                            let (e, kind) = match method4_type(other, len as usize, &format!("BNDDVTYP({j})"), self.method4_format(d, j, "BND", other)?) {
                                 Ok(t) => t,
                                 Err(why) => return wrong(why),
                             };
@@ -1891,7 +1936,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         self.give(what.clone(), &p, value)?;
                     }
                     other => {
-                        let (e, kind) = match method4_type(other, len as usize, &format!("SELDVTYP({j})")) {
+                        let (e, kind) = match method4_type(other, len as usize, &format!("SELDVTYP({j})"), self.method4_format(d, j, "SEL", other)?) {
                             Ok(t) => t,
                             Err(why) => return wrong(why),
                         };

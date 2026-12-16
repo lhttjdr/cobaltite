@@ -152,8 +152,9 @@ impl Gen<'_> {
         self.call("i1", "cbl_sql_ended", &format!("ptr %ctx, i32 {n}"))
     }
 
-    /// A CALL of a routine of the SQLLIB of Pro*COBOL which is not there: SQLGLM and SQLGLS (G
-    /// 8-9, 8-16). If it is one, it does it and goes on to `then`; if not, it goes on to `no`.
+    /// A CALL of a routine of the SQLLIB of Pro*COBOL which is not there: SQLADR, SQLPRC, SQLPR2
+    /// and SQLNUL (G 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16). If it is one, it does it
+    /// and goes on to `then`; if not, it goes on to `no`.
     pub(super) fn oracle_call(&mut self, name: &str, length: &str, arguments: &[cobaltite_ir::Argument], then: BlockId) {
         let (yes, no) = (self.label(), self.label());
         let is = self.call("i1", "cbl_is_oracle_call", &format!("ptr %ctx, ptr {name}, i64 {length}"));
@@ -164,7 +165,9 @@ impl Gen<'_> {
         let (ptrs, lens, kinds) =
             (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))), self.alloca(&format!("[{} x i32]", count.max(1))));
         for (i, a) in args.iter().enumerate() {
-            let (ptr, len) = self.argument_range(a);
+            // The item itself, not the rest of its storage which a called program can reach.
+            let address = self.place(&a.place);
+            let (ptr, len) = (address.ptr, address.len);
             let kind = self.t.kind(&a.place.kind);
             let (ps, ls, ks) = (self.value(), self.value(), self.value());
             self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));

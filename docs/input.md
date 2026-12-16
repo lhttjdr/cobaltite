@@ -356,7 +356,7 @@ for a character column, 0 otherwise). A column has either `type` and `length` of
 The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or
 quotes: `DESCRIBE [SELECT LIST FOR] statement INTO group`, `DESCRIBE BIND VARIABLES FOR statement INTO group`,
 and `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2,
-chapter 11; see `docs/todo.md` #22 for what is not there). `DESCRIBE BIND VARIABLES FOR` takes the names of the
+chapter 11). `DESCRIBE BIND VARIABLES FOR` takes the names of the
 placeholders from the text of the prepared statement, so it needs no answer. `DESCRIBE SELECT LIST FOR`
 needs one with `columns`, as for `DESCRIBE OUTPUT`, and for the SQLDA `nullable` is required, and `precision`
 and `scale` for a NUMBER column. `OPEN` and `EXECUTE ... USING DESCRIPTOR` take the values of the bind
@@ -366,8 +366,48 @@ SQLDA. A buffer of the external datatypes NUMBER (2), FLOAT (4), VARNUM (6), VAR
 DATE (12), VARRAW (15), RAW (23), LONG RAW (24), LONG VARCHAR (94) and LONG VARRAW (95) has the format which
 EXEC SQL VAR gives them (Table 11-2 on 11-12 refers to chapter 4 for it), with the length field of VARCHAR and
 the like in the buffer; so a NUMBER column which is not coerced is fetched in the internal format of Oracle
-(11-14). STRING (5) and CHARZ (97) are refused, as Table 11-2 has them for EXEC SQL VAR only, UNSIGNED (68)
-as it has it as not supported, and DECIMAL (7) and DISPLAY (91) as the SQLDA has no scale for them.
+(11-14). DECIMAL (7) needs a conversion format string, `PP.+SS` or `PP.-SS` at the address in SELDFMT or
+BNDDFMT with its length in SELDFMTL or BNDDFMTL, which gives its precision and scale (11-7, 11-8): the
+format is only read for it, as the manual has formats only for packed decimals, and a negative scale is
+refused. STRING (5) and CHARZ (97) are refused, as Table 11-2 has them for EXEC SQL VAR only, UNSIGNED
+(68) as it has it as not supported, and DISPLAY (91) as the SQLDA has no scale for it.
+
+More of Method 4, as it is here:
+
+- The SQLDA is found by the names of its fields (11-4 to 11-10): SQLDNUM, SQLDFND, and a table which
+  OCCURS (SELDVAR or BNDDVAR) of SELD*/BNDD* V, FMT, VLN, FMTL, VTYP, I, H-VNAME, H-MAX-VNAMEL,
+  H-CUR-VNAMEL, and optionally I-VNAME, I-MAX-VNAMEL and I-CUR-VNAMEL. SELDFCLP/BNDDFCLP and
+  SELDFCRCP/BNDDFCRCP (reserved, zero, 11-10) are not looked at. `DESCRIBE statement INTO group` is
+  `DESCRIBE SELECT LIST FOR` (11-17).
+- `CALL "SQLADR"` stores the address of BUFFER in ADDRESS (11-10); `CALL "SQLPRC"` and `CALL "SQLPR2"`
+  give the precision and scale of a length (11-14, 11-15); `CALL "SQLNUL"` clears the high bit of a datatype
+  code and gives the NULL status (11-15). They work in the interpreter and in compiled programs, as the
+  SQLDA does.
+- DESCRIBE BIND VARIABLES FOR sets SQLDFND (negative when there are more than SQLDNUM, 11-5), the names of
+  the placeholders and their lengths (and those of indicators, written `:NAME:IND`), and the datatype codes
+  to zero (11-11). A `?` placeholder, whose name is not told, gets `?`. A name longer than MAX-VNAMEL is
+  refused, as the manual does not tell what Oracle writes then (11-9). A statement with RETURNING ... INTO
+  is refused: Method 4 does not support DML RETURNING (11-1).
+- DESCRIBE SELECT LIST FOR sets SQLDFND, the names, the internal datatype codes of Table 11-1 with the high
+  bit set when the column allows NULL (11-8, 11-15), and SELDVLN: `oracle-length`, or for NUMBER the
+  precision in the next-higher byte and the scale in the low byte (11-7, 11-14). The manual does not tell how
+  a negative scale is written there; here the low byte is a signed byte of two's complement. Not told either
+  in the Programmer's Guide 10.1 to 26, the Pro*COBOL Supplement 1.8 or the Pro*C/C++ Programmer's Guide 1.8.
+- SQLPRC gives zero for "certain SQL datatypes" (11-15): here those whose scale is -127, which Table 11-4 on
+  11-15 has for FLOAT, FLOAT(n), REAL and DOUBLE PRECISION; SQLPR2 gives them back.
+- FETCH left-justifies characters and right-justifies numbers (11-28), and sets the indicator to -1 for a
+  NULL, 0, or the length when a text is cut (11-8). A NUMBER of the rows of the description goes into a
+  character buffer as the description writes it, as the rows do not tell the scale of the column: 482.50 in
+  a NUMBER(7,2) column is 482.5 there.
+- The indicator at SELDI/BNDDI is written as a fullword of 4 bytes: Figure 11-1 (11-4) declares PIC S9(4)
+  COMP, the examples on 11-18 and 11-26 PIC S9(9) COMP. With `FOR :n` of EXECUTE and FETCH, the element for
+  the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 4
+  bytes after the one before it, which is not told either.
+- OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
+  what happens then.
+- The names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM, which a short list of the fields of Method 4
+  had, are in no SQLDA of Method 4 of the Programmer's Guide 8.0.5 to 26: SELTYP, SELPREC, SELLEN and SELNAME
+  are items of ANSI dynamic SQL (10-6), and SELSCL and SELNUL do not occur at all.
 
 ### Programs of one source
 

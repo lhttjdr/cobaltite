@@ -217,8 +217,9 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
     ctx.described.as_ref().is_some_and(|d| d.sql.ended(outcome))
 }
 
-/// Whether a CALL of a program which is not there is one of SQLGLM or SQLGLS of the SQLLIB of
-/// Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 8-9, 8-16).
+/// Whether a CALL of a program which is not there is one of the SQLLIB of Pro*COBOL: SQLADR,
+/// SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2, 11-10, 11-14, 11-15), and
+/// SQLGLM and SQLGLS (8-9, 8-16).
 ///
 /// # Safety
 ///
@@ -226,7 +227,7 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
     let routine = crate::programs::name_in(name, len).to_uppercase();
-    matches!(routine.as_str(), "SQLGLM" | "SQLGLS")
+    matches!(routine.as_str(), "SQLADR" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS")
 }
 
 fn oracle_prefix(text: &str, size: usize) -> &str {
@@ -274,7 +275,8 @@ fn oracle_put_text(ctx: &mut Ctx, arg: (*mut u8, u64, u32), text: &str, what: &s
     }
 }
 
-/// CALL "SQLGLM" and CALL "SQLGLS" of the SQLLIB of Pro*COBOL, after [`cbl_is_oracle_call`]:
+/// CALL of a routine of the SQLLIB of Pro*COBOL, after [`cbl_is_oracle_call`], as the
+/// interpreter's `call_oracle`:
 /// the arguments of the call are at `ptrs`, with `lens` bytes and the kinds `kinds`, `count` of
 /// them. The program goes on after the call.
 ///
@@ -287,10 +289,37 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
     let args: Vec<(*mut u8, u64, u32)> = (0..count as usize).map(|i| (*ptrs.add(i), *lens.add(i), *kinds.add(i))).collect();
     let ctx = &mut *ctx;
     let (message, last) = ctx.described.as_ref().map(|d| (d.sql.last_message.clone(), d.sql.last_statement.clone())).unwrap_or((None, None));
-    if let Some(why) = ctx.described.as_ref().and_then(|d| d.sql.unknown.clone()) {
+    if let Some(why) = ctx.described.as_ref().and_then(|d| d.sql.unknown.clone()).filter(|_| matches!(routine.as_str(), "SQLGLM" | "SQLGLS")) {
         ctx.fail(&format!("CALL \"{routine}\" gives what is not known, as it comes from {why}"));
     }
     match routine.as_str() {
+        // "A call to SQLADR stores the address of BUFFER in ADDRESS."
+        "SQLADR" => {
+            oracle_need(ctx, &routine, args.len(), 2);
+            let address = match ctx.address_at(args[0].0 as usize, "BUFFER of SQLADR") {
+                Ok(a) => a,
+                Err(text) => ctx.fail(&text),
+            };
+            oracle_put_number(ctx, args[1], address as i128, "ADDRESS");
+        }
+        // The high-order bit of VALUE-TYPE is the NULL status (11-15).
+        "SQLNUL" => {
+            oracle_need(ctx, &routine, args.len(), 3);
+            let bits = (oracle_number(ctx, args[0], "VALUE-TYPE") & 0xFFFF) as u16;
+            oracle_put_number(ctx, args[1], i128::from(bits & 0x7FFF), "TYPE-CODE");
+            oracle_put_number(ctx, args[2], i128::from(bits & 0x8000 != 0), "NULL-STATUS");
+        }
+        // The precision in the next-higher byte, the scale a signed byte in the low one; a scale
+        // of -127 is of the datatypes of Table 11-4 on 11-15, which SQLPRC gives as zero.
+        "SQLPRC" | "SQLPR2" => {
+            oracle_need(ctx, &routine, args.len(), 3);
+            let len = oracle_number(ctx, args[0], "LENGTH");
+            let precision = (len >> 8) & 0xFF;
+            let scale = i128::from((len & 0xFF) as u8 as i8);
+            let (p, s) = if routine == "SQLPRC" && scale == -127 { (0, 0) } else { (precision, scale) };
+            oracle_put_number(ctx, args[1], p, "PRECISION");
+            oracle_put_number(ctx, args[2], s, "SCALE");
+        }
         "SQLGLM" => {
             oracle_need(ctx, &routine, args.len(), 3);
             let max = oracle_number(ctx, args[1], "MAX-SIZE");
