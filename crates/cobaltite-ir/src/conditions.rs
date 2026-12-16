@@ -488,7 +488,7 @@ impl Lowerer<'_> {
             (true, false) => empty(&a)?,
             _ => empty(&b)?,
         };
-        // The second one is not evaluated.
-        Ok(Condition::And(Box::new(both), Box::new(Condition::Always(false))))
+        // If one of them has a length, then the comparison is as it is; if not, it is false.
+        Ok(Condition::And(Box::new(Condition::Not(Box::new(both))), Box::new(Condition::Texts(a, relation, b))))
     }
 }

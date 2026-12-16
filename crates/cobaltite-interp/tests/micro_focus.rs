@@ -642,3 +642,28 @@ fn recursion_by_local_storage() {
     let e = lowered_source(&shared).unwrap_err();
     assert!(e.iter().any(|e| e.contains("RECURSIVE without a LOCAL-STORAGE SECTION")), "{e:?}");
 }
+
+/// TRUNCCALLNAME (HRCDRHCDIR99): the name of the program which CALL calls is cut to so many
+/// ZEROLENGTHFALSE (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between
+/// an item of length 0 and a figurative constant, are false, whatever the relation.
+#[test]
+fn zero_length_false() {
+    let data = "01 N PIC 9 VALUE {n}.\n01 A.\n   05 F PIC X OCCURS 0 TO 3 TIMES DEPENDING ON N.\n\
+                01 B.\n   05 G PIC X OCCURS 0 TO 3 TIMES DEPENDING ON N.";
+    let run = |set: &str, n: u8, relation: &str| {
+        let source = fixed(set, &data.replace("{n}", &n.to_string()), &format!("    IF A {relation} B DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF\n    IF A {relation} SPACES DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF"));
+        shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap()))
+    };
+    for relation in ["=", "<>", "<", ">", "<=", ">="] {
+        let is_true = matches!(relation, "=" | "<=" | ">=");
+        let (first, second) = if is_true { ("Y", "Y") } else { ("N", "N") };
+        assert_eq!(run("", 0, relation), format!("{first}\n{second}\n"), "without, N = 0, {relation}");
+        assert_eq!(run("ZEROLENGTHFALSE", 0, relation), "N\nN\n", "with, N = 0, {relation}");
+        assert_eq!(run("ZEROLENGTHFALSE", 2, relation), format!("{first}\n{second}\n"), "with, N = 2, {relation}");
+        assert_eq!(run("ZEROLENGTHFALSE NOZEROLENGTHFALSE", 0, relation), format!("{first}\n{second}\n"), "without again, N = 0, {relation}");
+    }
+    // Not for items which cannot have the length 0.
+    let source = fixed("ZEROLENGTHFALSE", "01 A PIC XX VALUE \"  \".\n01 B PIC XX VALUE \"  \".", "    IF A = B DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "Y\n");
+}
+
