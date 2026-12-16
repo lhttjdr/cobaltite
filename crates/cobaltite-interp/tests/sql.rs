@@ -820,14 +820,20 @@ fn databases_of_pro_cobol() {
     let by_name = "MOVE 'DB2' TO NAME. SQL{AT :NAME DELETE FROM T1}. DISPLAY SQLCODE. MOVE 'DB1' TO NAME. SQL{AT :NAME DELETE FROM T1}. DISPLAY SQLCODE.";
     assert_eq!(run(&toml, by_name), shown("-0000000001\n+0000000100\n"));
 
-    // A cursor, and COMMIT at another database, which does not close it.
+    // With MODE=ORACLE a COMMIT closes only the cursors FOR UPDATE or of CURRENT OF (G 14-11,
+    // 3-10, 3-11, 5-11), and only those at its own database: not at another one.
     let other = "other-sql = { sqlcode = 0 }\n";
-    let toml = format!("{other}{}", answer("AT REMOTE SELECT NAME FROM CUST", "rows = [['A'], ['B']]"));
-    let cursor = "SQL{AT REMOTE DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
     let fetch = "SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
-    assert_eq!(run(&toml, &format!("{cursor} SQL{{COMMIT}}. {fetch}")), shown("A    \nB    \n"));
+    let cursor = |query: &str| {
+        let toml = format!("{other}{}", answer(&format!("AT REMOTE {query}"), "rows = [['A'], ['B']]"));
+        (toml, format!("SQL{{AT REMOTE DECLARE C1 CURSOR FOR {query}}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME."))
+    };
+    let (toml, plain) = cursor("SELECT NAME FROM CUST");
+    assert_eq!(run(&toml, &format!("{plain} SQL{{AT REMOTE COMMIT}}. {fetch}")), shown("A    \nB    \n"));
+    let (toml, for_update) = cursor("SELECT NAME FROM CUST FOR UPDATE");
+    assert_eq!(run(&toml, &format!("{for_update} SQL{{COMMIT}}. {fetch}")), shown("A    \nB    \n"));
     let unknown = "whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME";
-    assert_eq!(run(&toml, &format!("{cursor} SQL{{AT REMOTE COMMIT}}. {fetch}")), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(run(&toml, &format!("{for_update} SQL{{AT REMOTE COMMIT}}. {fetch}")), ("A    \n".to_string(), Err(unknown.to_string())));
 
     // A prepared statement at the database of its DECLARE STATEMENT.
     let prepared = "SQL{AT REMOTE DECLARE S1 STATEMENT}. SQL{PREPARE S1 FROM 'DELETE FROM T1'}. SQL{EXECUTE S1}. DISPLAY SQLCODE.";
