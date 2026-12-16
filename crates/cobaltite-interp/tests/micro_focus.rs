@@ -742,3 +742,17 @@ fn decimal_point_in_subscripts() {
     let source = fixed("DPCINSUBSCRIPT", "01 T.\n   05 E OCCURS 3.\n      10 F PIC X OCCURS 3.", "    MOVE \"ABCDEF\" TO T\n    DISPLAY F(1,2)");
     assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "B\n");
 }
+
+/// NODBCS, NODBCHECK and NODBSPACE change nothing: items and literals with DBCS or national
+/// characters are refused for Micro Focus in any case, as they are only for IBM.
+#[test]
+fn dbcs_directives_change_nothing() {
+    let data = "01 N PIC N(2).\n01 G PIC G(2) USAGE DISPLAY-1.\n01 X PIC X(4).";
+    for set in ["", "NODBCS", "NODBCHECK", "NODBSPACE", "NODBCS NODBCHECK NODBSPACE", "DBCS\"3\"", "DIALECT\"MF\"", "DIALECT\"ANS85\""] {
+        for procedure in ["    MOVE SPACES TO N", "    MOVE SPACES TO G", "    DISPLAY N\"ab\"", "    DISPLAY G\"ab\"", "    MOVE N\"ab\" TO X"] {
+            let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
+            // Items are only for IBM; the code page of literals is not known.
+            assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+        }
+    }
+}
