@@ -269,8 +269,7 @@ refused with an error. Still missing, with what is probably needed most first:
 - Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
   parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
   program uses, would need Java to have the parameter as the storage of the argument, which it has as a copy.
-- Refused for Micro Focus only because Java does not have them yet: a recursive program with programs in it,
-  parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), and items in
+- Refused for Micro Focus only because Java does not have them yet: items in
   `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
   what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
   a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.

@@ -1218,3 +1218,19 @@ fn xml_of_micro_focus() {
     assert!(!set("XMLPARSE\"COMPAT\""));
     assert!(!set("NOPRESERVECASE"));
 }
+
+/// In a recursive program each call has its own items of DECLARE and of parameterized
+/// sections: DECLARE"2", the default, allocates them each time the block is entered, and
+/// DECLARE"1" puts them in LOCAL-STORAGE (GUID-E7356F19).
+#[test]
+fn declare_in_recursive_programs() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\nCALL 'RSUB' USING N\nSTOP RUN.\nEND PROGRAM RMAIN.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. RSUB.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 M PIC 9.\n\
+                  LINKAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION USING K.\n\
+                  declare t as binary-long = K * 2\ndisplay step(K) ' ' t\ngoback.\n\
+                  step section (i as binary-long) returning r as binary-long.\n\
+                  if i > 0 compute M = i - 1 call 'RSUB' using M end-if\ncompute r = i.\n\
+                  END PROGRAM RSUB.\n";
+    assert_eq!(shown(lowered_source(source)), "+0000000000 +0000000000\n+0000000001 +0000000002\n+0000000002 +0000000004\n");
+}

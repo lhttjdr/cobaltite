@@ -733,7 +733,11 @@ impl<'a> Lowerer<'a> {
                 self.size = self.size.max(end);
                 let extent = self.extents.entry(place.1).or_default();
                 *extent = end.max(*extent);
-                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) {
+                // Those of DECLARE and of parameterized sections are allocated for each time
+                // the block is entered (DECLARE"2", the default, GUID-E7356F19), or in
+                // LOCAL-STORAGE (DECLARE"1"): either way each call has its own.
+                let is_block_local = self.is_recursive && p.locals.iter().any(|l| l.item == i);
+                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) || is_block_local {
                     self.local.push(place.1..end);
                 }
             }

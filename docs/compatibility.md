@@ -247,7 +247,9 @@ argument gets its default. The `RETURNING` item is moved to the item after `RETU
 value of the function; functions are performed before their statement, those in arguments first. `DECLARE` gives
 its items their values each time it is executed. A section can perform itself, as the Fibonacci example of
 GUID-5F718DAC does: each `PERFORM` keeps the parameters, the `RETURNING` item and the locals of the section, and what
-its statements use, and gives them back after it. Control which goes on into a parameterized section ends the
+its statements use, and gives them back after it. In a recursive program each call has its own items of `DECLARE` and
+of parameterized sections, as at first, as `DECLARE"2"`, the default, allocates them each time their block is entered,
+and `DECLARE"1"` puts them in `LOCAL-STORAGE` (GUID-E7356F19). Control which goes on into a parameterized section ends the
 program, as HRLHLHPDF601 does not allow it. The examples of GUID-B798A606 give the output shown there; that of
 example 2 has `i0 =` for `i1 =`, that of example 6 one digit less than `BINARY-LONG` has, and example 4 writes
 `b(a(8,9 + c(5)))` with an output for two arguments, while a comma is only a separator with a space after it
@@ -1469,7 +1471,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
-| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, but not if it has programs in it, parameterized sections or `DECLARE`; others are refused if they can be |
+| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be |
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: such a parameter called with a copy, the address of a parameter which the program only passes on, or of a parameter of a parameterized section, which Java has as copies, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
