@@ -155,24 +155,33 @@ def programDefinition =
     # on this match to make sure we at least consumed something.
     (%not ( [(ID | IDENTIFICATION) DIVISION .] typeStart ))
     %notempty (
+        # [MF] Leaving out the header of the identification division or PROGRAM-ID is Micro Focus,
+        # and the standard of 2002 for the header; leaving out the environment, data or procedure
+        # division the standard of 1985 (HRLHLHPDF101).
         [ identificationDivision : %notempty (
-            [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .]
-            
+            [ header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .
+            | omittedIdentificationHeader
+            ]
+
             # Micro Focus makes the program-id-paragraph optional, which is
             # why we need the '%notempty' restriction above.
             # Cfr. [MF - Compilation Groups]
             [%only(MF) metadata]                     # [MF] The paragraphs in any order (HRLHLHPDFX01).
-            [programIdParagraph]
-            
+            [programIdParagraph | omittedProgramId]
+
             [replaceStatement]                       # SM208A.CBL
             [optionsParagraph]
             [metadata]                               # Found in the testsuite.
-        )]
-        
-        [environmentDivision]
-        [dataDivision]
+        )
+        | omittedIdentificationDivision
+        ]
+
+        [environmentDivision | omittedEnvironmentDivision]
+        [dataDivision | omittedDataDivision]
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
-        [procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS) programDefinition)*]
+        [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS) programDefinition)*
+        | omittedProcedureDivision
+        ]
     )
     
     # The end marker shouldn't count towards the contents of the program
@@ -187,6 +196,19 @@ def programDefinition =
       .
     ]
 end
+
+# What is left out, for the marks: `%at [eof]` always matches, and takes nothing. The use goes by
+# the word before it, or by the one after it if there is none (DialectUses in cobaltite-core).
+private def omittedIdentificationDivision = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at [eof] end
+private def omittedIdentificationHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at (PROGRAM-ID | metadata) end
+private def omittedProgramId = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at [eof] end
+private def omittedEnvironmentDivision = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
+private def omittedDataDivision = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
+private def omittedProcedureDivision = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
+# The header may be in what is copied.
+private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at SELECT end
+private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at (%not COPY) end
+private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at (FD | SD) end
 
 private def typeStart =
     ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID'
@@ -1105,8 +1127,8 @@ end
 
 # [MF] In SPECIAL-NAMES, the keyword ALPHABET, STANDARD-2, EBCDIC, SYMBOLIC CHARACTERS and CLASS are
 # of the standard of 1985, ASCII, SYMBOLIC CHARACTER, NUMERIC SIGN, CALL-CONVENTION, CONSOLE IS CRT,
-# CURSOR and CRT STATUS Micro Focus (HRLHLHPDF205 of Enterprise Developer 11.0). VS COBOL II 1.0 has
-# neither SYMBOLIC CHARACTERS nor CLASS (HRCDRHCDIR76).
+# CURSOR and CRT STATUS Micro Focus (HRLHLHPDF205 of Enterprise Developer 11.0). VS COBOL II 1.0 and 2.0
+# have neither SYMBOLIC CHARACTERS nor CLASS (HRCDRHCDIR76).
 def alphabetIs = %except(FLAGOSVS FLAGDOSVS)
     ALPHABET identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
 end
@@ -1156,7 +1178,7 @@ def literalRange =
     literal (THROUGH | THRU) literal
 end
 
-def symbolicChars = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+def symbolicChars = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     SYMBOLIC [%except(FLAGOSVS FLAGDOSVS FLAGVSC2) CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
 end
 
@@ -1175,7 +1197,7 @@ def symbolicConstant =
     justAName
 end
 
-def classIs = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+def classIs = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     CLASS identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL)] [IS]
     (literalRange | literal)+
     [%except(MF) IN alphabetName]
@@ -1315,7 +1337,8 @@ def fileControlParagraph =
     %notempty (
       # Micro Focus Cobol makes the file-control paragraph header optional.
       # Cfr. [MF - The File-Control Paragraph]
-      [ header: FILE-CONTROL . ]
+      # [MF] Micro Focus alone (HRLHLHPDF208 of Enterprise Developer 11.0).
+      [ header: FILE-CONTROL . | omittedFileControlHeader ]
       
       [fileControlEntry]
     )
@@ -1700,7 +1723,8 @@ def dataDivision =
     %notempty ( 
       # Micro Focus Cobol makes the data division header optional.
       # Cfr. [MF - Data Division]
-      [ header: DATA DIVISION . ]
+      # [MF] Micro Focus alone (HRLHLHPDF301 of Enterprise Developer 11.0).
+      [ header: DATA DIVISION . | omittedDataDivisionHeader ]
       
       [ body ]
     )
@@ -1733,7 +1757,8 @@ def fileSection =
     %notempty (
       # Micro Focus Cobol makes the file section header optional.
       # Cfr. [MF - Data Division]
-      [ header: FILE SECTION . ]
+      # [MF] Micro Focus alone (HRLHLHPDF301 of Enterprise Developer 11.0).
+      [ header: FILE SECTION . | omittedFileSectionHeader ]
       
       [ body ]
     )
@@ -1764,6 +1789,7 @@ end
 # THREAD-LOCAL (HRLHLHPDF40O).
 def fdFileDescriptionEntry =
     FD fileName
+    [omittedLabelRecords]
    ![ %except(FLAGOSVS FLAGDOSVS) externalClause         # STD.BK sequential, relative-or-indexed, report
     | %except(FLAGOSVS FLAGDOSVS) globalClause           # STD.BK sequential, relative-or-indexed, report
     | formatClause           # STD.BK sequential
@@ -1789,6 +1815,10 @@ def fdFileDescriptionEntry =
       .
     )
 end
+
+# [MF] An FD without LABEL RECORDS is of the standard of 1985 (HRLHLHPDF401, HRLHLHRWRI0G of Enterprise
+# Developer 11.0): no LABEL before the period.
+private def omittedLabelRecords = %except(FLAGOSVS FLAGDOSVS) %at ((--> (LABEL | .)) .) end
 
 def sdFileDescriptionEntry =
     SD fileName
@@ -2259,6 +2289,7 @@ private def dataDescriptionEntry_format1 =
       | (%not clauseOfOneWord) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
       | dataName: (cobolWord: ('FLOAT' | 'DOUBLE' | 'HANDLE')) (%at (PIC | PICTURE))
       )
+    | omittedDataName
     ]
     
    # [MF] EXTERNAL and GLOBAL are of the standard of 1985, TYPEDEF, THREAD-LOCAL, PROPERTY and the
@@ -2361,6 +2392,10 @@ private def clauseOfOneWord =
     | THREAD-LOCAL | THREAD-LOCAL-STORAGE | 'VOLATILE'
     )
 end
+
+# [MF] An entry without a name is of the standard of 1985 (HRLHLHPDF402, HRLHLHPDF408 of Enterprise
+# Developer 11.0).
+private def omittedDataName = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
 
 private def dataDescriptionEntry_format2 =
     ( levelNumber : 66       )
@@ -3325,10 +3360,16 @@ end
 def declarativeSection =
     ( sectionName SECTION . | %only(MF) (sectionName SECTION) )
     [ sentence :
-      ( statement : useStatement ) . ]          # GNU Cobol also has sections to perform here.
+      ( statement : useStatement ) .          # GNU Cobol also has sections to perform here.
+    | omittedUseSentence
+    ]
     (sentence)*
     (paragraph)*
 end
+
+# [MF] A declarative section without its USE sentence is Micro Focus (HRLHLHPDF601 of Enterprise
+# Developer 11.0).
+private def omittedUseSentence = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at [eof] end
 
 # Without the period, a segment number which is the name of a constant cannot be told from the
 # name of the paragraph after the header, as in `S SECTION FIRST-ONE DISPLAY A.`: a name there
@@ -4136,8 +4177,9 @@ end
 
 def addStatement =
     ADD ( format1 | format2 | format3 )
-    ![onSizeError | notOnSizeError]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-ADD]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-ADD       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-ADD]
+    ]
 
 
   where private def format1 =
@@ -4224,11 +4266,12 @@ def callStatement =
 
     [ unknown: --> somethingFollowingAStatement ]
 
-    [ onOverflow                                                  # Format 1
-    | %except(FLAGOSVS FLAGDOSVS) !(onException | notOnException) # Format 2, 3
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-CALL       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ( onOverflow                                                  # Format 1
+      | %except(FLAGOSVS FLAGDOSVS) !(onException | notOnException) # Format 2, 3
+      )
+      [%except(FLAGOSVS FLAGDOSVS) `end : END-CALL]
     ]
-
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-CALL]
 
 
   where def programName          =  ( alphanumericLiteral (concatenatedLiteral)* | identifier )  end
@@ -4359,8 +4402,9 @@ def computeStatement =
     ( arithmeticExpression (%not booleanOperator)
     | booleanExpression                # * Fujitsu, Hitachi
     )
-    ![onSizeError | notOnSizeError]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-COMPUTE]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-COMPUTE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-COMPUTE]
+    ]
 end
 
 # * Fujitsu, Hitachi: NOT (A OR B) AND C, for boolean items.
@@ -4400,18 +4444,20 @@ def deleteStatement =
     
     [retryPhrase]
     
-    [!( invalidKey
-      | notInvalidKey
-    )]
-    
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-DELETE]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-DELETE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !( invalidKey
+       | notInvalidKey
+       )
+      [%except(FLAGOSVS FLAGDOSVS) `end : END-DELETE]
+    ]
 end
 
 def invalidKey =
     INVALID [KEY] nestedStatements
 end
 
-def notInvalidKey = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+# [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
+def notInvalidKey = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     NOT INVALID [KEY] nestedStatements
 end
 
@@ -4808,8 +4854,9 @@ end
 
 def divideStatement =
     DIVIDE ( format1 | format2 | format3 )
-    ![onSizeError | notOnSizeError]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-DIVIDE]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-DIVIDE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-DIVIDE]
+    ]
 
 
   where private def format1 =
@@ -5498,8 +5545,9 @@ end
 
 def multiplyStatement =
     MULTIPLY ( format1 | format2 )
-    ![onSizeError | notOnSizeError]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-MULTIPLY]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-MULTIPLY       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-MULTIPLY]
+    ]
 
   # The order of these is important!
 
@@ -5774,13 +5822,16 @@ def readStatement =
     [timeLimit]           # HP NonStop
     ilePhrases
 
-    [atEnd]
-    [notAtEnd]
-    
-    [invalidKey]
-    [notInvalidKey]
-    
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-READ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-READ       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | %notempty (
+        [atEnd]
+        [notAtEnd]
+
+        [invalidKey]
+        [notInvalidKey]
+      )
+      [%except(FLAGOSVS FLAGDOSVS) `end : END-READ]
+    ]
 
   where def promptItem =  [WITH] PROMPT (literal | identifier)  end
 end
@@ -5885,10 +5936,10 @@ def rewriteStatement =
 
     [%except(IBM MF ISO<2002) [WITH] ([NO] LOCK | UNLOCK)]
 
-    [invalidKey]
-    [notInvalidKey]
-
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-REWRITE]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-REWRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | %notempty ([invalidKey] [notInvalidKey])
+      [%except(FLAGOSVS FLAGDOSVS) `end : END-REWRITE]
+    ]
 end
 
 ## #############################################################################
@@ -5931,7 +5982,8 @@ def atEnd =
     [AT] END nestedStatements
 end
 
-def notAtEnd = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+# [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
+def notAtEnd = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     NOT [AT] END nestedStatements
 end
 
@@ -6184,7 +6236,9 @@ def startStatement =
     [size]                # [RM/COBOL], [MF]
     [whileKey]            # [RM/COBOL]
     
-    ![invalidKey | notInvalidKey]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-START       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(invalidKey | notInvalidKey)
+    ]
     )
     [%except(FLAGOSVS FLAGDOSVS) `end : END-START]
 
@@ -6273,8 +6327,9 @@ def stringStatement =
     | ( identifier | literal ) [DELIMITED [BY] (SIZE | identifier | literal)]
     )+
     INTO identifier [[WITH] POINTER identifier]
-    ![onOverflow | notOnOverflow]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-STRING]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-STRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onOverflow | notOnOverflow) [%except(FLAGOSVS FLAGDOSVS) `end : END-STRING]
+    ]
 end
 
 ## #############################################################################
@@ -6283,8 +6338,9 @@ end
 
 def subtractStatement =
     SUBTRACT ( format1 | format2 | format3 )
-    ![onSizeError | notOnSizeError]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-SUBTRACT]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-SUBTRACT       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-SUBTRACT]
+    ]
 
   where private def format1 =
       ( corresponding : (CORRESPONDING | CORR) identifier )
@@ -6368,8 +6424,9 @@ def unstringStatement =
     [[WITH] POINTER identifier]
     [TALLYING [IN] identifier]
     
-    ![onOverflow | notOnOverflow]
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-UNSTRING]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-UNSTRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | !(onOverflow | notOnOverflow) [%except(FLAGOSVS FLAGDOSVS) `end : END-UNSTRING]
+    ]
 end
 
 ## #############################################################################
@@ -6499,24 +6556,28 @@ def writeStatement =
       )
     ]
 
-    [%except(FLAGOSVS FLAGDOSVS) atEndOfPage]
-    [notAtEndOfPage]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-WRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | %notempty (
+        [%except(FLAGOSVS FLAGDOSVS) atEndOfPage]
+        [notAtEndOfPage]
 
-    [retryPhrase]
+        [retryPhrase]
 
-    [%except(IBM MF ISO<2002) [WITH] [NO] LOCK]
+        [%except(IBM MF ISO<2002) [WITH] [NO] LOCK]
 
-    [invalidKey]
-    [notInvalidKey]
-
-    [%except(FLAGOSVS FLAGDOSVS) `end : END-WRITE]
+        [invalidKey]
+        [notInvalidKey]
+      )
+      [%except(FLAGOSVS FLAGDOSVS) `end : END-WRITE]
+    ]
 end
 
 def atEndOfPage =
     [AT] (END-OF-PAGE | EOP) nestedStatements
 end
 
-def notAtEndOfPage = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+# [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
+def notAtEndOfPage = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     NOT [AT] (END-OF-PAGE | EOP) nestedStatements
 end
 
@@ -6721,7 +6782,8 @@ def onOverflow =
     [ON] OVERFLOW nestedStatements
 end
 
-def notOnOverflow = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+# [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
+def notOnOverflow = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     NOT [ON] OVERFLOW nestedStatements
 end
 
@@ -6730,7 +6792,8 @@ def onException =
     [ON] EXCEPTION [%except(MF) (%not verb) qualifiedDataName] nestedStatements
 end
 
-def notOnException = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+# [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
+def notOnException = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     NOT [ON] EXCEPTION nestedStatements
 end
 
@@ -6738,7 +6801,8 @@ def onSizeError =
     [ON] SIZE ERROR nestedStatements
 end
 
-def notOnSizeError = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2)
+# [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
+def notOnSizeError = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3)
     NOT [ON] SIZE ERROR nestedStatements
 end
 

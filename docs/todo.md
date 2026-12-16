@@ -325,24 +325,28 @@ no longer reserved is reported. Left out:
   SENTENCE` through it too; `ADDRESS OF` before `UP` or `DOWN` in `SET`; a split key in `READ` and `START`; a
   procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
   `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
-  the procedure division or the sentence of a declarative section (HRLHLHPDF601). Other dialects of FLAG as
-  errors are refused, as what they lack is not known.
+  the procedure division (HRLHLHPDF601), which only methods can do here. Other dialects of FLAG as errors are
+  refused, as what they lack is not known.
 - In the environment division and the file section these are left (HRLHLHPDF205, HRLHLHPDF208, HRLHLHPDF209,
-  HRLHLHPDF401 of Enterprise Developer 11.0): leaving out `FILE-CONTROL.` or `LABEL RECORDS`, which needs a mark
-  on what is not there; what only the files of a format have, as line sequential files and their file description
-  (Micro Focus), `RECORDING MODE` of these and of indexed files, `EXTERNAL` or `DYNAMIC` and `FILE STATUS` of
-  sort files, as the grammar does not tell the formats apart.
-- In the data division these are left (HRLHLHPDF301, HRLHLHPDF402 of Enterprise Developer 11.0): leaving out
-  `DATA DIVISION.`, `FILE SECTION.` or the name of a data item, which needs a mark on what is not there.
-- In the identification division, functions, subscripts and the report writer these are left: leaving out the
-  header of the identification division or `PROGRAM-ID` (HRLHLHPDF101), which needs a mark on what is not there;
-  relative subscripts, of `ANS74` with index names but of `ANS85` with data names, which the grammar does not tell
-  apart (HRLHLHCLANU045F002); omitted arguments of functions and the names of function prototypes; the class
-  condition `JAPANESE`; `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0; `RECORDING MODE`
-  and `DATA RECORDS` on the file description of reports for `OSVS` (HRLHLHRWRI0G).
-- Of the limits of `VSC2"1"` (HRCDRHCDIR76), `ALSO` and the `NOT` phrases are reported, but not scope terminators
-  of statements without conditional phrases nor `CLASS` and `SYMBOLIC CHARACTERS`; the levels 2 to 4 of `VSC2`
-  are otherwise not told apart.
+  HRLHLHPDF401 of Enterprise Developer 11.0): what only the files of a format have, as line sequential files and
+  their file description (Micro Focus), `RECORDING MODE` of these and of indexed files, `EXTERNAL` or `DYNAMIC` and
+  `FILE STATUS` of sort files, as the grammar does not tell the formats apart.
+- In the identification division, functions, subscripts and the report writer these are left: relative
+  subscripts, of `ANS74` with index names but of `ANS85` with data names, which the grammar does not tell apart
+  (HRLHLHCLANU045F002); omitted arguments of functions and the names of function prototypes; the class condition
+  `JAPANESE`; `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0; `RECORDING MODE` and
+  `DATA RECORDS` on the file description of reports for `OSVS`, and data names in its `LABEL` clause for `VSC2`, as
+  it is the same rule as that of other files (HRLHLHRWRI0G).
+- What is left out is reported at the word before it, as a missing period, or at the first word of the source.
+  A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
+  before a `COPY` is not reported: the copybook may hold it.
+- Of the limits of `VSC2"1"` and `"2"` (HRCDRHCDIR76), the scope terminator of a statement which can have
+  conditional phrases but has none is reported, but not those of `IF`, `EVALUATE`, `PERFORM` and `SEARCH`: whether
+  their conditions or `WHEN` count as conditional phrases is not told. The levels 3 and 4 are not told apart.
+- The optimizer of choices (`optimize_node` in `crates/cobaltite-core/src/grammar.rs`) dispatches on the leading
+  keywords of all alternatives when each starts with a keyword, also when one of them can match nothing: that one
+  then fails if something else comes next. The grammar avoids it, as the scope terminators do with an optional
+  choice whose branches need a word, but the optimizer should leave such choices alone.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:

@@ -315,6 +315,9 @@ struct DialectUses {
     /// The marks we are in: the use, once its first token is known.
     open: Vec<(Rc<DialectMark>, Option<usize>)>,
     last: Option<TokenRef>,
+    /// Marks without text before the first token, with how many marks they
+    /// were in: they go by the token after them.
+    waiting: Vec<(Rc<DialectMark>, usize)>,
 }
 
 impl DialectUses {
@@ -323,11 +326,17 @@ impl DialectUses {
     }
 
     fn end(&mut self) {
-        // Something without text, e.g. a missing period. It goes by what is
-        // before it.
-        if let (Some((mark, None)), Some(t)) = (self.open.pop(), &self.last) {
-            let within = self.open.last().and_then(|o| o.1);
-            self.uses.push(DialectUse { mark, first: t.clone(), last: t.clone(), within });
+        // Something without text, e.g. a missing period or a header which is
+        // left out. It goes by what is before it, or at the start by what is
+        // after it.
+        if let Some((mark, None)) = self.open.pop() {
+            match &self.last {
+                Some(t) => {
+                    let within = self.open.last().and_then(|o| o.1);
+                    self.uses.push(DialectUse { mark, first: t.clone(), last: t.clone(), within });
+                }
+                None => self.waiting.push((mark, self.open.len())),
+            }
         }
     }
 
@@ -345,6 +354,10 @@ impl DialectUses {
                 }
             }
             within = *at;
+        }
+        for (mark, depth) in std::mem::take(&mut self.waiting) {
+            let within = depth.checked_sub(1).and_then(|d| self.open.get(d)).and_then(|o| o.1);
+            self.uses.push(DialectUse { mark, first: t.clone(), last: t.clone(), within });
         }
         self.last = Some(t.clone());
     }
