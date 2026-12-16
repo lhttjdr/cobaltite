@@ -1125,8 +1125,10 @@ impl<'g> Parse<'g> {
         self.limits_enabled = false;
         let mut at_limit = false;
         // Trying one may add others, but these are gone again afterwards.
+        // What the balancers remember only changes when a limiter is tried.
+        let mut balance = self.balance_number();
         for idx in 0..self.limiters.len() {
-            if self.is_at_limiter(idx) {
+            if self.is_at_limiter(idx, &mut balance) {
                 at_limit = true;
                 let l = self.limiters.remove(idx);
                 self.limiters.insert(0, l);
@@ -1137,12 +1139,14 @@ impl<'g> Parse<'g> {
         at_limit
     }
 
-    fn is_at_limiter(&mut self, idx: usize) -> bool {
+    /// Is the stream at this limiter? `balance` is the [`Parse::balance_number`]
+    /// as it is, and afterwards.
+    fn is_at_limiter(&mut self, idx: usize, balance: &mut u64) -> bool {
         let Limiter { id: limiter, parser, ref head } = self.limiters[idx];
         let head = head.clone();
-        let balance = self.balance_number();
+        let before = *balance;
         let (generation, position, no_skip) = (self.generation, self.position, self.is_set(Opt::NoSkip));
-        let limit = Limit { generation, position, no_skip, limiter, balance };
+        let limit = Limit { generation, position, no_skip, limiter, balance: before };
         if let Some(&hit) = self.limits.get(&limit) {
             return hit;
         }
@@ -1151,7 +1155,8 @@ impl<'g> Parse<'g> {
         self.rewind();
         // Balancers may have noticed something. They should do so again the
         // next time, even if that gives the same answer.
-        if self.balance_number() == balance {
+        *balance = self.balance_number();
+        if *balance == before {
             if self.limits.len() > MOST_FINDINGS {
                 self.limits.clear();
             }
