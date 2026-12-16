@@ -658,7 +658,7 @@ impl<'a> Translator<'a> {
                     // One whose address is used also knows the piece of storage, for that.
                     Some(area) if self.world.sharing.addressed[id].contains(&parameter_number(to, p)) => {
                         let (first, size) = self.piece_code(a.item.expect("an item which is shared"))?;
-                        format!("{object}.{}.shareWith({area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
+                        format!("Cobol.shareWith({object}.{}, {area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
                     }
                     Some(area) => format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used")),
                     None => self.pass(id, p, a, &object)?,
@@ -671,7 +671,7 @@ impl<'a> Translator<'a> {
         // interpreter, and has the address of a piece of its own.
         for (a, _, p) in &passed {
             if copy_of(a).is_some() && p.is_shared && self.world.sharing.addressed[id].contains(&parameter_number(to, p)) {
-                copies.push(format!("{object}.{}.rootArea()", p.name.as_ref().expect("a parameter which is used")));
+                copies.push(format!("Cobol.rootOf({object}.{})", p.name.as_ref().expect("a parameter which is used")));
             }
         }
         self.method.line(format!("{object}.run();"));
@@ -1003,7 +1003,7 @@ impl<'a> Translator<'a> {
         if p.is_area {
             let is_addressed = self.world.sharing.addressed[id].contains(&parameter_number(&interfaces[id], p));
             return Ok(match p.is_shared {
-                true if is_addressed => format!("{target}.shareWith(new Cobol.Area({size}, {code}), 0, {size})"),
+                true if is_addressed => format!("Cobol.shareWith({target}, new Cobol.Area({size}, {code}), 0, {size})"),
                 true => format!("{target}.shareWith(new Cobol.Area({size}, {code}))"),
                 false => format!("{target}.set({code})"),
             });

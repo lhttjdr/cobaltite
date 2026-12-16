@@ -91,7 +91,7 @@ impl<'a> Translator<'a> {
     pub(crate) fn piece_code(&mut self, item: ItemId) -> Result<(String, String)> {
         let record = self.record_of(item);
         if let Some(area) = self.shared_parameter_area(record) {
-            return Ok((format!("{area}.pieceFirst()"), format!("{area}.pieceSize()")));
+            return Ok((format!("Cobol.pieceFirst({area})"), format!("Cobol.pieceSize({area})")));
         }
         let name = self.program.items[item].name.clone().unwrap_or_default();
         let first = self.fields.areas.with(record).map(|a| a.first).filter(|_| !self.based_records().contains(&record) && !self.is_parameter(record));
@@ -99,7 +99,7 @@ impl<'a> Translator<'a> {
             return self.no(format!("passing {name} to a parameter whose address is used, as it is not known which storage it is in"));
         };
         let area = self.area_name(first)?;
-        Ok((format!("{area}.offset() - {before}"), size.to_string()))
+        Ok((format!("Cobol.offsetOf({area}) - {before}"), size.to_string()))
     }
 
     pub(crate) fn record_of(&self, mut item: ItemId) -> ItemId {

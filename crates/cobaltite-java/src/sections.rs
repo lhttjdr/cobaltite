@@ -320,7 +320,7 @@ impl<'a> Translator<'a> {
         let storage = self.area_of(item, argument)?;
         if self.is_section_parameter_addressed(self.record_of(parameter)) {
             let (first, size) = self.piece_code(item)?;
-            return Ok(format!("{area}.shareWith({storage}, {first}, {size})"));
+            return Ok(format!("Cobol.shareWith({area}, {storage}, {first}, {size})"));
         }
         Ok(format!("{area}.shareWith({storage})"))
     }
@@ -338,7 +338,7 @@ impl<'a> Translator<'a> {
         }
         let text = self.bytes_of(argument)?;
         let key = format!("{}:{}", self.world.classes[self.id], argument.address);
-        Ok(format!("{area}.shareWith(Cobol.copyAt(\"{key}\", {n}, {}), 0, {n})", text.full, n = argument.size))
+        Ok(format!("Cobol.shareWith({area}, Cobol.copyAt(\"{key}\", {n}, {}), 0, {n})", text.full, n = argument.size))
     }
 
     /// The parameter gets what is passed.

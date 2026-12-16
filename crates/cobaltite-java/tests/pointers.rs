@@ -355,3 +355,13 @@ fn pointers_to_programs() {
         check_calls(&what, d, &pairs);
     }
 }
+
+/// Items of a group whose names are those of what `Cobol.Area` has for addresses: the group is a
+/// class which extends it, with methods by these names.
+#[test]
+fn items_named_as_methods_of_areas() {
+    let data = "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 G.\n 05 OFFSET PIC 9(4) VALUE 12.\n 05 ROOT-AREA PIC X(2) VALUE 'RA'.\n\
+                05 PIECE-FIRST PIC 9 VALUE 1.\n 05 PIECE-SIZE PIC 9 VALUE 2.\n 05 SHARE-WITH PIC X VALUE 'S'.\nLINKAGE SECTION.\n01 L PIC X(9).";
+    let procedure = "SET P TO ADDRESS OF G SET ADDRESS OF L TO P DISPLAY L DISPLAY OFFSET ROOT-AREA PIECE-FIRST PIECE-SIZE SHARE-WITH";
+    check_groups_by("ptr-names", &groups("PNAMES", data, &[procedure]), &[], Dialect::GnuCobol);
+}

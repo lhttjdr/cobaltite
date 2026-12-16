@@ -2084,7 +2084,7 @@ final class Cobol {
         }
 
         /** The area which has the storage which it is in. */
-        final Area rootArea() {
+        private Area rootArea() {
             Area a = this;
             while (a.of != null) {
                 a = a.of;
@@ -2111,18 +2111,18 @@ final class Cobol {
         }
 
         /** The same, where the piece of storage which it is in is known, for its address. */
-        final void shareWith(Area other, int first, int size) {
+        private void shareWith(Area other, int first, int size) {
             shareWith(other);
             pieceFirst = first;
             pieceSize = size;
         }
 
         /** Where its piece starts, for another parameter which is passed this. */
-        final int pieceFirst() {
+        private int pieceFirst() {
             return pieceFirst;
         }
 
-        final int pieceSize() {
+        private int pieceSize() {
             return pieceSize;
         }
 
@@ -2141,7 +2141,7 @@ final class Cobol {
         }
 
         /** Where it starts in that. */
-        final int offset() {
+        private int offset() {
             int at = 0;
             for (Area a = this; a.of != null; a = a.of) {
                 at += a.start;
@@ -2431,6 +2431,34 @@ final class Cobol {
      * The copy BY CONTENT for a parameter at a place of the program, which keeps its address as
      * the interpreter keeps it there: `key` tells the place.
      */
+    // For the address of a parameter which is the storage of another one. These are not methods of
+    // Area, whose names could be those of the items of a group.
+
+    /** Where an area starts in the storage which it is in. */
+    static int offsetOf(Area area) {
+        return area.offset();
+    }
+
+    /** The area which has the storage which an area is in. */
+    static Area rootOf(Area area) {
+        return area.rootArea();
+    }
+
+    /** Where the piece of storage of a parameter starts. */
+    static int pieceFirst(Area parameter) {
+        return parameter.pieceFirst();
+    }
+
+    /** The size of the piece of storage of a parameter. */
+    static int pieceSize(Area parameter) {
+        return parameter.pieceSize();
+    }
+
+    /** The parameter is the storage of another area, which is in this piece of storage. */
+    static void shareWith(Area parameter, Area other, int first, int size) {
+        parameter.shareWith(other, first, size);
+    }
+
     static Area copyAt(String key, int size, String text) {
         Area copy = Addresses.copies.computeIfAbsent(key, k -> new Area(size));
         copy.set(text);
