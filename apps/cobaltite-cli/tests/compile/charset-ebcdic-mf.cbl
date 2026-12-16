@@ -1,10 +1,19 @@
       $SET CHARSET"EBCDIC"
       * CHARSET"EBCDIC" of Micro Focus (HRCDRHCDIR1T): literals and data
       * are EBCDIC, converted for DISPLAY, ACCEPT and names of programs
-      * in items (prnals 8.11 of Server Express 2.0).
+      * in items, and records of line sequential files (prnals 8.11 of
+      * Server Express 2.0).
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EBCDIC.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'lines.txt'
+               ORGANIZATION LINE SEQUENTIAL FILE STATUS S.
        DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 R PIC X(4).
        WORKING-STORAGE SECTION.
        01 T PIC X(4) VALUE 'Ab1'.
        01 N PIC S9(3) VALUE -12.
@@ -14,6 +23,7 @@
        01 P PIC X(8).
        01 A PIC X VALUE 'a'.
        01 B PIC X VALUE 'A'.
+       01 S PIC XX.
        PROCEDURE DIVISION.
            IF T = X'C182F140' DISPLAY 'LITERAL' END-IF
            IF X = X'F0F1D2' DISPLAY 'ZONED' END-IF
@@ -29,6 +39,20 @@
            CALL P
            CANCEL P
            CALL 'SUB'
+           OPEN OUTPUT F
+           MOVE 'Ab' TO R
+           WRITE R
+           MOVE X'C105F1' TO R
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           IF R = X'C1824040' DISPLAY 'LINE ' R END-IF
+           READ F
+           IF R = X'C105F140' DISPLAY 'TAB' END-IF
+           READ F AT END CONTINUE END-READ
+           IF S = X'F1F0' DISPLAY 'STATUS ' S END-IF
+           CLOSE F
            STOP RUN.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SUB.

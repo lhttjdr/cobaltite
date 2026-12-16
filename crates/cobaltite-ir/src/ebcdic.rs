@@ -4,23 +4,28 @@
 //! ACCEPT, for line sequential files and the printer, and for names which go to the system:
 //! CALL and ASSIGN with an item (prnals 8.11 of Server Express 2.0). Only the ACCEPT and DISPLAY
 //! of the standard are supported there. So far the compiler converts literals and names, and
-//! the runtime DISPLAY and ACCEPT; what else gives or takes characters is refused here.
+//! the runtime DISPLAY, ACCEPT, the records of line sequential files and printers, FILE STATUS
+//! and the names of files; what else gives or takes characters is refused here.
 
 use std::collections::BTreeMap;
+
+use cobaltite_runtime::files::Organization;
 
 use crate::{End, Error, Input, Operation, Position, Program};
 
 /// Why something is refused with `CHARSET"EBCDIC"`.
 pub(crate) fn not_yet(what: &str) -> String {
-    format!("not supported: {what} with CHARSET\"EBCDIC\", as only DISPLAY and ACCEPT of the standard and CALL convert its characters so far")
+    format!("not supported: {what} with CHARSET\"EBCDIC\", as only DISPLAY and ACCEPT of the standard, line sequential files, printers and CALL convert its characters so far")
 }
 
 /// What a program with `CHARSET"EBCDIC"` does which is not supported yet: the first place of
 /// each.
 pub(crate) fn refused(program: &Program, position: &Position) -> Vec<Error> {
     let mut found: BTreeMap<&str, Position> = BTreeMap::new();
-    if !program.files.is_empty() {
-        found.insert("files", position.clone());
+    // Text files and printers convert their records; others are taken as they are.
+    let is_text = |f: &crate::File| matches!(f.organization, Organization::Lines | Organization::Print) && f.keyed.is_none();
+    if program.files.iter().any(|f| !f.is_for_sort && !is_text(f)) {
+        found.insert("files other than line sequential ones and printers", position.clone());
     }
     for block in &program.blocks {
         for (operation, at) in &block.operations {
@@ -60,10 +65,8 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::Fail(_)
         | Operation::SaveFrame(_)
         | Operation::RestoreFrame(_)
-        | Operation::Cancel { .. } => return None,
-        Operation::Accept { from: Input::EscapeKey, .. } => "the screen",
-        Operation::Accept { .. } => return None,
-        Operation::Unlock { .. }
+        | Operation::Cancel { .. }
+        | Operation::Unlock { .. }
         | Operation::Open { .. }
         | Operation::Close { .. }
         | Operation::Read { .. }
@@ -72,7 +75,9 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::PrintPage { .. }
         | Operation::Rewrite { .. }
         | Operation::Delete { .. }
-        | Operation::Start { .. } => "files",
+        | Operation::Start { .. } => return None,
+        Operation::Accept { from: Input::EscapeKey, .. } => "the screen",
+        Operation::Accept { .. } => return None,
         Operation::SortBegin { .. }
         | Operation::SortUsing { .. }
         | Operation::SortRecords { .. }
@@ -94,10 +99,9 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
 
 fn end_refused(end: &End) -> Option<&'static str> {
     Some(match end {
-        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Leave { .. } | End::Stop { .. } => {
+        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Leave { .. } | End::Stop { .. } | End::Declare { .. } => {
             return None;
         }
-        End::Declare { .. } => "declaratives",
         End::Debug { .. } => "debugging",
         End::StopSort { .. } => "SORT and MERGE",
         End::XmlEvent(_) => "XML and JSON",

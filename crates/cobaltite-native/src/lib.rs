@@ -1191,7 +1191,9 @@ impl Ctx {
         let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(ptr, len) };
-        let name = String::from_utf8_lossy(name);
+        // The name is in the characters of the run unit (8.11.1 of prnals).
+        let name = cobaltite_runtime::charset::to_ascii_bytes(name);
+        let name = String::from_utf8_lossy(&name);
         let name = name.trim_end_matches([' ', '\0']);
         self.described_file(name).unwrap_or_else(|| files::assigned_path(name, |n| self.changed.variable(n)))
     }
@@ -1216,7 +1218,7 @@ impl Ctx {
         if !at.is_null() {
             self.undefined.defines(at, 2);
             // SAFETY: a FILE STATUS has two bytes.
-            unsafe { bytes_mut(at, 2) }.copy_from_slice(&status);
+            unsafe { bytes_mut(at, 2) }.copy_from_slice(&status.map(cobaltite_runtime::charset::local));
         } else if done.is_open && self.declared.is_none() {
             let path = self.path(areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);

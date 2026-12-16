@@ -123,3 +123,85 @@ fn not_yet() {
     // CHARSET"ASCII" sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
     assert!(lowered(&source("NATIVE\"EBCDIC\" CHARSET\"ASCII\"", "01 T PIC X.", "    DISPLAY T", "")).is_ok());
 }
+
+/// Records of line sequential files and printers are ASCII on disk: converted after READ and
+/// before WRITE (8.11.1 of prnals), so the NUL which Micro Focus writes before a control character
+/// is before the ASCII one, here the tab of X"05". FILE STATUS is EBCDIC, as all data; the name of
+/// a file in an item is converted to ASCII.
+#[test]
+fn line_sequential_files_and_printers() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-ebcdic-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
+    std::fs::write(path("in"), b"AB\n\x82X\n").unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T.",
+        "ENVIRONMENT DIVISION.",
+        "INPUT-OUTPUT SECTION.",
+        "FILE-CONTROL.",
+        &format!("    SELECT I ASSIGN TO '{}'", path("in")),
+        "    ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "    SELECT O ASSIGN TO N",
+        "    ORGANIZATION LINE SEQUENTIAL.",
+        &format!("    SELECT P ASSIGN TO '{}'.", path("printed")),
+        "DATA DIVISION.",
+        "FILE SECTION.",
+        "FD I.",
+        "01 R PIC X(4).",
+        "FD O.",
+        "01 Q PIC X(4).",
+        "FD P.",
+        "01 L PIC X(4).",
+        "WORKING-STORAGE SECTION.",
+        "01 S PIC XX.",
+        "01 N PIC X(80).",
+        "PROCEDURE DIVISION.",
+        "    OPEN INPUT I",
+        "    IF S = X'F0F0' DISPLAY 'OPENED' END-IF",
+        "    READ I",
+        "    IF R = X'C1C24040' DISPLAY 'READ' END-IF",
+        "    READ I",
+        "    IF R = X'51E74040' DISPLAY 'BEYOND ASCII' END-IF",
+        "    READ I AT END CONTINUE END-READ",
+        "    IF S = X'F1F0' DISPLAY 'AT END' END-IF",
+        "    CLOSE I",
+        &format!("    MOVE '{}' TO N", path("out")),
+        "    OPEN OUTPUT O P",
+        "    MOVE 'Ab' TO Q",
+        "    WRITE Q",
+        "    MOVE X'C105F1' TO Q",
+        "    WRITE Q",
+        "    MOVE 'Ab' TO L",
+        "    WRITE L AFTER ADVANCING 1 LINE",
+        "    CLOSE O P",
+        "    STOP RUN.",
+    ];
+    let source = format!("      $SET {EBCDIC} ASSIGN\"DYNAMIC\"\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    assert_eq!(shown(&source, b""), "OPENED\nREAD\nBEYOND ASCII\nAT END\n");
+    assert_eq!(std::fs::read(path("out")).unwrap(), b"Ab\nA\0\t1\n");
+    assert_eq!(std::fs::read(path("printed")).unwrap(), b"\nAb  \n");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Records of other files are taken as they are, which is not supported yet.
+#[test]
+fn other_files() {
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T.",
+        "ENVIRONMENT DIVISION.",
+        "INPUT-OUTPUT SECTION.",
+        "FILE-CONTROL.",
+        "    SELECT F ASSIGN TO 'f' ORGANIZATION SEQUENTIAL.",
+        "DATA DIVISION.",
+        "FILE SECTION.",
+        "FD F.",
+        "01 R PIC X(4).",
+        "PROCEDURE DIVISION.",
+        "    OPEN INPUT F",
+        "    STOP RUN.",
+    ];
+    let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    refused(&source, "not supported: files other than line sequential ones and printers with CHARSET\"EBCDIC\"");
+}
