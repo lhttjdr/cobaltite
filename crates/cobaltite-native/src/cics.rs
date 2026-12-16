@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Stores, Taken, Target, Tasks};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Store, Stores, Taken, Target, Tasks};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -783,9 +783,8 @@ impl Executes for Run<'_> {
         }
     }
 
-    fn dli_syncs(&mut self, _: bool) -> Result<(), Problem> {
-        // Nor do they have DL/I.
-        Ok(())
+    fn dli_syncs(&mut self, rolls_back: bool) -> Result<(), Problem> {
+        self.ctx_mut().dli_sync_point(rolls_back)
     }
 
     fn is_eib_used(&self, field: &str) -> bool {
@@ -983,6 +982,19 @@ unsafe fn next_task(ctx: *mut Ctx) -> Result<Option<i32>, Problem> {
     ctx.needs_eib(program)?;
     ctx.enters(program, None)?;
     Ok(Some(CALLS - program as i32))
+}
+
+/// A sync point of CICS which is not a command of it, as EXEC DLI TERM: no place of a command is
+/// used. Without commands of CICS nothing was done which it would commit.
+///
+/// # Safety
+///
+/// As for [`cbl_cics`].
+pub(crate) unsafe fn cics_commits(ctx: *mut Ctx) {
+    let all = &(*ctx).meta;
+    let Some(meta) = all.cics.first() else { return };
+    let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: 0 };
+    run.cics_commits();
 }
 
 /// The [`CicsLocate`] of what is not a command.

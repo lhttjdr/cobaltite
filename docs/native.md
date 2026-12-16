@@ -31,9 +31,8 @@ what programs which are not there do (`calls`). As with `--input`, there cannot 
 end. With `sql` the description has the answers to `EXEC SQL`, as for `cobaltite run`; a program
 with `EXEC SQL` needs a description, or else it ends before it starts, as `cobaltite run` does.
 With `cics` it has what CICS gives, as for `cobaltite run`, for the commands which compiled
-programs have (see below). Compiled programs refuse a description with `keys` (they have no
-screens) or `ims`,
-before the program starts. `COBALTITE_MCS` gives the message control system as
+programs have (see below), and with `ims` what IMS gives for `EXEC DLI`. Compiled programs
+refuse a description with `keys`, as they have no screens, before the program starts. `COBALTITE_MCS` gives the message control system as
 `--mcs` does: a file, or a host with a port; `COBALTITE_STARTED_BY` and
 `COBALTITE_STARTED_BY_TERMINAL` are `--started-by` and `--started-by-terminal`.
 
@@ -227,6 +226,14 @@ writes LLVM IR as text. What the generated code does itself:
   of the task before had is gone, as at the end of a level, and so is the storage of `GETMAIN`
   and `ALLOCATE`: they start as at first. The last task ends the run with the `RETURN-CODE` of
   its program.
+- **EXEC DLI.** The runtime executes a command (`cbl_dli`) with
+  `cobaltite_description::dli::exec`, which the interpreter uses too, through its `Executes`
+  trait. The command is `cobaltite_runtime::dli::Command`, and its places are found as those of
+  `EXEC CICS`, by a function `@dli<n>` of the code. The masks of the PCBs are storage of the
+  runtime: a batch program gets them as its parameters, in the order of the PSB. When the run
+  ends as it should (`cbl_stop`) what the program did is committed, and the messages go out; a
+  sync point of CICS commits or rolls back too, as `EXEC DLI TERM` does. `CALL 'CBLTDLI'` and
+  `CALL 'AIBTDLI'` end the run as not supported.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
@@ -311,6 +318,7 @@ too).
 | `cbl_sql`, `cbl_sql_ended` | `EXEC SQL`: statement `n` of the metadata, with the function which finds where its places are (`cobaltite_native::sql::SqlLocate`) and what that gets of the call; and for `WHENEVER` whether the last statement ended with `NOT FOUND` (0), `SQLERROR` (1) or `SQLWARNING` (2). |
 | `cbl_cics`, `cbl_cics_called` | `EXEC CICS`: command `n` of the metadata, with the function which finds where its places are (`cobaltite_native::cics::CicsLocate`) and what that gets of the call; it gives whether the program goes on (`GOES_ON`), leaves (`LEAVES`) or calls the program which `LINK` starts (`CALLS` less its number). And a `CALL` of a program for CICS: what it uses of the EIB has to be known, and the first program of a source gets the EIB and DFHCOMMAREA first. |
 | `cbl_cics_linked`, `cbl_cics_main`, `cbl_cics_arguments`, `cbl_unwinding`, `cbl_alters`, `cbl_stop_task` | The link levels and the tasks, see above: after the program of a level came back, at the `LINK` and in `main`, where the next task starts; what that program is called with; whether a program leaves after a call, or goes to its label of `HANDLE ABEND`; where the `GO TO`s which `ALTER` changes go; `STOP RUN` when a task comes after this one. |
+| `cbl_dli` | `EXEC DLI`: command `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`; the program goes on after it, or the run ends with the abend which its status gives. |
 | `cbl_memories`, `cbl_parameters`, `cbl_parameter_addresses`, `cbl_parameter_lengths` | Where the memory of the programs and the EXTERNAL records is, and what the first program is called with, as the description tells. |
 
 The statements on files take `Areas`, a structure of what the file needs of the program's memory:

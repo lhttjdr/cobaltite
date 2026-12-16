@@ -46,7 +46,7 @@ impl Ctx {
         let externals = self.meta.programs.iter().flat_map(|p| &p.externals);
         let external = externals.map(|e| self.externals[e.0 as usize] as usize..self.externals[e.0 as usize] as usize + e.2 as usize).find(|r| r.contains(&at));
         // What the first program is called with is not in any of these.
-        external.or_else(|| self.parameters.iter().map(|p| p.as_ptr() as usize..p.as_ptr() as usize + p.len()).find(|r| r.contains(&at)))
+        external.or_else(|| self.parameters.iter().map(|p| p.as_ptr() as usize..p.as_ptr() as usize + p.len()).find(|r| r.contains(&at))).or_else(|| self.mask_with(at))
     }
 
     /// The storage there is gone, or is to be used for something else: the interpreter's

@@ -16,6 +16,7 @@ use cobaltite_runtime::{Class, Decimal};
 use crate::{Error, Tables};
 
 mod cics;
+mod dli;
 mod sql;
 mod undefined;
 
@@ -265,6 +266,7 @@ pub(crate) struct Gen<'a> {
     /// where its places are when the runtime uses them: its number in the metadata and its places.
     sql_locators: Vec<(usize, Vec<Place>)>,
     cics_locators: Vec<(usize, Vec<cics::Entry>)>,
+    dli_locators: Vec<(usize, Vec<cics::Entry>)>,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -335,6 +337,7 @@ impl<'a> Gen<'a> {
             locators: BTreeSet::new(),
             sql_locators: Vec::new(),
             cics_locators: Vec::new(),
+            dli_locators: Vec::new(),
         }
     }
 
@@ -709,6 +712,7 @@ impl<'a> Gen<'a> {
         self.locators.clear();
         self.sql_locators.clear();
         self.cics_locators.clear();
+        self.dli_locators.clear();
         self.labels = cics::labels(p);
         let tracked = undefined::tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
@@ -778,7 +782,10 @@ impl<'a> Gen<'a> {
             self.sql_locator(index, &places);
         }
         for (index, entries) in std::mem::take(&mut self.cics_locators) {
-            self.cics_locator(index, &entries);
+            self.cics_locator("cics", index, &entries);
+        }
+        for (index, entries) in std::mem::take(&mut self.dli_locators) {
+            self.cics_locator("dli", index, &entries);
         }
     }
 
@@ -2596,7 +2603,7 @@ impl<'a> Gen<'a> {
             }
             End::XmlEvent(_) => self.unsupported("XML PARSE"),
             End::Cics { command, then } => self.cics(command, *then),
-            End::Dli { .. } => self.unsupported("EXEC DLI"),
+            End::Dli { command, then } => self.dli(command, *then),
             End::Invoke(_) => self.unsupported("object-oriented COBOL"),
         }
     }
@@ -3109,6 +3116,7 @@ impl<'a> Gen<'a> {
         out.push_str(undefined::DECLARATIONS);
         out.push_str(sql::DECLARATIONS);
         out.push_str(cics::DECLARATIONS);
+        out.push_str(dli::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);
