@@ -25,6 +25,8 @@ pub struct ProgramArea {
     cheap_tabs: bool,
     /// See [`ProgramArea::with_comments_by_sequence_numbers`].
     star_in_sequence: bool,
+    /// See [`ProgramArea::with_comment_directives`].
+    comment_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
 }
 
 /// Does the character, found in the indicator area, mark a comment line ?
@@ -87,6 +89,7 @@ impl ProgramArea {
             pending: VecDeque::new(),
             cheap_tabs,
             star_in_sequence: false,
+            comment_directives: None,
         }
     }
 
@@ -94,6 +97,12 @@ impl ProgramArea {
     /// with the directive MFCOMMENT of Micro Focus, which is on by default.
     pub fn with_comments_by_sequence_numbers(self, yes: bool) -> ProgramArea {
         ProgramArea { star_in_sequence: yes, ..self }
+    }
+
+    /// Whether a line with `*` in its first column is a comment line after each directive, when
+    /// it was or was not before: MFCOMMENT and NOMFCOMMENT in `$SET` of Micro Focus.
+    pub fn with_comment_directives(self, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> ProgramArea {
+        ProgramArea { comment_directives: Some(Box::new(after)), ..self }
     }
 
     fn nxt1(&mut self) -> Option<Data> {
@@ -107,6 +116,8 @@ impl ProgramArea {
             // A directive was parsed before the split into program areas, and
             // so still holds some of these.
             Data::Tree(tree) if tree.end_token().is_some_and(|t| t.has_tag(Tag::COMPILER_DIRECTIVE)) => {
+                // For the lines after it; it is read before its areas are taken out of it.
+                let star_in_sequence = self.comment_directives.as_ref().map_or(self.star_in_sequence, |after| after(tree, self.star_in_sequence));
                 let mut stripped = Vec::new();
                 strip_leading_areas(tree, &mut stripped);
                 for t in stripped {
@@ -123,6 +134,7 @@ impl ProgramArea {
                         Tag::SOURCE_LISTING_DIRECTIVE,
                     ]));
                 }
+                self.star_in_sequence = star_in_sequence;
                 self.pending.push_back(d);
                 return self.pending.pop_front();
             }
