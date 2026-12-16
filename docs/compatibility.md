@@ -136,7 +136,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 50 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 52 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -567,7 +567,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
 `gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. The order of
-their bytes is that of `COMP-5` (see below).
+their bytes is that of `COMP-5` (see above).
 
 | | IBM | GnuCOBOL | Micro Focus |
 | --- | --- | --- | --- |
@@ -1034,7 +1034,6 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P` | ✔ not `ROUNDED` into an edited item with `P` |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR` |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |

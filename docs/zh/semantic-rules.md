@@ -1,0 +1,395 @@
+# 文件中的语义规则
+
+本文是英文版 [`docs/semantic-rules.md`](../semantic-rules.md) 的翻译，以英文版为准；译自提交 `f6f4cc1`。
+
+**状态**：已有规则文件的方面有：存储，移动和比较，运行时发生的事，以及其他一些内容；参见[工作顺序](#工作顺序)。其余部分是提案。尚待决定的事项见[决定](#决定)。
+
+## 为什么
+
+编译器之间的不同不仅在于语法，也在于程序的含义。我们只能运行 GnuCOBOL。我们对商业编译器的了解来自其手册，而且其中有些缺失。拥有这类编译器的人可以去探明，但如今他们必须修改 Rust 代码。
+
+语法没有这个问题：文法是 `.kg` 文件，任何人都可以修改，无需编译。含义的规则也应当同样开放。
+
+## 开放什么，不开放什么
+
+对于文法，改变的是规则，而不是解析器。这里也一样：**规则在文件中，算法在 Rust 中。**
+
+| 内容 | 位置 | 现状 |
+| --- | --- | --- |
+| 语句读取和写入哪些操作数 | `.kg` 中的标记 | [uses.rs](../../crates/cobaltite-semantics/src/uses.rs) 中的 `access` |
+| 大小和对齐 | [规则文件](../../crates/cobaltite-rules/rules) | 相同 |
+| 什么可以移动到什么、与什么比较 | 规则文件 | 相同 |
+| 运行时发生什么 | 规则文件 | 相同 |
+| 解析名称、放置数据项、控制流和数据流 | Rust | Rust |
+
+读取和写入属于文法，因为它取决于操作数在语句中的位置。其余部分不依赖于任何一条文法规则，并且因编译器而异，因此更适合用表格表示。
+
+其局限在于：文件可以在我们已有的行为之间进行选择，并填入数字。没有人想到过的行为仍然需要 Rust。
+
+### 为什么不用属性文法
+
+属性文法几乎可以描述所有这些内容。但名称需要引用树中很远的部分，`GO TO` 和 `PERFORM` 会形成环，因此需要一门我们自己的编程语言，连同它的错误和调试。用户想说的是“`S9(4) COMP` 占 2 个字节”。下面的标记是属性文法中值得采用的那一小部分：一组固定的属性，且没有计算。
+
+## 规则文件
+
+### 示例
+
+一位 Micro Focus 用户的程序用指令 `IBMCOMP` 编译，他编写 `our-mf.toml`：
+
+```toml
+format = 1
+name = "our-mf"
+syntax = "MF:12"                 # for strict mode
+extends = ["MF", "ibmcomp.toml"] # later ones win
+
+[storage]
+address = 8
+```
+
+旁边的 `ibmcomp.toml` 只包含该选项所改变的内容：
+
+```toml
+format = 1
+name = "ibmcomp"
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }     # up to 4 digits: 2 bytes
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+```
+
+这个示例中的数字没有用 Micro Focus 核对过，因此没有这样的内置文件。
+
+使用方法：`cobaltite layout --rules our-mf.toml PROG.CBL`，或者在 `cobaltite.toml` 的 `[source]` 或某个 `[[override]]` 下写 `rules = ["our-mf.toml"]`。两者也都接受内置文件的名称，例如 `GC, GC+MF`。`cobaltite rules --rules our-mf.toml` 显示此时生效的所有规则：每条规则的值、它是如何得知的、它来自哪个文件，以及哪些规则没有值。
+
+每个文件都需要 `format = 1`。如果文件的含义会与以前不同，这个数字就会增加，这样旧文件永远不会被错误地读取。数字更高的文件会被拒绝，并提示需要更新版本的 Cobaltite。
+
+### 原则
+
+1. **内置方言也是这样的文件**。如果这种格式连我们自己需要的内容都无法表达，那它就不够好。
+2. **未知的仍是未知**。文件及其所扩展的文件都没有说明的内容，会报告为未知，绝不猜测。`"unknown"` 撤销继承来的值。
+3. **错误就是错误**。未知的键或值会连同其行号一起报告，与 `cobaltite.toml` 中相同。
+4. **值整体替换**。像上面的 `signed` 这样的表格是一个值。如果将它们合并，父文件的大小就会残留在新的大小之间。[`move` 和 `compare`](#移动和比较) 中的行不是值：每一对都是一条规则。
+
+### 什么是方言？
+
+内置方言是一个固定的列表，带有 `FUJITSU64` 这样的变体。但程序做什么取决于编译器、其版本*以及*其选项。因此一个规则文件描述一个环境：“我们的带 `IBMCOMP` 的 Micro Focus 12”。选项是用来扩展的片段。
+
+语法仍是单独的选择。规则文件中的 `syntax` 指定严格模式所用的方言，而 `cobaltite.toml` 中的 `syntax` 仍会覆盖它。
+
+### 规则从何而来
+
+错误的规则比缺失的规则危害更大，因此文件可以说明其规则是如何得知的：
+
+```toml
+[evidence]
+"storage.binary" = "measured"    # with the compiler
+"storage.sync" = "manual"
+"move" = "assumed"
+```
+
+- 键是一条规则，或者是一个节，表示其中的所有规则。范围较小的优先。
+- **它也适用于继承来的内容**，因此文件可以说明父文件的某条规则已针对这个环境测得。如果文件修改了某条规则，其父文件对该规则所说的证据就不再有效。
+- 为没有值的内容提供证据是错误。
+- 没有提到的内容由 `cobaltite rules` 显示为 `-`，并被当作已知来使用。内置文件中有些规则我们没有记下来源，它们也是如此。
+- `"open"` 用于标准把某事留给编译器决定的情况，或者手册说明结果无法预知的情况：其值是一种可能的值。对 `layout` 和 `check` 而言，它与 `assumed` 相同。`run` 不会列出这些规则。
+
+由 `assumed` 规则得出的结论并不确定：
+
+| 命令 | 有假定的规则时 |
+| --- | --- |
+| `layout` | 位置或长度依赖于这些规则的数据项，在其偏移量之后加 `!` |
+| `check` | 依赖于这些规则的问题是不确定的，并会注明 |
+| `run` | 列出 `storage` 和 `run` 中的这些规则，因为每一条都可能改变程序的行为 |
+
+为了找出哪些内容依赖于它们，会把程序当作这些规则未知再分析一次。此时有所不同的内容就依赖于它们。因此没有哪条规则为此需要专门的代码。
+
+### 缺少规则时
+
+| 功能 | 没有该规则时 |
+| --- | --- |
+| 布局 | 该数据项没有布局，消息会指出缺少什么 |
+| 类型检查 | 给出提示而非问题，与现在相同 |
+| `cobaltite run` | 拒绝执行，除非 `run` 中的所有规则都已知 |
+| `cobaltite java` | 拒绝执行，除非 `storage` 和 `run` 中的规则就是 IBM 的规则 |
+
+## 移动和比较
+
+每一对种类是一条规则，其值为 `true`、`false` 或未知：
+
+```toml
+[move]                            # from, then to
+decimal = { alphanumeric = true, national = false }
+
+[compare]                         # the order does not matter
+pointer = { integer = true }
+```
+
+种类有 `group`、`alphabetic`、`alphanumeric`、`alphanumeric-edited`、`integer`、`decimal`、`computational-integer`、`computational-decimal`、`floating-point`、`numeric-edited`、`national`、`pointer` 和 `index`。计算型的是二进制或压缩十进制：IBM 允许将字符形式的数字与文本比较，但不允许这些。`decimal` 是带小数的数字。
+
+`false` 是一个问题。如果未知，会给出提示，说明并非所有编译器都能这样做。`types` 中有四条规则与字面量和 `STRING` 有关，参见 [IBM.toml](../../crates/cobaltite-rules/rules/IBM.toml)。
+
+IBM 的规则来自其 Language Reference 6.4 中的表格。GnuCOBOL 的规则是测得的，每一对都用 `-std=default`、`ibm` 和 `mf` 测过。其他方言只有这两者一致的部分。以前有两处错误：指针与数字的比较在所有方言中都被接受，而这两者都不允许；IBM 的压缩十进制数与文本的比较没有被报告。
+
+## 文法中的标记
+
+`%only(MF GC)` 标出文法的一部分，而不改变解析的内容。下面这些标记的作用方式相同，作用到它们所开始的序列的末尾：
+
+| 标记 | `Access` | 语句 |
+| --- | --- | --- |
+| `%read` | `Read` | 使用其值 |
+| `%write` | `Write` | 给出一个不依赖于旧值的值 |
+| `%update` | `Update` | 给出一个依赖于旧值的值 |
+| `%readwrite` | `ReadWrite` | 使用其值，然后给出另一个值 |
+| `%length` | `Length` | 只使用其长度 |
+| `%any` | `Any` | 可能做任何事 |
+
+- **最内层的标记优先**。但在 `MOVE A TO B(I)` 中，无论 `B` 的标记是什么，`I` 总是被读取。条件、计算和函数实参中的数据项也是如此，而在 `LENGTH OF` 之下只有长度起作用。
+- 标记不会延伸到其他语句中，例如 `ON ERROR` 之后的语句。
+- 在用户添加的语句中，**没有标记就表示 `Any`**。
+- **`Cobol.kg` 中的语句还没有标记**。这些语句做什么由 [uses.rs](../../crates/cobaltite-semantics/src/uses.rs) 中的一张表格说明。如果有标记，则以标记为准。因此替换某条内置规则的规则，只需在行为不同之处加标记。
+- 语法树在其节点中保留标记（`Tree::access`），因此 `cobaltite_semantics::analyze` 不需要别的东西。标记不在 XML 中，查询也看不到它们。
+
+以下内容留在 Rust 中，因为它们与操作数的位置无关：
+
+- `CORRESPONDING`，它取决于两个组项中的数据项。
+- 语句中没有名称的效果：`FILE STATUS`、`SQLCODE`、表的长度。`FILE STATUS` 已经会由任何指名该文件的语句设置，用户添加的语句也不例外。
+
+## 只修改文法的一部分
+
+`--grammars` 的文件夹不需要内置文件的副本，那样的副本会错过以后所有的修正。一个有自己名称的文件扩展其中一个内置文件，并且只包含不同之处。文件夹中有 `Our.kg` 时，预处理器的一条语句就能被认识：
+
+```
+grammar Our extends Cobol.
+
+extend def statement = fetchRateStatement end
+extend def verb = FETCH-RATE end
+
+def fetchRateStatement =
+    FETCH-RATE ( %read identifier | literal ) INTO ( %write identifier )
+end
+```
+
+- `extend def` 向一条规则添加内容；添加的内容在该规则自身的内容之前尝试。带有内置规则名称的 `def` 替换该规则。
+- `Our` 可以扩展 `Cobol`、`SQL`、`CICS`、`Directives` 或 `CobolPreprocessing`。
+- **新关键字不加引号**。加引号的词不是保留字，因此在没有句点的 `MOVE X TO Y FETCH-RATE A INTO B` 中，`FETCH-RATE` 会成为 `MOVE` 所设置的又一个数据项。
+- **新语句也必须加入 `verb`**，否则在另一条没有句点的语句之后就找不到它。
+- 其中的名称与其他地方一样查找。[标记](#文法中的标记)说明它设置还是使用这些名称。
+
+## 试用
+
+### 1. 所有方言的存储规则
+
+现在所有七种方言都是规则文件。大小和对齐与之前的代码做过比较，涵盖方言、用法、PICTURE 和符号的 144,648 种组合：没有差异。
+
+真正的检验是 GnuCOBOL 的 `-std=ibm` 和 `-std=mf`，这是我们以前没有的。它们是一个我们能运行的编译器的选项，因此可以代表那些我们无法运行的编译器的选项。它们就是 `GC+IBM` 和 `GC+MF`，[compare_layouts.rs](../../crates/cobaltite-semantics/examples/compare_layouts.rs) 将它们与 cobc 做比较。其他 `-std` 只有用于其布局的文件，参见 [gnucobol-layout.md](gnucobol-layout.md#其他配置)。
+
+发现：
+
+- **测量是必要的**。两个文件的第一版都是错的，尽管它们遵循了 cobc 的配置文件。使用 `-std=ibm` 时只有 `COMP` 的大小不同，`COMP-5` 不变，而这种格式当时甚至无法表达这一点。使用 `-std=mf` 时 `SYNCHRONIZED` 不起作用。
+- 位数不多，因此表格可以表达代码以前计算的内容（“能容纳最大值的最少字节数”）。
+- 并非一切都是数字。`PIC X(n) COMP-X`、`USAGE BIT`、`SYNCHRONIZED` 以及数据项的放置方式需要具名的选项。
+- **`placing` 是实际上的极限**。GnuCOBOL 用另一种算法放置松弛字节，而不是用另一些数字（参见 [gnucobol-layout.md](gnucobol-layout.md)）。采用第三种方式的编译器需要 Rust。
+- 对 `MF` 和 `HITACHI` 省略 `sync` 的规则，得到的结果与以前相同：对齐的数据项在哪里是未知的。
+
+### 2. 难处理语句的标记
+
+这只在纸面上试过。内置文法还没有这些标记。
+
+`ADD`：`TO` 做什么取决于 `GIVING`。文法已经为每种情况各有一个分支，因此标记只需跟随它们：
+
+```
+where private def format2 =
+    %not (CORRESPONDING | CORR)
+    (%read identifier | literal)+
+    [ to     : %read TO (identifier | literal) ]
+    ( giving : GIVING (%write identifier [rounded])+ )
+end
+
+where private def format3 =
+    %not (CORRESPONDING | CORR)
+    (%read identifier | literal)+
+    ( to : TO (%update identifier [rounded])+ )
+end
+```
+
+`STRING` 和 `UNSTRING`：如今要在操作数之前的关键字中查找 `INTO`、`POINTER` 和 `TALLYING`。有了标记就不需要这样做：
+
+```
+def stringStatement =
+    STRING
+    ( ( %read identifier | literal )
+      [DELIMITED [BY] (SIZE | %read identifier | literal)] )+
+    INTO (%write identifier) [[WITH] POINTER (%readwrite identifier)]
+    ...
+
+def unstringStatement =
+    UNSTRING (%read identifier | %except(IBM ILE TANDEM ISO) literal)
+    [ DELIMITED [BY] [ALL] (%read identifier | literal)
+      ( OR [ALL] (%read identifier | literal) )* ]
+    INTO (
+      (%write identifier)
+      [DELIMITER [IN] (%write identifier)]
+      [COUNT [IN] (%write identifier)]
+    )+
+    [[WITH] POINTER (%readwrite identifier)]
+    [TALLYING [IN] (%update identifier)]
+    ...
+```
+
+`CALL`：`arg` 对三者是同一条规则，因此其标记必须来自外部：
+
+```
+where def byReference =  %any  [[BY] REFERENCE] (modifier | arg)+  end
+where def byContent   =  %read [BY] CONTENT     (modifier | arg)+  end
+where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  end
+```
+
+`READ`：`INTO (%write identifier_format2)` 和 `KEY [IS] (%read qualifiedDataName)`。
+
+`SET`：名称出现在说明它们会怎样的那个词*之前*。这条规则必须拆分为多个分支：
+
+```
+( (%update setTarget)+ ( up:   UP   BY (%read identifier | integer)
+                       | down: DOWN BY (%read identifier | integer) )
+| (%write setTarget)+ ( to: ... )
+)
+```
+
+发现：
+
+- 这六种都可以写出来。`WRITE ... FROM` 和 `INSPECT` 必须像 `SET` 那样拆分。
+- 拆分会使解析器把名称读两遍。对于常见的 `WRITE` 和 `INSPECT`，这需要测量。
+- 拆分不得改变语法树，因为用户的 XPath 查询依赖于它。文法测试可以检验这一点。
+- 标记只说明读取和写入了什么。例如操作数必须是整数，这仍然留在 `types.rs` 中。这类标记可以以后再加。
+
+### 3. 有自己的选项和语句的用户
+
+使用 `IBMCOMP` 的 Micro Focus，以及一个带有语句 `FETCH-RATE currency INTO rate` 的预处理器。用户需要编写：
+
+1. `our-mf.toml`，如[示例](#示例)所示：寥寥几行。这现在就能用。
+2. `Our.kg`，如[上文](#只修改文法的一部分)所示，现在就能用，带上标记：
+
+   ```
+   def fetchRateStatement =
+       FETCH-RATE (%read identifier | literal) INTO (%write identifier)
+   end
+   ```
+3. 在 `cobaltite.toml` 中写明规则文件和 `Our.kg` 所在的文件夹。
+
+发现：
+
+- 第一版中关键字加了引号，而没有任何提示说明为什么找不到这条语句。在这里，用一个小程序试一试与对规则一样必要。
+- 在未知语句之后，控制被认为会继续向下。结束程序或转到某个段落的语句无法描述。这可能也需要标记。
+
+## 运行时规则
+
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 57 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
+
+源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](compatibility.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
+
+- `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。
+- `display-numbers = "sign-in-front"`：`DISPLAY` 将符号显示为单独的字符，用于 `DISPSIGN(SEP)`。
+- `integer-dates = "lilian"`：函数的第 1 天是 1582 年 10 月 15 日，而不是 1601 年 1 月 1 日，用于 `INTDATE(LILIAN)`。
+- `quote = "apostrophe"`：表意常量 `QUOTE` 是什么，用于 `APOST`。
+
+[ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
+
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 52 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 5 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+
+有十一条规则具有仅用于 Micro Focus 的值：
+
+- `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
+- `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
+- `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
+- `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
+- `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
+- `comp-5 = "wraps"`，用于 `COMP-5` 和 `COMP-X`：它们以二进制补码形式得到负数，即使 PICTURE 没有符号也是如此；是否发生长度溢出（size error）按 PICTURE 的位数判断。
+- `screens = "micro-focus"`：用于屏幕上位置的 `ACCEPT` 和 `DISPLAY`，以及 `SCREEN SECTION`。参见[对它们所知的内容](compatibility.md#micro-focus-的屏幕)。
+- `environment = "micro-focus"`：[命令行和环境](compatibility.md#命令行和环境)。
+- `files.line-sequential = "micro-focus"`：`LINE SEQUENTIAL` 文件按其默认运行时开关处理，即在每个控制字符之前加一个 NUL；读入的制表符变成空格；这样的文件可以以 `I-O` 方式打开，参见[版本与支持情况](compatibility.md#micro-focus-的-line-sequential-文件)。其他方言为 `as-bytes`：控制字符是数据，与 IBM 的手册所述相同。
+- `files.missing-for-update = "created"`：`OPEN I-O` 和 `EXTEND` 把既非 `OPTIONAL` 也非 `NOT OPTIONAL` 的文件当作 `OPTIONAL`，文件不存在时就创建它，状态为 05，这是默认指令 `OPTIONAL-FILE` 的做法。`NOOPTIONAL-FILE` 给出 `"error-for-i-o"`：这时 `I-O` 给出 35，对这样的文件 `EXTEND` 会被拒绝，因为手册在 `OPEN` 中创建文件，而该指令说的不同。其他方言为 `"error"`，两者都给出 35。
+- `display-numbers = "micro-focus"`：`DISPLAY` 对数字显示什么。没有小数点。二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。`COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。`COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
+
+手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
+
+```toml
+format = 1
+name = "our-run"
+extends = ["MF"]
+
+[run]
+display-numbers = "digits-and-sign"
+display-comp-5 = "as-described"
+```
+
+对于用指令 `COMS85` 编译的程序，添加 `communication = "standard"`。
+
+`screens = "gnucobol"` 在 GC-run 中：屏幕按 cobc 3.2 所显示的那样，用 [tools/screens](../../tools/screens/README.md) 在终端中测得，参见[对它所知的内容](compatibility.md#gnucobol-的屏幕)。`GC+IBM` 和 `GC+MF` 为 `screens = "not-supported"`，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同，而这些没有研究过。
+
+- 只有当程序所依赖的所有规则都已知时，程序才会被执行，消息会指出缺少哪些规则。对其中 12 条规则，会查明程序是否依赖于它，参见 `Run::for_programs`。所有程序都依赖于其他规则。
+- 我们只把 `GC-run` 作为整体与编译器做过比较。规则的其他组合也是可能的，但有些可能从未被试过。
+- 这些规则是我们所知的 IBM 和 GnuCOBOL 之间的差异。另一个编译器可能在某处有所不同，而那里还没有规则。`files.status` 仍是几条合而为一，因为带键文件的状态码只针对这两者查明过。
+
+## 探明规则
+
+大多数用户也说不出他们的编译器如何存储 `S9(4) COMP`。因此我们应当给他们一些程序去编译和执行，以及一个根据输出生成规则文件的命令。有三类：
+
+| 要探明的 | 方法 |
+| --- | --- |
+| 大小、偏移量 | 一个程序，把它们打印出来 |
+| 运行时的行为 | 若干小程序，因为有些可能以错误结束 |
+| 什么被接受 | 每个问题一个程序，因为每个都可能编译失败 |
+
+它们必须使用普通的 COBOL 85 和固定格式，其输出必须能经受 EBCDIC。GnuCOBOL 是检验标准：用它生成的文件必须与内置文件相同。
+
+**请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](compatibility.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
+
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 57 条规则中的 46 条（不包括 `by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`，以及 Micro Focus 的两条 `comp-5` 和 `screens`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+
+```
+cobaltite probe -o programs                 writes PROBE01.cbl and so on
+cobaltite probe out.txt --dialect GC -o our.toml
+```
+
+在这两步之间，用你的编译器编译并执行每个程序，把它们显示的所有内容放入 `out.txt`。生成的文件对所有测得的内容都以 `measured` 作为证据，即使与其所扩展的文件相同也是如此。无法编译的程序使用了该编译器没有的东西，或者并非在所有大小下都有；规则文件会说明哪些没有测得。这些规则于是与其所扩展的文件中的相同，因此请检查它们。组项上的 `SYNCHRONIZED`、`placing`、`bit`、带 `SYNCHRONIZED` 的 `COMP-X` 以及 `usage` 的规则不会被测量。
+
+名称不是 `PROBE` 的程序用于什么被接受。它们涵盖适用于所有编译器的规则所未确定的那些对。这样的程序会显示它已被接受。**如果它无法编译，请将 `RULE MV0603 refused` 放入 `out.txt`**，带上其名称，因为对于一个没有试运行的程序，只有你能判断这一点。
+
+从 `PROBE13` 起的程序用于 `run`，每个对应一条规则：
+
+- **有些可能以错误结束**，例如除以零的那个。那也是一个结果，因此请保留它在此之前显示的内容。
+- 如果编译器的做法不是我们所知的任何一种，该规则在文件中为 `"unknown"`，`cobaltite run` 会拒绝执行依赖于它的程序。
+- 用于 `debug-item` 的 `PROBE56` 在执行时需要打开调试开关：GnuCOBOL 为 `COB_SET_DEBUG=1`，IBM 为运行时选项 `DEBUG`。否则它显示 `NOT MEASURED`。
+- `PROBE59` 用于 `storage` 中的 `after-variable-table`，在带 `OCCURS DEPENDING ON` 的表之后不能有任何东西的编译器上无法编译。此时该规则不会被测得。
+- 用于 `debug-subjects` 的 `PROBE58`，在 `USE FOR DEBUGGING` 只适用于过程的编译器上无法编译。此时请将 `RULE run.debug-subjects procedures` 放入 `out.txt`。
+- 对于 `max-digits`，只尝试 18、31 和 38。
+- 用于 `accept` 的 `PROBE32` 读取一行输入，该输入必须是 `5`。
+- `PROBE33` 至 `PROBE44` 用于 `run.files` 以及带文件的 `SORT`。它们会生成所需的文件 `PROBEF1`、`PROBEF2` 和 `PROBEX1`，因此请在空文件夹中执行它们。`PROBENO` 必须不存在。在必须在程序之外为文件指定名称的地方（例如 z/OS），除 `PROBENO` 外都需要这样做。`PROBEX1` 是索引文件，带有一个备用键。`PROBE50` 也会生成 `PROBEX1`，并指定 `PROBEX2`，但不打开它。
+- `PROBE61` 用于 `files.missing-for-update`，以 `I-O` 打开 `PROBEN2`，以 `EXTEND` 打开 `PROBEN3`，这两个文件必须不存在，因此在 z/OS 上不需要为它们分配名称。在文件被当作 `OPTIONAL` 的地方，它会创建这两个文件。
+- 无法打开其文件的程序会显示 `NOT MEASURED` 和 `FILE STATUS`，该规则于是属于没有测得的规则。在 z/OS 上，`files.length-of-record` 和 `files.write-without-advancing` 预计会这样：它们的程序把文件再按一个字节的记录读一遍，这只在文件就是字节的地方才行得通。
+- `files.status` 由三种情况得出，尽管它决定的情况更多：写入和读取时的备用键重复，以及对不存在的记录执行 `REWRITE`。记录过大或文件缺失的状态码没有尝试。`files.external-after-cancel` 尝试的是 `CANCEL`，而不是 `INITIAL` 程序的结束。
+
+这些都没有用 GnuCOBOL 以外的编译器试过，因此 IBM 的内置文件中关于 `run` 的内容仍然来自其手册。
+
+使用 cobc 3.2 时，根据 `-std=default`、`ibm` 和 `mf` 的输出生成的文件与内置规则一致，无论它们扩展的是哪些规则。这还发现了两条缺失的规则：使用 `-std=ibm` 时没有 `VALUE` 的数据为 `LOW-VALUES`，而使用 `-std=mf` 时全为空格，`COMP` 和索引也是如此。后来又发现了第三条：使用 `-std=ibm` 时，`ASSIGN` 中的名称从不是数据项的名称，并且只有最后一个连字符之后的部分起作用。`cobaltite run` 也能用 `IBM` 和 `GC` 的规则探明它自己的规则。带 `COMP-5` 或 `COMP-X` 的 `PIC X` 只尝试了最多 8 个字符。
+
+## 决定
+
+前两项决定了其余一切。
+
+1. **什么是方言**？提议：每个文件一个环境，选项作为用来扩展的片段。
+2. **在已有的算法之间进行选择就够了吗**？提议：是的，我们接受新算法需要 Rust。
+3. **用 `.kg` 中的标记表示读取和写入**，而不是用规则文件中的路径？提议：是的。已为用户添加的内容实现。
+4. **文法如何扩展**？用单独的文件，其中 `def` 替换规则，`extend def` 向规则添加内容。已实现；写法仍可能改变。
+5. **证据**：是否值得有，`assumed` 规则是否使结果不确定？已决定：两者皆是。已实现。
+6. 缺少规则时**哪些功能拒绝工作**？提议：[上面](#缺少规则时)的表格。
+7. **兼容性**：文件的格式是否有版本号？已决定：是的。已实现：`format = 1`，且是必需的。
+
+## 工作顺序
+
+每一步即使没有下一步也有用：
+
+1. 存储规则。**已完成**，包括 `names.assign-to-items`、`types.compute-addresses`、`calls.numeric-literals`，以及探明它们的程序。
+2. 运行时规则，以及也用于探明这些规则的程序。**已完成**。
+3. 什么可以移动和比较。**已完成**。
+4. 扩展文法和标记（**已完成**），然后是内置语句的标记，只有当 Rust 中的表格碍事时才值得做。

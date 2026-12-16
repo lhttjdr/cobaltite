@@ -897,37 +897,18 @@ fn copybooks_which_are_not_in_their_library() {
     assert_eq!(r.preprocessing_problems, ["Missing copybook OTHER in SUB"]);
 }
 
-/// Pro*COBOL: AT and a database before a statement, DECLARE DATABASE and DECLARE STATEMENT
-/// (G 3-4 to 3-6, E-12, E-19, E-20); also AT, ALTER AUTHORIZATION and IN SYSDBA MODE of CONNECT.
+/// OMITTED leaves out an argument of a function which has a prototype, and JAPANESE is a class
+/// as DBCS and KANJI are (HRLHLHCLANU045F004, HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
 #[test]
-fn databases_of_pro_cobol() {
-    let r = free(&code("EXEC SQL DECLARE REMOTE DATABASE END-EXEC. EXEC SQL AT REMOTE DECLARE S1 STATEMENT END-EXEC.
-        EXEC SQL AT :DB-NAME DELETE FROM T1 WHERE C = :X END-EXEC. EXEC SQL AT REMOTE DECLARE C1 CURSOR FOR SELECT A FROM T2 END-EXEC.
-        EXEC SQL AT REMOTE COMMIT RELEASE END-EXEC. EXEC SQL AT :DB-NAME EXECUTE IMMEDIATE :Q END-EXEC.
-        EXEC SQL CONNECT :U IDENTIFIED BY :P AT :DB-NAME USING :S END-EXEC.
-        EXEC SQL CONNECT :U IDENTIFIED BY :P ALTER AUTHORIZATION :NEW END-EXEC. EXEC SQL CONNECT :U IN SYSDBA MODE END-EXEC"));
+fn omitted_arguments_and_japanese() {
+    let r = free(&code("MOVE FUNCTION F(A OMITTED B) TO A"));
     assert_eq!(complaints(&r), Vec::<String>::new());
-    assert_eq!(nodes(&r, "atDatabase"), ["AT REMOTE", "AT :DB-NAME", "AT REMOTE", "AT REMOTE", "AT :DB-NAME", "AT :DB-NAME"]);
-    assert_eq!(nodes(&r, "databaseName"), ["REMOTE", "REMOTE", "REMOTE", "REMOTE"]);
-    assert_eq!(nodes(&r, "declareStatementStatement"), ["DECLARE S1 STATEMENT"]);
-    assert_eq!(nodes(&r, "cursorName"), ["C1"]);
-    assert_eq!(nodes(&r, "targetTable"), ["T1"]);
-    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
-}
-
-/// Pro*COBOL: a block of PL/SQL, which is not the EXECUTE of a statement named BEGIN; its
-/// statements of SQL end at their semicolons (G E-28, chapter 6).
-#[test]
-fn blocks_of_pl_sql() {
-    let r = free(&code("EXEC SQL EXECUTE BEGIN UPDATE EMP SET SAL = :SAL WHERE EMPNO = :EMPNO; END; END-EXEC.
-        EXEC SQL EXECUTE DECLARE N NUMBER; BEGIN SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO;
-        IF :EMP-NAME:IND-NAME IS NULL THEN RAISE NAME_MISSING; END IF; FOR R IN (SELECT A FROM T2) LOOP N := N + 1; END LOOP; END; END-EXEC.
-        EXEC SQL EXECUTE S1 USING :X END-EXEC"));
+    assert_eq!(r.to_xml(false).matches("<omitted>").count(), 1);
+    let r = free(&code("IF A IS NOT JAPANESE DISPLAY A END-IF"));
     assert_eq!(complaints(&r), Vec::<String>::new());
-    assert_eq!(nodes(&r, "plsqlBlockStatement").len(), 2);
-    assert_eq!(nodes(&r, "plsqlSql"), ["UPDATE EMP SET SAL = :SAL WHERE EMPNO = :EMPNO", "SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO", "SELECT A FROM T2"]);
-    assert_eq!(nodes(&r, "executeStatement"), ["EXECUTE S1 USING :X"]);
-    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    let x = r.to_xml(false);
+    let class = &x[x.find("<classType>").unwrap()..x.find("</classType>").unwrap()];
+    assert!(class.contains("JAPANESE") && !class.contains("<name>"), "{class}");
 }
 
 /// Pro*COBOL: WHENEVER with NOTFOUND, STOP, DO PERFORM and DO CALL (G E-68, 8-11 to 8-13).

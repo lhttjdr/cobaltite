@@ -7057,8 +7057,10 @@ def function = %except(RM FLAGOSVS FLAGDOSVS)
       ) '(' argument ((',')* (systemOffset: ('SYSTEM-OFFSET' (%at ')')) | argument))* ')'
 
     | # Other fn..., e.g. of the program itself. [MF] A function prototype is of the standard of
-      # 2002 (HRLHLHCLANU045F004 of Enterprise Developer 11.0).
-      %except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) functionName          [ '(' argument ((',')* argument)* ')' ]
+      # 2002 (HRLHLHCLANU045F004 of Enterprise Developer 11.0), which can leave out an argument
+      # with OMITTED, not that of an intrinsic function.
+      %except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) functionName
+      [ '(' (omitted: OMITTED | argument) ((',')* (omitted: OMITTED | argument))* ')' ]
     )
 end
 
@@ -7593,6 +7595,8 @@ def classType =
     | %except(FLAGOSVS FLAGDOSVS) ALPHABETIC-UPPER
     | %except(TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) DBCS
     | %except(TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2) KANJI
+    # Micro Focus, with DBCS and KANJI (HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'JAPANESE'
     # Micro Focus: HRLHLHPDF608IMG of Visual COBOL 8.0.
     | %except(ACU RM MF ISO<2002) BOOLEAN
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2014) INFINITY

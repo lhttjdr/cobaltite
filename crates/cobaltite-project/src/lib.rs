@@ -118,6 +118,7 @@ impl Project {
             // Where the compiler would be started.
             directives_folder: self.root.to_string_lossy().into_owned(),
             sql: c.source.sql,
+            precompiler_options: vec![c.source.precompiler_options.clone()],
             dialog_system: c.source.dialog_system,
             transactions: c.cics.transactions.clone(),
             encoding: c.source.encoding.clone(),
@@ -173,6 +174,11 @@ impl Project {
             }
             if let Some(x) = o.sql {
                 s.sql = x;
+                // Those for the other files are not for this precompiler.
+                s.precompiler_options = Vec::new();
+            }
+            if let Some(x) = &o.precompiler_options {
+                s.precompiler_options = vec![x.clone()];
             }
             if let Some(x) = o.dialog_system {
                 s.dialog_system = x;

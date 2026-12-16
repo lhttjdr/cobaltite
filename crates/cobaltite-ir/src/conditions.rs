@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Class, Figurative, Kind, Repr, SignPlace};
+use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Repr, SignPlace};
 use cobaltite_semantics::ProgramId;
 
 use crate::lower::Lowerer;
@@ -461,5 +461,34 @@ fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc
             lowerer.check_characters(&b, node)?;
         }
     }
+    if lowerer.program.settings.zero_length_false {
+        return lowerer.zero_length_false(a, relation, b, node);
+    }
     Ok(Condition::Texts(a, relation, b))
+}
+
+impl Lowerer<'_> {
+    /// ZEROLENGTHFALSE of Micro Focus: all comparisons between two groups of length 0, and
+    /// between an item of length 0 and a figurative constant, return false, whatever the
+    /// relation (HRCDRHCDIR7G). Without it they are true, as such items are equal. A group can
+    /// have the length 0 if its length depends on an OCCURS DEPENDING ON, or if it has no size.
+    fn zero_length_false(&self, a: Operand, relation: Relation, b: Operand, node: &Rc<Tree>) -> Result<Condition> {
+        let can_be_empty = |o: &Operand| matches!(o, Operand::Item(p) if (p.varies() || p.size == 0) && self.is_plain_group(p));
+        let is_figurative = |o: &Operand| matches!(o, Operand::Figurative(_));
+        let pair = can_be_empty(&a) && (can_be_empty(&b) || is_figurative(&b)) || can_be_empty(&b) && is_figurative(&a);
+        if !pair {
+            return Ok(Condition::Texts(a, relation, b));
+        }
+        let empty = |o: &Operand| -> Result<Condition> {
+            let zero = Expression::Number(Decimal::new(0, 0));
+            Ok(Condition::Numbers(self.length(o.clone(), node)?, Relation::Equal, zero))
+        };
+        let both = match (can_be_empty(&a), can_be_empty(&b)) {
+            (true, true) => Condition::And(Box::new(empty(&a)?), Box::new(empty(&b)?)),
+            (true, false) => empty(&a)?,
+            _ => empty(&b)?,
+        };
+        // The second one is not evaluated.
+        Ok(Condition::And(Box::new(both), Box::new(Condition::Always(false))))
+    }
 }

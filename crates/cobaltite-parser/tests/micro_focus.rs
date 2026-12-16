@@ -142,6 +142,29 @@ fn comments_by_sequence_numbers() {
     assert!(!complaints(&parse(source, config("GC", SourceFormat::FIXED))).is_empty());
 }
 
+/// With NOMFCOMMENT `*` in the first column is part of the sequence number; `$SET` can turn it
+/// off and on anywhere, and DIALECT"ANS85" turns it off (HRCDRHCDIR4F, HRCDRHCDIRB0).
+#[test]
+fn comments_by_sequence_numbers_set() {
+    let source = |set: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{set}*00010     STOP RUN.\n           STOP RUN.\n"
+        )
+    };
+    let stops = |set: &str| {
+        let r = parse(&source(set), config("MF", SourceFormat::FIXED));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{set}");
+        count(r.tree.as_ref().unwrap(), "stopStatement")
+    };
+    assert_eq!(stops(""), 1);
+    assert_eq!(stops("      $SET NOMFCOMMENT\n"), 2);
+    assert_eq!(stops("      $SET NO-MF-COMMENT\n"), 2);
+    assert_eq!(stops("      $SET NOMFCOMMENT\n      $SET MFCOMMENT\n"), 1);
+    assert_eq!(stops("      $SET CONSTANT NOMFCOMMENT \"X\"\n"), 1);
+    assert_eq!(stops("      $SET DIALECT\"ANS85\"\n"), 2);
+    assert_eq!(stops("      $SET DIALECT\"ANS85\" DIALECT\"MF\"\n"), 1);
+}
+
 /// `$REGION` and `$END-REGION`, nested, only for the IDE.
 #[test]
 fn regions() {

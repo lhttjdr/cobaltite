@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_runtime::{Decimal, Number, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
@@ -177,7 +178,7 @@ impl Lowerer<'_> {
         let words = words.split_whitespace().collect::<Vec<_>>();
         let action = words.get(if words.get(1) == Some(&"NOT") { 3 } else { 2 });
         let is_of_oracle = words.get(1) == Some(&"NOTFOUND") || matches!(action, Some(&"STOP" | &"DO"));
-        if s.is_node_named("wheneverStatement") && is_of_oracle && !self.pro_cobol {
+        if s.is_node_named("wheneverStatement") && is_of_oracle && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as NOTFOUND, STOP and DO are of Pro*COBOL", text_of(&s)));
         }
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
@@ -263,7 +264,7 @@ impl Lowerer<'_> {
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at, oracle: self.pro_cobol })), exec);
+        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at, oracle: self.oracle })), exec);
         for (outcome, action) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let next = self.block();
             let condition = Condition::Sql(outcome);
@@ -404,7 +405,7 @@ impl Lowerer<'_> {
     /// variables, and no subquery among them (SQL Language Reference 23, "Type Constructor
     /// Expressions").
     fn returning(&self, s: &Rc<Tree>, clause: &Rc<Tree>) -> Result<()> {
-        if !self.pro_cobol {
+        if self.oracle.is_none() {
             return error(s, format!("not supported: {}, as RETURNING is of Pro*COBOL", text_of(s)));
         }
         let exprs: Vec<Rc<Tree>> = clause.children_named("returningExprs").into_iter().flat_map(|e| e.children_named("returningExpr")).collect();
@@ -892,6 +893,9 @@ impl Lowerer<'_> {
         if !self.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))) {
             return Ok(nothing);
         }
+        if let Some(o) = self.oracle.filter(|o| matches!(o.mode, Mode::Ansi | Mode::Ansi14)) {
+            return self.ansi_area(o, nothing);
+        }
         let Some((l, code)) = self.outwards().find_map(|l| l.status_item(std::ptr::eq(l, self)).map(|c| (l, c))) else {
             let named = |name: &str| self.sqlca.iter().find(|p| p.name == name).cloned();
             return Ok(SqlArea {
@@ -922,6 +926,79 @@ impl Lowerer<'_> {
             total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
+            ..nothing
+        })
+    }
+
+    /// The status variables of Pro*COBOL with MODE=ANSI or ANSI14: they depend on which of
+    /// SQLCODE, SQLSTATE and the SQLCA the program declares, and on whether that is in a
+    /// Declare Section (Pro*COBOL Programmer's Guide 10.2, Table 8-5 on 8-28). With
+    /// DECLARE_SECTION=NO each counts as declared in one.
+    fn ansi_area(&self, o: OracleOptions, nothing: SqlArea) -> Result<SqlArea> {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Declared {
+            No,
+            Outside,
+            Inside,
+        }
+        use Declared::*;
+        let table = "(Pro*COBOL Programmer's Guide 10.2, Table 8-5 on 8-28)";
+        // The first program, from this one outwards, which declares any of them: GLOBAL in those
+        // around this one.
+        let found = self.outwards().find_map(|l| {
+            let items = &l.program.items;
+            let own = std::ptr::eq(l, self);
+            let find = |name: &str| {
+                (0..items.len()).find(|&i| {
+                    items[i].parent.is_none() && items[i].name.as_deref() == Some(name) && (own || items[i].global) && !l.program.is_in_type(i)
+                })
+            };
+            let all = [find("SQLCODE"), find("SQLSTATE"), find("SQLCA")];
+            all.iter().any(Option::is_some).then_some((l, all))
+        });
+        let Some((l, [code, state, area])) = found else {
+            let text = format!("not supported: SQL statements in a program which declares none of SQLCODE, SQLSTATE and SQLCA, with MODE=ANSI {table}");
+            return error(&self.program.node, text);
+        };
+        let items = &l.program.items;
+        let inside = cobaltite_semantics::pro_cobol::in_declare_section(l.program);
+        let declared = |i: Option<ItemId>| match i {
+            None => No,
+            Some(_) if !o.declare_section => Inside,
+            Some(i) if inside.contains(&i) => Inside,
+            Some(_) => Outside,
+        };
+        let (c, s, a) = (declared(code), declared(state), declared(area));
+        if let (Some(i), true) = (code, a != No) {
+            return error(&items[i].node, format!("not supported: both SQLCODE and the SQLCA, which Pro*COBOL does not support {table}"));
+        }
+        if let (Some(i), No, Outside, No) = (state, c, s, a) {
+            let text = format!("not supported: SQLSTATE outside a Declare Section, without SQLCODE or the SQLCA, which Pro*COBOL does not support {table}");
+            return error(&items[i].node, text);
+        }
+        // Each declared, but not recognized as a status variable.
+        let code_is = c != No && !(c == Outside && s == Inside);
+        let state_is = s == Inside;
+        if let (Some(i), true, Mode::Ansi14) = (state, state_is, o.mode) {
+            let text = "not supported: SQLSTATE with MODE=ANSI14, which Pro*COBOL Programmer's Guide 10.2 says on page 8-2 is not supported, \
+                        while its Table 8-5 on 8-28 takes it as a status variable";
+            return error(&items[i].node, text);
+        }
+        let place = |id: ItemId, subscripts: Vec<Expression>| {
+            let target = Target { program: l.id, definition: Definition::Item(id) };
+            let place = self.place_in(Some(target), &items[id].node, subscripts)?;
+            Ok(Place { name: items[id].name.clone().unwrap_or_default(), ..place })
+        };
+        let in_area = |name: &str| area.and_then(|a| (0..items.len()).find(|&i| items[i].name.as_deref() == Some(name) && l.program.record_of(i) == a));
+        let plain = |i: Option<ItemId>| i.map(|i| place(i, Vec::new())).transpose();
+        let third = in_area("SQLERRD").filter(|&i| items[i].occurs.is_some());
+        Ok(SqlArea {
+            code: plain(if code_is { code } else { in_area("SQLCODE") })?,
+            state: plain(state.filter(|_| state_is))?,
+            count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
+            message: plain(in_area("SQLERRML"))?.zip(plain(in_area("SQLERRMC"))?),
+            warnings: plain(in_area("SQLWARN"))?,
             ..nothing
         })
     }

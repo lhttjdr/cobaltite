@@ -1,13 +1,14 @@
 # 方言的版本：工作原理及来源
 
-本文是英文版 [`docs/dialect-versions.md`](../dialect-versions.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+本文是英文版 [`docs/dialect-versions.md`](../dialect-versions.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
-面向从事这部分工作的人。可以选择哪些版本见 [README](README.md#版本)，支持哪些内容见 [compatibility.md](compatibility.md)。各版本的发布时间见 [dialect-history.md](../dialect-history.md)。
+面向从事这部分工作的人。可以选择哪些版本见 [README](README.md#版本)，支持哪些内容见 [compatibility.md](compatibility.md)。各版本的发布时间见 [dialect-history.md](dialect-history.md)。
 
 ## 在代码中
 
 - `crates/cobaltite-grammars/src/dialects.rs`：各方言及其版本，从最旧的开始。没有版本时，名字表示最新版本。
-- `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、 `%only(IBM>=6.1)`。比较符之后的版本必须是 `dialects.rs` 列表中的一个。
+- `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比较符之后的版本必须是 `dialects.rs` 列表中的一个。`OSVS`、`DOSVS` 和 `VSC2<3` 是带有该指令的 Micro Focus，该指令保留 IBM 旧编译器的词；这样的语法只在有该指令时才存在，在 `%except(MF OSVS)` 中也是如此。这些指令只保留词（HRLHLHNOTN），所以手册中标为 `OSVS` 但不需要这些词中任何一个的语法是 `%only(MF)`，例如 `= TO`、`> THAN`、`A (= B OR > C)`，以及没有句点的节头和段落头。`$SET` 把 `VSC2(2)` 读作 `VSC2"2"`，因为括号可以代替引号（HRCDRHCDIR0X）。
+- `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`：这些指令所保留的词，来自 Visual COBOL 8.0 的表（`WORD 1 2` 表示 VSC2 的级别）。`MF-ANS85.txt` 和 `MF-ANS74.txt` 是该表的 `85` 列（指令 ANS85）和 `74` 列（无指令）。它们在每个级别都算数，因为级别（`MF"n"`）只改变 Micro Focus 自身的词（HRCDRHCDIR4E），而 ANS85 默认打开（HRCDRHCDIR18）：所以 `MF.txt` 中自级别 7 起才有的 `BINARY` 从级别 1 起就是保留的。在级别 22，`MF.txt` 包含它们全部。使用 `NOMF`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"` 和 `"ANS85"` 会设置它）时，只有它们算数。使用 `NOMF` 或 `NOANS85` 时，严格模式会报告不再保留的关键字，因为需要某个词的语法只在该词被保留的地方才存在。所有这些文件都与 `MF.txt` 一样略去了 SQL 类型的名字 `CHAR-VARYING`。要重新生成它们，取 `HRLHLHARES01U005.html` 第一个表的各行：第一个单元格是词（去掉 `[EVALUATE]` 的 `[ ]` 和 `1. SELF` 的编号），然后是列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD 和 ACU；`...` 是空单元格。
 - `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
 - 项目：`dialect` 选择记录布局，`syntax` 在严格模式的方言不同时选择严格模式的方言。布局不依赖于版本。
@@ -57,8 +58,8 @@
 关于 NetCOBOL 已知的情况：
 
 - 按发行说明，`LOCAL-STORAGE` 和 `RECURSIVE` 随 V10.4 出现（用于其他系统的 V10.5 两者都没有：它的词与 V10.2 的相同）。V11.0 多了五个词，我们认为它们属于该版本，因为它们与 UTF-32 和字符转换相关。V10.4 本身的列表没有找到。
-- `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。 V12.0 和 V12.2 的列表相同。
-- V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项， `INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
+- `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。V12.0 和 V12.2 的列表相同。
+- V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项，`INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
 
 `MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`）：
 
@@ -73,9 +74,9 @@
 | 16 | Visual COBOL R3 | 24 | 11.0 |
 | 17 | Visual COBOL 2.2 Update 1 | | |
 
-23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。
+23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。
 
-Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。 `TRANSACTION` 自 3.0 起已不存在。
+Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。`TRANSACTION` 自 3.0 起已不存在。
 
 手册的位置（2026-12）：
 
@@ -86,6 +87,7 @@ Micro Focus 称为上下文相关的词在其他地方是名字，所以不在�
 
 - IBM 的 PDF 中的词表会丢失列，除非用 `pdftotext -table` 提取。
 - Micro Focus 的表把 SQL 类型的名字（`CHAR`、`BLOB` 等）给了所有方言。它们被略去了，因为 NIST 程序中把它们用作名字。
+- 在 Visual COBOL 8.0 的表中，`XML` 带有所有列，也包括 74、OS 和 DVS，尽管它不是任何一个标准的词；它被排除在 `MF-ANS74.txt` 和 `MF-ANS85.txt` 之外，否则它会在每个级别都是保留的，而 `MF.txt` 自 12 起才有它。DVS 没有 74 所有的 `OUTPUT`、`LENGTH`、`TABLE`、`LINAGE-COUNTER` 和通信的词；74 不需要指令（表中写着 "none"），所以这些词在 `DOSVS` 下也仍是保留的。`EVALUATE` 写作 `[EVALUATE]`，这曾使它从 `MF-VSC2.txt` 中缺失。
 - microfocus.com 和 docs.rocketsoftware.com（Visual COBOL 的手册）不希望被程序读取，software.fujitsu.com 会检查机器人。所有这些都可以用浏览器阅读。
 - Fujitsu 词表中各系统的列，只有用 `pdftotext -table` 才在正确的位置。CODASYL 和 ANSI 列中的标记不是 NetCOBOL 的词。
 - GnuCOBOL 的 NEWS 说 3.2 修改了保留字，但没有列出任何一个。gnucobol.sourceforge.io/guides 上有一份 2.2 的 Programmer's Guide，其中的列表可以拿来比较。
@@ -106,6 +108,6 @@ COBOL 85 的 NIST 测试套件的 510 个文件在严格模式下：使用 `ISO:
 510 个文件中有 18 个未被完整解析，没有一个是因为缺少语法：
 
 - 459 个程序中有 5 个（`IX302M`、`RL302M`、`SQ302M`、`NC174A`、`NC254A`）在子句或字面量的位置有 `XXXXX053` 这样的占位符，需要为每个编译器填写。
-- 51 个拷贝簿中有 13 个单独来看不是 COBOL：它们在数据描述、文件描述或 `IF` 之中开始或结束（`K101A`、`K1FDA`、 `K1P01`、`K1PRC`、`K1W01`、`K1W02`、`K1W03`、`K3SML`、`K5SDA`、`K5SDB`、`KP009`），或者含有由 `REPLACING` 去掉的无意义内容（`KP004`、`KP010`）。在复制它们的程序中（`--preprocess -I`），它们的全部文本都会被解析。
+- 51 个拷贝簿中有 13 个单独来看不是 COBOL：它们在数据描述、文件描述或 `IF` 之中开始或结束（`K101A`、`K1FDA`、`K1P01`、`K1PRC`、`K1W01`、`K1W02`、`K1W03`、`K3SML`、`K5SDA`、`K5SDB`、`KP009`），或者含有由 `REPLACING` 去掉的无意义内容（`KP004`、`KP010`）。在复制它们的程序中（`--preprocess -I`），它们的全部文本都会被解析。
 
 IBM、Micro Focus 或 Fujitsu 的任何版本都没有与编译器本身比较过。这一点 [不会去做](compatibility.md#不做比较的编译器)，因为厂商不允许。

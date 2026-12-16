@@ -57,7 +57,7 @@ reported, as it can be a mistake.
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
-| `not-found` | 100, and 1403 with `--sql oracle` | the `SQLCODE` if there is no row (left); 1403 is the default of Pro\*COBOL, its option END_OF_FETCH (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
+| `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
@@ -284,6 +284,32 @@ The copybook of the `SQLCA` has to be found, with `--preprocess`, and `--sql` fo
 With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB adds it; it is the
 same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
 depend on the operating system.
+
+### Options of Pro*COBOL
+
+The options of Pro*COBOL which change what a program does are given as on its command line:
+`--precompiler-option MODE=ANSI`, which can be repeated, or `precompiler-options = ["MODE=ANSI"]` in
+`[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`. Those
+of the command line come after those of the project. MODE sets the options of its Table 14-1, unless
+they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
+any, they are those of MODE=ORACLE.
+
+| Option | What it changes |
+|---|---|
+| `MODE` | ORACLE, ANSI, ANSI14 or ANSI13 (also ISO, ISO14, ISO13) sets the others (Table 14-1). With ANSI and ANSI14 the status variables are `SQLCODE`, `SQLSTATE` or the SQLCA, by which of them are declared, and where, as Table 8-5 says (8-28); what it does not support is refused. With ANSI an open cursor is not opened again (5-11), and a text cut without an indicator is no error (5-5). |
+| `CLOSE_ON_COMMIT` | YES: COMMIT and ROLLBACK close all cursors without WITH HOLD (5-11, 14-11). |
+| `DECLARE_SECTION` | YES: only items in a Declare Section are host variables (2-15, 14-13). |
+| `END_OF_FETCH` | 100 or 1403: the `SQLCODE` when there is no row (14-14). `not-found` of the description wins. |
+| `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
+| `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
+
+Options which only change the listing, the messages or how fast the program runs, such as
+HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
+together. `EXEC ORACLE OPTION` in the source can only have those which do nothing, as the manual
+takes the ones above only from the command line or a configuration file. With MODE=ANSI14 the
+manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
+CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
+description.
 
 ## Finding dynamic SQL
 

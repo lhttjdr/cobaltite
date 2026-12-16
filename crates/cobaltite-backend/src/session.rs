@@ -12,6 +12,7 @@ use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
 use cobaltite_grammars::dialects::Directives;
+use cobaltite_rules::oracle::OracleOptions;
 use cobaltite_parser::KeptParse;
 use cobaltite_rules::{self as rules, Rules};
 use cobaltite_xpath::Mode;
@@ -152,6 +153,18 @@ pub fn directives(settings: &ParserSettings) -> Result<Arc<Directives>, ApiError
     Directives::gather(&current, cobdir.as_deref(), &settings.directives).map(Arc::new).map_err(ApiError::new)
 }
 
+/// The options of Pro*COBOL from outside the sources, by the levels of the settings.
+pub fn oracle(settings: &ParserSettings) -> Result<OracleOptions, ApiError> {
+    if settings.sql != SqlPrecompiler::Oracle {
+        return match settings.precompiler_options.iter().all(Vec::is_empty) {
+            true => Ok(OracleOptions::default()),
+            false => Err(ApiError::new("Precompiler options are only for Pro*COBOL: sql = \"oracle\".")),
+        };
+    }
+    let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
+    OracleOptions::of(&levels).map_err(ApiError::new)
+}
+
 fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     if node.is_node_named(name) {
         return Some(node.clone());
@@ -199,6 +212,7 @@ impl Session {
         // Copybooks get read while parsing.
         cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
         let outside = directives(settings)?;
+        let oracle = oracle(settings)?;
         let opts = options(path, &text, settings)?;
         let format = match opts.format {
             SourceFormat::FIXED => ApiFormat::Fixed,
@@ -211,7 +225,7 @@ impl Session {
         let outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let mut c = convert::convert(outcome, path, mode, settings, outside, is_shown);
+        let mut c = convert::convert(outcome, path, mode, settings, outside, oracle, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
         let result = ParseResult {
             parse_id: 0,

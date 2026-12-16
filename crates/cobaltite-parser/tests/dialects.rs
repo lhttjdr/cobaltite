@@ -1066,7 +1066,7 @@ fn flags_of_micro_focus_in_the_environment() {
     assert_eq!(with(osvs, names, " RESERVE NO ALTERNATE AREAS", ""), [""; 0]);
     assert_eq!(with(osvs, names, " SEQUENTIAL", ""), ["SEQUENTIAL"]);
     assert_eq!(with(vsc2, names, " SEQUENTIAL", ""), [""; 0]);
-    assert_eq!(with(vsc2, names, " LINE SEQUENTIAL", ""), ["LINE"]);
+    assert_eq!(with(vsc2, names, " LINE SEQUENTIAL", ""), ["LINE", "FD"]);
     assert_eq!(with(vsc2, names, " LOCK MODE IS MANUAL", ""), ["LOCK"]);
     assert_eq!(with(osvs, names, " PADDING CHARACTER IS \"*\"", ""), ["PADDING"]);
     // FD: EXTERNAL is of 1985, VALUE OF FILE-ID Micro Focus.
@@ -1139,6 +1139,59 @@ fn flags_of_micro_focus_in_the_rest() {
     assert_eq!(with(vsc2, id, "ACCEPT A FROM LINE NUMBER."), ["A"]);
     assert_eq!(with(osvs, id, "DISPLAY A WITH NO ADVANCING."), ["WITH"]);
     assert_eq!(with(vsc2, id, "DISPLAY A WITH NO ADVANCING."), [""; 0]);
+    // JAPANESE is Micro Focus, as DBCS and KANJI are (HRLHLHDBCS0ZU903).
+    assert_eq!(with("", id, "IF A IS JAPANESE MOVE A TO A."), [""; 0]);
+    assert_eq!(with(osvs, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);
+    assert_eq!(with(vsc2, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);
+}
+
+/// FLAG on what only the files of a format have, which the grammar does not know
+/// (HRLHLHPDF209, HRLHLHPDF401 and HRLHLHRWRI0G of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_by_file_formats() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with = |set: &str, select: &str, file: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION. FILE-CONTROL. {select}\n\
+             DATA DIVISION. FILE SECTION. {file}\n\
+             WORKING-STORAGE SECTION. 01 A PIC X.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let seq = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS SEQUENTIAL.";
+    let line = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS LINE SEQUENTIAL.";
+    let rel = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS RELATIVE.";
+    let idx = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS INDEXED.";
+    let fd = |clauses: &str| format!("FD F LABEL RECORDS ARE STANDARD{clauses}. 01 R PIC X.");
+    // A line sequential file is Micro Focus: its SELECT is flagged at LINE, its FD as a whole.
+    assert_eq!(with(osvs, line, &fd("")), ["LINE", "FD"]);
+    assert_eq!(with(vsc2, line, &fd("")), ["LINE", "FD"]);
+    assert_eq!(with("", line, &fd("")), [""; 0]);
+    assert_eq!(with(osvs, seq, &fd("")), [""; 0]);
+    // RECORDING MODE: only FIXED and VARIABLE are of relative and indexed files, none of line
+    // sequential files.
+    assert_eq!(with(osvs, seq, &fd(" RECORDING MODE IS F")), [""; 0]);
+    assert_eq!(with(osvs, seq, &fd(" RECORDING MODE IS V")), [""; 0]);
+    assert_eq!(with(osvs, line, &fd(" RECORDING MODE IS V")), ["LINE", "FD", "V"]);
+    assert_eq!(with(vsc2, rel, &fd(" RECORDING MODE IS U")), ["U"]);
+    assert_eq!(with(osvs, idx, &fd(" RECORDING MODE IS S")), ["S"]);
+    assert_eq!(with(osvs, rel, &fd(" RECORDING MODE IS FIXED")), ["FIXED"]);
+    // A report file: what OS/VS COBOL has and VS COBOL II lacks.
+    assert_eq!(with(vsc2, seq, &fd(" REPORT R")), [""; 0]);
+    assert_eq!(with(vsc2, seq, &fd(" REPORT R RECORDING MODE IS F")), ["RECORDING"]);
+    assert_eq!(with(osvs, seq, &fd(" REPORT R RECORDING MODE IS F")), [""; 0]);
+    assert_eq!(with(vsc2, seq, &fd(" REPORT R DATA RECORDS ARE R")), ["DATA"]);
+    assert_eq!(with(osvs, seq, &fd(" REPORT R DATA RECORDS ARE R")), [""; 0]);
+    // A sort file: EXTERNAL or DYNAMIC after ASSIGN TO, and FILE STATUS or SORT STATUS.
+    let sd = "SD F. 01 R PIC X.";
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO EXTERNAL \"F\".", sd), ["EXTERNAL"]);
+    assert_eq!(with(vsc2, "SELECT F ASSIGN TO DYNAMIC \"F\".", sd), ["DYNAMIC"]);
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO \"F\" FILE STATUS IS A.", sd), ["FILE"]);
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO \"F\" SORT STATUS IS A.", sd), ["SORT"]);
+    assert_eq!(with("", "SELECT F ASSIGN TO EXTERNAL \"F\" FILE STATUS IS A.", sd), [""; 0]);
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO EXTERNAL \"F\" FILE STATUS IS A.", &fd("")), [""; 0]);
 }
 
 /// FLAG on what is left out (HRLHLHPDF101, HRLHLHPDF208, HRLHLHPDF301, HRLHLHPDF401, HRLHLHPDF402 and

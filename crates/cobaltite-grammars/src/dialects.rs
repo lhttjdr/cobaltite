@@ -31,6 +31,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
+use cobaltite_cobol::sources::ProgramArea;
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -284,9 +285,29 @@ impl Dialect {
     }
 
     /// Whether a line with `*` in the first column of fixed or variable format is a comment
-    /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F).
+    /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F), unless
+    /// the directives from outside the source turn it off.
     pub fn has_comments_by_sequence_numbers(&self) -> bool {
-        self.name == "MF"
+        self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is)))
+    }
+
+    /// The program areas of a source, with MFCOMMENT as this dialect has it, and as `$SET`
+    /// changes it.
+    pub fn with_comments(self, area: ProgramArea) -> ProgramArea {
+        area.with_comments_by_sequence_numbers(self.has_comments_by_sequence_numbers())
+            .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
+    }
+
+    /// Whether a line with `*` in the first column is a comment line after this directive,
+    /// when it was or was not before: `$SET` with MFCOMMENT or NOMFCOMMENT, which can be
+    /// anywhere (HRCDRHCDIR4F), or with DIALECT.
+    pub fn comments_by_sequence_numbers_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        mf_comment(&text, before)
     }
 
     pub fn allows(&self, mark: &DialectMark) -> bool {
@@ -633,7 +654,21 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).collect()
+        // What only the files of a format have (HRLHLHPDF209, HRLHLHPDF401 and HRLHLHRWRI0G of
+        // Enterprise Developer 11.0): the grammar does not know which format a file has.
+        let flag = this.word_directives.flags_errors().filter(|f| self.name == "MF" && matches!(*f, "OSVS" | "DOSVS" | "VSC2"));
+        let formats = tree.filter(|_| flag.is_some()).map(|t| by_file_formats(t, flag.unwrap_or_default())).unwrap_or_default().into_iter().filter_map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let flag = flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -764,6 +799,38 @@ pub fn set_text(directive: &Rc<Tree>) -> Option<String> {
     let text = text.strip_prefix('$').or_else(|| text.strip_prefix(">>")).unwrap_or(text).trim_start();
     let rest = text.get(3..).filter(|_| text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET")))?;
     rest.starts_with(|c: char| c.is_whitespace() || c == '"' || c == '\'').then(|| rest.trim().to_string())
+}
+
+/// Whether MFCOMMENT holds after directives with this text after `SET`, when it did or did not
+/// before. SOURCEFORMAT"FREE" sets NOMFCOMMENT at the end (HRCDRHCDIR4F).
+fn mf_comment(text: &str, before: bool) -> bool {
+    let (mut is, mut is_free) = (before, false);
+    mf_comment_within(text, &mut is, &mut is_free);
+    is && !is_free
+}
+
+/// What a line of directives does to MFCOMMENT, and whether the last SOURCEFORMAT in it is FREE.
+fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
+    let parts = set_parts(text);
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("MFCOMMENT", _) => *is = true,
+            ("NOMFCOMMENT", _) => *is = false,
+            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f == "FREE",
+            // A dialect which is not known is refused by the semantic analysis.
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    mf_comment_within(directives, is, is_free);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -1104,6 +1171,94 @@ fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
             }
             todo.push(c);
         }
+    }
+    found
+}
+
+/// What only the files of a format have, which the grammar does not know: where it is, and what
+/// is flagged there. A file is of the format which its SELECT names, a sort file if an SD
+/// describes it, and a report file if its FD has a REPORT clause.
+fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)> {
+    let find = |t: &Rc<Tree>, name: &str| {
+        let mut todo = vec![t.clone()];
+        while let Some(n) = todo.pop() {
+            for c in n.children().into_iter().rev() {
+                if c.is_node_named(name) {
+                    return Some(c);
+                }
+                todo.push(c);
+            }
+        }
+        None
+    };
+    let file_name = |t: &Rc<Tree>| find(t, "fileName").map(|n| n.program_text().trim().to_ascii_uppercase());
+    let word = |t: &Rc<Tree>, words: &[&str]| {
+        t.tokens().into_iter().find(|k| words.iter().any(|w| k.text().eq_ignore_ascii_case(w)))
+    };
+    let mut found = Vec::new();
+    let mut organizations: BTreeMap<String, String> = BTreeMap::new();
+    let mut sorts: BTreeSet<String> = BTreeSet::new();
+    let mut selects: Vec<(Rc<Tree>, String)> = Vec::new();
+    let mut descriptions: Vec<(Rc<Tree>, String)> = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children() {
+            match c.name() {
+                Some("selectStatement") => {
+                    if let Some(name) = file_name(&c) {
+                        let organization = find(&c, "organizationClause").and_then(|o| word(&o, &["LINE", "RELATIVE", "INDEXED"]));
+                        if let Some(o) = organization {
+                            organizations.insert(name.clone(), o.text().to_ascii_uppercase());
+                        }
+                        selects.push((c.clone(), name));
+                    }
+                }
+                Some("fdFileDescriptionEntry" | "sdFileDescriptionEntry") => {
+                    if let Some(name) = file_name(&c) {
+                        if c.is_node_named("sdFileDescriptionEntry") {
+                            sorts.insert(name.clone());
+                        }
+                        descriptions.push((c.clone(), name));
+                    }
+                }
+                _ => {}
+            }
+            if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    for (entry, name) in &descriptions {
+        let is_fd = entry.is_node_named("fdFileDescriptionEntry");
+        if is_fd && flag == "VSC2" && find(entry, "reportClause").is_some() {
+            // Of a report file (HRLHLHRWRI0G): what OS/VS COBOL has, which VS COBOL II lacks.
+            found.extend(find(entry, "recordingMode").and_then(|m| m.start_token()).map(|t| (t, "recording mode of a report file")));
+            found.extend(find(entry, "dataRecords").and_then(|m| m.start_token()).map(|t| (t, "DATA RECORDS of a report file")));
+        }
+        if !is_fd {
+            continue;
+        }
+        let Some(organization) = organizations.get(name) else { continue };
+        if organization == "LINE" {
+            found.extend(entry.start_token().map(|t| (t, "line sequential file description entry")));
+        }
+        // Only FIXED and VARIABLE are in the format of relative and indexed files, none at all
+        // in that of line sequential files (HRLHLHPDF401).
+        let what = match organization.as_str() {
+            "LINE" => "recording mode of a line sequential file",
+            "RELATIVE" => "recording mode of a relative file",
+            _ => "recording mode of an indexed file",
+        };
+        found.extend(find(entry, "recordingMode").and_then(|m| word(&m, &["F", "V", "U", "S"])).map(|t| (t, what)));
+    }
+    for (select, name) in &selects {
+        if !sorts.contains(name) {
+            continue;
+        }
+        // Of a sort file (HRLHLHPDF209, format 5).
+        found.extend(find(select, "assignClause").and_then(|a| word(&a, &["EXTERNAL", "DYNAMIC"])).map(|t| (t, "EXTERNAL or DYNAMIC after ASSIGN TO of a sort file")));
+        // SORT STATUS is flagged wherever it is.
+        found.extend(find(select, "fileStatusClause").and_then(|s| word(&s, &["FILE"])).map(|t| (t, "FILE STATUS of a sort file")));
     }
     found
 }
