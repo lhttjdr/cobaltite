@@ -534,7 +534,9 @@ impl Lowerer<'_> {
         let Some((_, l)) = self.around(item.program) else { return Ok(None) };
         let items = &l.program.items;
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
-        if items[length].level != 49 || items[text].level != 49 {
+        // PIC X(n) VARYING of Pro*COBOL makes them at level 05 under an item of level 01 or 77 (G 4-21).
+        let is_varchar = |i: ItemId| items[i].level == 49 || items[i].is_varying_part();
+        if !is_varchar(length) || !is_varchar(text) {
             return Ok(None);
         }
         let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));

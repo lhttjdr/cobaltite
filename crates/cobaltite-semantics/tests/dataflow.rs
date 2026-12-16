@@ -78,7 +78,7 @@ fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, 
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO 'IN.DAT'. SELECT G ASSIGN TO OUTDD. SELECT S ASSIGN TO SORTWK. SELECT H ASSIGN TO PRT.\n\
          DATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC.\n  05 F-KEY PIC X.\nFD G.\n01 G-REC PIC X.\nFD H REPORT IS R1.\nSD S.\n01 S-REC PIC X.\n\
-         WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 PGM PIC X(8).\n01 X PIC X.\n01 Q PIC X(80).\n01 V.\n  49 V-LEN PIC S9(4) COMP.\n  49 V-TEXT PIC X(80).\n\
+         WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 PGM PIC X(8).\n01 X PIC X.\n01 Q PIC X(80).\n01 VT PIC X(20) VARYING.\n01 V.\n  49 V-LEN PIC S9(4) COMP.\n  49 V-TEXT PIC X(80).\n\
          01 W.\n  05 FILLER PIC X(14) VALUE 'DELETE FROM S.'.\n  05 W-NAME PIC X(8).\n  05 FILLER PIC X(12) VALUE ' WHERE C = 1'.\n\
          REPORT SECTION.\nRD R1.\n01 LINE-1 TYPE DETAIL LINE PLUS 1.\n  05 COLUMN 1 PIC X SOURCE X.\n\
          PROCEDURE DIVISION.\n{procedure}\n"
@@ -338,4 +338,11 @@ fn database_links() {
     check(&sql("DELETE FROM EMP@REMOTE"), "A>EMP@REMOTE");
     let run = "A. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
     check_for(run, &[(0, "DELETE FROM EMP@REMOTE", "one")], "A-sql A>Table:EMP via REMOTE{one}", true);
+}
+
+/// The text of `PIC X(n) VARYING` of Pro*COBOL is in NAME-ARR.
+#[test]
+fn varying_text() {
+    let procedure = "A. MOVE 'DELETE FROM T1' TO VT-ARR. MOVE 14 TO VT-LEN. EXEC SQL EXECUTE IMMEDIATE :VT END-EXEC.";
+    check_for(procedure, &[], "A>T1", true);
 }

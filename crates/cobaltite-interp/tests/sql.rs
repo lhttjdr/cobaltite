@@ -779,3 +779,21 @@ LINKAGE SECTION.\n01 W PIC X(10). 01 K. 05 K-T PIC X(4). 05 K-W PIC X(6).\nPROCE
     let (_, result, d) = run(&k, "MOVE K TO Q. SQL{EXECUTE IMMEDIATE :Q}.");
     assert_eq!((result, d.statements()[0].executes.clone()), (Ok(0), Some(format!("SELE{part}"))));
 }
+
+/// Pro*COBOL makes NAME-LEN and NAME-ARR at level 05 of `PIC X(n) VARYING`, a VARCHAR (G 4-21),
+/// also for the text of a dynamic statement.
+#[test]
+fn varying_of_pro_cobol() {
+    let source = |procedure: &str| {
+        source(procedure).replace("01 C PIC -(4)9.", "01 C PIC -(4)9. 01 EN PIC X(10) VARYING. 77 TX PIC X(30) VARYING.")
+    };
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        (out, result, d)
+    };
+    let (out, result, _) = run(&answer("SELECT ...", "rows = [['ab']]"), "SQL{SELECT NAME INTO :EN FROM T}. DISPLAY EN-LEN '[' EN-ARR ']'.");
+    assert_eq!((out.as_str(), result), ("+0002[ab        ]\n", Ok(0)));
+    let (out, result, d) = run(&answer("DELETE FROM T", "sqlcode = 0"), "MOVE 'DELETE FROM T WHERE' TO TX-ARR. MOVE 13 TO TX-LEN. SQL{EXECUTE IMMEDIATE :TX}. DISPLAY SQLCODE.");
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].executes.as_deref(), Some("DELETE FROM T"));
+}

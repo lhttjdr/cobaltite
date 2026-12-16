@@ -45,9 +45,7 @@ Precompiler options:
 
 Declarations and host variables:
 
-4. `01` or `77 X PIC X(n) VARYING` is two host variables, not a VARCHAR: its parts get level 5, and only parts at
-   level 49 make a VARCHAR (checked: "a row ... has 1 values, but there are 2 host variables"). Also as the text of
-   PREPARE and EXECUTE IMMEDIATE, which then has the bytes of the length in front (G 4-21, 4-22, 9-5). **run**
+4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
 5. A group of two items at level 49 is always a VARCHAR; with the default VARCHAR=NO of Pro*COBOL it is a group of
    two host variables (G 4-21, 14-31). With `PIC N` or `PIC G` it is refused. **run**
 6. `SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB`, `SQL-BFILE` are not usages

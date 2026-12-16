@@ -229,6 +229,12 @@ impl DataItem {
         !self.children.is_empty()
     }
 
+    /// Whether Pro*COBOL made it of `PIC X(n) VARYING`, as NAME-LEN or NAME-ARR: then its node is
+    /// the picture clause, and not an entry.
+    pub fn is_varying_part(&self) -> bool {
+        self.node.is_node_named("pictureClause")
+    }
+
     /// Whether it is a TYPEDEF.
     pub fn is_type(&self) -> bool {
         self.node.has_child("typedefClause")
