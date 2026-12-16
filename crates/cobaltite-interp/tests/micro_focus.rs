@@ -362,6 +362,21 @@ fn not_yet_supported() {
     refused("01 N PIC 9(5) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2), with fewer bytes than its picture needs");
 }
 
+/// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
+/// characters of two bytes, and SYNCHRONIZED is ignored. The items themselves are
+/// refused, as the code page of their characters is that of the locale, and no
+/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y).
+#[test]
+fn nchar_items() {
+    let data = "01 G.\n 05 A PIC X VALUE 'A'.\n 05 N PIC N(3) USAGE NCHAR SYNC.\n 05 J PIC N/N USAGE JAPANESE.\n\
+                05 B PIC X VALUE 'B'.\n01 H PIC X(3) VALUE 'xyz'.";
+    check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
+    refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
+    refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
+    // No manual tells the size of EVENT-POINTER.
+    refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
+}
+
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
 /// binary items which do not give theirs. Where the bytes hold every value of the picture it
 /// is a binary item as any other; no page tells what happens to a number which does not fit.

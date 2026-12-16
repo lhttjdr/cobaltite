@@ -1279,6 +1279,16 @@ impl<'a> Lowerer<'a> {
             Usage::Other(text) => text.clone(),
             u => format!("{u:?}"),
         };
+        // Its characters are in the code page of the locale (Object COBOL 4.1, prnals), Shift
+        // JIS or EUC (HRLHLHEDBC0N); MOVE turns those of one byte into the characters of two
+        // bytes that match them (HRLHLHEDBC0Y), by no table a manual has.
+        if matches!(&item.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE") {
+            return no(format!(
+                "has USAGE {}: its characters of two bytes are in the code page of the locale, Shift JIS or EUC, and no \
+                 manual tells which of them MOVE makes of characters of one byte",
+                usage()
+            ));
+        }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which

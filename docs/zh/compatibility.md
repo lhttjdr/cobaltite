@@ -109,7 +109,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选
 
 ¹³ 它的关键字（附录 B）不会因用作名称而被拒绝，因为手册自相矛盾：它自己的程序就把其中一些用作宿主变量。见 todo.md。
 
-¹⁴ 各版本相同。可以执行：查询、游标（包括可滚动游标和 `WITH HOLD`）、`INSERT`、`UPDATE`、`DELETE` 和 `RETURNING`、宿主表和 `FOR`、`VARCHAR` 和 `EXEC SQL VAR`、指示变量、方法 1 到 4 的动态 SQL 和 ANSI 动态 SQL、`COMMIT`、`ROLLBACK` 和保存点、`WHENEVER`、`CONNECT` 和 `AT`、作为宿主变量的伪类型、`ALLOCATE` 和 `FREE`、运行时上下文、`ENABLE THREADS`，以及 [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项。带理由拒绝：LOB 语句、游标变量的 `FETCH` 和 `CLOSE`，以及 `FOR :n ALLOCATE`。PL/SQL 块像 `CALL` 一样按其回答执行；块中的 PL/SQL 本身不执行。其余未完成的内容见 todo.md。
+¹⁴ 各版本相同。可以执行：查询、游标（包括可滚动游标和 `WITH HOLD`）、`INSERT`、`UPDATE`、`DELETE` 和 `RETURNING`、宿主表和 `FOR`、`VARCHAR` 和 `EXEC SQL VAR`、指示变量、方法 1 到 4 的动态 SQL 和 ANSI 动态 SQL、`COMMIT`、`ROLLBACK` 和保存点、`WHENEVER`、`CONNECT` 和 `AT`、作为宿主变量的伪类型、`ALLOCATE` 和 `FREE`、运行时上下文、`ENABLE THREADS`，以及 [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项。SQLLIB 的例程 `SQLGLM`、`SQLGLS`、`SQLADR`、`SQLPRC`、`SQLPR2` 和 `SQLNUL` 也会被调用，方法 4 及其 SQLDA 在编译后的程序中同样可用。带理由拒绝：LOB 语句、游标变量的 `FETCH` 和 `CLOSE`，以及 `FOR :n ALLOCATE`。PL/SQL 块像 `CALL` 一样按其回答执行；块中的 PL/SQL 本身不执行。其余未完成的内容见 todo.md。
 
 ¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理。
 
@@ -305,6 +305,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 对 GnuCOBOL，以上全部会被拒绝：cobc 3.2 警告其国家字符数据项尚未完成，并且在从其他数据项 `MOVE` 时向其中放入单字节字符，而从 `N"…"` 则放入双字节字符。对 Micro Focus，其行为未知。
 
+`USAGE NCHAR` 或 `JAPANESE` 的数据项是 Micro Focus 对双字节字符的扩展，图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节，`SYNCHRONIZED` 被忽略（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O）。因此含有它们的记录可以布局，也可以整体移动和写出。这些数据项本身会被拒绝。它们的字符采用区域设置（locale）的代码页，即 Shift JIS 或 EUC（HRLHLHEDBC0N；Object COBOL 4.1 的 National Language Support）。代码页决定 `MOVE` 填充和比较补齐所用的双字节空格（HRLHLHEDBC0T、HRLHLHEDBC0Y）。`MOVE` 还会把单字节字符变成对应的双字节字符，但没有手册给出这张对照表。查过的手册：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0，以及 Object COBOL 4.1。
+
 `DISPLAY` 显示 IBM 的带符号数字时，与 `DISPSIGN(COMPAT)`（其编译器的默认值）相同：没有小数点，符号在最后一位数字中，因此 `-12.2` 显示为 `12K`。正数只有在是区位十进制时才有这样的字母（`12B`）。这里区位十进制数总是带有该字母；而在大型机上，向其所属组项移入无符号数字之后则不带。为便于阅读，可在规则文件的 `[run]` 下设置 `display-numbers = "readable"`。这是 GnuCOBOL 的做法。使用 `-std=ibm`（`--rules GC,GC+IBM`）时显示为 `122-`。
 
 规则 `run.byte-order` 规定 IBM 的 `COMP-5`、指针和索引的字节顺序：`big-endian`，最高字节在前，或 `little-endian`，最低字节在前。IBM 为 `big-endian`，其 Language Reference 对所有二进制数据都是这样说的；cobc 3.2 为 `little-endian`，使用 `-std=ibm` 时也是如此，与 Intel 上相同。对 Micro Focus，手册将其留给系统决定，这里取 `little-endian`，即 Windows 的情况。`BINARY` 和 `COMP` 总是 `big-endian`。
@@ -385,6 +387,8 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` 或 `LINKAGE` 中 01 层或 77 层的记录、`INITIALIZED`、`LOC 24` 和 `31`、`RETURNING` | ✔ `BASED` 数据项的，长度不能带小数 | 与 IBM 相同 |
 | `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 不能是嵌套程序的 `ENTRY` | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
 | Java | ✘ | ✘ | ✘ |
+
+Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` 和 `THREAD-POINTER` 会被拒绝。没有手册给出它们的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有。关于 `CBL_EVENT_OPEN` 等例程的页面不在我们手头。它们的 `OPEN`、`CLOSE`、`SET` 和 `WAIT` 还需要运行时系统的线程。
 
 地址是解释器的地址，而不是计算机的地址：是数据项字节中的一个数，因此组项或文件的 `MOVE` 会将其保留下来。地址从不重复分配，因此指向已不存在的存储的指针，例如已结束的程序的 `LOCAL-STORAGE`、已被取消的程序的存储，或 `FREE` 已归还的存储，在使用时都是错误；同样，没有地址的 `LINKAGE` 数据项、`CALL` `NULL`，以及 `FREE` 一个不是 `ALLOCATE` 给出的地址，也都是错误。IBM 的手册说此时发生的事情是未定义的；cobc 3.2 会读取其他存储、崩溃或什么都不做。对 GnuCOBOL，这是我们所知的唯一差异，除此之外只是地址的数值不同。不带 `INITIALIZED` 的 `ALLOCATE` 给出零。调用者没有给出的形参，对 IBM 而言没有地址，与其手册所述相同；对 GnuCOBOL，其 `ADDRESS OF` 为 `NULL`，与 cobc 3.2 的做法相同。
 
@@ -475,6 +479,7 @@ cobc 在以下情况中的做法，我们也照做：
 
 - 对 IBM：除 1208 以外的所有 `ENCODING`，以及用于国家字符文本的 1200；含 DBCS 字符的数据项；带第一个元素属性的 `NAMESPACE`；`JSON PARSE` 为非国家字符数据项给出的 ASCII 以外的字符；`WITH DETAIL`；`VALIDATING`；按编译器选项 `XMLPARSE(COMPAT)` 方式的 `XML PARSE`。
 - 对 `XML PARSE` 而言格式不正确的文档会使程序出错终止，因为手册只给出了少数几种异常的代码：结束标签不匹配，以及前缀未声明。这些会交给处理过程。
+- Micro Focus 的 XML 语法：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`，以及这类文件的 `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START` 和 `CLOSE`。它能解析，但含有它的程序会被拒绝。它的页面（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHXMLS01 到 HRLHLHXMLS17，以及 XML 语法扩展的指南）给出了语法、状态码和两个读取的示例。它们没有说明值如何变成元素或属性的文本：空格、数字、符号、`<` 和 `&` 这类字符。也没有说明 `READ` 在没有对应元素的数据项里留下什么、什么会被截断、写出哪种声明和换行（`LINE ADVANCING`），以及编码。`WRITE` 的状态是写出内容的大小，所以这些都必须精确。`CHECK VALIDITY` 需要模式（schema），流还可以是 URL、管道和 CGI。关于访问这类记录和预处理器 `PREXML` 的页面不在我们手头。Net Express、Server Express 和 Object COBOL 4.1 没有这种语法。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
 ### IBM 的面向对象 COBOL
