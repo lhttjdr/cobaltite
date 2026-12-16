@@ -1327,14 +1327,23 @@ impl Lowerer<'_> {
         let items = &l.program.items;
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
         // PIC X(n) VARYING of Pro*COBOL makes them at level 05 under an item of level 01 or 77 (G 4-21).
-        let is_varchar = |i: ItemId| items[i].level == 49 || items[i].is_varying_part();
-        if !is_varchar(length) || !is_varchar(text) {
+        // The implicit form of two items at level 49 is a VARCHAR only with VARCHAR=YES, or for
+        // another precompiler than Pro*COBOL (G 4-21, 14-31).
+        let varying_clause = items[length].is_varying_part() && items[text].is_varying_part();
+        let implicit = items[length].level == 49
+            && items[text].level == 49
+            && items[id].level <= 48
+            && (self.oracle.is_none() || self.oracle.is_some_and(|o| o.varchar));
+        if !varying_clause && !implicit {
             return Ok(None);
         }
         let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
             (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
+            (Kind::Number(_), k) if k.is_national() || *k == Kind::Dbcs => {
+                error(name, format!("not supported: {}, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)", text_of(name)))
+            }
             _ => unsupported(name),
         }
     }
@@ -1348,16 +1357,76 @@ impl Lowerer<'_> {
             _ => part(spec, "hostParameterName")?,
         };
         let (node, target) = self.host_item(&name)?;
+        let Definition::Item(main_id) = target.definition else { unreachable!("is an item") };
+        let (_, main_l) = self.around(target.program).expect("it is this one or around it");
+        let main_is_group = main_l.program.items[main_id].is_group();
+        let main_is_table = main_l.program.items[main_id].occurs.is_some();
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
         let Some(indicator) = spec.child_named("indicator") else {
             return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
+        let (_, ind_l) = self.around(target.program).expect("it is this one or around it");
+        let ind_is_group = ind_l.program.items[id].is_group();
+        let ind_is_table = ind_l.program.items[id].occurs.is_some();
         let checked = |place: Place| match &*place.kind {
             Kind::Number(n) if n.scale == 0 && n.signed => Ok(place),
             _ => error(&indicator, format!("{} cannot be an indicator", place.name)),
         };
+        let host_of = |e: Expanded, indicator: Option<Place>| Host {
+            name: e.name,
+            value: e.value,
+            indicator,
+            occurs: e.occurs,
+            external: e.external,
+            arraylen: e.arraylen,
+        };
+        if main_is_group && ind_is_group {
+            // A group of indicators for a group, whose nullable fields are the first ones
+            // (Pro*COBOL Programmer's Guide 10.2, 4-20, 7-15).
+            let all = self.expanded(&indicator, &node, target, &host_name(&indicator))?;
+            if all.len() > out.len() {
+                let (text, n, m) = (text_of(spec), out.len(), all.len());
+                return error(spec, format!("not supported: {text}, as it has {n} host variables, but {m} indicators"));
+            }
+            let mut inds = Vec::with_capacity(all.len());
+            for ind in all {
+                let HostValue::Item(p) = ind.value else {
+                    return error(spec, format!("not supported: {}, as its indicator {} is not one item", text_of(spec), ind.name));
+                };
+                inds.push((checked(p)?, ind.occurs));
+            }
+            return out
+                .into_iter()
+                .enumerate()
+                .map(|(i, e)| match inds.get(i) {
+                    Some((p, occ)) if e.occurs.is_some() == occ.is_some() && e.occurs <= *occ => Ok(host_of(e, Some(p.clone()))),
+                    Some(_) => error(spec, format!("{} must be a table of indicators which is as long as {}", host_name(&indicator), e.name)),
+                    None => Ok(host_of(e, None)),
+                })
+                .collect();
+        }
+        if main_is_group && main_is_table && ind_is_table && !ind_is_group {
+            // One elementary indicator table for a table of groups (G 7-15).
+            let all = self.expanded(&indicator, &node, target, &host_name(&indicator))?;
+            let [ind] = all.as_slice() else {
+                return error(&indicator, format!("not supported: {}, as it is not one elementary indicator table", text_of(&indicator)));
+            };
+            let HostValue::Item(p) = &ind.value else { return error(&indicator, format!("{} is not an indicator", text_of(&indicator))) };
+            let place = checked(p.clone())?;
+            let occ = ind.occurs;
+            return out
+                .into_iter()
+                .map(|e| {
+                    if e.occurs.is_some() && e.occurs <= occ {
+                        Ok(host_of(e, Some(place.clone())))
+                    } else {
+                        error(spec, format!("{} must be a table of indicators which is as long as {}", host_name(&indicator), e.name))
+                    }
+                })
+                .collect();
+        }
         // Tables have tables of indicators, in the same order.
         if out.iter().any(|o| o.occurs.is_some()) {
             let all = self.expanded(&indicator, &node, target, &host_name(&indicator))?;
@@ -1366,25 +1435,18 @@ impl Lowerer<'_> {
                 return error(spec, format!("not supported: {text}, as it has {n} host variables, but {m} indicators"));
             }
             let one = |(main, ind): (Expanded, Expanded)| match ind.value {
-                HostValue::Item(p) if main.occurs.is_some() == ind.occurs.is_some() && main.occurs <= ind.occurs => Ok(Host {
-                    name: main.name,
-                    value: main.value,
-                    indicator: Some(checked(p)?),
-                    occurs: main.occurs,
-                    external: main.external,
-                    arraylen: main.arraylen,
-                }),
+                HostValue::Item(p) if main.occurs.is_some() == ind.occurs.is_some() && main.occurs <= ind.occurs => Ok(host_of(main, Some(checked(p)?))),
                 _ => error(spec, format!("{} must be a table of indicators which is as long as {}", ind.name, main.name)),
             };
             return out.into_iter().zip(all).map(one).collect();
         }
-        let is_table = self.around(target.program).is_some_and(|(_, l)| l.program.items[id].occurs.is_some());
+        let is_table = ind_l.program.items[id].occurs.is_some();
         let one = |(i, e): (usize, Expanded)| {
             let subscripts = if is_table { vec![Expression::Number(Decimal::new(i as i128 + 1, 0))] } else { Vec::new() };
             let place = self.place_in(Some(target), &node, subscripts)?;
             // Only the first ones have an indicator if the table is shorter.
             let has_one = if is_table { place.subscripts.iter().all(|s| (i as u64) < s.max) } else { i == 0 };
-            Ok(Host { name: e.name, value: e.value, indicator: if has_one { Some(checked(place)?) } else { None }, occurs: e.occurs, external: e.external, arraylen: e.arraylen })
+            Ok(host_of(e, if has_one { Some(checked(place)?) } else { None }))
         };
         out.into_iter().enumerate().map(one).collect()
     }

@@ -1621,3 +1621,67 @@ fn var_and_arraylen_of_pro_cobol() {
     let errors = lowered_with(&program(decl, "DISPLAY 'X'."), options).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC SQL VAR has to be in a Declare Section")), "{errors:?}");
 }
+
+/// Pro*COBOL: a group of two items at level 49 is a VARCHAR only with VARCHAR=YES, as the
+/// default is VARCHAR=NO and it is then two host variables (G 4-21, 14-31); and indicators
+/// which are groups, or fewer than the items, or one elementary table for a table of groups
+/// (G 4-20, 7-15).
+#[test]
+fn groups_and_indicators_of_pro_cobol() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    let decl = "01 V. 49 V-LEN PIC S9(4) COMP. 49 V-TEXT PIC X(5).";
+    // With the default VARCHAR=NO, :V is two host variables.
+    let toml = "[[sql]]\nstatement = \"SELECT A, B INTO :V FROM T\"\nrows = [[2, \"ab\"]]\n";
+    let procedure = "SQL{SELECT A, B INTO :V FROM T}. DISPLAY V-LEN V-TEXT SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("+0002ab   +0000000000\n".to_string(), Ok(0)));
+    // With VARCHAR=YES it is a VARCHAR.
+    let toml = "[[sql]]\nstatement = \"SELECT A INTO :V FROM T\"\nrows = [[\"ab\"]]\n";
+    let procedure = "SQL{SELECT A INTO :V FROM T}. DISPLAY V-LEN '[' V-TEXT ']' SQLCODE.";
+    let (out, result, _) = outcome_with(toml, &program(decl, procedure), options(&["VARCHAR=YES"]));
+    assert_eq!((out.as_str(), result), ("+0002[ab   ]+0000000000\n", Ok(0)));
+    // A VARCHAR of PIC N or PIC G is refused (G 4-21).
+    let decl_n = "01 V. 49 V-LEN PIC S9(4) COMP. 49 V-TEXT PIC N(5).";
+    let errors = lowered_with(&program(decl_n, "SQL{SELECT A INTO :V FROM T}."), options(&["VARCHAR=YES"])).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as a VARCHAR of PIC N or PIC G")), "{errors:?}");
+    let decl_g = "01 V. 49 V-LEN PIC S9(4) COMP. 49 V-TEXT PIC G(5).";
+    let errors = lowered_with(&program(decl_g, "SQL{SELECT A INTO :V FROM T}."), options(&["VARCHAR=YES"])).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as a VARCHAR of PIC N or PIC G")), "{errors:?}");
+
+    // An indicator group for a group, and fewer indicators than items (G 4-20).
+    let decl = "01 DEP. 05 DH PIC X(2). 05 DM PIC X(2).
+        01 DEP-IND. 05 DH-IND PIC S9(4) COMP. 05 DM-IND PIC S9(4) COMP.
+        01 G3. 05 G3A PIC X(2). 05 G3B PIC X(2). 05 G3C PIC X(2).
+        01 G3-IND. 05 G3IA PIC S9(4) COMP. 05 G3IB PIC S9(4) COMP.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B INTO :DEP:DEP-IND FROM T\"\nrows = [[\"AB\", { null = true }]]\n\
+        [[sql]]\nstatement = \"SELECT A, B, C INTO :G3:G3-IND FROM T\"\nrows = [[\"a1\", { null = true }, \"c3\"]]\n";
+    let procedure = "MOVE SPACES TO DM G3B.
+        SQL{SELECT A, B INTO :DEP:DEP-IND FROM T}. DISPLAY '[' DH ']' '[' DM ']' DH-IND DM-IND.
+        SQL{SELECT A, B, C INTO :G3:G3-IND FROM T}. DISPLAY '[' G3A ']' '[' G3B ']' '[' G3C ']' G3IA G3IB.";
+    assert_eq!(run(toml, decl, procedure), ("[AB][  ]+0000-0001\n[a1][  ][c3]+0000-0001\n".to_string(), Ok(0)));
+
+    // One elementary indicator table for a table of groups (G 7-15).
+    let decl = "01 EG OCCURS 2 TIMES. 05 EGA PIC X(2). 05 EGB PIC X(2).
+        01 EG-IND PIC S9(4) COMP OCCURS 2 TIMES.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B INTO :EG:EG-IND FROM T\"\nrows = [[\"x1\", \"y1\"], [\"x2\", \"y2\"]]\n";
+    let procedure = "SQL{SELECT A, B INTO :EG:EG-IND FROM T}. DISPLAY EGA(1) EGB(1) EG-IND(1) EGA(2) EGB(2) EG-IND(2) SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("x1y1+0000x2y2+0000+0000000000\n".to_string(), Ok(0)));
+
+    // An indicator group table with fewer indicators than the group items.
+    let decl = "01 GT OCCURS 2 TIMES. 05 GA PIC X(2). 05 GB PIC X(2). 05 GC PIC X(2).
+        01 GIT OCCURS 2 TIMES. 10 GIT-A PIC S9(4) COMP. 10 GIT-B PIC S9(4) COMP.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B, C INTO :GT:GIT FROM T\"\nrows = [[\"a1\", { null = true }, \"c1\"], [\"a2\", \"b2\", \"c2\"]]\n";
+    let procedure = "MOVE SPACES TO GB(1).
+        SQL{SELECT A, B, C INTO :GT:GIT FROM T}. DISPLAY GA(1) GB(1) GC(1) GIT-A(1) GIT-B(1) GA(2) GB(2) GC(2) GIT-A(2) GIT-B(2) SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("a1  c1+0000-0001a2b2c2+0000+0000+0000000000\n".to_string(), Ok(0)));
+}

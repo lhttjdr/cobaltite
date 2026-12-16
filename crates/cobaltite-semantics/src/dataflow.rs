@@ -128,6 +128,8 @@ pub struct Context<'a> {
     /// by the name of a database link, as `[schema.]table[@dblink]` (the Pro*COBOL Programmer's
     /// Guide, DELETE in appendix E, and CALL of stored subprograms). See [`crate::Model::pro_cobol`].
     pub oracle: bool,
+    /// The Pro*COBOL option VARCHAR=YES (14-31): a group of two items at level 49 is a VARCHAR.
+    pub varchar: bool,
 }
 
 /// Finds it for a program of `programs`.
@@ -138,7 +140,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         id,
         passed: context.passed,
         parse_sql: context.parse_sql,
-        texts: Texts::new(programs, id),
+        texts: Texts::new(programs, id, context.oracle, context.varchar),
         cursors: HashMap::new(),
         prepared: HashMap::new(),
         stores: Vec::new(),
