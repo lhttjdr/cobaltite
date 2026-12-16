@@ -1432,3 +1432,52 @@ fn identifier_length() {
     let e = lowered("IDENTIFIERLEN\"40\"", 1).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: the option IDENTIFIERLEN\"40\"")), "{e:?}");
 }
+
+/// FP-ROUNDING (HRCDRHCDIR8R): with a sending item in floating point, as a floating-point literal,
+/// all receivers are rounded; not with NOFP-ROUNDING, the default, nor with FP-ROUNDING"ISO2002".
+#[test]
+fn rounding_after_floating_point() {
+    let data = "01 N PIC 999.\n01 M PIC 9V9.\n01 R PIC 9.";
+    let procedure = "    COMPUTE N = +7.6E0 DISPLAY N\n    COMPUTE N M = 7.66 * 1.0E0 DISPLAY N ' ' M\n    COMPUTE N = 7.7 + 1 DISPLAY N\n    \
+                     MOVE 1 TO N ADD 1.5E0 TO N DISPLAY N\n    COMPUTE N = 7.6 ON SIZE ERROR COMPUTE N = 1.5E0\n    END-COMPUTE END-COMPUTE DISPLAY N";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "007\n007 76\n008\n002\n007\n");
+    for set in ["NOFP-ROUNDING", "FP-ROUNDING\"ISO2002\"", "FPROUNDING\"VSC2\" NOFPROUNDING"] {
+        assert_eq!(execute(set), execute(""), "{set}");
+    }
+    for set in ["FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"OSVS\"", "FP-ROUNDING\"ENTCOBOL\"", "FP-ROUNDING\"OS390\"", "FPROUNDING\"COBOL370\""] {
+        assert_eq!(execute(set), "008\n008 77\n008\n003\n007\n", "{set}");
+    }
+    let e = lowered_as(&fixed("FP-ROUNDING\"VSC2\"", data, "    DIVIDE 7.5E0 BY 2 GIVING N REMAINDER R"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e[0].contains("REMAINDER with FP-ROUNDING and a floating-point literal"), "{e:?}");
+}
+
+/// RTNCODE-SIZE"2" (HRCDRHCDIR5S): RETURN-CODE is PIC S9(4) COMP, so with TRUNC it holds 4
+/// digits, and without TRUNC what 2 bytes do. Two programs whose RETURN-CODE differ in size are
+/// not called, as bytes are then undefined or lost.
+#[test]
+fn size_of_return_code() {
+    let procedure = "    MOVE 12345 TO RETURN-CODE\n    ADD 1 TO RETURN-CODE\n    IF RETURN-CODE = 12346 DISPLAY 'ALL'\n    ELSE DISPLAY 'CUT' END-IF\n    MOVE 0 TO RETURN-CODE";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, "01 X PIC X.", procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "ALL\n");
+    assert_eq!(execute("RTNCODESIZE\"4\""), "ALL\n");
+    assert_eq!(execute("RTNCODESIZE\"2\""), "CUT\n");
+    assert_eq!(execute("RTNCODESIZE\"2\" RTNCODESIZE\"4\""), "ALL\n");
+    assert_eq!(execute("RTNCODESIZE\"2\" NOTRUNC"), "ALL\n");
+    // 32768 is more than S9(4) COMP holds in 2 bytes.
+    let more = "    MOVE 32767 TO RETURN-CODE\n    ADD 1 TO RETURN-CODE ON SIZE ERROR DISPLAY 'SIZE' END-ADD\n    MOVE 0 TO RETURN-CODE";
+    assert_eq!(shown(lowered_as(&fixed("RTNCODESIZE\"2\" NOTRUNC", "01 X PIC X.", more), SourceFormat::FIXED, None)), "SIZE\n");
+    // Each program with a size of its own.
+    let program = |set: &str, name: &str, procedure: &str| {
+        let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{procedure}\n    GOBACK.");
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let run = |called: &str| {
+        let mut all = lowered_as(&program("", "MAIN", "    CALL 'SUB'\n    DISPLAY 'BACK'"), SourceFormat::FIXED, None).unwrap();
+        all.extend(lowered_as(&program(called, "SUB", "    MOVE 7 TO RETURN-CODE"), SourceFormat::FIXED, None).unwrap());
+        shown(Ok(all))
+    };
+    assert_eq!(run(""), "BACK\n");
+    assert!(run("RTNCODESIZE\"2\"").contains("MAIN calls SUB, whose RETURN-CODE has 2 bytes and its own 4"), "{}", run("RTNCODESIZE\"2\""));
+}

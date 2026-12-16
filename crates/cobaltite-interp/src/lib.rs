@@ -668,6 +668,7 @@ impl<'a> Machine<'a> {
         };
         let is_called_again = self.is_called_again(id)?;
         self.check_returning(&self.programs[id], returning)?;
+        cobaltite_ir::check_return_codes(&self.programs[self.current.program], &self.programs[id], returning).map_err(Problem::Text)?;
         let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };

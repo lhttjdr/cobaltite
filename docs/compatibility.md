@@ -650,9 +650,11 @@ and `TEST-DAY-YYYYDDD`; 8.0 (22) `COMBINED-DATETIME`, the five `FORMATTED-` func
 `INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
 and `UUID4`; 9.0 `CONTENT-OF`, which only its books have, not those of 10.0 and 11.0. A level has the
 functions of all its products. Levels 13 to 18 (Net Express 5.0 to 6.0, Visual COBOL R1 to 2.2), whose
-books are not here, are taken to have the 56 of the levels before and after them. Below level 11 the
-functions are not known (the books of Object COBOL 4.1 here have no chapter on them), and every one is
-refused. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+books are not here, are taken to have the 56 of the levels before and after them. Object COBOL 4.1 (level
+10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
+of `lrpdf7.htm`). Below level 10 the functions are not known, and every one is refused: `FUNCTION` is reserved from
+level 7 on (`lrares.htm`), but the books of levels 7 to 9 (COBOL/2 2.5, Microsoft COBOL 4.5 and 5.0, COBOL 3.0 and
+3.1) are not here. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
@@ -1171,7 +1173,7 @@ environment variables of the computer. With `--input` both are [in the descripti
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✘ not run yet; the parser takes it, as format 6 of `ACCEPT` (Enterprise Developer 4.0 to 11.0) |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist the manual leaves the receiver undefined; here it gets spaces, and `ON EXCEPTION` runs |
 | `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
 | Spaces at the end of what a variable is set to | are cut off | are part of it |
 | `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |
@@ -1386,6 +1388,30 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   8.0, from the manual site of Rocket in Japanese; not in the books here). Its default is `NOLOCALSOURCEFORMAT`, so
   without it the format set in a copybook stays after it. `$SET` can turn it on and off anywhere. Other dialects keep
   the rule of the standard, where the format ends with the copybook.
+- With `FP-ROUNDING"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` or `"VSC2"` all receivers of an arithmetic
+  statement are rounded if a sending item is in floating point, and, but with `"OSVS"`, also if a receiver is
+  (HRCDRHCDIR8R); `NOFP-ROUNDING`, the default, and `FP-ROUNDING"ISO2002"` round only with `ROUNDED`. Computing with
+  `COMP-1` and `COMP-2` is refused for Micro Focus, so what is left is a floating-point literal: with these values
+  `COMPUTE N = +7.6E0` gives `N PIC 999` 8, as the example of the page, and 7 without them. A literal in the
+  statements of `ON SIZE ERROR` does not count. Whether the remainder of `DIVIDE` is rounded then the page does not
+  tell, so `REMAINDER` with such a literal is refused.
+- `ODOOSVS` is refused, and so are the dialects which set it (`OSVS`, `DOSVS`). It makes the length of a group with a
+  table of variable length, and the place of what follows such a table, be found when the object of `OCCURS DEPENDING
+  ON` is changed, not when they are used (HRCDRHCDIR8Z of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server
+  Express 2.0). None of these, nor lrpdf4 of Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1, nor the
+  Migration Guide of Enterprise COBOL 6.4, which tells that OS/VS COBOL always took the current value of the object
+  (page 76), says which changes count (one by a `MOVE` to a group, through `REDEFINES`, by `READ` or by a program
+  which was called) or what the lengths are before the first change. Enterprise Developer 3.0 to 11.0 and Visual
+  COBOL 3.0 to 10.0 here have only a line in the page of `OCCURS` (HRLHLHPDF40F) and the lists of `DIALECT`.
+- `RTNCODE-SIZE"2"`, which the dialects of IBM set, makes `RETURN-CODE` `PIC S9(4) COMP`, and `"4"`, the default,
+  `PIC S9(9) COMP` (HRCDRHCDIR5S); `"8"`, for 64 bits on UNIX, is refused. With `RTNCODE-SIZE"2"` and `TRUNC` it holds
+  4 digits, without `TRUNC` what 2 bytes do. A program without `RETURNING` gives the one which called it what it
+  leaves in the system area, so a `CALL` between two programs whose `RETURN-CODE` differ in size is refused, as some
+  of the bytes are then undefined or lost.
+- `TRUNCCOPY` cuts the names of copybooks in `COPY` to its length, from 8 to 255 (HRCDRHCDIR9A of Visual COBOL 11.0,
+  cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
+  pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer
+  literal is refused. Object COBOL 4.1 also cuts the names of `++INCLUDE`, which is for `LIBRARIAN` and not supported.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,

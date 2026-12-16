@@ -84,6 +84,9 @@ pub(crate) struct Lowerer<'a> {
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
     pub asks_exceptions: std::cell::Cell<bool>,
+    /// The arithmetic statement being lowered rounds all its receivers, see
+    /// `rounds_after_floating` of the settings.
+    pub rounds_all: Cell<bool>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -291,6 +294,7 @@ fn program<'a>(
         sort_return: None,
         registers: Vec::new(),
         asks_exceptions: Default::default(),
+        rounds_all: Cell::new(false),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),

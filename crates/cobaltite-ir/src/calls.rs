@@ -107,6 +107,19 @@ pub fn system_area(program: &Program) -> std::result::Result<(usize, Number), St
     Ok((size, Number { repr: Repr::Native { is_little: program.rules.is_little_endian }, ..Number::counter(digits) }))
 }
 
+/// For Micro Focus the RETURN-CODE of a program which calls one without RETURNING gets what that
+/// one leaves in the system area. If the two have RETURN-CODE of other sizes (RTNCODE-SIZE), some
+/// of its bytes are undefined, or lost, by the size of each and the system (HRCDRHCDIR5S).
+pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
+    let gets_area = caller.rules.by_value == ByValue::SystemArea && returning.is_none() && called.returning.is_none();
+    let (size, other) = (caller.return_code.size, called.return_code.size);
+    if gets_area && size != other {
+        let why = "as some of its bytes are then undefined or lost (RTNCODE-SIZE)";
+        return Err(format!("not supported: {} calls {}, whose RETURN-CODE has {other} bytes and its own {size}, {why}", caller.name, called.name));
+    }
+    Ok(())
+}
+
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
 /// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
 /// system area, which has the size of an address, to an item of the same size (HRLHLHPDF804).

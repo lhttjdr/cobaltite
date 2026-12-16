@@ -260,6 +260,45 @@ fn copy_prefixing() {
     assert_eq!(problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK, as it has ADDRESS, and the manual does not tell which address names they change"]);
 }
 
+/// TRUNCCOPY cuts the names of copybooks to its length (HRCDRHCDIR9A), and the mainframe dialects
+/// set TRUNCCOPY"8" (HRCDRHCDIRB0 and on). The page does not tell whether a literal, which can have
+/// a folder and an extension, is cut, so a longer one is refused.
+#[test]
+fn copy_names_cut() {
+    let found = |set: &str, copy: &str| -> (Vec<String>, Vec<String>) {
+        let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-trunccopy-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("LONGNAME.CPY"), "01 A PIC X.\n").unwrap();
+        let source = format!(
+            "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        let paths: Vec<PathBuf> = vec![dir.clone()];
+        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config("MF", SourceFormat::FREE) });
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut out = Vec::new();
+        fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
+            if t.is_node_named("dataDescriptionEntry") {
+                out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+            }
+            t.children().iter().for_each(|c| walk(c, out));
+        }
+        walk(r.tree.as_ref().unwrap(), &mut out);
+        (out, r.preprocessing_problems)
+    };
+    let a = ["01 A PIC X."];
+    assert_eq!(found("$SET TRUNCCOPY\"8\"", "COPY LONGNAMEBOOK."), (a.map(String::from).to_vec(), vec![]));
+    assert_eq!(found("$SET DIALECT\"OSVS\"", "COPY LONGNAMEBOOK.").0, a);
+    assert_eq!(found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAME\".").0, a);
+    // Not cut without it, or after NOTRUNCCOPY.
+    assert_eq!(found("", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK in null"]);
+    assert_eq!(found("$SET DIALECT\"OSVS\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK in null"]);
+    assert_eq!(found("$SET TRUNCCOPY\"9\"", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEB in null"]);
+    assert_eq!(
+        found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAMEBOOK\".").1,
+        ["not supported: COPY \"LONGNAMEBOOK\" with TRUNCCOPY, as the manual does not tell whether a literal, with its folder and extension, is cut"]
+    );
+}
+
 /// Format 3 of COPY (HRLHLHCOMP02): JOINING without DISJOINING puts the word and a hyphen before
 /// the names after a level number and after REDEFINES but in an entry of level 01, or after them.
 #[test]
