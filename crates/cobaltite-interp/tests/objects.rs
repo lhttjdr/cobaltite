@@ -11,13 +11,16 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
-    let mut all = Vec::new();
+    let (mut all, mut trees) = (Vec::new(), Vec::new());
     for source in sources {
         let results = PARSER.with(|p| p.parse_string(source));
         assert!(results.valid, "{:?}\n{source}", results.errors);
         let rules = Rules::of(dialect);
         let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
-        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let tree = results.tree.unwrap();
+        cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
+        trees.push(tree.clone());
+        let model = cobaltite_semantics::analyze(&tree, options);
         let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true });
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
@@ -468,7 +471,7 @@ fn micro_focus_refused() {
     refused(&[&program("INVOKE A \"x\" ON EXCEPTION DISPLAY \"no\" END-INVOKE")], mf, "not supported: ON EXCEPTION of INVOKE");
     refused(&[&program("INITIALIZE A REPLACING OBJECT-REFERENCE BY N")], mf, "N is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     let one = |head: &str, class_object: &str| mf_class(head, "", class_object, "");
-    refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA");
+    refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA of ACCOUNT with BASE, whose source does not come before it");
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
 }
 
@@ -749,7 +752,7 @@ fn micro_focus_class_extensions() {
     let itself = mf_class_of("Savings EXTEND Savings", "Savings", &all, "", "");
     refused(&[&program, &itself], mf, "the class extension SAVINGS has a name of its own, not that of the class it extends (17.3)");
     let with_data = mf_class_of("Extra EXTEND Savings WITH DATA", "Extra", &all, "", "");
-    refused(&[&program, &with_data], mf, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
+    refused(&[&program, &with_data], mf, "not supported: WITH DATA of EXTRA with SAVINGS, whose source does not come before it");
     let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
     refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
 }
@@ -841,4 +844,50 @@ fn micro_focus_class_initialization() {
          PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
     );
     refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
+}
+
+#[test]
+fn micro_focus_with_data() {
+    // "WITH DATA, enables a class to access its superclass' data directly", whose definitions the
+    // Checker puts "at the start of the Object-Storage Sections for class and instance data"
+    // (11.3.2.1), so "the data item that gets updated is instanceItemA held in instance object
+    // B1's storage" (11.3.2.2).
+    let all = [("Account", "account"), ("Savings", "savings"), ("Extra", "extra"), ("Base", "base")];
+    let account_with = |head: &str| {
+        let object = [
+            "OBJECT-STORAGE SECTION.\n01 Item PIC X(5) VALUE \"start\".\n".to_string(),
+            mf_method("setItem", "LINKAGE SECTION.\n01 L PIC X(5).", " USING L", "MOVE L TO Item"),
+            mf_method("item", "LINKAGE SECTION.\n01 L PIC X(5).", " RETURNING L", "MOVE Item TO L"),
+        ];
+        mf_class_of(head, "Account", &all, "OBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 3.\n", &object.concat())
+    };
+    let account = account_with("Account DATA IS PROTECTED INHERITS FROM Base");
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Own PIC 9 VALUE 7.\n".to_string(),
+        mf_method("show", "", "", "DISPLAY Item Own"),
+        mf_method("touch", "", "", "MOVE \"abcde\" TO Item"),
+    ];
+    let made = mf_method("made", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "MOVE Made TO L");
+    let savings = mf_class_of("Savings INHERITS FROM Account WITH DATA", "Savings", &all, &made, &object.concat());
+    let extra = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", &mf_method("peek", "", "", "DISPLAY \"peek \" Item"));
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 H PIC 9.\n01 X PIC X(5) VALUE \"hello\".\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let statements = "CALL \"extra\"\nINVOKE Savings \"new\" RETURNING A\nINVOKE A \"show\"\nINVOKE A \"setItem\" USING X\nINVOKE A \"show\"\n\
+                      INVOKE A \"touch\"\nINVOKE A \"item\" RETURNING X\nDISPLAY X\nINVOKE A \"peek\"\n\
+                      INVOKE Savings \"made\" RETURNING H\nDISPLAY H";
+    assert_eq!(outcome_in(&[&client(statements), &account, &savings, &extra], mf), "start7\nhello7\nabcde\npeek abcde\n3\n");
+    // "DATA IS PRIVATE cannot be specified explicitly or implicitly" (HRLHLHOOXT02); the class
+    // it inherits from is compiled first (15.2.1).
+    let private = account_with("Account INHERITS FROM Base");
+    refused(&[&client(""), &private, &savings], mf, "SAVINGS inherits WITH DATA from ACCOUNT, whose data is private");
+    refused(&[&client(""), &savings, &account], mf, "not supported: WITH DATA of SAVINGS with ACCOUNT, whose source does not come before it");
+    let crowded = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", "OBJECT-STORAGE SECTION.\n01 Mine PIC 9.\n");
+    refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
 }

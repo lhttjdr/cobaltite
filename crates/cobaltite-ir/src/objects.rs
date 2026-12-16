@@ -43,7 +43,10 @@ pub enum Unit {
     /// `parent` is empty.
     /// `initializes` tells that it has a PROCEDURE DIVISION, which is executed once, before the
     /// first message to the class or a class which inherits from it (11.4.2).
-    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool },
+    /// `with_data` tells that it inherits from its parent, or extends a class, WITH DATA: its
+    /// data begins with a copy of the definitions of that of the other class, and so has the
+    /// same place in each object (11.3.2.1, 11.3.2.2).
+    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -298,7 +301,7 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false, with_data: false })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
@@ -307,7 +310,7 @@ impl<'a> Lowerer<'a> {
     /// methods to the class it extends, and so to all classes which inherit from it (17.3).
     fn class_of_micro_focus(&self, heading: &Rc<Tree>) -> Result<Unit> {
         let (mut name, mut parents, mut is_inherits, mut is_data) = (None, Vec::new(), false, false);
-        let (mut is_extend, mut extended) = (false, None);
+        let (mut is_extend, mut extended, mut is_with, mut with_data) = (false, None, false, false);
         for p in parts(heading) {
             match p {
                 Part::Word(w) if w == "CLASS-ID" && name.is_none() => {}
@@ -318,16 +321,10 @@ impl<'a> Lowerer<'a> {
                 Part::Word(w) if w == "FROM" && is_inherits && parents.is_empty() => {}
                 Part::Word(w) if w == "EXTEND" && name.is_some() && !is_inherits && !is_extend => is_extend = true,
                 Part::Node(n) if is_extend && extended.is_none() => extended = Some(n),
-                // The Checker would copy the data of the class it inherits from into the source,
-                // from files it made (11.3.2.1).
-                Part::Word(w) if w == "WITH" && extended.is_some() => {
-                    return error(heading, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
-                }
-                // The grammar has WITH DATA only after EXTEND, so after INHERITS WITH comes as
-                // the name of another class.
-                Part::Node(n) if !parents.is_empty() && upper(&n) == "WITH" => {
-                    return error(heading, "not supported: WITH DATA, by which a class uses the data of the class it inherits from by name");
-                }
+                // The definitions of the data of the class it inherits from or extends come first
+                // in its own (11.3.2.1, 17.3): see cobaltite_semantics::inherited.
+                Part::Word(w) if w == "WITH" && (extended.is_some() || !parents.is_empty()) && !is_with => is_with = true,
+                Part::Word(w) if w == "DATA" && is_with && !with_data => with_data = true,
                 Part::Node(n) if name.is_none() => name = Some(n),
                 Part::Node(n) if is_inherits && parents.is_empty() => parents.push(n),
                 _ => return error(heading, format!("not supported: {}", text_of(heading))),
@@ -358,7 +355,10 @@ impl<'a> Lowerer<'a> {
             Some(e) => Some(self.file_of_class(upper(e).trim(), e)?),
             None => None,
         };
-        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes })
+        if is_with && !with_data {
+            return unsupported(heading);
+        }
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes, with_data })
     }
 
     /// A method, after its header and its data.

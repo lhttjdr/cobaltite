@@ -335,7 +335,9 @@ end
 
 def classIdParagraph =
     CLASS-ID [.] (typeParameterizedName) [ AS literal ]
-      ( INHERITS [FROM] (baseType)+
+      # [MF OO COBOL] WITH DATA, by which the class uses the data of the class it inherits from
+      # by name ("OO Programming with Object COBOL" 11.3.2.1, HRLHLHOOXT02).
+      ( INHERITS [FROM] ((%not (WITH DATA)) baseType)+ [%only(MF) WITH DATA]
       | IMPLEMENTS (baseType)+
       # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+

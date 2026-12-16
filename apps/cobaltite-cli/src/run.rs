@@ -190,13 +190,20 @@ pub fn report_assumed(all: &Lowered) {
 pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o)?;
     let files = inputs(o, 0)?;
-    let (mut lowered, mut sources, mut models) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
         let Some(Source { tree, rules, utf8, hirdb, pro_cobol, oracle, directives }) = reader.read(file)? else {
             code = 1;
             continue;
         };
+        // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
+        if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
+            complain(&format!("{}: {e}", file.display()));
+            code = 1;
+            continue;
+        }
+        trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, oracle, directives, ..Default::default() });
         match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8 }) {
             Ok(programs) => {

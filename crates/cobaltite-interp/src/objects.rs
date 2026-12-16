@@ -128,8 +128,10 @@ impl<'a> Machine<'a> {
         Ok(self.object_in(a)? == other)
     }
 
-    /// Where the current object has the data of an OBJECT paragraph.
+    /// Where the current object has the data of an OBJECT paragraph. A class extension WITH DATA
+    /// has a copy of the definitions of the data of the class it extends, whose data it is (17.3).
     pub(crate) fn object_data(&self, unit: usize) -> Result1<usize> {
+        let unit = self.extended_data(unit).unwrap_or(unit);
         let found = self.current.object.and_then(|o| self.objects[o].data.iter().find(|d| d.0 == unit));
         match found {
             Some(&(_, base)) => Ok(base),
@@ -137,19 +139,56 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// [MF] For the OBJECT or CLASS-OBJECT paragraph of a class extension WITH DATA, that of the
+    /// class it extends.
+    fn extended_data(&self, unit: usize) -> Option<usize> {
+        let class = self.programs[unit].parent?;
+        let Unit::Class { extends: Some(e), with_data: true, .. } = &self.programs[class].unit else { return None };
+        let extended = self.class(e)?;
+        let kind = std::mem::discriminant(&self.programs[unit].unit);
+        self.programs.iter().position(|p| p.parent == Some(extended) && std::mem::discriminant(&p.unit) == kind)
+    }
+
+    /// [MF] The data of the OBJECT or CLASS-OBJECT paragraphs of a class and of those it inherits
+    /// from, as it is at first, with where each one is. That of a class which inherits WITH DATA
+    /// begins with the definitions of that of the class it inherits from, which so has the same
+    /// place: "the data item that gets updated is instanceItemA held in instance object B1's
+    /// storage" (11.3.2.2).
+    fn data_of_hierarchy(&mut self, class: usize, is_factory: bool) -> Result1<Vec<(usize, usize)>> {
+        let mut data = Vec::new();
+        // Where the data of the class before is, and its size, if it inherits WITH DATA.
+        let mut shared: Option<(usize, usize)> = None;
+        for k in self.hierarchy(class)? {
+            if is_factory {
+                self.load_once(k)?;
+            }
+            let is_it = |p: &cobaltite_ir::Program| p.parent == Some(k) && matches!((&p.unit, is_factory), (Unit::Object, false) | (Unit::Factory, true));
+            let Some(u) = self.programs.iter().position(is_it) else {
+                shared = None;
+                continue;
+            };
+            let size = self.programs[u].memory.len();
+            let base = match shared {
+                Some((base, room)) if size <= room => base,
+                Some(_) => return wrong(format!("the data of the class {} is larger than the copy which a class has which inherits WITH DATA from it", self.class_name(k))),
+                None => {
+                    let base = self.memory.len();
+                    self.memory.extend(&self.programs[u].memory);
+                    base
+                }
+            };
+            data.push((u, base));
+            shared = matches!(self.programs[k].unit, Unit::Class { with_data: true, .. }).then_some((base, size));
+        }
+        Ok(data)
+    }
+
     /// NEW: an object, with the data of each OBJECT paragraph as it is at first.
     fn new_object(&mut self, class: Option<usize>) -> Result1<usize> {
-        let mut data = Vec::new();
-        if let Some(c) = class {
-            for k in self.hierarchy(c)? {
-                let is_it = |p: &cobaltite_ir::Program| p.parent == Some(k) && matches!(p.unit, Unit::Object);
-                if let Some(o) = self.programs.iter().position(is_it) {
-                    let base = self.memory.len();
-                    self.memory.extend(&self.programs[o].memory);
-                    data.push((o, base));
-                }
-            }
-        }
+        let data = match class {
+            Some(c) => self.data_of_hierarchy(c, false)?,
+            None => Vec::new(),
+        };
         self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
         Ok(self.objects.len() - 1)
     }
@@ -378,16 +417,7 @@ impl<'a> Machine<'a> {
         if let Some(&o) = self.class_objects.get(&class) {
             return Ok(o);
         }
-        let mut data = Vec::new();
-        for k in self.hierarchy(class)? {
-            self.load_once(k)?;
-            let is_it = |p: &cobaltite_ir::Program| p.parent == Some(k) && matches!(p.unit, Unit::Factory);
-            if let Some(f) = self.programs.iter().position(is_it) {
-                let base = self.memory.len();
-                self.memory.extend(&self.programs[f].memory);
-                data.push((f, base));
-            }
-        }
+        let data = self.data_of_hierarchy(class, true)?;
         self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false, library: None });
         let object = self.objects.len() - 1;
         self.class_objects.insert(class, object);
