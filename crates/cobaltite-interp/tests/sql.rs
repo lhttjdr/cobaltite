@@ -1373,9 +1373,10 @@ fn ansi_arrays() {
     let other = open.replace("SQL{FOR :N OPEN c", "SQL{OPEN c");
     let text = run(query, &other).1.unwrap_err();
     assert!(text.contains("the manual says that the sizes must be the same"), "{text}");
-    // A cursor for a statement with RETURNING: OPEN ... INTO DESCRIPTOR gets the rows.
-    let dml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'INSERT INTO EMP ...'\nwith = { 'ENAME-DAT(1)' = 'Tom', 'ENAME-DAT(2)' = 'Dick' }\nrows = [[8001], [8002]]\n";
-    let insert = format!("{values} MOVE 'Tom' TO ENAME-DAT(1). MOVE 'Dick' TO ENAME-DAT(2).
+    // INTO DESCRIPTOR of OPEN is for RETURNING, and the manual does not say which descriptor the host
+    // variables of RETURNING belong to.
+    let dml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'INSERT INTO EMP ...'\nrows = [[8001], [8002]]\n";
+    let insert = format!("{values}
         SQL{{FOR :N ALLOCATE DESCRIPTOR 'in'}}. SQL{{FOR :N ALLOCATE DESCRIPTOR 'out'}}.
         SQL{{PREPARE d FROM :DML-STATEMENT}}.
         SQL{{SET DESCRIPTOR 'in' COUNT = 2}}.
@@ -1387,13 +1388,8 @@ fn ansi_arrays() {
         SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :EMPNO-TYP, LENGTH = :EMPNO-LEN}}.
         SQL{{FOR :N SET DESCRIPTOR 'out' VALUE 1 REF DATA = :EMPNO-OUT}}.
         SQL{{DECLARE d1 CURSOR FOR d}}.
-        SQL{{FOR :N OPEN d1 USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}}.
-        DISPLAY EMPNO-OUT(1). DISPLAY EMPNO-OUT(2). DISPLAY SQLCODE.");
-    assert_eq!(run(dml, &insert), ("+000008001\n+000008002\n+000000000\n".to_string(), Ok(0)));
-    // A returning clause needs REF DATA.
-    let text = run(dml, &insert.replace("VALUE 1 REF DATA = :EMPNO-OUT", "VALUE 1 DATA = :EMPNO-OUT")).1.unwrap_err();
-    assert!(text.contains("requires the REF form of SET DESCRIPTOR"), "{text}");
-    // INTO DESCRIPTOR is for a statement with RETURNING.
-    let text = run(query, &open.replace("SQL{FOR :N OPEN c USING DESCRIPTOR 'in'}", "SQL{FOR :N OPEN c USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}")).1.unwrap_err();
-    assert!(text.contains("INTO DESCRIPTOR is for a statement with RETURNING"), "{text}");
+        SQL{{FOR :N OPEN d1 USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}}.");
+    let text = run(dml, &insert).1.unwrap_err();
+    assert!(text.contains("does not say which descriptor the host variables of RETURNING belong to"), "{text}");
+
 }

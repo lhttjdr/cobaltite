@@ -209,7 +209,7 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 ### Pro*COBOL の記述子
 
-`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します： `ALLOCATE`、 `DEALLOCATE`、 `SET`、 `GET DESCRIPTOR`、 `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE`、 `OPEN`、 `FETCH` の `USING` または `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。このオプションがなければ拒否されます。記述子はプログラムの実行中ずっと存在し、 `GLOBAL` のものはすべてのファイルから、 `LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
+`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します： `ALLOCATE`、 `DEALLOCATE`、 `SET`、 `GET DESCRIPTOR`、 `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE` と `OPEN` の `USING [SQL] DESCRIPTOR`、および `FETCH` の `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。`EXECUTE` と `OPEN` の `INTO DESCRIPTOR` は拒否されます：マニュアルは `RETURNING` のホスト変数がどの記述子に属するかを述べていません。このオプションがなければ拒否されます。記述子はプログラムの実行中ずっと存在し、 `GLOBAL` のものはすべてのファイルから、 `LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
 
 `DESCRIBE OUTPUT` には `columns` を持つ回答が必要で、各列にデータベースが示す内容を書きます：
 

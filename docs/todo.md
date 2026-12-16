@@ -142,13 +142,16 @@ Dynamic SQL:
       Reference 19, 23 and 26. Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index",
       but not which statements give them; in the text of the PDF their Oracle errors are not aligned with their rows.
     - the names of bind variables which DESCRIBE INPUT gives are those of the text of the statement, as it is written.
-    What the manual leaves open, and what is taken as it is:
-    - INTO DESCRIPTOR of EXECUTE and OPEN is for RETURNING: the bind variables after RETURNING ... INTO are those
-      of the INTO descriptor, its DATA must have REF, and DESCRIBE INPUT of such a statement is refused. The manual
-      says that EXECUTE has two descriptors "to support DML RETURNING" (10-17), that returning clauses "require the
-      REF form of SET DESCRIPTOR" (10-14), and the SQL Language Reference 26 (INSERT, "Inserting Using Bind
-      Variables") calls the host variables of RETURNING output bind variables; which descriptor they are in is not
-      said in so many words. A query with INTO DESCRIPTOR in OPEN is refused.
+    What the manual leaves open:
+    - INTO DESCRIPTOR of EXECUTE and OPEN is refused: the manual says that it is for the DML returning clause (10-17,
+      10-18), but not which descriptor the host variables of RETURNING belong to. Looked for in the Programmer's
+      Guide 8.0.5 to 26 (chapter 10, appendix E, the sample programs), the SQL Language Reference 19, 23 and 26
+      ("output bind variables" is only in the example "Inserting Using Bind Variables", without a definition or
+      descriptors), and the Pro*C/C++ Programmer's Guide 19 (ANSI Dynamic SQL, "The DML Returning Clause", Method 4):
+      they say that EXECUTE has two descriptors "to support DML RETURNING", that the INTO clause "implements" it,
+      and that returning clauses are not supported with value semantics, but none says which descriptor the host
+      variables are in, and none has an example with RETURNING and a descriptor. The Pro*C/C++ guide says that a
+      returning clause which affects more than a single row is not supported by ANSI dynamic SQL.
     - FETCH ... USING DESCRIPTOR is taken as INTO DESCRIPTOR: the example on 10-7 writes USING, the syntax on 10-19
       INTO.
 24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
