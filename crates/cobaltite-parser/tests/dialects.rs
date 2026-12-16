@@ -1551,3 +1551,18 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert!(!fixed("            MAIN.").valid);
 }
 
+
+/// The phrases of INITIALIZE: NonStop has only REPLACING (its manual of 2018), ACUCOBOL-GT
+/// also WITH FILLER, but not VALUE or DEFAULT (Reference Manual 8.1.3, 6-232).
+#[test]
+fn phrases_of_initialize() {
+    let data = "01 G PIC X.";
+    let phrases = |dialect: &str| -> Vec<bool> {
+        ["WITH FILLER", "ALL TO VALUE", "TO DEFAULT", "REPLACING ALPHANUMERIC DATA BY 'A'"]
+            .iter()
+            .map(|p| !objections(&program(data, &format!("INITIALIZE G {p}.")), dialect).is_empty())
+            .collect()
+    };
+    assert_eq!(phrases("TANDEM"), [true, true, true, false]);
+    assert_eq!(phrases("ACU"), [false, true, true, false]);
+}

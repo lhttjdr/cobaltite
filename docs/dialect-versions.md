@@ -171,6 +171,19 @@ uses `HOUR` and `MINUTE` of that list as host variables (a host structure in cha
 Precompilers guide 1.8 (Appendix B) calls Oracle keywords words which can be redefined. They are not
 refused.
 
+Dialects whose reserved words are not known here (ACUCOBOL-GT, Hitachi) have no such names. Their
+`INITIALIZE` was looked up instead (2026-12). ACUCOBOL-GT 8.1.3 (Reference Manual, INITIALIZE
+Statement, 6-232) has `WITH FILLER` and `REPLACING`, but neither `ALL TO VALUE` nor `TO DEFAULT`; the
+release notes of extend 9.0 to 10.2 add nothing to it. So both phrases are foreign to `ACU`, and strict
+mode warns about `INITIALIZE DEFAULT OF G` there. It is still read as the phrase: without the reserved
+words of ACUCOBOL-GT (Appendix B of Book 4, which we do not have) `DEFAULT` cannot be a name. NonStop
+COBOL (manual 862332-003 for TNS/E and TNS/X, 2018, INITIALIZE) has only `REPLACING`, so `WITH FILLER`,
+`ALL TO VALUE` and `TO DEFAULT` are foreign to `TANDEM`; `DEFAULT` is not in `TANDEM.txt` and is a name
+where the source defines it. For Hitachi we only have the extensions volume of COBOL2002 (言語
+拡張仕様編, 3021-3-605-40/50/60 and 3020-3-D45-Q0); the syntax of `INITIALIZE` is in the volume of the
+standard (標準仕様編), which we do not have. COBOL2002 follows ISO 2002 there, which has all three
+phrases, so they are kept.
+
 Where the manuals are (2026-12):
 
 - Micro Focus: `https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`, with
