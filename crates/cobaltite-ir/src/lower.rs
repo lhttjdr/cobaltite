@@ -8,9 +8,9 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
-use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
+use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
 use crate::files::wrong_files;
 use crate::nested::{agree_on_files, elsewhere, Outer};
@@ -135,6 +135,8 @@ pub(crate) struct Lowerer<'a> {
     pub starts_at_entry: bool,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
+    /// For each SQL statement: the CONTEXT USE before it.
+    pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
     pub errors: Vec<Error>,
 }
 
@@ -298,6 +300,7 @@ fn program<'a>(
         dib: None,
         starts_at_entry: false,
         whenever: HashMap::new(),
+        contexts: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -376,6 +379,7 @@ fn program<'a>(
                 Some(all) => l.whenever = all.clone(),
                 None => crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever),
             }
+            crate::sql::context_use(division, &mut None, &mut l.contexts);
             l.entry_and_procedures(division);
         }
         None => {
@@ -1238,6 +1242,21 @@ impl<'a> Lowerer<'a> {
         }
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
+        }
+        if let Some(pseudo) = item.usage.sql_pseudo() {
+            return Ok(match pseudo {
+                // SQL-CONTEXT is as long as the S9(9) COMP items which the manual passes for
+                // one to a subprogram (G 12-5, 12-6), and a handle is what they hold.
+                SqlPseudo::Context => Kind::Number(Number {
+                    repr: if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary },
+                    digits: 9,
+                    scale: 0,
+                    signed: true,
+                }),
+                // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
+                // value which COBOL moves, as pointer items of the length of an address.
+                _ => Kind::Pointer(Pointer { is_little: self.rules.has_little_pointers(), of_program: false }),
+            });
         }
         if let Some(pointer) = self.pointer_usage(&item.usage) {
             return Ok(Kind::Pointer(pointer));

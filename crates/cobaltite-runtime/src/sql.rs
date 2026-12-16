@@ -52,6 +52,9 @@ pub struct Sql<P> {
     pub using_oracle: Option<OracleSqlda<P>>,
     /// For Pro*COBOL: USING DESCRIPTOR of FETCH with an SQLDA of Oracle dynamic SQL Method 4.
     pub into_oracle: Option<OracleSqlda<P>>,
+    /// For Pro*COBOL: the runtime context of the CONTEXT USE before it, `None` for DEFAULT or
+    /// without one (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15).
+    pub context: Option<Host<P>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -75,6 +78,13 @@ pub enum SqlAction<P> {
     DeallocateDescriptor { name: AnsiDescriptor<P> },
     SetDescriptor { name: AnsiDescriptor<P>, set: AnsiSet<P> },
     GetDescriptor { name: AnsiDescriptor<P>, get: AnsiGet<P> },
+    /// Pro*COBOL: ALLOCATE of a cursor variable or a locator of a LOB, or CONTEXT ALLOCATE of
+    /// a runtime context (`is_context`), which puts a new handle into it (G E-7, E-14).
+    Allocate { host: Host<P>, is_context: bool },
+    /// FREE of the same, and CONTEXT FREE, which puts a null pointer into it (G E-37, E-15).
+    Free { host: Host<P>, is_context: bool },
+    /// Pro*COBOL: ENABLE THREADS (G 12-6, E-27).
+    EnableThreads,
 }
 
 /// Which row a FETCH gets, or which rowset.
@@ -540,6 +550,7 @@ impl<P> Sql<P> {
             describes_oracle: self.describes_oracle.as_ref().map(|(d, is_bind)| (d.map(f), *is_bind)),
             using_oracle: self.using_oracle.as_ref().map(|d| d.map(f)),
             into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
+            context: self.context.as_ref().map(|h| h.map(f)),
         }
     }
 }
@@ -615,6 +626,9 @@ impl<P> SqlAction<P> {
             SqlAction::DeallocateDescriptor { name } => SqlAction::DeallocateDescriptor { name: name.map(f) },
             SqlAction::SetDescriptor { name, set } => SqlAction::SetDescriptor { name: name.map(f), set: set.map(f) },
             SqlAction::GetDescriptor { name, get } => SqlAction::GetDescriptor { name: name.map(f), get: get.map(f) },
+            SqlAction::Allocate { host, is_context } => SqlAction::Allocate { host: host.map(f), is_context: *is_context },
+            SqlAction::Free { host, is_context } => SqlAction::Free { host: host.map(f), is_context: *is_context },
+            SqlAction::EnableThreads => SqlAction::EnableThreads,
         }
     }
 

@@ -55,8 +55,6 @@ Declarations and host variables:
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
 5. Done: a group of two items at level 49 is a VARCHAR only with VARCHAR=YES; with the default VARCHAR=NO of
    Pro*COBOL it is a group of two host variables (G 4-21, 14-31). A VARCHAR of `PIC N` or `PIC G` is refused.
-6. `SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB`, `SQL-BFILE` are not usages
-   (checked for SQL-CURSOR; G Table 4-6, 4-27, 6-23, 12-6, 13-5). **parse**
 7. Done in part: `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are understood (G 4-34 to 4-36, E-66, 6-12,
    6-13). VAR changes how the item is converted: text which keeps or strips blanks, LOW-VALUE at the end of
    `STRING` and `CHARZ`, raw bytes, the length field of `VARCHAR`/`VARRAW`/`LONG VARCHAR`/`LONG VARRAW`, the
@@ -87,9 +85,10 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
-    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
-    statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Refused though parsed (see "Handles and runtime contexts of Pro*COBOL" in input.md): `FETCH` and `CLOSE` of a
+    cursor variable `:cv`, whose query is opened in PL/SQL, which gives no rows (6-22 to 6-26); all `LOB`
+    statements, as the description of the input has no LOBs (E-42 to E-50, 13-8 to 13-18); `FOR :n ALLOCATE` of
+    tables of locators (13-6). **run**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -107,19 +106,6 @@ Statements:
       only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
       says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
       10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
-    - Cursor variables (`ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv`), `CONTEXT ALLOCATE`, `USE` and `FREE`, and
-      the `LOB` statements stay refused, and not only because they are not parsed: each needs a host variable of a
-      pseudotype, SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE (E-7, E-37, 6-22,
-      12-6, 4-25), and no manual tells what the precompiler replaces it with. Looked for in the Programmer's Guide of
-      8.0.5 to 26, the Release Notes of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8
-      Supplement: they say only that a SQL-CURSOR variable "is implemented as a COBOL group item in the code that
-      Pro*COBOL generates" (6-22). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the options.
-      **parse, run**
-    - Done: `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE`. The syntax diagram of E-11 (checked in
-      the 26 guide, `img/commit.png`, whose diagram is the same shape as the text of 10.2) is
-      `COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`: COMMENT and FORCE are
-      alternatives, and RELEASE follows COMMENT, not FORCE. `COMMIT COMMENT 'x' FORCE 'y'` and
-      `COMMIT FORCE 'x' RELEASE` are refused.
     - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
       table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in

@@ -276,6 +276,54 @@ of `PIC N` or `PIC G` cannot have a VAR.
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12,
 6-13): a statement uses that many elements, or fewer if the table is shorter.
 
+### Pseudotypes of Pro*COBOL
+
+`SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB` and `SQL-BFILE` are
+pseudotypes of Pro*COBOL for host variables without a picture (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+What the precompiler makes of them is mostly not told: a `SQL-CURSOR` variable "is implemented as a COBOL
+group item in the code that Pro*COBOL generates" (6-22), without its fields, and the others are handles to
+memory which `ALLOCATE` gives (E-7, E-37). Checked in the Programmer's Guide of 8.0.5 to 26, the Release Notes
+of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8 Supplement: no version tells more.
+Here they are opaque handles. `SQL-CONTEXT` has the 4 bytes of the `S9(9) COMP` items which the manual's
+example passes to a subprogram that redeclares them as `SQL-CONTEXT` (12-5, 12-6), and counts as a signed
+binary number of 9 digits. The others have the length of an address of the dialect, and count as pointer
+items, so COBOL statements do not compute with them, and the description of the input puts no value into them.
+
+### Handles and runtime contexts of Pro*COBOL
+
+`ALLOCATE :v` and `FREE :v` take a host variable of `SQL-CURSOR`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`,
+`SQL-NCLOB` or `SQL-BFILE`, and `CONTEXT ALLOCATE :c` and `CONTEXT FREE :c` one of `SQL-CONTEXT` (E-7, E-14,
+E-15, E-37, 13-6); another one is refused. None asks the database: `ALLOCATE` puts a new handle into the
+variable, which is not 0, and `FREE` gives it back. `CONTEXT FREE` puts a null pointer, 0, into the variable
+(E-15); `FREE` does not, as the manual does not say so. `FREE` of a handle which is not allocated, or no
+more, stops the run, as the manual only says that it has to be (E-15, E-37). `FOR :n ALLOCATE`, for tables
+of locators (13-6), is refused.
+
+`CONTEXT USE :c` and `CONTEXT USE DEFAULT` count for the executable statements after them in the source, as
+`WHENEVER` does (12-6, E-15). Each runtime context has its own connections (12-7, example 1), so here its own
+prepared statements, open cursors and descriptors: a cursor opened in one is not open in another. A statement
+after `CONTEXT USE :c` with a context which is not allocated stops the run (12-6, E-15).
+
+`ENABLE THREADS` needs the precompiler option THREADS=YES, and is refused without it (E-27). It must be
+executed once, before all other executable statements (12-6, E-27); a second one, or one after another
+statement, stops the run, as the manual does not say which error it is. With THREADS=YES each executable
+statement other than `ENABLE THREADS`, `CONTEXT ALLOCATE` and `CONTEXT FREE` must be after a `CONTEXT USE` of
+a context, not of `DEFAULT`, or it is refused, as the precompiler does (12-5, 14-29). The threads themselves
+are not started here: COBOL starts them, not SQL.
+
+`FETCH :cv` and `CLOSE :cv` of a cursor variable are parsed, and refused: the query of a cursor variable is
+opened in a block of PL/SQL or a stored procedure (6-22 to 6-26), and neither tells its rows. The statements
+of LOBs (E-42 to E-50, 13-8 to 13-18) are parsed, with which of their host variables are set, as the manual
+marks them IN or IN OUT; they are refused, as the description of the input does not have LOBs.
+
+### COMMIT of Pro*COBOL
+
+`COMMIT` has `COMMENT 'text'` and `FORCE 'text' [, integer]` as alternatives, and `RELEASE` comes after
+`COMMIT [WORK]` or after `COMMENT`, not after `FORCE` (G E-11):
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`.
+`COMMIT` with `COMMENT` ends the current transaction as `COMMIT` does; `COMMIT FORCE` commits only the
+in-doubt transaction and leaves the current one, so it does not close a cursor which is FOR UPDATE (G 3-17, E-11).
+
 ### DESCRIBE
 
 Only the `SQLDA` of Db2 is filled, with the names of columns:
@@ -379,6 +427,7 @@ any, they are those of MODE=ORACLE.
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
 | `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
 | `VARCHAR` | YES: a group of two items at level 49 is a VARCHAR; NO is the default, and it is then two host variables (4-21, 14-31). |
+| `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
