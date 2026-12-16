@@ -407,6 +407,8 @@ pub struct Parse<'g> {
     outcomes: FastMap<(usize, P), Outcome>,
     limits: FastMap<Limit, bool>,
     numbers: Numbers,
+    /// The last [`Parse::balance_number`], after the numbers it was made of.
+    balance: (Vec<u64>, u64),
     /// Set when a parser looked at the stack or at what was accepted before,
     /// and when it looked at the pairs which are open. What it finds may then
     /// be different the next time.
@@ -507,6 +509,7 @@ impl<'g> Parse<'g> {
             outcomes: FastMap::default(),
             limits: FastMap::default(),
             numbers: Numbers::default(),
+            balance: (Vec::new(), 0),
             asked_stack: Cell::new(false),
             asked_balance: false,
             units: Vec::new(),
@@ -1174,12 +1177,22 @@ impl<'g> Parse<'g> {
         if self.observers.is_empty() {
             return 0;
         }
-        let mut number = self.notifications_in_progress as u64;
-        for &b in &self.observers {
-            let balancer = self.balancers[b].as_ref().unwrap();
-            number = self.numbers.of(number, balancer.pushed.number());
-            number = self.numbers.of(number, balancer.popped.number());
+        // Most of the time, it is the same as the last time.
+        let parts = || {
+            let numbers = self.observers.iter().map(|&b| self.balancers[b].as_ref().unwrap());
+            std::iter::once(self.notifications_in_progress as u64)
+                .chain(numbers.flat_map(|b| [b.pushed.number(), b.popped.number()]))
+        };
+        if parts().eq(self.balance.0.iter().copied()) {
+            return self.balance.1;
         }
+        let mut parts: Vec<u64> = parts().collect();
+        let mut number = parts[0];
+        for &part in &parts[1..] {
+            number = self.numbers.of(number, part);
+        }
+        std::mem::swap(&mut self.balance.0, &mut parts);
+        self.balance.1 = number;
         number
     }
 
