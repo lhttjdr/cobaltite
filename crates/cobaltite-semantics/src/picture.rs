@@ -43,11 +43,14 @@ pub struct PictureSettings {
     /// Currency symbols. Unless the program says otherwise `$`, or the yen
     /// sign of Japanese compilers, which is where others have the backslash.
     pub currency: Vec<char>,
+    /// Where the sign of items without a SIGN clause is: by NUMERIC SIGN, or else by the
+    /// rule `storage.default-sign`.
+    pub numeric_sign: Option<crate::storage::Sign>,
 }
 
 impl Default for PictureSettings {
     fn default() -> PictureSettings {
-        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'] }
+        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None }
     }
 }
 
@@ -280,7 +283,7 @@ mod tests {
 
     #[test]
     fn special_names_settings() {
-        let s = PictureSettings { decimal_point_is_comma: true, currency: vec!['F'] };
+        let s = PictureSettings { decimal_point_is_comma: true, currency: vec!['F'], numeric_sign: None };
         let p = Picture::parse("FF.FF9,99", &s).unwrap();
         assert_eq!((p.category, p.positions, p.digits, p.scale), (Category::NumericEdited, 9, 6, 2));
     }

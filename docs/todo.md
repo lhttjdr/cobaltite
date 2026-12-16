@@ -112,6 +112,8 @@ Open:
 5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
    looked up.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+7. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
+   (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
 
 ## Record layouts of GnuCOBOL
 
@@ -557,12 +559,15 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and
-  others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the page of its dialect
-  which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
+  `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
+  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L) tell only that they are for Microsoft COBOL V1 and V2
+  or IBM COBOL 1.00, not what they change, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
+  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), and others which are not in its lists in `options.rs`.
+  `DIALECT` is refused with the first directive of the page of its dialect which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
   does not tell enough about, and for the file statuses which ISO 2002 adds. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`
-  or `SIGN"EBCDIC"`, for which the manuals we have do not tell what the compiler does. `DIALECT"RM"` is refused, as its page
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
+  which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

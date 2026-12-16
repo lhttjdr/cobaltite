@@ -207,9 +207,9 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 46] = [
+const KEYS: [&str; 48] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
-    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
@@ -307,6 +307,8 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
         "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),
+        "storage.embedded-sign" => put!(s.ebcdic_signs, |v| choice(v, &[("ascii", false), ("ebcdic", true)])),
+        "storage.default-sign" => put!(s.default_sign, |v| choice(v, &DEFAULT_SIGN)),
         "storage.comp-5.signed" => put!(s.signed_native, sizes),
         "storage.comp-5.unsigned" => put!(s.unsigned_native, sizes),
         "storage.comp-5.characters" => put!(s.native_characters, sizes),
@@ -442,7 +444,14 @@ fn bytes(v: &Value) -> Result<u64, String> {
     v.as_integer().and_then(|n| u64::try_from(n).ok()).filter(|n| (1..=1024).contains(n)).ok_or_else(|| "must be a number of bytes".into())
 }
 
-pub(crate) const AFTER_TABLE: [(&str, AfterTable); 3] =
+pub(crate) const DEFAULT_SIGN: [(&str, crate::DefaultSign); 4] = [
+    ("trailing", crate::DefaultSign { leading: false, separate: false }),
+    ("leading", crate::DefaultSign { leading: true, separate: false }),
+    ("trailing-separate", crate::DefaultSign { leading: false, separate: true }),
+    ("leading-separate", crate::DefaultSign { leading: true, separate: true }),
+];
+
+pub(crate) const AFTER_TABLE:[(&str, AfterTable); 3] =
     [("moves", AfterTable::Moves), ("moves-as-gnucobol", AfterTable::MovesAsGnuCobol), ("stays", AfterTable::Stays)];
 
 pub(crate) fn choice<T: Copy>(v: &Value, all: &[(&str, T)]) -> Result<T, String> {

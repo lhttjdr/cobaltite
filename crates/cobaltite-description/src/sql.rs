@@ -2009,7 +2009,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ));
         }
         let elements = rows.unwrap_or(1);
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
         let mut out = Vec::new();
         for j in 1..=room {
             let (name, _) = &names[j as usize - 1];
@@ -2081,7 +2081,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if row.len() != room {
             return wrong(format!("a row in the description of the input has {} values, but SQLDNUM is {room}: {}", row.len(), short(&s.text)));
         }
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
         let n_row = occurrence.unwrap_or(1);
         for j in 1..=room as u64 {
             let cell = &row[j as usize - 1];
@@ -2201,10 +2201,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let name = format!("SQLVAR({n})");
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
-            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
             let (precision, scale) = ((length >> 8) as u32, (length & 0xFF) as i32);
             let decimal = |repr| match precision {
-                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true })),
+                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true, ebcdic_sign: false })),
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
             };
             let floating = |short, long| Kind::Floating(if length == 4 { short } else { long });

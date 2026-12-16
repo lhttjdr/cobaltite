@@ -530,10 +530,12 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 | | 改变程序行为的选项 |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `ALTCOMMENT`、`APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`LANGLEVEL`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`，以及它们带 `NO` 的形式 |
+| Micro Focus | `ALTCOMMENT`、`APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHARSET`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FDCLEAR`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`LANGLEVEL`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`SIGN`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`，以及它们带 `NO` 的形式 |
 | GnuCOBOL | 带 `DYNAMIC` 或 `EXTERNAL` 的 `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus 的 `DIALECT"x"` 设定该方言页面列出的指令（HRCDRHCDIR2P），每条都如同单独给出。`DIALECT"MF"` 和 `DIALECT"ANS85"` 可以使用；其他方言会被拒绝，并指出其页面中第一条不受支持的指令。`DIALECT"MF"` 把各指令设为默认值，但它的页面既没有 `NOTRUNCCALLNAME` 也没有 `NODPC-IN-SUBSCRIPT`，这两条就保持原样。
+- Micro Focus 的 `SIGN`（HRCDRHCDIR61）：有 `SIGN"EBCDIC"` 或 `SIGN"IBM"` 时，不分离的区位数项的符号按 DISPLAY 格式的表（HRLHLHCLANU933）放在数字里：正数为 `{` 及 `A` 至 `I`，负数为 `}` 及 `J` 至 `R`（规则 `storage.embedded-sign`）。`NUMERIC` 测试在那个位置只接受这些字符，因为它要求有效的符号（HRLHLHPDF60H），所以此时没有符号的数字不是数字项。带 `SIGN"ASCII"` 符号的数字也能读，因为页面说运行时系统会这样做。`SIGN"LEADING"`、`"TRAILING"` 或 `"INCLUDED"`、`"LEADING-SEPARATE"`、`"TRAILING-SEPARATE"` 或 `"SEPARATE"` 决定没有 `SIGN` 子句的项的符号位置，除非有 `NUMERIC SIGN`（规则 `storage.default-sign`）。`CHARSET"ASCII"` 设定 `SIGN"ASCII"` 和 `DEFAULTBYTE"32"`（HRCDRHCDIR1T）。被拒绝的有：带 `acu`、`mbp` 和 `realia` 的 `SIGN`，页面没有给出它们的字符；带 `ncr` 和 `vax` 的 `SIGN`，它们还会改变 `COMP-3`；以及 `CHARSET"EBCDIC"`，因为这里的字面量、数据和字符顺序都是 ASCII。设定它的方言也被拒绝，例如 `DIALECT"OSVS"`。
+- Micro Focus 的 `FDCLEAR`（HRCDRHCDIR35）：在程序之前设定时，`FDCLEAR` 或 `FDCLEAR"1"` 在每次 `WRITE` 之后用 `DEFAULTBYTE` 的字节填满文件的记录区，`SAME RECORD AREA` 中的文件除外，页面把它们排除在外。`DEFAULTBYTE` 不是 `"32"` 或 `"0"` 时拒绝。`FDCLEAR"2"` 还在第一次 `OPEN` 之后清空记录区，它被拒绝，因为页面没有说明那是文件的第一次 `OPEN` 还是运行中的第一次；`FDCLEAR"3"` 也被拒绝，因为页面没有说明哪些文件是打印文件。
 - Visual COBOL 11.0 把 `MFLEVEL` 和 `MF` 改名为 `LANGLEVEL`，`MFCOMMENT` 改为 `ALTCOMMENT`，`MFSYNC` 改为 `SYNC`，并把 `ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` 的值 `"MF"` 改为 `"ROCKET"`；旧名称仍可使用，作用相同（12.0 的 Cumulative Changes 第 28 页 "What was new in 11.0"）。新名称按旧名称处理。`SIGN"MF"` 即 `SIGN"ASCII"`（HRCDRHCDIR61）。`FP-ROUNDING` 的页面（HRCDRHCDIR8R）没有值 `"MF"`，`COPYSEARCH` 不支持，所以无论用哪个名称都仍被拒绝。
 - 12.0 改变了的 `CHECKDIV"ILZERO"` 和 `TRUNC"ACU"` 被拒绝。前者只出现在 12.0 的发行说明中，用于托管 COBOL（没有 `ON SIZE ERROR` 时除以零的结果为 0）。后者只出现在 `DIALECT"ACU"` 设定的指令中（11.0 的 GUID-04C1CFF2）和这份说明中，说明只讲了 `MOVE` 到 `COMP-5` 时按图形的位数截断。8.0 和 11.0 的 `CHECKDIV`（HRCDRHCDIR1U）和 `TRUNC`（HRCDRHCDIR73）页面都没有这两个值；这里和 amc.rocketsoftware.co.jp 都没有 12.0 的页面。
 - Micro Focus 的 `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：两个长度为 0 的组之间，以及长度为 0 的数据项与表意常量之间的所有比较都为假，不论是什么关系。
@@ -544,7 +546,7 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`），但制表符除外：编译器把制表符展开到其制表位（`SOURCETABSTOP`，HRCDRHCDIRCE），而没有哪一页说明这是否发生在查看第一列之前。第一列有制表符的程序不会被执行；`check` 给出警告。
 - Micro Focus 的 `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 从其所在位置起改变保留字，无论写在 `$SET` 中还是来自源程序之外（Visual COBOL 11.0 的 HRCDRHCDIR12、13、4C、50 和 5L，以及 Server Express 2.0 的 `cyadir.htm`）。`ADDRSV "w" ...` 保留一个或多个单词；`REMOVE "w" ...` 把它们从列表中去掉，使其可以作为名称。`ADDSYN "r" = "w"` 使一个非保留字代表保留字 `r`；`OVERRIDE` 对一对或多对单词这样做，并且此后 `r` 不再是保留字；`MAKESYN "r1" = "r2"` 使保留字 `r2` 代表 `r1`。`=` 两边必须有空格。不是保留字的单词不能被取别名，保留字也不能作为 `ADDSYN` 或 `OVERRIDE` 的新单词；这样的指令是错误。这些没有与编译器比较过。规则中的 `[names.words]` 对 Micro Focus 也适用。
 
-- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `LITVAL-SIZE"4"`，只要它不依赖别的设置。
+- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `NATIVE"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `LITVAL-SIZE"4"`，只要它不依赖别的设置。
 - **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息。
 - 对 IBM，选项作用于文件中的下一个程序，再下一个程序重新开始。对 Micro Focus 和 GnuCOBOL，选项对其后的所有程序都保持有效。在文件中出现得太晚、无法对其应作用的内容生效的选项，例如两个程序之间的 `$SET NOTRUNC`，会被拒绝。
 - 一次运行中的各程序可以有不同的选项。每个程序按自己的选项行事。
@@ -630,6 +632,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 开关：`UPSI-0` 至 `UPSI-7`，对 GnuCOBOL 还有 `SWITCH-0` 至 `SWITCH-36` | ✔ 起初为关，或按 `--switches` 或 `--input` 的指定 |
 | `SPECIAL-NAMES` 中用于 `DISPLAY`、`ACCEPT` 和 `ADVANCING` 的设备名 | ✔ 不包括 `SYSPUNCH`。对于 `ADVANCING`，IBM 在这里只有表示下一页的 `C01` 和表示同一行的 `CSP`，因为其他的取决于打印机；对 GnuCOBOL，它们全部转到下一页；对 Micro Focus，`C01` 至 `C12`、`S01` 至 `S05` 和 `CSP` 相当于 `AFTER ADVANCING 1 LINE` |
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
+| `SPECIAL-NAMES` 中的 `NUMERIC SIGN` | ✔ 用于自身及所在组都没有 `SIGN` 子句的项。cobc 3.2 只接受 `TRAILING SEPARATE`；对 GnuCOBOL 不拒绝其他形式 |
 | `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 只适用于 GnuCOBOL，且不排斥其他程序，参见上文 |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
@@ -695,7 +698,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ◐ 与 `cobaltite run` 相同，也包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程。说明性过程在执行到结束之前再次被需要，只在它因错误而被执行时才能发现，`PERFORM` 执行它时发现不了 |
-| `ALTER`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、`CLASS`、用于表的 `SORT`、`SORT-RETURN`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块 | ✘ |
+| `ALTER`、`USE FOR DEBUGGING`、`USE BEFORE REPORTING`、`CLASS`、用于表的 `SORT`、`SORT-RETURN`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块、Micro Focus 的 `SIGN"EBCDIC"` | ✘ |
 | 开关 | ✔ 初值由 `cobaltite java --switches` 给出，所有程序共用类 `CobolSwitches` 中的开关 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
 | `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致 |

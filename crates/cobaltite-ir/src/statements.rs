@@ -605,7 +605,7 @@ impl Lowerer<'_> {
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
                     let digits = cobaltite_runtime::binary_digits(p.size) as u32;
-                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed };
+                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed, ebcdic_sign: false };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
                 }
                 _ => Operand::Item(p),

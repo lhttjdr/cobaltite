@@ -12,6 +12,9 @@ after-variable-table = "stays"
 address = 4
 index = 4
 procedure-pointer = 4
+# HRCDRHCDIR61: SIGN"ASCII" and SIGN"TRAILING" are the defaults.
+embedded-sign = "ascii"
+default-sign = "trailing"
 
 # PROGRAM-POINTER is a procedure-pointer (HRLHLHPDF40Q), so it is as long. POINTER-32 is always 4
 # (GUID-1DBCBAE5), as in common.toml. No page tells the size of FUNCTION-POINTER.
@@ -70,6 +73,8 @@ numeric-literals = "micro-focus"
 "types.constant-logic" = "manual"
 "types.micro-focus" = "manual"
 "storage.binary.given-bytes" = "manual"
+"storage.embedded-sign" = "manual"
+"storage.default-sign" = "manual"
 "storage.usage.PROGRAM-POINTER" = "manual"
 "storage.usage.NCHAR" = "manual"
 "storage.usage.JAPANESE" = "manual"
