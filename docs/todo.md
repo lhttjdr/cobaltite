@@ -499,9 +499,20 @@ no longer reserved is reported. Left out:
   - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
     `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
     the function, and a subscripted table otherwise (HRLHLHCLANU045F004); which it is needs a symbol table.
-    `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it.
+    `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it. No rule by the
+    form of what is in the parentheses is told: the manual says so in all 18 versions of HRLHLHCLANU045F004.
+    With `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` no function can be defined (the REPOSITORY paragraph, the
+    prototypes and the definitions are flagged for them), so there the parentheses are those of a subscript.
   - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
     whether it is flagged needs to know whether the word is a constant.
+  - A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.`, which is Micro Focus
+    (HRLHLHPDFX02): where it ends is not told, and what may follow the program name in area A is not limited
+    to what ends the other comment entries: `REPLACE OFF.` of SM208A is a statement there, which a comment
+    entry took when it was tried.
+  - The functions `NUMVAL-F`, `TEST-NUMVAL` and `TEST-NUMVAL-C` are flagged for `OSVS`, `DOSVS` and `VSC2`,
+    but their syntax diagrams have no box (GUID-966A7D65, GUID-C1E6F5C5, GUID-2F3635EB of Enterprise Developer
+    11.0, the same in the 12 versions which have them), as little as that of `TEST-NUMVAL-F`, which is not
+    flagged. Whether they are to be flagged is not told.
   A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
   Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
   Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
