@@ -301,3 +301,32 @@ MAIN SECTION.
     assert!(out.contains("MAIN writes DEPT at the database SALES\n"), "{out}");
     assert!(out.contains("MAIN writes LOG\n"), "{out}");
 }
+
+/// Pro*COBOL: the tables of INSERT, UPDATE and DELETE with RETURNING are found (G 5-7).
+#[test]
+fn sql_returning_of_pro_cobol() {
+    let p = Place::new("sql-returning");
+    p.write("t.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 N PIC S9(4) COMP.
+01 NAME PIC X(5).
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL INSERT INTO CUST (NAME) VALUES (:NAME) RETURNING NAME INTO :NAME END-EXEC.
+    EXEC SQL UPDATE DEPT SET N = :N WHERE N = 1 RETURN N INTO :N END-EXEC.
+    EXEC SQL DELETE FROM LOG WHERE N = :N RETURN ROWID INTO :NAME END-EXEC.
+    GOBACK.
+");
+    let answers = "[[sql]]\nstatement = 'INSERT INTO CUST ...'\nrows = [['A']]\n\
+        [[sql]]\nstatement = 'UPDATE DEPT ...'\nrows = [[1]]\n\
+        [[sql]]\nstatement = 'DELETE FROM LOG ...'\nrows = [['R']]\n";
+    p.write("a.toml", &format!("format = 1\n{answers}"));
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    assert!(out.contains("MAIN writes CUST\n"), "{out}");
+    assert!(out.contains("MAIN writes DEPT\n"), "{out}");
+    assert!(out.contains("MAIN writes LOG\n"), "{out}");
+}

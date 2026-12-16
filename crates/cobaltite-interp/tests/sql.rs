@@ -1053,3 +1053,42 @@ fn defaults_of_pro_cobol() {
     let why = oracle(&null, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRMC.").1.unwrap_err();
     assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
 }
+
+/// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,
+/// as SELECT INTO does; without a row the statement is NOT FOUND (G 5-7, E-23, E-40, E-64, 7-6).
+#[test]
+fn returning_of_pro_cobol() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        ((out, result), d)
+    };
+    let insert = "MOVE 'x' TO NAME MOVE 1 TO PRICE. SQL{INSERT INTO CUST (NAME) VALUES (:NAME) RETURNING NAME, PRICE INTO :NAME, :PRICE:I}. DISPLAY NAME PRICE I SQLCODE SQLERRD(3).";
+    let (shown, d) = run(&answer("INSERT INTO CUST ... RETURNING ...", "rows = [['ABC', -12.50]]"), insert);
+    assert_eq!(shown, ("ABC  -00012.50+0000+0000000000+0000000001\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string()))]);
+    let (shown, _) = run(&answer("INSERT INTO CUST ... RETURNING ...", "rows = [['ABC', { null = true }]]"), insert);
+    assert_eq!(shown, ("ABC  +00001.00-0001+0000000000+0000000001\n".to_string(), Ok(0)));
+
+    // Without a row the host variables keep what they had, and WHENEVER NOT FOUND goes.
+    let update = "MOVE 'old' TO NAME. SQL{WHENEVER NOT FOUND GO TO NONE}. SQL{UPDATE CUST SET NAME = :NAME WHERE N = :N RETURNING NAME INTO :NAME}.
+        DISPLAY 'AFTER' NAME SQLCODE SQLERRD(3). STOP RUN. NONE. DISPLAY 'NONE' NAME SQLCODE SQLERRD(3).";
+    let (shown, _) = run(&answer("UPDATE CUST ... RETURNING ...", "rows = [['NEW']]"), update);
+    assert_eq!(shown, ("AFTERNEW  +0000000000+0000000001\n".to_string(), Ok(0)));
+    let (shown, _) = run(&answer("UPDATE CUST ... RETURNING ...", "rows = []"), update);
+    assert_eq!(shown, ("NONEold  +0000001403+0000000000\n".to_string(), Ok(0)));
+    let (_, result, _) = outcome_for(&answer("UPDATE CUST ... RETURNING ...", "rows = [['A'], ['B']]"), &source(update), true);
+    assert_eq!(result.unwrap_err(), "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
+        UPDATE CUST SET NAME = :NAME WHERE N = :N RETURNING NAME INTO :NAME");
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("SQL{INSERT INTO T VALUES (:N) RETURNING A, B INTO :N}.", "has 2 expressions and 1 host variables in RETURNING");
+    refused("SQL{DELETE FROM T RETURNING (SELECT A FROM U) INTO :N}.", "has a subquery in RETURNING, where none is allowed");
+    refused("SQL{DELETE FROM T RETURNING A INTO :NAMES}.", "not supported: DELETE FROM T RETURNING A INTO :NAMES, as the host variables of its RETURNING are tables");
+    // After a subquery it is not allowed, so it is not parsed.
+    refused("SQL{INSERT INTO T SELECT * FROM U RETURNING A INTO :N}.", "INTO :N");
+    let errors = lowered(&source("SQL{DELETE FROM T RETURNING A INTO :N}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM T RETURNING A INTO :N, as RETURNING is of Pro*COBOL")), "{errors:?}");
+}
