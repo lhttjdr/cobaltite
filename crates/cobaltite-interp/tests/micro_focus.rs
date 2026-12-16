@@ -823,3 +823,35 @@ fn numeric_literals_passed() {
     let e = run(signed, "CALL \"S\" USING 12345678901").unwrap_err();
     assert!(e.iter().any(|e| e.contains("does not fit in the 32 bits")), "{e:?}");
 }
+
+/// The Programmer's Guide of Object COBOL 4.1 (prdevc.htm, Function Names and Printer
+/// Channels): on DOS, Windows and OS/2, a WRITE which references C01 to C12, S01 to S05 or
+/// CSP acts as if the AFTER 1 phrase had been specified, also where it says BEFORE.
+#[test]
+fn names_for_channels() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-channels", std::process::id()));
+    let source = |advancing: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES.\n C01 IS CH1 C12 IS CH12 S05 IS POCKET CSP IS SAME.\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F WRITE R FROM 'a' AFTER 1 WRITE R FROM 'b' {advancing} CLOSE F.\n",
+            path.display()
+        )
+    };
+    let execute = |advancing: &str| {
+        let _ = std::fs::remove_file(&path);
+        let mut out = Vec::new();
+        run(&lowered_source(&source(advancing)).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+        let content = std::fs::read_to_string(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        content
+    };
+    for advancing in [
+        "AFTER ADVANCING CH1", "BEFORE ADVANCING CH1", "AFTER ADVANCING CH12", "BEFORE ADVANCING CH12",
+        "AFTER ADVANCING POCKET", "BEFORE ADVANCING POCKET", "AFTER ADVANCING SAME", "BEFORE ADVANCING SAME",
+    ] {
+        assert_eq!(execute(advancing), "\na\nb\n", "{advancing}");
+    }
+}

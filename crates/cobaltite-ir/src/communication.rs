@@ -191,6 +191,7 @@ impl Lowerer<'_> {
 
     pub fn send(&mut self, s: &Rc<Tree>) -> Result<()> {
         let (mut cd, mut from, mut end, mut advance, mut before, mut replacing) = (None, None, None, None, None, false);
+        let mut after_one = false;
         let mut last = String::new();
         for p in parts(s) {
             match p {
@@ -216,7 +217,11 @@ impl Lowerer<'_> {
                         }
                         "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
                             advance = Some(match self.channel(&n)? {
-                                Some(advance) => advance,
+                                Some(crate::environment::Channel::Advance(advance)) => advance,
+                                Some(crate::environment::Channel::AfterOne) => {
+                                    after_one = true;
+                                    Advance::Lines(Expression::Number(Decimal::new(1, 0)))
+                                }
                                 None => Advance::Lines(self.number_of(self.value(&n)?, &n)?),
                             });
                         }
@@ -235,6 +240,9 @@ impl Lowerer<'_> {
             }
         }
         let Some(cd) = cd.filter(|_| before.is_some() == advance.is_some()) else { return unsupported(s) };
+        if after_one {
+            before = Some(false);
+        }
         if from.is_none() && end.is_none() {
             return error(s, "SEND needs FROM, or WITH and what ends here");
         }

@@ -646,14 +646,19 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 5 of the rules for executing programs are not known for Micro Focus, and one
+**Micro Focus comes first.** 4 of the rules for executing programs are not known for Micro Focus, and one
 only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which tells which manuals were searched
 (all Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0,
 Object COBOL 4.1, Server Express 2.0 and 5.0, COBOL for UNIX on HP MPE/iX 5.0). Not found: `sort.sort-return`,
-`files.declaratives-after-close`, `files.advancing-names` (what `C01` to `C12` do). `objects` is not a value
+`files.declaratives-after-close`. `objects` is not a value
 we have: the classes of Micro Focus are not those of IBM.
 `files.first-declarative` is only told for `USE BEFORE REPORTING` (HRLHLHRWRI1C), as `innermost`; it does not matter
 until `files.declaratives-after-close` is known, as every declarative for a mode needs that.
+`files.advancing-names` was found on 2026-12-16 in the Programmer's Guide of Object COBOL 4.1 (`prdevc.htm`,
+Function Names and Printer Channels), which the earlier search did not read: on DOS, Windows and OS/2 a `WRITE`
+which references `C01` to `C12`, `S01` to `S05` or `CSP` acts as if the `AFTER 1` phrase had been specified.
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml) has `advancing-names = "as-after-1"`. The same guide of
+Server Express 2.0 tells only of UNIX, where the channels are lines of the form which `COBLPFORM` sets.
 The most important is how `DISPLAY` shows `COMP-3` with a sign, `SIGN LEADING` which is not separate, and
 `COMP-X`: nothing was found but that they get a separate sign (HRLHLHPDF80D). A positive `COMP-5` has a `+` in front,
 as an example of the manual shows (BINARY-LONG in GUID-B798A606 of 9.0). That positive numbers of USAGE `DISPLAY`
@@ -669,9 +674,12 @@ as HRLHLHPDF80D (USAGE other than DISPLAY or included signs become USAGE DISPLAY
 size is that after conversion), and the formats of COMP-1 and COMP-2 (`-.9(8)E-99`, `-.9(18)E-99`). It says
 nothing of where the separate sign goes, nor of COMP-X. `SORT-RETURN` there is only `S9(4) COMP` and ends
 SORT or MERGE (`lrclan.htm`, `lrpdfa.htm` 14.1.1), not whether another program has its own; Object COBOL 4.1
-`cyadir.htm` tells `RETURN-CODE` of a called program, not `SORT-RETURN`. `C01` to `C12` are only in the
+`cyadir.htm` tells `RETURN-CODE` of a called program, not `SORT-RETURN`. `C01` to `C12` are in the
 table of function names of SPECIAL-NAMES (`lrpdf2.htm` Table 6-1), which does not tell what `ADVANCING C01`
 does; the `WRITE` rule (`lrpdfc.htm`) tells channels by the integers 1 to 9 and A, B, C, not C01 to C12.
+The Programmer's Guide of the same book (`prdevc.htm`) tells it: that of Object COBOL 4.1 for DOS, Windows and
+OS/2 (they act as `AFTER 1`, see above), and that of Server Express 2.0 for UNIX, where they are emulated by line
+feeds and form feeds at the lines which `COBLPFORM` gives.
 The `USE` statement there tells no more of the files of a declarative for a mode than HRLHLHPDFC0C did.
 Object COBOL 4.1 and 4.1.20 for UNIX here have the Programmer's Guide, not the Language Reference.
 

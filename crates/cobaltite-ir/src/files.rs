@@ -856,6 +856,7 @@ impl Lowerer<'_> {
 
     pub fn write(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let (mut from, mut advance, mut before, mut lock) = (None, None, None, false);
+        let mut after_one = false;
         for p in parts(s) {
             match p {
                 Part::Word(w) => match w.as_str() {
@@ -871,7 +872,11 @@ impl Lowerer<'_> {
                     "identifier" | "literal" if before.is_none() => from = Some(n),
                     "identifier" | "mnemonicName" | "integer" | "zero" if before.is_some() => {
                         advance = Some(match self.channel(&n)? {
-                            Some(advance) => advance,
+                            Some(crate::environment::Channel::Advance(advance)) => advance,
+                            Some(crate::environment::Channel::AfterOne) => {
+                                after_one = true;
+                                Advance::Lines(Expression::Number(Decimal::new(1, 0)))
+                            }
                             None => Advance::Lines(self.number_of(self.value(&n)?, &n)?),
                         });
                     }
@@ -881,6 +886,9 @@ impl Lowerer<'_> {
         }
         if before.is_some() != advance.is_some() {
             return unsupported(s);
+        }
+        if after_one {
+            before = Some(false);
         }
         let (file, record) = self.record_of(s, from, false)?;
         if lock {

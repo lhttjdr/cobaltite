@@ -294,13 +294,14 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 52 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 5 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 53 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 4 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
 
-有十一条规则具有仅用于 Micro Focus 的值：
+有十二条规则具有仅用于 Micro Focus 的值：
 
 - `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
 - `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
+- `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
 - `comp-5 = "wraps"`，用于 `COMP-5` 和 `COMP-X`：它们以二进制补码形式得到负数，即使 PICTURE 没有符号也是如此；是否发生长度溢出（size error）按 PICTURE 的位数判断。
