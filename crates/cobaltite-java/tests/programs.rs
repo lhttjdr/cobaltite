@@ -812,3 +812,30 @@ fn concatenation_of_literals() {
     let long = format!("DISPLAY \"{}\" &\n \"{}\".\n{procedure}", "A".repeat(100), "B".repeat(100));
     check_groups_by("concatenation", &[vec![source("JOINED", data, &long)]], &[], Dialect::GnuCobol);
 }
+
+/// ALTER changes where the GO TO of a paragraph goes. In an independent segment it goes where it
+/// went at first again when control comes into the segment from another one, by PERFORM, GO TO
+/// or from the end of the one before, but not when a PERFORM comes back (IBM and Micro Focus);
+/// GnuCOBOL leaves it as ALTER left it. A GO TO without a name does nothing until it is altered.
+#[test]
+fn alter_and_independent_segments() {
+    let segments = "MAIN SECTION.\nM1.\n    PERFORM A1 THRU A9 PERFORM A1 THRU A9 PERFORM B1 GO TO C1.\n\
+                    F1.\n    DISPLAY 'F1 ' N.\n\
+                    SA SECTION 60.\nA1.\n    ADD 1 TO N.\nA2.\n    GO TO A3.\n\
+                    A3.\n    DISPLAY 'A3 ' N ALTER A2 TO PROCEED TO A4 PERFORM F1 GO TO A2.\n\
+                    A4.\n    DISPLAY 'A4 ' N.\nA9.\n    EXIT.\n\
+                    SB SECTION 61.\nB1.\n    PERFORM A1 THRU A9.\n\
+                    SC SECTION 62.\nC1.\n    DISPLAY 'C1 ' N IF N > 5 STOP RUN END-IF GO TO A2.";
+    let fixed = "P0.\n    ALTER P1 TO PROCEED TO P3.\nP1.\n    GO TO P2.\nP2.\n    DISPLAY 'P2' STOP RUN.\n\
+                 P3.\n    DISPLAY 'P3 ' N ADD 1 TO N IF N < 3 GO TO P1 END-IF ALTER P1 TO PROCEED TO P2 GO TO P1.";
+    let nothing = "P0.\n    PERFORM P1 ALTER P1 TO PROCEED TO P3 PERFORM P1 STOP RUN.\nP1.\n    GO TO.\nP2.\n    DISPLAY 'P2'.\n\
+                   P3.\n    DISPLAY 'P3'.";
+    for (dialect, name) in [(Dialect::Ibm, "alter-ibm"), (Dialect::MicroFocus, "alter-mf"), (Dialect::GnuCobol, "alter-gnu")] {
+        let p = |n: &str| format!("{}{n}", name.replace('-', "").to_uppercase());
+        let mut groups = vec![vec![source(&p("S"), "01 N PIC 9 VALUE 0.", segments)], vec![source(&p("F"), "01 N PIC 9 VALUE 0.", fixed)]];
+        if dialect == Dialect::MicroFocus {
+            groups.push(vec![source(&p("N"), "01 N PIC 9 VALUE 0.", nothing)]);
+        }
+        check_groups_by(name, &groups, &[], dialect);
+    }
+}
