@@ -93,7 +93,7 @@ def %nokeywords sourceUnit =
     
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) delegateDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumDefinition                   # MF
-    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) iteratorDefinition               # MF
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) iteratorDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumDefinition                   # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) operatorDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) valueTypeDefinition              # MF
@@ -159,7 +159,7 @@ def programDefinition =
         # and the standard of 2002 for the header; leaving out the environment, data or procedure
         # division the standard of 1985 (HRLHLHPDF101).
         [ identificationDivision : %notempty (
-            [ header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
+            [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
             | omittedIdentificationHeader
             ]
 
@@ -601,7 +601,7 @@ end
 
 def delegateDefinition = %only(MF FUJITSU)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) ID | IDENTIFICATION) DIVISION .]
         delegateIdParagraph
     )
     
@@ -623,7 +623,7 @@ end
 
 def enumDefinition = %only(MF FUJITSU)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ID | IDENTIFICATION) DIVISION .]
         enumIdParagraph
     )
     
@@ -657,7 +657,7 @@ end
 
 def iteratorDefinition = %only(MF)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ID | IDENTIFICATION) DIVISION .]
         iteratorIdParagraph
     )
     
@@ -729,7 +729,7 @@ end
 
 def valueTypeDefinition = %only(MF)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ID | IDENTIFICATION) DIVISION .]
         valueTypeIdParagraph
     )
     
@@ -2378,7 +2378,7 @@ private def dataDescriptionEntry_format1 =
     | %except(IBM ILE TANDEM MF ISO<2002) FROM (identifier | literal) [TO identifier]
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (PUBLIC | PRIVATE | PROTECTED | INTERNAL | STATIC)
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] CONSTANT                    # [MF managed COBOL]
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
     | %only(MF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
@@ -3203,7 +3203,7 @@ def usageOperand =
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) UNSIGNED-SHORT
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) STRING                                # *.NET *JVM
     | sqlType                               # [IBM Db2], Oracle Pro*COBOL
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'TYPE' managedTypeName                # *.NET *JVM
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'TYPE' managedTypeName                # *.NET *JVM
     | %only(MF FUJITSU GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) typedefName (%not typeNameGoesOn)  # *MF, GNU Cobol
     | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) className (%not typeNameGoesOn)       # *.NET *JVM
     | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at cobolWord) managedTypeName       # *.NET *JVM
@@ -4197,7 +4197,7 @@ def acceptScreenSizeData =
     identifier FROM (LINES | COLUMNS)
 end
 
-def acceptFromCommandLine = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONOSVS ICONVSC2 ICONMF)
+def acceptFromCommandLine = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
     identifier FROM (COMMAND-LINE | ARGUMENT-NUMBER | ARGUMENT-VALUE)
     ![onException | notOnException]
 end
@@ -4973,7 +4973,7 @@ end
 
 def evaluateStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85)
     # VS COBOL II 1.0 has no ALSO (HRCDRHCDIR76).
-    EVALUATE subject (%except(FLAGVSC2<2) ALSO subject)* 
+    EVALUATE subject (%except(FLAGVSC2<2 ICONANS85) ALSO subject)* 
     (when)+ 
     [whenOther]
     [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-EVALUATE]
@@ -5004,7 +5004,7 @@ end
 
 
 def when =
-    WHEN (%not OTHER) object (%except(FLAGVSC2<2) ALSO object)* [nestedStatements]
+    WHEN (%not OTHER) object (%except(FLAGVSC2<2 ICONANS85) ALSO object)* [nestedStatements]
 end
 
 def whenOther =
@@ -5683,7 +5683,7 @@ def performStatement =
     PERFORM 
     ( # Perform inline, without procedureName: of the standard of 1985 (GUID-FF194F09 of Enterprise
       # Developer 11.0).
-      %except(FLAGOSVS FLAGDOSVS) (
+      %except(FLAGOSVS FLAGDOSVS ICONANS85) (
         [ times
         | until
         | varyingThrough
@@ -6100,7 +6100,7 @@ def sortStatement =
           )+
         )*
 
-        [ duplicates : %except(FLAGOSVS FLAGDOSVS ICONANS85) [WITH] DUPLICATES [IN ORDER] ]
+        [ duplicates : [WITH] DUPLICATES [IN ORDER] ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
     )
 end
@@ -6463,8 +6463,8 @@ def unstringStatement =
     [[WITH] POINTER identifier]
     [TALLYING [IN] identifier]
     
-    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-UNSTRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | ![onOverflow | notOnOverflow] [%except(FLAGOSVS FLAGDOSVS) `end : END-UNSTRING]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85) `end : END-UNSTRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onOverflow | notOnOverflow] [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-UNSTRING]
     )
 end
 

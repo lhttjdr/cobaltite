@@ -846,7 +846,28 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).collect()
+        // The same for FLAG of the dialects with icons, by the icons of the box of each; what is
+        // within syntax objected to already is left to that.
+        let by_icons = this.word_directives.flags_errors().filter(|_| self.name == "MF").and_then(|f| ICON_DIALECTS.iter().find(|(d, _)| *d == f));
+        let objected = if by_icons.is_some() { this.objections(uses) } else { Vec::new() };
+        let inside = |t: &TokenRef| {
+            let at = t.start();
+            objected.iter().any(|u| {
+                let (first, last) = (u.first.start(), u.last.start());
+                first.resource() == at.resource() && first.position_in_file <= at.position_in_file && at.position_in_file <= last.position_in_file
+            })
+        };
+        let iconed = tree.filter(|_| by_icons.is_some()).map(by_box_icons).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
+            let (flag, has) = by_icons?;
+            if icons.iter().any(|i| has.contains(i)) || inside(&token) {
+                return None;
+            }
+            let word = all_words.starting_with(&token);
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!("{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.", word.text(), self.title);
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(iconed).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1363,6 +1384,41 @@ fn pieces(source: &[Data]) -> Vec<String> {
         goes_on = is_word;
     }
     pieces
+}
+
+/// What the rest of the program tells, with the icons of its box in the Language Reference of
+/// Enterprise Developer 11.0, for FLAG of the dialects with icons. A relative subscript of a data
+/// name is not here: its box has ANS85 (GUID-651DDF89), which all of them have; neither is a
+/// recording mode of a line sequential file, which no format has, while the file description
+/// itself is here.
+fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+    // GUID-651DDF89: an arithmetic expression ISO2002 MF, a data name after an index name MF.
+    // Without the REPOSITORY paragraph, of ISO2002, a name with parentheses is a table.
+    let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> =
+        arithmetic_subscripts(tree).into_iter().map(|t| (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..])).collect();
+    found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
+    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
+    // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
+    found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
+    // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF.
+    found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    found.extend(by_file_formats(tree, "VSC2").into_iter().filter_map(|(t, what)| {
+        let icons: &'static [&'static str] = match what {
+            // HRLHLHRWRI01IMG.
+            "recording mode of a report file" | "data name in the LABEL clause of a report file" => &["OSVS"],
+            "DATA RECORDS of a report file" => &["OSVS", "MF"],
+            // HRLHLHPDF302IMG.
+            "line sequential file description entry" => &["MF", "XOPEN"],
+            // HRLHLHPDF406IMG, HRLHLHPDF407IMG.
+            "recording mode of a relative file" | "recording mode of an indexed file" => &["MF"],
+            // HRLHLHPDF210IMG (SELECT format 5).
+            "EXTERNAL or DYNAMIC after ASSIGN TO of a sort file" | "FILE STATUS of a sort file" => &["MF"],
+            _ => return None,
+        };
+        Some((t, what, icons))
+    }));
+    found
 }
 
 /// The relative subscripts whose name is not that of an index, which INDEXED BY defines.
