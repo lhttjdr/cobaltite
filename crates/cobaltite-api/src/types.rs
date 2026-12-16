@@ -855,6 +855,42 @@ pub struct BackendInfo {
     pub mock: bool,
 }
 
+/// For which compiler a source was written, by what is in it, as `cobaltite detect`
+/// tells. Shown in the status bar of the desktop application.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DetectedDialect {
+    /// The dialect of the settings, which it was not parsed with.
+    pub configured: Dialect,
+    pub verdict: DetectVerdict,
+    /// For [`DetectVerdict::Certain`] and [`DetectVerdict::Probable`]: the name of the
+    /// syntax, such as `MF`, and its title.
+    pub syntax: Option<String>,
+    pub title: Option<String>,
+    /// The syntaxes which are left, by their names. For [`DetectVerdict::Open`].
+    pub candidates: Vec<String>,
+    /// The dialects of the settings which fit: those of the syntax, or of the
+    /// candidates. Empty when nothing tells.
+    pub fits: Vec<Dialect>,
+    /// What tells it, such as `SCREEN (screen section)`, with its line.
+    pub why: Option<String>,
+    pub line: Option<i32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DetectVerdict {
+    /// Something in the source is only for this one.
+    Certain,
+    /// The others are excluded, or hints tell it.
+    Probable,
+    /// One of several.
+    Open,
+    /// Nothing tells any compiler apart.
+    Common,
+    /// The source could not be parsed.
+    Unknown,
+}
+
 /// Grammar source for the grammar view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GrammarText {

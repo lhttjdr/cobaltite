@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cobaltite_api::{
-    ApiError, Backend, CancelFlag, FileIndex, GrammarText, IndexProgress, ParseId, ParseRequest, ParseResult,
+    ApiError, Backend, CancelFlag, DetectedDialect, FileIndex, GrammarText, IndexProgress, ParseId, ParseRequest, ParseResult,
     ParserSettings, Semantics,
 };
 use cobaltite_project::{root_of, update, Config, ConfigError, ProjectInfo, Workspace, FILE_NAME};
@@ -253,6 +253,14 @@ pub async fn save_config(state: State<'_, AppState>, text: String) -> CmdResult<
 pub async fn parse_file(state: State<'_, AppState>, path: String) -> CmdResult<ParseResult> {
     let (backend, settings) = (state.backend.clone(), state.open.settings(&path));
     blocking(move || backend.parse(&ParseRequest { path, settings })).await
+}
+
+/// For which compiler a file was written, by what is in it, with the dialect the
+/// project has for it.
+#[tauri::command]
+pub async fn detect_dialect(state: State<'_, AppState>, path: String) -> CmdResult<DetectedDialect> {
+    let (backend, settings) = (state.backend.clone(), state.open.settings(&path));
+    blocking(move || backend.detect_dialect(&path, &settings)).await
 }
 
 #[tauri::command]

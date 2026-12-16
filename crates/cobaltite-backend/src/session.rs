@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
-use cobaltite_api::{ApiError, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat, SqlPrecompiler};
+use cobaltite_api::{ApiError, DetectVerdict, DetectedDialect, Dialect, ParseResult, ParserSettings, SourceFormat as ApiFormat, SqlPrecompiler};
 use cobaltite_cobol::{SourceFormat, TabStops};
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_core::sources::line_endings;
@@ -277,5 +277,73 @@ impl Session {
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
         let text = read_source(path, settings)?;
         self.parse_text(path, text, settings)
+    }
+
+    /// For which compiler a file was written, by what is in it: as `cobaltite detect`
+    /// tells, for the one file. It is parsed without a dialect, as the detector needs.
+    pub fn detect_dialect(&mut self, path: &str, settings: &ParserSettings) -> Result<DetectedDialect, ApiError> {
+        use cobaltite_parser::detect::{Detector, Verdict};
+        let text = read_source(path, settings)?;
+        let opts = options(path, &text, settings)?;
+        let set = self.grammars.get(settings)?;
+        let extensions: Vec<&str> = opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+        cobaltite_cobol::files::CobolFiles::set_thread_copybook_extensions(Some(&extensions));
+        let config = cobaltite_parser::ParserConfig {
+            format: opts.format,
+            preprocessing: opts.preprocessing,
+            copybook_paths: opts.copybook_paths,
+            tab_length: opts.tab_length,
+            tab_stops: opts.tab_stops,
+            build_trees: true,
+            keep_tokens: true,
+            dialect: None,
+            defines: opts.defines,
+            ..Default::default()
+        };
+        let parser = cobaltite_parser::CobolParser::with_grammars(config, set.grammars.clone())
+            .map_err(|e| ApiError::new(format!("Invalid parser settings: {e}")))?;
+        let mut detector = Detector::default();
+        detector.add(path, &parser.parse_text(Some(Path::new(path)), &text));
+        let report = detector.report();
+        let title = |name: &str| cobaltite_parser::DIALECTS.iter().find(|d| d.name == name).map(|d| d.title.to_string());
+        let (verdict, syntax) = match report.verdict {
+            Verdict::Certain(d) => (DetectVerdict::Certain, Some(d)),
+            Verdict::Probable(d) => (DetectVerdict::Probable, Some(d)),
+            Verdict::Open => (DetectVerdict::Open, None),
+            Verdict::Common => (DetectVerdict::Common, None),
+            Verdict::Unknown => (DetectVerdict::Unknown, None),
+        };
+        let candidates: Vec<String> = match verdict {
+            DetectVerdict::Open => report.candidates.iter().map(|(d, _)| d.name.to_string()).collect(),
+            _ => Vec::new(),
+        };
+        let fits = match syntax {
+            Some(d) => settings_of(d),
+            None => candidates.iter().flat_map(|d| settings_of(d)).collect(),
+        };
+        let evidence = report.exclusive.first().or(report.hints.first());
+        Ok(DetectedDialect {
+            configured: settings.dialect,
+            verdict,
+            syntax: syntax.map(str::to_string),
+            title: syntax.and_then(title),
+            candidates,
+            fits,
+            why: evidence.map(|e| e.what.clone()),
+            line: evidence.map(|e| e.line),
+        })
+    }
+}
+
+/// The dialects of the settings which have the syntax of the given name.
+fn settings_of(syntax: &str) -> Vec<Dialect> {
+    match syntax {
+        "IBM" => vec![Dialect::Ibm],
+        "MF" => vec![Dialect::Mf],
+        "FUJITSU" => vec![Dialect::Fujitsu, Dialect::Fujitsu64],
+        "HITACHI" => vec![Dialect::Hitachi, Dialect::Hitachi64],
+        "GC" => vec![Dialect::Gc],
+        "ISO" => vec![Dialect::Iso1985],
+        _ => Vec::new(),
     }
 }
