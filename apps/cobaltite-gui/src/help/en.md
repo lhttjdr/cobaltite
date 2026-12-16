@@ -42,6 +42,12 @@ xpath = "count(//paragraph)"
 Paths are relative to the file. **Project settings** has a form for all
 options. The form and the text change each other, and comments stay.
 
+The dialect is at the bottom of the window. With a file open, it is the one this file
+has in the settings, and what is in the file is detected as well: where they differ,
+both are shown, marked. Click it to choose another dialect: it is written into
+`cobaltite.toml`, for the whole project, and the files are parsed again with it. A file
+whose `[[override]]` gives it a dialect of its own keeps that one.
+
 ## Overview
 
 One row for each program. The strip shows the program from its first line to

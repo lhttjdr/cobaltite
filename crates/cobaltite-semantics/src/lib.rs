@@ -147,6 +147,8 @@ pub struct Program {
     pub constants: Vec<Constant>,
     pub files: Vec<File>,
     pub procedures: Vec<Procedure>,
+    /// [MF] The items which blocks of the procedure division declare, in the order of the source.
+    pub locals: Vec<BlockLocal>,
     /// Names from SPECIAL-NAMES, the report, screen and communication sections,
     /// keys of files made of several items, and items which the compiler adds.
     pub others: Vec<OtherName>,
@@ -176,6 +178,51 @@ pub enum Section {
     /// The area of a communication description (CD), and the records for it.
     Communication,
     Other,
+    /// [MF] What a block of the procedure division declares: see [`BlockLocal`].
+    Block,
+}
+
+/// [MF] An item which a block of the procedure division declares: a parameter or the RETURNING
+/// item of a parameterized section (GUID-5F718DAC and HRLHLHPDF601 of Visual COBOL 9.0), or one
+/// of DECLARE (GUID-E7356F19). Paragraphs and sections are blocks, and it is known from where it
+/// is declared to the end of its block. It is a record of its own, with [`Section::Block`].
+#[derive(Clone, Debug)]
+pub struct BlockLocal {
+    pub item: ItemId,
+    /// The paragraph or section, in [`Program::procedures`], whose block it is in; `None` before
+    /// the first of them.
+    pub block: Option<usize>,
+    pub role: LocalRole,
+}
+
+#[derive(Clone, Debug)]
+pub enum LocalRole {
+    /// A parameter, with its default value, in the order of the header.
+    Parameter { passing: calls::Passing, default: Option<Rc<Tree>> },
+    Returning,
+    /// Of this DECLARE statement, with the value it is given, if any.
+    Declared { statement: Rc<Tree>, value: Option<Rc<Tree>> },
+}
+
+impl Program {
+    /// The locals of a block: of a section, also those of its paragraphs.
+    pub fn locals_of(&self, block: usize) -> impl Iterator<Item = &BlockLocal> + '_ {
+        let p = &self.procedures;
+        self.locals.iter().filter(move |l| l.block.is_some_and(|b| b == block || p[b].section == Some(block)))
+    }
+
+    /// The parameters of a parameterized section, in order, and its RETURNING item.
+    pub fn signature(&self, section: usize) -> (Vec<&BlockLocal>, Option<&BlockLocal>) {
+        let own = || self.locals.iter().filter(move |l| l.block == Some(section));
+        let params = own().filter(|l| matches!(l.role, LocalRole::Parameter { .. })).collect();
+        (params, own().find(|l| matches!(l.role, LocalRole::Returning)))
+    }
+
+    /// Whether a section has parameters or a RETURNING item in its header.
+    pub fn is_parameterized(&self, procedure: usize) -> bool {
+        let p = &self.procedures[procedure];
+        p.is_section && p.node.has_child("sectionParameters")
+    }
 }
 
 /// A data description entry, except for levels 88 (see [`Condition`]) and 78

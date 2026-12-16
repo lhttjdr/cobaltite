@@ -912,16 +912,242 @@ def prepareStatement =
   end
 end
 
-# An anonymous block of PL/SQL, which Pro*COBOL takes as one statement (E-28, ch. 6). Only the
-# statements of SQL in it are known, so that their tables are found, and its host variables;
-# each statement of SQL is walled at its semicolon, or at the parenthesis which closes a query
+# An anonymous block of PL/SQL, which Pro*COBOL takes as one statement (E-28, ch. 6). Its
+# structure is parsed (PL/SQL Language Reference 23, ch. 13): declarations, statements and
+# exception handlers, with assignments, IF, CASE, the loops, nested blocks, calls, cursors,
+# EXECUTE IMMEDIATE and the statements of SQL. Expressions are not: only their host variables,
+# their parentheses, which may be the arguments of a call, and the queries in those. A block
+# whose structure is not understood, as one with a CASE in a condition, is taken as it was
+# before: only its statements of SQL and its host variables are known.
+#
+# Each statement of SQL is walled at its semicolon, or at the parenthesis which closes a query
 # in PL/SQL, as `FOR R IN (SELECT ...) LOOP`, so that it does not take the PL/SQL after it.
 def plsqlBlockStatement =                            # [Pro*COBOL E-28]
     EXECUTE (%at (DECLARE | BEGIN))
-    ( plsqlSql
-    | hostParameterSpecification
-    | plsql: _
-    )*
+    ( plsqlBlock (%at eof)
+    | ( plsqlSql
+      | hostParameterSpecification
+      | plsql: _
+      )*
+    )
+
+  where def plsqlBlock =
+      [ DECLARE plsqlDeclaration* ]
+      BEGIN plsqlStatement+
+      [ EXCEPTION plsqlHandler+ ]
+      # Pro*COBOL takes the semicolon after the last END as the end of the statement.
+      END [ (%not ';') identifier ] ( ';' | (%at eof) )
+  end
+
+  where def plsqlDeclaration =
+      (%not (BEGIN | END))
+      ( plsqlCursor
+      | plsqlSubprogram
+      | plsqlOtherDeclaration
+      | plsqlVariable
+      )
+
+    where def plsqlCursor =
+        CURSOR identifier [ plsqlArguments ] [ RETURN plsqlType ] IS plsqlSql ';'
+    end
+
+    # A procedure or function of the block, or only its declaration.
+    where def plsqlSubprogram =
+        ( PROCEDURE | FUNCTION ) identifier [ plsqlArguments ] [ RETURN plsqlType ]
+        ( ';'
+        | ( IS | AS ) plsqlDeclaration*
+          BEGIN plsqlStatement+
+          [ EXCEPTION plsqlHandler+ ]
+          END [ (%not ';') identifier ] ';'
+        )
+    end
+
+    where def plsqlOtherDeclaration =
+        ( TYPE | SUBTYPE | PRAGMA ) plsqlRest ';'
+    end
+
+    # `N NUMBER(5) := 0;`, `E EXCEPTION;`
+    where def plsqlVariable =
+        identifier [ CONSTANT ] plsqlType [ NOT NULL ]
+        [ ( ':' ++ '=' | ':=' | DEFAULT ) ( plsqlValue: plsqlExpression ) ] ';'
+    end
+
+    where def plsqlType =
+        ( plsqlArguments
+        | plsql: ( (%not (';' | ':' | ':=' | ')' | DEFAULT | NOT | IS | AS | CONSTANT)) _ )
+        )+
+    end
+  end
+
+  where def plsqlStatement =
+      plsqlLabel*
+      (%not (END | ELSE | ELSIF | WHEN | EXCEPTION))
+      ( plsqlBlock
+      | plsqlIf
+      | plsqlCase
+      | plsqlLoop
+      | plsqlExecuteImmediate
+      | plsqlOpen
+      | plsqlFetch
+      | plsqlClose
+      | plsqlSql ';'
+      | plsqlAssignment
+      | plsqlNull: NULL ';'
+      | plsqlExit
+      | plsqlReturn: RETURN [ plsqlExpression ] ';'
+      | plsqlRaise: RAISE [ plsqlName ] ';'
+      | plsqlGoto: GOTO identifier ';'
+      | plsqlCall
+      | plsqlOther: plsqlRest ';'
+      )
+
+    where def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
+
+    where def plsqlIf =
+        IF plsqlCondition THEN plsqlStatement+
+        ( ELSIF plsqlCondition THEN plsqlStatement+ )*
+        [ ELSE plsqlStatement+ ]
+        END IF ';'
+    end
+
+    where def plsqlCase =
+        CASE [ (%not WHEN) plsqlSelector ]
+        ( WHEN plsqlCondition THEN plsqlStatement+ )+
+        [ ELSE plsqlStatement+ ]
+        END CASE [ (%not ';') identifier ] ';'
+
+      where def plsqlSelector =
+          ( plsqlArguments
+          | hostParameterSpecification
+          | plsql: ( (%not (WHEN | ';' | ')')) _ )
+          )+
+      end
+    end
+
+    # LOOP, WHILE ... LOOP, FOR ... IN ... LOOP
+    where def plsqlLoop =
+        [ WHILE ( plsqlWhile: plsqlUntilLoop )
+        | FOR identifier IN ( plsqlRange: plsqlUntilLoop )
+        ]
+        LOOP plsqlStatement+
+        END LOOP [ (%not ';') identifier ] ';'
+
+      where def plsqlUntilLoop =
+          ( plsqlArguments
+          | hostParameterSpecification
+          | plsql: ( (%not (LOOP | ';' | ')')) _ )
+          )+
+      end
+    end
+
+    where def plsqlExecuteImmediate =
+        EXECUTE IMMEDIATE plsqlDynamicText
+        [ plsqlInto ]
+        [ plsqlUsing ]
+        [ ( RETURNING | RETURN ) plsqlInto ]
+        ';'
+    end
+
+    # The text of EXECUTE IMMEDIATE or OPEN ... FOR.
+    where def plsqlDynamicText =
+        ( plsqlArguments
+        | hostParameterSpecification
+        | plsql: ( (%not (INTO | BULK | USING | RETURNING | RETURN | ';' | ')')) _ )
+        )+
+    end
+
+    where def plsqlOpen =
+        OPEN plsqlCursorName [ plsqlArguments ]
+        [ FOR ( plsqlSql | plsqlDynamicText ) [ plsqlUsing ] ]
+        ';'
+    end
+
+    where def plsqlFetch =
+        FETCH plsqlCursorName plsqlInto [ LIMIT plsqlExpression ] ';'
+    end
+
+    where def plsqlClose =
+        CLOSE plsqlCursorName ';'
+    end
+
+    where def plsqlCursorName =  ( hostParameterSpecification | identifier )  end
+
+    where def plsqlInto =
+        [ BULK COLLECT ] INTO plsqlTarget ( ',' plsqlTarget )*
+    end
+
+    where def plsqlUsing =
+        USING plsqlBind ( ',' plsqlBind )*
+
+      where def plsqlBind =
+          [ IN [ OUT ] | OUT ]
+          ( plsqlArguments
+          | hostParameterSpecification
+          | plsql: ( (%not (',' | RETURNING | RETURN | ';' | ')')) _ )
+          )+
+      end
+    end
+
+    where def plsqlAssignment =
+        plsqlTarget ( ':' ++ '=' | ':=' ) plsqlExpression ';'
+    end
+
+    # `:X`, `V`, `R.FIELD`, `T(I)`
+    where def plsqlTarget =
+        ( hostParameterSpecification
+        | identifier ( '.' identifier | plsqlArguments )* )
+    end
+
+    where def plsqlExit =
+        ( EXIT | CONTINUE ) [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
+    end
+
+    where def plsqlCall =
+        plsqlName [ plsqlArguments ] ';'
+    end
+  end
+
+  where def plsqlHandler =
+      WHEN plsqlCondition THEN plsqlStatement+
+  end
+
+  where def plsqlName =  identifier ( '.' identifier )*  end
+
+  # Up to the semicolon of the statement.
+  where def plsqlExpression =
+      ( plsqlArguments
+      | hostParameterSpecification
+      | plsql: ( (%not (';' | ')')) _ )
+      )+
+  end
+
+  where def plsqlCondition =
+      ( plsqlArguments
+      | hostParameterSpecification
+      | plsql: ( (%not (THEN | ';' | ')')) _ )
+      )+
+  end
+
+  # What the parts of PL/SQL above do not tell apart, up to the semicolon. Not across the words
+  # of the structure, so that one which is not understood is not taken as a statement.
+  where def plsqlRest =
+      ( plsqlSql
+      | plsqlArguments
+      | hostParameterSpecification
+      | plsql: ( (%not (';' | ')' | BEGIN | DECLARE | END | THEN | ELSE | ELSIF | WHEN | LOOP | EXCEPTION)) _ )
+      )+
+  end
+
+  # Parentheses: the arguments of a call, a query, or part of an expression.
+  where def plsqlArguments =
+      '('
+      ( plsqlSql
+      | plsqlArguments
+      | hostParameterSpecification
+      | plsql: ( (%not (')' | ';')) _ )
+      )*
+      ')'
+  end
 
   where def plsqlSql =
       ( %balancing

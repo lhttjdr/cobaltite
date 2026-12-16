@@ -685,3 +685,26 @@ fn incomplete_parse_is_where_the_text_starts_which_could_not_be_parsed() {
     assert_eq!((e.line, e.column), (Some(10), Some(5)));
     check_consistency(&r);
 }
+
+#[test]
+fn detects_the_dialect_of_a_file() {
+    let dir = temp_dir("detect");
+    let b = CobaltiteBackend::new();
+    let settings = ParserSettings { format: SourceFormat::Fixed, dialect: Dialect::Mf, ..Default::default() };
+    let detect = |name: &str, before: &str, data: &str| {
+        let lines = [before, "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", data, "PROCEDURE DIVISION.", "    STOP RUN."];
+        let text: String = lines.iter().filter(|l| !l.is_empty()).map(|l| format!("       {l}\n")).collect();
+        let path = dir.join(name);
+        std::fs::write(&path, text).unwrap();
+        b.detect_dialect(&path.to_string_lossy(), &settings).unwrap()
+    };
+    // The dialect of the settings does not matter.
+    let d = detect("gc.cbl", "", "01 A BINARY-INT.");
+    assert_eq!((d.verdict, d.syntax.as_deref(), &d.fits[..]), (DetectVerdict::Certain, Some("GC"), &[Dialect::Gc][..]));
+    assert_eq!((d.title.as_deref(), d.line), (Some("GnuCOBOL"), Some(5)));
+    let d = detect("ibm.cbl", "CBL TRUNC(BIN)", "01 A PIC X.");
+    assert_eq!((d.verdict, &d.fits[..], d.line), (DetectVerdict::Certain, &[Dialect::Ibm][..], Some(1)));
+    let d = detect("common.cbl", "", "01 A PIC X.");
+    assert_eq!((d.verdict, d.fits.len(), d.why, d.configured), (DetectVerdict::Common, 0, None, Dialect::Mf));
+    std::fs::remove_dir_all(&dir).ok();
+}

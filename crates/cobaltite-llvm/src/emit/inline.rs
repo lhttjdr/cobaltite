@@ -106,6 +106,8 @@ fn integer(p: &Place) -> Option<Number> {
     }
     let fits = match n.repr {
         Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => (1..=8).contains(&p.size),
+        // The characters of signs as IBM has them are left to the runtime.
+        Repr::Zoned(_) if n.ebcdic_sign => false,
         // As many digits as the picture has, and a character for a separate sign.
         Repr::Zoned(place) => {
             let separate = separate_sign(n, place);
@@ -785,13 +787,13 @@ mod tests {
         // As far as decimals of 38 digits.
         assert_eq!(b(0, LIMIT - 1).sum(b(0, 1)), None);
         assert_eq!(b(-(1 << 64), 1 << 64).product(b(0, 1 << 64)), None);
-        assert_eq!(item_bounds(&Number { repr: Repr::Binary, digits: 4, scale: 0, signed: true }, 2), b(-32768, 32767));
-        assert_eq!(item_bounds(&Number { repr: Repr::Wrapped { is_little: true }, digits: 4, scale: 0, signed: false }, 8), b(0, u64::MAX as i128));
+        assert_eq!(item_bounds(&Number { repr: Repr::Binary, digits: 4, scale: 0, signed: true, ebcdic_sign: false }, 2), b(-32768, 32767));
+        assert_eq!(item_bounds(&Number { repr: Repr::Wrapped { is_little: true }, digits: 4, scale: 0, signed: false, ebcdic_sign: false }, 8), b(0, u64::MAX as i128));
         // Zoned and packed: all that the digits can make.
-        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true }, 3), b(-999, 999));
-        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Leading), digits: 3, scale: 0, signed: false }, 3), b(0, 999));
-        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: false }, 3), b(0, 99999));
-        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: true }, 3), b(-99999, 99999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, ebcdic_sign: false }, 3), b(-999, 999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Leading), digits: 3, scale: 0, signed: false, ebcdic_sign: false }, 3), b(0, 999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: false, ebcdic_sign: false }, 3), b(0, 99999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: true, ebcdic_sign: false }, 3), b(-99999, 99999));
     }
 
     #[test]

@@ -584,11 +584,11 @@ impl<'a> Translator<'a> {
         }
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
         // Except for GnuCOBOL a sum for the subscript ALL can be too large in one of its steps.
-        if all().any(|e| self.has_hexadecimal_parts(e) || (!self.ir.rules.is_exact() && has_every(e))) {
+        if all().any(|e| self.has_hexadecimal_parts(e) || (!self.keeps_digits() && has_every(e))) {
             return self.compute_parts_checked(value, stores, s, failed, succeeded);
         }
-        // There zero in MOD and REM ends the program, even with ON SIZE ERROR.
-        let is_exact = self.ir.rules.is_exact();
+        // There zero in MOD and REM ends the program, even with ON SIZE ERROR, except for IBM.
+        let is_exact = self.keeps_digits();
         let mut divisors = Vec::new();
         all().for_each(|e| find_divisors(e, !is_exact, &mut divisors));
         // A power can have no result, which is a size error, and zero to the power of zero is one, but
