@@ -1218,3 +1218,23 @@ fn xml_of_micro_focus() {
     assert!(!set("XMLPARSE\"COMPAT\""));
     assert!(!set("NOPRESERVECASE"));
 }
+
+/// IDENTIFIERLEN (GUID-E0DE015B): only so much of a name counts, 128 bytes by default, so longer
+/// names are refused.
+#[test]
+fn identifier_length() {
+    let of = |length: usize| "A".repeat(length);
+    let source = |set: &str, length: usize| fixed(set, &format!("01 {} PIC X.", of(length)), &format!("{}.\n    DISPLAY \"OK\"", of(length + 1)));
+    let lowered = |set: &str, length: usize| lowered_as(&source(set, length), SourceFormat::VARIABLE, None);
+    assert_eq!(shown(Ok(lowered("IDENTIFIERLEN\"62\"", 61).unwrap())), "OK\n");
+    let e = lowered("IDENTIFIERLEN\"62\"", 62).unwrap_err();
+    let long = |n: usize, what: &str| format!("not supported: the name {}, which has more than 62 {what}", of(n));
+    assert!(e.iter().any(|e| e.contains(&long(63, "bytes"))), "{e:?}");
+    assert!(!e.iter().any(|e| e.contains(&long(62, "bytes"))), "{e:?}");
+    let e = lowered("IDENTIFIERLEN\"30\"", 30).unwrap_err();
+    assert!(e.iter().any(|e| e.contains(&format!("the name {}, which has more than 30 characters", of(31)))), "{e:?}");
+    // The parser takes words of up to 63 characters, fewer than the 128 bytes of the default.
+    assert_eq!(shown(Ok(lowered("", 62).unwrap())), "OK\n");
+    let e = lowered("IDENTIFIERLEN\"40\"", 1).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: the option IDENTIFIERLEN\"40\"")), "{e:?}");
+}

@@ -519,17 +519,33 @@ impl<'a> Lowerer<'a> {
         for (node, why) in &self.program.refused {
             self.fail(Error { position: position(node), text: why.clone() });
         }
-        if self.program.settings.no_mf {
+        let p = &self.program;
+        let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
+        let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
+        let data_names: Vec<_> = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).collect();
+        let mut all = Vec::new();
+        if p.settings.no_mf {
             // LANGLEVEL"10" and below cut data names to 30 characters (HRCDRHCDIR4E), but its page
             // does not say which level NOLANGLEVEL is.
-            let p = &self.program;
-            let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
-            let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
-            let long = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).filter(|(name, _)| name.chars().count() > 30);
-            let all = long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }).collect::<Vec<_>>();
-            for e in all {
-                self.fail(e);
-            }
+            let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
+            all.extend(long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }));
+        }
+        // IDENTIFIERLEN: only so much of a name counts, so that two names which differ after it would
+        // be the same. Such names are refused rather than cut.
+        if let Some(n) = p.settings.identifier_length {
+            let files = p.files.iter().map(|f| (&f.name, &f.name_node));
+            let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
+            let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
+            // 30 and 31 are characters, 62 and 128 bytes (GUID-E0DE015B).
+            let length = |name: &str| if n < 62 { name.chars().count() } else { name.len() };
+            let what = if n < 62 { "characters" } else { "bytes" };
+            all.extend(names.filter(|(name, _)| length(name) > n).map(|(name, node)| Error {
+                position: position(node),
+                text: format!("not supported: the name {name}, which has more than {n} {what}, of which only so many count with IDENTIFIERLEN\"{n}\""),
+            }));
+        }
+        for e in all {
+            self.fail(e);
         }
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {

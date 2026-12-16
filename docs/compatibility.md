@@ -1195,6 +1195,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), which are refused for Micro Focus; and with
   `DISPLAY"CRT"` a `DISPLAY` without `UPON` is as with `UPON CRT` (GUID-4A9B6F3D), until `DISPLAY"CONSOLE"`. Its page
   lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
+  With `IDENTIFIERLEN"n"` only the first 30 or 31 characters, or 62 or 128 bytes, of a name count (GUID-E0DE015B;
+  128 is the default), so that names which differ only after them would be one: a longer name of an item, condition,
+  index, constant, file, paragraph or section, or another name, is refused rather than cut. Words have at most 63
+  characters for the parser in any case, so the default limits nothing.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
