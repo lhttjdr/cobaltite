@@ -1,11 +1,10 @@
 //! Pointers to data: USAGE POINTER, ADDRESS OF and SET ADDRESS OF.
 //!
-//! Java has no addresses. A pointer is a `Cobol.Pointer`, which has the `Cobol.Area` of a
-//! record and a place in it, so the record of which a program takes an address is in a
+//! Java has no addresses, so `Cobol.Addresses` gives them as the interpreter does: a pointer is
+//! a `long`, and a record gets an address when one is first asked for, so that the numbers are
+//! those of the interpreter. The record of which a program takes an address is in a
 //! `Cobol.Area`, and so is one which is where a pointer says: that is `Cobol.Area.unset` until
-//! SET ADDRESS OF gives it storage. What Java cannot do is to show an address as a number, or
-//! put it into bytes: DISPLAY of a pointer, a MOVE of it, a group with one used as a whole, or
-//! comparing which address is lower. The rules of Micro Focus allow none of these.
+//! SET ADDRESS OF gives it storage, which is found by its address.
 
 use std::collections::HashSet;
 
@@ -28,15 +27,16 @@ impl<'a> Translator<'a> {
         self.program.locals.iter().any(|l| l.item == record && matches!(l.role, LocalRole::Parameter { .. }))
     }
 
-    /// Refuses the address of a parameter, which Java has as a copy of the argument, or shares
-    /// with it only for one call.
+    /// Refuses the address of a parameter which Java has as a copy of the argument, or shares
+    /// with it only for one call. One whose address the program uses itself is where the
+    /// argument is (see `calls.rs`), but not when it is only passed on.
     fn check_not_parameter(&mut self, record: ItemId) -> Result<()> {
         let name = self.program.items[record].name.clone().unwrap_or_default();
         if self.is_section_parameter(record) {
             return self.no(format!("the address of {name}, a parameter of a parameterized section, which Java has as a copy"));
         }
-        if self.ir.based.iter().any(|b| b.record == record && b.parameter.is_some()) {
-            return self.no(format!("the address of {name}, a parameter of the program, which Java has as a copy or shares only for a call"));
+        if !self.based_records().contains(&record) && self.is_parameter(record) {
+            return self.no(format!("the address of {name}, a parameter of the program, which Java has as a copy, or shares only for a call"));
         }
         Ok(())
     }
@@ -79,20 +79,43 @@ impl<'a> Translator<'a> {
         p.item.is_some_and(|i| self.program.items[i].usage == Usage::Pointer) && matches!(&*p.kind, Kind::Pointer(_))
     }
 
-    /// The `Cobol.Pointer` which an address is.
+    /// The piece of storage which the interpreter gives an address for, of the storage of an
+    /// area: how many bytes it starts before the area, and its size.
+    fn piece_of(&self, area: ItemId) -> Option<(usize, usize)> {
+        let Some(base) = self.fields.base_of(area) else {
+            // An EXTERNAL record is a piece of its own.
+            let i = &self.program.items[area];
+            return i.external.then(|| (0, size_of(i)));
+        };
+        let r = self.ir.records.iter().find(|r| r.contains(&base))?;
+        Some((base - r.start, r.len()))
+    }
+
+    /// The address which an address is, as a `long`.
     pub fn pointer_value(&mut self, a: &Address) -> Result<String> {
         match a {
-            Address::Null => Ok("Cobol.Pointer.NULL".into()),
+            Address::Null => Ok("0L".into()),
             Address::Of(p) => {
                 let Some(item) = p.item else { return self.no(format!("the address of {}", p.name)) };
-                self.check_not_parameter(self.record_of(item))?;
-                let area = self.area_of(item, p)?;
-                Ok(format!("Cobol.Pointer.of({area})"))
+                let record = self.record_of(item);
+                let view = self.area_of(item, p)?;
+                let name = crate::texts::quoted(p.name.as_bytes());
+                if self.based_records().contains(&record) {
+                    let area = self.area_name(record)?;
+                    let gnucobol = self.ir.rules.has_gnucobol_pointers();
+                    return Ok(format!("Cobol.addressIn({view}, {area}, {name}, {gnucobol})"));
+                }
+                self.check_not_parameter(record)?;
+                let first = self.fields.areas.with(record).map(|a| a.first);
+                let piece = first.and_then(|f| Some((f, self.piece_of(f)?)));
+                let Some((first, (before, size))) = piece else { return self.no(format!("the address of {}", p.name)) };
+                let area = self.area_name(first)?;
+                Ok(format!("Cobol.address({view}, {area}, {before}, {size})"))
             }
             Address::In(p) => match self.based_at(p) {
                 Some(record) => {
                     self.check_not_parameter(record)?;
-                    Ok(format!("Cobol.Pointer.of({})", self.area_name(record)?))
+                    Ok(format!("{}.address()", self.area_name(record)?))
                 }
                 None if self.is_pointer_item(p) => self.path(p),
                 None => self.no(format!("the pointer {}", p.name)),
@@ -101,17 +124,36 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// A pointer item gets an address. One of four bytes only has room for some.
+    fn put_pointer(&mut self, to: &Place, value: &str) -> Result<()> {
+        let path = self.path(to)?;
+        let value = match to.size < 8 {
+            true => format!("Cobol.fitted({value}, {}, {})", to.size, crate::texts::quoted(to.name.as_bytes())),
+            false => value.to_string(),
+        };
+        self.method.line(format!("{};", crate::areas::assigned(&path, &value)));
+        Ok(())
+    }
+
     /// SET pointers, or SET ADDRESS OF.
     pub fn point(&mut self, to: &[Place], at: &Address) -> Result<()> {
-        let value = self.pointer_value(at)?;
+        let address = self.pointer_value(at)?;
+        // The address is found once.
+        let value = match to.len() > 1 && !address.ends_with('L') {
+            true => {
+                let name = self.method.names.add("address");
+                self.method.line(format!("long {name} = {address};"));
+                name
+            }
+            false => address,
+        };
         for t in to {
             if let Some(record) = self.based_at(t) {
                 self.check_not_parameter(record)?;
                 let area = self.area_name(record)?;
                 self.method.line(format!("{area}.pointTo({value});"));
             } else if self.is_pointer_item(t) {
-                let path = self.path(t)?;
-                self.method.line(format!("{path} = {value};"));
+                self.put_pointer(t, &value)?;
             } else {
                 return self.no(format!("SET of {}", t.name));
             }
@@ -132,23 +174,43 @@ impl<'a> Translator<'a> {
             crate::numbers::Type::Big => format!("{}.longValueExact()", n.primary()),
             _ => n.code,
         };
-        let within = self.ir.rules.pointers == Pointers::MicroFocus;
         let path = self.path(pointer)?;
         let name = crate::texts::quoted(pointer.name.as_bytes());
-        self.method.line(format!("{path} = {path}.up({by}, {name}, {within});"));
-        Ok(())
+        let moved = match self.ir.rules.pointers == Pointers::MicroFocus {
+            true => format!("Cobol.Addresses.within({path}, {by}, {name})"),
+            false => format!("{path} + {by}"),
+        };
+        self.put_pointer(pointer, &moved)
     }
 
-    /// A comparison of addresses: Java can only tell whether they are the same.
-    /// The test whether they are the same, and whether the relation is NOT EQUAL.
-    pub fn addresses_test(&mut self, a: &Address, relation: Relation, b: &Address) -> Result<(String, bool)> {
-        let negated = match relation {
-            Relation::Equal => false,
-            Relation::NotEqual => true,
-            _ => return self.no("comparing which address is lower"),
+    /// A comparison of addresses, as numbers without a sign.
+    pub fn addresses_test(&mut self, a: &Address, relation: Relation, b: &Address) -> Result<String> {
+        let operator = match relation {
+            Relation::Less => "<",
+            Relation::LessOrEqual => "<=",
+            Relation::Equal => "==",
+            Relation::NotEqual => "!=",
+            Relation::GreaterOrEqual => ">=",
+            Relation::Greater => ">",
         };
         let (a, b) = (self.pointer_value(a)?, self.pointer_value(b)?);
-        Ok((format!("Cobol.Pointer.same({a}, {b})"), negated))
+        Ok(match relation {
+            Relation::Equal | Relation::NotEqual => format!("{a} {operator} {b}"),
+            _ => format!("Long.compareUnsigned({a}, {b}) {operator} 0"),
+        })
+    }
+
+    /// The bytes of a pointer item.
+    pub fn pointer_bytes(&mut self, p: &Place) -> Result<crate::texts::Text> {
+        let little = self.ir.rules.has_little_pointers();
+        let (path, name) = (self.path(p)?, crate::texts::quoted(p.name.as_bytes()));
+        Ok(crate::texts::Text::known(format!("Cobol.pointerBytes({path}, {}, {little}, {name})", p.size), p.size))
+    }
+
+    /// DISPLAY of a pointer item.
+    pub fn shown_pointer(&mut self, p: &Place) -> Result<String> {
+        let little = self.ir.rules.has_little_pointers();
+        Ok(format!("Cobol.shownPointer({}, {little})", self.path(p)?))
     }
 
     /// The area of the part of an item which is where a pointer says, as only that part has to be
@@ -181,8 +243,8 @@ impl<'a> Translator<'a> {
             bytes.iter().fold(0u64, |n, &b| n << 8 | b as u64)
         };
         match number {
-            0 => "Cobol.Pointer.NULL".into(),
-            n => format!("Cobol.Pointer.number({}L)", n as i64),
+            0 => "0".into(),
+            n => format!("{}L", n as i64),
         }
     }
 
@@ -193,7 +255,7 @@ impl<'a> Translator<'a> {
         let places = self.places_of(item, base);
         let first = |at: Option<usize>| match at.and_then(|a| self.ir.memory.get(a..a + size)) {
             Some(bytes) => self.first_pointer(bytes),
-            None => "Cobol.Pointer.NULL".into(),
+            None => "0".into(),
         };
         places.into_iter().map(|(at, _)| first(at)).collect()
     }

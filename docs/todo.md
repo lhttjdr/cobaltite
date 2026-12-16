@@ -264,13 +264,12 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
-  and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
-- Pointers have no number in Java (`crates/cobaltite-java/src/pointers.rs`): `DISPLAY` of a pointer, a group with one
-  used as a whole, a pointer in a record which is in bytes (one whose address is taken, or which has other
-  descriptions), which address is lower, `ALLOCATE`, `FREE`, pointers to programs and `GIVING ADDRESS OF` would need
-  the numbers which the interpreter gives addresses. The address of a parameter of the program, or of a parameterized
-  section, would need the parameter to be the storage of the argument for as long as the address is kept.
+- `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5` and `ADDRESS OF`: other
+  items would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
+- Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): `ALLOCATE`, `FREE` and pointers to programs are still to
+  come, with the addresses of the interpreter. The address of a parameter which the program only passes on, of a
+  parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
+  program uses, would need Java to have the parameter as the storage of the argument, which it has as a copy.
 - Refused for Micro Focus only because Java does not have them yet: a recursive program with programs in it,
   parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), `COMP-1` and `COMP-2`
   (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), and items in

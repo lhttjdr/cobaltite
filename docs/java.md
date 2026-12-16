@@ -118,17 +118,38 @@ interpreter decides what is right, and the tests compare with it.
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
   had, so a section can perform itself (`sections.rs`). `BY REFERENCE` copies the item into the parameter and back after
   the call; `BY CONTENT` only into it. Control which goes on into such a section throws an `IllegalStateException`.
-- **Pointers** are `Cobol.Pointer`: the `Cobol.Area` of a record and a place in it (`pointers.rs`). A record whose
-  address the program takes, or which is where a pointer says, is a `Cobol.Area`. One of the `LINKAGE SECTION` starts as
-  `Cobol.Area.unset`, and `pointTo` gives it the storage of the pointer. It need not fit there, as in the interpreter: only
-  what is used has to be in it, so a part by reference modification is read and written alone. `SET UP BY` and `DOWN BY`
-  move the place, for Micro Focus only within the record. The bytes of a pointer at first, spaces or `NULL`, are
-  `Cobol.Pointer.number`, the address of nothing. Pointers are only equal or not; `MOVE`, `INITIALIZE` and `CALL` hand
-  on the object. After `CANCEL`, and for `LOCAL-STORAGE` after the call, `forgetStorage()` and `forgetLocalStorage()`
-  mark the areas whose addresses the program gave as gone, so that using such an address ends the program. A pointer
-  has no number, so it cannot be shown, put into bytes or ordered: these are refused, and so is a pointer in a record
-  which is in bytes. The address of a parameter is refused as well: Java has a copy of the argument, or shares its
-  storage only during the call.
+- **Pointers** are `long` numbers: the addresses which the interpreter gives (`pointers.rs`, `Cobol.Addresses`). A piece of
+  storage, a record, gets one when the program first asks for it, from 0x10000 on and 16 bytes after the end of the one
+  before rounded up to 16, so a program shows the same addresses in Java as with `cobaltite run`. A record whose address
+  the program takes, or which is where a pointer says, is a `Cobol.Area`. One of the `LINKAGE SECTION` starts as
+  `Cobol.Area.unset`, and `pointTo` finds the storage at the address. It need not fit there, as in the interpreter: only
+  what is used has to be in it, so a part by reference modification is read and written alone. An address of no
+  storage, or of storage which is gone, ends the program where it is used. `DISPLAY` shows `0x` and 16 hexadecimal
+  digits for GnuCOBOL, else 10 digits; addresses are compared as numbers without a sign; `SET UP BY` and `DOWN BY` add,
+  for Micro Focus only within the record. In a group, or in a record kept in bytes, a pointer has the bytes of the
+  address in the byte order of the rules, and one of 4 bytes ends the program if the address does not fit. After
+  `CANCEL`, and for `LOCAL-STORAGE` after the call, `forgetStorage()` and `forgetLocalStorage()` forget the addresses of
+  the storage. A parameter whose address the program uses is where the argument is: the caller works out the address
+  of the argument, whose record is a `Cobol.Area` for that, and the parameter gets it by `pointTo` before `run()`, in the
+  order of the records, as the interpreter does when the program starts. So what the program puts there the caller has
+  at once, a missing argument gives `NULL` (for IBM one without an address ends the program), and `SET ADDRESS OF` the
+  parameter only changes where the program looks. Refused: such a parameter called with a copy (`BY CONTENT`,
+  `BY VALUE`), as Java gives copies no address, and the address of a parameter which the program does not use by its
+  address but only passes on, which Java has as a copy of the argument, or shares only during the call. `ALLOCATE`,
+  `FREE` and pointers to programs are not there yet.
+
+  Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
+
+  | Where | Interpreter | Java |
+  | --- | --- | --- |
+  | `ADDRESS OF` an item: `SET`, comparisons, `INITIALIZE ... REPLACING DATA-POINTER`, `CALL ... ADDRESS OF` | `address`, `address_at` in `pointers.rs` | `Cobol.address`, `Cobol.addressIn` from `pointer_value` in `pointers.rs` |
+  | A parameter whose address the program uses, when it starts | `tell_addresses` in `pointers.rs` | `tell_addresses` in `calls.rs`: `pointTo` before `run()` |
+  | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
+  | `ALLOCATE` | `new_storage` in `pointers.rs` | ✘ not yet |
+  | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | ✘ not yet |
+  | `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ✘ Java has no `EXEC SQL` |
+  | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
+  | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
@@ -141,7 +162,8 @@ interpreter decides what is right, and the tests compare with it.
   `systemArea()` gives that, or else its RETURN-CODE. After the call the item after `GIVING` or
   `RETURNING` gets it, or else the RETURN-CODE of the program which called; the program which runs
   first gives it to `System.exit`. Only integers in `COMP-5` are given and get it, as they have
-  the bytes of the area as they are; others are refused.
+  the bytes of the area as they are, and `GIVING ADDRESS OF` gives an address, which a pointer after
+  `GIVING` of the `CALL` gets; others are refused.
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
   of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
   `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by

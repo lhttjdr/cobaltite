@@ -184,6 +184,15 @@ impl World<'_> {
         let (there, lowered) = all[id];
         let unit = self.sharing.units[id];
         let parameters = self.sharing.parameters[id].clone();
+        // A parameter whose address the program uses is at the place of the argument, which
+        // so has an address: its record is in an area.
+        for (n, a) in arguments.iter().enumerate() {
+            let is_based = lowered.based.iter().any(|b| b.parameter == Some(n));
+            if let (true, Some(Root::Record(root))) = (is_based, self.root(caller, &a.place)) {
+                let owner = self.owner(caller, a.place.area);
+                self.sharing.areas[owner].insert(root);
+            }
+        }
         let items = &all[caller].0.items;
         let known = |(n, a): (usize, &ir::Argument)| {
             let (is_used, changes) = *parameters.get(n)?;
