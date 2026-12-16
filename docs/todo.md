@@ -394,13 +394,6 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-- The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
-  diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
-  sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the
-  categories of operands, what a statement does, where a clause can be), and an icon on a sentence which allows
-  something makes that an extension, but one on a sentence which forbids something makes the restriction that
-  of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
-  own.
 - The other books of Micro Focus with syntax diagrams (the windowing syntax of ACUCOBOL-GT, `DISPLAY WINDOW`,
   `LINE` and `BOX` of BKUIUIWNSYS003F003 among them, the XML extensions and the like) are to be listed with their
   pages and diagrams, fetched and compared.
