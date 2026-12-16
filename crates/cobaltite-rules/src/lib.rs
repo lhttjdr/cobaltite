@@ -158,6 +158,8 @@ pub struct Storage {
     pub bit: Option<Bits>,
     /// What COMP-1 is. Without the rule a floating-point item of four bytes.
     pub comp_1: Option<Comp1>,
+    /// What COMP-2 is. Without the rule a floating-point item of eight bytes.
+    pub comp_2: Option<Comp2>,
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
@@ -258,6 +260,15 @@ pub enum Comp1 {
     BinaryShort,
     /// As S9(4) COMP, whatever its picture: Micro Focus with COMP1"BINARY" (GUID-45C29E5B).
     Comp4Digits,
+}
+
+/// What COMP-2 is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comp2 {
+    /// A floating-point item of eight bytes.
+    Float,
+    /// A digit in each byte, the behaviour of ACUCOBOL-GT: Micro Focus with COMP2"DECIMAL".
+    Decimal,
 }
 
 /// Where USAGE BIT items start.

@@ -207,8 +207,8 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 50] = [
-    "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
+const KEYS: [&str; 51] = [
+    "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
@@ -304,6 +304,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
             &[("packed", Bits::Packed), ("packed-except-tables", Bits::PackedExceptTables), ("own-bytes", Bits::OwnBytes)]
         )),
         "storage.comp-1" => put!(s.comp_1, |v| choice(v, &[("float", Comp1::Float), ("binary-short", Comp1::BinaryShort), ("s9(4)-comp", Comp1::Comp4Digits)])),
+        "storage.comp-2" => put!(s.comp_2, |v| choice(v, &[("float", Comp2::Float), ("decimal", Comp2::Decimal)])),
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
         "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),

@@ -296,14 +296,10 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5` and `ADDRESS OF`: other
-  items would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
 - Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
   parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
-  program uses, would need Java to have the parameter as the storage of the argument, which it has as a copy.
-- Refused for Micro Focus only because Java does not have them yet: a parameterized section which also uses
-  what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
-  a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
+  program uses, would need Java to have the parameter as the storage of the argument for good, which it has as a copy, or for a
+  section shares only for the `PERFORM`.
 
 ## Before publishing
 
@@ -423,28 +419,25 @@ no longer reserved is reported. Left out:
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
-- These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
-  `ROUNDED` in `COMPUTE` (HRLHLHPDF809); how far the box of the configuration section goes (HRLHLHPDF202); where
-  `ANS85` is on the file description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
-  `RETURNING` in the header of the procedure division, whose icons read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390`
-  and `MVS` (HRLHLHDPF602). Each of these diagrams is the same image in all versions of Visual COBOL and Enterprise
-  Developer 3.0 to 11.0 which have it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English
-  pages, the next place to look, could not be fetched then. Enlarging them three times (nearest neighbour), which
-  made the boxes of `SEARCH`, `GO TO` and the report writer readable, is the next thing to try.
-- `SET ... UP BY` or `DOWN BY`: the diagram has `( LENGTH OF identifier-4 )` in parentheses (HRLHLHPDFC11IMG of
-  Enterprise Developer 11.0), while the rule writes `LENGTH OF identifier-4` without them, as do the rules of
-  Enterprise Developer 3.0 and Net Express 4.0. The grammar takes it without; whether the parentheses are part of
-  the syntax is not settled. The diagram of 3.0 (`lrpdfc11.gif`) is not downloaded.
+- `RETURNING` in format 1 of the header of the procedure division (GUID-429DB6B2, page HRLHLHDPF602 of Enterprise
+  Developer 11.0; the same image in 3.0 to 11.0): enlarged three times, its box reads `RM`, `ENTCOBOL`, `VSC2*`,
+  `OSVS`, `OS390` and `MVS`. `RM` and `MVS` are no icons of the notation (HRLHLHNOTN), and the rules of the same
+  page give `RETURNING` in a program, method or prototype the icons `ISO2002`, `MF`, `NET` and `JVM`. So the grammar
+  gives it no `FLAG` term; which of the two is meant is not settled. The English pages and `lrpdf603.gif` of Object
+  COBOL 4.1 (not downloaded) are the next places to look.
 - Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
   so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
   boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
   first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
   and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
-- A dialect mark before a negative lookahead and nothing else, as `%except(MF) (%not KEY)`, is not reported: the
-  parse records no use of it (found with `escapeWithoutKey`, which `%except(MF) %at (%not KEY)` reports). Marks of
-  this form are the next column and the next line of a screen item (`%only(ACU MF) (%not integer)` in `columnClause`
-  and `lineClause`). Either the parser should record them, or they should take the `%at` form; then check what that
-  reports.
+- `WRITE ... AFTER POSITIONING` (HRLHLHPDFC32IMG of Enterprise Developer 11.0, icon `OSVS`): only after `AFTER`,
+  and only with an identifier or an integer and `LINES`. `writeStatement` takes `POSITIONING` after `BEFORE` too,
+  and with `PAGE`, `TAB`, `FORMFEED` and a mnemonic name. Whether OS/VS COBOL itself allows more is not settled;
+  only Micro Focus with `OSVS`, `DOSVS` or `VSC2"1"`/`"2"` reaches it.
+- A declarative section without its `USE` sentence: the box of HRLHLHPDF601IMG has `MF` only, but the rule of
+  the same page has `VSC2` and `MF` (a declarative section need not have a declarative sentence).
+  `omittedUseSentence` follows the diagram (`%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)`); by the rule it would
+  lose `FLAGVSC2`. Which one is right is not settled.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -489,7 +482,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    and are refused by the first which is not supported. The directives of theirs which are refused, one by
    one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
    to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
-   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes.
+   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes. So are
+   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`.
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
@@ -498,8 +492,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
    | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
    | `BS2000` | BS2000 | not started |  |
-   | `BYTEMODEMOVE` | the 12 of IBM | in progress | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | in progress | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
    | `COBOL370"1"` | COBOL371 | not started |  |
    | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
    | `DBCS"2"` | VSC21 to VSC24 | not started |  |
@@ -507,31 +500,25 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `DOSVS` | DOSVS | not started |  |
    | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
    | `ENTCOBOL` | ENTCOBOL | not started |  |
-   | `HOSTCONTZERO` | the 12 of IBM | in progress | mf-rules |
-   | `HOSTFD` | the 12 of IBM | in progress | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTFD` | the 12 of IBM | refused | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MAPNAME` | the 12 of IBM | in progress | mf-rules |
    | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NODYNAM` | the 12 of IBM | in progress | mf-rules |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | in progress | mf-rules |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
    | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RDW` | the 12 of IBM | in progress | mf-rules |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `SYSPUNCH"80"` | the 12 of IBM | in progress | mf-rules |
    | `TRACE` | OSVS, DOSVS | not started |  |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
    | `VSC2"4"` | VSC24 | not started |  |
-   | `ZWB` | the 12 of IBM | in progress | mf-rules |
 
 
 
@@ -568,12 +555,10 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, Dictionary and Bag, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The data item which each class of `CLASS-CONTROL` has with its name, "the object handle for the class" (11.7),
-  which needs class names as values outside `INVOKE`.
-- `WITH DATA`, `EXTEND`, the `PROCEDURE DIVISION` of a class, OOCTRL, a "doesNotUnderstand" of a class's own with
+- `WITH DATA`, the `PROCEDURE DIVISION` of a class, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
 - Methods of the NilObject other than `equal` and `shallowCopy`, which get messages to null: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
@@ -582,8 +567,8 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | As collections, with keys; dictionaries are made from a clone of Association (opcolu), which needs classes made at run time. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag "ofReferences" is executed (see compatibility.md); Array waits for the pages of SequencedCollection, OrderedCollection for its own. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary "ofValues" with Association itself as the template, of objects, is executed (see compatibility.md). Clones of Association with intrinsic keys or data (7.3) need classes made at run time; "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | The intrinsic classes are templates cloned for each size of `PIC X`, `COMP-X` and `COMP-5` data (opcolu); classes made at run time are not executed. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray, `withValue`, `withLengthValue`, `display`, `getValue`, `setValue`, `sizeInBytes`, `equal` of the same length, `finalize` and `isClass` are executed (see compatibility.md); its other methods wait, among them `new` and `withLength`, whose "contents are undefined", `hash`, "calculated from its contents" in a way the page does not tell, `description`, whose text it does not tell, and the comparisons with code pages and DBCS. ByteArray and DBCSCharacterArray: not read. |
 | Callback, entryCallback, ThreadedCallback | A message or an entry point which is invoked later; ThreadedCallback needs threads. |

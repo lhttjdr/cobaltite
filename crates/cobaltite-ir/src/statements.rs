@@ -677,6 +677,7 @@ impl Lowerer<'_> {
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
+                Repr::Decimal => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
                 Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
                 Repr::Wrapped { is_little: false } => Some("COMP-X"),
                 Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),

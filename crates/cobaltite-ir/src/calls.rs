@@ -36,7 +36,7 @@ pub fn is_little(n: &Number) -> Option<bool> {
         Repr::Binary | Repr::WholeBinary => Some(false),
         Repr::Native { is_little } | Repr::Integer { is_little } => Some(is_little),
         Repr::Wrapped { is_little } => Some(is_little),
-        Repr::Zoned(_) | Repr::Packed | Repr::National(_) => None,
+        Repr::Zoned(_) | Repr::Packed | Repr::Decimal | Repr::National(_) => None,
     }
 }
 
@@ -162,6 +162,7 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
         Display,
         National,
         Packed,
+        Decimal,
         Binary,
         Comp5,
         CompX,
@@ -170,6 +171,7 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
         Repr::Zoned(_) => Usage::Display,
         Repr::National(_) => Usage::National,
         Repr::Packed => Usage::Packed,
+        Repr::Decimal => Usage::Decimal,
         Repr::Binary | Repr::WholeBinary => Usage::Binary,
         Repr::Native { .. } | Repr::Integer { .. } => Usage::Comp5,
         Repr::Wrapped { is_little } if is_little == is_little_endian => Usage::Comp5,
@@ -298,7 +300,10 @@ impl Lowerer<'_> {
         match self.pointer_target(node)? {
             Some(p) if pointer_in(&p).is_some_and(|p| p.of_program) => Ok(Operand::Item(p)),
             Some(p) => error(node, format!("{} cannot be called, as it is not a pointer to a program", p.name)),
-            None => self.cut_name(self.name_of_program(node)?, node),
+            None => {
+                let name = self.mapped(self.name_of_program(node)?, node)?;
+                self.cut_name(name, node)
+            }
         }
     }
 
@@ -319,6 +324,31 @@ impl Lowerer<'_> {
             Operand::Item(_) | Operand::Text(_) => Ok(name),
             _ => unsupported(node),
         }
+    }
+
+    /// MAPNAME of Micro Focus: the name of CALL with a literal is changed as that of the outermost
+    /// programs (HRCDRHCDIR8X). Those of the programs in them are not, so a name of one which it
+    /// changes is refused, as the page does not tell which of them CALL then calls.
+    fn mapped(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        let Some((written, mapped)) = self.changed_by_mapname(&name) else { return Ok(name) };
+        if self.nested_named.iter().any(|n| n.eq_ignore_ascii_case(&written)) {
+            return error(node, format!("not supported: CALL of {written}, which MAPNAME makes {mapped}, as it is the name of a program in another and the page does not tell whether these names are changed"));
+        }
+        Ok(Operand::Text(mapped.into_bytes()))
+    }
+
+    /// The name of a literal as it is written and as MAPNAME makes it, if it changes it.
+    fn changed_by_mapname(&self, name: &Operand) -> Option<(String, String)> {
+        let Operand::Text(t) = name else { return None };
+        if !self.program.settings.maps_names {
+            return None;
+        }
+        // As the backends take it: without the spaces and NULs at its ends.
+        let from = t.iter().position(|b| !is_blank(*b)).unwrap_or(t.len());
+        let to = t.iter().rposition(|b| !is_blank(*b)).map_or(from, |i| i + 1);
+        let written = String::from_utf8(t[from..to].to_vec()).ok()?;
+        let mapped = cobaltite_rules::options::mapped_name(&written);
+        (mapped != written).then_some((written, mapped))
     }
 
     /// TRUNCCALLNAME of Micro Focus: the name of the program which CALL calls is cut to so many
@@ -372,6 +402,9 @@ impl Lowerer<'_> {
     /// The names of CANCEL and ENTRY are not those which CALL calls, and TRUNCCALLNAME tells
     /// nothing of them.
     pub(crate) fn not_cut(&self, name: Operand, node: &Rc<Tree>, what: &str) -> Result<Operand> {
+        if let Some((written, mapped)) = self.changed_by_mapname(&name) {
+            return error(node, format!("not supported: {what} of {written} with MAPNAME, whose page tells only of CALL, so that it is not known whether {mapped} is meant"));
+        }
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let length = match &name {
             Operand::Text(t) => t.iter().rposition(|b| !is_blank(*b)).map_or(0, |i| i + 1),
@@ -756,6 +789,11 @@ impl Lowerer<'_> {
     }
 
     pub fn cancel(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // NODYNAM of Micro Focus.
+        if self.program.settings.ignores_cancel {
+            // The names must still be those of programs.
+            return nodes(s).iter().try_for_each(|n| self.name_of_program(n).map(drop));
+        }
         let programs = nodes(s).iter().map(|n| self.not_cut(self.name_of_program(n)?, n, "CANCEL")).collect::<Result<Vec<_>>>()?;
         self.add(Operation::Cancel { programs }, s);
         Ok(())

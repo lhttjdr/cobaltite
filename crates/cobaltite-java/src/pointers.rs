@@ -33,7 +33,7 @@ impl<'a> Translator<'a> {
     fn check_not_parameter(&mut self, record: ItemId) -> Result<()> {
         let name = self.program.items[record].name.clone().unwrap_or_default();
         if self.is_section_parameter(record) {
-            return self.no(format!("the address of {name}, a parameter of a parameterized section, which Java has as a copy"));
+            return self.no(format!("the address of {name}, a parameter of a parameterized section, which Java shares with the argument only for the PERFORM, or has as a copy"));
         }
         if !self.based_records().contains(&record) && self.is_parameter(record) {
             return self.no(format!("the address of {name}, a parameter of the program, which Java has as a copy, or shares only for a call"));

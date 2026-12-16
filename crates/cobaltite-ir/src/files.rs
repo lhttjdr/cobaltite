@@ -269,6 +269,9 @@ impl Lowerer<'_> {
                         bounds = varying_bounds(&c);
                     }
                     let numbers = record_lengths(&c);
+                    if numbers == [0] && !says_varying && self.program.settings.length_from_catalog {
+                        return error(&c, "not supported: RECORD CONTAINS 0 with HOSTCONTZERO, which takes the length of the records from the catalog of Enterprise Server");
+                    }
                     let adapts = self.rules.takes_longest_record();
                     let fits = match numbers[..] {
                         [] => true,

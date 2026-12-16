@@ -56,6 +56,7 @@ declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
+declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
 declare void @cbl_display_end(ptr, i32, i1 zeroext, i1 zeroext)
@@ -1556,7 +1557,12 @@ impl<'a> Gen<'a> {
                 for t in to {
                     let a = self.place(t);
                     let kind = self.t.kind(&t.kind);
-                    self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                    match self.programs[program].byte_moves {
+                        Some(by_bytes) if matches!(from, Operand::Item(_)) => {
+                            self.line(format!("call void @cbl_move_to_mf(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i1 {by_bytes})", a.ptr, a.len))
+                        }
+                        _ => self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len)),
+                    }
                 }
             }
             Operation::Compute { value, stores, checked, continues } if self.inline_compute(value, stores, *checked, *continues) => {}
@@ -1932,7 +1938,7 @@ impl<'a> Gen<'a> {
                 let program = self.program;
                 self.line(format!("call void @cbl_free(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 {}, i32 {name})", a.ptr, a.len, is_little(pointer)));
             }
-            Operation::SetObject { .. } => self.refuse("object-oriented COBOL"),
+            Operation::SetObject { .. } | Operation::SetClass { .. } => self.refuse("object-oriented COBOL"),
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
         }

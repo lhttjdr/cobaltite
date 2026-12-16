@@ -76,6 +76,10 @@ pub struct Settings {
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
     /// COBOL 8.0). False for others.
     pub fast_init: bool,
+    /// OOCTRL W of Micro Focus: `Some(true)` with +W, by which the WORKING-STORAGE of an object or
+    /// class object is its object storage, `Some(false)` with -W. `None` when no OOCTRL gives it,
+    /// as the manuals do not agree on the default (see `object_controls`).
+    pub object_working_storage: Option<bool>,
     /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
@@ -137,6 +141,23 @@ pub struct Settings {
     /// IDENTIFIERLEN of Micro Focus: how much of a name counts, 30 or 31 characters, or 62 or 128
     /// bytes, its default (GUID-E0DE015B). `None` for others.
     pub identifier_length: Option<usize>,
+    /// NODYNAM of Micro Focus: CANCEL does nothing, whether the program was called with a literal or
+    /// an item (HRCDRHCDIR8O). DYNAM is its default.
+    pub ignores_cancel: bool,
+    /// MAPNAME of Micro Focus: the names of the outermost programs and those of CALL with a literal
+    /// are made those of OS/VS COBOL (HRCDRHCDIR8X), see [`mapped_name`].
+    pub maps_names: bool,
+    /// BYTE-MODE-MOVE of Micro Focus: a MOVE of characters to an item which starts within the source
+    /// moves one byte after the other, so that what was moved is moved again (HRCDRHCDIR8G).
+    pub byte_mode_move: bool,
+    /// HOSTCONTZERO of Micro Focus: with RECORD CONTAINS 0 the length of the records is that of
+    /// the catalog of Enterprise Server (HRCDRHCDIRCT), so such files are refused.
+    pub length_from_catalog: bool,
+    /// RDW of Micro Focus: the 4 bytes before the record area of a file have the length of the
+    /// record which READ gave (HRCDRHCDIR95). They are not kept: subscripts which reach them end the
+    /// program as all subscripts out of range, and pointers, which could point to a record of another
+    /// program, cannot go up or down.
+    pub record_words: bool,
 }
 
 /// The compilers whose options are known here.
@@ -175,6 +196,7 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    ObjectWorkingStorage(bool),
     DisplayOnCrt(bool),
     IdentifierLength(usize),
     NativeEbcdic(bool),
@@ -200,6 +222,11 @@ enum Effect {
     StickyPerform(bool),
     AreaCheck(bool),
     KeepLinks(bool),
+    IgnoreCancel(bool),
+    MapNames(bool),
+    ByteModeMove(bool),
+    LengthFromCatalog(bool),
+    RecordWords(bool),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
 
@@ -267,6 +294,7 @@ impl Settings {
             allows_empty_parts: false,
             initializes_pointers: true,
             fast_init,
+            object_working_storage: None,
             ms: false,
             flag: None,
             flag_as: None,
@@ -285,6 +313,11 @@ impl Settings {
             area_check: false,
             keeps_links,
             identifier_length,
+            ignores_cancel: false,
+            maps_names: false,
+            byte_mode_move: false,
+            length_from_catalog: false,
+            record_words: false,
             native_ebcdic: false,
         }
     }
@@ -294,6 +327,11 @@ impl Settings {
     /// Guide of 6.4, and the CANCEL statement in its Language Reference).
     pub fn calls_statically(&self) -> bool {
         Family::of(&self.rules) == Some(Family::Ibm) && !self.is_dynamic
+    }
+
+    /// See `Program::byte_moves` of cobaltite-ir: BYTE-MODE-MOVE for Micro Focus.
+    pub fn moves_overlapping(&self) -> Option<bool> {
+        (Family::of(&self.rules) == Some(Family::MicroFocus)).then_some(self.byte_mode_move)
     }
 
     /// Whether options are for the program which follows them, and in place of those
@@ -384,6 +422,7 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::ObjectWorkingStorage(w) => self.object_working_storage = Some(w),
             Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
             Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
@@ -416,6 +455,11 @@ impl Settings {
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
             Effect::AreaCheck(checks) => self.area_check = checks,
             Effect::KeepLinks(keeps) => self.keeps_links = Some(keeps),
+            Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
+            Effect::MapNames(maps) => self.maps_names = maps,
+            Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
+            Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
+            Effect::RecordWords(has_them) => self.record_words = has_them,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
@@ -458,7 +502,11 @@ impl Settings {
         for &(key, value) in changes {
             let parsed: Value = value.parse().expect("it is TOML");
             file::set(&mut rules, key, &parsed).expect("the rule has this value");
-            rules.known.insert(key.into(), Known { value: value.into(), file: text.into(), evidence: Some(evidence) });
+            if parsed.as_str() == Some("unknown") {
+                rules.known.remove(key);
+            } else {
+                rules.known.insert(key.into(), Known { value: value.into(), file: text.into(), evidence: Some(evidence) });
+            }
         }
         self.rules = Arc::new(rules);
     }
@@ -772,7 +820,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -1018,6 +1066,21 @@ const ISO2002: &str = "as its page names behaviours which it does not describe, 
 /// `WordDirectives` of cobaltite-grammars.
 const MS: &str = "as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00";
 
+/// The name which MAPNAME makes of a program name (HRCDRHCDIR8X; cyadir of Server Express 2.0): its
+/// first 8 characters, a digit at the start made a letter, 0 J and 1 to 9 A to I, and each hyphen 0.
+pub fn mapped_name(name: &str) -> String {
+    name.chars()
+        .take(8)
+        .enumerate()
+        .map(|(i, c)| match c {
+            '0' if i == 0 => 'J',
+            '1'..='9' if i == 0 => char::from(b'A' + (c as u8 - b'1')),
+            '-' => '0',
+            c => c,
+        })
+        .collect()
+}
+
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].
 pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
@@ -1151,8 +1214,21 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
         ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
+        // GUID-01D331BD: DECIMAL is the behaviour of ACUCOBOL-GT, a digit in each byte.
+        ("COMP2", Some("FLOAT")) => rule("storage.comp-2", "\"float\""),
+        ("COMP2", Some("DECIMAL")) => rule("storage.comp-2", "\"decimal\""),
         // HRCDRHCDIR21: it counts only for COMP-6 items, which are refused for Micro Focus.
         ("COMP6", Some("1" | "2" | "3")) => Effect::None,
+        // HRCDRHCDIR83: MFSYNC, SYNC since 11.0, aligns COMP, COMP-X and COMP-5 items with SYNC
+        // of 2, 4 and 8 bytes by their size, up to the boundary it has, 4 without one; the page
+        // does not tell the others. SYNC of binary items is not supported for Micro Focus anyway,
+        // as it depends on more directives (rules/MF.toml), and so it is not for COMP-X then.
+        ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => rule("storage.sync.comp-x", "\"unknown\""),
+        ("NOMFSYNC" | "NOSYNC", _) if is_plain => rule("storage.sync.comp-x", "1"),
+        // A group is aligned on the most restrictive item with SYNC in it, and padded to a multiple
+        // of it (GUID-363C40C7). With Micro Focus such items are refused unless they are aligned on
+        // single bytes, where it changes nothing.
+        ("ACUSYNC", _) if is_plain => Effect::None,
         ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
         ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
         ("ASSIGN", Some("DYNAMIC")) => rules(&ASSIGN_DYNAMIC),
@@ -1264,6 +1340,35 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // 11.0, cyadir of Object COBOL 4.1 and Server Express 1.0 and 2.0), and FILETYPE"11" is
         // refused: to be looked at again when it is supported.
         ("ADV" | "NOADV", _) if is_plain => Effect::None,
+        ("DYNAM", _) if is_plain => Effect::IgnoreCancel(false),
+        ("NODYNAM", _) if is_plain => Effect::IgnoreCancel(true),
+        ("MAPNAME", _) if is_plain => Effect::MapNames(true),
+        ("NOMAPNAME", _) if is_plain => Effect::MapNames(false),
+        ("BYTEMODEMOVE", _) if is_plain => Effect::ByteModeMove(true),
+        ("NOBYTEMODEMOVE", _) if is_plain => Effect::ByteModeMove(false),
+        ("HOSTCONTZERO", _) if is_plain => Effect::LengthFromCatalog(true),
+        ("NOHOSTCONTZERO", _) if is_plain => Effect::LengthFromCatalog(false),
+        ("RDW", _) if is_plain => Effect::RecordWords(true),
+        ("NORDW", _) if is_plain => Effect::RecordWords(false),
+        // ZWB "affects the range of comparisons that HOST-NUMCOMPARE applies to": with it only
+        // those of unsigned items (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it
+        // is not for users, HRCDRHCDIR9B). HOST-NUMCOMPARE stops the program at any comparison
+        // which it can apply to, so that this changes nothing here.
+        ("ZWB" | "NOZWB", _) if is_plain => Effect::None,
+        // Only the length of the records of SYSPUNCH (HRCDRHCDIR7I), which DISPLAY UPON SYSPUNCH
+        // writes, refused for Micro Focus.
+        ("SYSPUNCH", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::None,
+        // The module which the environment variable COBFSTATCONV names converts the file statuses
+        // (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1).
+        ("COBFSTATCONV", _) if is_plain => Refused("as the module which the environment variable COBFSTATCONV names is not called"),
+        // The record area of a file is there only while the file is open, and using it else "may"
+        // give COBRT203 or COBRT114 (HRCDRHCDIR8S).
+        ("HOSTFD", _) if is_plain => Refused("as the record area of a file is there only while the file is open, which is not followed here"),
+        // ACCEPT and DISPLAY become READ and WRITE of a file (HRCDRHCDIR3O, HRCDRHCDIR4Z, and
+        // cyadir of Server Express 2.0, which adds the code of the characters). No version tells
+        // when the file is opened and closed, nor what a DISPLAY longer than the record or an
+        // ACCEPT at the end of the file does.
+        ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
         ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
             (Some(directives), _) => Effect::Dialect(directives),
             (None, Some((_, why))) => Refused(why),
@@ -1273,9 +1378,12 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // cobaltite-grammars.
         ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
         // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
+        ("OOCTRL", _) if !is_plain => object_controls(&s.arguments.concat()),
         ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars do it, see `Dialect::pipe_comments_after` in cobaltite-grammars (GUID-200F1867).
         ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
+        // The source is read so, see `Dialect::local_formats_after` in cobaltite-grammars (GUID-7E443122).
+        ("LOCALSOURCEFORMAT" | "NOLOCALSOURCEFORMAT", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
@@ -1288,6 +1396,42 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
+}
+
+/// [MF] OOCTRL, "the language options for compiling native OO COBOL classes and interfaces"
+/// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Of the options, A (the OLE class library for
+/// ActiveX controls), L (comments in the inheritance files .cls and .ins) and Q (IN and OF in the
+/// verb signatures of method interface definitions, which are refused in any case) do not change
+/// what a program does here. F, G and P are executed with their defaults, which all pages give
+/// alike: +F, by which the names of methods are folded to lower case and so have no case; -G, as
+/// class data global to instances is "not recommended" and kept "for compatibility with earlier
+/// releases"; -P, as the types of parameters are for OLE, SOM and COM. W is kept, see
+/// `Settings::object_working_storage`: its default is +W on the page of the directive of Visual
+/// COBOL, but -W in the reference of native OO COBOL of the same version (HRLHLHOOXT01), in
+/// those of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0 (lrooxt) and in the
+/// directives of Server Express 1.0 to 2.2 (cyadir).
+fn object_controls(options: &str) -> Effect {
+    let chars: Vec<char> = options.chars().collect();
+    if chars.is_empty() || chars.len() % 2 != 0 {
+        return Refused("as its options are each + or - and a letter");
+    }
+    let mut working_storage = None;
+    for pair in chars.chunks(2) {
+        let on = match pair[0] {
+            '+' => true,
+            '-' => false,
+            _ => return Refused("as its options are each + or - and a letter"),
+        };
+        match (pair[1].to_ascii_uppercase(), on) {
+            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) | ('P', false) => {}
+            ('W', w) => working_storage = Some(w),
+            ('F', false) => return Refused("as -F keeps the case of the names of methods, which are found in any case here"),
+            ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of"),
+            ('P', true) => return Refused("as +P makes the types of parameters known for OLE, SOM and COM"),
+            _ => return Refused("as the page has no such option"),
+        }
+    }
+    working_storage.map_or(Effect::None, Effect::ObjectWorkingStorage)
 }
 
 #[cfg(test)]
@@ -1383,6 +1527,15 @@ mod tests {
     #[test]
     fn micro_focus_options() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
+        // MFSYNC aligns COMP-X items with SYNC by their size, which is not supported.
+        let plain = Rules::of(Dialect::MicroFocus).storage.sync.comp_x.clone();
+        assert!(plain.is_some());
+        for text in ["MFSYNC", "MFSYNC\"8\"", "SYNC\"2\""] {
+            let s = set(text);
+            assert!(s.rules.storage.sync.comp_x.is_none() && !s.rules.known.contains_key("storage.sync.comp-x"), "{text}");
+        }
+        assert_eq!(set("MFSYNC\"4\" NOMFSYNC").rules.storage.sync.comp_x, plain);
+        assert_eq!(set("ACUSYNC").rules, Rules::of(Dialect::MicroFocus));
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
@@ -1406,6 +1559,23 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+        // OOCTRL: its defaults and the options which change nothing here (HRCDRHCDIR4U); W changes
+        // the program, so it is before the first one.
+        let defaults = Line::Set("OOCTRL(+A+F-G+L-P+Q+W) OOCTRL(-A-L-Q) ooctrl(+f)".into());
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::BeforeAll), [""; 0]);
+        assert_eq!(set("NOTRUNC").object_working_storage, None);
+        assert_eq!(set("OOCTRL(+W)").object_working_storage, Some(true));
+        assert_eq!(set("OOCTRL(+W) OOCTRL(+A-W)").object_working_storage, Some(false));
+        for (wrong, why) in [
+            ("OOCTRL(-F)", "as -F keeps the case of the names of methods, which are found in any case here"),
+            ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of"),
+            ("OOCTRL(+P)", "as +P makes the types of parameters known for OLE, SOM and COM"),
+            ("OOCTRL(+X)", "as the page has no such option"),
+            ("OOCTRL(F)", "as its options are each + or - and a letter"),
+        ] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert_eq!(all, [format!("not supported: the option {wrong}, {why}")]);
+        }
         for wrong in ["DIALECT\"RM\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
@@ -1425,6 +1595,19 @@ mod tests {
         // sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
         assert_eq!((storage("CHARSET\"EBCDIC\"").ebcdic, storage("CHARSET\"ASCII\"").ebcdic), (Some(true), Some(false)));
         assert!(set("NATIVE\"EBCDIC\"").native_ebcdic && !set("NATIVE\"EBCDIC\" CHARSET\"ASCII\"").native_ebcdic);
+        // Group 2 of the directives of the dialects of the mainframe.
+        let host = set("NODYNAM MAPNAME BYTE-MODE-MOVE HOSTCONTZERO RDW ZWB SYSPUNCH\"80\"");
+        assert!(host.ignores_cancel && host.maps_names && host.byte_mode_move && host.length_from_catalog && host.record_words);
+        assert_eq!(host.moves_overlapping(), Some(true));
+        let back = set("NODYNAM MAPNAME BYTE-MODE-MOVE HOSTCONTZERO RDW DYNAM NOMAPNAME NOBYTEMODEMOVE NOHOSTCONTZERO NORDW NOZWB");
+        assert!(!back.ignores_cancel && !back.maps_names && !back.byte_mode_move && !back.length_from_catalog && !back.record_words);
+        assert_eq!((back.moves_overlapping(), Settings::new(Rules::of(Dialect::Ibm)).moves_overlapping()), (Some(false), None));
+        for wrong in ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "INDD", "OUTDD\"SYSOUT 121 R\"", "SYSPUNCH\"0\""] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+        assert_eq!(mapped_name("1ST-PROGRAM"), "AST0PROG");
+        assert_eq!((mapped_name("0AB"), mapped_name("9-Z"), mapped_name("PROG")), ("JAB".into(), "I0Z".into(), "PROG".into()));
     }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
@@ -1440,7 +1623,8 @@ mod tests {
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
         assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
         // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
-        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\""] {
+        assert_eq!(set("SYNC\"8\"").rules.storage, set("MFSYNC\"8\"").rules.storage);
+        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "CHECKDIV\"ILZERO\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

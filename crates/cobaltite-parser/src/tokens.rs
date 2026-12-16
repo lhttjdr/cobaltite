@@ -52,6 +52,10 @@ pub fn cobol_tokens(
     let directives =
         CompilerDirectives::new(Box::new(input_stack), project.default_format(), directive_parser(grammars.clone()))
             .with_defines(project.defines());
+    let directives = match dialect {
+        Some(d) => d.with_formats(directives),
+        None => directives,
+    };
 
     // Split lines according to the source format.
     let area = ProgramArea::new(Box::new(directives), project.tab_length(file), project.tab_stops(file).clone());

@@ -47,6 +47,8 @@ pub(crate) struct Lowerer<'a> {
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
     pub programs_named: Vec<&'a str>,
+    /// The names of the programs of the source which are in others.
+    pub nested_named: Vec<&'a str>,
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
@@ -276,6 +278,7 @@ fn program<'a>(
         oracle: model.pro_cobol.then_some(model.oracle),
         id,
         programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
+        nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,
         outer_files: Vec::new(),
@@ -393,6 +396,9 @@ fn program<'a>(
         l.fail(e);
         Unit::Program
     });
+    if let Err(e) = l.object_working_storage(&unit) {
+        l.fail(e);
+    }
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
@@ -449,8 +455,13 @@ fn program<'a>(
         Unit::Object => "OBJECT".into(),
         Unit::Method(m) => m.name.clone(),
     };
+    if matches!(unit, Unit::Program) {
+        if let Some(other) = same_by_mapname(model, id) {
+            return Err(wrong(format!("not supported: {} and {other}, which MAPNAME gives the same name {}", p.name, by_mapname(p, &p.name.to_uppercase()))));
+        }
+    }
     let name = match &unit {
-        Unit::Program => rules.program_names.defined(&written_name, p.parent.is_none()),
+        Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
         _ => written_name.clone(),
     };
     Ok(Program {
@@ -487,6 +498,7 @@ fn program<'a>(
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),
+        byte_moves: p.settings.moves_overlapping(),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
@@ -576,6 +588,23 @@ fn buckets(p: &sem::Program) -> Option<cobaltite_runtime::performs::Buckets> {
 }
 
 /// It can be written as a literal.
+/// The name of the program as MAPNAME makes it, if it is outermost.
+fn by_mapname(p: &sem::Program, name: &str) -> String {
+    match p.settings.maps_names && p.parent.is_none() {
+        true => cobaltite_rules::options::mapped_name(name),
+        false => name.to_string(),
+    }
+}
+
+/// Another outermost program of the source to which MAPNAME gives the same name.
+fn same_by_mapname<'m>(model: &'m sem::Model, id: sem::ProgramId) -> Option<&'m str> {
+    let p = &model.programs[id];
+    let named = |q: &sem::Program| by_mapname(q, &q.name.to_uppercase());
+    let changes = |q: &sem::Program| named(q) != q.name.to_uppercase();
+    let others = model.programs.iter().enumerate().filter(|(i, q)| *i != id && q.parent.is_none() && !q.is_object);
+    others.map(|(_, q)| q).find(|q| (changes(p) || changes(q)) && named(q) == named(p)).map(|q| q.name.as_str())
+}
+
 fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
     let clean = |name: &str| name.trim_matches(['"', '\'']).trim().to_string();
     match below(heading, "programName").or_else(|| below(heading, "name")) {
@@ -1241,7 +1270,7 @@ impl<'a> Lowerer<'a> {
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
         }
-        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed);
+        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal);
         if (0..items.len()).any(|i| is_aligned(&items[i]) && !items[i].is_group() && self.program.record_of(i) == record) {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
@@ -1528,6 +1557,12 @@ impl<'a> Lowerer<'a> {
                 Repr::Zoned(place)
             }
             Usage::Packed => Repr::Packed,
+            // The table of the signs of COMP-2 in the Reference Manual of ACUCOBOL-GT 8.1.3
+            // (5-70) leaves out -Dcv, so it is not known which SIGN"VAX" gives them.
+            Usage::Decimal if self.signs(Repr::Decimal).decimal(false).is_none() => {
+                return no("has USAGE COMP-2 with COMP2\"DECIMAL\" and SIGN\"VAX\", whose signs no manual tells".into());
+            }
+            Usage::Decimal => Repr::Decimal,
             Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
             Usage::Binary => Repr::WholeBinary,
             Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped {
@@ -1551,11 +1586,14 @@ impl<'a> Lowerer<'a> {
         self.program.settings.rules.storage.ebcdic == Some(true)
     }
 
-    /// How a zoned or a packed item has its sign: see `storage.embedded-sign` in cobaltite-rules.
-    /// With EBCDIC data they are those of EBCDIC, which `CHARSET"EBCDIC"` sets at the end.
+    /// How a zoned, packed or decimal item has its sign: see `storage.embedded-sign` in
+    /// cobaltite-rules. With EBCDIC data they are those of EBCDIC, which `CHARSET"EBCDIC"` sets at
+    /// the end. Those of `SIGN` count for COMP-2 with COMP2"DECIMAL" too: they are the options
+    /// `-Dca` to `-Dcv` of ACUCOBOL-GT (GUID-B64330E4 and HRCDRHCDIR61, Visual COBOL 8.0, have the
+    /// same words for them), which set its signs (5-70 of its Reference Manual of 8.1.3).
     fn signs(&self, repr: Repr) -> Signs {
         use cobaltite_rules::EmbeddedSign as E;
-        if !matches!(repr, Repr::Zoned(_) | Repr::Packed) {
+        if !matches!(repr, Repr::Zoned(_) | Repr::Packed | Repr::Decimal) {
             return Signs::Ascii;
         }
         if self.is_ebcdic() {

@@ -110,7 +110,7 @@ def iso =
     end
 
     where def evaluate =
-        EVALUATE (true: TRUE | condition: cdfCondition (%not _) | unknown: _+)
+        EVALUATE (true: TRUE | %only(MF) false: FALSE (%not _) | condition: cdfCondition (%not _) | unknown: _+)
     end
 
     where def when =

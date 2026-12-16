@@ -343,6 +343,37 @@ fn formats_of_copybooks_end_with_them() {
     }
 }
 
+/// Micro Focus: the format set in a copybook ends with it only with LOCALSOURCEFORMAT, which ACU
+/// and DIALECT"ACU" set, and whose default is NOLOCALSOURCEFORMAT (GUID-7E443122).
+#[test]
+fn formats_of_copybooks_of_micro_focus() {
+    let folder = Folder::new("mf-formats", &[("FREE.cpy", "      $SET SOURCEFORMAT\"FREE\"\n01 A PIC X.\n")]);
+    let mf = cobaltite_parser::Dialect::from_name("MF");
+    let parse_with = |before: &str, dialect| {
+        let source = format!(
+            "{before}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       \
+             COPY FREE.\n01 D PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        );
+        let config = ParserConfig {
+            format: SourceFormat::FIXED,
+            preprocessing: true,
+            copybook_paths: vec![folder.path().to_path_buf()],
+            dialect,
+            ..Default::default()
+        };
+        let r = parse(&source, config);
+        complaints(&r).is_empty() && entries(&r).iter().any(|e| e.contains('D'))
+    };
+    // Free format after the copybook.
+    assert!(parse_with("", mf));
+    assert!(parse_with("      $SET LOCALSOURCEFORMAT\n      $SET NOLOCALSOURCEFORMAT\n", mf));
+    // Fixed format again.
+    for before in ["      $SET LOCALSOURCEFORMAT\n", "      $SET LOCAL-SOURCEFORMAT\n", "      $SET DIALECT\"ACU\"\n", "      $SET ACU\n"] {
+        assert!(!parse_with(before, mf), "{before}");
+    }
+    assert!(!parse_with("", None));
+}
+
 /// GnuCOBOL: a literal which is part of a word.
 #[test]
 fn literals_within_words_are_replaced() {
