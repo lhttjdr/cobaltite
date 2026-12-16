@@ -50,7 +50,7 @@
 - **文件：** `read()` 在结束时返回 null。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。
-- **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()` 或 `varying()` 表示记录前的长度（`files.length-of-record`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
+- **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。

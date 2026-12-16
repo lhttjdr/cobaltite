@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups_by, source, translated_together};
+use common::{check_groups_by, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn check(what: &str, data: &str, procedure: &str) {
@@ -144,4 +144,49 @@ fn giving_to_the_system() {
     let ran = std::process::Command::new("java").arg(&classes[0].name).current_dir(&folder).output().unwrap();
     assert_eq!(ran.status.code(), Some(7), "{}", String::from_utf8_lossy(&ran.stderr));
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// Records of different lengths as Micro Focus has them (run.files.length-of-record =
+/// "micro-focus"): a header of 128 bytes, and one before each record, of 4 bytes if records
+/// can have 4095 or more. The files are compared as well.
+#[test]
+fn files_with_headers() {
+    let select = "SELECT F ASSIGN TO '@/v.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT W ASSIGN TO '@/w.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT P ASSIGN TO '@/plain.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F RECORD VARYING FROM 2 TO 10 DEPENDING ON L.\n01 R PIC X(10).\n\
+                 FD W RECORD VARYING FROM 1 TO 5000 DEPENDING ON L.\n01 RW PIC X(5000).\n\
+                 FD P RECORD VARYING FROM 1 TO 10 DEPENDING ON L.\n01 RP PIC X(10).";
+    let data = "01 FS PIC XX.\n01 L PIC 9(4).\n01 N PIC 9.";
+    let procedure = "OPEN OUTPUT F. MOVE 'abc' TO R MOVE 3 TO L WRITE R. MOVE 'abcdefghij' TO R MOVE 10 TO L WRITE R. \
+                     MOVE 'xy' TO R MOVE 2 TO L WRITE R. CLOSE F. \
+                     OPEN I-O F. READ F. DISPLAY L ':' R. READ F. MOVE 'ABCDEFGHIJ' TO R REWRITE R. DISPLAY FS. CLOSE F. \
+                     OPEN EXTEND F. MOVE 'last' TO R MOVE 4 TO L WRITE R. CLOSE F. \
+                     OPEN INPUT F. PERFORM 5 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY L ':' R END-READ END-PERFORM. CLOSE F. \
+                     OPEN OUTPUT W. MOVE ALL 'w' TO RW MOVE 4100 TO L WRITE RW. MOVE 'z' TO RW MOVE 1 TO L WRITE RW. CLOSE W. \
+                     OPEN INPUT W. READ W. DISPLAY L RW(4099:2). READ W. DISPLAY L RW(1:3). CLOSE W. \
+                     OPEN INPUT P. DISPLAY FS. \
+                     OPEN EXTEND W. DISPLAY FS. STOP RUN.";
+    let group = vec![with_files("HEADED", select, files, data, procedure)];
+    check_groups_by("mf-headed", &[group], &[("plain.dat", b"no header here\n")], Dialect::MicroFocus);
+}
+
+/// LINE SEQUENTIAL as Micro Focus has it (run.files.line-sequential = "micro-focus"): a NUL
+/// before each control character, tabs to the next column after a multiple of 8, and REWRITE
+/// of a line which is as long on disk.
+#[test]
+fn lines_of_micro_focus() {
+    let select = "SELECT F ASSIGN TO '@/lines.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT G ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F.\n01 R PIC X(20).\nFD G.\n01 RG PIC X(20).";
+    let data = "01 FS PIC XX.";
+    let procedure = "OPEN OUTPUT F. MOVE 'one' TO R WRITE R. MOVE 'a' TO R MOVE X'01' TO R(2:1) MOVE 'b  ' TO R(3:) WRITE R. \
+                     MOVE 'three' TO R WRITE R. CLOSE F. \
+                     OPEN I-O F. READ F. MOVE 'ONE' TO R REWRITE R. DISPLAY FS. READ F. \
+                     IF R(2:1) = X'01' DISPLAY 'NUL TAKEN AWAY' END-IF. READ F. MOVE 'three!' TO R REWRITE R. DISPLAY FS. CLOSE F. \
+                     OPEN EXTEND F. MOVE 'four' TO R WRITE R. CLOSE F. \
+                     OPEN INPUT F. PERFORM 5 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY '[' R ']' END-READ END-PERFORM. CLOSE F. \
+                     OPEN INPUT G. READ G. DISPLAY '[' RG ']'. READ G. DISPLAY '[' RG ']'. CLOSE G. STOP RUN.";
+    let group = vec![with_files("MFLINES", select, files, data, procedure)];
+    check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus);
 }

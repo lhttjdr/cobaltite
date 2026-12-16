@@ -1117,7 +1117,7 @@ column after a multiple of 8; spaces are not written as tabs. Lines end with x"0
 x"0A" elsewhere. Such files can be opened `I-O`, and `REWRITE` replaces the line which was read last
 with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
 as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
-whose rest the next `READ` gets, and a control character without a NUL before it. Java is refused for these files.
+whose rest the next `READ` gets, and a control character without a NUL before it. Java does the same.
 
 ### Files which are not there, for Micro Focus
 
@@ -1205,8 +1205,9 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
-`COMP-5` and `COMP-X`, which keep the last bytes of a number with its sign. A program which needs another one
-is refused with the name of the rule, such as `run.files.line-sequential = "micro-focus"`: see
+`COMP-5` and `COMP-X`, which keep the last bytes of a number with its sign, and its files: records of different lengths
+with their headers, and `LINE SEQUENTIAL`. A program which needs another one
+is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |

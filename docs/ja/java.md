@@ -50,7 +50,7 @@
 - **ファイル：** `read()` は終わりで null を返します。`WRITE ... FROM` と `READ ... INTO` でしか使われないレコードはフィールドを持ちません。
 - **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、`withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
 - **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。
-- **ファイルの規則**は、インタプリタと同じく、それぞれ独立に従います：`asGnuCobol()` は GnuCOBOL の状態コード（`files.status`）、`counted()` または `varying()` はレコードの前の長さ（`files.length-of-record`）、`over(...)` と相対ファイルの `keepsRest()` は領域の残り（`files.rest-of-area`）です。そのため規格は、IBM の状態コードと GnuCOBOL の長さと領域を併せ持てます。
+- **ファイルの規則**は、インタプリタと同じく、それぞれ独立に従います：`asGnuCobol()` は GnuCOBOL の状態コード（`files.status`）、`counted()`、`varying()` または `headed(...)` はレコードの前の長さ（`files.length-of-record`）、`ofMicroFocus()` は行（`files.line-sequential`）、`over(...)` と相対ファイルの `keepsRest()` は領域の残り（`files.rest-of-area`）です。そのため規格は、IBM の状態コードと GnuCOBOL の長さと領域を併せ持てます。
 - `LOCK`、`NO REWIND`、`REEL` または `UNIT` を伴う **`CLOSE`** は `closeWithLock()`、`closeNoRewind()` または `closeReel()`、`OPEN … NO REWIND` は `noRewind()` です。状態コードはインタプリタと同じです：`LOCK` で閉じたファイルを再び開くと 38、テープでないファイルは 07 になります。
 - **`SAME RECORD AREA`**：これを共有するファイルのレコードは一つの `Cobol.Area` にあり、大きさは最大のレコードです。小さいレコードはその一部です。
 - **`PROGRAM COLLATING SEQUENCE`** はフィールド `collation` で、各文字の位置と各位置の最初の文字を持つ `Cobol.Order` です。文字の比較はこれを使い（`collation.compare(a, b)`）、文字の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` も同様です。`run.ord-and-char` が `by-sequence` なら `ORD` と `CHAR` も使います。`SORT` や `MERGE` のキーは文の順序、なければプログラムの順序を取ります。

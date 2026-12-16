@@ -132,7 +132,6 @@ impl Translator<'_> {
                 Organization::Print => "print",
                 Organization::Varying => "varying",
                 Organization::Counted => "counted",
-                // Refused before.
                 Organization::Headed => "headed",
                 Organization::Fixed => "fixed",
             };
@@ -178,9 +177,17 @@ impl Translator<'_> {
             if file.has_control_byte && file.organization == Organization::Print {
                 lengths.push_str(".withControlByte()");
             }
+            if file.organization == Organization::Lines && self.ir.rules.lines_of_micro_focus {
+                lengths.push_str(".ofMicroFocus()");
+            }
+            // The header of a new file tells the length of the shortest record.
+            let sizes = match file.organization {
+                Organization::Headed if file.keyed.is_none() => format!("{size}, {}", file.smallest),
+                _ => size.to_string(),
+            };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(
-                "{class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status}",
+                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status}",
                 quoted(assigned),
             );
             let made = match external {

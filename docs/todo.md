@@ -280,8 +280,6 @@ refused with an error. Still missing, with what is probably needed most first:
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
   and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
-- Files by the rules of Micro Focus are refused: `run.files.length-of-record = "micro-focus"`
-  and `run.files.line-sequential = "micro-focus"` (`crates/cobaltite-java/src/rules.rs`).
 
 ## Before publishing
 
