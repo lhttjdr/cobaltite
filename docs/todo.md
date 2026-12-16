@@ -402,13 +402,17 @@ no longer reserved is reported. Left out:
   `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
   (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
   description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
-  two boxes of the file description of the report writer
-  (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
+  `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
+- Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
+  so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
+  boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
+  first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
+  and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
