@@ -406,6 +406,8 @@ PROGRAM PROG
 Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
 Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。
 
+Pro*COBOL では、実務にあるようなバッチプログラムで試しました：固定形式で、ORACA と WHENEVER を使い、方法 1、2、3 の文を STRING でオペレーターの入力から組み立てます（テスト `pro_cobol_dynamic_sql_of_a_batch_program`）。Guide にあるこれらの方法のサンプルプログラム（G 9-7 から 9-17）でも試しました。結果は同じですが、`EXEC ORACLE OPTION (ORACA=YES)` を除いたときだけ動きます。このオプションは、ORACA が埋められないため拒否されます（上を参照）。
+
 ## Micro Focus の指令
 
 Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。

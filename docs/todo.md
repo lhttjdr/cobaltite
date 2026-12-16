@@ -7,8 +7,13 @@ Still open:
 
 - The picture in the desktop application shows the text of each statement on the line to its
   tables (see input.md), but it was not tried in the window, only type-checked.
-- It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as subset pointers of DL/I.
+- It was tried on programs written for the tests, one of them a batch program of Pro*COBOL as one
+  from practice would be, and on the samples of the Pro*COBOL Guide for dynamic SQL methods 1 to 3
+  (see input.md), on none from practice. Those samples need `EXEC ORACLE OPTION (ORACA=YES)`, which
+  is refused: the ORACA would have to be filled after each statement (G 8-17 to 8-21). The text and
+  the line of the statement could be; how the cursor cache was used could only be unknown bytes.
+  Programs from practice often need something else which the interpreter refuses, such as subset
+  pointers of DL/I.
 
 ## Pro*COBOL
 
