@@ -349,8 +349,10 @@ pub struct With<'a, M: Memory> {
 
 /// The first words of the data definition statements of Pro*COBOL (Pro*COBOL Programmer's Guide
 /// 10.2, Table 2-1). That of ALTER SESSION too, as the manual does not tell it apart: a cursor
-/// which it may close needs an answer when it is fetched from.
-const DEFINITIONS: [&str; 8] = ["ALTER", "CREATE", "DROP", "GRANT", "NOAUDIT", "RENAME", "REVOKE", "TRUNCATE"];
+/// which it may close needs an answer when it is fetched from. AUDIT, ANALYZE and COMMENT are data
+/// definition statements as well, which commit before and after themselves, and EXPLAIN PLAN is
+/// not (SQL Language Reference 23, chapter 10).
+const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE", "DROP", "GRANT", "NOAUDIT", "RENAME", "REVOKE", "TRUNCATE"];
 
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {

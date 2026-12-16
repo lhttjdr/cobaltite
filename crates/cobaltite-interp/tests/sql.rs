@@ -1462,3 +1462,66 @@ fn subquery_as_the_table() {
     let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
 }
+
+/// Pro*COBOL: EXPLAIN PLAN, AUDIT, NOAUDIT, ANALYZE and COMMENT ON, whose syntax and what they do
+/// to a transaction are in the SQL Language Reference 23 (chapter 10, and the statements).
+#[test]
+fn explain_and_auditing_statements() {
+    let run = |procedure: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+        ((out, result), d)
+    };
+    let ((shown, result), d) = run("MOVE 7 TO N. SQL{EXPLAIN PLAN SET STATEMENT_ID = 'P' INTO PLAN_TABLE FOR SELECT A FROM T WHERE A = :N}. DISPLAY SQLCODE.");
+    assert_eq!((shown.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "EXPLAIN PLAN SET STATEMENT_ID = 'P' INTO PLAN_TABLE FOR SELECT A FROM T WHERE A = :N");
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
+    for statement in [
+        "EXPLAIN PLAN FOR UPDATE T SET A = 1",
+        "AUDIT SELECT TABLE BY hr",
+        "AUDIT POLICY pol BY USERS WITH GRANTED ROLES DBA",
+        "AUDIT CONTEXT NAMESPACE userenv ATTRIBUTES current_user, db_name BY hr",
+        "NOAUDIT SELECT ON hr.employees WHENEVER SUCCESSFUL",
+        "NOAUDIT POLICY pol BY hr",
+        "ANALYZE TABLE orders PARTITION (P1) COMPUTE STATISTICS FOR ALL INDEXED COLUMNS SIZE 2",
+        "ANALYZE INDEX inv_ix VALIDATE STRUCTURE CASCADE ONLINE",
+        "ANALYZE TABLE customers LIST CHAINED ROWS INTO chained_rows",
+        "ANALYZE CLUSTER personnel DELETE STATISTICS",
+        "COMMENT ON TABLE hr.employees IS 'People'",
+        "COMMENT ON COLUMN hr.employees.job_id IS 'Job'",
+    ] {
+        let ((shown, result), d) = run(&format!("SQL{{{statement}}}. DISPLAY SQLCODE."));
+        assert_eq!((shown.as_str(), result), ("+0000000000\n", Ok(0)), "{statement}");
+        assert_eq!(d.statements()[0].text, statement);
+    }
+
+    // AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and
+    // after themselves, and so close the cursors which a COMMIT closes; EXPLAIN PLAN is one of data
+    // manipulation, and does not.
+    let after = |query: &str, end: &str| {
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer(query, "rows = [['A'], ['B']]"));
+        let text = format!("SQL{{DECLARE C1 CURSOR FOR {query}}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME. {end} SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.");
+        let (out, result, _) = outcome_for(&toml, &source(&text), true);
+        (out, result)
+    };
+    let unknown = |by: &str| {
+        Err(format!("whether the cursor C1 is still open after {by} depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME"))
+    };
+    let for_update = "SELECT NAME FROM CUST FOR UPDATE";
+    for (end, by) in [
+        ("SQL{AUDIT SELECT TABLE}", "AUDIT"),
+        ("SQL{NOAUDIT SELECT TABLE}", "NOAUDIT"),
+        ("SQL{ANALYZE TABLE T COMPUTE STATISTICS}", "ANALYZE"),
+        ("SQL{COMMENT ON TABLE T IS 'x'}", "COMMENT"),
+        ("SQL{EXECUTE IMMEDIATE 'AUDIT SELECT TABLE'}", "AUDIT"),
+        ("SQL{EXECUTE IMMEDIATE 'NOAUDIT SELECT TABLE'}", "NOAUDIT"),
+        ("SQL{EXECUTE IMMEDIATE 'ANALYZE TABLE T COMPUTE STATISTICS'}", "ANALYZE"),
+        ("SQL{EXECUTE IMMEDIATE 'COMMENT ON TABLE T IS ''x'''}", "COMMENT"),
+    ] {
+        assert_eq!(after(for_update, end), ("A    \n".to_string(), unknown(by)), "{end}");
+    }
+    let stays = ("A    \nB    \n".to_string(), Ok(0));
+    assert_eq!(after(for_update, "SQL{EXPLAIN PLAN FOR SELECT A FROM T2}"), stays);
+    assert_eq!(after(for_update, "SQL{EXECUTE IMMEDIATE 'EXPLAIN PLAN FOR SELECT A FROM T2'}"), stays);
+    // A cursor which is not FOR UPDATE stays open across them with MODE=ORACLE.
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{AUDIT SELECT TABLE}"), stays);
+}

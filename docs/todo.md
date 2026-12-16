@@ -77,10 +77,9 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1);
-    cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`,
-    `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18).
-    **parse**
+12. Not understood (checked for each): cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
+    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
+    statements (E-42 to E-50, 13-8 to 13-18). **parse**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -113,15 +112,12 @@ Statements:
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
       its list of columns, or a join, to be changed unless it has INSTEAD OF triggers; a join can also be updatable
       where a table is key-preserved, which is not known here (SQL Language Reference 23, CREATE VIEW). **run**
-    - What `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` do to a transaction is told by the SQL
-      Language Reference of 23, chapter 10: AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements,
-      which commit before and after themselves, and EXPLAIN PLAN is one of data manipulation, which does not. The
-      Pro*COBOL Programmer's Guide has no syntax for them in appendix E, only their names in Table 2-1. **parse**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
-    with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
-    RENAME, REVOKE and TRUNCATE, also when they fail (G 3-11, E-57, Table 2-1). A FETCH of such a cursor then needs
-    an answer. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart.
+    with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, ANALYZE,
+    AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE and TRUNCATE, also when they fail (G 3-11, E-57,
+    Table 2-1; SQL Language Reference 23, chapter 10). A FETCH of such a cursor then needs an answer. Table 2-1 is
+    not a complete list of data definition statements, and does not tell ALTER SESSION apart.
 15. Done: OPEN of an open cursor opens it again, except with MODE=ANSI (G 14-22, 5-11).
 16. Done: the end of the rows is SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description
     says `not-found` (G 14-14).
@@ -186,10 +182,13 @@ Dynamic SQL:
 31. Done: `PARTITION (p)` of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
 32. Done: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its base table as
     that of a view is (G E-23, E-40, E-64).
+33. Done: `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON`, whose syntax is that of the SQL Language
+    Reference 23 (the Pro*COBOL Programmer's Guide only names them, Table 2-1); AUDIT, NOAUDIT, ANALYZE and COMMENT
+    are data definition statements which commit, and EXPLAIN PLAN is not (SQL Language Reference 23, chapter 10).
 
 Names of tables:
 
-33. Done: a database link after a table or a procedure is told apart from its name (see input.md).
+34. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 
