@@ -12,7 +12,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Repr, SignPlace, MAX_DIGITS};
+use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Signs, Repr, SignPlace, MAX_DIGITS};
 use cobaltite_semantics::{Definition, Picture, Target};
 
 use crate::lower::Lowerer;
@@ -520,7 +520,7 @@ impl Lowerer<'_> {
         }
         // More than the picture has, so that nothing is lost in a higher group.
         let digits = self.rules.max_digits.min(31);
-        let kind = Rc::new(Kind::Number(Number { repr: Repr::Packed, digits, scale: picture.scale.max(0), signed: true, ebcdic_sign: false }));
+        let kind = Rc::new(Kind::Number(Number { repr: Repr::Packed, digits, scale: picture.scale.max(0), signed: true, signs: Signs::Ascii }));
         let name = name.map_or_else(|| "(sum)".to_string(), |n| upper(&n));
         let counter = Place { kind, ..self.temporary(&name, digits as usize / 2 + 1) };
         let (items, counters) = (Vec::new(), Vec::new());

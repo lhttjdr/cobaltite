@@ -1,6 +1,7 @@
 //! Compiles the programs in `tests/compile` with `cobaltite compile`, and checks that each does
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
 //! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
+//! `rules/<name>.toml`, if there is one, is given to both with `--rules`.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`.
@@ -64,9 +65,26 @@ fn compiled_programs_do_what_run_does() {
         let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
         let mcs = words(name, "mcs").first().map(|m| Path::new(PROGRAMS).join(m));
         let mcs_option = mcs.iter().flat_map(|m| [std::ffi::OsStr::new("--mcs"), m.as_os_str()]);
-        let ran = cobaltite().arg("run").args(input_option).args(mcs_option).args(args(name)).args(&debugging).arg(&source).arg("--").args(&arguments).current_dir(&folders[0]).stdin(input(name)).output().unwrap();
+        // Rules of its own, for both.
+        let rules = Path::new(PROGRAMS).join("rules").join(format!("{name}.toml"));
+        let rules = rules.exists().then_some(rules);
+        let rules_option = || rules.iter().flat_map(|r| [std::ffi::OsStr::new("--rules"), r.as_os_str()]);
+        let ran = cobaltite()
+            .arg("run")
+            .args(input_option)
+            .args(mcs_option)
+            .args(rules_option())
+            .args(args(name))
+            .args(&debugging)
+            .arg(&source)
+            .arg("--")
+            .args(&arguments)
+            .current_dir(&folders[0])
+            .stdin(input(name))
+            .output()
+            .unwrap();
         let program = work.join(name).join("program");
-        let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;

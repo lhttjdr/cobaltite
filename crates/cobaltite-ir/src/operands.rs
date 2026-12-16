@@ -347,8 +347,7 @@ impl Lowerer<'_> {
         }
         let characters = if is_national { value.len() / 2 } else { value.len() };
         // cobc 3.2 joins more, also with -std=mf (measured with 200).
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        if characters > 160 && syntax.split(':').next() == Some("MF") {
+        if characters > 160 && self.is_micro_focus() {
             return error(node, format!("the concatenation expression has {characters} characters, and it can have 160 at most"));
         }
         Ok(if is_national { Operand::National(value) } else { Operand::Text(value) })

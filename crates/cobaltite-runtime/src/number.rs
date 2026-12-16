@@ -50,12 +50,85 @@ pub struct Number {
     pub digits: u32,
     pub scale: i32,
     pub signed: bool,
-    /// A zoned item with its sign in the first or last digit has it as IBM does: `{` and `A` to
-    /// `I` for positive numbers, `}` and `J` to `R` for negative ones (`SIGN"EBCDIC"` of Micro
-    /// Focus, HRLHLHCLANU933). Otherwise positive numbers have the digit itself, and negative ones
-    /// the digit with the bit [`MINUS`].
+    /// How the sign is in the first or last digit of a zoned item, and in the last half byte of
+    /// a packed one.
     #[serde(default)]
-    pub ebcdic_sign: bool,
+    pub signs: Signs,
+}
+
+/// The conventions of signs of `SIGN` of Micro Focus (HRCDRHCDIR61). The page gives the
+/// characters of ASCII and EBCDIC (HRLHLHCLANU933); for the others, whose page has the same words
+/// as the options `-Dca` to `-Dcv` of ACUCOBOL-GT, they are those of the Reference Manual of
+/// ACUCOBOL-GT 8.1.3, 5-69 and 5-70. Packed numbers have the half bytes C and D for a sign, F for
+/// none, unless told otherwise.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Signs {
+    /// Positive: the digit; negative: the digit with the bit [`MINUS`], `p` to `y`.
+    #[default]
+    Ascii,
+    /// Positive: `{` and `A` to `I`; negative: `}` and `J` to `R`.
+    Ebcdic,
+    /// Positive: the digit; negative: as with EBCDIC. Packed positive numbers have F.
+    Acu,
+    /// Positive: the digit; negative: `@` and `A` to `I`, the digit in 0x40.
+    Mbp,
+    /// Positive: the digit; negative: space and `!` to `)`, the digit in 0x20.
+    Realia,
+    /// As EBCDIC, but packed positive numbers have B.
+    Ncr,
+    /// As EBCDIC, but packed numbers without a sign have C.
+    Vax,
+}
+
+impl Signs {
+    /// Whether positive numbers have a sign in their digit as well, as with EBCDIC.
+    pub fn in_positive_digits(self) -> bool {
+        matches!(self, Signs::Ebcdic | Signs::Ncr | Signs::Vax)
+    }
+
+    /// Whether packed numbers have other half bytes for their signs than C, D and F.
+    pub fn changes_packed(self) -> bool {
+        matches!(self, Signs::Acu | Signs::Ncr | Signs::Vax)
+    }
+
+    /// The last half byte of a packed number.
+    fn packed(self, signed: bool, negative: bool) -> u8 {
+        match (signed, negative, self) {
+            (false, _, Signs::Vax) => 0xC,
+            (false, ..) => 0xF,
+            (true, true, _) => 0xD,
+            (true, false, Signs::Ncr) => 0xB,
+            (true, false, Signs::Acu) => 0xF,
+            (true, false, _) => 0xC,
+        }
+    }
+
+    /// Whether that half byte is a negative sign. B is one but with NCR (HRCDRHCDIR61: "SIGN"ASCII"
+    /// はデータ項目を負として扱います").
+    fn packed_negative(self, half: u8) -> bool {
+        half == 0xD || half == 0xB && self != Signs::Ncr
+    }
+
+    /// Whether that half byte is a valid sign.
+    fn packed_valid(self, signed: bool, half: u8) -> bool {
+        if signed {
+            matches!(half, 0xC | 0xD | 0xF) || half == 0xB && self == Signs::Ncr
+        } else {
+            half == 0xF || half == self.packed(false, false)
+        }
+    }
+
+    /// Whether a character is the digit with a sign where the sign is in a digit.
+    fn is_signed_digit(self, b: u8) -> bool {
+        let in_zone = |zone: u8| b & 0xF0 == zone && b & 0x0F <= 9;
+        match self {
+            Signs::Ascii => b.is_ascii_digit() || in_zone(0x70),
+            Signs::Ebcdic | Signs::Ncr | Signs::Vax => matches!(b, b'{' | b'}' | b'A'..=b'R'),
+            Signs::Acu => b.is_ascii_digit() || matches!(b, b'}' | b'J'..=b'R'),
+            Signs::Mbp => b.is_ascii_digit() || in_zone(0x40),
+            Signs::Realia => b.is_ascii_digit() || in_zone(0x20),
+        }
+    }
 }
 
 pub(crate) const MINUS: u8 = 0x40; // 'p' is '0' with this bit.
@@ -63,7 +136,7 @@ pub(crate) const MINUS: u8 = 0x40; // 'p' is '0' with this bit.
 impl Number {
     /// A signed integer for the program's own use: an index or a counter.
     pub const fn counter(digits: u32) -> Number {
-        Number { repr: Repr::Native { is_little: true }, digits, scale: 0, signed: true, ebcdic_sign: false }
+        Number { repr: Repr::Native { is_little: true }, digits, scale: 0, signed: true, signs: Signs::Ascii }
     }
 
     /// Whether it can have all numbers which fit its bytes, whatever the picture.
@@ -147,7 +220,7 @@ impl Number {
                 }
                 match last & 15 {
                     0..=9 => return Err(Fault::NotNumeric),
-                    0xB | 0xD if self.signed => -value,
+                    half if self.signed && self.signs.packed_negative(half) => -value,
                     _ => value,
                 }
             }
@@ -212,28 +285,35 @@ impl Number {
 
     /// A character with a sign in it as the digit without the sign, and whether the sign is
     /// negative, of ASCII bytes (with EBCDIC those of [`charset::ascii_view`]). Other characters
-    /// are as they are. With the signs of IBM those of Micro Focus are read as well, which its
-    /// runtime does (HRCDRHCDIR61), but not with EBCDIC, whose page does not tell it.
+    /// are as they are. With other signs those of Micro Focus are read as well, which its runtime
+    /// does (HRCDRHCDIR61), but not with MBP, whose signs only a program with them reads, as the
+    /// page says, and not with EBCDIC, whose page does not tell it.
     pub(crate) fn without_sign(&self, b: u8) -> (u8, bool) {
+        let ibm = self.signs.in_positive_digits();
+        let ibm_negative = ibm || self.signs == Signs::Acu;
+        let low = b & 0x0F;
         match b {
-            b'{' if self.ebcdic_sign => (b'0', false),
-            b'A'..=b'I' if self.ebcdic_sign => (b - b'A' + b'1', false),
-            b'}' if self.ebcdic_sign => (b'0', true),
-            b'J'..=b'R' if self.ebcdic_sign => (b - b'J' + b'1', true),
-            b'p'..=b'y' if self.ebcdic_sign && !charset::viewed() => (b & !MINUS, true),
-            _ if self.ebcdic_sign => (b, false),
-            _ if b & 0xF0 == 0x70 => (b & !MINUS, true),
+            b'{' if ibm => (b'0', false),
+            b'A'..=b'I' if ibm => (b - b'A' + b'1', false),
+            b'}' if ibm_negative => (b'0', true),
+            b'J'..=b'R' if ibm_negative => (b - b'J' + b'1', true),
+            _ if self.signs == Signs::Mbp => if b & 0xF0 == 0x40 && low <= 9 { (b'0' + low, true) } else { (b, false) },
+            _ if self.signs == Signs::Realia && b & 0xF0 == 0x20 && low <= 9 => (b'0' + low, true),
+            _ if b & 0xF0 == 0x70 && low <= 9 && (self.signs == Signs::Ascii || !charset::viewed()) => (b & !MINUS, true),
             _ => (b, false),
         }
     }
 
     /// A digit with the sign in it.
     fn with_sign(&self, digit: u8, negative: bool) -> u8 {
-        match (self.ebcdic_sign, negative) {
-            (true, false) => b"{ABCDEFGHI"[(digit - b'0') as usize],
-            (true, true) => b"}JKLMNOPQR"[(digit - b'0') as usize],
-            (false, false) => digit,
-            (false, true) => digit | MINUS,
+        let d = digit - b'0';
+        match (self.signs, negative) {
+            (s, false) if s.in_positive_digits() => b"{ABCDEFGHI"[d as usize],
+            (_, false) => digit,
+            (Signs::Ascii, true) => digit | MINUS,
+            (Signs::Mbp, true) => 0x40 | d,
+            (Signs::Realia, true) => 0x20 | d,
+            (_, true) => b"}JKLMNOPQR"[d as usize],
         }
     }
 
@@ -314,11 +394,7 @@ impl Number {
                             SignPlace::Last => i == n - 1,
                             _ => false,
                         };
-                    match (with_sign, self.ebcdic_sign) {
-                        (false, _) => b.is_ascii_digit(),
-                        (true, false) => b.is_ascii_digit() || (b'p'..=b'y').contains(b),
-                        (true, true) => matches!(b, b'{' | b'}' | b'A'..=b'R'),
-                    }
+                    if with_sign { self.signs.is_signed_digit(*b) } else { b.is_ascii_digit() }
                 };
                 let sign_ok = !self.signed
                     || match place {
@@ -335,7 +411,7 @@ impl Number {
             }
             Repr::Packed => {
                 let sign = bytes.last().map_or(0, |b| b & 15);
-                self.get(bytes).is_ok() && if self.signed { matches!(sign, 0xC | 0xD | 0xF) } else { sign == 0xF }
+                self.get(bytes).is_ok() && self.signs.packed_valid(self.signed, sign)
             }
             Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => true,
@@ -409,7 +485,7 @@ impl Number {
                 }
             }
             Repr::Packed => {
-                let sign = if !self.signed { 0xF } else if value < 0 { 0xD } else { 0xC };
+                let sign = self.signs.packed(self.signed, value < 0);
                 let mut rest = value.unsigned_abs();
                 let mut next = || {
                     let d = (rest % 10) as u8;
@@ -441,7 +517,7 @@ impl Number {
                     rest /= 10;
                 }
                 // Positive numbers have a sign in the digit too with the signs of IBM.
-                if (value < 0 || self.signed && self.ebcdic_sign) && !separate && !digits.is_empty() {
+                if (value < 0 || self.signed && self.signs.in_positive_digits()) && !separate && !digits.is_empty() {
                     let at = if place == SignPlace::First { 0 } else { digits.len() - 1 };
                     digits[at] = self.with_sign(digits[at], value < 0);
                 }
@@ -471,7 +547,7 @@ mod tests {
 
     #[test]
     fn bytes() {
-        let n = |repr| Number { repr, digits: 3, scale: 1, signed: true, ebcdic_sign: false };
+        let n = |repr| Number { repr, digits: 3, scale: 1, signed: true, signs: Signs::Ascii };
         let expected: [&[u8]; 6] = [b"q23", b"12s", b"-123", b"123-", &[0x12, 0x3D], &[0xFF, 0x85]];
         for (repr, bytes) in ALL.into_iter().zip(expected) {
             assert_eq!(stored(n(repr), bytes.len(), "-12.34"), bytes, "{repr:?}");
@@ -490,7 +566,7 @@ mod tests {
 
     #[test]
     fn digits_lost() {
-        let mut n = Number { repr: Repr::Binary, digits: 3, scale: 0, signed: false, ebcdic_sign: false };
+        let mut n = Number { repr: Repr::Binary, digits: 3, scale: 0, signed: false, signs: Signs::Ascii };
         assert_eq!(stored(n, 2, "-1234"), [0, 234]);
         assert!(!n.put(&mut [0; 2], Decimal::new(1000, 0), false, true));
         n.repr = Repr::Native { is_little: true };
@@ -506,7 +582,7 @@ mod tests {
 
     #[test]
     fn not_numeric() {
-        let z = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: false, ebcdic_sign: false };
+        let z = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: false, signs: Signs::Ascii };
         // The zones do not matter, as on the mainframe.
         assert_eq!(z.get(b"  5").unwrap().value, 5);
         assert!(!z.is_valid(b"  5"));
@@ -518,7 +594,7 @@ mod tests {
 
     #[test]
     fn signs_of_ibm() {
-        let last = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, ebcdic_sign: true };
+        let last = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, signs: Signs::Ebcdic };
         let first = Number { repr: Repr::Zoned(SignPlace::First), ..last };
         // The table of HRLHLHCLANU933.
         for (text, bytes) in [("120", b"12{"), ("-120", b"12}"), ("5", b"00E"), ("-9", b"00R"), ("-1", b"00J")] {
@@ -541,5 +617,48 @@ mod tests {
         assert_eq!(stored(separate, 4, "-12"), b"012-");
         let unsigned = Number { signed: false, ..last };
         assert_eq!(stored(unsigned, 3, "-12"), b"012");
+    }
+
+    /// The other conventions of SIGN of Micro Focus, by the table of the Reference Manual of
+    /// ACUCOBOL-GT 8.1.3 (5-69, 5-70) for the zoned ones and HRCDRHCDIR61 for the packed ones.
+    #[test]
+    fn other_signs() {
+        let zoned = |signs| Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, signs };
+        let packed = |signs, signed| Number { repr: Repr::Packed, digits: 3, scale: 0, signed, signs };
+        for (signs, positive, negative) in [
+            (Signs::Acu, b"125", b"12N"),
+            (Signs::Mbp, b"125", b"12E"),
+            (Signs::Realia, b"125", b"12%"),
+            (Signs::Ncr, b"12E", b"12N"),
+            (Signs::Vax, b"12E", b"12N"),
+        ] {
+            let n = zoned(signs);
+            assert_eq!(stored(n, 3, "125"), positive, "{signs:?}");
+            assert_eq!(stored(n, 3, "-125"), negative, "{signs:?}");
+            assert_eq!(n.get(negative).unwrap().value, -125, "{signs:?}");
+            assert_eq!(n.get(positive).unwrap().value, 125, "{signs:?}");
+            assert!(n.is_valid(positive) && n.is_valid(negative), "{signs:?}");
+        }
+        assert_eq!(stored(zoned(Signs::Realia), 3, "-120"), b"12 ");
+        assert_eq!(stored(zoned(Signs::Mbp), 3, "-120"), b"12@");
+        assert_eq!(stored(zoned(Signs::Acu), 3, "-120"), b"12}");
+        // Those of Micro Focus are read as well, but for MBP.
+        assert_eq!(zoned(Signs::Acu).get(b"12u").unwrap().value, -125);
+        assert_eq!(zoned(Signs::Realia).get(b"12u").unwrap().value, -125);
+        assert_eq!(zoned(Signs::Mbp).get(b"12u").unwrap().value, 125);
+        // With MBP, `E` is negative; with EBCDIC it is positive.
+        assert_eq!(zoned(Signs::Ebcdic).get(b"12E").unwrap().value, 125);
+        for (signs, plus, minus, none) in
+            [(Signs::Ascii, 0x0C, 0x0D, 0x0F), (Signs::Acu, 0x0F, 0x0D, 0x0F), (Signs::Ncr, 0x0B, 0x0D, 0x0F), (Signs::Vax, 0x0C, 0x0D, 0x0C)]
+        {
+            assert_eq!(stored(packed(signs, true), 2, "12"), [0x01, 0x20 | plus], "{signs:?}");
+            assert_eq!(stored(packed(signs, true), 2, "-12"), [0x01, 0x20 | minus], "{signs:?}");
+            assert_eq!(stored(packed(signs, false), 2, "12"), [0x01, 0x20 | none], "{signs:?}");
+            assert!(packed(signs, false).is_valid(&[0x01, 0x20 | none]), "{signs:?}");
+        }
+        // B is positive with NCR, negative otherwise.
+        assert_eq!(packed(Signs::Ncr, true).get(&[0x01, 0x2B]).unwrap().value, 12);
+        assert_eq!(packed(Signs::Ascii, true).get(&[0x01, 0x2B]).unwrap().value, -12);
+        assert!(packed(Signs::Ncr, true).is_valid(&[0x01, 0x2B]) && !packed(Signs::Ascii, true).is_valid(&[0x01, 0x2B]));
     }
 }

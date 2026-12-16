@@ -7,7 +7,7 @@ use num_traits::{Signed, ToPrimitive};
 
 use crate::charset;
 use crate::national::{narrow, national, national_figurative, widen};
-use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
+use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Signs, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -69,7 +69,7 @@ impl<'a> Source<'a> {
             Source::Item(_, text) | Source::Text(text) => {
                 let digits = &text[text.len().saturating_sub(31)..];
                 let repr = Repr::Zoned(SignPlace::Last);
-                Number { repr, digits: digits.len() as u32, scale: 0, signed: false, ebcdic_sign: false }.get(digits)
+                Number { repr, digits: digits.len() as u32, scale: 0, signed: false, signs: Signs::Ascii }.get(digits)
             }
             Source::Figurative(_) => Err(Fault::NotNumeric),
         }
@@ -452,7 +452,7 @@ fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
 mod tests {
     use super::*;
 
-    const N: Kind = Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, ebcdic_sign: false });
+    const N: Kind = Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, signs: Signs::Ascii });
 
     fn moved(kind: &Kind, size: usize, source: Source) -> Vec<u8> {
         let mut out = vec![b'?'; size];
@@ -483,7 +483,7 @@ mod tests {
     #[test]
     fn displayed_without_a_point() {
         let show = |style, repr, signed, bytes: &[u8]| {
-            let n = Number { repr, digits: 3, scale: 1, signed, ebcdic_sign: false };
+            let n = Number { repr, digits: 3, scale: 1, signed, signs: Signs::Ascii };
             String::from_utf8(display_as(style, &Kind::Number(n), bytes).unwrap()).unwrap()
         };
         use {Repr::*, SignPlace::*, Style::*};
@@ -511,7 +511,7 @@ mod tests {
     #[test]
     fn displayed() {
         let show = |digits, scale, signed, bytes: &[u8]| {
-            let n = Number { repr: Repr::Zoned(SignPlace::Last), digits, scale, signed, ebcdic_sign: false };
+            let n = Number { repr: Repr::Zoned(SignPlace::Last), digits, scale, signed, signs: Signs::Ascii };
             String::from_utf8(display(&Kind::Number(n), bytes).unwrap()).unwrap()
         };
         assert_eq!(show(5, 2, true, b"0015p"), "-001.50");

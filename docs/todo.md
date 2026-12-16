@@ -270,8 +270,9 @@ refused with an error. Still missing, with what is probably needed most first:
   with level-78 `NEXT`, `INITIALIZE ... REPLACING DATA-POINTER`), recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
   (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
   elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
-  `USAGE NCHAR` or `JAPANESE` of a group used as a whole. Not tried yet: `FDCLEAR` and parameterized sections, which
-  are in main since batch 4. `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
+  `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
+  what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
+  a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
 
 ## Before publishing
 
@@ -447,16 +448,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): next line sequential files and the printer (8.11.1 of prnals), `ASSIGN` with an item, other files by their bytes,
-   edited items, intrinsic functions, and the other directives of the dialects which set it.
+   [compatibility.md](compatibility.md#options-in-the-source)): next the other directives of the dialects which set it.
 
-
-Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
-in `crates/cobaltite-interp/tests/micro_focus.rs`):
-
-- `GIVING` of `GOBACK` and `CALL` was only tested in compiled programs with addresses of 4 bytes (the
-  interpreter also with 8, test `system_area_of_addresses`). What the manuals tell is in
-  [compatibility.md](compatibility.md#by-value-and-returning).
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
@@ -469,7 +462,7 @@ Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initi
   as `new` of `Base`, which "OO Programming with Object COBOL" and the class library reference tell (INVOKE, lrpdf9 of
   Net Express 3.0 and HRLHLHPDF90D); these books are not here.
 
-National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
+National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
@@ -502,7 +495,10 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
-codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
+codes of IBM are missing, which are in the manual of z/OS XML System Services.
+For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
+in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
+receiver which is not national, and names which start with `xml`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
@@ -511,8 +507,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `SIGN` with `acu`, `mbp`, `ncr`,
-  `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
+  [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
   takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
   or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
