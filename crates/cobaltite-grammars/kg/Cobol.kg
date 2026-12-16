@@ -7055,8 +7055,9 @@ def function = %except(RM FLAGOSVS FLAGDOSVS)
         )
       ) '(' argument ((',')* (systemOffset: ('SYSTEM-OFFSET' (%at ')')) | argument))* ')'
 
-    | # Other fn..., e.g. of the program itself.
-      %except(ISO<2002) functionName          [ '(' argument ((',')* argument)* ')' ]
+    | # Other fn..., e.g. of the program itself. [MF] A function prototype is of the standard of
+      # 2002 (HRLHLHCLANU045F004 of Enterprise Developer 11.0).
+      %except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) functionName          [ '(' argument ((',')* argument)* ')' ]
     )
 end
 

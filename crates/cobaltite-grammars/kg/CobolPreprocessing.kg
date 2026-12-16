@@ -57,9 +57,10 @@ def joining =
 end
 
 # Micro Focus has LEADING and TRAILING only with pseudo-text (HRLHLHCOMP02 and
-# HRLHLHCOMP03 of Visual COBOL 8.0).
+# HRLHLHCOMP03 of Visual COBOL 8.0), and they are Micro Focus and the standard of 2002
+# (the same pages of Enterprise Developer 11.0).
 def replacementInstruction =
-	( (leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand
+	( %except(FLAGOSVS FLAGDOSVS FLAGVSC2) ((leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand)
 	| %except(MF) (leading | trailing) replacementOperand BY replacementOperand
 	| replacementOperand BY replacementOperand
 	)
