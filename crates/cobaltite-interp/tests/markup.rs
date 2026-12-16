@@ -335,10 +335,8 @@ fn xml_undeclared_prefixes() {
 #[test]
 fn refusals() {
     let data = "01 G.\n 02 A PIC X.\n 02 B PIC 9.\n 02 N PIC 9(5) COMP-3.\n01 d PIC X(80).\n01 T.\n 02 E PIC X OCCURS 2.";
-    for dialect in [Dialect::MicroFocus] {
-        refused(dialect, data, "XML GENERATE d FROM G.", "not supported");
-        refused(dialect, data, "JSON GENERATE d FROM G.", "not supported");
-    }
+    // JSON of Micro Focus is in tests/micro_focus.rs.
+    refused(Dialect::MicroFocus, data, "XML GENERATE d FROM G.", "not supported: XML GENERATE of Micro Focus");
     refused(Dialect::GnuCobol, data, "JSON PARSE d INTO G.", "not supported");
     refused(Dialect::GnuCobol, data, "M. XML PARSE d PROCESSING PROCEDURE P.\nP. CONTINUE.", "not supported");
     refused(Dialect::GnuCobol, data, "XML GENERATE d FROM G TYPE OF A IS ATTRIBUTE SUPPRESS B WHEN ZERO.", "does not come to an end");
@@ -504,4 +502,12 @@ fn displayed_lengths() {
     ibm("1 E PIC N(10) VALUE N'<a>xyz</a>'.", procedure, "000000006 000000000");
     ibm("1 E PIC X(10) VALUE '<a>xyz</a>'.", procedure, "000000000 000000003");
     ibm("1 G.\n 2 N PIC 9 VALUE 3.\n 2 T PIC XX OCCURS 1 TO 5 DEPENDING ON N.", "DISPLAY LENGTH OF G.", "000000007");
+}
+
+/// A table which SUPPRESS names is left out also when it has no occurrences.
+#[test]
+fn suppressed_tables_without_occurrences() {
+    let data = "01 N PIC 9 VALUE 0.\n01 T.\n 02 A PIC X VALUE 'A'.\n 02 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 d PIC X(99).\n01 i PIC 99.";
+    ibm(data, "JSON GENERATE d FROM T COUNT i SUPPRESS E DISPLAY d(1:i).", r#"{"T":{"A":"A"}}"#);
+    ibm(data, "JSON GENERATE d FROM T COUNT i DISPLAY d(1:i).", r#"{"T":{"A":"A","E":[]}}"#);
 }

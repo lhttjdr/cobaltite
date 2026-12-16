@@ -478,7 +478,32 @@ they have the same length, and used in groups, files and `CALL`; `VALUE`, `DISPL
 
 For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items are not finished, and puts
 characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
-For Micro Focus it is not known what it does.
+
+#### National and DBCS items of Micro Focus
+
+For Micro Focus they are refused too, with this reason. What its manuals tell:
+- `USAGE NATIONAL` is UTF-16 (HRLHLHPDF40Q from 6.0 on; HHNLCHUNIC01), in the byte order of the
+  machine, which is the low byte first on Intel, unless the directive `UNICODE"PORTABLE"` is given
+  (HHNLCHUNIC03; HRCDRHCDIR8B). `NX"…"` gives the code units, the high byte first (HHNLCHUNIC05).
+- `N"…"` is converted to UTF-16 at run time, from the code page of the locale (HHNLCHUNIC02). With the
+  default `NSYMBOL"DBCS"` it is a DBCS literal, and `PIC N` without `USAGE` is DBCS (HRCDRHCDIR8A).
+- National `SPACE` is `NX"0020"`, `HIGH-VALUE` `NX"FFFF"`, `QUOTE` `NX"0022"` (HRLHLHCLANU014F004, 6.0 on);
+  justified items are padded with `NX"0020"` (HRLHLHPDF40B). `NATIONAL"2"` allows numbers and edited
+  items with `USAGE NATIONAL`, `NATIONAL"1"` is the default (GUID-485FD903).
+
+What they do not tell, in no version: how a national item is displayed or accepted (HRLHLHPDF80D,
+HRLHLHPDF801), how it is compared, with which collating sequence, and with alphanumeric items (HRLHLHPDF60A,
+HRLHLHPDF60C), and how alphanumeric items and numbers become national in a `MOVE`. Up to 4.0 that `MOVE` is
+not allowed, with no conversion; from 5.0 on the table of HRLHLHPDFA02 allows it, but no rule says how.
+`ZERO` and `LOW-VALUE` are not given for national items. Two pages disagree on what `PIC N` is: USAGE
+(HRLHLHPDF40Q) makes it national, HRLHLHCLANU950 makes it `DISPLAY-1`; `NSYMBOL` settles that. DBCS items
+are padded and compared with the space of two bytes of the code page, which is not known. We looked in the
+Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, with the pages on Unicode of the
+Programmer's Guide (HHNLCHUNIC01 to 05) and the directives `NATIONAL`, `NSYMBOL`, `UNICODE`, `NCHAR` and `DBCS`
+of 5.0, 8.0 and 11.0, in Net Express 3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1. Net Express
+4.0 is the first with national literals and `USAGE NATIONAL`; the older ones only have `NATIONAL-OF`,
+`DISPLAY-OF` and `CHAR-NATIONAL`. Moves between national items alone could be executed, but a program cannot
+show or compare them.
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
@@ -857,7 +882,8 @@ Without a terminal it needs the [keys](input.md#keys) in a description of the in
 ### XML and JSON
 
 These statements are executed by the rules of IBM, from its Language Reference and
-Programming Guide, and `GENERATE` also as cobc 3.2 does it. With other dialects they are
+Programming Guide, and `GENERATE` also as cobc 3.2 does it. `JSON GENERATE` and `JSON PARSE` are
+executed for Micro Focus too, as [below](#json-of-micro-focus). With other dialects they are
 refused, as nothing was found out about them. All text is UTF-8, and for IBM UTF-16 if it is in a national
 item or group. `XML PARSE` has `XML-NTEXT`, `XML-NNAMESPACE` and `XML-NNAMESPACE-PREFIX` then, and also with
 `RETURNING NATIONAL`.
@@ -901,6 +927,40 @@ These are refused, as it is not known what the compiler does:
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
   writing until the disk is full.
+
+#### JSON of Micro Focus
+
+The pages of Visual COBOL and Enterprise Developer on `JSON GENERATE` (GUID-EA039140, from 3.0 on) and
+`JSON PARSE` (GUID-B0078DBA, from 5.0 on), with their appendices, the codes (GUID-199F7690, GUID-77942915)
+and the special registers (HRLHLHCLANU020, `JSON-CODE` and `JSON-STATUS` are `S9(9) BINARY`), are those of
+IBM, translated: how numbers and text are converted and trimmed, the names, the escapes, `NAME`, `SUPPRESS`,
+`CONVERTING … BOOLEAN`, `OMITTED`, `COUNT` and `JSON-CODE` 1. So the implementation of IBM is used, with
+these differences:
+
+- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, `INDICATING`, `IGNORING` or
+  `CONVERTING … NULL`, which are errors. National items are [refused](#national-and-dbcs-items-of-micro-focus).
+- `JSON PARSE` gives `JSON-CODE` 105 for `true` or `false` without `CONVERTING` (IBM: 107), and `JSON-STATUS`
+  2 for a name of an item which `SUPPRESS` leaves out (its Appendix E), as if there was no such item.
+- `JSON-CODE` has neither 102, 103, 107 and 108 nor `JSON-STATUS` 4. So these are refused when the program
+  runs: text after the JSON value, a name twice in one object, and JSON text which is an array. So is a
+  JSON number for an item which is not numeric, which IBM moves as an integer, and a `SUPPRESS` of an item
+  whose name is not in the text, as the only example has it.
+- `JSON GENERATE` refuses when the program runs: a table without occurrences, for which the statement
+  writes `[]` and its Appendix B leaves the table out, or `null`; a `SUPPRESS` which leaves nothing, which
+  3.0 and 4.0 write as `null` and 5.0 on as `{}`; and characters other than ASCII in alphanumeric items, as
+  no page says from which code page they become UTF-8. Before the program runs it refuses `COMP-1` and `COMP-2`, as
+  Appendix C gives `COMP-2` a picture which it calls invalid, and does not tell how `COMP-1` is rounded.
+  Names other than ASCII in `NAME` are refused for the same reason as the
+  characters.
+- `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
+
+`XML GENERATE` and `XML PARSE` of Micro Focus (HRLHLHPDFC0G, HRLHLHPDFC0F) are refused. The page of the
+directive `XMLPARSE` is not among those we have, so how the parser behaves by default is not known, and the
+events and `XML-CODE`s are not those of IBM: there is no 0004 or 700 to 900, the codes of XMLSS are its
+own, and entities differ between native code and the JVM. Of `XML GENERATE` the pages do not tell how an
+empty element, the XML declaration and the root element are written; `ENCODING` is only documentary, names
+which start with `xml` get no `_`, the case of names depends on the directive `PRESERVECASE`, and the only
+code is 400.
 
 ### Object-oriented COBOL of IBM
 
@@ -1302,7 +1362,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `BINARY (n)`, `COMP-5 (n)` and the like of Micro Focus, with n bytes | ◐ where the bytes hold every value of the picture, as any other binary item; with fewer bytes no page tells what happens to a number which does not fit (HRLHLHPDF40Q) |
 | Level 78 constants of Micro Focus with expressions | ◐ integers, `LENGTH OF` and `SIZE OF` an item without `OCCURS` or a literal, and `NEXT` and `START OF` an item in the `LINKAGE SECTION` or in an `EXTERNAL` record, where they count from its level 01 item (HRLHLHPDF40R, HRLHLHEXAM0B). Elsewhere they count from the start of the `DATA DIVISION`, and where its records lie is not told; nor whether `LENGTH OF` an item with `OCCURS` is that of one occurrence. These, and `DATE-COMPILED`, are refused |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
-| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs) |
+| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](#national-and-dbcs-items-of-micro-focus) |
 | DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |
 | `PIC U` | ✘ |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
@@ -1318,8 +1378,8 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | Result sets of procedures | ✘ |
 | `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS |
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
-| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, see [XML and JSON](#xml-and-json) |
-| `JSON PARSE`, `XML PARSE` | ◐ for IBM; cobc 3.2 does not have them |
+| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, `JSON GENERATE` also for Micro Focus, see [XML and JSON](#xml-and-json) |
+| `JSON PARSE`, `XML PARSE` | ◐ for IBM, `JSON PARSE` also for Micro Focus; cobc 3.2 does not have them |
 | Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 

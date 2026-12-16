@@ -2,7 +2,9 @@
 //!
 //! What IBM does is told in the Language Reference and the Programming Guide of
 //! Enterprise COBOL 6.4. What GnuCOBOL does was found out with cobc 3.2, where the two
-//! PARSE statements do nothing, so they are refused. Nothing is known of others.
+//! PARSE statements do nothing, so they are refused. Micro Focus has JSON as IBM has it,
+//! with what its manuals tell otherwise or not at all refused; its XML is refused. Nothing is
+//! known of others.
 
 use std::fmt;
 use std::rc::Rc;
@@ -186,7 +188,8 @@ impl<'a> Lowerer<'a> {
         };
         let id = self.id;
         let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
-        if self.program.parent.is_some() || !(self.rules.is_exact() || self.rules.is_limited()) {
+        let is_micro_focus = self.is_micro_focus();
+        if self.program.parent.is_some() || !(self.rules.is_exact() || self.rules.is_limited() || is_micro_focus) {
             return Vec::new();
         }
         let inside: Vec<&sem::Program> = model.programs.iter().enumerate().filter(|(i, p)| is_in(*i) && uses(p)).map(|x| x.1).collect();
@@ -200,9 +203,14 @@ impl<'a> Lowerer<'a> {
             true => crate::rules::return_code(&self.rules),
             false => Number { repr: if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }, ..Number::counter(9) },
         };
-        for name in ["JSON-CODE", "JSON-STATUS", "XML-CODE", "XML-INFORMATION"] {
+        // S9(9) BINARY for Micro Focus too (HRLHLHCLANU020), whose XML statements are refused.
+        let names: &[&str] = if is_micro_focus { &["JSON-CODE", "JSON-STATUS"] } else { &["JSON-CODE", "JSON-STATUS", "XML-CODE", "XML-INFORMATION"] };
+        for &name in names {
             let place = Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, 9) };
             self.registers.push((name, place));
+        }
+        if is_micro_focus {
+            return Vec::new();
         }
         let event = self.temporary("XML-EVENT", 30);
         let spaces = (event.address, vec![b' '; event.size]);
@@ -252,6 +260,18 @@ impl<'a> Lowerer<'a> {
             _ if self.rules.is_limited() => Ok(()),
             _ if self.rules.is_exact() && !is_parse => Ok(()),
             _ if self.rules.is_exact() => error(s, format!("not supported: {verb}, which cobc 3.2 does not execute")),
+            // See "XML and JSON" in docs/compatibility.md.
+            _ if self.is_micro_focus() && verb.starts_with("JSON") => Ok(()),
+            _ if self.is_micro_focus() && is_parse => error(
+                s,
+                "not supported: XML PARSE of Micro Focus, as its manuals do not give the default of the directive XMLPARSE, \
+                 and its events and codes are not those of IBM",
+            ),
+            _ if self.is_micro_focus() => error(
+                s,
+                "not supported: XML GENERATE of Micro Focus, as its manuals do not tell how empty elements, the XML \
+                 declaration and names which start with xml are written",
+            ),
             _ => error(s, format!("not supported: {verb}, as it is not known how it is executed")),
         }
     }
@@ -287,6 +307,9 @@ impl<'a> Lowerer<'a> {
             }
         }
         let (Some(into), Some(from)) = (into, from) else { return unsupported(s) };
+        if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
+            return error(n, "JSON GENERATE of Micro Focus has no ENCODING: its text is in UTF-8, or in UTF-16 for a national receiver");
+        }
         let target = self.receiver_of_markup(&into)?;
         let is_unicode = self.is_unicode(encoding.as_ref(), &target)?;
         if has_declaration && !is_gnucobol && !is_unicode {
@@ -314,6 +337,9 @@ impl<'a> Lowerer<'a> {
         if is_xml && !is_unicode && has_national(&shape.element) {
             return error(s, "this needs a national receiver or ENCODING 1208, as there are national items");
         }
+        if let Some(why) = refused_by_micro_focus(&shape.element).filter(|_| self.is_micro_focus()) {
+            return error(s, why);
+        }
         let count = match count {
             Some(n) => {
                 let place = self.changed(&n)?;
@@ -336,7 +362,7 @@ impl<'a> Lowerer<'a> {
             false => None,
         };
         let code = self.needed_register(if is_xml { "XML-CODE" } else { "JSON-CODE" }, s)?;
-        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape }))), s);
+        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, micro_focus: self.is_micro_focus() }))), s);
         self.markup_phrases(s, context)
     }
 
@@ -348,7 +374,8 @@ impl<'a> Lowerer<'a> {
         for p in parts(s) {
             match p {
                 Part::Word(w) if w == "DETAIL" => return error(s, "not supported: WITH DETAIL, which issues messages of the runtime of IBM"),
-                Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") => {
+                // Micro Focus counts it (Appendix E of JSON PARSE).
+                Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !self.is_micro_focus() => {
                     return error(s, "not supported: SUPPRESS and JSON-STATUS, as it is not known whether what is suppressed counts for that");
                 }
                 Part::Word(w) if !matches!(w.as_str(), "WITH" | "OF" | "ALSO") => word = w,
@@ -363,6 +390,9 @@ impl<'a> Lowerer<'a> {
             }
         }
         let (Some(text), Some(into)) = (text, into) else { return unsupported(s) };
+        if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
+            return error(n, "JSON PARSE of Micro Focus has no ENCODING: its text is in UTF-8");
+        }
         let text = self.document(&text)?;
         let is_unicode = self.is_unicode(encoding.as_ref(), &text)?;
         let root = self.root(&into, Verb::JsonParse)?;
@@ -373,7 +403,7 @@ impl<'a> Lowerer<'a> {
             return error(&into, "OMITTED is only for groups and tables here");
         }
         let (code, status) = (self.needed_register("JSON-CODE", s)?, self.needed_register("JSON-STATUS", s)?);
-        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status }))), s);
+        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: self.is_micro_focus() }))), s);
         self.markup_phrases(s, context)
     }
 
@@ -535,7 +565,7 @@ impl<'a> Lowerer<'a> {
             return error(node, format!("not supported: {} here, as cobc 3.2 does not take tables into account", upper(node)));
         }
         // An example of IBM for JSON PARSE has a number, and XML can have any item.
-        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.is_exact() && !is_text_item(item) {
+        if !item.is_group() && verb == Verb::JsonGenerate && !self.rules.is_exact() && !is_text_item(item) && !self.is_micro_focus() {
             return error(node, format!("{} has to be alphanumeric, national or a group", upper(node)));
         }
         let is_whole_table = item.occurs.is_some() && name.subscripts.len() + 1 == tables.len();
@@ -613,6 +643,10 @@ impl<'a> Lowerer<'a> {
                     let item = Some(self.item_below(root, n)?);
                     out.suppressions.push(Suppression { item, is_numeric: None, role: None, when: Vec::new(), node: n.clone() });
                 }
+                // Neither NULL nor INDICATING and IGNORING are in the syntax of Micro Focus.
+                "converting" | "indicating" | "ignoring" if self.is_micro_focus() && (word_in(n, "NULL") || n.name() != Some("converting")) => {
+                    return error(n, format!("{} is not in the statements for JSON of Micro Focus", upper(n)));
+                }
                 "converting" => self.converting(root, n, &mut out)?,
                 "indicating" => self.indicating(root, n, &mut out)?,
                 "ignoring" => {
@@ -657,6 +691,9 @@ impl<'a> Lowerer<'a> {
             _ => return error(node, "a name has to be in quotes"),
         };
         let Ok(name) = String::from_utf8(text) else { return unsupported(node) };
+        if self.is_micro_focus() && !name.is_ascii() {
+            return error(node, "not supported: a name with characters other than ASCII, as the code page of programs of Micro Focus is not known");
+        }
         if verb == Verb::XmlGenerate || self.rules.is_exact() {
             match cobaltite_runtime::xml::is_local_name(name.as_bytes()) {
                 Some(true) => {}
@@ -1055,6 +1092,20 @@ fn has_item(e: &Element) -> bool {
 
 fn is_text_item(item: &sem::DataItem) -> bool {
     item.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Alphanumeric | Category::National))
+}
+
+/// Why an item cannot be written by JSON GENERATE of Micro Focus, if it cannot: Appendix C of
+/// the statement gives COMP-2 the picture -9.9(17)E+99 and calls it invalid, and does not tell how
+/// COMP-1 is rounded.
+fn refused_by_micro_focus(e: &Element) -> Option<String> {
+    let why = match &*e.place.kind {
+        Kind::Floating(_) => Some("is floating point, for which the manuals of Micro Focus do not tell what JSON GENERATE writes"),
+        _ => None,
+    };
+    match why {
+        Some(why) if !e.is_suppressed => Some(format!("not supported: {} here, as it {why}", e.name)),
+        _ => e.items.iter().flatten().find_map(refused_by_micro_focus),
+    }
 }
 
 /// Whether items of class national are written.

@@ -314,7 +314,16 @@ Micro Focus については、その Language Reference によります：
 
 拒否されるもの：国別文字に対する `ORD`、`SUBSTITUTE`、`CONCATENATE`、`STORED-CHAR-LENGTH`、`HEX-TO-CHAR`、`BIT-TO-CHAR`、`LINE SEQUENTIAL` ファイルと報告書の中の国別項目、および符号付きの国別数字項目に対する `STRING`、`UNSTRING`、`INSPECT`。`USAGE DISPLAY-1` の項目はコードページがわかりません。したがって、長さがそれ以下の他の項目への転記、同じ長さの場合の比較、および集団項目、ファイル、`CALL` の中での使用しかできません：`VALUE`、`DISPLAY`、空白、`G"…"` などの定数は拒否されます。`PIC U` の項目も拒否されます。
 
-GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。Micro Focus が何をするかはわかっていません。
+GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。
+
+#### Micro Focus の国別項目と DBCS 項目
+
+Micro Focus でもこれらは理由とともに拒否されます。そのマニュアルが述べていること：
+- `USAGE NATIONAL` は UTF-16 です（6.0 以降の HRLHLHPDF40Q；HHNLCHUNIC01）。バイト順はマシンのもので、Intel では下位バイトが先です。ただし指令 `UNICODE"PORTABLE"` を指定した場合は除きます（HHNLCHUNIC03；HRCDRHCDIR8B）。`NX"…"` はコード単位を上位バイトから与えます（HHNLCHUNIC05）。
+- `N"…"` は実行時にロケールのコードページから UTF-16 に変換されます（HHNLCHUNIC02）。既定の `NSYMBOL"DBCS"` ではこれは DBCS リテラルで、`USAGE` のない `PIC N` は DBCS です（HRCDRHCDIR8A）。
+- 国別の `SPACE` は `NX"0020"`、`HIGH-VALUE` は `NX"FFFF"`、`QUOTE` は `NX"0022"` です（HRLHLHCLANU014F004、6.0 以降）。右寄せの項目は `NX"0020"` で埋められます（HRLHLHPDF40B）。`NATIONAL"2"` は `USAGE NATIONAL` の数字項目と編集項目を許し、既定は `NATIONAL"1"` です（GUID-485FD903）。
+
+どの版も述べていないこと：国別項目をどう表示し受け取るか（HRLHLHPDF80D、HRLHLHPDF801）、どう比較するか、どの照合順序で、英数字項目とどう比較するか（HRLHLHPDF60A、HRLHLHPDF60C）、そして `MOVE` で英数字項目と数字がどう国別になるか。4.0 まではその `MOVE` は許されず、変換もありません。5.0 以降は HRLHLHPDFA02 の表がそれを許しますが、どう変換するかを述べる規則はありません。国別項目の `ZERO` と `LOW-VALUE` は示されていません。`PIC N` が何であるかについて二つのページが食い違います：USAGE（HRLHLHPDF40Q）は国別とし、HRLHLHCLANU950 は `DISPLAY-1` とします。これは `NSYMBOL` が決めます。DBCS 項目はコードページの 2 バイトの空白で埋められ比較されますが、そのコードページはわかりません。調べたのは Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル（Programmer's Guide の Unicode のページ HHNLCHUNIC01 から 05、5.0、8.0、11.0 の指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR`、`DBCS` を含む）、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1 です。国別リテラルと `USAGE NATIONAL` を持つのは Net Express 4.0 が最初で、それより前の版には `NATIONAL-OF`、`DISPLAY-OF`、`CHAR-NATIONAL` しかありません。国別項目どうしの転記だけなら実行できますが、プログラムはそれを表示も比較もできません。
 
 `USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、PICTURE の `N`、`B`、`/`、`0` がそれぞれ 2 バイトを占め、`SYNCHRONIZED` は無視されます（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。そのため、それを持つレコードは配置され、全体として転記や書き出しができます。項目そのものは拒否されます。その文字はロケールのコードページ、つまりシフト JIS か EUC です（HRLHLHEDBC0N；Object COBOL 4.1 の National Language Support）。`MOVE` が埋め、比較が補う全角の空白はコードページで決まります（HRLHLHEDBC0T、HRLHLHEDBC0Y）。また `MOVE` は 1 バイトの文字を対応する 2 バイトの文字に変えますが、その対応表はどのマニュアルにもありません。調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。
 
@@ -472,7 +481,7 @@ cobc がそこで行い、こちらでも同じようにしていること：
 
 ### XML と JSON
 
-これらの文は、IBM の Language Reference と Programming Guide に従って IBM の規則で実行されます。`GENERATE` は cobc 3.2 の動作にも従います。その他の方言では、何も調べていないため拒否されます。テキストはすべて UTF-8 で、IBM では国別の項目または集団項目の中にあれば UTF-16 です。その場合 `XML PARSE` は `XML-NTEXT`、`XML-NNAMESPACE`、`XML-NNAMESPACE-PREFIX` を持ち、`RETURNING NATIONAL` の場合も同様です。
+これらの文は、IBM の Language Reference と Programming Guide に従って IBM の規則で実行されます。`GENERATE` は cobc 3.2 の動作にも従います。`JSON GENERATE` と `JSON PARSE` は Micro Focus でも実行します。[後述](#micro-focus-の-json)を参照。その他の方言では、何も調べていないため拒否されます。テキストはすべて UTF-8 で、IBM では国別の項目または集団項目の中にあれば UTF-16 です。その場合 `XML PARSE` は `XML-NTEXT`、`XML-NNAMESPACE`、`XML-NNAMESPACE-PREFIX` を持ち、`RETURNING NATIONAL` の場合も同様です。
 
 二つのコンパイラは、とりわけ次の点で異なります：
 
@@ -494,6 +503,18 @@ cobc がそこで行い、こちらでも同じようにしていること：
 - `XML PARSE` に対する整形式でない文書は、プログラムをエラーで終了させます。マニュアルにはわずかな例外のコードしかないためです：一致しない終了タグと、宣言されていない接頭辞のものです。これらは処理手続きに渡されます。
 - Micro Focus の XML 構文：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、およびそのようなファイルの `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START`、`CLOSE`。構文解析はされますが、それを含むプログラムは拒否されます。そのページ（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHXMLS01 から HRLHLHXMLS17、および XML 構文拡張のガイド）には、構文、状態コード、読み取りの例が二つあります。値が要素や属性のテキストにどうなるか（空白、数値、符号、`<` や `&` のような文字）は書かれていません。`READ` が要素のない項目に何を残すか、何が切り捨てられるか、どの宣言と改行が書かれるか（`LINE ADVANCING`）、エンコーディングも書かれていません。`WRITE` の状態は書いた大きさなので、これらはすべて正確でなければなりません。`CHECK VALIDITY` にはスキーマが要り、ストリームは URL、パイプ、CGI でもありえます。レコードへのアクセスとプリプロセッサ `PREXML` についてのページは手元にありません。Net Express、Server Express、Object COBOL 4.1 にはこの構文がありません。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
+
+#### Micro Focus の JSON
+
+Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 以降）と `JSON PARSE`（GUID-B0078DBA、5.0 以降）のページとその付録、コード（GUID-199F7690、GUID-77942915）、特殊レジスタ（HRLHLHCLANU020。`JSON-CODE` と `JSON-STATUS` は `S9(9) BINARY`）は IBM のものの翻訳です：数字とテキストの変換とトリミング、名前、エスケープ、`NAME`、`SUPPRESS`、`CONVERTING … BOOLEAN`、`OMITTED`、`COUNT`、`JSON-CODE` 1。そこで IBM の実装を使い、次の点が異なります：
+
+- テキストは UTF-8、国別の受け取り側なら UTF-16 です。`ENCODING`、`INDICATING`、`IGNORING`、`CONVERTING … NULL` はなく、エラーです。国別項目は[拒否されます](#micro-focus-の国別項目と-dbcs-項目)。
+- `JSON PARSE` は `CONVERTING` のない `true` または `false` に `JSON-CODE` 105 を（IBM：107）、`SUPPRESS` が除く項目の名前に `JSON-STATUS` 2 を与えます（その付録 E）。その項目がないかのように扱います。
+- `JSON-CODE` には 102、103、107、108 がなく、`JSON-STATUS` 4 もありません。そこでプログラムの実行時に次を拒否します：JSON の値の後のテキスト、一つのオブジェクトに二度ある名前、配列である JSON テキスト。数字でない項目への JSON の数（IBM は整数として転記します）と、名前がテキストにない項目の `SUPPRESS`（唯一の例では名前があります）も拒否します。
+- `JSON GENERATE` はプログラムの実行時に次を拒否します：出現のない表（文のページは `[]` と書き、その付録 B は表を省くか `null` とします）、何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
+- `WITH DETAIL` は IBM と同じく拒否します：実行時のメッセージを書くためです。
+
+Micro Focus の `XML GENERATE` と `XML PARSE`（HRLHLHPDFC0G、HRLHLHPDFC0F）は拒否します。指令 `XMLPARSE` のページは手元になく、パーサーが既定でどう動くかわかりません。またイベントと `XML-CODE` は IBM のものと違います：0004 と 700 から 900 はなく、XMLSS のコードは独自で、実体の扱いはネイティブコードと JVM で異なります。`XML GENERATE` については、空の要素、XML 宣言、ルート要素がどう書かれるかをページは述べていません。`ENCODING` は注記にすぎず、`xml` で始まる名前に `_` は付かず、名前の大文字小文字は指令 `PRESERVECASE` によって決まり、コードは 400 だけです。
 
 ### IBM のオブジェクト指向 COBOL
 
@@ -679,7 +700,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
 | Micro Focus の式を持つレベル 78 定数 | ◐ 整数、`OCCURS` のない項目または定数の `LENGTH OF` と `SIZE OF`、および `LINKAGE SECTION` または `EXTERNAL` レコードの項目の `NEXT` と `START OF`。そのときはそのレベル 01 項目から数える（HRLHLHPDF40R、HRLHLHEXAM0B）。それ以外では `DATA DIVISION` の先頭から数えるが、そのレコードがどこにあるかは書かれていない；`OCCURS` を持つ項目の `LENGTH OF` が 1 回分の長さかどうかも書かれていない。これらと `DATE-COMPILED` は拒否される |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
-| 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照 |
+| 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](#micro-focus-の国別項目と-dbcs-項目)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM についてのみ、かつコードページに依存しないものだけ |
 | `PIC U` | ✘ |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
@@ -695,8 +716,8 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | プロシージャの結果セット | ✘ |
 | `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
-| `JSON GENERATE`、`XML GENERATE` | ◐ IBM と GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
-| `JSON PARSE`、`XML PARSE` | ◐ IBM について；cobc 3.2 は持っていない |
+| `JSON GENERATE`、`XML GENERATE` | ◐ IBM と GnuCOBOL について。`JSON GENERATE` は Micro Focus についても。[XML と JSON](#xml-と-json) を参照 |
+| `JSON PARSE`、`XML PARSE` | ◐ IBM について。`JSON PARSE` は Micro Focus についても；cobc 3.2 は持っていない |
 | オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照 |
 | `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可。Micro Focus では `LOCAL-STORAGE SECTION` を持つプログラムは再帰的であり、その中のプログラムも同様。`RECURSIVE` を持ち、その節を持たないプログラムは拒否する。マニュアルが、それは再帰的であるとも、`LOCAL-STORAGE SECTION` を持つプログラムだけが再び呼び出せるとも述べているため（HRLHLHPDFX02、HRLHLHPDF306） |
 

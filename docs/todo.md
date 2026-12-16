@@ -478,7 +478,7 @@ Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initi
   as `new` of `Base`, which "OO Programming with Object COBOL" and the class library reference tell (INVOKE, lrpdf9 of
   Net Express 3.0 and HRLHLHPDF90D); these books are not here.
 
-National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
+National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
@@ -511,7 +511,7 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
-codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
+codes of IBM are missing, which are in the manual of z/OS XML System Services.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 

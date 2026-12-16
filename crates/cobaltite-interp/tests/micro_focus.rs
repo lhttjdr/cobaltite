@@ -1081,3 +1081,54 @@ fn parameterized_sections_performed_again() {
     refused("", "perform a 2 times goback.\na section(i1 as binary-long = 1).\ndisplay i1.", "only be performed alone");
     refused("", "perform until a(1) > 2 end-perform goback.\na section(i1 as binary-long) returning r as binary-long.\nmove i1 to r.", "as a function in PERFORM");
 }
+
+/// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
+/// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
+/// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
+/// tell is refused, and so is XML.
+#[test]
+fn json_of_micro_focus() {
+    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Stuff PIC S99V9 OCCURS 2.\n   \
+                05 Amt PIC 9(3) COMP-5 VALUE 42.\n   05 Flag PIC X VALUE \"Y\".\n      88 IS-ON VALUE \"Y\" FALSE \"N\".\n\
+                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
+    let procedure = "MOVE 7.8 TO Stuff(1)\nMOVE -9 TO Stuff(2)\n\
+                     JSON GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
+                     JSON GENERATE D FROM GRP COUNT I CONVERTING Flag TO JSON BOOLEAN USING IS-ON\nDISPLAY D(1:I)\n\
+                     MOVE '{\"grp\":{\"X\":1,\"AC-NO\":\"AB\",\"Flag\":true}}' TO D\n\
+                     JSON PARSE D INTO GRP END-JSON\n\
+                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No\n\
+                     MOVE '{\"GRP\":{\"Ac-No\":\"CD\",\"Stuff\":[1.5,2],\"Amt\":7,\"Flag\":false}}' TO D\n\
+                     JSON PARSE D INTO GRP SUPPRESS Amt CONVERTING Flag FROM JSON BOOLEAN USING IS-ON END-JSON\n\
+                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No Flag Amt \" \" Stuff(1) Stuff(2)";
+    check(
+        data,
+        procedure,
+        "{\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":\"Y\"}}\n\
+         {\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":true}}\n\
+         00105 00002 AB    \n00000 00002 CD    N0042 015+020+\n",
+    );
+    // Not in the syntax of Micro Focus, or not told by its manuals.
+    refused(data, "XML GENERATE D FROM GRP", "not supported: XML GENERATE of Micro Focus");
+    refused(data, "M. XML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. EXIT.", "not supported: XML PARSE of Micro Focus");
+    refused(data, "JSON GENERATE D FROM GRP ENCODING 1208", "JSON GENERATE of Micro Focus has no ENCODING");
+    refused(data, "JSON PARSE D INTO GRP ENCODING 1208", "JSON PARSE of Micro Focus has no ENCODING");
+    refused(data, "JSON PARSE D INTO GRP CONVERTING Ac-No FROM JSON NULL USING SPACE", "is not in the statements for JSON of Micro Focus");
+    refused("01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point");
+    // The statement has "[]", its Appendix B leaves the table out; 3.0 and 4.0 have null where
+    // 5.0 on have "{}".
+    let at_run = |data: &str, procedure: &str, expected: &str| {
+        let text = shown(lowered(data, procedure));
+        assert!(text.contains(expected), "{procedure}: {text}");
+    };
+    let table = "01 N PIC 9 VALUE 0.\n01 T.\n   05 A PIC X VALUE \"A\".\n   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
+    at_run(table, "JSON GENERATE D FROM T", "not supported: E without occurrences");
+    at_run(table, "JSON GENERATE D FROM T SUPPRESS A E", "not supported: SUPPRESS which leaves nothing of T");
+    at_run(table, "MOVE X\"C3A9\" TO A\nMOVE 1 TO N\nJSON GENERATE D FROM T", "not supported: characters other than ASCII in A");
+    // Codes of IBM which Micro Focus does not have.
+    for (json, expected) in [("{\"T\":{}} 1", "JSON text with more after it"), ("[1]", "JSON text which is an array"), ("{\"T\":{\"A\":\"x\",\"A\":\"y\"}}", "A twice in an object"), ("{\"T\":{\"A\":1}}", "a number for A, which is not numeric")] {
+        at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
+    }
+    at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
+    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
+    refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
+}
