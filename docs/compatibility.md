@@ -1328,7 +1328,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
-  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are.
+  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are. `DIALECT"SAA1"` and `"SAA2"`
+  have no page in Visual COBOL and Enterprise Developer; they set the directives of their lists in cyadir of Server
+  Express 1.0, 2.0 and 2.2 SP1, the same in all three, among them `COMS85` and `ODOOSVS`, and so are refused.
 - `SIGN` of Micro Focus (HRCDRHCDIR61): with `SIGN"EBCDIC"` or `SIGN"IBM"` the sign of a zoned item which is not
   separate is in its digit as in the table of the DISPLAY format (HRLHLHCLANU933): `{` and `A` to `I` for positive
   numbers, `}` and `J` to `R` for negative ones (the rule `storage.embedded-sign`). The test `NUMERIC` takes only

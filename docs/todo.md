@@ -547,14 +547,17 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
-  `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
-  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  `COMS85`, as the compiler does not support the communication module (COBCH1895, whose title is in the
+  messages of Visual COBOL and Enterprise Developer 5.0 to 11.0, though no copy here has the page; Object COBOL 4.1 and
+  Server Express 1.0 to 2.2 SP1, cyadir, only tell that it allows the syntax of the module, and Net Express 3.0, lrpdf1,
+  that Communication is supported and told in the Language Reference - Additional Topics, which is not here), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
   `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
-  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
+  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2`, from the lists of Server Express, set
+  `COMS85` and `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,
