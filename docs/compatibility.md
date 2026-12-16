@@ -967,6 +967,13 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
   the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
   the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files.
+- In strict mode, the directives `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `SAA`, `ISO2002` and `BS2000` of Micro Focus
+  reserve the words of the columns `C370`, `ENT`, `MVS`, `OS390`, `SAA`, `I2` and `BS` of the table of reserved words
+  (HRLHLHARES01U005), as `OSVS`, `DOSVS` and `VSC2` do theirs; `COBOL370` and `SAA` without a level are level 2
+  (HRCDRHCDIR8L, 97). Whether or not their `DIALECT` is refused, the words follow its page (HRCDRHCDIRB0 to BC):
+  `DIALECT"MF"` leaves `MVS`, `ISO2002` and `BS2000` as they are, as its page does not have them. The words of `XOPEN`
+  are not kept, as its levels are 3 and 4 (HRCDRHCDIR7E) and the column `XO` has 1 and 2; neither are those of `MS`
+  and `DG`.
 - Visual COBOL 11.0 renamed `MFLEVEL` and `MF` to `LANGLEVEL`, `MFCOMMENT` to `ALTCOMMENT` and `MFSYNC` to `SYNC`,
   and the value `"MF"` to `"ROCKET"` in `ARITHMETIC`, `COPYSEARCH`, `DIALECT`, `FLAG`, `FP-ROUNDING`, `PERFORM-TYPE`
   and `SIGN`; the old names still work and do the same ("What was new in 11.0", page 28 of the Cumulative Changes of
