@@ -1882,7 +1882,7 @@ pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, are
     let name = ctx.meta.files[from as usize].name.clone();
     let mut last: Option<Vec<u8>> = None;
     loop {
-        let mut record = vec![b' '; lengths.size];
+        let mut record = vec![cobaltite_runtime::charset::local(b' '); lengths.size];
         let (status, length, _) = ctx.files[from as usize].opened.read_next(&mut record);
         if status == files::AT_END {
             break;
@@ -1970,7 +1970,7 @@ pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, ptr: *mut u
     };
     ctx.outcome = if record.is_some() { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(mut record) = record {
-        record.resize(len as usize, b' ');
+        record.resize(len as usize, cobaltite_runtime::charset::local(b' '));
         bytes_mut(ptr, len).copy_from_slice(&record);
     }
 }

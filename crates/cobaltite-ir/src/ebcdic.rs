@@ -4,9 +4,10 @@
 //! ACCEPT, for line sequential files and the printer, and for names which go to the system:
 //! CALL and ASSIGN with an item (prnals 8.11 of Server Express 2.0). Only the ACCEPT and DISPLAY
 //! of the standard are supported there. So far the compiler converts literals and names, and
-//! the runtime DISPLAY, ACCEPT, the records of line sequential files and printers, FILE STATUS
-//! and the names of files. Records of other files are kept as they are, in EBCDIC, as on the
-//! mainframe (8.11.1). What else gives or takes characters is refused here.
+//! the runtime DISPLAY, ACCEPT, the records of line sequential files and printers, FILE STATUS,
+//! the names of files, and the spaces of SORT and MERGE. Records of other files are kept as they
+//! are, in EBCDIC, as on the mainframe (8.11.1). What else gives or takes
+//! characters is refused here.
 
 use std::collections::BTreeMap;
 
@@ -69,17 +70,17 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::PrintPage { .. }
         | Operation::Rewrite { .. }
         | Operation::Delete { .. }
-        | Operation::Start { .. } => return None,
-        Operation::Accept { from: Input::EscapeKey, .. } => "the screen",
-        Operation::Accept { .. } => return None,
-        Operation::SortBegin { .. }
+        | Operation::Start { .. }
+        | Operation::SortBegin { .. }
         | Operation::SortUsing { .. }
         | Operation::SortRecords { .. }
         | Operation::SortGiving { .. }
         | Operation::SortEnd { .. }
         | Operation::SortTable { .. }
         | Operation::Release { .. }
-        | Operation::Return { .. } => "SORT and MERGE",
+        | Operation::Return { .. } => return None,
+        Operation::Accept { from: Input::EscapeKey, .. } => "the screen",
+        Operation::Accept { .. } => return None,
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {
             "the communication module"
         }
@@ -93,11 +94,10 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
 
 fn end_refused(end: &End) -> Option<&'static str> {
     Some(match end {
-        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Leave { .. } | End::Stop { .. } | End::Declare { .. } => {
+        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Leave { .. } | End::Stop { .. } | End::Declare { .. } | End::StopSort { .. } => {
             return None;
         }
         End::Debug { .. } => "debugging",
-        End::StopSort { .. } => "SORT and MERGE",
         End::XmlEvent(_) => "XML and JSON",
         End::Cics { .. } => "EXEC CICS",
         End::Dli { .. } => "EXEC DLI",

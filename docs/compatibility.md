@@ -1027,7 +1027,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     with ASCII data, and 8.11.3 as about EBCDIC data: in both the keys are in the order of their stored bytes, which
     are EBCDIC with `CHARSET"EBCDIC"`. Records of other files are kept as they are, in EBCDIC: "data accessible
     to the user (such as file records and Working-Storage) should always appear exactly as on the mainframe" (8.11.1).
-  - Refused for now, with the reason: `SORT` and `MERGE`, edited, national and DBCS items, intrinsic functions,
+  - `SORT` and `MERGE` order characters by their bytes, the order of EBCDIC, and numbers by their values; what
+    they fill records with is the EBCDIC space.
+  - Refused for now, with the reason: edited, national and DBCS items, intrinsic functions,
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
     data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
     debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would

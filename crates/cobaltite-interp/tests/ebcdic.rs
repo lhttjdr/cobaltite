@@ -245,3 +245,61 @@ fn other_files() {
     assert_eq!(std::fs::read(path("f")).unwrap(), b"\xC1\x82\x40\x40");
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// SORT orders characters by their bytes, the order of EBCDIC (8.11.3), and numbers by their
+/// values; the records of line sequential files of USING and GIVING are converted as for READ and
+/// WRITE.
+#[test]
+fn sort() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-ebcdic-sort-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
+    std::fs::write(path("in"), b"b2\nA1\n13\na9\n").unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T.",
+        "ENVIRONMENT DIVISION.",
+        "INPUT-OUTPUT SECTION.",
+        "FILE-CONTROL.",
+        &format!("    SELECT I ASSIGN TO '{}'", path("in")),
+        "    ORGANIZATION LINE SEQUENTIAL.",
+        &format!("    SELECT O ASSIGN TO '{}'", path("out")),
+        "    ORGANIZATION LINE SEQUENTIAL.",
+        "    SELECT W ASSIGN TO 'work'.",
+        "DATA DIVISION.",
+        "FILE SECTION.",
+        "FD I.",
+        "01 R PIC XX.",
+        "FD O.",
+        "01 Q PIC XX.",
+        "SD W.",
+        "01 S.",
+        "   02 K PIC X.",
+        "   02 N PIC S9.",
+        "WORKING-STORAGE SECTION.",
+        "01 T.",
+        "   02 E PIC X OCCURS 3.",
+        "PROCEDURE DIVISION.",
+        "    SORT W ASCENDING K USING I GIVING O",
+        "    SORT W DESCENDING N",
+        "        INPUT PROCEDURE MAKE OUTPUT PROCEDURE SHOW",
+        "    MOVE 'Zz5' TO T",
+        "    SORT E ASCENDING",
+        "    DISPLAY T",
+        "    STOP RUN.",
+        "MAKE.",
+        "    MOVE -1 TO N RELEASE S",
+        "    MOVE 3 TO N RELEASE S",
+        "    MOVE 0 TO N RELEASE S.",
+        "SHOW.",
+        "    PERFORM 3 TIMES",
+        "        RETURN W AT END CONTINUE END-RETURN",
+        "        DISPLAY N WITH NO ADVANCING",
+        "    END-PERFORM",
+        "    DISPLAY ' '.",
+    ];
+    let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    assert_eq!(shown(&source, b""), "3+0+1- \nzZ5\n");
+    assert_eq!(std::fs::read(path("out")).unwrap(), b"a9\nb2\nA1\n13\n");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
