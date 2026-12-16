@@ -379,3 +379,19 @@ fn parameterized_section_of_a_nested_program() {
                    END PROGRAM PSINNER.\nEND PROGRAM PSOUTER.\n";
     check_groups_by("mf-sections-nested", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
+
+/// FASTINIT, the default: INITIALIZE gives the other elements of a table of groups the FILLER
+/// items of the first one (the page FASTINIT).
+#[test]
+fn initialize_of_tables_with_filler() {
+    let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n\
+                01 N.\n  05 NO OCCURS 2.\n    10 FILLER PIC X.\n    10 NI OCCURS 2.\n      15 FILLER PIC X.\n      15 NX PIC X.\n\
+                01 NV REDEFINES N PIC X(10).\n\
+                01 W.\n  05 WE OCCURS 3.\n    10 FILLER PIC X VALUE '*'.\n    10 WX PIC 9.\n";
+    let procedure = "MOVE 'abcdef' TO TV INITIALIZE T DISPLAY TV MOVE 'abcdefghij' TO NV INITIALIZE N DISPLAY NV \
+                     MOVE 'x' TO TX(2) INITIALIZE TE(2) DISPLAY TV \
+                     MOVE 'abcdefghij' TO NV INITIALIZE NO(2) DISPLAY NV MOVE 'abcdef' TO TV \
+                     INITIALIZE T REPLACING ALPHANUMERIC BY 'z' DISPLAY TV \
+                     INITIALIZE W DISPLAY W MOVE 7 TO WX(3) DISPLAY WX(3) STOP RUN.";
+    check("mf-fastinit", data, procedure);
+}

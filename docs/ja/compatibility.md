@@ -702,11 +702,11 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）、そしてそのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）も含みます。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。`BY REFERENCE` で受け取ったものをその名前でも使う節は拒否します。Java では節がその写しを持つためです。Micro Focus でまだ拒否されるのは、再帰、`COMP-1` と `COMP-2`、要素に `FILLER` を持つ表の `INITIALIZE`、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目です。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）、そしてそのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）も含みます。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。`BY REFERENCE` で受け取ったものをその名前でも使う節は拒否します。Java では節がその写しを持つためです。Micro Focus でまだ拒否されるのは、再帰、`COMP-1` と `COMP-2`、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目です。
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ PICTURE に `P` のある編集項目から数値への `MOVE`、`OCCURS` か `REDEFINES` を持つ集団項目への `BY` の後が定数の `INITIALIZE REPLACING` は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数 |
+| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ PICTURE に `P` のある編集項目から数値への `MOVE`、`OCCURS` か `REDEFINES` を持つ集団項目への `BY` の後が定数の `INITIALIZE REPLACING`（レコードをバイトで持つ場合、たとえば Micro Focus の `FASTINIT` を除く）は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数 |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE | ✔ `P` を含む編集項目への `ROUNDED` は除く |

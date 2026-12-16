@@ -255,7 +255,10 @@ interpreter decides what is right, and the tests compare with it.
   the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
   read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
-  item which they cover (`initialize_replacing`). With an item after `BY` it is the `MOVE`s of the IR.
+  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. With an item after
+  `BY` it is the `MOVE`s of the IR.
+- **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
+  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
 - **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
   item first, and goes on with `continue` (`perform_varying_after`).
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does

@@ -272,8 +272,7 @@ refused with an error. Still missing, with what is probably needed most first:
   the numbers which the interpreter gives addresses. The address of a parameter of the program, or of a parameterized
   section, would need the parameter to be the storage of the argument for as long as the address is kept.
 - Refused for Micro Focus only because Java does not have them yet: recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
-  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
-  elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
+  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), and items in
   `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
   what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
   a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.

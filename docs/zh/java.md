@@ -74,7 +74,8 @@
 - 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 保留数字最后几个字节，连同符号（`stored_as`）；`ON SIZE ERROR` 按其图像判断。`BINARY(n)`、`COMP-5(n)` 和 `COMP-X` 按 IR 存放它们的方式声明（`number_of_item`）。乘方先精确计算，再截断为 40 位，指数为负时再用 1 除以它（`Functions.fortyPower`）；0 的不大于零的乘方是 `Functions.NoPower`，作为长度溢出错误被捕获。
 - **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 仍自己读图像。
-- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- Micro Focus 的 **FASTINIT**：IR 在 `INITIALIZE` 之前把表的第一个元素中的 `FILLER` 数据项复制到其他元素。这时记录是 `Cobol.Area`，这些复制就是复制它的字符（`fast_copy`）。
 - **带 AFTER 的 PERFORM WITH TEST AFTER VARYING** 是一个 `while (true)`，在末尾先测试最内层的数据项，用 `continue` 继续（`perform_varying_after`）。
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字的 `REPLACING` 和 `CONVERTING` 被拒绝，因为对 IBM，负数即使变成零也保留符号，而 Java 的数字表示不了。
 - **WHEN-COMPILED** 为程序启动的时间，与 `cobaltite run` 相同：`Cobol.STARTED`，在加载 `Cobol` 时取时间。属性 `cobaltite.clock` 为测试把这个时钟设为固定的。

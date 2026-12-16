@@ -330,7 +330,26 @@ impl<'a> Translator<'a> {
             return unsupported(s);
         }
         let replaces = s.has_child("replacing");
+        // FASTINIT: the FILLER items of the first element go to the others before the group is
+        // initialized, in the area of the group which the INITIALIZE after them is of.
+        let mut copies: Vec<(&Place, &Place)> = Vec::new();
         for o in self.operations(s) {
+            if let Some(copy) = crate::areas::fast_copy(o) {
+                copies.push(copy);
+                continue;
+            }
+            if !copies.is_empty() {
+                let Operation::Fill { to: group, .. } = o else { return unsupported(s) };
+                let Some(item) = group.item.filter(|_| group.part.is_none() && group.cut.is_none() && self.is_viewed(group.item.unwrap_or_default())) else {
+                    return unsupported(s);
+                };
+                let area = self.area_of(item, group)?;
+                for (from, to) in copies.drain(..) {
+                    let at = |p: &Place| p.address.checked_sub(group.address).filter(|a| a + p.size <= group.size).map(|a| a + 1);
+                    let (Some(a), Some(b)) = (at(from), at(to)) else { return unsupported(s) };
+                    self.method.line(format!("{area}.part({b}, {}).set({area}.part({a}, {}).text());", to.size, from.size));
+                }
+            }
             // REPLACING by an item is a MOVE to each item of the category.
             if let (true, Operation::Move { .. }) = (replaces, o) {
                 self.operation(o, s)?;
@@ -344,6 +363,15 @@ impl<'a> Translator<'a> {
             let Operation::Fill { to, pieces } = o else { return unsupported(s) };
             if replaces {
                 let Some(item) = to.item.filter(|_| to.part.is_none() && to.cut.is_none()) else { return unsupported(s) };
+                // In an area the bytes which the IR has go there as they are.
+                if self.is_viewed(item) {
+                    let area = self.area_of(item, to)?;
+                    for (offset, bytes) in pieces {
+                        let text = crate::areas::characters(bytes);
+                        self.method.line(format!("{area}.part({}, {}).set({text});", offset + 1, bytes.len()));
+                    }
+                    continue;
+                }
                 self.initialize_replacing(item, pieces, s)?;
                 continue;
             }
@@ -370,6 +398,9 @@ impl<'a> Translator<'a> {
                     None => self.initialize_replacing(item, pieces, s)?,
                 }
             }
+        }
+        if !copies.is_empty() {
+            return unsupported(s);
         }
         Ok(())
     }

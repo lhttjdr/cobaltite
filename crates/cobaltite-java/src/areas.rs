@@ -201,6 +201,19 @@ impl Translator<'_> {
         for r in pointed {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // FASTINIT copies the bytes of FILLER items in the first element of a table to the others.
+        let mut fast: Vec<ItemId> = Vec::new();
+        for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+            let Some((from, _)) = fast_copy(o) else { continue };
+            let size = |r: &ItemId| p.items[*r].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
+            let found = bases.iter().find(|(r, b)| b.is_some_and(|b| b <= from.address && from.address < b + size(r)));
+            fast.extend(found.map(|(r, _)| *r));
+        }
+        fast.sort_unstable();
+        fast.dedup();
+        for r in fast {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // All which is in a view is one as well.
         let chain = |i: ItemId| self.fields.chain(p, i);
         let has_outer = |i: ItemId| chain(i).iter().any(|&o| o != i && self.fields.areas.is_member(o));
@@ -668,7 +681,7 @@ impl Translator<'_> {
 
 /// A text for these characters, without the spaces at the end. What is in it
 /// several times, as in a table, is written once.
-fn characters(bytes: &[u8]) -> String {
+pub(crate) fn characters(bytes: &[u8]) -> String {
     let bytes = &bytes[..bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1)];
     let (mut parts, mut start, mut at) = (Vec::new(), 0, 0);
     while at < bytes.len() {
@@ -763,4 +776,14 @@ mod tests {
 /// Whether an item is one of the records of a file.
 fn is_record_of_file(p: &Program, item: ItemId) -> bool {
     p.files.iter().any(|f| f.records.contains(&item))
+}
+
+/// A MOVE which FASTINIT of Micro Focus adds to INITIALIZE: the bytes of a FILLER item of the
+/// first element of a table to the same item of another element, as places in the group without
+/// an item of their own.
+pub(crate) fn fast_copy(o: &Operation) -> Option<(&Place, &Place)> {
+    let Operation::Move { from: Operand::Item(from), to } = o else { return None };
+    let [to] = &to[..] else { return None };
+    let is_filler = |p: &Place| p.item.is_none() && p.name == "FILLER" && p.area == cobaltite_ir::Area::Own;
+    (is_filler(from) && is_filler(to)).then_some((from, to))
 }
