@@ -72,6 +72,8 @@
 
 对 Micro Focus，语法依据的是这里有的语言参考（见最后一列）中读过的部分：带图标的 586 个方言框，以及语法所引用的规则。还没有哪个版本把全部语法图与语法逐一对照过，所以仍是“部分”。缺少的书（截至 2026-12-17）：`MF:1` 到 `MF:10` 缺 Object COBOL 4.1 之前的所有语言参考，包括 COBOL 3.2；`MF:12` 缺 Net Express 5.0 和 5.1、Server Express 1.0 和 4.0 的语言参考，Server Express 5.0 只有部分页面；`MF:13` 到 `MF:15` 缺 Net Express 5.1 加 WrapPack、6.0 和 Visual COBOL R1 的语言参考；`MF:16` 到 `MF:18` 缺 Visual COBOL R3 和 2.x 的语言参考；12.0 缺语言参考（只有发行说明）。3.0 到 11.0 不缺书：日文的完整语言参考都在，剩下的是把其中全部语法图与语法对照。因此这些行的语法格子都不是 ✔。
 
+Enterprise Developer 11.0 的语法图（442 个；Visual COBOL 11.0 相同）按章与语法对照。已完成：数据部，77 个图（2026-12-17）。因此修改的有：`EXTERNAL` 的 `AS`，原来语法不接受（HRLHLHPDF316IMG，该子句唯一的图，文件和数据通用：`AS` 带 `ISO2002` 和 `MF`，`BY` 带 `MF`）；重复的 `OCCURS`，即数组的数组（HRLHLHPDF333IMG）；屏幕项的 `LINE`、`COLUMN`、`FOREGROUND-COLOR` 和 `BACKGROUND-COLOR` 中带限定或下标的名字，以及不带符号、只有名字的 `LINE`（HRLHLHPDF519IMG、HRLHLHPDF508IMG、HRLHLHPDF512IMG、HRLHLHPDF503IMG）；值前没有 `CHARACTER` 的 `PROMPT`，以及没有 `RECORDS` 或 `CHARACTERS` 的 `BLOCK CONTAINS`，现在会报告（HRLHLHPDF524IMG、HRLHLHPDF312IMG）；`CUSTOM-ATTRIBUTE` 的图标 `NET` 和 `JVM`，`EVENT` 的图标 `NET`（GUID-BAE7479C、GUID-2A637728）。屏幕节里带 `MF` 的框不需要单独的标记：屏幕节本身的框带 `XOPEN` 和 `MF`，而 FLAG 的方言里没有只有 `XOPEN` 没有 `MF` 的。
+
 ² 所依据的手册：RM/COBOL 为 Language Reference Manual 第二版，以及 Micro Focus 的 Syntax Summary；Fujitsu 为 NetCOBOL V10.2 的 COBOL文法書（B1WD-1361-03Z0）和 V13 的 ユーザーズガイド（B1WD-3698）；Hitachi 为 言語 拡張仕様編（3021-3-605-60）和 使用の手引。
 
 ¹⁰ 手册中未提及的内容被标记为缺失。ACUCOBOL-GT 的函数和保留字在另一本书中，我们没有这本书，因此对这些没有警告。ACUCOBOL-GT 的窗口和控件只认识一部分。

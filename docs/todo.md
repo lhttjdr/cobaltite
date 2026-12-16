@@ -400,8 +400,8 @@ no longer reserved is reported. Left out:
   how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
   `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
   (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
-  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402); `EXTERNAL AS` and
-  `BY` (HRLHLHPDF409); two boxes of the file description of the report writer
+  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
+  two boxes of the file description of the report writer
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of

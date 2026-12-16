@@ -1837,6 +1837,44 @@ fn flags_of_micro_focus_by_icons_on_boxes_of_their_own() {
     assert_eq!(copied("ANS85", "\"DATAHEAD\""), ["\"DATAHEAD\""]);
 }
 
+/// The diagrams of the data division of Enterprise Developer 11.0, compared with the grammar.
+#[test]
+fn micro_focus_by_the_diagrams_of_the_data_division() {
+    let ws = |entries: &str| micro_focus("", &format!("WORKING-STORAGE SECTION.\n{entries}"), "STOP RUN.");
+    // EXTERNAL AS (ISO2002, MF) and BY (MF), HRLHLHPDF316IMG.
+    assert_eq!(ws("01 A PIC X EXTERNAL AS \"AX\".\n01 B PIC X IS EXTERNAL BY \"BX\"."), [""; 0]);
+    // OCCURS repeated, an array of arrays (HRLHLHPDF333IMG).
+    assert_eq!(ws("01 J BINARY-LONG OCCURS 3 OCCURS ANY.\n01 K BINARY-LONG OCCURS ANY ANY OCCURS 2."), [""; 0]);
+    // BLOCK CONTAINS needs RECORDS or CHARACTERS (HRLHLHPDF312IMG).
+    let file = |block: &str| {
+        micro_focus(
+            "INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"F\".",
+            &format!("FILE SECTION. FD F {block}. 01 R PIC X."),
+            "STOP RUN.",
+        )
+    };
+    assert_eq!(file("BLOCK CONTAINS 2 RECORDS"), [""; 0]);
+    assert_eq!(file("BLOCK CONTAINS 2"), ["2"]);
+    // A qualified or subscripted name in LINE, COLUMN and the colours of a screen item
+    // (HRLHLHPDF519IMG, HRLHLHPDF508IMG, HRLHLHPDF512IMG, HRLHLHPDF503IMG), and PROMPT with
+    // CHARACTER (HRLHLHPDF524IMG).
+    let screen = |entry: &str| {
+        micro_focus(
+            "",
+            &format!(
+                "WORKING-STORAGE SECTION. 01 G. 05 R PIC 99 OCCURS 3. 05 C PIC 99.\n\
+                 SCREEN SECTION. 01 S1.\n{entry}"
+            ),
+            "DISPLAY S1.",
+        )
+    };
+    assert_eq!(screen("05 LINE R(2) COLUMN C OF G VALUE \"X\" FOREGROUND-COLOR R(1) BACKGROUND-COLOR C OF G."), [""; 0]);
+    assert_eq!(screen("05 LINE NUMBER IS PLUS R(1) COL + C IN G VALUE \"X\"."), [""; 0]);
+    assert_eq!(screen("05 LINE C VALUE \"X\"."), [""; 0]);
+    assert_eq!(screen("05 LINE 1 PIC X TO C PROMPT CHARACTER IS \"_\"."), [""; 0]);
+    assert_eq!(screen("05 LINE 1 PIC X TO C PROMPT \"_\"."), ["\"_\""]);
+}
+
 /// FLAG by icons on the boxes of DECLARATIVES: sentences and paragraphs outside a section after
 /// it (HRLHLHPDF601) and a declarative section without its header (HRLHLHRWRI23).
 #[test]

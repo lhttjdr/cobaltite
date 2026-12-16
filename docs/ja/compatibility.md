@@ -72,6 +72,8 @@
 
 Micro Focus では、文法はここにある言語リファレンス（最後の列を参照）のうち読んだ部分に従っています。アイコン付きの 586 の方言の枠と、文法が引用している規則です。どの版もすべての構文図を文法と突き合わせてはいないので、「一部」のままです。足りない本（2026-12-17 時点）：`MF:1` から `MF:10` には Object COBOL 4.1 より前のすべての言語リファレンス（COBOL 3.2 を含む）、`MF:12` には Net Express 5.0 と 5.1、Server Express 1.0 と 4.0 の言語リファレンス、それに一部のページしかない Server Express 5.0 の残り、`MF:13` から `MF:15` には WrapPack 付きの Net Express 5.1、6.0、Visual COBOL R1 の言語リファレンス、`MF:16` から `MF:18` には Visual COBOL R3 と 2.x の言語リファレンス、12.0 にはその言語リファレンス（あるのはリリースノートだけ）です。3.0 から 11.0 には足りない本はありません。日本語の言語リファレンスが全部あり、残っているのはそのすべての構文図と文法の突き合わせです。そのため、これらの行の構文の欄は ✔ になりません。
 
+Enterprise Developer 11.0 の構文図（442。Visual COBOL 11.0 も同じ）を章ごとに文法と突き合わせています。済んだもの：データ部、77 の図（2026-12-17）。これで変えたもの：文法が受け付けなかった `EXTERNAL` の `AS`（HRLHLHPDF316IMG。この句の唯一の図で、ファイルとデータに共通。`AS` は `ISO2002` と `MF`、`BY` は `MF`）、繰り返した `OCCURS`、つまり配列の配列（HRLHLHPDF333IMG）、画面項目の `LINE`、`COLUMN`、`FOREGROUND-COLOR`、`BACKGROUND-COLOR` の修飾または添え字付きの名前と、符号なしで名前だけの `LINE`（HRLHLHPDF519IMG、HRLHLHPDF508IMG、HRLHLHPDF512IMG、HRLHLHPDF503IMG）、値の前に `CHARACTER` のない `PROMPT` と、`RECORDS` も `CHARACTERS` もない `BLOCK CONTAINS` を報告するようにしたこと（HRLHLHPDF524IMG、HRLHLHPDF312IMG）、`CUSTOM-ATTRIBUTE` のアイコン `NET` と `JVM`、`EVENT` のアイコン `NET`（GUID-BAE7479C、GUID-2A637728）です。画面節の中の `MF` の枠には自分のマークはいりません。画面節自体の枠が `XOPEN` と `MF` で、FLAG の方言に `MF` なしで `XOPEN` を持つものはないからです。
+
 ² マニュアルは次のとおりです。RM/COBOL：Language Reference Manual 第 2 版、および Micro Focus の Syntax Summary。Fujitsu：NetCOBOL V10.2 の COBOL文法書（B1WD-1361-03Z0）と V13 のユーザーズガイド（B1WD-3698）。Hitachi：言語 拡張仕様編（3021-3-605-60）と使用の手引。
 
 ¹⁰ マニュアルに記載のないものは、ないものとして扱います。ACUCOBOL-GT のマニュアルは関数と予約語が別の冊子にあり、それが手元にないため、これらについての警告はありません。ACUCOBOL-GT のウィンドウとコントロールは一部しか理解しません。

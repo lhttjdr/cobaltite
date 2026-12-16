@@ -2384,7 +2384,7 @@ private def dataDescriptionEntry_format1 =
     | %only(MF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
     | %only(MF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
     | %only(MF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
-    | attributeClause
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause    # [MF] boxed NET and JVM (GUID-BAE7479C)
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
 #   | literal          # TODO Why ?
@@ -2579,7 +2579,8 @@ def autoClause =
 end
 
 def backgroundColorClause =
-    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer | identifier)
+    # A qualified or subscripted name is an identifier (HRLHLHPDF503IMG).
+    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer (%not (OF | IN | '(')) | identifier)
 end
 
 def basedClause = %except(IBM ILE TANDEM MF ACU RM ISO<2002)
@@ -2656,7 +2657,8 @@ def blinkClause =
 end
 
 def blockContainsClause =
-    BLOCK [CONTAINS] integer [TO integer] [CHARACTERS | RECORDS]
+    # [MF] RECORDS or CHARACTERS has to be there (HRLHLHPDF312IMG).
+    BLOCK [CONTAINS] integer [TO integer] (CHARACTERS | RECORDS | %except(MF) %at [eof])
 end
 
 def classClause = %except(IBM ILE TANDEM MF ISO<2002)
@@ -2691,7 +2693,7 @@ def columnClause =
     [IS | %except(MF) ARE]
     
     ( %except(MF) integerLiteral (integerLiteral)+     # report-writer: one for each
-    | [PLUS | '+' | %except(MF) MINUS | '-'] (integer | identifier | %except(MF) literal)
+    | [PLUS | '+' | %except(MF) MINUS | '-'] (integer (%not (OF | IN | '(')) | identifier | %except(MF) literal)
     | %only(ACU MF) (%not integer)                   # screen: the next column
     )
 end
@@ -2771,12 +2773,20 @@ def identifiedByClause = %only(MF ACU GC)
 end
 
 def externalClause =
-    # TODO BY ?
-    [IS] EXTERNAL [%except(ISO<2002) (%except(MF) AS | BY) literal]
+    # [MF] AS is Micro Focus and the standard of 2002, BY Micro Focus (HRLHLHPDF316IMG, the one
+    # diagram of the clause, for files and data).
+    [IS] EXTERNAL
+    [ %except(ISO<2002)
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) BY
+      )
+      literal
+    ]
 end
 
 def foregroundColorClause =
-    (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer | identifier)
+    # A qualified or subscripted name is an identifier (HRLHLHPDF512IMG).
+    (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer (%not (OF | IN | '(')) | identifier)
 end
 
 def formatClause = %except(IBM ILE TANDEM MF ACU RM ISO<2002)
@@ -2836,18 +2846,22 @@ def lineClause =
     ( value (%except(MF) value)*
     
     | # screen
-      (PLUS | '+' | %except(MF) MINUS | '-') (integer | identifier)
-    
+      (PLUS | '+' | %except(MF) MINUS | '-') (integer (%not (OF | IN | '(')) | identifier)
+
+    | # [MF] screen: a data name, which may be qualified or subscripted (HRLHLHPDF519IMG). A
+      # name alone is taken as an integer, the name of a constant, by the alternatives before.
+      %only(MF) identifier
+
     | # screen: the next line
       %only(ACU MF) (%not integer)
     )      
 
   where private def value =
       ( # report-writer
-        integer [[ON] NEXT PAGE]
+        integer (%not (OF | IN | '(')) [[ON] NEXT PAGE]
       
       | # report-writer, screen
-        (PLUS | '+') (%except(MF) 'ZERO' | integer | identifier)
+        (PLUS | '+') (%except(MF) 'ZERO' | integer (%not (OF | IN | '(')) | identifier)
       
       | # report-writer: OS/VS COBOL (HRLHLHRWRI0W of Enterprise Developer 11.0).
         %except(FLAGVSC2 ICONOSVS) ([ON] NEXT PAGE)
@@ -2874,6 +2888,10 @@ def occursClause =
           [TO integer]
           [INITIALIZED]
         
+      # [MF managed COBOL] OCCURS repeated is an array of arrays, whose lengths may differ
+      # (HRLHLHPDF333IMG, format 3 of HRLHLHPDF40F).
+      | %only(MF) jagged : (ANY | integer)+ (OCCURS (ANY | integer)+)+
+
       | %only(MF) dimensions : integer (integer)+    # [MF managed COBOL] HRLHLHPDF40F
 
       | # fixed-table, occurs-depending-table, report-writer
@@ -3184,7 +3202,7 @@ def usageOperand =
     | %only(TANDEM) NATIVE-8                              # HP NonStop
     | %except(ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) OBJECT REFERENCE                      # *.NET *ISO2002 *MF
         [ [FACTORY OF] ACTIVE-CLASS
-        | [FACTORY OF] className [ONLY | EVENT]
+        | [FACTORY OF] className [ONLY | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) EVENT]   # [MF] EVENT is NET (GUID-2A637728)
         ]
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) OBJECT                                # *.NET *JVM
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) PACKED-DECIMAL                        # *ANSI85
@@ -4826,9 +4844,10 @@ def offPhrase =
 end
 
 def promptPhrase =
+    # [MF] CHARACTER is needed before the value (HRLHLHPDF524IMG).
     PROMPT
-    [ CHARACTER [IS] identifier
-    | [CHARACTER] [IS] literal
+    [ CHARACTER [IS] (identifier | literal)
+    | %except(MF) [IS] literal
     ]
 end
 
