@@ -1,6 +1,6 @@
 # 翻译为 Java：工作原理
 
-本文是英文版 [`docs/java.md`](../java.md) 的翻译，以英文版为准；译自提交 `9b436501`。
+本文是英文版 [`docs/java.md`](../java.md) 的翻译，以英文版为准；译自提交 `5bec3e5e`。
 
 面向修改 `crates/cobaltite-java` 的人。支持哪些内容见 [compatibility.md](compatibility.md#翻译为-java)。
 
