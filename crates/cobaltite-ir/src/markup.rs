@@ -8,6 +8,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_runtime::markup as generic;
 use cobaltite_runtime::{Figurative, Kind, Number, Repr};
 use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Outcome, Target, Usage};
 
@@ -28,153 +29,73 @@ pub enum Markup {
     StartXml(Rc<ParseXml>),
 }
 
+impl generic::Parts for crate::cics::InProgram {
+    type Item = Place;
+    type Text = Operand;
+    type Table = Table;
+}
+
 /// JSON GENERATE and XML GENERATE.
-#[derive(Debug)]
-pub struct Generate {
-    /// `None` for JSON.
-    pub xml: Option<XmlForm>,
-    pub into: Place,
-    pub count: Option<Place>,
-    /// JSON-CODE or XML-CODE.
-    pub code: Place,
-    pub from: Shape,
-}
-
-#[derive(Debug)]
-pub struct XmlForm {
-    pub has_declaration: bool,
-    pub namespace: Option<Operand>,
-    pub prefix: Option<Operand>,
-    /// The decimal point.
-    pub point: char,
-    /// There is a SUPPRESS, so that groups without anything in them are left out.
-    pub suppresses: bool,
-}
-
-#[derive(Debug)]
-pub struct ParseJson {
-    pub text: Place,
-    pub into: Shape,
-    /// JSON-CODE
-    pub code: Place,
-    /// JSON-STATUS
-    pub status: Place,
-}
+pub type Generate = generic::Generate<crate::cics::InProgram>;
+pub type XmlForm = generic::XmlForm<crate::cics::InProgram>;
+pub type ParseJson = generic::ParseJson<crate::cics::InProgram>;
+/// The items of XML PARSE.
+pub type XmlItems = generic::ParseXml<crate::cics::InProgram>;
+/// A group or item, and what its text looks like.
+pub type Shape = generic::Shape<crate::cics::InProgram>;
+/// An item of a [`Shape`]. Its place has the subscripts of the statement, and then one for
+/// each table in the shape.
+pub type Element = generic::Element<crate::cics::InProgram>;
+pub type Indicator = generic::Indicator<crate::cics::InProgram>;
+pub use generic::{Flag, Role};
 
 /// XML PARSE: each event performs the processing procedure from `first` to `last`.
 #[derive(Debug)]
 pub struct ParseXml {
-    pub from: Place,
-    /// With ENCODING 1208.
-    pub is_unicode: bool,
+    pub items: XmlItems,
     pub first: BlockId,
     pub last: ProcedureId,
     /// Where the next event is looked for, and where the program goes on at the end.
     pub ask: BlockId,
     pub done: BlockId,
-    pub code: Place,
-    pub event: Place,
-    pub information: Place,
-    /// XML-TEXT, XML-NAMESPACE and XML-NAMESPACE-PREFIX, with all they have room for, and
-    /// the lengths of what they have. Or those for national characters.
-    pub texts: [(Place, Place); 3],
-    /// The lengths of the others, which are empty.
-    pub empty: [Place; 3],
-}
-
-/// A group or item, and what its text looks like.
-#[derive(Debug)]
-pub struct Shape {
-    /// An occurrence, or the first one of the whole table.
-    pub place: Place,
-    pub element: Element,
-    /// JSON: there is only the value, without the name.
-    pub is_omitted: bool,
-}
-
-/// An item of a [`Shape`].
-#[derive(Debug)]
-pub struct Element {
-    /// As it is in the text.
-    pub name: String,
-    /// The same for reading: if not it can be in upper or lower case.
-    pub is_exact: bool,
-    /// One occurrence. The subscripts are those of the statement, and then one for each
-    /// table in the shape.
-    pub place: Place,
-    pub is_alphabetic: bool,
-    pub occurs: Option<Table>,
-    /// `None` for an elementary item.
-    pub items: Option<Vec<Element>>,
-    pub role: Role,
-    /// SUPPRESS without WHEN.
-    pub is_suppressed: bool,
-    /// SUPPRESS with WHEN: if it is equal to one of them.
-    pub unless: Vec<Figurative>,
-    /// CONVERTING with BOOLEAN. All other values are false, if there is none for that.
-    pub boolean: Option<Flag>,
-    /// CONVERTING with NULL.
-    pub null: Option<Figurative>,
-    /// INDICATING: the item which tells whether it is null.
-    pub indicator: Option<Indicator>,
-    /// IGNORING
-    pub ignores_null: bool,
-}
-
-/// In what way XML has an item.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Role {
-    Element,
-    Attribute,
-    Content,
-}
-
-/// The values of an item with one character.
-#[derive(Clone, Debug)]
-pub struct Flag {
-    pub yes: Vec<(u8, u8)>,
-    pub no: Option<u8>,
-}
-
-#[derive(Clone, Debug)]
-pub struct Indicator {
-    /// With as many subscripts as the item which it is for.
-    pub place: Place,
-    pub flag: Flag,
 }
 
 impl fmt::Display for Markup {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Markup::Generate(g) => {
-                write!(f, "generate {} in {} from {}", if g.xml.is_some() { "XML" } else { "JSON" }, g.into, g.from)?;
+                write!(f, "generate {} in {} from {}", if g.xml.is_some() { "XML" } else { "JSON" }, g.into, ShapeOf(&g.from))?;
                 g.count.iter().try_for_each(|c| write!(f, " count {c}"))
             }
-            Markup::ParseJson(p) => write!(f, "parse JSON in {} into {}", p.text, p.into),
-            Markup::StartXml(p) => write!(f, "parse XML in {}", p.from),
+            Markup::ParseJson(p) => write!(f, "parse JSON in {} into {}", p.text, ShapeOf(&p.into)),
+            Markup::StartXml(p) => write!(f, "parse XML in {}", p.items.from),
         }
     }
 }
 
-impl fmt::Display for Shape {
+struct ShapeOf<'a>(&'a Shape);
+struct ElementOf<'a>(&'a Element);
+
+impl fmt::Display for ShapeOf<'_> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{} as {}", self.place, self.element)
+        write!(f, "{} as {}", self.0.place, ElementOf(&self.0.element))
     }
 }
 
-impl fmt::Display for Element {
+impl fmt::Display for ElementOf<'_> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}{}", if self.role == Role::Attribute { "@" } else { "" }, self.name)?;
-        if let Some(t) = &self.occurs {
+        let e = self.0;
+        write!(f, "{}{}", if e.role == Role::Attribute { "@" } else { "" }, e.name)?;
+        if let Some(t) = &e.occurs {
             write!(f, "[{}]", t.count)?;
         }
-        if self.is_suppressed {
+        if e.is_suppressed {
             write!(f, " suppressed")?;
         }
-        if let Some(items) = &self.items {
+        if let Some(items) = &e.items {
             write!(f, " (")?;
             for (i, e) in items.iter().enumerate() {
-                write!(f, "{}{e}", if i > 0 { ", " } else { "" })?;
+                write!(f, "{}{}", if i > 0 { ", " } else { "" }, ElementOf(e))?;
             }
             write!(f, ")")?;
         }
@@ -501,7 +422,7 @@ impl<'a> Lowerer<'a> {
         let empty = others.map(|o| o.1);
         let (code, event, information) = (register("XML-CODE")?, register("XML-EVENT")?, register("XML-INFORMATION")?);
         let (ask, done) = (self.block(), self.block());
-        let parse = Rc::new(ParseXml { from, is_unicode, first: self.starts[first], last, ask, done, code, event, information, texts, empty });
+        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty }, first: self.starts[first], last, ask, done });
         self.add(Operation::Markup(Box::new(Markup::StartXml(parse.clone()))), s);
         self.end(End::Jump(ask), s, ask);
         self.end(End::XmlEvent(parse), s, done);

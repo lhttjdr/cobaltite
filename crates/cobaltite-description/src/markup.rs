@@ -1,0 +1,884 @@
+//! JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE, which the interpreter and compiled
+//! programs share. What executes them gives the items and the numbers by [`Executes`]. Of XML
+//! PARSE this is each event; the processing procedure, which it performs for each, is for what
+//! executes it.
+
+use std::ops::Range;
+
+use cobaltite_runtime::json::{quoted, Dialect, Json, JsonError};
+use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, XmlForm};
+use cobaltite_runtime::statements::not_a_number;
+use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, EventKind, Stop, Xml};
+use cobaltite_runtime::{characters_of_national, class_test, compare, move_to, national, Arithmetic, Class, Collation, Decimal, Exact, Figurative, Kind, Repr, Source};
+
+use crate::executing::Problem;
+
+type Done<T> = Result<T, Problem>;
+
+/// The parts of the statements of what executes them.
+pub type Item<E> = <<E as Executes>::Parts as Parts>::Item;
+pub type Text<E> = <<E as Executes>::Parts as Parts>::Text;
+pub type Table<E> = <<E as Executes>::Parts as Parts>::Table;
+
+/// What executes a program with these statements.
+pub trait Executes {
+    type Parts: Parts;
+
+    /// Whether the rules are those of GnuCOBOL, else those of IBM.
+    fn is_gnucobol(&self) -> bool;
+    fn name<'a>(&'a self, i: &'a Item<Self>) -> &'a str;
+    fn kind<'a>(&'a self, i: &'a Item<Self>) -> &'a Kind;
+    fn collation(&self) -> Option<&Collation>;
+    /// Where the bytes of an item are, to tell whether items overlap.
+    fn span(&mut self, i: &Item<Self>) -> Done<Range<usize>>;
+    /// The occurrences which the subscripts of the statement give for an item, each less one.
+    fn numbers(&mut self, i: &Item<Self>) -> Done<Vec<usize>>;
+    /// The bytes of an occurrence of an item. `numbers` are those of the statement and then
+    /// one for each table of the group around it, each less one; if there are fewer, the
+    /// subscripts of the statement give the rest.
+    fn bytes(&mut self, i: &Item<Self>, numbers: &[usize]) -> Done<Vec<u8>>;
+    /// Changes the bytes of an occurrence of an item, found as by [`Executes::bytes`].
+    fn change<R>(&mut self, i: &Item<Self>, numbers: &[usize], f: impl FnOnce(&mut [u8]) -> R) -> Done<R>;
+    /// How many occurrences a table has now, if that is an integer, and at most.
+    fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64)>;
+    /// The characters of a literal or an item, and whether they are national ones.
+    fn text(&mut self, t: &Text<Self>) -> Done<(Vec<u8>, bool)>;
+    /// The value of an item which is a number.
+    fn number_in(&mut self, i: &Item<Self>) -> Done<Decimal>;
+    /// Puts an integer into an item which is a number.
+    fn put_number(&mut self, i: &Item<Self>, n: i128) -> Done<()>;
+    /// What the statement ended with, for ON EXCEPTION.
+    fn set_failed(&mut self, failed: bool);
+}
+
+/// A document which XML PARSE is at.
+pub struct XmlReading {
+    xml: Xml,
+    /// The last event which the program was told: what it is, and the code it had.
+    told: Option<(EventKind, i128, bool)>,
+}
+
+/// The statements, for what executes them.
+pub trait Markups: Executes {
+    /// JSON GENERATE and XML GENERATE.
+    fn generate(&mut self, g: &Generate<Self::Parts>) -> Done<()>;
+    /// JSON PARSE.
+    fn parse_json(&mut self, p: &ParseJson<Self::Parts>) -> Done<()>;
+    /// The document which XML PARSE starts with.
+    fn start_xml(&mut self, p: &ParseXml<Self::Parts>) -> Done<XmlReading>;
+    /// The next event of XML PARSE, after the processing procedure did what it does with the
+    /// last one: whether there is one, for which the procedure is performed, or the statement
+    /// ended.
+    fn xml_event(&mut self, reading: &mut XmlReading, p: &ParseXml<Self::Parts>) -> Done<bool>;
+}
+
+impl<E: Executes + ?Sized> Markups for E {
+    fn generate(&mut self, g: &Generate<Self::Parts>) -> Done<()> {
+        Shared::generate(self, g)
+    }
+
+    fn parse_json(&mut self, p: &ParseJson<Self::Parts>) -> Done<()> {
+        Shared::parse_json(self, p)
+    }
+
+    fn start_xml(&mut self, p: &ParseXml<Self::Parts>) -> Done<XmlReading> {
+        Ok(XmlReading { xml: Xml::new(&self.document(&p.from)?, p.is_unicode), told: None })
+    }
+
+    fn xml_event(&mut self, reading: &mut XmlReading, p: &ParseXml<Self::Parts>) -> Done<bool> {
+        Shared::xml_event(self, reading, p)
+    }
+}
+
+/// What an item is in the text.
+enum Node<'e, P: Parts> {
+    Null,
+    Boolean(bool),
+    Number(String),
+    /// Without spaces at the end, and as it is in the memory.
+    Text(Vec<u8>, Vec<u8>),
+    Object(Vec<(&'e Element<P>, Node<'e, P>)>),
+    Array(Vec<Node<'e, P>>),
+}
+
+/// The same, or why there is nothing.
+enum Found<'e, P: Parts> {
+    Node(Node<'e, P>),
+    /// SUPPRESS without WHEN.
+    Never,
+    /// SUPPRESS with WHEN.
+    NotNow,
+    /// A group of which nothing is left.
+    Nothing,
+}
+
+/// What is looked at to make a text.
+struct Maker<'m, 'x, E: Executes + ?Sized> {
+    machine: &'m mut E,
+    xml: Option<&'x XmlForm<E::Parts>>,
+    dialect: Dialect,
+    /// As if there was no SUPPRESS.
+    has_all: bool,
+}
+
+fn unsupported<T>(text: impl std::fmt::Display) -> Done<T> {
+    Err(Problem::Text(format!("not supported: {text}")))
+}
+
+fn has(flag: &Flag, value: u8) -> bool {
+    flag.yes.iter().any(|(low, high)| (*low..=*high).contains(&value))
+}
+
+fn dialect_of<E: Executes + ?Sized>(e: &E) -> Dialect {
+    if e.is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
+}
+
+/// The number of occurrences of a table, which has to be one it can have.
+fn occurrences<E: Executes + ?Sized>(machine: &mut E, name: &str, table: &Table<E>) -> Done<usize> {
+    let (n, max) = machine.occurrences(table)?;
+    match n.filter(|n| (0..=max as i128).contains(n)) {
+        Some(n) => Ok(n as usize),
+        None => {
+            let n = n.map_or("not an integer".to_string(), |n| n.to_string());
+            Err(Problem::Text(format!("the number of occurrences of {name} is {n}, and has to be from 0 to {max}")))
+        }
+    }
+}
+
+impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
+    /// `numbers`: how many occurrences are before this one, for each table it is in.
+    fn bytes(&mut self, e: &Element<E::Parts>, numbers: &[usize]) -> Done<Vec<u8>> {
+        self.machine.bytes(&e.place, numbers)
+    }
+
+    /// Whether an item has the value of a figurative constant.
+    fn is(&mut self, e: &Element<E::Parts>, numbers: &[usize], f: &Figurative) -> Done<bool> {
+        let bytes = self.bytes(e, numbers)?;
+        let kind = self.machine.kind(&e.place);
+        if *f == Figurative::Zero {
+            match kind {
+                Kind::Number(n) => return Ok(n.get(&bytes).map_err(|_| Problem::Text(not_a_number(&e.name, &bytes)))?.is_zero()),
+                Kind::Floating(x) => return Ok(x.get(&bytes)?.order(&Decimal::new(0, 0).into()).is_eq()),
+                _ => {}
+            }
+        }
+        if self.dialect == Dialect::GnuCobol {
+            return Ok(bytes == cobaltite_runtime::figurative_bytes(f, bytes.len()));
+        }
+        Ok(compare(Source::Item(kind, &bytes), Source::Figurative(f), self.machine.collation())?.is_eq())
+    }
+
+    /// All occurrences of an item. `numbers` are for the tables around it.
+    fn found(&mut self, e: &'e Element<E::Parts>, numbers: &mut Vec<usize>) -> Done<Found<'e, E::Parts>> {
+        let Some(table) = &e.occurs else { return self.one(e, numbers) };
+        let count = occurrences(self.machine, &e.name, table)?;
+        let mut all = Vec::new();
+        let mut missing = 0;
+        for i in 0..count {
+            numbers.push(i);
+            match self.one(e, numbers)? {
+                Found::Node(n) => all.push(n),
+                _ => missing += 1,
+            }
+            numbers.pop();
+        }
+        if missing > 0 && missing == count {
+            return Ok(Found::Never);
+        }
+        if missing > 0 && self.xml.is_none() {
+            return unsupported(format_args!("an occurrence of {} for which SUPPRESS leaves nothing, while there are others", e.name));
+        }
+        Ok(Found::Node(Node::Array(all)))
+    }
+
+    fn one(&mut self, e: &'e Element<E::Parts>, numbers: &mut Vec<usize>) -> Done<Found<'e, E::Parts>> {
+        if !self.has_all {
+            if e.is_suppressed {
+                return Ok(Found::Never);
+            }
+            for f in &e.unless {
+                if self.is(e, numbers, f)? {
+                    return Ok(Found::NotNow);
+                }
+            }
+        }
+        if let Some(i) = &e.indicator {
+            if has(&i.flag, self.machine.bytes(&i.place, numbers)?[0]) {
+                return Ok(Found::Node(Node::Null));
+            }
+        }
+        if let Some(f) = &e.null {
+            if self.is(e, numbers, f)? {
+                return Ok(Found::Node(Node::Null));
+            }
+        }
+        if let Some(flag) = &e.boolean {
+            return Ok(Found::Node(Node::Boolean(has(flag, self.bytes(e, numbers)?[0]))));
+        }
+        let Some(items) = &e.items else { return self.value(e, numbers).map(Found::Node) };
+        let mut all = Vec::new();
+        let (mut has_never, mut has_not_now, mut has_nothing) = (false, false, false);
+        for i in items {
+            match self.found(i, numbers)? {
+                Found::Node(Node::Array(a)) if a.is_empty() && self.xml.is_some() => {}
+                Found::Node(n) => all.push((i, n)),
+                Found::Never => has_never = true,
+                Found::NotNow => has_not_now = true,
+                Found::Nothing => has_nothing = true,
+            }
+        }
+        let is_left = match (self.dialect, self.xml) {
+            _ if !all.is_empty() => true,
+            (Dialect::Ibm, Some(form)) => !form.suppresses || self.has_all,
+            (Dialect::Ibm, None) => !(has_never || has_not_now || has_nothing),
+            // A group which was left out does not count as suppressed there.
+            (Dialect::GnuCobol, Some(_)) => has_nothing || !has_not_now,
+            (Dialect::GnuCobol, None) => has_nothing,
+        };
+        Ok(if is_left { Found::Node(Node::Object(all)) } else { Found::Nothing })
+    }
+
+    fn value(&mut self, e: &Element<E::Parts>, numbers: &[usize]) -> Done<Node<'e, E::Parts>> {
+        let bytes = self.bytes(e, numbers)?;
+        let bytes = &bytes[..];
+        let is_gnucobol = self.dialect == Dialect::GnuCobol;
+        let point = self.xml.map_or('.', |x| x.point);
+        let kind = self.machine.kind(&e.place);
+        Ok(match kind {
+            Kind::Number(n) => {
+                if is_gnucobol && !class_test(kind, bytes, Class::Numeric) {
+                    return Err(Problem::Text(not_a_number(&e.name, bytes)));
+                }
+                if is_gnucobol && e.role == Role::Attribute && matches!(n.repr, Repr::Zoned(_)) {
+                    return Ok(Node::Text(bytes.into(), bytes.into()));
+                }
+                Node::Number(n.generated(bytes, point).map_err(|_| Problem::Text(not_a_number(&e.name, bytes)))?)
+            }
+            Kind::Floating(f) => Node::Number(f.generated(bytes)?),
+            kind => {
+                let is_right = matches!(kind, Kind::RightText | Kind::RightNational);
+                let characters = if kind.is_national() { characters_of_national(bytes)? } else { bytes.to_vec() };
+                let bytes = &characters[..];
+                let is_filled = |c: &u8| *c != b' ';
+                let text = match (bytes.iter().position(is_filled), bytes.iter().rposition(is_filled)) {
+                    (Some(first), _) if is_right => &bytes[first..],
+                    (_, Some(last)) => &bytes[..=last],
+                    _ => &bytes[..1],
+                };
+                Node::Text(text.into(), bytes.into())
+            }
+        })
+    }
+}
+
+// -- JSON --------------------------------------------------------------------
+
+fn write_json<P: Parts>(node: &Node<P>, dialect: Dialect, out: &mut Vec<u8>) {
+    let separated = |out: &mut Vec<u8>, i: usize| if i > 0 { out.push(b',') };
+    match node {
+        Node::Null => out.extend(b"null"),
+        Node::Boolean(b) => out.extend(b.to_string().bytes()),
+        Node::Number(n) => out.extend(n.bytes()),
+        Node::Text(text, _) => out.extend(quoted(text, dialect)),
+        Node::Array(all) => {
+            out.push(b'[');
+            for (i, n) in all.iter().enumerate() {
+                separated(out, i);
+                write_json(n, dialect, out);
+            }
+            out.push(b']');
+        }
+        Node::Object(all) => {
+            out.push(b'{');
+            for (i, (e, n)) in all.iter().enumerate() {
+                separated(out, i);
+                out.extend(quoted(e.name.as_bytes(), dialect));
+                out.push(b':');
+                write_json(n, dialect, out);
+            }
+            out.push(b'}');
+        }
+    }
+}
+
+// -- XML ---------------------------------------------------------------------
+
+struct Writer {
+    out: Vec<u8>,
+    dialect: Dialect,
+    prefix: Vec<u8>,
+    /// For the first element.
+    namespace: Option<Vec<u8>>,
+    had_illegal: bool,
+}
+
+impl Writer {
+    /// The name, and the characters, which are hexadecimal if XML cannot have them.
+    fn characters<P: Parts>(&mut self, e: &Element<P>, node: &Node<P>) -> Done<(Vec<u8>, Vec<u8>)> {
+        let is_attribute = e.role == Role::Attribute;
+        let name = e.name.clone().into_bytes();
+        let (text, raw) = match node {
+            Node::Number(n) => return Ok((name, n.clone().into_bytes())),
+            Node::Text(text, raw) => (text, raw),
+            _ => unreachable!("XML does not have these"),
+        };
+        if e.role == Role::Content && self.dialect == Dialect::GnuCobol {
+            let text = text.split(|c| *c == 0).next().unwrap_or_default();
+            return Ok((name, escaped(text, false, self.dialect)));
+        }
+        // U+FFFE and U+FFFF
+        let has_no_character = self.dialect == Dialect::Ibm && text.windows(3).any(|c| matches!(c, [0xEF, 0xBF, 0xBE | 0xBF]));
+        if has_illegal(text) || has_no_character {
+            if self.dialect == Dialect::Ibm {
+                return unsupported(format_args!("characters in {} which XML cannot have, for which IBM writes the bytes of its own code page", e.name));
+            }
+            self.had_illegal = true;
+            let digits = raw.iter().flat_map(|b| format!("{b:02x}").into_bytes()).collect();
+            return Ok(([b"hex.", &name[..]].concat(), digits));
+        }
+        Ok((name, escaped(text, is_attribute, self.dialect)))
+    }
+
+    fn element<P: Parts>(&mut self, e: &Element<P>, node: &Node<P>) -> Done<()> {
+        if let Node::Array(all) = node {
+            return all.iter().try_for_each(|n| self.element(e, n));
+        }
+        let (name, text) = match node {
+            Node::Object(_) => (e.name.clone().into_bytes(), Vec::new()),
+            _ => self.characters(e, node)?,
+        };
+        if e.role == Role::Content {
+            self.out.extend(text);
+            return Ok(());
+        }
+        let name = if self.prefix.is_empty() { name } else { [&self.prefix[..], b":", &name].concat() };
+        self.out.push(b'<');
+        self.out.extend(&name);
+        let items = if let Node::Object(all) = node { &all[..] } else { &[] };
+        let (attributes, others): (Vec<_>, Vec<_>) = items.iter().partition(|i| i.0.role == Role::Attribute);
+        for (e, n) in attributes {
+            let (name, text) = self.characters(e, n)?;
+            self.out.extend([b" ", &name[..], b"=\"", &text, b"\""].concat());
+        }
+        if let Some(namespace) = self.namespace.take() {
+            let colon: &[u8] = if self.prefix.is_empty() { b"" } else { b":" };
+            let text = escaped(&namespace, true, self.dialect);
+            self.out.extend([b" xmlns", colon, &self.prefix, b"=\"", &text, b"\""].concat());
+        }
+        let start = self.out.len();
+        self.out.push(b'>');
+        self.out.extend(text);
+        others.into_iter().try_for_each(|(e, n)| self.element(e, n))?;
+        if self.out.len() == start + 1 && self.dialect == Dialect::GnuCobol {
+            self.out.truncate(start);
+            self.out.extend(b"/>");
+        } else {
+            self.out.extend([b"</", &name[..], b">"].concat());
+        }
+        Ok(())
+    }
+}
+
+/// What has to be told to the program.
+struct Generated {
+    bytes: Vec<u8>,
+    /// It is all there, but with this code.
+    code: Option<i128>,
+}
+
+/// What the statements do, with what [`Executes`] gives.
+trait Shared: Executes {
+    /// The text of a document, also in UTF-8 if it is national.
+    fn document(&mut self, i: &Item<Self>) -> Done<Vec<u8>> {
+        let bytes = self.bytes(i, &[])?;
+        Ok(if self.kind(i).is_national() { characters_of_national(&bytes)? } else { bytes })
+    }
+
+    // -- GENERATE ------------------------------------------------------------
+
+    fn generate(&mut self, g: &Generate<Self::Parts>) -> Done<()> {
+        let into = self.span(&g.into)?;
+        let from = self.span(&g.from.place)?;
+        let overlaps = |a: &Range<usize>, b: &Range<usize>| a.start < b.end && b.start < a.end;
+        let count = g.count.as_ref().map(|c| self.span(c)).transpose()?;
+        if overlaps(&into, &from) || count.as_ref().is_some_and(|c| overlaps(c, &into) || overlaps(c, &from)) {
+            return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
+        }
+        let is_gnucobol = self.is_gnucobol();
+        let text = match self.generated_text(g, false)? {
+            Ok(text) => text,
+            // Nothing was written.
+            Err(code) => {
+                if let Some(c) = g.count.as_ref().filter(|_| !is_gnucobol) {
+                    self.put_number(c, 0)?;
+                }
+                self.put_number(&g.code, code)?;
+                self.set_failed(true);
+                return Ok(());
+            }
+        };
+        let size = into.len();
+        if !is_gnucobol && suppresses(&g.from.element) {
+            if let Ok(all) = self.generated_text(g, true)? {
+                if all.bytes.len() > size && text.bytes.len() <= size {
+                    return Err(Problem::Text(format!("{} has to be large enough for what there would be without SUPPRESS", self.name(&g.into))));
+                }
+            }
+        }
+        let length = text.bytes.len();
+        let is_short = length + (is_gnucobol && g.xml.is_some()) as usize > size;
+        let written = length.min(size);
+        self.change(&g.into, &[], |bytes| {
+            bytes[..written].copy_from_slice(&text.bytes[..written]);
+            if is_gnucobol {
+                bytes[written..].fill(b' ');
+            }
+        })?;
+        if let Some(c) = &g.count {
+            let count = match is_short {
+                // With the byte which ends a string in C.
+                true if is_gnucobol => length + g.xml.is_some() as usize,
+                true => size,
+                false => length,
+            };
+            // National ones are counted in positions.
+            let count = if self.kind(&g.into).is_national() { count / 2 } else { count };
+            self.put_number(c, count as i128)?;
+        }
+        let code = match (is_short, &g.xml) {
+            (true, None) => 1,
+            (true, Some(_)) => 400,
+            _ => text.code.unwrap_or(0),
+        };
+        self.put_number(&g.code, code)?;
+        // For cobc the hexadecimal digits are no exception.
+        self.set_failed(!matches!(code, 0 | 417));
+        Ok(())
+    }
+
+    /// The text, or the code if there is none. `has_all`: as if nothing was suppressed.
+    fn generated_text(&mut self, g: &Generate<Self::Parts>, has_all: bool) -> Done<Result<Generated, i128>> {
+        let dialect = dialect_of(self);
+        let is_national = self.kind(&g.into).is_national();
+        let encoded = |text: Vec<u8>| if is_national { national(&text) } else { Ok(text) };
+        let e = &g.from.element;
+        let mut numbers = self.numbers(&g.from.place)?;
+        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), dialect, has_all };
+        let found = maker.found(e, &mut numbers)?;
+        let Some(form) = &g.xml else { return Ok(Ok(Generated { bytes: encoded(json_text(&g.from, found, dialect))?, code: None })) };
+        let (namespace, prefix) = match self.namespace(form)? {
+            Ok(names) => names,
+            Err(code) => return Ok(Err(code)),
+        };
+        let mut w = Writer { out: Vec::new(), dialect, prefix, namespace, had_illegal: false };
+        if form.has_declaration {
+            w.out.extend(match dialect {
+                Dialect::GnuCobol => &b"<?xml version=\"1.0\"?>\n"[..],
+                Dialect::Ibm if is_national => b"<?xml version=\"1.0\" encoding=\"UTF-16\"?>",
+                Dialect::Ibm => b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+            });
+        }
+        match found {
+            Found::Node(n) => w.element(e, &n)?,
+            _ if e.items.is_some() => w.element(e, &Node::<Self::Parts>::Object(Vec::new()))?,
+            // For GnuCOBOL: nothing but the declaration.
+            _ if form.has_declaration => return unsupported("XML-DECLARATION, and SUPPRESS for the only item there is"),
+            _ => {}
+        }
+        Ok(Ok(Generated { bytes: encoded(w.out)?, code: w.had_illegal.then_some(417) }))
+    }
+
+    /// The namespace and its prefix, or the code if one of them is not valid.
+    fn namespace(&mut self, form: &XmlForm<Self::Parts>) -> Done<Result<(Option<Vec<u8>>, Vec<u8>), i128>> {
+        let is_gnucobol = self.is_gnucobol();
+        let mut text = |o: &Option<Text<Self>>| -> Done<Vec<u8>> {
+            let Some(o) = o else { return Ok(Vec::new()) };
+            let (text, is_national) = self.text(o)?;
+            let text = if is_national { characters_of_national(&text)? } else { text };
+            let length = text.iter().rposition(|c| *c != b' ').map_or(0, |i| i + 1);
+            Ok(text[..length].to_vec())
+        };
+        let (namespace, prefix) = (text(&form.namespace)?, text(&form.prefix)?);
+        if !namespace.is_empty() {
+            let is_valid = match is_gnucobol {
+                true => is_namespace(&namespace),
+                false if namespace.iter().any(|c| b"&<>\"' ".contains(c) || *c >= 0x80) => None,
+                false => Some(!has_illegal(&namespace)),
+            };
+            match is_valid {
+                Some(true) => {}
+                Some(false) => return Ok(Err(416)),
+                None => return unsupported(format_args!("the namespace {}", String::from_utf8_lossy(&namespace))),
+            }
+        }
+        if !prefix.is_empty() {
+            match is_local_name(&prefix) {
+                Some(true) => {}
+                Some(false) => return Ok(Err(419)),
+                None => return unsupported("a namespace prefix with characters other than ASCII"),
+            }
+            if namespace.is_empty() && !is_gnucobol {
+                return unsupported("a prefix for a namespace which is not there");
+            }
+        }
+        Ok(Ok((Some(namespace).filter(|n| !n.is_empty()), prefix)))
+    }
+
+    // -- JSON PARSE ----------------------------------------------------------
+
+    fn parse_json(&mut self, p: &ParseJson<Self::Parts>) -> Done<()> {
+        let text = self.span(&p.text)?;
+        let into = self.span(&p.into.place)?;
+        if text.start < into.end && into.start < text.end {
+            return Err(Problem::Text(format!("{} overlaps {}", self.name(&p.text), self.name(&p.into.place))));
+        }
+        let mut status = 0;
+        let mut numbers = self.numbers(&p.into.place)?;
+        let code = match Json::parse(&self.document(&p.text)?) {
+            Err(JsonError::Invalid) => 100,
+            Err(JsonError::Empty) => 101,
+            Err(JsonError::Rest) => 102,
+            Err(JsonError::TooDeep) => return unsupported("JSON with so many objects and arrays in each other"),
+            Ok(json) => {
+                let mut filler = Filler { machine: self, status: 0, has_matches: false };
+                let done = filler.whole(&p.into, &json, &mut numbers);
+                status = filler.status;
+                match done {
+                    Ok(()) if filler.has_matches => 0,
+                    Ok(()) => 106,
+                    Err(Wrong::Code(code)) => code,
+                    Err(Wrong::Problem(p)) => return Err(p),
+                }
+            }
+        };
+        self.put_number(&p.status, status)?;
+        self.put_number(&p.code, code)?;
+        self.set_failed(code != 0);
+        Ok(())
+    }
+
+    // -- XML PARSE -----------------------------------------------------------
+
+    fn xml_event(&mut self, reading: &mut XmlReading, p: &ParseXml<Self::Parts>) -> Done<bool> {
+        if let Some((kind, told, is_fatal)) = reading.told.take() {
+            let code = self.number_in(&p.code)?.to_integer().unwrap_or(0);
+            let ended = match (kind, code) {
+                (EventKind::Exception, 0) if !is_fatal => None,
+                (EventKind::Exception, _) => Some(told),
+                (_, -1) => Some(-1),
+                (EventKind::EndOfInput, 0) => {
+                    reading.xml.finish();
+                    None
+                }
+                (EventKind::EndOfInput, 1) => {
+                    reading.xml.more(&self.document(&p.from)?);
+                    None
+                }
+                (_, 0) => None,
+                _ => {
+                    let name = kind.name();
+                    return Err(Problem::Text(format!("the processing procedure of XML PARSE has put {code} into XML-CODE for {name}")));
+                }
+            };
+            if let Some(code) = ended {
+                self.put_number(&p.code, code)?;
+                self.set_failed(true);
+                return Ok(false);
+            }
+        }
+        let event = match reading.xml.next_event() {
+            Ok(event) => event,
+            Err(Stop::NotSupported(text)) => return unsupported(format_args!("{text}, in XML PARSE")),
+            Err(Stop::NotWellFormed(text)) => {
+                return unsupported(format_args!("this document, in which {text}, as it is not known which code XML-CODE has then"));
+            }
+        };
+        let Some(event) = event else {
+            self.put_number(&p.code, 0)?;
+            self.set_failed(false);
+            return Ok(false);
+        };
+        let (code, is_fatal) = event.exception.unwrap_or((0, false));
+        self.put_number(&p.code, code as i128)?;
+        let information = match event.is_complete {
+            None => 0,
+            Some(true) => 1,
+            Some(false) => 2,
+        };
+        self.put_number(&p.information, information)?;
+        self.change(&p.event, &[], |bytes| move_to(&Kind::Text, bytes, Source::Text(event.kind.name().as_bytes())))??;
+        for ((place, length), text) in p.texts.iter().zip([&event.text, &event.namespace, &event.prefix]) {
+            let room = self.span(place)?.len();
+            let text = if self.kind(place).is_national() { national(text)? } else { text.clone() };
+            if text.len() > room {
+                return unsupported(format_args!("{} characters in {}", text.len(), self.name(place)));
+            }
+            self.change(place, &[], |bytes| bytes[..text.len()].copy_from_slice(&text))?;
+            self.put_number(length, text.len() as i128)?;
+        }
+        p.empty.iter().try_for_each(|length| self.put_number(length, 0))?;
+        reading.told = Some((event.kind, code as i128, is_fatal));
+        Ok(true)
+    }
+}
+
+impl<E: Executes + ?Sized> Shared for E {}
+
+fn suppresses<P: Parts>(e: &Element<P>) -> bool {
+    e.is_suppressed || !e.unless.is_empty() || e.items.iter().flatten().any(suppresses)
+}
+
+fn json_text<P: Parts>(shape: &Shape<P>, found: Found<P>, dialect: Dialect) -> Vec<u8> {
+    let e = &shape.element;
+    let mut out = Vec::new();
+    let node = match found {
+        Found::Node(n) => n,
+        _ if dialect == Dialect::GnuCobol => return b"{}".into(),
+        // What is left of the outermost group.
+        _ => Node::Object(Vec::new()),
+    };
+    if shape.is_omitted {
+        write_json(&node, dialect, &mut out);
+    } else {
+        write_json(&Node::Object(vec![(e, node)]), dialect, &mut out);
+    }
+    out
+}
+
+/// Puts the values of JSON PARSE into items.
+struct Filler<'m, E: Executes + ?Sized> {
+    machine: &'m mut E,
+    /// JSON-STATUS
+    status: i128,
+    /// At least one item has a value.
+    has_matches: bool,
+}
+
+enum Wrong {
+    /// JSON-CODE
+    Code(i128),
+    Problem(Problem),
+}
+
+impl From<Problem> for Wrong {
+    fn from(p: Problem) -> Wrong {
+        Wrong::Problem(p)
+    }
+}
+
+impl From<cobaltite_runtime::Fault> for Wrong {
+    fn from(f: cobaltite_runtime::Fault) -> Wrong {
+        Wrong::Problem(f.into())
+    }
+}
+
+type Filled = Result<(), Wrong>;
+
+fn unknown(text: impl std::fmt::Display) -> Filled {
+    Err(Wrong::Problem(Problem::Text(format!("not supported: {text}, as it is not known what JSON PARSE does then"))))
+}
+
+impl<E: Executes + ?Sized> Filler<'_, E> {
+    fn whole(&mut self, shape: &Shape<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
+        let e = &shape.element;
+        if shape.is_omitted {
+            return match (json, e.occurs.is_some()) {
+                (Json::Array(_), true) | (Json::Object(_), false) => self.all(e, json, numbers),
+                // There is no OCCURS.
+                (Json::Array(_), false) => Err(Wrong::Code(108)),
+                _ => unknown(format_args!("JSON text which does not have what {} is", e.name)),
+            };
+        }
+        match json {
+            Json::Object(pairs) => self.object(std::slice::from_ref(e), pairs, numbers),
+            Json::Array(_) => Err(Wrong::Code(108)),
+            _ => unknown("JSON text which is neither an object nor an array"),
+        }
+    }
+
+    fn object(&mut self, items: &[Element<E::Parts>], pairs: &[(String, Json)], numbers: &mut Vec<usize>) -> Filled {
+        let is_for = |e: &Element<E::Parts>, name: &str| if e.is_exact { e.name == name } else { e.name.eq_ignore_ascii_case(name) };
+        let mut had: Vec<(usize, &Json)> = Vec::new();
+        for (name, value) in pairs {
+            let Some(i) = items.iter().position(|e| is_for(e, name)) else {
+                self.status |= 2;
+                continue;
+            };
+            if items[i].is_suppressed {
+                self.has_matches = true;
+                continue;
+            }
+            match had.iter().find(|h| h.0 == i) {
+                Some((_, before)) if *before == value => self.status |= 4,
+                Some((_, Json::Number(_))) if matches!(value, Json::Number(_)) => {
+                    return unknown(format_args!("two numbers for {name} which are written differently"));
+                }
+                Some(_) => return Err(Wrong::Code(103)),
+                None => {
+                    had.push((i, value));
+                    self.all(&items[i], value, numbers)?;
+                }
+            }
+        }
+        for (i, e) in items.iter().enumerate().filter(|(_, e)| !is_all_suppressed(e)) {
+            if !had.iter().any(|h| h.0 == i) {
+                if has_indicator(e) {
+                    return unknown(format_args!("no value for {}, for which there is INDICATING", e.name));
+                }
+                self.status |= 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// The value of an item, with all of its occurrences.
+    fn all(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
+        let Some(table) = &e.occurs else { return self.one(e, json, numbers, false) };
+        let Json::Array(values) = json else {
+            return unknown(format_args!("a value for the table {} which is not an array", e.name));
+        };
+        let count = occurrences(self.machine, &e.name, table)?;
+        match values.len().cmp(&count) {
+            std::cmp::Ordering::Less => self.status |= 8,
+            std::cmp::Ordering::Greater => self.status |= 16,
+            std::cmp::Ordering::Equal => {}
+        }
+        self.has_matches = true;
+        for (i, value) in values.iter().take(count).enumerate() {
+            numbers.push(i);
+            let done = self.one(e, value, numbers, true);
+            numbers.pop();
+            done?;
+        }
+        Ok(())
+    }
+
+    fn one(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>, in_table: bool) -> Filled {
+        // That the item is there comes first.
+        self.machine.change(&e.place, numbers, |_| ())?;
+        if let Some(i) = &e.indicator {
+            let value = if *json == Json::Null { i.flag.yes[0].0 } else { i.flag.no.expect("it has both") };
+            self.machine.change(&i.place, numbers, |bytes| bytes[0] = value)?;
+        }
+        if *json == Json::Null {
+            self.has_matches = true;
+            if let Some(f) = &e.null {
+                let kind = self.machine.kind(&e.place).clone();
+                self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, Source::Figurative(f)))??;
+            } else if e.indicator.is_none() && !e.ignores_null {
+                self.status |= if in_table { 64 } else { 32 };
+            }
+            return Ok(());
+        }
+        if let Some(items) = &e.items {
+            let Json::Object(pairs) = json else { return Err(Wrong::Code(104)) };
+            return self.object(items, pairs, numbers);
+        }
+        self.has_matches = true;
+        match json {
+            Json::Boolean(b) => {
+                let Some(flag) = &e.boolean else { return Err(Wrong::Code(107)) };
+                let value = if *b { flag.yes[0].0 } else { flag.no.expect("it has both") };
+                self.machine.change(&e.place, numbers, |bytes| bytes[0] = value)?;
+                Ok(())
+            }
+            Json::Number(n) => self.number(e, n, numbers),
+            Json::Text(t) => self.text(e, t, numbers),
+            Json::Array(_) | Json::Object(_) => Err(Wrong::Code(104)),
+            Json::Null => unreachable!("was before"),
+        }
+    }
+
+    fn number(&mut self, e: &Element<E::Parts>, text: &str, numbers: &[usize]) -> Filled {
+        let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+        let is_integer = !text.contains(['.', 'e', 'E']);
+        let exponent = exponent.parse::<i32>().ok().filter(|n| n.abs() <= 400);
+        let (Some(mut value), Some(exponent)) = (Decimal::parse(mantissa), exponent) else {
+            return Err(Wrong::Problem(Problem::Text(format!("not supported: the number {text} in JSON, as it has so many digits"))));
+        };
+        value.scale -= exponent;
+        if !is_numeric(self.machine.kind(&e.place)) {
+            if !is_integer || e.is_alphabetic {
+                return Err(Wrong::Code(104));
+            }
+            // As MOVE does it with an integer: without its sign.
+            return self.characters(e, text.trim_start_matches('-').as_bytes(), numbers);
+        }
+        self.numeric(e, value, numbers)
+    }
+
+    fn text(&mut self, e: &Element<E::Parts>, text: &str, numbers: &[usize]) -> Filled {
+        if !is_numeric(self.machine.kind(&e.place)) {
+            return self.characters(e, text.as_bytes(), numbers);
+        }
+        if text.is_empty() || !text.bytes().all(|c| c.is_ascii_digit()) {
+            return Err(Wrong::Code(104));
+        }
+        match Decimal::parse(text) {
+            Some(n) => self.numeric(e, n, numbers),
+            None => Err(Wrong::Problem(Problem::Text(format!("not supported: the number {text} in JSON, as it has so many digits")))),
+        }
+    }
+
+    fn numeric(&mut self, e: &Element<E::Parts>, value: Decimal, numbers: &[usize]) -> Filled {
+        let kind = self.machine.kind(&e.place).clone();
+        let put = |bytes: &mut [u8], checked| match &kind {
+            Kind::Number(n) => Ok(n.put(bytes, Exact::from(value), false, checked)),
+            Kind::Floating(f) => f.put(bytes, &value.into()).map(|_| true),
+            Kind::Edited(x) => Ok(x.put(bytes, Exact::from(value), false, checked)),
+            Kind::NationalEdited(x) => Ok(x.put_national(bytes, Exact::from(value), false, checked)),
+            _ => unreachable!("is a number"),
+        };
+        let is_exact = self.machine.change(&e.place, numbers, |bytes| -> Result<bool, Wrong> {
+            if !put(bytes, true)? {
+                put(bytes, false)?;
+                return Ok(false);
+            }
+            Ok(true)
+        })??;
+        if !is_exact {
+            self.status |= 128;
+        }
+        Ok(())
+    }
+
+    fn characters(&mut self, e: &Element<E::Parts>, text: &[u8], numbers: &[usize]) -> Filled {
+        let kind = self.machine.kind(&e.place).clone();
+        let is_national = kind.is_national();
+        if !text.is_ascii() && !is_national {
+            return Err(Wrong::Problem(Problem::Text(format!("not supported: characters other than ASCII for {} in JSON", e.name))));
+        }
+        let wide = if is_national { national(text)? } else { Vec::new() };
+        let (source, length) = match is_national {
+            true => (Source::National(&wide), wide.len() / 2),
+            false => (Source::Text(text), text.len()),
+        };
+        let room = self.machine.bytes(&e.place, numbers)?.len();
+        let size = match &kind {
+            Kind::Edited(x) | Kind::NationalEdited(x) => x.places(),
+            _ if is_national => room / 2,
+            _ => room,
+        };
+        if length > size {
+            self.status |= 256;
+        }
+        self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, source))??;
+        Ok(())
+    }
+}
+
+fn is_numeric(kind: &Kind) -> bool {
+    match kind {
+        Kind::Number(_) | Kind::Floating(_) => true,
+        Kind::Edited(e) | Kind::NationalEdited(e) => e.is_numeric,
+        _ => false,
+    }
+}
+
+fn is_all_suppressed<P: Parts>(e: &Element<P>) -> bool {
+    e.is_suppressed || e.items.as_ref().is_some_and(|i| i.iter().all(is_all_suppressed))
+}
+
+fn has_indicator<P: Parts>(e: &Element<P>) -> bool {
+    e.indicator.is_some() || e.items.iter().flatten().any(has_indicator)
+}
