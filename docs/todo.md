@@ -398,10 +398,6 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-- For `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"`, two boxes of `DECLARATIVES`
-  are not reported: the header of a section there is optional (row 582), which the grammar does not take at all,
-  and paragraphs without a section after `DECLARATIVES` (rows 313, 583) are in the same rule as those with
-  sections, so a mark needs that rule split.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
   sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the

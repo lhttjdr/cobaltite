@@ -3247,13 +3247,10 @@ end
 def procedureDivision =
     header
 
-    [declaratives]
+    [declaratives sectionsAfterDeclaratives]
 
-    # I have found descriptions of the format for procedure divisions where if
-    # you use sections everything must be inside a section. That is, there can 
-    # be no leading statements or paragraphs. This however conflicts with
-    # actual code I have seen. I therefore do not enforce this rule and accept
-    #     # Sentences before a paragraph are ISO2002, OSVS, VSC2 and MF (HRLHLHPDF601, HRLHLHPDF602).
+    # Leading sentences and paragraphs are taken whether there are sections or not. Sentences before
+    # a paragraph are ISO2002, OSVS, VSC2 and MF (HRLHLHPDF601, HRLHLHPDF602).
     [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
     (paragraph)*
     (section)*
@@ -3347,7 +3344,7 @@ end
 # No keywords are added to the program by this body, as the statement and paragraph starts of a
 # procedure division do not belong to the keywords of the divisions before it.
 private def %nokeywords procedureDivisionBodyWithoutHeader =
-    [declaratives]
+    [declaratives sectionsAfterDeclaratives]
     ( (sentence)+ (paragraph)* (section)*
     | (paragraph)+ (section)*
     | (section)+
@@ -3389,8 +3386,20 @@ def declaratives =
     ( END DECLARATIVES . | %only(MF) (END DECLARATIVES) )
 end
 
+# After DECLARATIVES, sentences and paragraphs outside a section are ISO2002, OSVS, VSC2 and MF
+# (HRLHLHPDF601); the diagram of the report writer, HRLHLHRWRI23, has the same box without ISO2002.
+# It takes no text, so it is reported at the word before it, the period of END DECLARATIVES.
+private def sectionsAfterDeclaratives =
+    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) %at (sentence | paragraph) ]
+end
+
 def declarativeSection =
-    ( sectionName SECTION . | %only(MF) (sectionName SECTION) )
+    ( sectionName SECTION . | %only(MF) (sectionName SECTION)
+    # [MF] The header of a declarative section can be left out in OS/VS COBOL and VS COBOL II
+    # (HRLHLHRWRI23); Micro Focus takes all that its manual boxes (HRLHLHNOTN). The USE sentence
+    # has to be there then.
+    | %only(MF ICONOSVS ICONVSC2) %at USE
+    )
     [ sentence :
       ( statement : useStatement ) .          # GNU Cobol also has sections to perform here.
     | omittedUseSentence

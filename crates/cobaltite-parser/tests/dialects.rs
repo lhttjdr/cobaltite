@@ -1782,6 +1782,33 @@ fn flags_of_micro_focus_by_icons_on_boxes_of_their_own() {
     assert_eq!(copied("ANS85", "\"DATAHEAD\""), ["\"DATAHEAD\""]);
 }
 
+/// FLAG by icons on the boxes of DECLARATIVES: sentences and paragraphs outside a section after
+/// it (HRLHLHPDF601) and a declarative section without its header (HRLHLHRWRI23).
+#[test]
+fn flags_of_micro_focus_by_icons_on_declaratives() {
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    let flagged = |procedure: &str| {
+        all.into_iter()
+            .filter(|f| {
+                let source = format!(
+                    "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                     PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+                );
+                !objections(&source, "MF").is_empty()
+            })
+            .collect::<Vec<_>>()
+    };
+    let declaratives = "DECLARATIVES.\nDECL SECTION.\nUSE AFTER STANDARD ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\n";
+    assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.")), [""; 0]);
+    assert_eq!(flagged(&format!("{declaratives}MAIN.")), ["ANS85"]);
+    assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.\nDISPLAY \"A\".\nN SECTION.\nNEXT-ONE.")), [""; 0]);
+    let without_header = "DECLARATIVES.\nUSE AFTER STANDARD ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\nM SECTION.\nMAIN.";
+    assert_eq!(flagged(without_header), ["ANS85", "ISO2002"]);
+    let source = format!("$SET FLAG\"ANS85\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nPROCEDURE DIVISION.\n{without_header}\nSTOP RUN.\n");
+    // What is left out is reported at the word before it: the period after DECLARATIVES.
+    assert_eq!(objections(&source, "MF"), ["."]);
+}
+
 /// FLAG on a procedure division which leaves out its header (HRLHLHPDF602IMG of Enterprise
 /// Developer 11.0).
 #[test]
