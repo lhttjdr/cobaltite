@@ -681,8 +681,9 @@ impl<'a> Lowerer<'a> {
                     }
                 }
                 (Section::Linkage, None) => match self.parameters.iter().position(|&x| x == i) {
-                    // Each invocation has its own.
-                    Some(_) if is_method => (Area::Own, self.size),
+                    // Each invocation has its own, BY VALUE; for Micro Focus they are as those of a
+                    // program: "Usually parameters are passed by reference" (11.6.1).
+                    Some(_) if is_method && !self.is_micro_focus_objects() => (Area::Own, self.size),
                     Some(n) => (Area::Parameter(n), 0),
                     None if self.returning == Some(i) => (Area::Own, self.size),
                     None => continue,
@@ -811,6 +812,19 @@ impl<'a> Lowerer<'a> {
                     out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
                 out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); 4])));
+                // "A data item of class object is initialized to null" (lrpdf4 of Server Express
+                // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
+                // (HRCDRHCDIR3V).
+                for (i, item) in p.items.iter().enumerate() {
+                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
+                    if item.usage == Usage::ObjectReference && item.value.is_none() && is_own && p.items[p.record_of(i)].file.is_none() {
+                        let size = item.layout.map_or(0, |l| l.size as usize);
+                        match self.everywhere(i, vec![0; size]) {
+                            Ok(values) => out.extend(values),
+                            Err(e) => self.fail(e),
+                        }
+                    }
+                }
             }
         }
         for (i, item) in p.items.iter().enumerate() {

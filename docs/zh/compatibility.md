@@ -137,7 +137,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 名称、控制流和数据使用对所有方言都会求出。
 - 项目和桌面应用程序提供有记录布局的方言供选择，严格模式则提供所有方言和版本。
 
-程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 53 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
+程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 54 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
 
 ### 作为 CALL 实参的数值字面量
 
@@ -546,7 +546,25 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 
 对象从不释放，程序无法察觉这一点。
 
-Micro Focus 有自己的面向对象机制；对它，以及没有面向对象机制的 GnuCOBOL，以上内容都会被拒绝。
+GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Micro Focus 有自己的面向对象机制，参见[下文](#micro-focus-的面向对象-cobol)。
+
+### Micro Focus 的面向对象 COBOL
+
+对 Micro Focus，原生 OO COBOL 按 Server Express 2.0（1999）的《OO Programming with Object COBOL》及其类库参考的描述执行；语法依据 HRLHLHOOXT01 至 08。Visual COBOL 3.0 至 11.0 的类库无法核对，因为它的参考（nxrclr.chm）不在这里。测试是 `crates/cobaltite-interp/tests/objects.rs` 中的 `micro_focus_*`。
+
+- `OBJECT SECTION` 中的 `CLASS-CONTROL`，为每个类指定其文件；类按这个名字在本次运行的文件中查找。带 `INHERITS FROM` 和 `DATA IS PROTECTED`、`PRIVATE` 或 `RESTRICTED` 的 `CLASS-ID`。没有 `INHERITS` 的类是一个独立层次的根：它的类对象仍有元类 Behavior 的 `new`，但它的对象没有 Base 的方法（11.3）。
+- 类的 `WORKING-STORAGE`，由它的所有对象共享（11.5.2）；`CLASS-OBJECT` 及其 `OBJECT-STORAGE`，类对象为其层次中的每个类各有一份（11.4.1）；`OBJECT` 及其 `OBJECT-STORAGE`，每个对象一份，继承来的也是（11.3.2）。
+- 名字为字面量或单词的 `METHOD-ID`；`USING` 和 `RETURNING` 与被调用的程序相同（11.6.1），所以参数是 `BY REFERENCE`；`LOCAL-STORAGE`、`EXIT METHOD`。
+- 对类、对象引用、`SELF`、`SELFCLASS` 和 `SUPER` 的 `INVOKE`，方法名为字面量，或对通用对象引用放在数据项中；`USING` `BY REFERENCE`，对某个类的对象引用还可以 `BY CONTENT`；`RETURNING` 和 `GIVING`。方法按名字查找，不分大小写（因为 OOCTRL(+F) 会折叠名字），先在该类及其继承的类中，类对象再到 Behavior，然后到 Base。都没有时，Base 发送 "doesNotUnderstand"，运行结束（11.3.1）。
+- 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。
+- 类库中的：Behavior 的 `new`；Behavior 的 `initializeClass`，即 "Empty initialization method for classes"（clbeha0c）；`isClass`；`finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；`class`，即类对象；`copy` 和 `basicCopy`，浅拷贝；`equal`，是否为同一对象，以 1 或 0 表示（17.2.1）；`hash`，"the object reference to the object"（17.3），这里是 Cobaltite 自己的编号。
+
+以下内容会被拒绝：
+
+- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；`BY VALUE` 的实参和形参；`INVOKE` 的 `ON EXCEPTION`，Micro Focus 的手册中没有它；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- 类自己定义的 "doesNotUnderstand"，因为手册没有说明它得到什么；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
+- Base 和 Behavior 的其他方法：`basicnew`，留存的参考副本中没有它的页面；`className`、`description`、`display`、`respondsTo`、`implements` 和 `Name`，它们需要 CharacterArray 的对象；以及其余所有方法。类库的其他类列在 [todo.md](../todo.md) 中。
+- 对象引用的 `INITIALIZE`，以及 `REPLACING OBJECT-REFERENCE`。
 
 ### 命令行和环境
 
@@ -734,7 +752,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM、Micro Focus 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
 | `JSON PARSE`、`XML PARSE` | ◐ 对 IBM 和 Micro Focus；cobc 3.2 没有它们 |
-| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol) |
+| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol)；对 Micro Focus，限于用 COBOL 编写的类以及类库的 Base 和 Behavior，依据 Server Express 2.0，参见[上文](#micro-focus-的面向对象-cobol) |
 | `RECURSIVE` | ✔ 对 IBM，但不能带指针。对 Micro Focus，有 `LOCAL-STORAGE SECTION` 的程序是递归的，其中的程序也是；带 `RECURSIVE` 而没有该节的程序会被拒绝，因为手册既说它是递归的，又说只有带 `LOCAL-STORAGE SECTION` 的程序才能再次被调用（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## 翻译为 Java

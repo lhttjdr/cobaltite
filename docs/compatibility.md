@@ -201,7 +201,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 53 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 54 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -1026,7 +1026,55 @@ These are refused:
 
 Objects are never freed, which a program cannot tell.
 
-Micro Focus has its own object orientation; for it, and for GnuCOBOL, which has none, these are refused.
+GnuCOBOL has no object orientation, so these are refused for it. Micro Focus has its own, see
+[below](#object-oriented-cobol-of-micro-focus).
+
+### Object-oriented COBOL of Micro Focus
+
+For Micro Focus, native OO COBOL is executed as "OO Programming with Object COBOL" of Server
+Express 2.0 (1999) and the reference of its class library describe it; the syntax is that of
+HRLHLHOOXT01 to 08. The class library of Visual COBOL 3.0 to 11.0 could not be checked, as its
+reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
+`crates/cobaltite-interp/tests/objects.rs`.
+
+- `CLASS-CONTROL` in the `OBJECT SECTION`, which names the file of each class; a class is found by
+  that name among the files of the run. `CLASS-ID` with `INHERITS FROM` and `DATA IS PROTECTED`,
+  `PRIVATE` or `RESTRICTED`. A class without `INHERITS` is the root of a hierarchy of its own: its
+  class object still has `new` of the metaclass Behavior, but its objects have no method of Base
+  (11.3).
+- The `WORKING-STORAGE` of a class, which all its objects share (11.5.2); `CLASS-OBJECT` with its
+  `OBJECT-STORAGE`, of which the class object has one copy for each class of its hierarchy (11.4.1);
+  `OBJECT` with its `OBJECT-STORAGE`, one copy for each object, also of what it inherits (11.3.2).
+- `METHOD-ID` with the name as a literal or a word; `USING` and `RETURNING`, which are as for a program
+  which is called (11.6.1), so the parameters are `BY REFERENCE`; `LOCAL-STORAGE`, `EXIT METHOD`.
+- `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS` and `SUPER`, with the name of the
+  method as a literal or, for a universal object reference, in an item; `USING` `BY REFERENCE` and, for
+  an object reference of a class, `BY CONTENT`; `RETURNING` and `GIVING`. A method is found by its name,
+  in any case, as OOCTRL(+F) folds names, in the class and those it inherits from, then for a class
+  object in Behavior, then in Base. If none has it, Base sends "doesNotUnderstand", which ends the run
+  (11.3.1).
+- Object references are `NULL` at first, also where the other data is spaces: "A data item of class
+  object is initialized to null" (lrpdf4, HRLHLHPDF40R).
+- Of the class library: `new` of Behavior; `initializeClass` of Behavior, an "Empty initialization method for classes" (clbeha0c);
+  `isClass`; `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it
+  later ends the run; `class`, the class object; `copy` and `basicCopy`, a shallow copy; `equal`,
+  whether it is the same object, as 1 or 0 (17.2.1); `hash`, "the object reference to the object"
+  (17.3), here a number of Cobaltite's own.
+
+These are refused:
+
+- `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
+  files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
+  (11.4.2); arguments and parameters `BY VALUE`; `ON EXCEPTION` of `INVOKE`, which the manuals of
+  Micro Focus do not have; `SELFCLASS` in a class method, which is the metaclass Behavior; settings
+  of OOCTRL.
+- A "doesNotUnderstand" which a class has of its own, as the manual does not tell what it gets, and a
+  message which an object of a class without Base has no method for.
+- The other methods of Base and Behavior: `basicnew`, whose page is not in the copies of the reference
+  which are left; `className`, `description`, `display`, `respondsTo`, `implements` and `Name`,
+  which need objects of CharacterArray; and all others. The other classes of the library are
+  listed in [todo.md](todo.md).
+- `INITIALIZE` of object references, and `REPLACING OBJECT-REFERENCE`.
 
 ### The command line and the environment
 
@@ -1433,7 +1481,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base and Behavior of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java

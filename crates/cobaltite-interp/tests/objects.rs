@@ -27,8 +27,13 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
 /// What it displays, and then what is wrong, if anything.
 #[track_caller]
 fn outcome(sources: &[&str]) -> String {
+    outcome_in(sources, Dialect::Ibm)
+}
+
+#[track_caller]
+fn outcome_in(sources: &[&str], dialect: Dialect) -> String {
     let mut out = Vec::new();
-    let programs = lowered(sources, Dialect::Ibm).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    let programs = lowered(sources, dialect).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
@@ -349,6 +354,134 @@ fn what_is_refused() {
     refused(&[&program("SET A TO SELF")], Dialect::Ibm, "SELF is only in an instance method");
     refused(&[&program("IF A > U DISPLAY 'X' END-IF")], Dialect::Ibm, "only be equal or not");
     refused(&[&program("IF A = N DISPLAY 'X' END-IF")], Dialect::Ibm, "can only be compared with another one");
-    // Micro Focus has its own classes, which are not looked up yet.
-    refused(&[&one(&method("m", "", "", "CONTINUE."))], Dialect::MicroFocus, "there is no rule for run.objects");
+    // Micro Focus has its own classes, named in CLASS-CONTROL.
+    refused(&[&one(&method("m", "", "", "CONTINUE."))], Dialect::MicroFocus, "BASE is not a class in the CLASS-CONTROL paragraph");
+}
+
+/// [MF] A program of native OO COBOL of Micro Focus, which names the classes it uses in
+/// CLASS-CONTROL ("OO Programming with Object COBOL" of Server Express 2.0, 11.2).
+fn mf_client(data: &str, statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    )
+}
+
+fn mf_method(name: &str, data: &str, header: &str, statements: &str) -> String {
+    format!("METHOD-ID. \"{name}\".\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n")
+}
+
+/// [MF] A class with its CLASS-OBJECT and OBJECT paragraphs, which inherits from Base unless
+/// `head` says otherwise.
+fn mf_class(head: &str, shared: &str, class_object: &str, object: &str) -> String {
+    format!(
+        "CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
+         WORKING-STORAGE SECTION.\n{shared}\nCLASS-OBJECT.\n{class_object}\nEND CLASS-OBJECT.\nOBJECT.\n{object}\nEND OBJECT.\nEND CLASS Account.\n"
+    )
+}
+
+fn mf_account() -> String {
+    let class_object = [
+        "OBJECT-STORAGE SECTION.\n01 Made PIC 9(4) VALUE 0.\n".to_string(),
+        mf_method("new", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " RETURNING L", "INVOKE SUPER \"new\" RETURNING L\nADD 1 TO Made"),
+        mf_method("made", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Made TO L"),
+    ];
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Balance PIC S9(7)V99 VALUE 0.\n".to_string(),
+        mf_method("deposit", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " USING L", "ADD L TO Balance\nADD 1 TO Calls"),
+        mf_method("balance", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " RETURNING L", "MOVE Balance TO L"),
+        mf_method("twice", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " USING L", "INVOKE SELF \"deposit\" USING L\nINVOKE self \"Deposit\" USING L"),
+        mf_method("made", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "INVOKE SELFCLASS \"made\" RETURNING L"),
+        mf_method("calls", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Calls TO L"),
+    ];
+    mf_class("Account INHERITS FROM Base", "01 Calls PIC 9(4) VALUE 0.", &class_object.concat(), &object.concat())
+}
+
+const MF_DATA: &str = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+                       01 N PIC S9(7)V99 VALUE 10.\n01 E PIC -9(7).99.\n01 M PIC 9(4).\n01 Same PIC 99 COMP-5.";
+
+#[track_caller]
+fn mf_check(statements: &str, expected: &str) {
+    let sources = [mf_client(MF_DATA, statements), mf_account()];
+    let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+    assert_eq!(outcome_in(&sources, Dialect::MicroFocus), expected, "{}", sources.join("\n"));
+}
+
+#[test]
+fn micro_focus_classes() {
+    // Methods by name, in any case; SELF, SUPER and SELFCLASS; the data of the class object, of
+    // each object, and the WORKING-STORAGE which all share (11.4.1, 11.5.2, 11.6).
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"NEW\" RETURNING B\n\
+                      INVOKE A \"deposit\" USING N\nINVOKE B \"twice\" USING BY REFERENCE N\n\
+                      INVOKE A \"balance\" RETURNING E\n";
+    mf_check(statements, "balance gives back L, which is not described as E");
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"NEW\" RETURNING B\n\
+                      INVOKE A \"deposit\" USING N\nINVOKE B \"twice\" USING BY REFERENCE N\n\
+                      INVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\n\
+                      INVOKE B \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\n\
+                      INVOKE A \"made\" RETURNING M\nDISPLAY M\nINVOKE Account \"made\" RETURNING M\nDISPLAY M\n\
+                      INVOKE B \"calls\" RETURNING M\nDISPLAY M";
+    mf_check(statements, " 0000010.00\n 0000020.00\n0002\n0002\n0003\n");
+}
+
+#[test]
+fn micro_focus_base_and_behavior() {
+    // "copy" is shallow, "equal" is whether it is the same object, "class" the class object,
+    // and "finalize" destroys the object and gives back null (clbase of the class library).
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"deposit\" USING N\n\
+                      INVOKE A \"copy\" RETURNING C\nINVOKE C \"deposit\" USING N\n\
+                      INVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\n\
+                      INVOKE C \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\n\
+                      INVOKE A \"equal\" USING C RETURNING Same\nDISPLAY Same\n\
+                      INVOKE A \"equal\" USING A RETURNING Same\nDISPLAY Same\n\
+                      INVOKE A \"class\" RETURNING C\nINVOKE C \"made\" RETURNING M\nDISPLAY M\n\
+                      SET B TO A\nINVOKE A \"finalize\" RETURNING A\nIF A = NULL DISPLAY \"null\" END-IF\n\
+                      INVOKE B \"balance\" RETURNING N";
+    mf_check(
+        statements,
+        " 0000010.00\n 0000020.00\n000\n001\n0001\nnull\na method is invoked on B, which refers to an object which \"finalize\" destroyed",
+    );
+    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"withdraw\" USING N", "an object of account does not understand \"withdraw\", so Base stops the run");
+    mf_check("INVOKE Account \"withdraw\" USING N", "the class object of account does not understand \"withdraw\", so Base stops the run");
+    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"new\" RETURNING B", "an object of account does not understand \"new\", so Base stops the run");
+    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"hash\" RETURNING M", "the method \"hash\" gives back PIC S9(9) COMP-5, but M is not described so");
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"isClass\" RETURNING Same\nDISPLAY Same\nINVOKE Account \"IsClass\" RETURNING Same\nDISPLAY Same\n\
+         INVOKE Account \"initializeClass\"\nINVOKE A \"initializeClass\"",
+        "000\n001\nan object of account does not understand \"initializeClass\", so Base stops the run",
+    );
+    mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
+    mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
+    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, as it needs objects of CharacterArray, which is not executed");
+    mf_check("INVOKE A \"balance\" RETURNING N", "a method is invoked on A, which refers to no object");
+}
+
+#[test]
+fn micro_focus_refused() {
+    let program = |s: &str| mf_client(MF_DATA, s);
+    let mf = Dialect::MicroFocus;
+    refused(&[&program("INVOKE A \"deposit\" USING BY VALUE N")], mf, "not supported: arguments of INVOKE BY VALUE");
+    refused(&[&program("INVOKE A \"deposit\" USING BY CONTENT N")], mf, "A is a universal object reference, so the arguments are BY REFERENCE");
+    refused(&[&program("INVOKE Other \"new\" RETURNING A")], mf, "OTHER is not a class in the CLASS-CONTROL paragraph");
+    refused(&[&program("INVOKE SELF \"new\" RETURNING A")], mf, "SELF is only in an instance method");
+    let one = |head: &str, class_object: &str| mf_class(head, "", class_object, "");
+    refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA");
+    refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
+    let by_value = mf_method("m", "LINKAGE SECTION.\n01 L PIC 9(4).", " USING BY VALUE L", "CONTINUE");
+    refused(&[&one("Account INHERITS FROM Base", &by_value)], mf, "not supported: the parameter L of a method BY VALUE");
+}
+
+#[test]
+fn micro_focus_class_without_base() {
+    // "The "new" method for creating new instances is part of the metaclass, Behavior, and is
+    // always available, but you will have to implement your own method for destroying unwanted
+    // instances" (11.3).
+    let class_object = mf_method("new", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " RETURNING L", "INVOKE SUPER \"new\" RETURNING L");
+    let object = mf_method("hello", "", "", "DISPLAY \"hello\"");
+    let class = mf_class("Account", "", &class_object, &object);
+    let program = mf_client(MF_DATA, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"hello\"\nINVOKE A \"finalize\" RETURNING A");
+    assert_eq!(
+        outcome_in(&[&program, &class], Dialect::MicroFocus),
+        "hello\nnot supported: \"finalize\" to an object of account, which has no method of this name and does not inherit from Base"
+    );
 }
