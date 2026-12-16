@@ -1448,16 +1448,16 @@ program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
 `COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign, and its files: records of different lengths
-with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE` and parameterized sections are translated too; a section which
-also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Still refused for Micro Focus:
-pointers and `ADDRESS OF`, recursion, `COMP-1` and `COMP-2`, `INITIALIZE` of a table whose elements have a `FILLER`,
+with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE`, parameterized sections and pointers are translated too; a section which
+also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Recursive programs are translated as well. Still refused for Micro Focus:
+`COMP-1` and `COMP-2`,
 and items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
 is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY` unless its record is kept in bytes, as for `FASTINIT` of Micro Focus, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P` | ✔ not `ROUNDED` into an edited item with `P` |
@@ -1465,10 +1465,11 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
-| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |
+| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, but not if it has programs in it, parameterized sections or `DECLARE`; others are refused if they can be |
+| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is the area of a record and a place in it: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), `=` and `<>`, `MOVE` of a pointer, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, and records of the `LINKAGE SECTION` and of files. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. A pointer has no number in Java, so `DISPLAY` of it, a group with one used as a whole, a record with one whose address is taken, and which address is lower are refused; so are the address of a parameter of the program, which Java has as a copy of the argument or shares only during the call, and of a parameter of a parameterized section, `ALLOCATE`, `FREE` and pointers to programs |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
-| Classes, methods, `INVOKE`, object references, `RECURSIVE` | ✘ |
+| Classes, methods, `INVOKE`, object references | ✘ |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |

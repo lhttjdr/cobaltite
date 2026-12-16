@@ -48,6 +48,8 @@ pub(crate) struct Program {
     pub cuts_binaries: bool,
     /// COMP-5 and COMP-X of Micro Focus keep the last bytes of a number with its sign.
     pub wraps_binaries: bool,
+    /// INITPTR of Micro Focus: INITIALIZE of a group makes its pointers NULL.
+    pub initializes_pointers: bool,
     /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
     pub locals: Vec<sem::BlockLocal>,
 }
@@ -185,11 +187,15 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 is_little_endian: lowered[m].rules.is_little_endian,
                 cuts_binaries: lowered[m].rules.cuts_binaries,
                 wraps_binaries: lowered[m].rules.wraps_binaries,
+                initializes_pointers: p.settings.initializes_pointers,
                 locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),
             });
         }
     }
     for (m, l) in lowered.iter_mut().enumerate() {
+        for b in &mut l.based {
+            b.record += before[m].items;
+        }
         for_each_place(l, &mut |p: &mut Place| {
             let up = match p.area {
                 Area::Outer(up) | Area::OuterParameter(up, _) => up,
@@ -340,8 +346,16 @@ fn operation(o: &mut Operation, f: Change) {
         // Not supported: they are refused when their statements are translated, and
         // a program with a CD before that.
         Operation::Sql(_) => {}
-        // Nor does one with pointers.
-        Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } => {}
+        Operation::Point { to, at } => {
+            to.iter_mut().for_each(|p| place(p, f));
+            address(at, f);
+        }
+        Operation::PointBy { pointer, by } => {
+            place(pointer, f);
+            expression(by, f);
+        }
+        // Nor does one with these.
+        Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
@@ -381,6 +395,14 @@ fn given<T>(g: &mut Given<T>, f: Change, one: fn(&mut T, Change)) {
             place(&mut e.place, f);
             e.tables.iter_mut().for_each(|t| expression(&mut t.count, f));
         }
+    }
+}
+
+fn address(a: &mut ir::Address, f: Change) {
+    match a {
+        ir::Address::Of(p) | ir::Address::In(p) => place(p, f),
+        ir::Address::Program(o) => operand(o, f),
+        ir::Address::Null => {}
     }
 }
 
@@ -429,6 +451,10 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Addresses(..) | Condition::Same(..) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Same(..) => {}
+        Condition::Addresses(a, _, b) => {
+            address(a, f);
+            address(b, f);
+        }
     }
 }

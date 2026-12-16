@@ -24,6 +24,8 @@ type Part = crate::syntax::Part;
 #[derive(Clone, Debug)]
 pub struct Based {
     pub name: String,
+    /// The record, in the items of the semantic model's program.
+    pub record: ItemId,
     /// In the program's own data.
     pub pointer: Place,
     /// Which of the parameters it is. A call makes the pointer have its address.
@@ -116,7 +118,6 @@ impl Lowerer<'_> {
 
     pub fn needs_pointers(&self, node: &Tree) -> Result<()> {
         self.uses_pointers.set(true);
-        self.uses_other_pointers.set(true);
         self.needs("run.pointers", node)
     }
 
@@ -131,15 +132,10 @@ impl Lowerer<'_> {
     /// A record which is where a pointer says. Gives its area.
     pub fn based_record(&mut self, id: ItemId, parameter: Option<usize>) -> Result<Area> {
         let node = &self.program.items[id].node;
-        if self.is_by_reference_local(id) {
-            self.uses_pointers.set(true);
-            self.needs("run.pointers", node)?;
-        } else {
-            self.needs_pointers(node)?;
-        }
+        self.needs_pointers(node)?;
         let name = self.program.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
         let pointer = self.pointer(&format!("ADDRESS OF {name}"))?;
-        self.based.push(Based { name, pointer, parameter });
+        self.based.push(Based { name, record: id, pointer, parameter });
         Ok(Area::Based(self.based.len() - 1))
     }
 

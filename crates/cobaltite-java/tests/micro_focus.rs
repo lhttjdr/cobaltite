@@ -364,3 +364,52 @@ fn parameterized_section_with_its_argument_by_name() {
     let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("which also uses it by its name")), "{errors:?}");
 }
+
+/// A parameterized section of a program inside another, whose items come after those of the
+/// outer program: BY REFERENCE has to be of its own items.
+#[test]
+fn parameterized_section_of_a_nested_program() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PSOUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 o1 binary-long value 7.\n01 o2 pic x(3) value 'abc'.\nPROCEDURE DIVISION.\n\
+                   call 'PSINNER' display o1 goback.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. PSINNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 n1 binary-long value 2.\n01 n2 binary-long value 5.\nPROCEDURE DIVISION.\n\
+                   perform a(reference n2) display n1 \" \" n2 goback.\n\
+                   a section(reference i1 as binary-long).\nadd 10 to i1.\n\
+                   END PROGRAM PSINNER.\nEND PROGRAM PSOUTER.\n";
+    check_groups_by("mf-sections-nested", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}
+
+/// FASTINIT, the default: INITIALIZE gives the other elements of a table of groups the FILLER
+/// items of the first one (the page FASTINIT).
+#[test]
+fn initialize_of_tables_with_filler() {
+    let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n\
+                01 N.\n  05 NO OCCURS 2.\n    10 FILLER PIC X.\n    10 NI OCCURS 2.\n      15 FILLER PIC X.\n      15 NX PIC X.\n\
+                01 NV REDEFINES N PIC X(10).\n\
+                01 W.\n  05 WE OCCURS 3.\n    10 FILLER PIC X VALUE '*'.\n    10 WX PIC 9.\n";
+    let procedure = "MOVE 'abcdef' TO TV INITIALIZE T DISPLAY TV MOVE 'abcdefghij' TO NV INITIALIZE N DISPLAY NV \
+                     MOVE 'x' TO TX(2) INITIALIZE TE(2) DISPLAY TV \
+                     MOVE 'abcdefghij' TO NV INITIALIZE NO(2) DISPLAY NV MOVE 'abcdef' TO TV \
+                     INITIALIZE T REPLACING ALPHANUMERIC BY 'z' DISPLAY TV \
+                     INITIALIZE W DISPLAY W MOVE 7 TO WX(3) DISPLAY WX(3) STOP RUN.";
+    check("mf-fastinit", data, procedure);
+}
+
+/// A program with a LOCAL-STORAGE SECTION is recursive (HRLHLHPDFX02, HRLHLHPDF306): each call has
+/// its own LOCAL-STORAGE and parameters, and WORKING-STORAGE is shared.
+#[test]
+fn recursion_by_local_storage() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RECMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 N PIC 9(2) VALUE 4.\n01 R PIC 9(4).\nPROCEDURE DIVISION.\n\
+         CALL 'RECF' USING N R\nDISPLAY R\nSTOP RUN.\nEND PROGRAM RECMAIN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. RECF.\nDATA DIVISION.\n\
+         WORKING-STORAGE SECTION.\n01 CALLS PIC 9(2) VALUE 0.\n\
+         LOCAL-STORAGE SECTION.\n01 L PIC 9(2).\n01 L1 PIC 9(2).\n\
+         LINKAGE SECTION.\n01 K PIC 9(2).\n01 V PIC 9(4).\n\
+         PROCEDURE DIVISION USING K V.\nADD 1 TO CALLS\n\
+         IF K = 1\n  MOVE 1 TO V\n  DISPLAY CALLS\nELSE\n  \
+         MOVE K TO L\n  SUBTRACT 1 FROM L GIVING L1\n  CALL 'RECF' USING L1 V\n  \
+         MULTIPLY L BY V\nEND-IF\nDISPLAY K ' ' L\nGOBACK.\nEND PROGRAM RECF.\n";
+    check_groups_by("mf-recursion", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

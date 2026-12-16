@@ -266,10 +266,14 @@ refused with an error. Still missing, with what is probably needed most first:
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
   and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
-- Refused for Micro Focus only because Java does not have them yet: pointers and `ADDRESS OF` (also `SET ADDRESS OF`
-  with level-78 `NEXT`, `INITIALIZE ... REPLACING DATA-POINTER`), recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
-  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
-  elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
+- Pointers have no number in Java (`crates/cobaltite-java/src/pointers.rs`): `DISPLAY` of a pointer, a group with one
+  used as a whole, a pointer in a record which is in bytes (one whose address is taken, or which has other
+  descriptions), which address is lower, `ALLOCATE`, `FREE`, pointers to programs and `GIVING ADDRESS OF` would need
+  the numbers which the interpreter gives addresses. The address of a parameter of the program, or of a parameterized
+  section, would need the parameter to be the storage of the argument for as long as the address is kept.
+- Refused for Micro Focus only because Java does not have them yet: a recursive program with programs in it,
+  parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), `COMP-1` and `COMP-2`
+  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), and items in
   `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
   what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
   a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
