@@ -929,3 +929,18 @@ fn blocks_of_pl_sql() {
     assert_eq!(nodes(&r, "executeStatement"), ["EXECUTE S1 USING :X"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: WHENEVER with NOTFOUND, STOP, DO PERFORM and DO CALL (G E-68, 8-11 to 8-13).
+#[test]
+fn whenever_of_pro_cobol() {
+    let r = free(&code("EXEC SQL WHENEVER NOTFOUND DO PERFORM NO-MORE END-EXEC.
+        EXEC SQL WHENEVER SQLERROR STOP END-EXEC.
+        EXEC SQL WHENEVER SQLWARNING DO CALL \"SQL-ERROR\" USING WS-A WS-B.C END-EXEC.
+        EXEC SQL WHENEVER NOT FOUND DO CALL 'NONE' END-EXEC"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "wheneverStatement").len(), 4);
+    assert_eq!(nodes(&r, "hostLabel"), ["NO-MORE"]);
+    assert_eq!(nodes(&r, "subprogramName"), ["\"SQL-ERROR\"", "'NONE'"]);
+    assert_eq!(nodes(&r, "bareHostParameterName"), ["WS-A", "WS-B.C"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

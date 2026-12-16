@@ -70,8 +70,7 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
-    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `RETURNING ... INTO` of INSERT,
+12. Not understood (checked for each): `COMMIT ... COMMENT` and `FORCE` (E-11); `RETURNING ... INTO` of INSERT,
     UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO` (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE
     ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`,
     `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
@@ -81,6 +80,8 @@ Statements:
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
       **find**
+    - `WHENEVER ... DO CALL` of a name without quotes is refused: the manual only says that the name may have to
+      be in quotes (8-13). **run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with MODE=ORACLE and CLOSE_ON_COMMIT=NO (G 3-10, 3-11, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
@@ -640,3 +641,4 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 - Speed: only binary integers are computed in the code ([native.md](native.md#how-it-is-made),
   "Numbers in the code"). Numbers in `DISPLAY` and packed, those with decimals, `DIVIDE`,
   `ROUNDED` and `ON SIZE ERROR` still go through the runtime, as does `PERFORM`.
+22. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).

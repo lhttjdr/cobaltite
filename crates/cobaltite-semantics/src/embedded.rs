@@ -79,9 +79,9 @@ fn sql_access(within: &[String]) -> Access {
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
         _ if is("executeInto") => Access::Write,
-        // Only the procedure knows which of its parameters it sets, and the block of PL/SQL which
-        // of its host variables.
-        _ if is("callStatement") || is("plsqlBlockStatement") || is("descriptorName") => Access::Any,
+        // Only the procedure knows which of its parameters it sets, the block of PL/SQL which of
+        // its host variables, and the program of WHENEVER ... DO CALL which of its own.
+        _ if is("callStatement") || is("plsqlBlockStatement") || is("descriptorName") || is("doCall") => Access::Any,
         _ => Access::Read,
     }
 }

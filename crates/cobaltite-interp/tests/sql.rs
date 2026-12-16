@@ -270,6 +270,28 @@ fn whenever() {
     }
 }
 
+/// Pro*COBOL: after WHENEVER ... DO PERFORM and DO CALL control goes on after the statement,
+/// STOP stops the run, and NOTFOUND is NOT FOUND (G E-68, 8-11 to 8-13).
+#[test]
+fn whenever_of_pro_cobol() {
+    let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L PIC X(5).
+        PROCEDURE DIVISION USING L. DISPLAY 'SHOW ' L. MOVE 'y' TO L. END PROGRAM SHOW. END PROGRAM P.";
+    let text = format!(
+        "SQL{{WHENEVER SQLERROR DO PERFORM FIX}}. SQL{{WHENEVER NOTFOUND DO CALL \"SHOW\" USING NAME}}. MOVE 'x' TO NAME.
+        SQL{{DELETE FROM T1}}. DISPLAY 'AFTER 1'. SQL{{DELETE FROM T2}}. DISPLAY 'AFTER 2 ' NAME.
+        SQL{{WHENEVER SQLERROR STOP}}. SQL{{DELETE FROM T3}}. DISPLAY 'NOT HERE'. STOP RUN.
+        FIX. DISPLAY 'FIX ' SQLCODE. {nested}"
+    );
+    let one = |table: &str, code: i32| answer(&format!("DELETE FROM {table}"), &format!("sqlcode = {code}"));
+    let toml = format!("{}{}{}", one("T1", -1), one("T2", 1403), one("T3", -1));
+    let (out, result, _) = outcome_for(&toml, &source(&text), true);
+    assert_eq!((out.as_str(), result), ("FIX -0000000001\nAFTER 1\nSHOW x    \nAFTER 2 y    \n", Ok(0)));
+    refused("SQL{WHENEVER SQLERROR STOP}.", "not supported: WHENEVER SQLERROR STOP, as NOTFOUND, STOP and DO are of Pro*COBOL");
+    let unquoted = source("SQL{WHENEVER SQLERROR DO CALL SHOW}. SQL{COMMIT}.");
+    let errors = lowered_for(&unquoted, true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DO CALL SHOW, as the manual tells only")), "{errors:?}");
+}
+
 #[test]
 fn several_programs() {
     let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION. 01 SQLCODE PIC S9(9) COMP GLOBAL. 01 A PIC X(2) GLOBAL.

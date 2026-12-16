@@ -1176,12 +1176,21 @@ end
 
 # Embedded exception handling directive.
 def wheneverStatement =                              # [IBM DB2 SQL Statements]
-    WHENEVER ( NOT FOUND | SQLERROR | SQLWARNING )
+    WHENEVER ( NOT FOUND | NOTFOUND | SQLERROR | SQLWARNING )
     ( CONTINUE
     | ( GO TO | GOTO ) [':'] hostLabel
+    | STOP                                           # [Pro*COBOL E-68]
+    | DO PERFORM hostLabel
+    | doCall
     )
 
   where def hostLabel =  (@WORD _ | @NUMBER _) ++ ((@WORD _ | @NUMBER _ | '_' | '-')*)  end
+
+  # The name of the program is written as it is in a CALL of COBOL.
+  where def doCall =
+      DO CALL ( subprogramName: stringLiteral | subprogramName: (@WORD _ | @NUMBER _) ++ ((@WORD _ | @NUMBER _ | '_' | '-')*) )
+      [ USING bareHostParameterName+ ]
+  end
 end
 
 # Host-variable declaration section boundaries.
