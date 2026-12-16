@@ -126,3 +126,34 @@ fn by_value_again_after_cancel() {
         assert!(class.source.contains("int counted") && !class.source.contains("countedArea"), "{}", class.source);
     }
 }
+
+/// Each occurrence of a small table is followed alone, if its subscripts are numbers.
+const TABLES: &str = "01 FULL-TABLE.
+ 05 FULL-ELEMENT PIC 9(2) OCCURS 2.
+01 HALF-TABLE.
+ 05 HALF-ELEMENT PIC 9(2) OCCURS 2.
+01 VARIED-TABLE.
+ 05 VARIED-ELEMENT PIC 9(2) OCCURS 2.
+01 LOOP-TABLE.
+ 05 LOOP-ELEMENT PIC 9(2) OCCURS 2.
+01 I PIC 9 VALUE 2.";
+
+const TABLES_USED: &str = "MOVE 1 TO FULL-ELEMENT (1). MOVE 2 TO FULL-ELEMENT (2). DISPLAY FULL-ELEMENT (2) FULL-ELEMENT (1).
+    MOVE 3 TO HALF-ELEMENT (1). DISPLAY HALF-ELEMENT (1) '|' HALF-ELEMENT (2).
+    MOVE 4 TO VARIED-ELEMENT (1). DISPLAY VARIED-ELEMENT (I).
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 MOVE I TO LOOP-ELEMENT (I) END-PERFORM. DISPLAY LOOP-ELEMENT (1).
+    STOP RUN.";
+
+#[test]
+fn occurrences_of_small_tables() {
+    check_groups("tables", &[vec![source("TABLES", TABLES, TABLES_USED)]], &[]);
+    let java = &translated_together(&[source("TABLES", TABLES, TABLES_USED)], Dialect::Ibm).unwrap()[0].source;
+    // Both are set by subscripts which are numbers before they are used.
+    assert!(!java.contains("fullTableArea") && !java.contains("fullElementArea"), "{java}");
+    // The second one is used before it is set.
+    assert!(java.contains("halfTableArea") || java.contains("halfElementArea"), "{java}");
+    // A subscript which is not a number uses both, and one is not set.
+    assert!(java.contains("variedTableArea") || java.contains("variedElementArea"), "{java}");
+    // A loop sets none of them as far as the analysis knows (docs/todo.md).
+    assert!(java.contains("loopTableArea") || java.contains("loopElementArea"), "{java}");
+}
