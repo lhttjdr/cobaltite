@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{national, Editing, Number, Repr, SignPlace};
+use cobaltite_runtime::{national, Editing, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{self as sem, Category, Usage};
 
 use crate::lower::Lowerer;
@@ -78,7 +78,7 @@ impl Lowerer<'_> {
                     _ => SignPlace::Last,
                 };
                 let repr = Repr::National(place);
-                Ok(Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false }))
+                Ok(Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }))
             }
             _ => no(format!("has USAGE NATIONAL with the picture {}", picture.text)),
         }

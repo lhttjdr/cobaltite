@@ -8,7 +8,7 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
@@ -855,7 +855,7 @@ impl<'a> Lowerer<'a> {
         match self.kind_of(id).ok()? {
             Kind::Text | Kind::RightText => Some(b' '),
             // Zero has a sign in a digit with the signs of IBM.
-            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(b'0'),
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.signs.in_positive_digits()) => Some(b'0'),
             _ => None,
         }
     }
@@ -1263,7 +1263,7 @@ impl<'a> Lowerer<'a> {
                     digits: 9,
                     scale: 0,
                     signed: true,
-                    ebcdic_sign: false,
+                    signs: Signs::Ascii,
                 }),
                 // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
                 // value which COBOL moves, as pointer items of the length of an address.
@@ -1278,7 +1278,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
-            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, ebcdic_sign: false }));
+            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
@@ -1357,17 +1357,28 @@ impl<'a> Lowerer<'a> {
         // PIC X(2) COMP-X is a number with 2 bytes.
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
             return match picture.positions {
-                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, ebcdic_sign: false })),
+                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }
         self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
     }
 
-    /// Whether a zoned item has the signs of IBM in its digits: see `storage.embedded-sign` in
-    /// cobaltite-rules.
-    fn ebcdic_sign(&self, repr: Repr) -> bool {
-        matches!(repr, Repr::Zoned(_)) && self.program.settings.rules.storage.ebcdic_signs == Some(true)
+    /// How a zoned or a packed item has its sign: see `storage.embedded-sign` in cobaltite-rules.
+    fn signs(&self, repr: Repr) -> Signs {
+        use cobaltite_rules::EmbeddedSign as E;
+        if !matches!(repr, Repr::Zoned(_) | Repr::Packed) {
+            return Signs::Ascii;
+        }
+        match self.program.settings.rules.storage.embedded_sign {
+            None | Some(E::Ascii) => Signs::Ascii,
+            Some(E::Ebcdic) => Signs::Ebcdic,
+            Some(E::Acu) => Signs::Acu,
+            Some(E::Mbp) => Signs::Mbp,
+            Some(E::Realia) => Signs::Realia,
+            Some(E::Ncr) => Signs::Ncr,
+            Some(E::Vax) => Signs::Vax,
+        }
     }
 
     /// What an item with a picture holds, or why that is not supported.
@@ -1388,7 +1399,7 @@ impl<'a> Lowerer<'a> {
             // The clause makes it numeric-edited.
             Category::Numeric if blank_when_zero => numeric()?,
             Category::Numeric => {
-                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: self.ebcdic_sign(repr) })
+                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: self.signs(repr) })
             }
             Category::NumericEdited => numeric()?,
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,

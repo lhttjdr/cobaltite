@@ -3,7 +3,7 @@
 use chrono::{Datelike, NaiveDate};
 use cobaltite_runtime::cics::{EibKind, EIB_FIELDS};
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::{Decimal, Number, Repr};
+use cobaltite_runtime::{Decimal, Number, Signs, Repr};
 
 use super::wrong;
 use crate::cics::Cics;
@@ -32,7 +32,7 @@ pub fn put_number(eib: &mut [u8], name: &str, n: i128) {
     let kind = EIB_FIELDS.iter().find(|f| f.0 == name).expect("is in the EIB").3;
     let field = field(eib, name);
     let (repr, digits) = if kind == EibKind::Packed { (Repr::Packed, 7) } else { (Repr::WholeBinary, if field.len() == 2 { 4 } else { 8 }) };
-    Number { repr, digits, scale: 0, signed: true, ebcdic_sign: false }.put(field, Decimal::new(n, 0), false, false);
+    Number { repr, digits, scale: 0, signed: true, signs: Signs::Ascii }.put(field, Decimal::new(n, 0), false, false);
 }
 
 /// EIBDATE and EIBTIME

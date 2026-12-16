@@ -146,8 +146,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
     let mut programs = Vec::new();
     for (m, l) in models.iter().zip(&mut lowered) {
-        for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic_signs == Some(true)) {
-            let text = "not supported in Java: signs in digits as IBM has them (SIGN\"EBCDIC\")";
+        for p in m.programs.iter().filter(|p| !matches!(p.settings.rules.storage.embedded_sign, None | Some(cobaltite_semantics::EmbeddedSign::Ascii))) {
+            let text = "not supported in Java: signs in digits other than those of SIGN\"ASCII\", such as those of IBM (SIGN\"EBCDIC\")";
             errors.extend(syntax::error::<()>(&p.node, text).err());
         }
         let first = programs.len();

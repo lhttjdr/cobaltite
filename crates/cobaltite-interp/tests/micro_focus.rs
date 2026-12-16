@@ -932,6 +932,24 @@ fn signs_of_ibm() {
     assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), "12u 125\n-125\n 123\n");
 }
 
+/// The other values of SIGN (HRCDRHCDIR61): the characters of acu, mbp and realia are those of
+/// the table of the Reference Manual of ACUCOBOL-GT 8.1.3 (5-69, 5-70), whose options -Dca, -Dcb
+/// and -Dcr the page names in the same words, as its packed signs for acu. ncr has B for positive
+/// packed numbers, vax C for those without a sign.
+#[test]
+fn other_signs() {
+    let data = "01 N PIC S9(3).\n01 X REDEFINES N PIC X(3).\n01 P PIC S9(3) COMP-3.\n01 Q REDEFINES P PIC X(2).\n\
+                01 U PIC 9(3) COMP-3.\n01 V REDEFINES U PIC X(2).\n01 E PIC -9(3).";
+    let procedure = "    MOVE -125 TO N DISPLAY X MOVE N TO E DISPLAY E\n    MOVE 125 TO P DISPLAY FUNCTION HEX-OF(Q)\n\
+                     \x20   MOVE 125 TO U DISPLAY FUNCTION HEX-OF(V)\n    MOVE -125 TO P DISPLAY FUNCTION HEX-OF(Q)";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("SIGN\"ACU\""), "12N\n-125\n125F\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"MBP\""), "12E\n-125\n125C\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"REALIA\""), "12%\n-125\n125C\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"NCR\""), "12N\n-125\n125B\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"VAX\""), "12N\n-125\n125C\n125C\n125D\n");
+}
+
 /// Where the sign is without a SIGN clause: by NUMERIC SIGN (HRLHLHPDF205), or else by the
 /// directive SIGN (HRCDRHCDIR61).
 #[test]

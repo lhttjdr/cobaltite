@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, Shown};
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Pointer, Repr, SignPlace};
+use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -617,7 +617,7 @@ impl Lowerer<'_> {
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
                     let digits = cobaltite_runtime::binary_digits(p.size) as u32;
-                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed, ebcdic_sign: false };
+                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed, signs: Signs::Ascii };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
                 }
                 _ => Operand::Item(p),

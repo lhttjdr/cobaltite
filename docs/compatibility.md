@@ -1001,9 +1001,16 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   the sign of `SIGN"ASCII"` is read as well, as the page says the runtime does. `SIGN"LEADING"`, `"TRAILING"` or
   `"INCLUDED"`, `"LEADING-SEPARATE"`, and `"TRAILING-SEPARATE"` or `"SEPARATE"` place the sign of items without a
   `SIGN` clause, unless there is `NUMERIC SIGN` (the rule `storage.default-sign`). `CHARSET"ASCII"` sets
-  `SIGN"ASCII"` and `DEFAULTBYTE"32"` (HRCDRHCDIR1T). Refused are `SIGN` with `acu`, `mbp` and `realia`, whose
-  characters the page does not give, with `ncr` and `vax`, which change `COMP-3` as well, and `CHARSET"EBCDIC"`, as
-  literals, data and the order of characters are ASCII here. So are the dialects which set it, as `DIALECT"OSVS"`.
+  `SIGN"ASCII"` and `DEFAULTBYTE"32"` (HRCDRHCDIR1T). The page tells `ncr` and `vax` in full: the signs of
+  `EBCDIC`, but positive `COMP-3` items have `x"B"` (`ncr`), and those without a sign `x"C"` (`vax`). For `acu`,
+  `mbp` and `realia` it gives no characters, but its words are those of the options `-Dca`, `-Dcb` and `-Dcr` of
+  ACUCOBOL-GT, whose Reference Manual (8.1.3, 5-69 and 5-70) has them: positive numbers have the digit itself,
+  negative ones `}` and `J` to `R` (`acu`), the digit in `x"40"`, `@` and `A` to `I` (`mbp`), or the digit in `x"20"`,
+  space and `!` to `)` (`realia`); positive `COMP-3` items have `x"F"` with `acu`. These are taken. The page also says
+  that the runtime reads the signs of other conventions, but those of `mbp`: with all but `ASCII` and `mbp` the signs of
+  `ASCII` are read as well, and `x"B"` is a negative `COMP-3` sign but with `ncr`, as the page says of `ASCII`. Refused
+  is `CHARSET"EBCDIC"`, as literals, data and the order of characters are ASCII here. So are the dialects which set
+  it, as `DIALECT"OSVS"`. Java refuses all signs but those of `ASCII`.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after

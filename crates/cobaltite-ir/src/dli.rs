@@ -8,7 +8,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Kind, Number, Repr};
+use cobaltite_runtime::{Kind, Number, Signs, Repr};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section};
 
 use crate::lower::Lowerer;
@@ -352,7 +352,7 @@ impl Lowerer<'_> {
         let &(_, start, size) = DIB_FIELDS.iter().find(|f| f.0 == name)?;
         let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
         let kind = match name {
-            "DIBKFBL" => Kind::Number(Number { repr, digits: 4, scale: 0, signed: true, ebcdic_sign: false }),
+            "DIBKFBL" => Kind::Number(Number { repr, digits: 4, scale: 0, signed: true, signs: Signs::Ascii }),
             _ => Kind::Text,
         };
         Some(Place { name: name.into(), address: block.address + start, size, kind: Rc::new(kind), ..block.clone() })

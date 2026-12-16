@@ -51,7 +51,7 @@ pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
-pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
+pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Rules};
 pub use storage::{Sign, SqlPseudo, Usage};
 pub use uses::{correspond, Access, Use};
 pub use syntax::{not_understood, octal_literal, NotUnderstood, text_of, word_count};

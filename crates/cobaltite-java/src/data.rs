@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Area, Condition, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
-use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
@@ -112,7 +112,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         return Some(Number { repr: native, ..Number::counter(9) });
     }
     if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
-        return Some(Number { repr: native, digits, scale: 0, signed, ebcdic_sign: false });
+        return Some(Number { repr: native, digits, scale: 0, signed, signs: Signs::Ascii });
     }
     let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
     let repr = match i.usage {
@@ -127,7 +127,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         Usage::NativeBinary => native,
         _ => return None,
     };
-    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false })
+    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii })
 }
 
 pub(crate) fn is_text(i: &DataItem) -> bool {

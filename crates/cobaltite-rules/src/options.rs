@@ -881,10 +881,17 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // makes literals, data and the order of characters EBCDIC, which is not supported.
         ("CHARSET", Some("ASCII")) => rules(&[("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
         ("CHARSET", Some("EBCDIC")) => Refused("as literals, data and the order of characters are ASCII here"),
-        // HRCDRHCDIR61 and the table of DISPLAY items (HRLHLHCLANU933). The characters of the
-        // conventions acu, mbp and realia are not told there; ncr and vax change COMP-3 as well.
+        // HRCDRHCDIR61 and the table of DISPLAY items (HRLHLHCLANU933). The characters of acu,
+        // mbp and realia are those of the table of the Reference Manual of ACUCOBOL-GT 8.1.3 (5-69,
+        // 5-70), whose options -Dca, -Dcb and -Dcr the page names in the same words; ncr and vax
+        // change COMP-3 as the page says.
         ("SIGN", Some("ASCII" | "MF" | "ROCKET")) => rule("storage.embedded-sign", "\"ascii\""),
         ("SIGN", Some("EBCDIC" | "IBM")) => rule("storage.embedded-sign", "\"ebcdic\""),
+        ("SIGN", Some("ACU")) => rule("storage.embedded-sign", "\"acu\""),
+        ("SIGN", Some("MBP")) => rule("storage.embedded-sign", "\"mbp\""),
+        ("SIGN", Some("REALIA")) => rule("storage.embedded-sign", "\"realia\""),
+        ("SIGN", Some("NCR")) => rule("storage.embedded-sign", "\"ncr\""),
+        ("SIGN", Some("VAX")) => rule("storage.embedded-sign", "\"vax\""),
         ("SIGN", Some("INCLUDED" | "TRAILING")) => rule("storage.default-sign", "\"trailing\""),
         ("SIGN", Some("LEADING")) => rule("storage.default-sign", "\"leading\""),
         ("SIGN", Some("SEPARATE" | "TRAILING-SEPARATE" | "TRAILINGSEPARATE")) => rule("storage.default-sign", "\"trailing-separate\""),
@@ -1086,18 +1093,21 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
         let storage = |text: &str| set(text).rules.storage.clone();
         let plain = storage("SIGN\"ASCII\"");
-        assert_eq!((plain.ebcdic_signs, plain.default_sign), (Some(false), Some(DefaultSign { leading: false, separate: false })));
+        assert_eq!((plain.embedded_sign, plain.default_sign), (Some(crate::EmbeddedSign::Ascii), Some(DefaultSign { leading: false, separate: false })));
         let ibm = storage("SIGN\"EBCDIC\" SIGN\"LEADING-SEPARATE\"");
-        assert_eq!((ibm.ebcdic_signs, ibm.default_sign), (Some(true), Some(DefaultSign { leading: true, separate: true })));
+        assert_eq!((ibm.embedded_sign, ibm.default_sign), (Some(crate::EmbeddedSign::Ebcdic), Some(DefaultSign { leading: true, separate: true })));
         assert_eq!(storage("SIGN\"IBM\" SIGN\"separate\"").default_sign, Some(DefaultSign { leading: false, separate: true }));
         // CHARSET"ASCII" sets SIGN"ASCII" again.
-        assert_eq!(storage("SIGN\"EBCDIC\" CHARSET\"ASCII\"").ebcdic_signs, Some(false));
+        assert_eq!(storage("SIGN\"EBCDIC\" CHARSET\"ASCII\"").embedded_sign, Some(crate::EmbeddedSign::Ascii));
+        for (value, signs) in [("acu", crate::EmbeddedSign::Acu), ("mbp", crate::EmbeddedSign::Mbp), ("realia", crate::EmbeddedSign::Realia), ("ncr", crate::EmbeddedSign::Ncr), ("vax", crate::EmbeddedSign::Vax)] {
+            assert_eq!(storage(&format!("SIGN\"{value}\"")).embedded_sign, Some(signs), "{value}");
+        }
     }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
