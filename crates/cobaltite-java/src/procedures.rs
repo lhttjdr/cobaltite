@@ -530,7 +530,8 @@ impl Translator<'_> {
         out.push("    public static void main(String[] args) {".into());
         let class = &self.class;
         let has_files = self.has_files();
-        if !stops && !self.uses_return_code && !has_files {
+        let gives = crate::calls::gives(self.ir);
+        if !stops && !self.uses_return_code && !has_files && !gives {
             out.push(format!("        new {class}().run();"));
             out.push("    }".into());
             return;
@@ -551,7 +552,13 @@ impl Translator<'_> {
         } else {
             out.push("        program.run();".into());
         }
-        if self.uses_return_code {
+        if gives {
+            // The system gets the system area as a number.
+            out.push("        int code = (int) program.systemArea();".into());
+            out.push("        if (code != 0) {".into());
+            out.push("            System.exit(code);".into());
+            out.push("        }".into());
+        } else if self.uses_return_code {
             out.push("        if (program.returnCode != 0) {".into());
             out.push("            System.exit(program.returnCode);".into());
             out.push("        }".into());

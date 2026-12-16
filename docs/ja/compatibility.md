@@ -285,7 +285,7 @@ Micro Focus については、その Language Reference によります：
 - `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
 - `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。数値でない項目は拒否されます：HRLHLHPDF804 は返されたものの型を持つとしていますが、`DIALECT"RM"` を使わない RM/COBOL プログラムについてのページ（Visual COBOL 8.0 の GUID-DE0AF376）は数値でなければならないとしており、ここにあるほかのページはそれ以上を述べていません。`RETURNING` を持つプログラムについては IBM と同じです。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
-- Java への変換は、`GOBACK` と `EXIT PROGRAM` の `GIVING`、および `RETURNING` のないプログラムの `CALL ... GIVING` を拒否します。
+- Java への変換は、システム領域を通して `COMP-5` の整数だけを与え、受け取ります：`GOBACK` と `EXIT PROGRAM` の `GIVING` がほかの項目や `ADDRESS OF` の場合、およびほかの項目への `CALL ... GIVING` は拒否します。
 
 `RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。IBM のマニュアルがこれを未定義としているためです。`OMITTED` のパラメータを使うことはエラーです。`IF X OMITTED` でそれを調べることはサポートしておらず、`CALL` の `SIZE` と `UNSIGNED` もサポートしていません。
 
@@ -609,7 +609,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ### Micro Focus の LINE SEQUENTIAL ファイル
 
-そのマニュアルにより、既定の実行時スイッチ N（オン）と T（オフ）で：x"1F" までの各文字の前に NUL が書き出され、読み込むときに再び取り除かれます；NUL のないタブは、8 の倍数の次の桁まで空白になります；空白はタブとして書き出されません。行の終わりは Windows では x"0D0A"、その他では x"0A" です。そのようなファイルは `I-O` で開くことができ、`REWRITE` は最後に読んだ行を、ディスク上で同じ長さの行で置き換えます。長ければ 44 を返します。マニュアルが示していないことは、サポートしていないものとしてプログラムを終了させます：ディスク上でより短い行での `REWRITE`、レコードより長い行（その残りは次の `READ` が受け取る）、および前に NUL のない制御文字。これらのファイルについて Java への変換は拒否されます。
+そのマニュアルにより、既定の実行時スイッチ N（オン）と T（オフ）で：x"1F" までの各文字の前に NUL が書き出され、読み込むときに再び取り除かれます；NUL のないタブは、8 の倍数の次の桁まで空白になります；空白はタブとして書き出されません。行の終わりは Windows では x"0D0A"、その他では x"0A" です。そのようなファイルは `I-O` で開くことができ、`REWRITE` は最後に読んだ行を、ディスク上で同じ長さの行で置き換えます。長ければ 44 を返します。マニュアルが示していないことは、サポートしていないものとしてプログラムを終了させます：ディスク上でより短い行での `REWRITE`、レコードより長い行（その残りは次の `READ` が受け取る）、および前に NUL のない制御文字。Java も同じです。
 
 ### Micro Focus で存在しないファイル
 
@@ -690,11 +690,11 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X` も含みます。別の規則を必要とするプログラムは、`run.files.line-sequential = "micro-focus"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）、そしてそのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）も含みます。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。レベル 78 の定数と `TYPEDEF` も変換します。Micro Focus でまだ拒否されるのは、ポインタと `ADDRESS OF`、再帰、`COMP-1` と `COMP-2`、要素に `FILLER` を持つ表の `INITIALIZE`、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目です。
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ PICTURE に `P` のある編集項目から数値への `MOVE`、`OCCURS` か `REDEFINES` を持つ集団項目への `BY` の後が定数の `INITIALIZE REPLACING` は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数 |
+| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ PICTURE に `P` のある編集項目から数値への `MOVE`、`OCCURS` か `REDEFINES` を持つ集団項目への `BY` の後が定数の `INITIALIZE REPLACING` は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数 |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE | ✔ `P` を含む編集項目への `ROUNDED` は除く |

@@ -412,8 +412,8 @@ For Micro Focus, from its Language Reference:
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. An item which is not a number is refused: HRLHLHPDF804 has it take the type of what is given back, but the page on programs of RM/COBOL without `DIALECT"RM"` (GUID-DE0AF376 of Visual COBOL 8.0) says that it has to be a number, and no other page here tells more. With a program which has `RETURNING` it is as for IBM.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
-- The Java translation refuses `GIVING` of `GOBACK` and `EXIT PROGRAM`, and `CALL ... GIVING` of a program
-  without `RETURNING`.
+- The Java translation gives back and gets only integers in `COMP-5` through the system area: `GIVING` of
+  `GOBACK` and `EXIT PROGRAM` of another item, of `ADDRESS OF`, and `CALL ... GIVING` into another item are refused.
 
 With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
 that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error; asking
@@ -1190,7 +1190,7 @@ column after a multiple of 8; spaces are not written as tabs. Lines end with x"0
 x"0A" elsewhere. Such files can be opened `I-O`, and `REWRITE` replaces the line which was read last
 with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
 as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
-whose rest the next `READ` gets, and a control character without a NUL before it. Java is refused for these files.
+whose rest the next `READ` gets, and a control character without a NUL before it. Java does the same.
 
 ### Files which are not there, for Micro Focus
 
@@ -1279,13 +1279,16 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
-`COMP-5` and `COMP-X`, which keep the last bytes of a number with its sign. A program which needs another one
-is refused with the name of the rule, such as `run.files.line-sequential = "micro-focus"`: see
+`COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign, and its files: records of different lengths
+with their headers, and `LINE SEQUENTIAL`. Constants of level 78 and `TYPEDEF` are translated too. Still refused for Micro Focus:
+pointers and `ADDRESS OF`, recursion, `COMP-1` and `COMP-2`, `INITIALIZE` of a table whose elements have a `FILLER`,
+and items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
+is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P` | ✔ not `ROUNDED` into an edited item with `P` |

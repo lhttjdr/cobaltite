@@ -506,6 +506,9 @@ impl Translator<'_> {
     /// A power whose exponent is not an integer literal, which the semantic model makes a product of. Only
     /// GnuCOBOL computes it exactly.
     fn power(&mut self, base: &Expression, exponent: &Expression) -> Result<String> {
+        if self.is_forty() {
+            return Ok(format!("Functions.fortyPower({}, {})", self.exact(base)?, self.exact(exponent)?));
+        }
         if !self.ir.rules.is_exact() {
             return self.no(POWER);
         }

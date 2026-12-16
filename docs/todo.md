@@ -273,11 +273,14 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
-  RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
-  (`crates/cobaltite-java/src/calls.rs`). The system area of Micro Focus could be a field of each program.
-- Files by the rules of Micro Focus are refused: `run.files.length-of-record = "micro-focus"`
-  and `run.files.line-sequential = "micro-focus"` (`crates/cobaltite-java/src/rules.rs`).
+- `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
+  and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
+- Refused for Micro Focus only because Java does not have them yet: pointers and `ADDRESS OF` (also `SET ADDRESS OF`
+  with level-78 `NEXT`, `INITIALIZE ... REPLACING DATA-POINTER`), recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
+  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
+  elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
+  `USAGE NCHAR` or `JAPANESE` of a group used as a whole. Not tried yet: `FDCLEAR` and parameterized sections, which
+  are in main since batch 4. `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
 
 ## Before publishing
 
