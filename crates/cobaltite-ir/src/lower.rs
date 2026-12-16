@@ -472,12 +472,93 @@ fn program<'a>(
         procedures: std::mem::take(&mut l.procedures),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
+        buckets: buckets(p),
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
         rules,
         oracle: l.oracle,
     })
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Within {
+    /// The header of the division, or DECLARATIVES and END DECLARATIVES.
+    Header,
+    /// The name of a paragraph or section, before its first word.
+    Name,
+    Sentence,
+    Other,
+}
+
+/// What the word before was.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Last {
+    Period,
+    /// In a sentence.
+    Sentence,
+    /// Of a header, after which OS/VS COBOL can leave out the period (HRLHLHPDF601).
+    Header,
+}
+
+/// AREACHECK of Micro Focus: a word of the procedure division which starts in area A is taken for
+/// the name of a paragraph or section, whatever is before it (HRCDRHCDIR8F of Visual COBOL 11.0;
+/// cyadir of Server Express 2.0). So any other word there is not supported, and neither is such a
+/// name after a sentence without its period, for which the page only tells that the message is
+/// less severe than without AREACHECK. Free format has no area A.
+fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<Error>) {
+    if let Some(t) = node.token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) {
+        let text = t.text().trim();
+        if text.is_empty() {
+            return;
+        }
+        // Only the first word of a line can start there, as `P.` and `S SECTION.` show.
+        let line = t.start().linenumber;
+        if !t.has_tag(Tag::FREE) && t.start().column() <= 11 && line != seen.1 {
+            let text = match within {
+                Within::Name if *last == Last::Sentence => Some(format!("not supported: no period before {text}, which AREACHECK takes for the name of a paragraph or section, as the manual does not tell how severe the message is")),
+                Within::Name | Within::Header => None,
+                _ => Some(format!("not supported: {text} in area A with AREACHECK, which takes it for the name of a paragraph or section")),
+            };
+            errors.extend(text.map(|text| Error { position: position(node), text }));
+        }
+        *seen = (seen.0 + 1, line);
+        *last = match (text, within) {
+            (".", _) => Last::Period,
+            (_, Within::Sentence) => Last::Sentence,
+            _ => Last::Header,
+        };
+        return;
+    }
+    let within = match node.name() {
+        Some("copyStatement" | "replaceStatement" | "directive" | "compilerDirective") => return,
+        Some("header" | "declaratives") => Within::Header,
+        Some("paragraphName" | "sectionName") => Within::Name,
+        Some("sentence") => Within::Sentence,
+        Some("declarativeSection" | "section" | "paragraph") => Within::Other,
+        _ => within,
+    };
+    let (mut within, before) = (within, seen.0);
+    for c in node.children() {
+        area_check(&c, within, (&mut *last, &mut *seen), errors);
+        // Only the first word of the name.
+        if within == Within::Name && seen.0 > before {
+            within = Within::Other;
+        }
+    }
+}
+
+/// PERFORM-TYPE of Micro Focus other than "MF". The end of a section and that of its last
+/// paragraph can be the same place only with depth 2, see [`cobaltite_runtime::performs`].
+fn buckets(p: &sem::Program) -> Option<cobaltite_runtime::performs::Buckets> {
+    let depth = p.settings.perform_depth?;
+    let mut last_paragraphs = std::collections::BTreeMap::new();
+    for (i, procedure) in p.procedures.iter().enumerate() {
+        if let (Some(section), true) = (procedure.section, depth > 1) {
+            last_paragraphs.insert(section, i);
+        }
+    }
+    Some(cobaltite_runtime::performs::Buckets { depth, sections: last_paragraphs.into_iter().collect(), sticky: p.settings.sticky_perform })
 }
 
 /// It can be written as a literal.
@@ -564,6 +645,16 @@ impl<'a> Lowerer<'a> {
             self.fail(Error { position: position(&i.node), text: i.text.clone() });
         }
         self.missing_periods(&self.program.node.clone(), &mut None);
+        if self.program.settings.area_check {
+            let mut errors = Vec::new();
+            let divisions = ["procedureDivision", "procedureDivisionBodyWithoutHeader"].into_iter().filter_map(|name| below(&self.program.node, name));
+            for division in divisions {
+                area_check(&division, Within::Other, (&mut Last::Header, &mut (0, -1)), &mut errors);
+            }
+            for e in errors {
+                self.fail(e);
+            }
+        }
     }
 
     /// The grammar takes `EXIT X.` for a paragraph X after a sentence without a period. But
@@ -756,7 +847,11 @@ impl<'a> Lowerer<'a> {
                 self.size = self.size.max(end);
                 let extent = self.extents.entry(place.1).or_default();
                 *extent = end.max(*extent);
-                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) {
+                // Those of DECLARE and of parameterized sections are allocated for each time
+                // the block is entered (DECLARE"2", the default, GUID-E7356F19), or in
+                // LOCAL-STORAGE (DECLARE"1"): either way each call has its own.
+                let is_block_local = self.is_recursive && p.locals.iter().any(|l| l.item == i);
+                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) || is_block_local {
                     self.local.push(place.1..end);
                 }
             }

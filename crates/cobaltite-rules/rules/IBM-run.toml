@@ -6,6 +6,10 @@ name = "IBM-run"
 [run]
 arithmetic = "limited"
 division-by-zero = "error"
+# "The result of subtracting the product of the quotient and the divisor from the dividend" (DIVIDE
+# of the Language Reference of Enterprise COBOL 6.4, page 338) does not tell which quotient; by
+# REMAINDER"2" of Micro Focus all IBM compilers take one with a sign and digits enough (HRCDRHCDIR96).
+remainder = "whole-quotient"
 data-without-value = "low-values"
 separate-signs-without-value = "as-others"
 max-digits = 18
@@ -86,6 +90,7 @@ tables = "native"
 # The manual leaves the others open, such as what is in data without a VALUE.
 "run.arithmetic" = "manual"
 "run.division-by-zero" = "manual"
+"run.remainder" = "open"
 "run.max-digits" = "manual"
 "run.return-code" = "manual"
 "run.binary" = "manual"

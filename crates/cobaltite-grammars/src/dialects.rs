@@ -432,7 +432,7 @@ impl Dialect {
     /// DIALECT"ACU" and ACU set, and which is off by default (GUID-EBF6F038), as the directives
     /// from outside the source have it.
     pub fn has_underscores_as_hyphens(&self) -> bool {
-        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| acu_underscore(t, is)))
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("ACUUNDERSCORE", t, is)))
     }
 
     /// Whether underscores in COBOL words are hyphens after this directive, when they were or
@@ -443,7 +443,26 @@ impl Dialect {
         }
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
-        acu_underscore(&text, before)
+        by_acu("ACUUNDERSCORE", &text, before)
+    }
+
+    /// Whether a line with `|` in its indicator area is a comment line: ACUCOMMENT of Micro Focus,
+    /// which DIALECT"ACU" and ACU set, and which is off by default (GUID-200F1867), as the directives
+    /// from outside the source have it.
+    pub fn has_pipe_comments(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("ACUCOMMENT", t, is)))
+    }
+
+    /// Whether a line with `|` in its indicator area is a comment line after this directive, when
+    /// it was or was not before: `$SET` with ACUCOMMENT, which can be anywhere, NOACUCOMMENT, ACU
+    /// or DIALECT.
+    pub fn pipe_comments_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        by_acu("ACUCOMMENT", &text, before)
     }
 
     /// Whether a line with `*` in the first column of fixed or variable format is a comment
@@ -453,11 +472,13 @@ impl Dialect {
         self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is)))
     }
 
-    /// The program areas of a source, with MFCOMMENT as this dialect has it, and as `$SET`
-    /// changes it.
+    /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
+    /// changes them.
     pub fn with_comments(self, area: ProgramArea) -> ProgramArea {
         area.with_comments_by_sequence_numbers(self.has_comments_by_sequence_numbers())
             .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
+            .with_pipe_comments(self.has_pipe_comments())
+            .with_pipe_directives(move |directive, before| self.pipe_comments_after(directive, before))
     }
 
     /// Whether a line with `*` in the first column is a comment line after this directive,
@@ -1180,9 +1201,9 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
     }
 }
 
-/// Whether ACU-UNDERSCORE holds after directives with this text after `SET`, when it did or did
-/// not before.
-fn acu_underscore(text: &str, before: bool) -> bool {
+/// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
+/// holds after directives with this text after `SET`, when it did or did not before.
+fn by_acu(directive: &str, text: &str, before: bool) -> bool {
     let parts = set_parts(text);
     let mut is = before;
     for (i, part) in parts.iter().enumerate() {
@@ -1192,11 +1213,11 @@ fn acu_underscore(text: &str, before: bool) -> bool {
             continue;
         }
         match (name.replace('-', "").as_str(), parts.get(i + 1)) {
-            ("ACUUNDERSCORE" | "ACU", _) => is = true,
-            ("NOACUUNDERSCORE", _) => is = false,
+            (n, _) if n == directive || n == "ACU" => is = true,
+            (n, _) if n.strip_prefix("NO") == Some(directive) => is = false,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
-                    is = acu_underscore(directives, is);
+                    is = by_acu(directive, directives, is);
                 }
             }
             _ => {}

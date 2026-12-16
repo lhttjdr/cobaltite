@@ -27,6 +27,10 @@ pub struct ProgramArea {
     star_in_sequence: bool,
     /// See [`ProgramArea::with_comment_directives`].
     comment_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// See [`ProgramArea::with_pipe_comments`].
+    pipe_comments: bool,
+    /// See [`ProgramArea::with_pipe_directives`].
+    pipe_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// Lines of which it is not known whether they are comments, see [`ProgramArea::problems`].
     problems: Vec<String>,
 }
@@ -92,6 +96,8 @@ impl ProgramArea {
             cheap_tabs,
             star_in_sequence: false,
             comment_directives: None,
+            pipe_comments: false,
+            pipe_directives: None,
             problems: Vec::new(),
         }
     }
@@ -119,6 +125,18 @@ impl ProgramArea {
         ProgramArea { comment_directives: Some(Box::new(after)), ..self }
     }
 
+    /// A line with `|` in its indicator area is a comment line, the first column in free format:
+    /// the directive ACUCOMMENT of Micro Focus.
+    pub fn with_pipe_comments(self, yes: bool) -> ProgramArea {
+        ProgramArea { pipe_comments: yes, ..self }
+    }
+
+    /// Whether a line with `|` in its indicator area is a comment line after each directive, when
+    /// it was or was not before: ACUCOMMENT and NOACUCOMMENT in `$SET` of Micro Focus.
+    pub fn with_pipe_directives(self, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> ProgramArea {
+        ProgramArea { pipe_directives: Some(Box::new(after)), ..self }
+    }
+
     fn nxt1(&mut self) -> Option<Data> {
         if let Some(d) = self.pending.pop_front() {
             return Some(d);
@@ -132,6 +150,7 @@ impl ProgramArea {
             Data::Tree(tree) if tree.end_token().is_some_and(|t| t.has_tag(Tag::COMPILER_DIRECTIVE)) => {
                 // For the lines after it; it is read before its areas are taken out of it.
                 let star_in_sequence = self.comment_directives.as_ref().map_or(self.star_in_sequence, |after| after(tree, self.star_in_sequence));
+                let pipe_comments = self.pipe_directives.as_ref().map_or(self.pipe_comments, |after| after(tree, self.pipe_comments));
                 let mut stripped = Vec::new();
                 strip_leading_areas(tree, &mut stripped);
                 for t in stripped {
@@ -149,6 +168,7 @@ impl ProgramArea {
                     ]));
                 }
                 self.star_in_sequence = star_in_sequence;
+                self.pipe_comments = pipe_comments;
                 self.pending.push_back(d);
                 return self.pending.pop_front();
             }
@@ -214,7 +234,7 @@ impl ProgramArea {
                     } else {
                         self.extract_all(line, Tag::PROGRAM_TEXT_AREA);
                     }
-                } else if indicates_comment(c) {
+                } else if indicates_comment(c) || (c == '|' && self.pipe_comments) {
                     self.extract(line, 0, 1, Tag::INDICATOR_AREA, format);
                     self.extract(line, 1, None, Tag::COMMENT, format);
                 } else {
@@ -237,7 +257,7 @@ impl ProgramArea {
                     ));
                 }
                 let line_is_comment =
-                    is_starred || indicator.and_then(|i| i.char_at(0)).map(indicates_comment).unwrap_or(false);
+                    is_starred || indicator.and_then(|i| i.char_at(0)).is_some_and(|c| indicates_comment(c) || (c == '|' && self.pipe_comments));
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
                 if format == SourceFormat::FIXED {
                     self.extract(line, text_from, Some(text_to), area, format);
