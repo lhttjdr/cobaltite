@@ -585,6 +585,7 @@ impl Translator<'_> {
             Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => self.no("national literals"),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => self.shown_pointer(p),
+            Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
             Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus => {
                 self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "micro-focus"))
             }

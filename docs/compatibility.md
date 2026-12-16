@@ -80,7 +80,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 
 For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. No version has had every syntax diagram compared with the grammar, so it stays "in part". Missing books (as of 2026-12-17): for `MF:1` to `MF:10`, every Language Reference before Object COBOL 4.1, COBOL 3.2 included; for `MF:12`, those of Net Express 5.0 and 5.1, Server Express 1.0 and 4.0, and all of Server Express 5.0 but some pages; for `MF:13` to `MF:15`, those of Net Express 5.1 with WrapPacks, 6.0 and Visual COBOL R1; for `MF:16` to `MF:18`, those of Visual COBOL R3 and 2.x; for 12.0, its Language Reference (only the release notes are here). For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here, and what is left is the comparison of all its diagrams with the grammar. So no cell of these rows is ✔ for the syntax.
 
-The diagrams of Enterprise Developer 11.0 (442; Visual COBOL 11.0 has the same) are compared with the grammar chapter by chapter. Done: the data division, 77 diagrams (2026-12-17). Changed by it: `AS` of `EXTERNAL`, which the grammar did not take (HRLHLHPDF316IMG, the one diagram of the clause, for files and data: `AS` has `ISO2002` and `MF`, `BY` `MF`); `OCCURS` repeated, an array of arrays (HRLHLHPDF333IMG); a qualified or subscripted name in `LINE`, `COLUMN`, `FOREGROUND-COLOR` and `BACKGROUND-COLOR` of a screen item, and `LINE` with a name and no sign (HRLHLHPDF519IMG, HRLHLHPDF508IMG, HRLHLHPDF512IMG, HRLHLHPDF503IMG); `PROMPT` without `CHARACTER` before its value, and `BLOCK CONTAINS` without `RECORDS` or `CHARACTERS`, now reported (HRLHLHPDF524IMG, HRLHLHPDF312IMG); the icons `NET` and `JVM` of `CUSTOM-ATTRIBUTE` and `NET` of `EVENT` (GUID-BAE7479C, GUID-2A637728). The boxes with `MF` inside the screen section need no marks of their own: the section is boxed `XOPEN` and `MF`, and no dialect of FLAG has `XOPEN` without `MF`. Done too: the identification and environment divisions, the compilation group and the compiler-directing statements, 72 diagrams (2026-12-17). Changed by them: a qualified or subscripted identifier as an operand of `COPY ... REPLACING`, for all dialects, as the standard has it too (HRLHLHCOMP02IMG); the icons `ISO2002` and `MF` of `LEADING` and `TRAILING`; a second source unit in a compilation group, now reported for ANS85, COBOL370, OS390 and ENTCOBOL, and a compilation group without one, taken for Micro Focus and the standard of 2002 (HRLHLHPDF101); the operator after `END OPERATOR` (HRLHLHPDF102; the format of HRLHLHPDF101 leaves it out, so it is optional); the icons `NET` and `JVM` of `END STATIC`, of `STATIC`, the attribute clause and `USING` of `CLASS-ID`, of `SYNC`, `EXTENSION`, the access modifiers, `REDEFINE`, `ABSTRACT`, `FOR`, the attribute clause and `USING` of `METHOD-ID`, of the attribute clause and `USING` of `INTERFACE-ID`, and of `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`; the icons of the specifiers of `REPOSITORY`; `EXCLUSIVE` and `ROLLBACK` (`MF`) and `MULTIPLE` (`ISO2002`) of `LOCK MODE`, and `=` (`MF`) and `SOURCE IS` (`ISO2002`) of a split key (GUID-7691A938); the header of the configuration section left out, `MF` (GUID-D063F048). Not changed: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` stay for the directives which give them (`PREPROCESS(BASIS)`, `LIBRARIAN`, `PANVALET`); `OFF OVERRIDE` of `>>DEFINE`, which the diagram does not have, goes to the unknown directives anyway; the delegate has `NET` and `JVM` in one diagram and `NET` in the others, which no dialect of FLAG tells apart. Done too: the concepts of the language (part 1) and the additional topics of part 3 (the report writer, debugging, segmentation, the double-byte characters, the extensions of object-oriented COBOL and of XML, and the other dialects), 77 diagrams (2026-12-17). Changed by them: an arithmetic expression as a subscript after a qualifier, which only a name without one could have, reported as that one is for ANS85, COBOL370, OS390 and ENTCOBOL (HRLHLHCLANU045F002, HRLHLHCLAN26IMG); `OMITTED` as an argument of an inline method invocation (HRLHLHCLAN33IMG); `ADDRESS OF PROGRAM` for Micro Focus, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG); a segment number in the header of a declarative section, and at least one operand of `USE FOR DEBUGGING` (HRLHLHDEBU04IMG, HRLHLHPDF601IMG); the division header before `CLASS-OBJECT` (HRLHLHOOXT05IMG); `INVOKED` needed and `AS` not, also after `OR` (HRLHLHOOXT08IMG; the grammar had it the other way round), where a signature with `FUNCTION` defines no statement; `USAGE` left out before `DISPLAY` in a report group, and `SEPARATE` needed by `SIGN` there (HRLHLHRWRI21IMG, HRLHLHRWRI0Y). The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI01IMG, HRLHLHRWRI05IMG) can be read when enlarged three times, and match the grammar. Not changed: `ZEROS` of `BLANK WHEN` in a report group has `OSVS` and `MF` but not `VSC2`, and no dialect of FLAG with `VSC2` has the report writer; the formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused. Compared so far: 226 of 442 diagrams.
+The diagrams of Enterprise Developer 11.0 (442; Visual COBOL 11.0 has the same) are compared with the grammar chapter by chapter. Done: the data division, 77 diagrams (2026-12-17). Changed by it: `AS` of `EXTERNAL`, which the grammar did not take (HRLHLHPDF316IMG, the one diagram of the clause, for files and data: `AS` has `ISO2002` and `MF`, `BY` `MF`); `OCCURS` repeated, an array of arrays (HRLHLHPDF333IMG); a qualified or subscripted name in `LINE`, `COLUMN`, `FOREGROUND-COLOR` and `BACKGROUND-COLOR` of a screen item, and `LINE` with a name and no sign (HRLHLHPDF519IMG, HRLHLHPDF508IMG, HRLHLHPDF512IMG, HRLHLHPDF503IMG); `PROMPT` without `CHARACTER` before its value, and `BLOCK CONTAINS` without `RECORDS` or `CHARACTERS`, now reported (HRLHLHPDF524IMG, HRLHLHPDF312IMG); the icons `NET` and `JVM` of `CUSTOM-ATTRIBUTE` and `NET` of `EVENT` (GUID-BAE7479C, GUID-2A637728). The boxes with `MF` inside the screen section need no marks of their own: the section is boxed `XOPEN` and `MF`, and no dialect of FLAG has `XOPEN` without `MF`. Done too: the identification and environment divisions, the compilation group and the compiler-directing statements, 72 diagrams (2026-12-17). Changed by them: a qualified or subscripted identifier as an operand of `COPY ... REPLACING`, for all dialects, as the standard has it too (HRLHLHCOMP02IMG); the icons `ISO2002` and `MF` of `LEADING` and `TRAILING`; a second source unit in a compilation group, now reported for ANS85, COBOL370, OS390 and ENTCOBOL, and a compilation group without one, taken for Micro Focus and the standard of 2002 (HRLHLHPDF101); the operator after `END OPERATOR` (HRLHLHPDF102; the format of HRLHLHPDF101 leaves it out, so it is optional); the icons `NET` and `JVM` of `END STATIC`, of `STATIC`, the attribute clause and `USING` of `CLASS-ID`, of `SYNC`, `EXTENSION`, the access modifiers, `REDEFINE`, `ABSTRACT`, `FOR`, the attribute clause and `USING` of `METHOD-ID`, of the attribute clause and `USING` of `INTERFACE-ID`, and of `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`; the icons of the specifiers of `REPOSITORY`; `EXCLUSIVE` and `ROLLBACK` (`MF`) and `MULTIPLE` (`ISO2002`) of `LOCK MODE`, and `=` (`MF`) and `SOURCE IS` (`ISO2002`) of a split key (GUID-7691A938); the header of the configuration section left out, `MF` (GUID-D063F048). Not changed: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` stay for the directives which give them (`PREPROCESS(BASIS)`, `LIBRARIAN`, `PANVALET`); `OFF OVERRIDE` of `>>DEFINE`, which the diagram does not have, goes to the unknown directives anyway; the delegate has `NET` and `JVM` in one diagram and `NET` in the others, which no dialect of FLAG tells apart. Done too: the concepts of the language (part 1) and the additional topics of part 3 (the report writer, debugging, segmentation, the double-byte characters, the extensions of object-oriented COBOL and of XML, and the other dialects), 77 diagrams (2026-12-17). Changed by them: an arithmetic expression as a subscript after a qualifier, which only a name without one could have, reported as that one is for ANS85, COBOL370, OS390 and ENTCOBOL (HRLHLHCLANU045F002, HRLHLHCLAN26IMG); `OMITTED` as an argument of an inline method invocation (HRLHLHCLAN33IMG); `ADDRESS OF PROGRAM` for Micro Focus, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG); a segment number in the header of a declarative section, and at least one operand of `USE FOR DEBUGGING` (HRLHLHDEBU04IMG, HRLHLHPDF601IMG); the division header before `CLASS-OBJECT` (HRLHLHOOXT05IMG); `INVOKED` needed and `AS` not, also after `OR` (HRLHLHOOXT08IMG; the grammar had it the other way round), where a signature with `FUNCTION` defines no statement; `USAGE` left out before `DISPLAY` in a report group, and `SEPARATE` needed by `SIGN` there (HRLHLHRWRI21IMG, HRLHLHRWRI0Y). The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI01IMG, HRLHLHRWRI05IMG) can be read when enlarged three times, and match the grammar. Not changed: `ZEROS` of `BLANK WHEN` in a report group has `OSVS` and `MF` but not `VSC2`, and no dialect of FLAG with `VSC2` has the report writer; the formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused. Done too: the first part of the procedure division (its header, the conditions, the functions, `ACCEPT`, `ADD` and the managed statements), 108 diagrams (2026-12-17). Changed by it: `END-SYNC` optional (GUID-B920BABB); `ACCEPT ... FROM ENVIRONMENT` for Micro Focus, format 6 of Enterprise Developer 4.0 to 11.0 (GUID-8DFE6307), which the grammar had for `DIALECT"ACU"` alone; `ESCAPE` without `KEY`, and the exception phrases with the other operands of format 3, now reported for Micro Focus (HRLHLHPDF803IMG); `RANDOM` with empty parentheses (HRLHLHPDF745IMG) and `PERFORM ... FOREVER` now only for GnuCOBOL, as no manual of Micro Focus has them (checked for `FOREVER`: `PERFORM` of Enterprise Developer and Visual COBOL 3.0 to 11.0, Net Express 3.0 to 4.0 and Server Express 2.0, where the word is only one of the `RETRY` phrase of ISO2002); the icon `MF` of `FRACTION-PART`, `LENGTH-AN`, `DECLARE` and `INSTANCE OF`, and `NET` and `JVM` of `CREATE` and `RESET` of a collection, of the collection and resource forms of `PERFORM`, and of `GIVING` in place of `USING`, `AS` after a parameter and after the returned item, and `YIELDING` in the header of the procedure division (GUID-A39F9673); `COL` of `ACCEPT` format 4, boxed `MF` (HRLHLHPDF804IMG). Not changed: an in-line `PERFORM` of one statement without `END-PERFORM`, which the diagram of 11.0 does not show, stays for Micro Focus, as Enterprise Developer and Visual COBOL 3.0 and Net Express 3.0 to 4.0 have a syntax rule with the icon `MF` that `END-PERFORM` can be left out after a statement. Done too: the statements from `ALTER` to `XML`, 108 diagrams (2026-12-17). Changed by them: `CHAIN ... USING` without `BY REFERENCE` before `OMITTED`, and with at least one operand (GUID-0A73140E); `SET SIZE OF` with a value for each dimension (GUID-C49355E8) and sub-arrays in parentheses in `SET CONTENT OF` (HRLHLHPDFC03); `BY`, `INTO` and `BY` optional in `START` of a thread (HRLHLHPDFC45IMG); `XML PARSE` without a procedure before any statement (HRLHLHPDFC48IMG); `COMMIT` alone (HRLHLHPDF815IMG); `NAMED` and `CHANGED` once for all operands of `EXHIBIT`, which GnuCOBOL takes before each (HRLHLHPDF12907IMG); `GIVING` only after `EXIT PROGRAM` (HRLHLHPDF911IMG); more procedure names in `GO TO` only with `DEPENDING` (HRLHLHPDF913IMG, HRLHLHPDF914IMG); the icons: no statement after `WHEN`, `MF` in `SEARCH` and `VSC2` `MF` in `SEARCH ALL` (HRLHLHPDFC05IMG, HRLHLHPDFC06IMG, read enlarged three times), the parts of `INVOKE` boxed `MF` (HRLHLHPDF922IMG), more groups of `SET ... TO TRUE` or `FALSE`, `MF` `JVM` `NET` (GUID-5A2A8882), `UNSTRING` without `OR`, `OSVS` `MF`, a literal, an expression and `LENGTH OF` after `BY CONTENT` of `CALL`, `VSC2` `MF`, while an identifier is `ANS85` (GUID-53ED6D97), `END-IF` after `NEXT SENTENCE`, `VSC2` `MF` (GUID-49AC93D0), and `ADDRESS OF` and `NULL` in a comparison of pointers, `VSC2` `MF` (HRLHLHPDF60E). The second alternative of `GO TO` format 1 is boxed `MF`, and `END-STRING` `ANS85`, which the grammar has. The 442 diagrams of the first count are compared. A second count found 121 more images on the pages of 11.0, under headings other than the general format (formats of `WRITE`, `CLOSE`, `USE`, `COMPUTE`, `WAIT`, the skeletons of the file description, the comparison conditions, the XML syntax, the pages of JVM COBOL and others), not all of them syntax diagrams; they come next.
 
 ² The manuals are, for RM/COBOL: Language Reference Manual, second edition, and the
 Syntax Summary of Micro Focus; for Fujitsu: COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0) and
@@ -247,7 +247,9 @@ argument gets its default. The `RETURNING` item is moved to the item after `RETU
 value of the function; functions are performed before their statement, those in arguments first. `DECLARE` gives
 its items their values each time it is executed. A section can perform itself, as the Fibonacci example of
 GUID-5F718DAC does: each `PERFORM` keeps the parameters, the `RETURNING` item and the locals of the section, and what
-its statements use, and gives them back after it. Control which goes on into a parameterized section ends the
+its statements use, and gives them back after it. In a recursive program each call has its own items of `DECLARE` and
+of parameterized sections, as at first, as `DECLARE"2"`, the default, allocates them each time their block is entered,
+and `DECLARE"1"` puts them in `LOCAL-STORAGE` (GUID-E7356F19). Control which goes on into a parameterized section ends the
 program, as HRLHLHPDF601 does not allow it. The examples of GUID-B798A606 give the output shown there; that of
 example 2 has `i0 =` for `i1 =`, that of example 6 one digit less than `BINARY-LONG` has, and example 4 writes
 `b(a(8,9 + c(5)))` with an output for two arguments, while a comma is only a separator with a space after it
@@ -796,7 +798,7 @@ their bytes is that of `COMP-5` (see above).
 | `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
 | `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
 | `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
-| Java | ◐ not yet `ALLOCATE`, `FREE` and pointers to programs (see [Translating to Java](#translating-to-java)) | ◐ the same | ◐ the same |
+| Java | ◐ see [Translating to Java](#translating-to-java) | ◐ the same | ◐ the same |
 
 `USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` of Micro
 Focus are refused. No manual tells their size: neither the `USAGE` clause of Visual COBOL and Enterprise
@@ -1082,36 +1084,83 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - The `WORKING-STORAGE` of a class, which all its objects share (11.5.2); `CLASS-OBJECT` with its
   `OBJECT-STORAGE`, of which the class object has one copy for each class of its hierarchy (11.4.1);
   `OBJECT` with its `OBJECT-STORAGE`, one copy for each object, also of what it inherits (11.3.2).
-- `METHOD-ID` with the name as a literal or a word; `USING` and `RETURNING`, which are as for a program
-  which is called (11.6.1), so the parameters are `BY REFERENCE`; `LOCAL-STORAGE`, `EXIT METHOD`.
-- `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS` and `SUPER`, with the name of the
-  method as a literal or, for a universal object reference, in an item; `USING` `BY REFERENCE` and, for
-  an object reference of a class, `BY CONTENT`; `RETURNING` and `GIVING`. A method is found by its name,
-  in any case, as OOCTRL(+F) folds names, in the class and those it inherits from, then for a class
-  object in Behavior, then in Base. If none has it, Base sends "doesNotUnderstand", which ends the run
-  (11.3.1).
+- `METHOD-ID` with the name as a literal or a word; `USING`, also `BY VALUE`, and `RETURNING`, which
+  are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
+- `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of
+  the method as a literal or in an item; `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with
+  `SELF`, `SELFCLASS` and `NIL` as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
+  ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of
+  lrpdf9, HRLHLHPDF90D). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
+  class and those it inherits from, then for a class object in Behavior, then in Base. If none has
+  it, Base sends "doesNotUnderstand" back to the object (11.3.1): a method of that name which a class
+  has of its own is executed if it has no parameters and no `RETURNING`, and the program goes on
+  after the `INVOKE`; without one the run ends.
+- `NIL`, "an object reference referencing a nil object", which the Checker inserts into each program
+  (11.7): it is null, as "An object handle with value x"0000" always refers to the NilObject" (14.2.1).
+  It is no reserved word in Visual COBOL (HRLHLHARES01U005), so an item of that name is used instead.
 - Object references are `NULL` at first, also where the other data is spaces: "A data item of class
-  object is initialized to null" (lrpdf4, HRLHLHPDF40R).
+  object is initialized to null" (lrpdf4, HRLHLHPDF40R). `INITIALIZE` sets them as pointers
+  (HRLHLHPDF90B): to `NULL` with INITPTR, to identifier-2 of `REPLACING OBJECT-REFERENCE`, and
+  FASTINIT copies them.
 - Of the class library: `new` of Behavior; `initializeClass` of Behavior, an "Empty initialization method for classes" (clbeha0c);
   `isClass`; `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it
   later ends the run; `class`, the class object; `copy` and `basicCopy`, a shallow copy; `equal`,
   whether it is the same object, as 1 or 0 (17.2.1); `hash`, "the object reference to the object"
   (17.3), here a number of Cobaltite's own.
+- Of Base for an object, with the name of its class in lower case, as "checkaccount" for
+  CheckAccount (17.4.1): `className`, that name in a CharacterArray (clbase06); `description`, "an
+  instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
+  displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
+  object has a method of the name in a CharacterArray, of its class, one it inherits from,
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0.
+- Of CharacterArray, `CharacterArray is class "chararry"` (clchar00): `withValue`, from a string
+  which ends with a null (clchar1g); `withLengthValue`, from as many bytes of an item (clchar1f);
+  `display`, its characters (clchar0k); `getValue`, into an item at least as long (clchar0p);
+  `setValue`, "the same number of bytes ... as the current size" (clchar19); `sizeInBytes`
+  (clchar1a); `equal` with one of the same length, 1 or 0 (clchar0l); and `finalize` and
+  `isClass` of Base. "display" of the class library does not end the line: "display" of a
+  collection displays all its elements "between parentheses" by sending each one "display"
+  (17.4.1), and the tutorial of collections has `display " "` after "display" of a
+  CharacterArray (7.1).
+- Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
+  whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
+  `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
+  which gives back `NULL` (clnill0a). For a name which it does not have, the run ends with
+  "doesNotUnderstand" (10.6.1).
 
 These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
   files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); arguments and parameters `BY VALUE`; `ON EXCEPTION` of `INVOKE`, which the manuals of
-  Micro Focus do not have; `SELFCLASS` in a class method, which is the metaclass Behavior; settings
-  of OOCTRL.
-- A "doesNotUnderstand" which a class has of its own, as the manual does not tell what it gets, and a
-  message which an object of a class without Base has no method for.
-- The other methods of Base and Behavior: `basicnew`, whose page is not in the copies of the reference
-  which are left; `className`, `description`, `display`, `respondsTo`, `implements` and `Name`,
-  which need objects of CharacterArray; and all others. The other classes of the library are
-  listed in [todo.md](todo.md).
-- `INITIALIZE` of object references, and `REPLACING OBJECT-REFERENCE`.
+  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; settings of OOCTRL.
+- `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the
+  images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0
+  (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt)
+  and in Net Express 3.0, 3.1 and 4.0 (lrpdf9, lrooxt) tells of no exception or overflow. The
+  images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not
+  be had.
+- The other methods of the NilObject (clnill02): `asParameter`, `copy`, `deepCopy`, `display`,
+  `finalize`, `getAddress` and `new`, whose pages are not in the copies of the class library
+  reference of Server Express 2.0 which are left; the references of Net Express 3.0, 3.1 and 4.0,
+  Server Express 4.0 and 5.1 and Object COBOL 4.1, which were looked for, are not archived, and
+  the later books have no class nilobject; `storingObjects`, whose page (clnill0b) does not tell
+  what it gives back for the NilObject; and the methods of Base and Behavior, of which the
+  reference does not tell what the NilObject does with them.
+- A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
+  `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
+  without Base has no method for.
+- The other methods of Base and Behavior: `basicnew` and `Name`, whose pages are not in the copies
+  of the reference which are left; `className`, `description` and `display` for a class object,
+  and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
+  gives it, as the manual does not tell which of the two names the class at run time (11.2);
+  `implements`, as the reference does not tell whether the methods which an instance inherits
+  count; and all others.
+- The other methods of CharacterArray: among them `new` and `withLength`, whose "contents are
+  undefined" (clchar14, clchar1e); `hash`, "calculated from its contents" in a way the page does
+  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` with
+  one of another length, as the page does not tell how they are compared; and reading or writing
+  past the end of an item. A class which inherits from CharacterArray. The other classes of the
+  library are listed in [todo.md](todo.md).
 
 ### The command line and the environment
 
@@ -1122,7 +1171,8 @@ environment variables of the computer. With `--input` both are [in the descripti
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"`, `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✘ not run yet; the parser takes it, as format 6 of `ACCEPT` (Enterprise Developer 4.0 to 11.0) |
+| `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
 | Spaces at the end of what a variable is set to | are cut off | are part of it |
 | `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |
 
@@ -1295,6 +1345,25 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   (GUID-EBF6F038), so `WS_A` is `WS-A`, also in reserved words such as `WORKING_STORAGE`. Its page says COBOL words, so
   literals and what is between `EXEC` and `END-EXEC` are left as they are, and so are the names in `COPY`, which come
   before. It holds from where it is set, up to `NOACU-UNDERSCORE`.
+- With `ACUCOMMENT` of Micro Focus, which `DIALECT"ACU"` and `ACU` set too, a line with `|` in its indicator area is a
+  comment line, in free format one with `|` in the first column; `$SET` can turn it on and off anywhere. Its page
+  (GUID-200F1867, online for Visual COBOL 2.3 to 7.0; only in the tables of contents of Enterprise Developer 5.0 to 11.0 and
+  Visual COBOL 5.0 to 11.0 here) says "lines of code starting with a pipe", without a column. ACUCOBOL-GT has `|` only in
+  its terminal format, where it starts the identification area, a comment to the end of the line, anywhere outside a
+  literal (2.2.2 of the Reference Manual of 8.1.3), and the terminal format of Micro Focus does not have it
+  (GUID-E09B1605). The indicator area is taken, as where the other comment lines are marked; a `|` elsewhere is
+  not taken, and fails to compile.
+- `REMAINDER"1"`, the default, computes the remainder "by the algorithm of ANSI 85", and `REMAINDER"2"` with an
+  auxiliary quotient which has a sign and digits enough, as IBM's compilers (HRCDRHCDIR96). By the rules of `DIVIDE`
+  that quotient is identifier-3 (HRLHLHPDF80E), and ANSI X3.23-1985 tells that where it is edited or `ROUNDED` it is a
+  field with the digits, the point and the sign or none of identifier-3, truncated (VI-81). So with `"1"`,
+  `DIVIDE -7 BY 2 GIVING Q REMAINDER R` with `Q PIC 9` gives `Q` 3 and `R` -13, and `DIVIDE 100 BY 3` with it 3 and 91;
+  with `"2"`, -1 and 1. This is the rule `run.remainder` (`"stored-quotient"` or `"whole-quotient"`), which
+  `ISO1985` has as `"stored-quotient"`. A quotient in `COMP-5`, `COMP-X`, or `COMP` without `TRUNC`, can have more
+  digits than its picture, and with `"1"` and without `ROUNDED` such a `DIVIDE` is refused. cobc 3.2 takes the whole
+  quotient with `-std=default`, `ibm`, `mf` and `cobol85` (-7 / 2 into `PIC 9` gives `R` -1), as before; for IBM
+  its manual says "the quotient" (DIVIDE, page 338 of the Language Reference of Enterprise COBOL 6.4), so the whole
+  one is open there.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
@@ -1599,7 +1668,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base and Behavior of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -1610,9 +1679,10 @@ program with anything which is not supported. It follows the rules of
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
 `COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign, and its files: records of different lengths
 with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE`, parameterized sections and pointers are translated too; a section which
-also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Recursive programs are translated as well. Still refused for Micro Focus:
-`COMP-1` and `COMP-2`,
-and items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
+also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Recursive programs are translated as well. `COMP-1` and `COMP-2` of Micro Focus are
+translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups, while computing and
+comparing with them is refused by both. Items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole are its bytes, as
+`cobaltite run` refuses all else with them. A program which needs another one
 is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).
 
@@ -1626,8 +1696,8 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
-| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, but not if it has programs in it, parameterized sections or `DECLARE`; others are refused if they can be |
-| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, and `GIVING ADDRESS OF` of Micro Focus. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: such a parameter called with a copy, the address of a parameter which the program only passes on, or of a parameter of a parameterized section, which Java has as copies; `ALLOCATE`, `FREE` and pointers to programs not yet |
+| `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be |
+| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: such a parameter called with a copy, the address of a parameter which the program only passes on, or of a parameter of a parameterized section, which Java has as copies, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | Classes, methods, `INVOKE`, object references | ✘ |

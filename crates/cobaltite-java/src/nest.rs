@@ -354,8 +354,14 @@ fn operation(o: &mut Operation, f: Change) {
             place(pointer, f);
             expression(by, f);
         }
+        Operation::Allocate { size, first, to, .. } => {
+            expression(size, f);
+            first.iter_mut().for_each(|o| operand(o, f));
+            to.iter_mut().for_each(|p| place(p, f));
+        }
+        Operation::Free { pointer } => place(pointer, f),
         // Nor does one with these.
-        Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } => {}
+        Operation::SetObject { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}

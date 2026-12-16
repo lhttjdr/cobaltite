@@ -6,6 +6,7 @@ name = "GC-run"
 [run]
 arithmetic = "exact"
 division-by-zero = "ignored"
+remainder = "whole-quotient"
 data-without-value = "initialized"
 separate-signs-without-value = "zero"
 max-digits = 38

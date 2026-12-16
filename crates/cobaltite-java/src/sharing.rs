@@ -223,6 +223,13 @@ impl World<'_> {
                 }
             }
         }
+        // Storage where a pointer says can be freed, or be somewhere else, during the call: the
+        // parameter is that storage.
+        for (i, (_, root, _, _, _, owner)) in passed.iter().enumerate() {
+            if all[*owner].1.based.iter().any(|b| b.record == *root) {
+                shared.insert(i);
+            }
+        }
         for i in shared {
             let (n, root, own, _, _, owner) = &passed[i];
             self.sharing.shared[id].insert(*n);

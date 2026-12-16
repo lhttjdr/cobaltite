@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
-use cobaltite_semantics::{ItemId, Section, Usage};
+use cobaltite_semantics::{ItemId, Section};
 
 use crate::calls::changed_places;
 use crate::data::{is_text, number_of_item, size_of};
@@ -319,7 +319,7 @@ impl Translator<'_> {
     fn cleared(&self, item: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let i = &self.program.items[item];
         let size = size_of(i);
-        if i.usage == Usage::Pointer {
+        if i.usage.is_pointer() {
             // NULL, if INITIALIZE sets pointers.
             return Ok(if self.initializes_pointers() { vec![(0, vec![0; size])] } else { Vec::new() });
         }
@@ -609,7 +609,7 @@ impl Translator<'_> {
         let little = self.ir.rules.has_little_pointers();
         let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
         let (java, value, code) = match number {
-            _ if i.usage == Usage::Pointer => (
+            _ if i.usage.is_pointer() => (
                 "long",
                 format!("Cobol.pointerOf({area}part({at}, {size}).text(), {little})"),
                 format!("Cobol.pointerBytes(value, {size}, {little}, {quoted_name})"),

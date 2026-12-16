@@ -157,12 +157,16 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
 }
 
 pub(crate) fn is_text(i: &DataItem) -> bool {
-    i.usage == Usage::Display
+    let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
             matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
                 || (p.category == Numeric && i.blank_when_zero)
-        })
+        });
+    // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
+    // representation refuses all which uses one of them by itself, as the interpreter does not
+    // know their code page, so only the groups with them are used.
+    is_display || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
 }
 
 pub(crate) fn size_of(i: &DataItem) -> usize {
@@ -261,6 +265,12 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             place(pointer, out);
             expression(by, out);
         }
+        Operation::Allocate { size, first, to, .. } => {
+            expression(size, out);
+            first.iter().for_each(|o| operand(o, out));
+            to.iter().for_each(|t| place(t, out));
+        }
+        Operation::Free { pointer } => place(pointer, out),
         // These are refused where the statement is.
         _ => {}
     }
@@ -417,6 +427,14 @@ impl<'a> Translator<'a> {
                 self.fields.externals.insert(chain[0], n);
             }
             used.extend(chain);
+        }
+        // A record where a pointer says is there when only its address is used.
+        for b in &self.ir.based {
+            let is_used = places.iter().any(|q| q.item.is_none() && q.area == b.pointer.area && q.address == b.pointer.address);
+            if is_used && !self.is_section_parameter(b.record) && p.has(b.record) {
+                bases.entry(b.record).or_insert(None);
+                used.insert(b.record);
+            }
         }
         for (item, address) in self.find_keys(&used) {
             let chain = self.fields.chain(p, item);
@@ -653,7 +671,7 @@ impl<'a> Translator<'a> {
                 fields.extend(starts.into_iter().map(|s| format!("        {s}")));
                 fields.push("    }".into());
             }
-            if self.fields.start_local_storage.is_some() && self.program.items[item].section == Section::LocalStorage {
+            if self.fields.start_local_storage.is_some() && self.is_per_call(item) {
                 let (declared, starts, names) = set_later(fields.split_off(from));
                 fields.extend(declared);
                 local.extend(starts);
@@ -758,8 +776,14 @@ impl<'a> Translator<'a> {
 
     /// Whether there are data which are new for each call.
     pub fn has_local_storage(&self) -> bool {
-        let is_local = |i: ItemId| self.program.items[i].section == Section::LocalStorage;
-        self.is_called() && self.fields.records.iter().any(|r| is_local(r.0) && !self.fields.hidden.contains(&r.0))
+        self.is_called() && self.fields.records.iter().any(|r| self.is_per_call(r.0) && !self.fields.hidden.contains(&r.0))
+    }
+
+    /// Whether each call has a record of its own, as at first: LOCAL-STORAGE, and in a recursive
+    /// program those of DECLARE and of parameterized sections, as in the interpreter.
+    fn is_per_call(&self, record: ItemId) -> bool {
+        self.program.items[record].section == Section::LocalStorage
+            || self.ir.is_recursive && self.program.locals.iter().any(|l| l.item == record)
     }
 
     /// Groups in groups need the same methods as these.
@@ -847,7 +871,7 @@ impl<'a> Translator<'a> {
         let i = &self.program.items[item];
         let number = self.format(item);
         let java = match number.and_then(|n| n.java(size_of(i))) {
-            _ if i.usage == Usage::Pointer => "long",
+            _ if i.usage.is_pointer() => "long",
             Some(java) => java,
             None if is_text(i) => "String",
             None => {
@@ -855,7 +879,7 @@ impl<'a> Translator<'a> {
                 return Ok(None);
             }
         };
-        let all = match i.usage == Usage::Pointer {
+        let all = match i.usage.is_pointer() {
             true => self.first_pointers(item),
             false => self.initial_values(item, number)?,
         };
@@ -1058,11 +1082,11 @@ impl<'a> Translator<'a> {
                 });
                 continue;
             }
-            if i.usage == Usage::Pointer && !self.initializes_pointers() {
+            if i.usage.is_pointer() && !self.initializes_pointers() {
                 continue;
             }
             let value = match i.usage {
-                Usage::Pointer => "0".to_string(),
+                _ if i.usage.is_pointer() => "0".to_string(),
                 _ => match self.initialized(c) {
                     Some(value) => value,
                     None => return error(&i.node, "not supported in Java: INITIALIZE of a group with this item"),

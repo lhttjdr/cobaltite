@@ -43,7 +43,7 @@ declare i32 @cbl_outcome(ptr)
 declare void @cbl_succeed(ptr)
 declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr)
 declare i32 @cbl_whole_quotient(ptr, i32, i32)
-declare i32 @cbl_remainder(ptr, i32, i32, i32, i32)
+declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i32)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32)
 declare i64 @cbl_part(ptr, i32, i32, i64, i64, i1 zeroext, i32, ptr)
@@ -1600,7 +1600,7 @@ impl<'a> Gen<'a> {
                         let b = self.expression(divisor, ty, None);
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
                         let end = self.computed(*checked);
-                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
+                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
                         self.store(&q, &quotient.to, quotient.rounded, *checked);
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();

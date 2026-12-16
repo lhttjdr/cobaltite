@@ -745,9 +745,10 @@ pub unsafe extern "C" fn cbl_limited_division(
     let (x, y) = (*Decimal::of(c.num(a)), *Decimal::of(c.num(b)));
     let decimals = statements::quotient_decimals(c.kind(kind));
     let most = c.rules(program).most_digits().expect("is limited");
+    let stored = c.rules(program).remainder_of_stored_quotient.then(|| statements::stored_quotient(c.kind(kind)));
     cbl_arithmetic(ctx, checked);
     let c = &mut *ctx;
-    match statements::limited_division(x, y, decimals, rounded, most) {
+    match statements::limited_division(x, y, decimals, rounded, most, stored) {
         Ok((q, r)) => {
             *quotient = c.keep(Num::Decimal(q));
             *rest = c.keep(Num::Decimal(r));
@@ -779,12 +780,13 @@ pub unsafe extern "C" fn cbl_whole_quotient(ctx: *mut Ctx, a: u32, b: u32) -> u3
 
 /// The remainder after the quotient of [`cbl_whole_quotient`] is stored into an item.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_remainder(ctx: *mut Ctx, a: u32, b: u32, quotient: u32, kind: u32) -> u32 {
+pub unsafe extern "C" fn cbl_remainder(ctx: *mut Ctx, program: u32, a: u32, b: u32, quotient: u32, kind: u32) -> u32 {
     let ctx = &mut *ctx;
     let scale = statements::quotient_scale(ctx.kind(kind));
+    let stored = ctx.rules(program).remainder_of_stored_quotient.then(|| statements::stored_quotient(ctx.kind(kind)));
     let result = match (ctx.num(a).clone(), ctx.num(b).clone(), ctx.num(quotient).clone()) {
-        (Num::Forty(x), Num::Forty(y), Num::Forty(q)) => statements::remainder_after(&x, &y, &q, scale),
-        (Num::Exact(x), Num::Exact(y), Num::Exact(q)) => statements::remainder_after(&x, &y, &q, scale),
+        (Num::Forty(x), Num::Forty(y), Num::Forty(q)) => statements::remainder_after(&x, &y, &q, scale, stored),
+        (Num::Exact(x), Num::Exact(y), Num::Exact(q)) => statements::remainder_after(&x, &y, &q, scale, stored),
         _ => unreachable!("is for Micro Focus and GnuCOBOL"),
     };
     match result {

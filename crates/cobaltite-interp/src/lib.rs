@@ -1074,7 +1074,8 @@ impl<'a> Machine<'a> {
                 let Some((a, b)) = values else { return Ok(()) };
                 let decimals = statements::quotient_decimals(&quotient.to.kind);
                 let most = self.rules().most_digits().expect("is limited");
-                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most)?))?;
+                let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
+                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
                 self.store(quotient, rounding, *checked)?;
                 if self.outcome == Outcome::Succeeded {
@@ -1226,7 +1227,8 @@ impl<'a> Machine<'a> {
         })?;
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = statements::quotient_scale(&quotient.to.kind);
-        let remainder = statements::remainder_after(&a, &b, &all, scale)?;
+        let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
+        let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
         self.store(quotient, all, checked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {

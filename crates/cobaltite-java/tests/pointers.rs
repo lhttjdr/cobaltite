@@ -250,3 +250,99 @@ fn pointers_into_records_of_files() {
          SET P DOWN BY 2 SET ADDRESS OF L TO P DISPLAY L SET P UP BY 7 CLOSE F.\n";
     check_groups_by("ptr-files", &[vec![source.to_string()]], &[], Dialect::MicroFocus);
 }
+
+const BASED: &str = "WORKING-STORAGE SECTION.
+01 P USAGE POINTER.
+01 Q USAGE POINTER.
+01 N PIC 9(9) VALUE 5.
+01 D PIC 9V9 VALUE 4.5.
+01 B BASED. 05 B1 PIC X(3) VALUE 'ABC'. 05 B2 PIC 9(3). 05 FILLER PIC X(2). 05 B3 PIC 9(4) COMP VALUE 7.
+LINKAGE SECTION.
+01 L PIC X(5).
+01 K PIC X(20).";
+
+const LINKED: &str = "WORKING-STORAGE SECTION.
+01 P USAGE POINTER.
+01 Q USAGE POINTER.
+01 N PIC S9(9) VALUE 5.
+01 D PIC 9V9 VALUE 4.5.
+LINKAGE SECTION.
+01 B. 05 B1 PIC X(3) VALUE 'ABC'. 05 B2 PIC 9(3). 05 FILLER PIC X(2). 05 B3 PIC 9(4) COMP VALUE 7.
+01 L PIC X(5).
+01 K PIC X(20).";
+
+/// ALLOCATE and FREE, with the addresses of the interpreter: storage which was given back has
+/// another address when it is used again.
+#[test]
+fn allocate_and_free() {
+    let both = [
+        "ALLOCATE B INITIALIZED RETURNING P DISPLAY B1 '/' B2 '/' B3 IF P = ADDRESS OF B DISPLAY 'P' END-IF
+        MOVE 'XYZ' TO B1 ALLOCATE B INITIALIZED SET ADDRESS OF L TO P DISPLAY L(1:3) B1
+        FREE P IF P = NULL AND ADDRESS OF L NOT = NULL DISPLAY 'FREE' END-IF DISPLAY L",
+        "ALLOCATE N CHARACTERS INITIALIZED RETURNING P SET ADDRESS OF L TO P
+        IF L = LOW-VALUES DISPLAY 'LOW' END-IF MOVE 'ABCDE' TO L SET Q TO P ALLOCATE 5 CHARACTERS RETURNING P DISPLAY L
+        IF P NOT = Q DISPLAY 'OTHER' END-IF SET ADDRESS OF K TO Q DISPLAY K",
+        "MOVE 0 TO N ALLOCATE N CHARACTERS RETURNING P IF P = NULL DISPLAY 'NULL' END-IF
+        ALLOCATE 2 * 3 + 1 CHARACTERS RETURNING P IF P NOT = NULL DISPLAY 'SOME' END-IF",
+        "PERFORM 3000 TIMES ALLOCATE 1000000 CHARACTERS RETURNING P IF P = NULL DISPLAY 'NONE' END-IF FREE P END-PERFORM DISPLAY 'DONE'",
+        "ALLOCATE 1073741824 CHARACTERS RETURNING P ALLOCATE 1 CHARACTERS RETURNING Q IF Q = NULL DISPLAY 'FULL' END-IF",
+    ];
+    let gnucobol = [
+        "ALLOCATE 5 CHARACTERS INITIALIZED TO 'AB' RETURNING P SET ADDRESS OF L TO P DISPLAY L '.'
+        ALLOCATE 5 CHARACTERS INITIALIZED TO ALL 'XY' RETURNING P SET ADDRESS OF L TO P DISPLAY L '.' DISPLAY P",
+        "FREE P SET P TO ADDRESS OF N SET Q TO P FREE P IF P = Q DISPLAY 'KEPT' END-IF
+        ALLOCATE B FREE B IF ADDRESS OF B = NULL DISPLAY 'NULL' END-IF
+        ALLOCATE B SET P TO ADDRESS OF B SET Q TO P FREE P FREE Q IF Q NOT = NULL DISPLAY 'TWICE' END-IF
+        FREE ADDRESS OF B DISPLAY B1",
+    ];
+    let ibm = [
+        "ALLOCATE D CHARACTERS INITIALIZED RETURNING P SET ADDRESS OF L TO P IF L = LOW-VALUES DISPLAY 'FIVE' END-IF",
+        "ALLOCATE B LOC 24 RETURNING P IF P NOT = NULL DISPLAY 'YES' END-IF DISPLAY P",
+        "FREE P",
+        "ALLOCATE 9 CHARACTERS RETURNING P SET Q TO P FREE P FREE Q",
+    ];
+    let all = |more: &[&'static str]| both.iter().chain(more).copied().collect::<Vec<&str>>();
+    check_groups_by("ptr-alloc", &groups("PALLOC", BASED, &all(&gnucobol)), &[], Dialect::GnuCobol);
+    check_groups_by("ptr-alloc-ibm", &groups("PALLOCI", LINKED, &all(&ibm)), &[], Dialect::Ibm);
+    // A program cannot go on with what another one has freed.
+    let main = heading("T", "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).", "",
+        "ALLOCATE 4 CHARACTERS RETURNING P SET ADDRESS OF L TO P CALL 'S' USING L P STOP RUN.\nEND PROGRAM T.");
+    let sub = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).\n01 Q USAGE POINTER.", " USING K Q", "MOVE 'A' TO K DISPLAY K FREE Q DISPLAY K GOBACK.\nEND PROGRAM S.");
+    check_calls("PFREED", Dialect::GnuCobol, &[(main.clone(), sub.clone())]);
+    check_calls("PFREEDI", Dialect::Ibm, &[(main, sub)]);
+}
+
+/// SET ... TO ENTRY and CALL through a pointer: a program keeps its address until CANCEL, but
+/// for GnuCOBOL also after it.
+#[test]
+fn pointers_to_programs() {
+    let data = |usage: &str| format!("WORKING-STORAGE SECTION.\n01 P USAGE {usage}.\n01 Q USAGE {usage}.\n01 X PIC X(8) VALUE 'S'.\n01 D USAGE POINTER.");
+    let sub = heading("S", "WORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.", "", "ADD 1 TO N DISPLAY 'S' N GOBACK.\nEND PROGRAM S.");
+    let main = |usage: &str, statements: &str| (heading("T", &data(usage), "", &format!("{statements} STOP RUN.\nEND PROGRAM T.")), sub.clone());
+    for (d, usage) in [(Dialect::GnuCobol, "PROGRAM-POINTER"), (Dialect::GnuCobol, "PROCEDURE-POINTER"), (Dialect::Ibm, "PROCEDURE-POINTER"), (Dialect::Ibm, "FUNCTION-POINTER"), (Dialect::MicroFocus, "PROCEDURE-POINTER"), (Dialect::MicroFocus, "PROGRAM-POINTER")] {
+        // For IBM with NODYNAM SET with a literal finds S in the same program object, and with
+        // an item one which it loads: two copies, which the program must not mix.
+        let first = match d {
+            Dialect::Ibm => "SET P TO ENTRY X",
+            Dialect::MicroFocus => "SET P TO ENTRY 'S'",
+            _ => "SET P TO ENTRY 'S' SET D TO ADDRESS OF X DISPLAY P DISPLAY D",
+        };
+        let mut pairs = vec![
+            main(usage, &format!("{first} CALL P SET Q TO ENTRY X CALL Q IF P = Q DISPLAY 'SAME' END-IF SET Q TO P CALL Q")),
+            main(usage, "SET P TO NULL IF P = NULL DISPLAY 'NULL' END-IF CALL P"),
+        ];
+        if d == Dialect::Ibm {
+            pairs.push(main(usage, "SET P TO ENTRY 'S' CALL P CANCEL 'S' CALL P"));
+            pairs.push(main(usage, "SET P TO ENTRY X CALL P CANCEL 'S' CALL P"));
+            pairs.push(main(usage, "SET P TO ENTRY 'S' CALL P SET Q TO ENTRY X"));
+        } else if d == Dialect::MicroFocus {
+            // CANCEL takes its address away.
+            pairs.push(main(usage, "SET P TO ENTRY 'S' CALL P CANCEL 'S' CALL P"));
+        } else {
+            pairs.push(main(usage, "SET P TO ENTRY 'S' CALL P CANCEL 'S' CALL P"));
+            pairs.push(main(usage, "SET P TO ENTRY 'NOPE' IF P = NULL DISPLAY 'NULL' END-IF MOVE 'NOPE' TO X SET Q TO ENTRY X IF Q = NULL DISPLAY 'NONE' END-IF"));
+        }
+        let what = format!("PP{}{}", match d { Dialect::Ibm => "I", Dialect::MicroFocus => "M", _ => "G" }, usage[..5].chars().last().unwrap_or('X'));
+        check_calls(&what, d, &pairs);
+    }
+}

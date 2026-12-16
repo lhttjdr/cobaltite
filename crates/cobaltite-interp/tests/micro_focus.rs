@@ -651,7 +651,7 @@ fn pointers() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused("DISPLAY P.", "P is a pointer, which can only be in SET, a condition, CALL or USING, not in DISPLAY");
-    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE");
+    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "P is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     // HRLHLHPDFC03: other sections are only for the dialect OS390.
     refused("SET ADDRESS OF R TO NULL.", "the address of R cannot be set: it has to be a whole record, one of the LINKAGE SECTION");
     refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");
@@ -1346,6 +1346,47 @@ fn sticky_linkage() {
     }
     let e = lowered_as(&source("STICKY-LINKAGE\"2\""), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: the option STICKY-LINKAGE\"2\", as parameters which a call does not pass are not kept from the call before")), "{e:?}");
+}
+
+/// In a recursive program each call has its own items of DECLARE and of parameterized
+/// sections: DECLARE"2", the default, allocates them each time the block is entered, and
+/// DECLARE"1" puts them in LOCAL-STORAGE (GUID-E7356F19).
+#[test]
+fn declare_in_recursive_programs() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\nCALL 'RSUB' USING N\nSTOP RUN.\nEND PROGRAM RMAIN.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. RSUB.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 M PIC 9.\n\
+                  LINKAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION USING K.\n\
+                  declare t as binary-long = K * 2\ndisplay step(K) ' ' t\ngoback.\n\
+                  step section (i as binary-long) returning r as binary-long.\n\
+                  if i > 0 compute M = i - 1 call 'RSUB' using M end-if\ncompute r = i.\n\
+                  END PROGRAM RSUB.\n";
+    assert_eq!(shown(lowered_source(source)), "+0000000000 +0000000000\n+0000000001 +0000000002\n+0000000002 +0000000004\n");
+}
+
+/// REMAINDER"1", the default, computes the remainder with the quotient as its item has it, by
+/// the algorithm of ANSI 85 (HRCDRHCDIR96, HRLHLHPDF80E): without a sign if it has none, cut to its
+/// digits, and also so where it is edited or ROUNDED. REMAINDER"2" with all digits and a sign.
+#[test]
+fn remainders() {
+    let data = "01 Q PIC 9.\n01 QS PIC S9.\n01 QE PIC Z.\n01 R PIC S999.\n01 C PIC 9(4) COMP-5.";
+    let procedure = [
+        "    DIVIDE -7 BY 2 GIVING Q REMAINDER R DISPLAY Q ' ' R",
+        "    DIVIDE 100 BY 3 GIVING Q REMAINDER R DISPLAY Q ' ' R",
+        "    DIVIDE -100 BY 3 GIVING QS REMAINDER R DISPLAY QS ' ' R",
+        "    DIVIDE 100 BY 3 GIVING QE REMAINDER R DISPLAY QE ' ' R",
+        "    DIVIDE 20 BY 3 GIVING Q ROUNDED REMAINDER R DISPLAY Q ' ' R",
+        "    DIVIDE 100 BY 3 GIVING C ROUNDED REMAINDER R DISPLAY C ' ' R",
+    ]
+    .join("\n");
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, &procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "3 013-\n3 091+\n3- 091-\n3 091+\n7 002+\n00033 001+\n");
+    assert_eq!(execute("REMAINDER\"1\""), execute(""));
+    assert_eq!(execute("REMAINDER\"2\""), "3 001-\n3 001+\n3- 001-\n3 001+\n7 002+\n00033 001+\n");
+    // What such an item has can have more digits than its picture.
+    let refused = lowered_as(&fixed("", data, "    DIVIDE 100 BY 3 GIVING C REMAINDER R"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(refused[0].contains("REMAINDER with the quotient C, as the remainder is computed with the quotient as its item has it"), "{refused:?}");
+    assert!(lowered_as(&fixed("REMAINDER\"2\"", data, "    DIVIDE 100 BY 3 GIVING C REMAINDER R"), SourceFormat::FIXED, None).is_ok());
 }
 
 /// IDENTIFIERLEN (GUID-E0DE015B): only so much of a name counts, 128 bytes by default, so longer
