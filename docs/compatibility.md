@@ -1215,6 +1215,28 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
   as no page tells what it puts into the data then; and objects and data in one collection, as
   "You can't mix objects and intrinsics inside a single collection" (7.2).
+- Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
+  "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up
+  to six object references, whose "addresses ... are stored" (clcalb06); that of entryCallback
+  the name of an entry-point and the object references (clentr09). The name ends at a space, as
+  `getMessage` gives it back with "the space terminator" in 81 characters (clentr06). `invoke`
+  passes the stored parameters, as they are then, followed by its own, to the method of the
+  receiver or to the program, and gives back what it gives back (clcalb05, clentr08); more than
+  six parameters for `new` or nine for `invoke` raise an exception. Also executed: `getReceiver`
+  (clcalb04), `getParameter` (clentr07), `equal`, by the receiver and the message, which have no
+  case, or by the entry-point (clcalb02, clentr04), `active`, whether the method for the
+  receiver or the program is executing (clentr01), and `finalize` (clcalb03, clentr05).
+  Refused: a receiver which is null or an object of the class library, and messages which only
+  Base or Behavior answers, as only methods written in COBOL are invoked; a name longer than 30
+  characters, as "The maximum message length is 30 characters" and the pages do not tell what
+  happens to a longer one, or with x"00" in it; parameters BY VALUE, or BY CONTENT for `new`;
+  `invoke` of an entryCallback with four to nine parameters, as its page says that "The maximum
+  number of parameters that can be passed with the invoke call is three" but lists nine;
+  `getParameter` outside the stored parameters; `equal` of an entryCallback with a Callback or
+  with a name which differs only by case; `finalize` of an entryCallback whose program is
+  executing, as the page tells only that it destroys one "if it is not on the stack";
+  `description`, whose value the pages do not tell, the methods for dependents and
+  `prepareToBeSaved`. ThreadedCallback is not executed.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -1915,7 +1937,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx and cobolpicx of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java

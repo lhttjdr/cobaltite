@@ -11,7 +11,7 @@
 use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
-use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Place, Returning, Unit, BASE, ROOT};
+use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
 use cobaltite_runtime::{statements, Kind, Repr};
 
 use crate::{Frame, Machine, Problem, Result1};
@@ -618,24 +618,41 @@ impl<'a> Machine<'a> {
 
     /// [MF] Calls a method, which gets the arguments as a program which is called does.
     fn enter_by_name(&mut self, id: usize, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        self.check_method_returning(id, invoke)?;
+        let parameters = self.parameters_for(id, arguments)?;
+        let copies = self.copies_of(arguments)?;
+        self.enter_method(id, object, invoke, parameters, copies)
+    }
+
+    /// The copies made BY CONTENT for a call, if a program of the run uses pointers.
+    fn copies_of(&self, arguments: &[Argument]) -> Result1<Vec<Range<usize>>> {
+        match self.programs.iter().any(|p| p.uses_pointers) {
+            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect(),
+            false => Ok(Vec::new()),
+        }
+    }
+
+    /// [MF] Whether a method gives something back exactly when the INVOKE has RETURNING.
+    fn check_method_returning(&self, id: usize, invoke: &Invoke) -> Result1<()> {
+        let program = &self.programs[id];
+        let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
+        match (&invoke.returning, &program.returning) {
+            (Returning::Item(to), None) => wrong(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, to.name)),
+            (Returning::Nothing, Some(_)) => wrong(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
+            (Returning::Item(_), Some(_)) => self.check_returning(program, Some(&invoke.returning)),
+            (Returning::Nothing, None) => Ok(()),
+        }
+    }
+
+    /// [MF] Calls a method of an object with its parameters where they are.
+    fn enter_method(&mut self, id: usize, object: usize, invoke: &'a Invoke, parameters: Vec<Option<Range<usize>>>, copies: Vec<Range<usize>>) -> Result1<BlockId> {
         let programs = self.programs;
         let program = &programs[id];
         let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
-        match (&invoke.returning, &program.returning) {
-            (Returning::Item(to), None) => return wrong(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, to.name)),
-            (Returning::Nothing, Some(_)) => return wrong(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
-            (Returning::Item(_), Some(_)) => self.check_returning(program, Some(&invoke.returning))?,
-            (Returning::Nothing, None) => {}
-        }
         self.load_once(self.class_of_method(id))?;
         let is_called_again = self.is_called_again(id)?;
-        let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
-        let copies = match self.programs.iter().any(|p| p.uses_pointers) {
-            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
-            false => Vec::new(),
-        };
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let selfclass = match &m.selfclass {
             Some(place) => Some((place, self.class_object(class)?)),
@@ -1393,6 +1410,10 @@ const COMP5: &str = "comp5";
 const COMPX: &str = "compx";
 /// [MF] The file of cobolpicx: "cobolpicx is class "picx"" (clpicx00).
 const PICX: &str = "picx";
+/// [MF] The file of Callback: "Callback is class "callback"" (clcalb00).
+const CALLBACK: &str = "callback";
+/// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
+const ENTRY_CALLBACK: &str = "entrycll";
 
 /// [MF] An intrinsic class of the library: "The three COBOL data types supported by the Class
 /// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1).
@@ -1461,10 +1482,16 @@ pub(crate) enum Library {
     /// "grow" makes it larger by what the reference does not tell, and whether it compares
     /// elements by object reference, as an IdentitySet does.
     Set { elements: Vec<usize>, capacity: Option<usize>, identity: bool, values: Option<Template> },
+    /// A Callback: the object which gets the message, its name, and where the parameters which
+    /// "new" got are, whose "addresses ... are stored" (clcalb06).
+    Callback { receiver: usize, message: String, parameters: Vec<Range<usize>> },
+    /// An entryCallback: the name of the entry-point, and where the parameters which "new" got
+    /// are (clentr09).
+    EntryCallback { entry: String, parameters: Vec<Range<usize>> },
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx and cobolpicx";
+const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -1475,7 +1502,7 @@ fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
-        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET].into_iter().find(|f| *f == file).map(Library::Class),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
 
@@ -1494,6 +1521,8 @@ impl Library {
             Library::Bag { .. } => BAG,
             Library::Array { .. } => ARRAY,
             Library::Ordered { .. } => ORDERED,
+            Library::Callback { .. } => CALLBACK,
+            Library::EntryCallback { .. } => ENTRY_CALLBACK,
         }
     }
 }
@@ -1534,6 +1563,7 @@ impl<'a> Machine<'a> {
             BAG => self.to_bags(invoke, arguments, name),
             ARRAY | ORDERED => self.to_sequences(if class == ARRAY { ARRAY } else { ORDERED }, invoke, arguments, name),
             ASSOCIATION => self.to_associations(invoke, arguments, name),
+            CALLBACK | ENTRY_CALLBACK => self.to_callbacks(class == CALLBACK, invoke, arguments, name),
             _ => match library_class(class) {
                 Some(Library::Intrinsic(t)) => self.to_intrinsic_class(t, invoke, arguments, name),
                 _ => wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
@@ -1559,6 +1589,7 @@ impl<'a> Machine<'a> {
             Library::Bag { .. } => self.to_bag(object, invoke, arguments, name),
             Library::Array { .. } => self.to_array(object, invoke, arguments, name),
             Library::Ordered { .. } => self.to_ordered(object, invoke, arguments, name),
+            Library::Callback { .. } | Library::EntryCallback { .. } => self.to_callback(object, invoke, arguments, name),
         }
     }
     /// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
@@ -2609,6 +2640,259 @@ impl<'a> Machine<'a> {
         match template {
             None => self.object_of(method, argument),
             Some(_) => Ok(Some(self.element_in(method, "a Dictionary", argument, template)?)),
+        }
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] "new" of Callback, which stores "the receiver aReceiver, the message selector
+    /// aMessageName and up to six parameters" (clcalb06), and of entryCallback, which stores "the
+    /// entry-point aMessageName and up to six parameters" (clentr09); "The addresses of any
+    /// parameters you pass into the "new" method are stored", and "If you pass in more than six
+    /// parameters with the "new" method then Callback raises an exception". Of the other methods
+    /// of the classes (clcalb01, clentr02) none is executed. A receiver which is an object of the
+    /// class library is not executed, as its methods are not written in COBOL.
+    fn to_callbacks(&mut self, is_callback: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let which = if is_callback { "Callback" } else { "entryCallback" };
+        if !name.eq_ignore_ascii_case("new") {
+            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
+        }
+        let (receiver, rest) = match (is_callback, arguments) {
+            (true, [receiver, rest @ ..]) => (Some(receiver), rest),
+            (false, rest) => (None, rest),
+            (true, []) => return wrong("the method \"new\" of Callback takes the receiver and the name of the message".into()),
+        };
+        let [message, parameters @ ..] = rest else { return wrong(format!("the method \"new\" of {which} takes the name of the {}", if is_callback { "message" } else { "entry-point" })) };
+        if parameters.len() > 6 {
+            return raised(format!("\"new\" of {which} gets {} parameters after the name, more than six", parameters.len()));
+        }
+        let receiver = match receiver {
+            Some(r) => Some(self.receiver_of(r)?),
+            None => None,
+        };
+        let message = self.message_of(which, message)?;
+        let parameters = parameters.iter().map(|p| self.address_of(which, "new", p)).collect::<Result1<Vec<_>>>()?;
+        let library = match receiver {
+            Some(receiver) => Library::Callback { receiver, message, parameters },
+            None => Library::EntryCallback { entry: message, parameters },
+        };
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+        let made = self.objects.len() - 1;
+        self.give_object("new", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The receiver of a Callback: an object or class object of a class written in COBOL.
+    fn receiver_of(&self, argument: &Argument) -> Result1<usize> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the method \"new\" of Callback takes the receiver in an object reference, but {} is not one", argument.place.name));
+        }
+        match self.object_in(&argument.place)? {
+            Some(o) if self.objects[o].is_gone => wrong(format!("{} refers to an object which \"finalize\" destroyed", argument.place.name)),
+            Some(o) if self.objects[o].library.is_none() => Ok(o),
+            Some(_) => wrong(format!("not supported: a Callback whose receiver {} is an object of the class library, whose methods are not written in COBOL", argument.place.name)),
+            None => wrong(format!("not supported: a Callback whose receiver {} is null, the NilObject, whose methods are not written in COBOL", argument.place.name)),
+        }
+    }
+
+    /// [MF] The name in the PIC X(80) "amessagename", which ends at a space, as "getMessage"
+    /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
+    /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
+    fn message_of(&self, which: &str, argument: &Argument) -> Result1<String> {
+        if !matches!(&*argument.place.kind, Kind::Text) {
+            return wrong(format!("the method \"new\" of {which} takes the name in PIC X(80), but {} is not alphanumeric", argument.place.name));
+        }
+        let bytes = self.item_bytes(&argument.place)?;
+        let name = &bytes[..bytes.iter().position(|&b| b == b' ').unwrap_or(bytes.len())];
+        if name.is_empty() {
+            return wrong(format!("the method \"new\" of {which} takes a name, but {} starts with a space", argument.place.name));
+        }
+        if name.contains(&0) {
+            return wrong(format!("not supported: a name with x\"00\" in it for {which}, as its pages tell only of a space after it"));
+        }
+        if name.len() > 30 {
+            return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
+        }
+        Ok(String::from_utf8_lossy(name).into_owned())
+    }
+
+    /// [MF] Where an object reference is which a Callback or entryCallback passes on: BY
+    /// REFERENCE, as the pages tell of addresses, or BY CONTENT for "invoke".
+    fn address_of(&self, which: &str, method: &str, argument: &Argument) -> Result1<Range<usize>> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the method {method:?} of {which} takes object references, but {} is not one", argument.place.name));
+        }
+        let is_stored = method == "new";
+        match argument.passing {
+            Passing::Reference if !(is_stored && argument.is_copy) => self.range(&argument.place),
+            _ if is_stored => wrong(format!("not supported: {} BY CONTENT or BY VALUE for \"new\" of {which}, which stores the addresses of the parameters", argument.place.name)),
+            _ => wrong(format!("not supported: {} BY VALUE for \"invoke\" of {which}, which passes addresses", argument.place.name)),
+        }
+    }
+
+    /// [MF] A message to a Callback or entryCallback (clcalb00, clentr00). "description", whose
+    /// value the pages do not tell, the methods for dependents, and "prepareToBeSaved", which
+    /// is "Not valid on a second run", are not executed.
+    fn to_callback(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let (receiver, message, parameters) = match self.objects[object].library.clone() {
+            Some(Library::Callback { receiver, message, parameters }) => (Some(receiver), message, parameters),
+            Some(Library::EntryCallback { entry, parameters }) => (None, entry, parameters),
+            _ => unreachable!("it is a Callback or entryCallback"),
+        };
+        let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        if is("invoke") {
+            return self.invoke_callback(receiver, &message, parameters, invoke, arguments);
+        } else if is("getMessage") {
+            // "Return the entry-point name of this Callback. Returns 81 characters as it
+            // includes the space terminator" (clentr06).
+            no_arguments("getMessage")?;
+            let mut bytes = message.into_bytes();
+            bytes.resize(81, b' ');
+            self.give_bytes("getMessage", invoke, &bytes)?;
+        } else if let (true, Some(r)) = (is("getReceiver"), receiver) {
+            // "Return the receiver" (clcalb04).
+            no_arguments("getReceiver")?;
+            self.give_object("getReceiver", invoke, Some(r))?;
+        } else if is("getParameter") {
+            // "Return the value of the nth parameter" (clentr07): of those which "new" got.
+            let [n] = arguments else { return wrong("the method \"getParameter\" has one parameter".into()) };
+            let is_it = n.place.size == 4 && matches!(&*n.place.kind, Kind::Number(x) if x.scale == 0 && is_little(x) == Some(true));
+            if !is_it {
+                return wrong(format!("the method \"getParameter\" takes PIC 9(9) COMP-5, but {} is not described so", n.place.name));
+            }
+            let i = self.integer(&n.place)?;
+            let Some(range) = usize::try_from(i).ok().filter(|&i| i >= 1).and_then(|i| parameters.get(i - 1)) else {
+                return wrong(format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len()));
+            };
+            let bytes = &self.memory[range.clone()];
+            let o = bytes.iter().fold(0u64, |n, b| n << 8 | *b as u64);
+            let o = match usize::try_from(o) {
+                Ok(0) => None,
+                Ok(o) if o <= self.objects.len() => Some(o - 1),
+                _ => return wrong(format!("the parameter {i} of {which} does not refer to an object")),
+            };
+            self.give_object("getParameter", invoke, o)?;
+        } else if is("equal") {
+            // Of Callback: "Returns true if lnkCallback is a callback pointing to the same
+            // message and object as this callback" (clcalb02); of entryCallback: "Returns true
+            // if lnkCallback is an instance of EntryCallback for the same entry-point as the
+            // receiver" (clentr04). Messages have no case, as methods do not.
+            let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
+            if !matches!(&*other.place.kind, Kind::Object) {
+                return wrong(format!("the method \"equal\" takes an object reference, but {} is not one", other.place.name));
+            }
+            let other = self.object_in(&other.place)?.and_then(|o| self.objects[o].library.clone());
+            let is_same = match (receiver, other) {
+                (Some(r), Some(Library::Callback { receiver, message: m, .. })) => r == receiver && m.eq_ignore_ascii_case(&message),
+                (None, Some(Library::EntryCallback { entry, .. })) if entry != message && entry.eq_ignore_ascii_case(&message) => {
+                    return wrong(format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case"));
+                }
+                (None, Some(Library::EntryCallback { entry, .. })) => entry == message,
+                (None, Some(Library::Callback { .. })) => {
+                    return wrong("not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into());
+                }
+                _ => false,
+            };
+            self.give_boolean("equal", invoke, is_same, "PIC 99 COMP-5")?;
+        } else if is("active") {
+            // "Return true if this bound method is executing in the current call chain"
+            // (clentr01).
+            no_arguments("active")?;
+            let is_active = self.is_callback_active(receiver, &message)?;
+            self.give_boolean("active", invoke, is_active, "PIC 99 COMP-5")?;
+        } else if is("finalize") {
+            // Of Callback: "Destroys the object to which this message is sent. The result is
+            // always set to null" (clcalb03); of entryCallback: "Destroy this callback if it is
+            // not on the stack" (clentr05), and what it does if it is, the page does not tell.
+            no_arguments("finalize")?;
+            if receiver.is_none() && self.is_callback_active(None, &message)? {
+                return wrong(format!("not supported: \"finalize\" of an entryCallback for {message:?}, which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)"));
+            }
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+        }
+        Ok(invoke.then)
+    }
+
+    /// [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback,
+    /// is executing.
+    fn is_callback_active(&self, receiver: Option<usize>, message: &str) -> Result1<bool> {
+        match receiver {
+            Some(r) => {
+                let class = self.objects[r].class.expect("objects of Micro Focus have a class");
+                let Some(method) = self.method_by_name(&self.hierarchy(class)?, self.objects[r].is_class, message)? else { return Ok(false) };
+                Ok(std::iter::once(&self.current).chain(&self.callers).any(|f| f.program == method && f.object == Some(r)))
+            }
+            None => Ok(self.find(message, true)?.is_some_and(|id| self.is_active(id))),
+        }
+    }
+
+    /// [MF] "invoke" of a Callback: "You can pass up to nine parameters to the "invoke" method,
+    /// and they are passed to the encapsulated method in the same order, following any
+    /// parameters you specified with the "new" method. Any return value from the encapsulated
+    /// method is passed back in lnkReturnParam. The Callback instance raises an exception if you
+    /// pass through more than nine parameters" (clcalb05). Of entryCallback the page says "The
+    /// maximum number of parameters that can be passed with the invoke call is three, if any
+    /// more are passed then an exception will be raised", but lists nine (clentr08), so four to
+    /// nine are not executed. Only a method which the class of the receiver has of its own,
+    /// written in COBOL, and a program of the run are executed.
+    fn invoke_callback(&mut self, receiver: Option<usize>, message: &str, stored: Vec<Range<usize>>, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
+        if arguments.len() > 9 {
+            return raised(format!("\"invoke\" of {which} gets {} parameters, more than nine", arguments.len()));
+        }
+        if receiver.is_none() && arguments.len() > 3 {
+            return wrong(format!("not supported: \"invoke\" of an entryCallback with {} parameters, as its page says that more than three raise an exception, but lists nine (clentr08)", arguments.len()));
+        }
+        let mut parameters: Vec<Option<Range<usize>>> = stored.into_iter().map(Some).collect();
+        for a in arguments {
+            parameters.push(Some(self.address_of(which, "invoke", a)?));
+        }
+        let copies = self.copies_of(arguments)?;
+        let Some(r) = receiver else {
+            let Some(id) = self.find(message, true)? else {
+                return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
+            };
+            self.check_addresses(id, parameters.len(), which)?;
+            let returning = match &invoke.returning {
+                Returning::Nothing => None,
+                r => Some(r),
+            };
+            self.check_call(id, returning)?;
+            return self.enter_program(id, parameters, copies, returning, invoke.then);
+        };
+        if self.objects[r].is_gone {
+            return wrong("\"invoke\" of a Callback whose receiver \"finalize\" destroyed".into());
+        }
+        let class = self.objects[r].class.expect("objects of Micro Focus have a class");
+        let classes = self.hierarchy(class)?;
+        let uninitialized = classes.iter().rev().find(|&&k| !self.initialized.contains(&k) && matches!(self.programs[k].unit, Unit::Class { initializes: true, .. }));
+        if let Some(&k) = uninitialized {
+            return self.initialize(k, invoke);
+        }
+        let is_class = self.objects[r].is_class;
+        let Some(method) = self.method_by_name(&classes, is_class, message)? else {
+            let what = if is_class { "the class object of" } else { "an object of" };
+            return wrong(format!("not supported: \"invoke\" of a Callback with {message:?}, which {what} {} has no method of its own for: only methods written in COBOL are executed from a Callback", self.class_name(class)));
+        };
+        self.check_addresses(method, parameters.len(), which)?;
+        self.check_method_returning(method, invoke)?;
+        self.enter_method(method, r, invoke, parameters, copies)
+    }
+
+    /// [MF] A Callback or entryCallback passes addresses, which a parameter BY VALUE does not get.
+    fn check_addresses(&self, id: usize, count: usize, which: &str) -> Result1<()> {
+        let program = &self.programs[id];
+        match (0..count).find(|&i| matches!(program.by_value.get(i), Some(Some(_)))) {
+            Some(i) => wrong(format!("{which} passes the addresses of its parameters, but {} has the parameter {} BY VALUE", program.name, program.parameters[i])),
+            None => Ok(()),
         }
     }
 }

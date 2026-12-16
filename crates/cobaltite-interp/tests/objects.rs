@@ -1033,3 +1033,68 @@ fn micro_focus_with_data() {
     let crowded = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", "OBJECT-STORAGE SECTION.\n01 Mine PIC 9.\n");
     refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
 }
+
+#[test]
+fn micro_focus_callbacks() {
+    // A Callback stores the receiver, the message and the addresses of the parameters of "new",
+    // which come before those of "invoke" (clcalb05, clcalb06); an entryCallback calls an
+    // entry-point (clentr08, clentr09).
+    let all = [("Greeter", "greeter"), ("Base", "base")];
+    let object = [
+        mf_method(
+            "pair",
+            "LINKAGE SECTION.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+            " USING P Q RETURNING R",
+            "IF P = Q DISPLAY \"same\" ELSE DISPLAY \"other\" END-IF\nSET R TO Q",
+        ),
+        mf_method("check", "LOCAL-STORAGE SECTION.\n01 F PIC 99 COMP-5.\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "INVOKE L \"active\" RETURNING F\nDISPLAY F"),
+    ];
+    let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
+    let show = "PROGRAM-ID. show.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 OBJECT REFERENCE.\n01 L2 OBJECT REFERENCE.\n\
+                PROCEDURE DIVISION USING L1 L2.\n    IF L1 = L2 DISPLAY \"show same\" ELSE DISPLAY \"show other\" END-IF\n    GOBACK.\n";
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
+             Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n01 M PIC X(81).\n\
+             01 N PIC 9(9) COMP-5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client, &greeter, show], Dialect::MicroFocus)
+    };
+    let statements = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" P RETURNING C\nSET P TO G\n\
+                      INVOKE C \"invoke\" USING G RETURNING R\nIF R = G DISPLAY \"back\" END-IF\n\
+                      INVOKE C \"invoke\" USING Q RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
+                      INVOKE C \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:6) \"]\"\n\
+                      INVOKE C \"getReceiver\" RETURNING R\nIF R = G DISPLAY \"receiver\" END-IF\n\
+                      MOVE 1 TO N\nINVOKE C \"getParameter\" USING N RETURNING R\nIF R = G DISPLAY \"parameter\" END-IF\n\
+                      INVOKE Callback \"new\" USING G \"PAIR\" RETURNING Q\nINVOKE C \"equal\" USING Q RETURNING F\nDISPLAY F\n\
+                      INVOKE C \"active\" RETURNING F\nDISPLAY F\n\
+                      INVOKE Callback \"new\" USING G \"check\" RETURNING Q\nINVOKE Q \"invoke\" USING Q\n\
+                      INVOKE entryCallback \"new\" USING \"show\" P RETURNING E\nINVOKE E \"invoke\" USING G\nINVOKE E \"invoke\" USING E\n\
+                      INVOKE C \"finalize\" RETURNING C\nIF C = NULL DISPLAY \"gone\" END-IF\n\
+                      INVOKE E \"invoke\" USING G G G G";
+    assert_eq!(
+        run(statements),
+        "same\nback\nother\nnull\n[pair  ]\nreceiver\nparameter\n001\n000\n001\nshow same\nshow other\ngone\n\
+         not supported: \"invoke\" of an entryCallback with 4 parameters, as its page says that more than three raise an exception, but lists nine (clentr08)"
+    );
+    let ten = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" RETURNING C\nINVOKE C \"invoke\" USING G G G G G G G G G G RETURNING R";
+    assert_eq!(run(ten), "\"invoke\" of Callback gets 10 parameters, more than nine, so it raises an exception, which ends the run as no exception handler is registered");
+    let seven = "INVOKE entryCallback \"new\" USING \"show\" P P P P P P P RETURNING E";
+    assert_eq!(run(seven), "\"new\" of entryCallback gets 7 parameters after the name, more than six, so it raises an exception, which ends the run as no exception handler is registered");
+    assert_eq!(
+        run("INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"hello\" RETURNING C\nINVOKE C \"invoke\""),
+        "not supported: \"invoke\" of a Callback with \"hello\", which an object of greeter has no method of its own for: only methods written in COBOL are executed from a Callback"
+    );
+    assert_eq!(
+        run("INVOKE Callback \"new\" USING P \"pair\" RETURNING C"),
+        "not supported: a Callback whose receiver P is null, the NilObject, whose methods are not written in COBOL"
+    );
+    assert_eq!(
+        run("INVOKE entryCallback \"new\" USING \"abcdefghijklmnopqrstuvwxyz12345\" RETURNING E"),
+        "not supported: a name of 31 characters for entryCallback, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one"
+    );
+    assert_eq!(run("INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\""), "not supported: \"invoke\" of an entryCallback for \"none\", which is not a program of this run");
+    assert_eq!(run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M"), "not supported: the method \"description\" of entryCallback of the class library");
+}
