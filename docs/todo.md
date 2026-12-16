@@ -296,10 +296,6 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
-  parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
-  program uses, would need Java to have the parameter as the storage of the argument for good, which it has as a copy, or for a
-  section shares only for the `PERFORM`.
 
 ## Before publishing
 

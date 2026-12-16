@@ -655,14 +655,29 @@ impl<'a> Translator<'a> {
                     self.give(id, p, a, text, &object)?
                 }
                 None => match self.shared_storage(p, a)? {
+                    // One whose address is used also knows the piece of storage, for that.
+                    Some(area) if self.world.sharing.addressed[id].contains(&parameter_number(to, p)) => {
+                        let (first, size) = self.piece_code(a.item.expect("an item which is shared"))?;
+                        format!("{object}.{}.shareWith({area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
+                    }
                     Some(area) => format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used")),
                     None => self.pass(id, p, a, &object)?,
                 },
             };
             self.method.line(code + ";");
         }
-        self.tell_addresses(id, call, &object)?;
+        let mut copies = self.tell_addresses(id, call, &object)?;
+        // A copy for a parameter whose address is used is gone after the call, as in the
+        // interpreter, and has the address of a piece of its own.
+        for (a, _, p) in &passed {
+            if copy_of(a).is_some() && p.is_shared && self.world.sharing.addressed[id].contains(&parameter_number(to, p)) {
+                copies.push(format!("{object}.{}.rootArea()", p.name.as_ref().expect("a parameter which is used")));
+            }
+        }
         self.method.line(format!("{object}.run();"));
+        for c in copies {
+            self.method.line(format!("{c}.forget();"));
+        }
         // What it gives back is taken before its frame is given back.
         let mut backs: HashMap<ItemId, String> = HashMap::new();
         if is_again {
@@ -858,7 +873,8 @@ impl<'a> Translator<'a> {
 
     /// A parameter whose address the program uses is where the argument is, and has its address,
     /// as the interpreter gives them when the program starts: in the order of the records.
-    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str) -> Result<()> {
+    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str) -> Result<Vec<String>> {
+        let mut copies = Vec::new();
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         for b in &to.ir.based {
@@ -866,7 +882,29 @@ impl<'a> Translator<'a> {
             let field = to.parameters.get(n).and_then(|p| p.name.clone());
             let address = match call.arguments.get(n) {
                 None => "0L".to_string(),
-                Some(a) if call.copy_of(&a.place).is_some() || call.address_of(&a.place).is_some() || a.place.item.is_none() => {
+                // A copy BY CONTENT or BY VALUE is a piece of storage of its own, until the
+                // program comes back.
+                Some(a) if call.copy_of(&a.place).is_some() => {
+                    let size = a.place.size;
+                    let bytes = match call.copy_of(&a.place).expect("a copy") {
+                        // The bytes as they are, or a value of the same description.
+                        Operand::Item(from) if from.size == size && (from.kind == a.place.kind || matches!(&*from.kind, Kind::Text)) => self.bytes_of(from)?.full,
+                        Operand::Number(n, digits) => {
+                            let mut bytes = vec![0; size];
+                            if move_to(&a.place.kind, &mut bytes, Source::Literal(*n, *digits)).is_err() {
+                                return self.no(format!("CALL with {} for {}", a.place.name, b.name));
+                            }
+                            crate::texts::quoted(&bytes)
+                        }
+                        from @ (Operand::Text(_) | Operand::Figurative(_)) if matches!(&*a.place.kind, Kind::Text) => self.text(from, size)?.code,
+                        _ => return self.no(format!("CALL with a copy of {} for {}, whose address {} uses, which is not described as it", a.place.name, b.name, self.world.names[id])),
+                    };
+                    let copy = self.method.names.add("copy");
+                    self.method.line(format!("Cobol.Area {copy} = new Cobol.Area({size}, {bytes});"));
+                    copies.push(copy.clone());
+                    format!("Cobol.address({copy}, {copy}, 0, {size})")
+                }
+                Some(a) if call.address_of(&a.place).is_some() || a.place.item.is_none() => {
                     return self.no(format!("CALL with a copy of {} for {}, whose address {} uses, as Java does not give addresses to copies", a.place.name, b.name, self.world.names[id]));
                 }
                 Some(a) => {
@@ -886,7 +924,7 @@ impl<'a> Translator<'a> {
                 None => {}
             }
         }
-        Ok(())
+        Ok(copies)
     }
 
     /// Gives the parameter what is in an item.
@@ -963,7 +1001,9 @@ impl<'a> Translator<'a> {
         let code = if size < text.size { format!("Cobol.part({}, {}, 1, {size})", text.code, text.size) } else { text.code };
         let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
         if p.is_area {
+            let is_addressed = self.world.sharing.addressed[id].contains(&parameter_number(&interfaces[id], p));
             return Ok(match p.is_shared {
+                true if is_addressed => format!("{target}.shareWith(new Cobol.Area({size}, {code}), 0, {size})"),
                 true => format!("{target}.shareWith(new Cobol.Area({size}, {code}))"),
                 false => format!("{target}.set({code})"),
             });
@@ -1183,6 +1223,11 @@ pub(crate) fn area_kind(kind: &Kind, is_little_endian: bool) -> String {
         Kind::Pointer(p) => format!("pointer-{}", p.of_program),
         other => format!("{:?}", std::mem::discriminant(other)),
     }
+}
+
+/// The number of a parameter of a program.
+fn parameter_number(to: &Interface, p: &Parameter) -> usize {
+    to.parameters.iter().position(|q| q.item == p.item).expect("a parameter of it")
 }
 
 /// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the

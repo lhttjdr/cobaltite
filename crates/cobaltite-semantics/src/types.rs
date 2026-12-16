@@ -470,6 +470,10 @@ impl Checker<'_> {
 
     /// The local of the current block which the node names, if it is not qualified or subscripted.
     fn local_of(&self, node: &Rc<Tree>) -> Option<&Local> {
+        // ADDRESS OF one is an address, not the item.
+        if node.is_node_named("addressOf") || node.is_node_named("dataAddressIdentifier") {
+            return None;
+        }
         if first_below(node, "qualifier").is_some()
             || first_below(node, "subscript").is_some()
             || first_below(node, "referenceModifier").is_some()

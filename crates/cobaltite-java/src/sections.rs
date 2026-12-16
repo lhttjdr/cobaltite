@@ -131,6 +131,7 @@ impl<'a> Translator<'a> {
                     let parameter = self.parameter_at(section, &to[0])?;
                     let code = match argument.item {
                         Some(item) => self.shared_with(section, parameter, item, argument)?,
+                        None if self.is_section_parameter_addressed(self.record_of(parameter)) => self.copied_with_address(section, parameter, argument)?,
                         None => self.copied(argument, parameter)?,
                     };
                     self.method.line(code + ";");
@@ -268,6 +269,9 @@ impl Translator<'_> {
             if let Some(item) = argument.item {
                 out.push(crate::areas::first_of(self.program, based.record));
                 out.push(crate::areas::first_of(self.program, self.record_of(item)));
+            } else if self.is_section_parameter_addressed(based.record) {
+                // A copy whose address is used: the parameter is the storage of the copy.
+                out.push(crate::areas::first_of(self.program, based.record));
             }
         }
         out.sort_unstable();
@@ -314,7 +318,27 @@ impl<'a> Translator<'a> {
             return self.no(format!("the parameter {} of {}, which is not in an area", program.items[parameter].name.as_deref().unwrap_or("FILLER"), program.procedures[section].name));
         };
         let storage = self.area_of(item, argument)?;
+        if self.is_section_parameter_addressed(self.record_of(parameter)) {
+            let (first, size) = self.piece_code(item)?;
+            return Ok(format!("{area}.shareWith({storage}, {first}, {size})"));
+        }
         Ok(format!("{area}.shareWith({storage})"))
+    }
+
+    /// A copy BY CONTENT for a parameter whose address is used. As in the interpreter, the copy
+    /// of each argument is a piece of storage of its own, the same each time.
+    fn copied_with_address(&mut self, section: usize, parameter: ItemId, argument: &Place) -> Result<String> {
+        let program = self.program;
+        let size = size_of(&program.items[parameter]);
+        let Some(area) = self.fields.areas.with(parameter).filter(|a| a.first == parameter).map(|a| a.name.clone()) else {
+            return self.no(format!("the parameter {} of {}, which is not in an area", program.items[parameter].name.as_deref().unwrap_or("FILLER"), program.procedures[section].name));
+        };
+        if argument.size < size {
+            return self.no(format!("{} passed to {}, which is shorter than the parameter", argument.name, program.procedures[section].name));
+        }
+        let text = self.bytes_of(argument)?;
+        let key = format!("{}:{}", self.world.classes[self.id], argument.address);
+        Ok(format!("{area}.shareWith(Cobol.copyAt(\"{key}\", {n}, {}), 0, {n})", text.full, n = argument.size))
     }
 
     /// The parameter gets what is passed.

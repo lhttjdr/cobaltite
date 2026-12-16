@@ -1100,6 +1100,16 @@ fn parameterized_sections_performed_again() {
     refused("", "perform until a(1) > 2 end-perform goback.\na section(i1 as binary-long) returning r as binary-long.\nmove i1 to r.", "as a function in PERFORM");
 }
 
+/// ADDRESS OF a parameter of a parameterized section is the address of the argument BY
+/// REFERENCE, and of the copy BY CONTENT, which has storage of its own.
+#[test]
+fn addresses_of_parameters_of_sections() {
+    let data = "01 g pic x(4) value 'abcd'.\n01 h pic x(4) value 'efgh'.\n01 pp pointer.\n01 pn redefines pp pic 9(9) comp-5.\n01 t4 typedef pic x(4).";
+    let procedure = "set pp to address of g display pn perform a(reference g) perform a(content h) perform a(reference h) goback.\n\
+                     a section(reference k as t4).\nset pp to address of k display pn ' ' k.";
+    check(data, procedure, "0000065536\n0000065536 abcd\n0000065568 efgh\n0000065600 efgh\n");
+}
+
 /// TRUNC"ACU": a MOVE to COMP-5 cuts in decimal (the notes of Visual COBOL 12.0), and COMP is
 /// as with TRUNC"ANSI", the truncation of ACUCOBOL-GT without options.
 #[test]

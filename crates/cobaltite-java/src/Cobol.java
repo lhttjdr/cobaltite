@@ -2059,6 +2059,12 @@ final class Cobol {
         private long address;
         /** That address is not that of any storage which there is. */
         private boolean nowhere;
+        /**
+         * Of a parameter which is the storage of its argument: where the piece of storage which
+         * that is in starts in its root, and its size, which give its address. -1 if not known.
+         */
+        private int pieceFirst = -1;
+        private int pieceSize;
 
         /**
          * SET ADDRESS OF: from now on it is where the address is, which is found again when it is
@@ -2078,7 +2084,7 @@ final class Cobol {
         }
 
         /** The area which has the storage which it is in. */
-        private Area rootArea() {
+        final Area rootArea() {
             Area a = this;
             while (a.of != null) {
                 a = a.of;
@@ -2101,6 +2107,23 @@ final class Cobol {
         final void shareWith(Area other) {
             checkPart(other.size, 1, size);
             of = other;
+            pieceFirst = -1;
+        }
+
+        /** The same, where the piece of storage which it is in is known, for its address. */
+        final void shareWith(Area other, int first, int size) {
+            shareWith(other);
+            pieceFirst = first;
+            pieceSize = size;
+        }
+
+        /** Where its piece starts, for another parameter which is passed this. */
+        final int pieceFirst() {
+            return pieceFirst;
+        }
+
+        final int pieceSize() {
+            return pieceSize;
         }
 
         /** A part of it, which is still the same storage. */
@@ -2118,7 +2141,7 @@ final class Cobol {
         }
 
         /** Where it starts in that. */
-        private int offset() {
+        final int offset() {
             int at = 0;
             for (Area a = this; a.of != null; a = a.of) {
                 at += a.start;
@@ -2148,7 +2171,7 @@ final class Cobol {
         /** The storage itself, which a record has only if it has an address. */
         /** For a recursive program: where it is, and what it has, to be given back after a call. */
         final Object saved() {
-            return new Object[] {of, start, all == null ? null : all.clone(), address, nowhere};
+            return new Object[] {of, start, all == null ? null : all.clone(), address, nowhere, pieceFirst, pieceSize};
         }
 
         final void restore(Object state) {
@@ -2157,6 +2180,8 @@ final class Cobol {
             start = (int) s[1];
             address = (long) s[3];
             nowhere = (boolean) s[4];
+            pieceFirst = (int) s[5];
+            pieceSize = (int) s[6];
             if (all != null) {
                 System.arraycopy((char[]) s[2], 0, all, 0, all.length);
             }
@@ -2211,6 +2236,8 @@ final class Cobol {
         }
 
         private static final java.util.HashMap<Key, Long> given = new java.util.HashMap<>();
+        /** See copyAt. */
+        static final java.util.HashMap<String, Area> copies = new java.util.HashMap<>();
         private static final java.util.TreeMap<Long, Piece> pieces = new java.util.TreeMap<>(Long::compareUnsigned);
 
         private Addresses() {
@@ -2299,6 +2326,7 @@ final class Cobol {
 
         /** For a new run unit in the same Java: no address was given. */
         static void startAgain() {
+            copies.clear();
             programs.clear();
             blocks.clear();
             allocated = 0;
@@ -2388,6 +2416,25 @@ final class Cobol {
     /** What a figurative constant with these characters puts into so many bytes. */
     static String filled(String unit, int size) {
         return unit.repeat(size / unit.length() + 1).substring(0, size);
+    }
+
+    /** ADDRESS OF an item of a parameter which is the storage of its argument, as the interpreter gives it. */
+    static long addressShared(Area item, Area parameter, String name) {
+        if (parameter.pieceFirst() < 0) {
+            throw new IllegalStateException("there is no address of " + name);
+        }
+        Area root = item.rootArea();
+        return Addresses.give(root, parameter.pieceFirst(), parameter.pieceSize()) + (item.offset() - parameter.pieceFirst());
+    }
+
+    /**
+     * The copy BY CONTENT for a parameter at a place of the program, which keeps its address as
+     * the interpreter keeps it there: `key` tells the place.
+     */
+    static Area copyAt(String key, int size, String text) {
+        Area copy = Addresses.copies.computeIfAbsent(key, k -> new Area(size));
+        copy.set(text);
+        return copy;
     }
 
     /** The address of an argument, which has to have one but with the rules of GnuCOBOL. */

@@ -49,6 +49,13 @@ pub(crate) struct Sharing {
     /// The records which have to be areas for that, by the program which has
     /// them.
     pub areas: Vec<HashSet<ItemId>>,
+    /// The numbers of the parameters of each program whose address is used: by ADDRESS OF,
+    /// or as they are passed on to one whose address the program called uses. They are the
+    /// storage of the argument, which has the address.
+    pub addressed: Vec<HashSet<usize>>,
+    /// The numbers of the parameters of each program which are where a pointer says, as the
+    /// program gets the address of the argument.
+    pub based: Vec<HashSet<usize>>,
     /// By the outermost program: records which can be the same storage.
     aliases: HashSet<(usize, ItemId, ItemId)>,
     /// What each program uses, also through those which it calls.
@@ -159,6 +166,7 @@ impl World<'_> {
         }
         let reached = |i: usize| self.reached[i].iter().copied().chain([i]).flat_map(|j| direct[j].clone()).collect();
         self.sharing.accesses = (0..count).map(reached).collect();
+        self.find_addressed();
 
         // Those which call others before these, as a parameter can be passed on.
         let mut left: Vec<usize> = (0..count).collect();
@@ -172,6 +180,45 @@ impl World<'_> {
                 }
             }
         }
+    }
+
+    /// The parameters whose address is used, see [`Sharing::addressed`].
+    fn find_addressed(&mut self) {
+        let all = self.all.clone();
+        let mut addressed = vec![HashSet::new(); all.len()];
+        for (i, (_, lowered)) in all.iter().enumerate() {
+            for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
+                if let Operation::Point { at: ir::Address::Of(Place { area: Area::Parameter(n), .. }), .. } = o {
+                    addressed[i].insert(*n);
+                }
+            }
+        }
+        loop {
+            let mut more = Vec::new();
+            for (caller, (_, lowered)) in all.iter().enumerate() {
+                for b in &lowered.blocks {
+                    let End::Call { program: name, arguments, .. } = &b.end else { continue };
+                    for id in self.programs_called(caller, name) {
+                        for (n, a) in arguments.iter().enumerate() {
+                            let is_addressed = all[id].1.based.iter().any(|b| b.parameter == Some(n)) || addressed[id].contains(&n);
+                            if let (true, Area::Parameter(m)) = (is_addressed, a.place.area) {
+                                if !addressed[caller].contains(&m) {
+                                    more.push((caller, m));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if more.is_empty() {
+                break;
+            }
+            more.into_iter().for_each(|(i, n)| {
+                addressed[i].insert(n);
+            });
+        }
+        self.sharing.addressed = addressed;
+        self.sharing.based = all.iter().map(|(_, lowered)| lowered.based.iter().filter_map(|b| b.parameter).collect()).collect();
     }
 
     /// Whether a program is another one, or in it.
@@ -221,6 +268,17 @@ impl World<'_> {
                     shared.insert(i);
                     aliases.insert((unit, *own, other));
                 }
+            }
+        }
+        // A parameter whose address is used is the storage of the argument.
+        let addressed = self.sharing.addressed[id].clone();
+        for (n, a) in arguments.iter().enumerate().filter(|(n, _)| addressed.contains(n)) {
+            let Some(own) = parameter_of(there, lowered, n) else { continue };
+            self.sharing.shared[id].insert(n);
+            self.sharing.areas[id].insert(first_of(there, own));
+            if let Some(Root::Record(root)) = self.root(caller, &a.place) {
+                let owner = self.owner(caller, a.place.area);
+                self.sharing.areas[owner].insert(root);
             }
         }
         // Storage where a pointer says can be freed, or be somewhere else, during the call: the
