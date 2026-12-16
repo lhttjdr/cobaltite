@@ -339,6 +339,7 @@ impl<'a> Machine<'a> {
     /// What is put there is not undefined any more.
     pub(crate) fn defines(&mut self, range: &Range<usize>) {
         self.undefined.defines(range.clone());
+        self.unknown.knows(range.clone());
     }
 
     pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {

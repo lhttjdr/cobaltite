@@ -252,6 +252,20 @@ impl Machine<'_> {
             self.tell_addresses()?;
             self.fill_parameter(i, p, record, start)?;
         }
+        // To find the statements of SQL, a parameter which the description does not have is
+        // there, but what is in it is not known.
+        if self.described.as_ref().is_some_and(|d| d.statements.is_some()) {
+            let program = &self.programs[0];
+            for (i, name) in program.parameters.iter().enumerate().skip(description.parameters.len()) {
+                let is_it = |d: &Item| d.parameter == Some(i) && d.groups.is_empty() && !d.redefines;
+                let Some(record) = items.iter().position(is_it) else { break };
+                let start = self.memory.len();
+                self.memory.resize(start + items[record].size, 0);
+                self.current.parameters.push(Some(start..self.memory.len()));
+                self.unknown.mark(start..self.memory.len(), &cobaltite_runtime::unknown::of_parameter(name));
+            }
+            self.tell_addresses()?;
+        }
         Ok(())
     }
 
@@ -262,8 +276,12 @@ impl Machine<'_> {
         let mut bytes = self.memory[start..start + items[record].size].to_vec();
         // The area of an item which is named has to be there; the parameter starts at 0.
         let mut area = |_: usize, i: usize| self.area_of(program.data[i].area).map(|_| 0).map_err(to_wrong);
-        given::fill_parameter(number, p, record, &items, &program.name, &mut bytes, &mut area).map_err(from_wrong)?;
+        let unknown = given::fill_parameter(number, p, record, &items, &program.name, &mut bytes, &mut area).map_err(from_wrong)?;
         self.memory[start..start + bytes.len()].copy_from_slice(&bytes);
+        let why = cobaltite_runtime::unknown::of_rest(&p.name);
+        for r in unknown {
+            self.unknown.mark(start + r.start..start + r.end, &why);
+        }
         Ok(())
     }
 

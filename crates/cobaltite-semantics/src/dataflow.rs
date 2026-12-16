@@ -74,6 +74,8 @@ pub struct Transfer {
     /// It was only seen when the program was executed with these inputs, see
     /// [`Context::executed`]. Empty if the text of the program tells it.
     pub inputs: Vec<String>,
+    /// It is only found from part of the text of dynamic SQL, as the rest of it is not known.
+    pub partial: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -81,6 +83,9 @@ pub struct DataFlow {
     pub stores: Vec<Store>,
     pub transfers: Vec<Transfer>,
 }
+
+/// In the text of an [`Executed`] statement: a part which is not known.
+pub const UNKNOWN_PART: char = HOLE;
 
 /// A name for what is not known in the text of an SQL statement.
 const UNKNOWN: &str = "COBALTITE9UNKNOWN9";
@@ -99,6 +104,7 @@ enum Way {
 pub struct Executed {
     /// The EXECUTE, EXECUTE IMMEDIATE or FETCH.
     pub step: StepId,
+    /// With [`UNKNOWN_PART`] for each part which is not known.
     pub text: String,
     /// The name of the input which led to it.
     pub input: String,
@@ -134,6 +140,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         order: 0,
         unsure: false,
         input: None,
+        partial: false,
     };
     // The other programs of the source can use them as well.
     programs.iter().for_each(|other| f.declared_cursors(&other.node));
@@ -145,7 +152,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         f.statement(statement);
         for e in context.executed.iter().filter(|e| e.step == id) {
             f.input = Some(e.input.clone());
-            f.dynamic(vec![f.parsed(&e.text)]);
+            f.dynamic(vec![f.text(&e.text)]);
             f.input = None;
         }
         for (number, call) in p.calls.iter().enumerate().filter(|(_, c)| c.step == id && !c.by_cics) {
@@ -166,7 +173,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
     // can have another way.
     type Key = (Option<usize>, usize, Option<(bool, bool)>);
     let mut transfers: BTreeMap<Key, Transfer> = BTreeMap::new();
-    for ((step, _), Found { store, way, unsure, input }) in f.found {
+    for ((step, _), Found { store, way, unsure, input, partial }) in f.found {
         let StepKind::Statement(statement) = &p.flow.steps[step].kind else { continue };
         let procedure = p.flow.steps[step].procedure;
         let (reads, writes) = (matches!(way, Way::In | Way::Both), matches!(way, Way::Out | Way::Both));
@@ -179,8 +186,10 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
             statements: Vec::new(),
             reached: false,
             inputs: Vec::new(),
+            partial: true,
         });
         t.reads |= reads;
+        t.partial &= partial;
         t.writes |= writes;
         t.unsure |= unsure;
         t.reached |= !p.flow.complete || reach.steps[step] || input.is_some();
@@ -233,6 +242,15 @@ struct Found {
     unsure: bool,
     /// What it is known from, if not from the text of the program.
     input: Option<String>,
+    partial: bool,
+}
+
+/// A statement which a text of dynamic SQL is.
+#[derive(Clone)]
+struct Given {
+    exec: Rc<Tree>,
+    /// It is only part of the text: the rest is not known.
+    partial: bool,
 }
 
 struct Finder<'a> {
@@ -245,7 +263,7 @@ struct Finder<'a> {
     cursors: HashMap<String, Rc<Tree>>,
     /// What PREPARE makes an SQL statement of, by its name. `None` for what is
     /// not known.
-    prepared: HashMap<String, Vec<Option<Rc<Tree>>>>,
+    prepared: HashMap<String, Vec<Option<Given>>>,
     stores: Vec<Store>,
     /// Of the stores, by what they are. Files are told apart by where they
     /// are declared, containers by their channels.
@@ -257,6 +275,8 @@ struct Finder<'a> {
     unsure: bool,
     /// See [`Found::input`].
     input: Option<String>,
+    /// See [`Given::partial`].
+    partial: bool,
 }
 
 impl Finder<'_> {
@@ -267,7 +287,7 @@ impl Finder<'_> {
             self.stores.len() - 1
         });
         self.order += 1;
-        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone() };
+        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone(), partial: self.partial };
         self.found.insert((self.step, self.order), found);
     }
 
@@ -424,14 +444,18 @@ impl Finder<'_> {
                 let declared = self.cursors.get(&cursor).cloned();
                 let queries = match declared.as_ref().and_then(|d| first_below(d, "statementName")) {
                     Some(name) => self.prepared.get(&name_of(&name)).cloned().unwrap_or_default(),
-                    None => vec![declared],
+                    None => vec![declared.map(|exec| Given { exec, partial: false })],
                 };
-                let read: Vec<_> = queries.iter().map(|q| q.as_ref().map(tables).unwrap_or_default()).collect();
-                if read.is_empty() || read.iter().any(|t| t.is_empty()) {
+                let read: Vec<_> = queries.iter().map(|q| q.as_ref().map(|g| (tables(&g.exec), g.partial)).unwrap_or_default()).collect();
+                if read.is_empty() || read.iter().any(|(t, _)| t.is_empty()) {
                     self.add(StoreKind::Cursor, cursor, Way::In);
                 }
-                for (name, _) in read.into_iter().flatten() {
-                    self.table(name, Way::In);
+                for (tables, partial) in read {
+                    self.partial = partial;
+                    for (name, _) in tables {
+                        self.table(name, Way::In);
+                    }
+                    self.partial = false;
                 }
             }
             "executeStatement" => {
@@ -458,17 +482,21 @@ impl Finder<'_> {
     }
 
     /// SQL which is only put into the program as text.
-    fn dynamic(&mut self, statements: Vec<Option<Rc<Tree>>>) {
-        for exec in statements {
-            match exec {
-                Some(exec) => self.sql(&exec),
+    fn dynamic(&mut self, statements: Vec<Option<Given>>) {
+        for given in statements {
+            match given {
+                Some(Given { exec, partial }) => {
+                    self.partial = partial;
+                    self.sql(&exec);
+                    self.partial = false;
+                }
                 None => self.add(StoreKind::DynamicSql, String::new(), Way::None),
             }
         }
     }
 
     /// The statements which the text in a PREPARE or EXECUTE IMMEDIATE can be.
-    fn given(&self, s: &Rc<Tree>, step: StepId) -> Vec<Option<Rc<Tree>>> {
+    fn given(&self, s: &Rc<Tree>, step: StepId) -> Vec<Option<Given>> {
         let mut from = s.children().into_iter().filter(|c| !c.is_node() || !["identifier", "prepareInto"].iter().any(|n| c.is_node_named(n)));
         // After FROM or IMMEDIATE; an expression has more than that one part.
         from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));
@@ -478,9 +506,15 @@ impl Finder<'_> {
             Some(name) => self.texts.at(&name, step),
             None => vec![calls::text_in(&text_of(part))],
         };
-        // A part which is not known can be a name, or a number.
-        let parse = |t: Option<String>| t.and_then(|t| self.parsed(&t.replace(HOLE, UNKNOWN)).or_else(|| self.parsed(&t.replace(HOLE, "0"))));
-        texts.into_iter().map(parse).collect()
+        texts.into_iter().map(|t| t.and_then(|t| self.text(&t))).collect()
+    }
+
+    /// The statement in a text of dynamic SQL, with [`HOLE`] for each part which is not known.
+    /// That can be a name, or a number. A text which is not known at all is not understood.
+    fn text(&self, text: &str) -> Option<Given> {
+        let partial = text.contains(HOLE);
+        let exec = self.parsed(&text.replace(HOLE, UNKNOWN)).or_else(|| partial.then(|| self.parsed(&text.replace(HOLE, "0"))).flatten())?;
+        Some(Given { exec, partial })
     }
 
     /// The statement in a text. `None` if it is not understood.

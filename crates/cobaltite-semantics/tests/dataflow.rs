@@ -107,7 +107,8 @@ fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &
             let from = t.procedure.map_or("", |i| p.procedures[i].name.as_str());
             assert!(!t.statements.is_empty());
             let inputs = if t.inputs.is_empty() { String::new() } else { format!("{{{}}}", t.inputs.join(",")) };
-            format!("{from}{way}{name}{}{}{inputs}", if t.unsure { "*" } else { "" }, if t.reached { "" } else { "?" })
+            let partial = if t.partial { "~" } else { "" };
+            format!("{from}{way}{name}{partial}{}{}{inputs}", if t.unsure { "*" } else { "" }, if t.reached { "" } else { "?" })
         })
         .collect();
     assert_eq!(found.join(" "), expected, "{procedure}");
@@ -192,7 +193,12 @@ fn executed_sql() {
     check_executed(known, &[(1, "SELECT C FROM T1", "one")], "A>T1 A<T1{one} A-sql");
     // A part was known.
     let part = "A. STRING 'DELETE FROM CUST' X DELIMITED BY SIZE INTO Q. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
-    check_executed(part, &[(0, "DELETE FROM CUST7", "one")], "A>CUST? A>CUST7{one}");
+    check_executed(part, &[(0, "DELETE FROM CUST7", "one")], "A>CUST?~ A>CUST7{one}");
+    // What was executed was known in part, with UNKNOWN_PART for the rest; or not at all.
+    let hole = |text: &str| text.replace('_', &dataflow::UNKNOWN_PART.to_string());
+    check_executed(run, &[(0, &hole("DELETE FROM T1 WHERE C = _"), "one")], "A<terminal A-sql A>T1~{one}");
+    check_executed(run, &[(0, &hole("DELETE FROM T1 WHERE C = _"), "one"), (0, "DELETE FROM T1", "two")], "A<terminal A-sql A>T1{one,two}");
+    check_executed(run, &[(0, &hole("_"), "one")], "A<terminal A-sql");
     // In the paragraph of FETCH.
     let cursor = "A. EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC. EXEC SQL PREPARE S2 FROM :Q END-EXEC.\nB. EXEC SQL FETCH C2 INTO :X END-EXEC.";
     check_executed(cursor, &[(2, "SELECT C FROM T1", "one")], "B<Cursor:C2 B<T1{one}");
@@ -250,11 +256,11 @@ fn check_sql(before: &str, expected: &str) {
 
 #[test]
 fn sql_put_together() {
-    check_sql("STRING 'DELETE FROM T1 WHERE C = ' N DELIMITED BY SIZE INTO Q.", "E>T1");
-    check_sql("ACCEPT X. STRING 'DELETE FROM T_' X ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>T_?");
+    check_sql("STRING 'DELETE FROM T1 WHERE C = ' N DELIMITED BY SIZE INTO Q.", "E>T1~");
+    check_sql("ACCEPT X. STRING 'DELETE FROM T_' X ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>T_?~");
     // Of the first one only DELETE is taken.
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E-sql");
-    check_sql("ACCEPT PGM. STRING 'DELETE FROM ' DELIMITED BY SIZE PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>sql");
+    check_sql("ACCEPT PGM. STRING 'DELETE FROM ' DELIMITED BY SIZE PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>sql~");
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' DELIMITED BY SIZE PGM DELIMITED BY ' ' ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E>S.T7");
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' FUNCTION TRIM(PGM) '_OLD' DELIMITED BY SIZE INTO Q.", "E>S.T7_OLD");
     // The name is one of two.
@@ -307,5 +313,5 @@ fn sql_put_together_elsewhere() {
 fn sql_in_a_group() {
     let run = "EXEC SQL EXECUTE IMMEDIATE :W END-EXEC.";
     check(&format!("A. MOVE 'T1' TO W-NAME. {run}"), "A>S.T1");
-    check(&format!("A. ACCEPT W-NAME. {run}"), "A<terminal A>S.?");
+    check(&format!("A. ACCEPT W-NAME. {run}"), "A<terminal A>S.?~");
 }
