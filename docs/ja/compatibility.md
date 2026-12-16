@@ -1,6 +1,8 @@
 # バージョンとサポート範囲
 
-この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `50744e7` です。
+[English](../compatibility.md) · [简体中文](../zh/compatibility.md) · 日本語
+
+この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
 
 2026 年 12 月 13 日時点の状態です。[README](README.md) に概要があります。
 
@@ -13,14 +15,14 @@
 
 ## 方言とバージョン
 
-お使いのコンパイラとそのバージョンを探してください。表に**名前**がある場合、厳格モードはそのバージョンの規則に従います。`--dialect IBM:6.2` のように指定し、バージョンを省くと最新のものになります。方言の他のバージョンはすべて同じ規則になり、その規則は表で出典があるバージョンから来ています。レコードレイアウトはバージョンに依存しません。一覧にないバージョン向けのプログラムも同じように構文解析され、文法が知らないテキストは読み飛ばされて報告されます。各バージョンがどれほど古いかは [dialect-history.md](../dialect-history.md) でわかります。
+お使いのコンパイラとそのバージョンを探してください。表に**名前**がある場合、厳格モードはそのバージョンの規則に従います。`--dialect IBM:6.2` のように指定し、バージョンを省くと最新のものになります。方言の他のバージョンはすべて同じ規則になり、その規則は表で出典があるバージョンから来ています。レコードレイアウトはバージョンに依存しません。一覧にないバージョン向けのプログラムも同じように構文解析され、文法が知らないテキストは読み飛ばされて報告されます。各バージョンがどれほど古いかは [dialect-history.md](dialect-history.md) でわかります。
 
 - **構文の出典**：その構文についての知識がどこから来ているか。そのバージョンを調べていない場合は*なし*。
 - **厳格モード**：方言にない構文についての警告。
 - **予約語**：予約されている名前も厳格モードが報告する。
 - **レイアウト**：データ項目のオフセットと長さ。
 - **比較**：コンパイラ自身の結果との比較。`–` はベンダーが[それを許可していない](#比較していないコンパイラ)か、コンパイラがない場合です。
-- **資料**：そのバージョンのマニュアルが手元にあるか。リンク付きです：✔ 全体、◐ 一部、草案、または別の種類の文書、 ✘ なし。構文の出典より新しいことがあります。ファイルとその版は [reference](../../reference/README.md) にあります。
+- **資料**：そのバージョンのマニュアルが手元にあるか。リンク付きです：✔ 全体、◐ 一部、草案、または別の種類の文書、✘ なし。構文の出典より新しいことがあります。ファイルとその版は [reference](../../reference/README.md) にあります。
 
 | 方言 | バージョン（名前） | 構文の出典 | 厳格モード | 予約語 | レイアウト | 比較 | 資料 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -67,7 +69,7 @@
 
 ¹ 残りは一般的な知識によるため、警告は本来あるべきものより少なくなります。
 
-² マニュアルは次のとおりです。RM/COBOL：Language Reference Manual 第 2 版、および Micro Focus の Syntax Summary。Fujitsu：NetCOBOL V10.2 の COBOL文法書（B1WD-1361-03Z0）と V13 のユーザーズガイド（B1WD-3698）。 Hitachi：言語 拡張仕様編（3021-3-605-60）と使用の手引。
+² マニュアルは次のとおりです。RM/COBOL：Language Reference Manual 第 2 版、および Micro Focus の Syntax Summary。Fujitsu：NetCOBOL V10.2 の COBOL文法書（B1WD-1361-03Z0）と V13 のユーザーズガイド（B1WD-3698）。Hitachi：言語 拡張仕様編（3021-3-605-60）と使用の手引。
 
 ¹⁰ マニュアルに記載のないものは、ないものとして扱います。ACUCOBOL-GT のマニュアルは関数と予約語が別の冊子にあり、それが手元にないため、これらについての警告はありません。ACUCOBOL-GT のウィンドウとコントロールは一部しか理解しません。
 
@@ -75,7 +77,7 @@
 
 ⁵ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
-⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、 16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）の語はわかっていません。
+⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）の語はわかっていません。
 
 ⁷ GnuCOBOL と IBM のマニュアルが一致するもの。
 
@@ -85,7 +87,7 @@
 
 ### 比較していないコンパイラ
 
-一部のベンダーは、自社のコンパイラを実行して他の製品の結果と比較することを許可していません。IBM、Micro Focus （ACUCOBOL-GT と RM/COBOL を含む）、Fujitsu、Hitachi のコンパイラについてはそうであるとみなしています。したがって Cobaltite はこれらと比較しておらず、今後も比較しません。これは今後埋めるべき欠落ではありません。これらの方言についてわかっていることは、マニュアルとその他の公開文書によるものです。
+一部のベンダーは、自社のコンパイラを実行して他の製品の結果と比較することを許可していません。IBM、Micro Focus（ACUCOBOL-GT と RM/COBOL を含む）、Fujitsu、Hitachi のコンパイラについてはそうであるとみなしています。したがって Cobaltite はこれらと比較しておらず、今後も比較しません。これは今後埋めるべき欠落ではありません。これらの方言についてわかっていることは、マニュアルとその他の公開文書によるものです。
 
 GnuCOBOL はフリーソフトウェアであり、比較できます。オプション `-std=ibm` と `-std=mf` を付けても同様です。これらは GnuCOBOL が他のコンパイラに似せるために何をするかを示すものであり、それらのコンパイラが何をするかを示すものではありません。したがって、これらで測定した規則は `GC+IBM` または `GC+MF` のものであり、`IBM` や `MF` の根拠にはなりません。
 
@@ -105,9 +107,9 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。 [後述](#プログラムの実行)を参照してください。Micro Focus については 54 の規則のうち 43 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](../semantic-rules.md#run-time-rules)できます。
+プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 56 の規則のうち 49 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
 
-### CALLの引数としての数字定数
+### CALL の引数としての数字定数
 
 パラメータとの比較は、どのように渡されるかがわかっている場合にだけ行います：
 
@@ -146,17 +148,43 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 未定義の名前とあいまいな名前、誤ったデータ記述 | `check` | ✔ |
 | 決して実行されないコード | `check` | ✔ |
 | 決して使われない値、値を持たない項目 | `check` | ✔ |
-| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、リテラルの `MOVE`、および先の分かる他の項目からの `MOVE` で決まるプログラムとする。それ以外は、`ACCEPT` やパラメーターなど、分からない理由を `check` が示す | 複数ファイルでの `check` | ✔ プロジェクト内で |
+| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` で決まるプログラムとする。それ以外は、`ACCEPT` やパラメータなど、わからない理由を `check` が示す | 複数ファイルでの `check` | ✔ プロジェクト内で |
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
 | ファイル、テーブル、画面、プログラムへのデータの流れ | ✘ | ✔ 図で |
-| 定義、参照、プロジェクト内の検索 | ✘ | ✔ |
+| 定義、参照、プロジェクト内の検索 | ◐ `find`、[後述](#プロジェクトの書き出しとその中での検索)を参照 | ✔ |
 | プログラムの実行 | `run`、`ir` | ✔ 端末内で、記述（`--input`）または引数を付けて；`--switches`、`--mcs`、`--debugging` はなし |
 | プログラムが組み立てる SQL を、実行によって見つける | `sql` | ✔ データの図の中で |
 | 同時に動くプログラム間のメッセージ。[communication.md](communication.md) を参照 | `mcs`、および `run` の `--mcs` | ✘ |
 | Java への変換 | ◐ `java` | ◐ 同じ |
 | ソースの編集 | – | ✘ |
+| 呼び出し、外部プログラム、登録集の CSV への書き出し。[後述](#プロジェクトの書き出しとその中での検索)を参照 | `export` | ◐ 概要、CSV への書き出し |
+
+### プロジェクトの書き出しと、その中での検索
+
+`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、4 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
+
+| ファイル | 列 |
+| --- | --- |
+| `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行 |
+| `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラムへの呼び出し |
+| `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：見つからなかった登録集。`file` はプログラムのファイル、`copied in` は `COPY` のあるファイル |
+| `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：見つかった各登録集がどこで、どのプログラムによって取り込まれるか |
+
+`kind` は、定数による呼び出しでは `static`、データ項目による呼び出しでは `dynamic` です。IBM の `DYNAM` のような、定数による呼び出しを動的にするコンパイラのオプションは見ません。データ項目による呼び出しのプログラムは `check` が見つけるものです：その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` によります。
+
+`cobaltite find --project DIR …` は同じ索引で答え、標準出力に CSV で出します：
+
+| 形式 | 答え |
+| --- | --- |
+| `find callers PROG` | `PROG` への呼び出し。`calls.csv` の列で |
+| `find callees PROG` | `PROG` からの呼び出し |
+| `find path FROM TO` | `FROM` から `TO` への、わかっている呼び出しの最短の連鎖：`step`、`program`、`file`、呼び出しの `line`。なければ終了コード 1 |
+| `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：そのテーブルを使うプログラム。テーブルは完全な名前でも最後の部分でもよい（`CUSTOMER` で `SHOP.CUSTOMER` が見つかる）。`OPERATION` は `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` のいずれか |
+| `find copies COPYBOOK` | その登録集がどこで取り込まれるか。`copybooks.csv` の列で |
+
+テーブルはソースの中の `EXEC SQL` だけから来ており、動的 SQL からは来ません。動的 SQL は [`cobaltite sql`](input.md#動的-sql-を見つける) だけが見つけます。文が変更するテーブルはその文の操作を持ち、文が読むテーブルは `SELECT` を持ちます。`DECLARE CURSOR` は `SELECT` として数えます。
 
 ## ソース形式と埋め込み言語
 
@@ -165,7 +193,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 固定、自由、可変、TANDEM 形式 | ✔ |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
-| `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` は扱わない。`sql = "oracle"`（`--sql oracle`）では、`SELECT` と `FETCH` の `INTO` にあるコロンのない名前は、データ項目であればホスト変数とする。Pro\*COBOL がそう扱うためで、Precompilers 1.8 から 26ai までのマニュアルはすべて、FIPS フラガーがこれを Oracle の拡張として挙げている（FIPS オプション）。11.1 以降の統合パーサー（`COMMON_PARSER=YES`）はこれを受け付けないが、cobaltite はプリコンパイラのオプションを知らないので、既定値の `NO` とする。他のプリコンパイラでは扱わない。`EXEC SQL INCLUDE` のコピー句は、Pro\*COBOL のマニュアルの INCLUDE オプションの順に探す：プリコンパイラのカレント・ディレクトリに当たるプログラムのフォルダー、コピー句のフォルダーを順に、最後に標準ファイルのディレクトリに当たる内蔵のコピー句 |
+| `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` はコメントとしない。`sql = "oracle"`（`--sql oracle`）では、`SELECT` と `FETCH` の `INTO` にあるコロンのない名前は、データ項目であればホスト変数とする。Pro\*COBOL がそう扱うためで、Precompilers 1.8 から 26ai までのマニュアルはすべて、FIPS フラガーがこれを Oracle の拡張として挙げている（FIPS オプション）。11.1 以降の統合パーサー（`COMMON_PARSER=YES`）はこれを受け付けないが、cobaltite はプリコンパイラのオプションを知らないので、既定値の `NO` とする。他のプリコンパイラでは扱わない。`EXEC SQL INCLUDE` の登録集は、Pro\*COBOL のマニュアルの INCLUDE オプションの順に探す：プリコンパイラのカレント・ディレクトリに当たるプログラムのフォルダ、登録集のフォルダを順に、最後に標準ファイルのディレクトリに当たる内蔵の登録集 |
 | `EXEC CICS` | ✔ コマンドとそのオプション；EIB のフィールド |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ データの流れについては他と同じ呼び出し；`--input` 付きで実行される。[dli.md](dli.md) を参照 |
@@ -173,13 +201,13 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ## プログラムの実行
 
-`cobaltite run` は、サポートしていないものを含むプログラムを拒否（エラーに）します。既定の `--dialect IBM`、 `--dialect MF`、`--dialect GC`、`--dialect ISO:1985` の規則に従い、その他の方言は拒否します。IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については [前述](#方言とバージョン)の ⁹ を参照してください。 IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
+`cobaltite run` は、サポートしていないものを含むプログラムを拒否（エラーに）します。既定の `--dialect IBM`、`--dialect MF`、`--dialect GC`、`--dialect ISO:1985` の規則に従い、その他の方言は拒否します。IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](#方言とバージョン)の ⁹ を参照してください。IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
 `--input` を付けると、入力はそれを記述したファイルから来ます。[input.md](input.md) を参照してください。そこに書かれていないものはエラーです。`--input` がない場合、与えられたソースにないプログラムの `CALL` も、`ON EXCEPTION` がない限りエラーです。
 
-### BY VALUEとRETURNING
+### BY VALUE と RETURNING
 
-これは規則 `by-value` です。IBM のマニュアルや cobc が未定義のままにしている点は推測しません：プログラムは拒否されるか、 `CALL` の時点でエラーで終了します。
+これは規則 `by-value` です。IBM のマニュアルや cobc が未定義のままにしている点は推測しません：プログラムは拒否されるか、`CALL` の時点でエラーで終了します。
 
 | | IBM、その Language Reference による | GnuCOBOL、cobc 3.2 の動作 |
 | --- | --- | --- |
@@ -189,13 +217,25 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要 | 相手のプログラムの `RETURN-CODE` |
 | 見出しの `RETURNING` | 呼び出されるプログラムで、入れ子でないもの | 拒否：cobc はその項目に記憶域を割り当てず、使うとクラッシュする |
 
+Micro Focus については、その Language Reference によります：
+
+- システム領域はアドレスの大きさを持ちます：4 バイト、またはアドレスが 8 バイトの規則では 8 バイトです。
+- `BY VALUE` は数字定数、`ZERO`、`LENGTH OF` を、システム領域のバイト数の符号付き `COMP-5` として、小数点を除いて渡します。パラメータはその大きさの 2 進項目で、用途と PICTURE は任意です。後に `SIZE` があれば、数字定数はそのバイト数を持ちます。バイト数は 1 から領域の大きさまでです。
+- 2 進項目は `COMP-5` として渡します。パラメータは用途を除いて同じ記述を持ち、用途は `BINARY`、`COMP`、`COMP-4`、`COMP-5`、`COMP-X` のいずれかでよく、バイトはその順序で入れられます。
+- その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
+- 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
+- `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます。その場合に領域の残りに何が入るかをどのページも示していないためです。
+- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`RETURNING` を持つプログラムについては IBM と同じです。
+- `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
+- Java への変換は、`GOBACK` と `EXIT PROGRAM` の `GIVING`、および `RETURNING` のないプログラムの `CALL ... GIVING` を拒否します。
+
 `RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。IBM のマニュアルがこれを未定義としているためです。`OMITTED` のパラメータを使うことはエラーです。`IF X OMITTED` でそれを調べることはサポートしておらず、`CALL` の `SIZE` と `UNSIGNED` もサポートしていません。
 
 `SORT` は、キーが同じレコードおよび出現の順序を常に保ちます。cobc 3.2 は表についてはそうせず、`DUPLICATES` があっても同様です。プログラムの二つの `SORT` が同じ作業ファイルを使い、二つ目にだけ `COLLATING SEQUENCE` がある場合、cobc はそれを両方に使います。
 
-次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。 `REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。 `REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。
+次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。
 
-`USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、 `DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
+`USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
 - cobc では `LENGTH OF DEBUG-ITEM` が常に 86 で、ある項目について `DEBUG-CONTENTS` がそれより長い場合も同様です。
 - `DEBUG-SUB-1` から `DEBUG-SUB-3` と `DEBUG-NAME` の修飾語は、`PERFORM` の中の項目についても設定されます。cobc はそれらを省くか、前の文の添字を入れます。添字がない場合は空白で、`DISPLAY` はそれをそのまま空白として表示します。
@@ -210,17 +250,19 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 国別項目（`USAGE NATIONAL`、`N"…"`、`NX"…"`、`GROUP-USAGE NATIONAL`）は IBM の規則でだけ実行され、マニュアルのとおり、先頭バイトが先の UTF-16 で表されます。その他の文字は国別文字に変換されるときに UTF-8 とみなされ、再び UTF-8 に戻ります：ASCII と、UTF-8 のソースの定数はもともと UTF-8 です。したがって、EBCDIC のコードページでは 1 バイトである 1 文字が、英数字項目の数バイトを占めることがあります。
 - 有効な UTF-8 でないテキストと、サロゲートペアの片方は、プログラムをエラーで終了させます。定数の場合は拒否されます。メインフレームではコードページに依存する置換文字になります。
 - `NATIONAL-OF` と `DISPLAY-OF` の第 2 引数は 1208（UTF-8）だけです。
-- `DISPLAY` は国別文字を UTF-16 のままで書き出します。マニュアルのとおり、`UPON CONSOLE` の場合だけ変換します。 `ACCEPT` は `FROM CONSOLE` の場合に変換し、その他の装置からの場合は拒否されます。
-- ソースに `NSYMBOL` がない場合、`USAGE` のない `PIC N` は IBM では国別です。IBM の既定は `NSYMBOL(NATIONAL)` だからです。Micro Focus では DBCS です。そこでは `NSYMBOL"DBCS"` が既定だからです（Visual COBOL 8.0、HRCDRHCDIR8A）。 `N"…"` 定数も同様です。
+- `DISPLAY` は国別文字を UTF-16 のままで書き出します。マニュアルのとおり、`UPON CONSOLE` の場合だけ変換します。`ACCEPT` は `FROM CONSOLE` の場合に変換し、その他の装置からの場合は拒否されます。
+- ソースに `NSYMBOL` がない場合、`USAGE` のない `PIC N` は IBM では国別です。IBM の既定は `NSYMBOL(NATIONAL)` だからです。Micro Focus では DBCS です。そこでは `NSYMBOL"DBCS"` が既定だからです（Visual COBOL 8.0、HRCDRHCDIR8A）。`N"…"` 定数も同様です。
 - `HIGH-VALUE` は `NX"FFFF"` です。`PROGRAM COLLATING SEQUENCE` を持つプログラムでは、これと `LOW-VALUE` を国別文字とともに使うと拒否されます。それは国別文字の比較には影響しません。
 
-拒否されるもの：国別文字に対する `ORD`、`SUBSTITUTE`、`CONCATENATE`、`STORED-CHAR-LENGTH`、`HEX-TO-CHAR`、 `BIT-TO-CHAR`、`LINE SEQUENTIAL` ファイルと報告書の中の国別項目、および符号付きの国別数字項目に対する `STRING`、 `UNSTRING`、`INSPECT`。`USAGE DISPLAY-1` の項目はコードページがわかりません。したがって、長さがそれ以下の他の項目への転記、同じ長さの場合の比較、および集団項目、ファイル、`CALL` の中での使用しかできません：`VALUE`、`DISPLAY`、空白、 `G"…"` などの定数は拒否されます。`PIC U` の項目も拒否されます。
+拒否されるもの：国別文字に対する `ORD`、`SUBSTITUTE`、`CONCATENATE`、`STORED-CHAR-LENGTH`、`HEX-TO-CHAR`、`BIT-TO-CHAR`、`LINE SEQUENTIAL` ファイルと報告書の中の国別項目、および符号付きの国別数字項目に対する `STRING`、`UNSTRING`、`INSPECT`。`USAGE DISPLAY-1` の項目はコードページがわかりません。したがって、長さがそれ以下の他の項目への転記、同じ長さの場合の比較、および集団項目、ファイル、`CALL` の中での使用しかできません：`VALUE`、`DISPLAY`、空白、`G"…"` などの定数は拒否されます。`PIC U` の項目も拒否されます。
 
-GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。 Micro Focus が何をするかはわかっていません。
+GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。Micro Focus が何をするかはわかっていません。
 
-`DISPLAY` は IBM の符号付き数値を、そのコンパイラの既定である `DISPSIGN(COMPAT)` と同じように表示します：小数点なしで、符号を最後の桁に含めるので、`-12.2` は `12K` になります。正の数がそのような文字を持つのはゾーン10進の場合だけです（`12B`）。ここではゾーン10進の数は常にそれを持ちますが、メインフレームでは、符号なしの数字がその集団項目に転記された後には持ちません。読みやすくするには、規則ファイルの `[run]` に `display-numbers = "readable"` を設定してください。これは GnuCOBOL の動作です。`-std=ibm`（`--rules GC,GC+IBM`）では `122-` と表示されます。
+`DISPLAY` は IBM の符号付き数値を、そのコンパイラの既定である `DISPSIGN(COMPAT)` と同じように表示します：小数点なしで、符号を最後の桁に含めるので、`-12.2` は `12K` になります。正の数がそのような文字を持つのはゾーン 10 進の場合だけです（`12B`）。ここではゾーン 10 進の数は常にそれを持ちますが、メインフレームでは、符号なしの数字がその集団項目に転記された後には持ちません。読みやすくするには、規則ファイルの `[run]` に `display-numbers = "readable"` を設定してください。これは GnuCOBOL の動作です。`-std=ibm`（`--rules GC,GC+IBM`）では `122-` と表示されます。
 
-`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` などは、2、4、9、18 桁の `COMP-5` 項目と同じです。 cobc 3.2 でも同様です。`ADD` や `SUBTRACT` がこれら、または `COMP-5` の符号なしの項目に 0 未満の数を与える場合、cobc はビットをそのまま保つので、1 バイトでは -1 が 255 になります。`cobaltite run` は、cobc が `COMPUTE` と `MOVE` で行うのと同じく、符号を取り除きます。
+規則 `run.byte-order` は、IBM の `COMP-5`、ポインタ、指標がバイトをどの順序で持つかを示します：最上位バイトが先の `big-endian`、または最下位バイトが先の `little-endian` です。IBM は、その Language Reference がすべての 2 進データについて述べているとおり `big-endian` です。cobc 3.2 は Intel と同じく `little-endian` で、`-std=ibm` でも同様です。Micro Focus についてはマニュアルがシステムに任せており、Windows に合わせて `little-endian` とします。`BINARY` と `COMP` は常に `big-endian` です。
+
+`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` などは、2、4、9、18 桁の `COMP-5` 項目と同じです。cobc 3.2 でも同様です。`ADD` や `SUBTRACT` がこれら、または `COMP-5` の符号なしの項目に 0 未満の数を与える場合、cobc はビットをそのまま保つので、1 バイトでは -1 が 255 になります。`cobaltite run` は、cobc が `COMPUTE` と `MOVE` で行うのと同じく、符号を取り除きます。
 
 GnuCOBOL の規則では、`VALUE` を持たないデータの後に `SYNCHRONIZED` が空ける遊びバイトは、そのデータと同じように、空白または `0` で埋められます。集団項目の表では、cobc 3.2 は最初の出現でそのうちいくつかを別の値で埋めますが、それには従いません。
 
@@ -230,13 +272,15 @@ GnuCOBOL の規則では、`VALUE` を持たないデータの後に `SYNCHRONIZ
 
 `SEARCH ALL` は、表の残りの部分を毎回半分にします。表は順に並んでいる必要があり、キーを持つ出現は高々一つでなければなりません。そうでない場合、どれが見つかるか、あるいは見つかるかどうかは定義されていません。何も見つからなかった場合に指標がどこを指すかは、IBM のマニュアルに書かれていません。どちらも cobc 3.2 と同じであり、cobc では指標は最後に調べたものを指します。`WHEN` は GnuCOBOL についても IBM のマニュアルが求める形でなければなりません：cobc は指標以外の添字も受け付け、他のキーより前にあるキーを必要としません。`VARYING` の後の項目は、GnuCOBOL では指標が進むたびにその値を受け取ります。IBM では 1 ずつ増えます。
 
-`COMP-1` と `COMP-2` は、GnuCOBOL では 2 進、IBM では 16 進です：保持できる数値が異なり、バイトも同じではありません。 GnuCOBOL の規則では、それらの二つは差が 1000 万分の 1 未満であれば等しく、小数部を持つ数値との比較も同様ですが、整数や式との比較はそうではありません。これは cobc 3.2 と同じです。そこで `ROUNDED` がそれらに対して行うことには従いません：1 / 1000 を 0.001 より少し大きくしてしまいます。
+`COMP-1` と `COMP-2` は、GnuCOBOL では 2 進、IBM では 16 進です：保持できる数値が異なり、バイトも同じではありません。GnuCOBOL の規則では、それらの二つは差が 1000 万分の 1 未満であれば等しく、小数部を持つ数値との比較も同様ですが、整数や式との比較はそうではありません。これは cobc 3.2 と同じです。そこで `ROUNDED` がそれらに対して行うことには従いません：1 / 1000 を 0.001 より少し大きくしてしまいます。
 
-IBM のものはマニュアルのとおりで、メインフレームとは比較していません。結果は常に丸められるので、`ROUNDED` はこれらに何もしません。マニュアルはどのように丸めるかを示していません。ここでは表現できる最も近い数値にするので、最後の 16 進の桁が異なることがあります。固定小数点の数値は `COMP-1` から 9 桁、`COMP-2` から 18 桁を受け取ります。 `VALUE` は `1.5E0` のような浮動小数点定数かゼロでなければなりません。
+IBM のものはマニュアルのとおりで、メインフレームとは比較していません。結果は常に丸められるので、`ROUNDED` はこれらに何もしません。マニュアルはどのように丸めるかを示していません。ここでは表現できる最も近い数値にするので、最後の 16 進の桁が異なることがあります。固定小数点の数値は `COMP-1` から 9 桁、`COMP-2` から 18 桁を受け取ります。`VALUE` は `1.5E0` のような浮動小数点定数かゼロでなければなりません。
 
-宣言部分が、それ自身でエラーを起こしたために、終わりに達する前に再び必要になった場合も、プログラムはエラーで終了します。 COBOL はこれを定義していません。GnuCOBOL はそれを再び実行します。IBM では、そのマニュアルが重大と呼ぶエラーであっても、プログラムは宣言部分の後で続行します。その場合についてマニュアルは何も示していないためです。
+宣言部分が、それ自身でエラーを起こしたために、終わりに達する前に再び必要になった場合も、プログラムはエラーで終了します。COBOL はこれを定義していません。GnuCOBOL はそれを再び実行します。IBM では、そのマニュアルが重大と呼ぶエラーであっても、プログラムは宣言部分の後で続行します。その場合についてマニュアルは何も示していないためです。
 
 IBM の規則では、`SQRT`、`MEAN`、`ANNUITY` のような関数を含む式は、全体が浮動小数点で計算され、Programming Guide のとおり、結果は 16 進 14 桁で丸められます。メインフレームの関数は末尾の桁が異なることがあります。GnuCOBOL の規則ではこれらの関数は 96 桁を持ちます。`DISPLAY` は cobc と同じくそのすべてを表示します。1000000000 から 2147483647 までの結果はすべての桁で表示されますが、cobc 3.2 では最初の桁が失われます。`SQRT(-1)` のような無効な引数は、どちらでもプログラムを終了させます。cobc はゼロを返します。`RANDOM` は独自の数列を持ち、`WHEN-COMPILED` はプログラムが開始された時刻です。
+
+IBM では `NUMVAL` と `NUMVAL-C` もそのような関数です。ただし数値はテキストから正確に得られます：これらは "return long (64-bit) floating-point values" です（Enterprise COBOL 6.4 の Programming Guide、"Converting to numbers (NUMVAL, NUMVAL-C, NUMVAL-F)"、115 ページ。その Language Reference は結果を "a floating-point approximation" と呼んでいます、605 ページ）。したがって式全体が浮動小数点になり（Programming Guide、"Fixed-point contrasted with floating-point arithmetic"、62 ページ）、テキストの数値に最も近い数値を持ちます。Enterprise COBOL 6.4 には `FRACTION-PART`、`CONCATENATE`、`SUBSTITUTE`、`SUBSTITUTE-CASE` がありません。その Language Reference のとおり、これらの名前はその場合利用者の関数の名前になり、プログラムは拒否されます。規則の `syntax` にある IBM のバージョンがまだ持たない関数も、そのバージョンの Language Reference により拒否されます。たとえば `IBM:6.1` での `TRIM` です。6.4 の Migration Guide が 5.1 で変わったことを示しているので、5.1 は 5.2 の関数を持ちます。これら以外のバージョンについては関数がわからず、すべて拒否されます。
 
 編集用 PICTURE は、`ZZZPP` のようにすべての桁の後に `P` を持つことができ、桁が `9` だけであれば前に持つこともできます。その他のもの、たとえば `VPPZZ` は拒否されます。cobc 3.2 はそれから奇妙なものを作ります。そのような項目には大きすぎる数値についてはサイズエラーになります。cobc がそれを見つけるのは、`P` の数と同じだけ桁が多い場合だけです。
 
@@ -244,21 +288,21 @@ IBM の規則では、`SQRT`、`MEAN`、`ANNUITY` のような関数を含む式
 
 GnuCOBOL では、整数の指数によるべき乗はすべての桁を持ち、その他は 96 桁を持ちます。また `2 ** 3 ** 2` は 2 ** 9 です。IBM では 8 ** 2 であり、小数部を持つ指数は式全体を浮動小数点のものにし、結果は正確な値に最も近いものになります。それ以外の場合は、Programming Guide のとおり、一部の桁が切り捨てられる前の結果はすべての桁を持ちます。除算や `**` を含む指数はそこでは拒否されます。`0 ** 0` や `(-3) ** 0.5` のように結果がない場合はサイズエラーになります。`ON SIZE ERROR` がない場合は、IBM のマニュアルのとおりに続行しますが、そのメッセージは出しません。これは cobc 3.2 と同じです。サイズエラーを含む条件は、GnuCOBOL ではプログラムを終了させます。cobc 3.2 は両方が定数の場合 `3 ** -1` を 9 と計算しますが、これには従いません。
 
-数値に転記される編集済みの数値は、編集される前の数値になります。それは PICTURE の形をしていなければならず、そうでなければプログラムはエラーで終了します。cobc 3.2 は見つかった数字を取ります。 cobc は `DB` の符号も失いますが、これには従いません。
+数値に転記される編集済みの数値は、編集される前の数値になります。それは PICTURE の形をしていなければならず、そうでなければプログラムはエラーで終了します。cobc 3.2 は見つかった数字を取ります。cobc は `DB` の符号も失いますが、これには従いません。
 
-符号付きの数値に対する `INSPECT` は、その数字だけを見て、符号はそのまま残ります。数字は他の数字にしか置き換えられません。 `INSPECT` の句の中の符号付きの数値は GnuCOBOL では拒否されます。GnuCOBOL は格納されたままのバイトを探すためです。
+符号付きの数値に対する `INSPECT` は、その数字だけを見て、符号はそのまま残ります。数字は他の数字にしか置き換えられません。`INSPECT` の句の中の符号付きの数値は GnuCOBOL では拒否されます。GnuCOBOL は格納されたままのバイトを探すためです。
 
 定数付きの `STOP` はそれを表示し、標準入力から 1 行を待ちます。標準入力が終わりに達していれば、cobc 3.2 と同じくプログラムはすぐに続行します。`accept = "standard-input"` を持たない[入力の記述](input.md)の場合も同様です。
 
-`EXTERNAL` ファイルは、それを持つすべてのプログラムで同じものです。それぞれが自分の `FILE STATUS` を設定し、自分の宣言部分を実行します。cobc 3.2 では `CANCEL` がそのようなファイルを閉じ、`INITIAL` プログラムの終了も同様です。IBM のマニュアルによれば、閉じるのはそれ以外のファイルだけです。 IBM のマニュアルは記述が一致することも求めており、`RELATIVE KEY` は `EXTERNAL` でなければなりません。cobc はこれを検査せず、最初のプログラムの記述を、その `DEPENDING ON` の項目とともに使いますが、その `RELATIVE KEY` は使いません；これは拒否されます。プログラムがそのようなファイルに `ADVANCING` 付きで書き出す場合、すべてのプログラムに対して行があります。IBM では、その場合 `ADVANCING` のないプログラムはそのファイルに書き出せません。何が起こるかわからないためです。
+`EXTERNAL` ファイルは、それを持つすべてのプログラムで同じものです。それぞれが自分の `FILE STATUS` を設定し、自分の宣言部分を実行します。cobc 3.2 では `CANCEL` がそのようなファイルを閉じ、`INITIAL` プログラムの終了も同様です。IBM のマニュアルによれば、閉じるのはそれ以外のファイルだけです。IBM のマニュアルは記述が一致することも求めており、`RELATIVE KEY` は `EXTERNAL` でなければなりません。cobc はこれを検査せず、最初のプログラムの記述を、その `DEPENDING ON` の項目とともに使いますが、その `RELATIVE KEY` は使いません；これは拒否されます。プログラムがそのようなファイルに `ADVANCING` 付きで書き出す場合、すべてのプログラムに対して行があります。IBM では、その場合 `ADVANCING` のないプログラムはそのファイルに書き出せません。何が起こるかわからないためです。
 
-索引ファイルと相対ファイルについては、cobc 3.2 のいくつかの動作を誤りとみなし、従いません：相対ファイルの順次の `DELETE` や `REWRITE` が、読み込んだレコードではなく `RELATIVE KEY` に従うこと、`REWRITE` が存在しない相対レコードを作ること、ファイルが副キーを持つ場合に順次の `REWRITE` が 22 で失敗すること、`ACCESS DYNAMIC` の相対ファイルに対して `GIVING` がすべてのレコードを同じ番号に書き出すこと。また、索引ファイルの順次の `REWRITE` が主キーを変更できること（ここでは `FILE STATUS` は 21 になります）、および `ACCESS DYNAMIC` の相対ファイルで、別のレコードに対する `WRITE`、 `REWRITE`、`DELETE` が `READ NEXT` の読む位置を動かすことにも従いません。
+索引ファイルと相対ファイルについては、cobc 3.2 のいくつかの動作を誤りとみなし、従いません：相対ファイルの順次の `DELETE` や `REWRITE` が、読み込んだレコードではなく `RELATIVE KEY` に従うこと、`REWRITE` が存在しない相対レコードを作ること、ファイルが副キーを持つ場合に順次の `REWRITE` が 22 で失敗すること、`ACCESS DYNAMIC` の相対ファイルに対して `GIVING` がすべてのレコードを同じ番号に書き出すこと。また、索引ファイルの順次の `REWRITE` が主キーを変更できること（ここでは `FILE STATUS` は 21 になります）、および `ACCESS DYNAMIC` の相対ファイルで、別のレコードに対する `WRITE`、`REWRITE`、`DELETE` が `READ NEXT` の読む位置を動かすことにも従いません。
 
-`READ PREVIOUS` は GnuCOBOL の索引ファイルについて、各キーで、重複キーがあっても使え、`START` の後、ファイルの両端、 `READ NEXT` と混ぜた場合に、cobc 3.2 と同じように進みます。相対ファイルについては拒否されます。cobc 3.2 はそこで誤ったレコードを読むためです。
+`READ PREVIOUS` は GnuCOBOL の索引ファイルについて、各キーで、重複キーがあっても使え、`START` の後、ファイルの両端、`READ NEXT` と混ぜた場合に、cobc 3.2 と同じように進みます。相対ファイルについては拒否されます。cobc 3.2 はそこで誤ったレコードを読むためです。
 
 ロックの効果は、同じファイルを開いている別のプログラムにしか見えません。`cobaltite run` は他のプログラムを締め出さず、それらのロックにも気づきません：`LOCK MODE`、`SHARING`、`RETRY`、ロックの句、`UNLOCK` は GnuCOBOL では受け付けられ、何もしません。一つのプログラムの中では cobc 3.2 でも効果は見えません。`ALLOWING`、`MASS-UPDATE`、`FOR LOCK` は拒否されます。他の方言のロックも同様です。
 
-`EXCEPTION-STATUS` と `EXCEPTION-FILE` は、cobc 3.2 が `-debug` なしで行うのと同じように、最後の例外を示します。それがどれかわからない場合、たとえば `ON SIZE ERROR` なしで結果が切り捨てられた後や `SORT` の後では、それを問い合わせるとプログラムはエラーで終了します。`MODULE-DATE`、`MODULE-TIME`、`MODULE-FORMATTED-DATE` は、`WHEN-COMPILED` と同じくプログラムが開始された時刻です。次のものはプログラム以外のものに依存するため拒否されます： `EXCEPTION-STATEMENT` と `EXCEPTION-LOCATION` は cobc のオプションに、`MODULE-PATH` と `MODULE-SOURCE` はコンピュータに、 `LOCALE-…` はそのロケールに依存します。
+`EXCEPTION-STATUS` と `EXCEPTION-FILE` は、cobc 3.2 が `-debug` なしで行うのと同じように、最後の例外を示します。それがどれかわからない場合、たとえば `ON SIZE ERROR` なしで結果が切り捨てられた後や `SORT` の後では、それを問い合わせるとプログラムはエラーで終了します。`MODULE-DATE`、`MODULE-TIME`、`MODULE-FORMATTED-DATE` は、`WHEN-COMPILED` と同じくプログラムが開始された時刻です。次のものはプログラム以外のものに依存するため拒否されます：`EXCEPTION-STATEMENT` と `EXCEPTION-LOCATION` は cobc のオプションに、`MODULE-PATH` と `MODULE-SOURCE` はコンピュータに、`LOCALE-…` はそのロケールに依存します。
 
 報告書については二つは大きく異なります。Enterprise COBOL 自体は報告書を持たず、オプションのプリコンパイラがあるだけで、それは手元にありませんでした。したがって IBM では COBOL 85 の規則に従い、ページの間には改ページを入れます。GnuCOBOL では印刷されるファイルは cobc 3.2 のものです：ページは空行で終わり、ほとんどの場合 `PAGE LIMIT` の指定より 1 行短く、ページがいっぱいかどうかは `GENERATE` の開始時にだけ調べられます。cobc が意味をなさないものを印刷する場合、プログラムは拒否されます：`PAGE LIMIT` のない報告書、行番号付きの `NEXT GROUP`、`LINE PLUS` 付きの `PAGE FOOTING`、`NEXT PAGE` の `CONTROL HEADING`、複数行の、または `NEXT PAGE` の `REPORT FOOTING`、制御用以外の集団に対する `USE BEFORE REPORTING`、`PAGE-COUNTER` の変更、および `PROCEDURE DIVISION` の中の `SUM` を持つ項目です。
 
@@ -268,42 +312,44 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 
 数値が一つの `RECORD CONTAINS` は、IBM では、プログラムがより短いレコードを記述していても、すべてのレコードの長さを示します：残りはレコード領域にあるものです。GnuCOBOL では各レコードが自分の長さを保ち、数値は最大の長さにすぎません。数値がレコードと一致しない場合、IBM ではプログラムが拒否され、GnuCOBOL では cobc 3.2 と同じくレコードの長さが優先されます。cobc 3.2 は、長さの異なるレコードで記述された空のファイルを開くと `FILE STATUS` 39 も返しますが、これには従いません。
 
-レコード領域より短いレコードを `READ` が返した後、領域の残りは IBM では未定義です：6.4 の Language Reference の "READ statement notes" と "Processing files with variable-length records or multiple record descriptions"、および 6.4 の Programming Guide の "VLR" によります。これは順ファイル、相対ファイル、索引ファイルについて言えます。例外は行順ファイルで、そこでは残りは空白です（6.4 の Programming Guide の "Reading records from line-sequential files"）。これはここでのすべてのコンパイラについて同じです。これは規則 `rest-of-area = "undefined"` です。インタプリタ、Java、コンパイルされたプログラムは、何かが入れられる前にそのようなバイトを文が使うと、同じエラーでプログラムを終了させます： `MOVE`、`DISPLAY`、比較、計算、添字と部分参照、および `WRITE` と `REWRITE` が書き出すレコードの部分です。これはメモリを変更するものすべてが見えている間にしか判断できないため、その他の文、たとえば `ACCEPT`、`STRING`、`INSPECT` の開始時や、`CALL` などでは忘れられます。検査するのはレコード領域にあるプログラム自身の項目だけで、そこを指す項目は検査しません。また、記述上レコードが領域より短くなりうるファイルだけが対象です。 `crates/cobaltite-ir/src/undefined.rs` にこれらの規則があります。バイト自体は空白です。これは、何も指定されていない場合にプログラムが見るものです。`READ ... INTO` は読み込んだレコードだけを転記するので、それを受け取る項目の残りは、 `MOVE` が埋めるのと同じく空白になります。Java は文の開始時にその位置を検査するので、`FROM` または `BY` がそのような項目を使う `PERFORM VARYING` は変換されません。GnuCOBOL では領域の残りは元のまま残ります（`kept`）。
+レコード領域より短いレコードを `READ` が返した後、領域の残りは IBM では未定義です：6.4 の Language Reference の "READ statement notes" と "Processing files with variable-length records or multiple record descriptions"、および 6.4 の Programming Guide の "VLR" によります。これは順ファイル、相対ファイル、索引ファイルについて言えます。例外は行順ファイルで、そこでは残りは空白です（6.4 の Programming Guide の "Reading records from line-sequential files"）。これはここでのすべてのコンパイラについて同じです。これは規則 `rest-of-area = "undefined"` です。インタプリタ、Java、コンパイルされたプログラムは、何かが入れられる前にそのようなバイトを文が使うと、同じエラーでプログラムを終了させます：`MOVE`、`DISPLAY`、比較、計算、添字と部分参照、および `WRITE` と `REWRITE` が書き出すレコードの部分です。これはメモリを変更するものすべてが見えている間にしか判断できないため、その他の文、たとえば `ACCEPT`、`STRING`、`INSPECT` の開始時や、`CALL` などでは忘れられます。検査するのはレコード領域にあるプログラム自身の項目だけで、そこを指す項目は検査しません。また、記述上レコードが領域より短くなりうるファイルだけが対象です。`crates/cobaltite-ir/src/undefined.rs` にこれらの規則があります。バイト自体は空白です。これは、何も指定されていない場合にプログラムが見るものです。`READ ... INTO` は読み込んだレコードだけを転記するので、それを受け取る項目の残りは、`MOVE` が埋めるのと同じく空白になります。Java は文の開始時にその位置を検査するので、`FROM` または `BY` がそのような項目を使う `PERFORM VARYING` は変換されません。GnuCOBOL では領域の残りは元のまま残ります（`kept`）。
 
 GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書き出されず、`FILE STATUS` は 71 になります。また、制御文字を含む行を読むと 09 になります。タブとその他いくつかは、読むときにはエラーになりません。IBM では他の文字と同じように書き出され、読み込まれます。
 
-`RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF` は何もしません。ブロックもテープもないためです。GnuCOBOL に限り、 `RECORD DELIMITER IS LINE-SEQUENTIAL` はファイルを `LINE SEQUENTIAL` にします。
+`RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF` は何もしません。ブロックもテープもないためです。GnuCOBOL に限り、`RECORD DELIMITER IS LINE-SEQUENTIAL` はファイルを `LINE SEQUENTIAL` にします。
 
 浮動挿入記号を持つ PICTURE には長すぎる数値についても同じことが言えます。cobc 3.2 は -10156.00 を `PIC +(4)9.99` に `-0156.00` として転記します：失われた桁が、それでもゼロ抑制を終わらせるためです。`cobaltite run` はそれを ` -156.00` にします。
 
 ### ポインタ
 
-規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作です。Micro Focus についてはわかっていないため、ポインタを持つプログラムは拒否されます。
+規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作、`micro-focus` は Visual COBOL 8.0 の Language Reference によるものです。そのバイトの順序は `COMP-5` のものです（下記を参照）。
 
-| | IBM | GnuCOBOL |
-| --- | --- | --- |
-| `USAGE POINTER`、`POINTER-32` | 4 バイト | 8 バイト、リトルエンディアン |
-| `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | それぞれ 8 |
-| 送出し側としての `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE`、`LINKAGE` の項目 | `BASED` 項目も |
-| `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード | および `BASED` 項目；他のレコードに再定義されるレコード、および外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） |
-| `SET ... UP BY`、`DOWN BY` | ✘ マニュアルにない | ✔ |
-| 比較 | `=` と `NOT =`、`NULL = NULL` は不可 | `<`、`>` なども |
-| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 認められていない；除外される | 転記される；`NULL` に設定される |
-| `DISPLAY` | 10 桁；手続きポインタと関数ポインタは不可 | `0x` と 16 進 16 桁 |
-| `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ `ADDRESS OF` も | ✔ ただし `BY VALUE ADDRESS OF` は不可（cobc 3.2 が誤って扱う） |
-| `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 |
-| `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ 入れ子プログラムの `ENTRY` は不可 | ✔ 未知の名前は `NULL` になる |
-| Java | ✘ | ✘ |
+| | IBM | GnuCOBOL | Micro Focus |
+| --- | --- | --- | --- |
+| `USAGE POINTER`、`POINTER-32` | 4 バイト | 8 バイト | 4 バイト |
+| `PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER` | 8、4、✘ | それぞれ 8 | 4、✘ マニュアルにない、4 |
+| 送出し側としての `ADDRESS OF` | `WORKING-STORAGE`、`LOCAL-STORAGE`、`LINKAGE` の項目 | `BASED` 項目も | `FILE SECTION` のものも |
+| `SET ADDRESS OF` | `LINKAGE` のレベル 01 または 77 のレコード | および `BASED` 項目；他のレコードに再定義されるレコード、および外側のプログラムの `GLOBAL` 項目は不可（cobc がコンパイルしない） | IBM と同じ |
+| `SET ... UP BY`、`DOWN BY` | ✘ マニュアルにない | ✔ | ✔ レコードの中で。その外ではエラー |
+| 比較 | `=` と `NOT =`、`NULL = NULL` は不可 | `<`、`>` なども | IBM と同じ |
+| `MOVE`、`MOVE CORRESPONDING`、`INITIALIZE` | 認められていない；除外される | 転記される；`NULL` に設定される | 認められていない；`REPLACING` なしでは `NULL` に設定される |
+| `DISPLAY` | 10 桁；手続きポインタと関数ポインタは不可 | `0x` と 16 進 16 桁 | 認められていない |
+| `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ `ADDRESS OF` も | ✔ ただし `BY VALUE ADDRESS OF` は不可（cobc 3.2 が誤って扱う） | IBM と同じ |
+| `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 | IBM と同じ |
+| `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ 入れ子プログラムの `ENTRY` は不可 | ✔ 未知の名前は `NULL` になる | IBM と同じ |
+| Java | ✘ | ✘ | ✘ |
 
-アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。 GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。 `INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
+アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。`INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
 
-[CICS](cics.md) では、`ADDRESS OF DFHCOMMAREA` と `EXEC CICS ADDRESS COMMAREA` が与えるものは COMMAREA のアドレスであり、`LINK` が実行したプログラムの記憶域はその後なくなります（`GETMAIN` が与えたものは除く）。
+Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。`INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。既定で有効な指令 `FASTINIT` では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。`REPLACING OBJECT-REFERENCE` は、オブジェクト参照が IBM についてしか実行されないため拒否され、`REPLACING FUNCTION-POINTER` はすべてについて拒否されます。IBM と GnuCOBOL についてのポインタの種類も同様に拒否されます。
 
-### Micro Focusの画面
+[CICS](cics.md) では、`ADDRESS OF DFHCOMMAREA` は COMMAREA のアドレスであり、`EXEC CICS ADDRESS COMMAREA` が与えるものも同様です。`LINK` が実行したプログラムの記憶域はその後なくなりますが、`GETMAIN` が与えたものはなくなりません。
 
-画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CONSOLE IS CRT`、`CURSOR`、`CRT STATUS` は、`--dialect MF` で Visual COBOL 8.0 のマニュアルに従って実行されます。端末がない場合は、入力の記述に[キー](input.md#キー)が必要です。このいずれもコンパイラとは比較していません。
+### Micro Focus の画面
 
-サポートしているもの：`AT` と `(line, column)` による位置、複数のフィールドとしての集団、何かを消去する表意定数、色、および下記のものを除く `WITH` の後のオプション。番号で呼び出されるルーチンのうち、あるのは機能 1 の `X"AF"` だけで、これはファンクションキーを有効にします。最初は無効なので、 `ACCEPT` はそれらを拒否します。
+画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CONSOLE IS CRT`、`CURSOR`、`CRT STATUS` は、`--dialect MF` で Visual COBOL 8.0 のマニュアルに従って実行されます。端末がない場合は、入力の記述に[キー](input.md#キー)が必要です。このいずれもコンパイラとは比較していません。コンパイルされたプログラム（`cobaltite compile`）もこれを実行します。
+
+サポートしているもの：`AT` と `(line, column)` による位置、複数のフィールドとしての集団、何かを消去する表意定数、色、および下記のものを除く `WITH` の後のオプション。番号で呼び出されるルーチンのうち、あるのは機能 1 の `X"AF"` だけで、これはファンクションキーを有効にします。最初は無効なので、`ACCEPT` はそれらを拒否します。
 
 マニュアルが示していないもので、ここに書いたとおりに扱うもの：
 
@@ -319,17 +365,18 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 - 行のない位置、または桁のない位置。
 - `DISPLAY` の中の `SIZE` 付きの `SPACE`：それでも画面の残りを消去するかどうか。
+- `CONTROL` の項目の中の、そのどの語でもないテキスト（HRLHLHPDF509 は何らかの語でなければならないとしか述べていない）、および色の前の `NO`。
 
-次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
+次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 
-### GnuCOBOLの画面
+### GnuCOBOL の画面
 
-`--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：360 の小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：243 が同じ動作をし、108 が拒否され、9 は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。
+`--dialect GC` では、画面に対する `ACCEPT` と `DISPLAY` および `SCREEN SECTION` が、cobc 3.2 が curses と既定の構成で行うのと同じように実行されます。このいずれもマニュアルによるものではありません：360 の小さなプログラムを cobc でコンパイルし、25 行 80 桁の端末で実行して、キーを打ち込みました。[tools/screens](../../tools/screens/README.md) に、それらのプログラム、ドライバ、および観察したものがあります：キーのまとまりごとの画面の内容と色、カーソル、ベル、そしてその後の項目、`CRT STATUS`、`CURSOR` です。端末なしのテストが同じプログラムを実行して比較し、各プログラムは同じ動作をするか拒否されるかのどちらかです：243 が同じ動作をし、108 が拒否され、9 は `COB_SCREEN_ESC` のような環境の設定に依存しますが、それは読み込みません。`GC+IBM` と `GC+MF` では拒否されます。cobc は `-std=ibm` と `-std=mf` では別のものを表示するためです。コンパイルされたプログラムもこれを実行します。
 
 サポートしているもの：
 
-- `AT`、`LINE`、`COLUMN` での `DISPLAY`。`HIGHLIGHT`、`LOWLIGHT`、`REVERSE-VIDEO`、`UNDERLINE`、`BLINK`、`BELL`、 `ERASE EOL` と `EOS`、`BLANK LINE` と `SCREEN`、および色を伴うもの。複数のオペランドは順に並べて表示されます。
-- 位置を指定した項目の `ACCEPT`。英数字、英数字編集、またはゾーン10進と数字編集の項目で、`UPDATE`、`PROMPT`、 `SECURE`、`NO ECHO`、`AUTO`、`REQUIRED`、`FULL`、`TAB`、定数付きの `SIZE`、`TIMEOUT`、`ON EXCEPTION` を伴うもの。
+- `AT`、`LINE`、`COLUMN` での `DISPLAY`。`HIGHLIGHT`、`LOWLIGHT`、`REVERSE-VIDEO`、`UNDERLINE`、`BLINK`、`BELL`、`ERASE EOL` と `EOS`、`BLANK LINE` と `SCREEN`、および色を伴うもの。複数のオペランドは順に並べて表示されます。
+- 位置を指定した項目の `ACCEPT`。英数字、英数字編集、またはゾーン 10 進と数字編集の項目で、`UPDATE`、`PROMPT`、`SECURE`、`NO ECHO`、`AUTO`、`REQUIRED`、`FULL`、`TAB`、定数付きの `SIZE`、`TIMEOUT`、`ON EXCEPTION` を伴うもの。
 - `USING`、`FROM`、`TO`、`VALUE`、`PLUS` 付きの `LINE` と `COLUMN`、同じオプション、集団を持つ `SCREEN SECTION`、およびフィールド間を移動するキー：Tab、BackTab、Up、Down、Home、End。
 - 4 桁の `CRT STATUS`（数値として、または 3 バイトで）、`CURSOR`、`ACCEPT FROM ESCAPE KEY`、ファンクションキー F1 から F24、`CONSOLE IS CRT`、および画面を使っている間の位置指定のない `DISPLAY` と `ACCEPT`。
 
@@ -353,11 +400,11 @@ cobc がそこで行い、こちらでも同じようにしていること：
 - cobc が受け付けないもの、またはクラッシュするもの：`ACCEPT` の中の `ERASE` と `BLANK`、`SCREEN SECTION` の中の `PROMPT`、`UPPER`、`LOWER`、`DISPLAY` の中での `SCREEN SECTION` の項目に対するオプション、位置指定はないがオプションを持つ `ACCEPT`。
 - cobc が別の場所に置くもの：画面上にない位置での `ACCEPT`、その行の中で終わらないフィールド、フィールドの内側を指す `CURSOR`、`ACCEPT` の `ON EXCEPTION` の後の `ACCEPT` または `DISPLAY`。
 - Esc。curses はその後に続くものがあるか待ち、次のキーと一緒に受け取るためです。
-- 測定した範囲を超えるものに依存するもの：受け付ける画面での、英数字以外または数字だけでない PICTURE、数値の中での Backspace と Delete、数値への挿入、最初に打ち込まれない符号、画面のフィールドに空白が打ち込まれた後の Backspace、 Delete、挿入、`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`、`CONTROL`、`BEFORE TIME`、`SCREEN SECTION` の中の `OCCURS` と `SIZE`、そこでの `NO UPDATE` と `NO ECHO`、受け付ける画面での複数の `BELL`、`ACCEPT OMITTED`、 `ACCEPT FROM CRT`、印字可能な ASCII 以外の文字、および 2 進数とパック10進数のバイト。
+- 測定した範囲を超えるものに依存するもの：受け付ける画面での、英数字以外または数字だけでない PICTURE、数値の中での Backspace と Delete、数値への挿入、最初に打ち込まれない符号、画面のフィールドに空白が打ち込まれた後の Backspace、Delete、挿入、`ZERO-FILL`、`RIGHT-JUSTIFY`、`GRID`、`SCROLL`、`CONTROL`、`BEFORE TIME`、`SCREEN SECTION` の中の `OCCURS` と `SIZE`、そこでの `NO UPDATE` と `NO ECHO`、受け付ける画面での複数の `BELL`、`ACCEPT OMITTED`、`ACCEPT FROM CRT`、印字可能な ASCII 以外の文字、および 2 進数とパック 10 進数のバイト。
 
 端末がない場合は、入力の記述に[キー](input.md#キー)が必要であり、その場合 `TIMEOUT` は拒否されます。
 
-### XMLとJSON
+### XML と JSON
 
 これらの文は、IBM の Language Reference と Programming Guide に従って IBM の規則で実行されます。`GENERATE` は cobc 3.2 の動作にも従います。その他の方言では、何も調べていないため拒否されます。テキストはすべて UTF-8 で、IBM では国別の項目または集団項目の中にあれば UTF-16 です。その場合 `XML PARSE` は `XML-NTEXT`、`XML-NNAMESPACE`、`XML-NNAMESPACE-PREFIX` を持ち、`RETURNING NATIONAL` の場合も同様です。
 
@@ -377,13 +424,13 @@ cobc がそこで行い、こちらでも同じようにしていること：
 
 次のものは、コンパイラが何をするかわからないため拒否されます：
 
-- IBM について：1208 以外のすべての `ENCODING`、および国別のテキストについては 1200 以外；DBCS 文字を持つ項目；最初の要素の属性を伴う `NAMESPACE`；国別でない項目に対して `JSON PARSE` が持つ ASCII 以外の文字；`WITH DETAIL`； `VALIDATING`；コンパイラオプション `XMLPARSE(COMPAT)` と同じ動作の `XML PARSE`。
+- IBM について：1208 以外のすべての `ENCODING`、および国別のテキストについては 1200 以外；DBCS 文字を持つ項目；最初の要素の属性を伴う `NAMESPACE`；国別でない項目に対して `JSON PARSE` が持つ ASCII 以外の文字；`WITH DETAIL`；`VALIDATING`；コンパイラオプション `XMLPARSE(COMPAT)` と同じ動作の `XML PARSE`。
 - `XML PARSE` に対する整形式でない文書は、プログラムをエラーで終了させます。マニュアルにはわずかな例外のコードしかないためです：一致しない終了タグと、宣言されていない接頭辞のものです。これらは処理手続きに渡されます。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
-### IBMのオブジェクト指向COBOL
+### IBM のオブジェクト指向 COBOL
 
-IBM では、COBOL で書かれたクラスとメソッドが、Enterprise COBOL 6.4 の Language Reference と Programming Guide の記述どおりに実行されます。z/OS ではそのようなクラスは Java のクラスであり、`java.lang.Object` がそれらすべての根です。ここでは Java は実行されません：実行のクラスは、その実行に与えられたファイルのいずれかにあるものであり、 `java.lang.Object` は根にすぎず、Programming Guide が名前を挙げているメソッド `equals` と `NEW` を持ちます。
+IBM では、COBOL で書かれたクラスとメソッドが、Enterprise COBOL 6.4 の Language Reference と Programming Guide の記述どおりに実行されます。z/OS ではそのようなクラスは Java のクラスであり、`java.lang.Object` がそれらすべての根です。ここでは Java は実行されません：実行のクラスは、その実行に与えられたファイルのいずれかにあるものであり、`java.lang.Object` は根にすぎず、Programming Guide が名前を挙げているメソッド `equals` と `NEW` を持ちます。
 
 - `INHERITS` と一つの親を持つ `CLASS-ID`、外部名付きまたは外部名なしの `REPOSITORY` 段落（外部名がなければマニュアルのとおりに導出する）、`FACTORY` と `OBJECT` およびその `WORKING-STORAGE`：ファクトリデータはクラスごとに一つ、インスタンスデータはオブジェクトごとに一つ、継承したものも含めて持ちます。
 - `USING BY VALUE` と `RETURNING` を持つ `METHOD-ID`、`LOCAL-STORAGE`、`EXIT METHOD`、`GOBACK`。メソッドは再帰的です。多重定義されたメソッドはシグニチャで区別されます：パラメータの Java の型は Programming Guide の表により、定数の型はその規則によります。たとえば 9 桁以下の整数は `int`、浮動小数点定数は `double` です。
@@ -435,21 +482,21 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 - IBM では、オプションはファイル内の次のプログラムに適用され、その次のプログラムは改めて開始します。Micro Focus と GnuCOBOL では、その後に続くすべてのプログラムに適用されたままになります。本来適用されるべきものに対してファイル内で遅すぎる位置にあるオプション、たとえば二つのプログラムの間の `$SET NOTRUNC` は拒否されます。
 - 一回の実行の中のプログラムが異なるオプションを持つことができます。それぞれが自分のオプションに従います。
 - `TRUNC(OPT)` は `TRUNC(STD)` と同じですが、`open` という印が付きます：数値が PICTURE に収まる場合にだけ、結果は確実です。
-- `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点、および正確でないべき乗は、これがあると拒否されます。 `INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
+- `ARITH(EXTEND)` は 31 桁で計算します。浮動小数点、および正確でないべき乗は、これがあると拒否されます。`INTDATE(LILIAN)` と一緒の `COMBINED-DATETIME` も同様です。
 - `cobaltite java` は `ARITH(EXTEND)` と `DISPSIGN(SEP)`、および `SSRANGE(ZLEN)` での部分参照を拒否します。
-- `SSRANGE(ZLEN)` では、プログラムの実行時に部分参照の長さが 0 になることがあります（6.4 の Programming Guide の "SSRANGE"）。開始位置は依然として項目の中でなければなりません。そのような部分は 0 文字の項目であり、文はそれを任意の大きさの項目についての規則で扱います：そこからの `MOVE` は転記先を空白で、転記先が数値であればゼロで埋め、そこへの `MOVE` は何も変えず、比較ではそれを空白とみなし、`DISPLAY`、`STRING`、`INSPECT` はその中に何も見つけません。長さとしての定数 0 は、Language Reference が正の長さを求めているので、いずれにせよ誤りです。それ以外の場合、長さは 1 以上でなければならず、そうでなければプログラムはエラーで終了します。 `ABD` と `MSG` は検査が失敗したときに何が起こるかを示すだけで、ここではどちらの場合もエラーです。
+- `SSRANGE(ZLEN)` では、プログラムの実行時に部分参照の長さが 0 になることがあります（6.4 の Programming Guide の "SSRANGE"）。開始位置は依然として項目の中でなければなりません。そのような部分は 0 文字の項目であり、文はそれを任意の大きさの項目についての規則で扱います：そこからの `MOVE` は転記先を空白で、転記先が数値であればゼロで埋め、そこへの `MOVE` は何も変えず、比較ではそれを空白とみなし、`DISPLAY`、`STRING`、`INSPECT` はその中に何も見つけません。長さとしての定数 0 は、Language Reference が正の長さを求めているので、いずれにせよ誤りです。それ以外の場合、長さは 1 以上でなければならず、そうでなければプログラムはエラーで終了します。`ABD` と `MSG` は検査が失敗したときに何が起こるかを示すだけで、ここではどちらの場合もエラーです。
 - IBM の既定である `NODYNAM` では、定数による `CALL` はそのプログラムを呼び出し側のプログラムの一部にし、`CANCEL` はそれに何もしません。そのように呼び出され、さらに項目による `CALL` や `DYNAM` で動的にも呼び出されるプログラムは二つ存在することになり、そうなった時点で拒否されます。プログラムのアドレスへの `SET` も、同じ方法でプログラムを見つけます。
-- IBM の既定である `PGMNAME(COMPAT)` では、他のプログラムに含まれないプログラムの名前はそのモジュールの名前です：大文字にし、8 文字で切り、ハイフンごとに `0` にし、先頭が英字でなければ英字にします。 `PGMNAME(LONGUPPER)` は切らず、`PGMNAME(LONGMIXED)` は定数から書かれたとおりに取ります：そこでは語である `PROGRAM-ID` は拒否されます。動的な呼び出しと `CANCEL` は、オプションにかかわらず、そのようなプログラムをモジュールの名前で見つけます。他のプログラムに含まれるプログラムの名前は大文字だけです。
+- IBM の既定である `PGMNAME(COMPAT)` では、他のプログラムに含まれないプログラムの名前はそのモジュールの名前です：大文字にし、8 文字で切り、ハイフンごとに `0` にし、先頭が英字でなければ英字にします。`PGMNAME(LONGUPPER)` は切らず、`PGMNAME(LONGMIXED)` は定数から書かれたとおりに取ります：そこでは語である `PROGRAM-ID` は拒否されます。動的な呼び出しと `CANCEL` は、オプションにかかわらず、そのようなプログラムをモジュールの名前で見つけます。他のプログラムに含まれるプログラムの名前は大文字だけです。
 - IBM の既定である `QUALIFY(COMPAT)` では、名前は 1985 年の規格の規則で一意でなければならず、他のコンパイラについても同様です；cobc 3.2 は任意の `-std` でそうします。`QUALIFY(EXTEND)` では、名前とそれを含むすべての集団項目の名前の組が、意図された項目を指します。別の項目がそれらの名前をより多くの名前の中に持っていても同様です。レベル 01 の項目では名前だけです。
 - `NOZWB` では、`USAGE DISPLAY` の符号付き整数は、`DISPLAY` が表示するのと同じく符号を数字の中に含めた形で文字と比較されるので、`SPACES` と比較できます。IBM の既定である `ZWB` では、符号なしで比較されます。PICTURE に `P` を持つ項目はどちらの場合も符号を失い、符号が独立した文字である項目は `NOZWB` では拒否されます。その場合に何が比較されるかをマニュアルが示していないためです。`cobaltite java` は `NOZWB` でのそのような比較を拒否します。
 - `NOADV` では、`ADVANCING` 付きで書き出されるファイルの各レコードの最初のバイトはプリンタの制御文字のためのものであり、書き出されません。その場合 `LINAGE` または `REPORT` を持つファイルは拒否されます。そのレコードがそのバイトを持つかどうかをマニュアルが示していないためです。
-- `VLR` は、長さの異なるレコードを持つ順ファイル、相対ファイル、索引ファイルのレコードのためのものです。既定の `VLR(STANDARD)` では、`READ` はプログラムのレコードより短いまたは長いレコードに対して `FILE STATUS` を 04 にします。 `VLR(COMPAT)` では、レコードが `RECORD VARYING FROM … TO …` に、またはこの句が指定しない場合はプログラムのレコードに合わないときにそうします。これは 6.4 の Programming Guide の "VLR" の表です。6.4 の Language Reference が各 `READ` についてそう定めている（"READ statement notes"、および "File status key" の 04）ので、相対ファイルと索引ファイルにも適用されます。また 6.4 の Migration Guide の表 11 は VSAM ファイルについて 04 を挙げています。領域より長いレコードを持つ相対ファイルや索引ファイルはここでは開けない（39）ので、レコードが切られることはありません；マニュアルはそれ以上のことを示していません。各レコードの前に長さを持たない、長さが一つのレコードの順ファイルは、依然として不完全な最後のレコードについてだけ 04 を返します。
-- 拒否されるもの：2 進項目に対する `ABD` 付きの `NUMCHECK`。つまり `BIN` 付き、データの型の指定なし、または複数の型を指定して `BIN` も `NOBIN` もない場合で、それらについては 6.4 の Programming Guide の "NUMCHECK" が示していません。 `COMP-5` 以外の 2 進項目で、その数値が PICTURE より多くの桁を持つものは、送出し側項目として使われた場所でプログラムを終了させることになります。マニュアルは、それがどの使い方かを示していません：6.4 の Language Reference は、2002 年の規格がその用語を定義したと述べているだけです。2 進項目が添字として、部分参照の中で、`OCCURS DEPENDING ON` の目的語として、`CALL` の引数として（そこの "Restriction" は `BY REFERENCE` について `ZON` と `PAC` だけを挙げている）、あるいは `PERFORM … TIMES` と `VARYING`、`SET`、`SEARCH`、`GO TO … DEPENDING ON` の中で検査されるかどうかは示されていません。メインフレームが検査しないところで検査したり、その逆をしたりすれば、続行するはずのプログラムを終了させたり、その逆になったりします。`MSG` 付きの `NUMCHECK`、およびゾーン10進とパック10進の数値だけに対する `ABD` 付きの `NUMCHECK` は効果がありません：無効な数値はここではいずれにせよエラーです。
-- 拒否されるもの：`ARITH(EXTEND)` での浮動小数点。これは 128 ビットの 16 進浮動小数点で計算されます（6.4 の Programming Guide の "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"）。それについてマニュアルが示していないこと：各演算の結果が何桁の 16 進数を持ち、それにどう丸められるか；固定小数点の項目がそのような数値から何桁を受け取るか（"Conversions and precision" には `COMP-1` について 9、 `COMP-2` について 18 とあるが、拡張精度については何もない）；`SQRT` や `LOG` のような浮動小数点の関数の、拡張精度での結果。`ARITH(COMPAT)` では、演算の結果は上述のとおり表現できる最も近い数値とみなします；拡張精度の関数にはそれ以上のものが必要になります。
+- `VLR` は、長さの異なるレコードを持つ順ファイル、相対ファイル、索引ファイルのレコードのためのものです。既定の `VLR(STANDARD)` では、`READ` はプログラムのレコードより短いまたは長いレコードに対して `FILE STATUS` を 04 にします。`VLR(COMPAT)` では、レコードが `RECORD VARYING FROM … TO …` に、またはこの句が指定しない場合はプログラムのレコードに合わないときにそうします。これは 6.4 の Programming Guide の "VLR" の表です。6.4 の Language Reference が各 `READ` についてそう定めている（"READ statement notes"、および "File status key" の 04）ので、相対ファイルと索引ファイルにも適用されます。また 6.4 の Migration Guide の表 11 は VSAM ファイルについて 04 を挙げています。領域より長いレコードを持つ相対ファイルや索引ファイルはここでは開けない（39）ので、レコードが切られることはありません；マニュアルはそれ以上のことを示していません。各レコードの前に長さを持たない、長さが一つのレコードの順ファイルは、依然として不完全な最後のレコードについてだけ 04 を返します。
+- 拒否されるもの：2 進項目に対する `ABD` 付きの `NUMCHECK`。つまり `BIN` 付き、データの型の指定なし、または複数の型を指定して `BIN` も `NOBIN` もない場合で、それらについては 6.4 の Programming Guide の "NUMCHECK" が示していません。`COMP-5` 以外の 2 進項目で、その数値が PICTURE より多くの桁を持つものは、送出し側項目として使われた場所でプログラムを終了させることになります。マニュアルは、それがどの使い方かを示していません：6.4 の Language Reference は、2002 年の規格がその用語を定義したと述べているだけです。2 進項目が添字として、部分参照の中で、`OCCURS DEPENDING ON` の目的語として、`CALL` の引数として（そこの "Restriction" は `BY REFERENCE` について `ZON` と `PAC` だけを挙げている）、あるいは `PERFORM … TIMES` と `VARYING`、`SET`、`SEARCH`、`GO TO … DEPENDING ON` の中で検査されるかどうかは示されていません。メインフレームが検査しないところで検査したり、その逆をしたりすれば、続行するはずのプログラムを終了させたり、その逆になったりします。`MSG` 付きの `NUMCHECK`、およびゾーン 10 進とパック 10 進の数値だけに対する `ABD` 付きの `NUMCHECK` は効果がありません：無効な数値はここではいずれにせよエラーです。
+- 拒否されるもの：`ARITH(EXTEND)` での浮動小数点。これは 128 ビットの 16 進浮動小数点で計算されます（6.4 の Programming Guide の "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"）。それについてマニュアルが示していないこと：各演算の結果が何桁の 16 進数を持ち、それにどう丸められるか；固定小数点の項目がそのような数値から何桁を受け取るか（"Conversions and precision" には `COMP-1` について 9、`COMP-2` について 18 とあるが、拡張精度については何もない）；`SQRT` や `LOG` のような浮動小数点の関数の、拡張精度での結果。`ARITH(COMPAT)` では、演算の結果は上述のとおり表現できる最も近い数値とみなします；拡張精度の関数にはそれ以上のものが必要になります。
 
-cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の任意の名前を受け付け、知らないもの、たとえば `TRUNC`、 `APOST`、`IBMCOMP` は効果がありません。`CBL`、`PROCESS`、`>>PROPAGATE` は警告付きで無視します。こちらも同じようにします。cobc はサポートしているがこちらがサポートしていないものは拒否されます：`ASSIGN` のその他の値、`CALLFH`、 `REMOVE`。後者では cobc 3.2 は何もコンパイルしません。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` は、それが置かれた位置から予約語を変更します。登録集の中でも、その後に続くプログラムについても同様です。`COMP1"BINARY"` は `COMP-1` を `BINARY-SHORT SIGNED` のような項目にし、その PICTURE は考慮されません；ファイルの中の最後の `COMP1` が、どこにあってもファイル全体に適用されます（規則 `storage.comp-1`、`"float"` または `"binary-short"`）。
+cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の任意の名前を受け付け、知らないもの、たとえば `TRUNC`、`APOST`、`IBMCOMP` は効果がありません。`CBL`、`PROCESS`、`>>PROPAGATE` は警告付きで無視します。こちらも同じようにします。cobc はサポートしているがこちらがサポートしていないものは拒否されます：`ASSIGN` のその他の値、`CALLFH`、`REMOVE`。後者では cobc 3.2 は何もコンパイルしません。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` は、それが置かれた位置から予約語を変更します。登録集の中でも、その後に続くプログラムについても同様です。`COMP1"BINARY"` は `COMP-1` を `BINARY-SHORT SIGNED` のような項目にし、その PICTURE は考慮されません；ファイルの中の最後の `COMP1` が、どこにあってもファイル全体に適用されます（規則 `storage.comp-1`、`"float"` または `"binary-short"`）。`ASSIGN"EXTERNAL"` と `ASSIGN"DYNAMIC"` は、その後の `ASSIGN` 句の名前に適用されます。同じプログラムの中でも、`ASSIGN` と名前の間にあっても、その後に続くプログラムについても同様です。`ASSIGN"EXTERNAL"` の後では、そのような名前は、宣言されていない場所でデータ項目にはされません。
 
-### cobcのオプション
+### cobc のオプション
 
 cobc のいくつかのオプションは規則であり、`--rules` とプロジェクトの `rules` で指定します：
 
@@ -459,19 +506,26 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | C の `long` が Linux のように 8 バイト、または Windows のように 4 バイト | `GC,GC-LP64`、`GC,GC-LLP64` |
 | `-fintrinsics=PI,E`、`-fintrinsics=ALL` | 規則ファイルの `[names]` の `intrinsics = ["PI", "E"]` または `["ALL"]` |
 | `-freserved=EXAMINE`、`-fnot-reserved=FILE`、`-freserved=FOO=DISPLAY` | `[names.words]` の `EXAMINE = "reserved"`、`FILE = "not-reserved"`、`FOO = { alias = "DISPLAY" }` |
+| `-freserved-words=ibm`、および cobc が持つその他の一覧 | `[names]` の `reserved-words = "ibm"` |
+| `-fregister=LIN,COL` | `[names]` の `registers` に、方言のものの後に `"LIN"` と `"COL"` を追加 |
+| `-fhp-octal-literals=ok`（または `warning`、`archaic`、`obsolete`） | `[types]` の `hp-octal-literals = true` |
+
+`hp-octal-literals` があると、`%377` は cobc 3.2 と同じく数値 255 です：文字が求められる場所でも同様で、`DISPLAY %17` は `15` を表示します。8 進数字は 22 桁までです。この規則がなければ、そのような定数は cobc と同じくエラーです。cobc がそれを 0 とみなす `-fhp-octal-literals=skip` と `ignore` はモデル化していません。
 
 別名は、方言が予約している語を表すものでなければなりません。方言がその構文を持たない予約語は、そうすると名前にはなれませんが、理解されることもありません。
 
-`intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。 `check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。
+GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`、およびそれがない場合と同じ `default`）は、3.2 の `cobc --list-reserved` がそれらとともに出すもので、cobc が文脈依存と呼ぶものを除きます。独自のファイルにある一覧はサポートしていません。`[names.words]` は一覧の語を変更します。GnuCOBOL が予約し、これらの一覧が予約しない語は、ソースがそれを宣言している場所では名前です；キーワードとして使われると厳格モードが報告します。その場合 cobc は何もコンパイルしないためです。`OVERRIDE` を伴う `$SET` が解放するものは、そこでは見ません。`names.reserved-words` と `[names.words]` はその他の方言では拒否されます：これらは cobc のオプションであり、その構文は GnuCOBOL だけが持つためです。
+
+`intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。`check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。
 
 オプションがなくても cobc 3.2 は次のことも行い、こちらも `--dialect GC` で同じようにします：
 
 - `COPY ... IN` または `OF` が指定するライブラリにない登録集は、ライブラリの指定がないものとして別の場所から取り込まれ、警告が出ます。
 - 定義されていない名前に対して警告しか出ないのは、整数、文字の定数、定数からなる決して真にならない条件の後、たとえば `78 K VALUE 115` のときの `IF K < 16` の後です：その後の文で、次の条件または `ELSE` まで、`END-IF` の後も、記述文の終わりまでです。モデルは `crates/cobaltite-semantics/src/never.rs` にあり、`EVALUATE`、`WHEN`、`PERFORM ... UNTIL` を含みます；規則は `names.warn-after-constant-conditions` です。`check` はそれについて注記を出し、`run` は拒否します。
 
-### Micro FocusのLINE SEQUENTIALファイル
+### Micro Focus の LINE SEQUENTIAL ファイル
 
-そのマニュアルにより、既定の実行時スイッチ N（オン）と T（オフ）で：x"1F" までの各文字の前に NUL が書き出され、読み込むときに再び取り除かれます；NUL のないタブは、8 の倍数の次の桁まで空白になります；空白はタブとして書き出されません。行の終わりは Windows では x"0D0A"、その他では x"0A" です。そのようなファイルは `I-O` で開くことができ、 `REWRITE` は最後に読んだ行を、ディスク上で同じ長さの行で置き換えます。長ければ 44 を返します。マニュアルが示していないことは、サポートしていないものとしてプログラムを終了させます：ディスク上でより短い行での `REWRITE`、レコードより長い行（その残りは次の `READ` が受け取る）、および前に NUL のない制御文字。これらのファイルについて Java への変換は拒否されます。
+そのマニュアルにより、既定の実行時スイッチ N（オン）と T（オフ）で：x"1F" までの各文字の前に NUL が書き出され、読み込むときに再び取り除かれます；NUL のないタブは、8 の倍数の次の桁まで空白になります；空白はタブとして書き出されません。行の終わりは Windows では x"0D0A"、その他では x"0A" です。そのようなファイルは `I-O` で開くことができ、`REWRITE` は最後に読んだ行を、ディスク上で同じ長さの行で置き換えます。長ければ 44 を返します。マニュアルが示していないことは、サポートしていないものとしてプログラムを終了させます：ディスク上でより短い行での `REWRITE`、レコードより長い行（その残りは次の `READ` が受け取る）、および前に NUL のない制御文字。これらのファイルについて Java への変換は拒否されます。
 
 ### 実行できるもの
 
@@ -487,7 +541,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-3`、独立していない `SIGN LEADING`、`COMP-X` は不可 |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |
 | 最初のプログラムのパラメータ | ✔ `--input` の記述どおり。`PARM` としても |
-| `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-valueとreturning)を参照；Micro Focus は不可 |
+| `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-value-と-returning)を参照 |
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による） |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |
@@ -496,7 +550,6 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | `SORT-RETURN` | ✔ IBM では、何が起こるかマニュアルが示していない場合に 16 が入っているときは不可 |
 | プログラム、`SORT`、`MERGE` の `COLLATING SEQUENCE` | ✔ `EBCDIC` は不可、索引ファイルについても不可 |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ `EXTERNAL` ファイルは不可。そのようなファイルを読むことも、プログラムが `LINAGE-COUNTER` を変えることもできない |
-| `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない |
 | `RECORD CONTAINS`。レコードと異なる長さのものも | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
 | `CODE-SET` | ✔ ASCII の文字を持つアルファベットについてのみ |
@@ -513,7 +566,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。GnuCOBOL ではそれより少ない。上述を参照 |
 | その他の宣言部分、宣言部分から外への `GO TO` | ✘ |
 | 標準入力、日付、時刻からの `ACCEPT` | ✔ `--input` の記述どおりにも。IBM と規格では、80 文字を超える項目は 80 文字のレコードとして複数行を受け取る。ただし `FROM CONSOLE` は除く |
-| 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus と GnuCOBOL について。[Micro Focus](#micro-focusの画面)と[GnuCOBOL](#gnucobolの画面)を参照 |
+| 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus と GnuCOBOL について。[Micro Focus](#micro-focus-の画面) と [GnuCOBOL](#gnucobol-の画面) を参照 |
 | コマンドラインと環境に対する `ACCEPT` と `DISPLAY` | ✔ GnuCOBOL と Micro Focus について。[上述](#コマンドラインと環境)を参照 |
 | 通信モジュール：`CD`、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT MESSAGE COUNT` | ✔ COBOL 85 規格について。GnuCOBOL でも同じように（cobc 3.2 はそれらに何もしない）；✘ IBM（持っていない）。[communication.md](communication.md) を参照 |
 | COBOL 85 のすべての組込み関数 | ✔ |
@@ -526,7 +579,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM についてのみ、かつコードページに依存しないものだけ |
 | `PIC U` | ✘ |
-| ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ IBM と GnuCOBOL について。[上述](#ポインタ)を参照 |
+| ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ |
 | 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
@@ -537,28 +590,27 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |
 | プロシージャの結果セット | ✘ |
-| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ実行されます。API リファレンスが CICS に任せているため、その順序は Cobaltite 独自のものです |
+| `EXEC CICS` | ◐ `--input` 付きでのみ；[一般的なコマンド](cics.md#コマンド)。`START` が開始するタスクは一つずつ、Cobaltite 独自の順序で実行される。API リファレンスが順序を CICS に任せているため |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
-| `JSON GENERATE`、`XML GENERATE` | ◐ IBM と GnuCOBOL について。[XMLとJSON](#xmlとjson)を参照 |
+| `JSON GENERATE`、`XML GENERATE` | ◐ IBM と GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM について；cobc 3.2 は持っていない |
-| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibmのオブジェクト指向cobol)を参照 |
-| `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可 |
+| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照 |
+| `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可。Micro Focus では `LOCAL-STORAGE SECTION` を持つプログラムは再帰的であり、その中のプログラムも同様。`RECURSIVE` を持ち、その節を持たないプログラムは拒否する。マニュアルが、それは再帰的であるとも、`LOCAL-STORAGE SECTION` を持つプログラムだけが再び呼び出せるとも述べているため（HRLHLHPDFX02、HRLHLHPDF306） |
 
-## Javaへの変換
+## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC` および `--dialect ISO:1985` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.data-without-value = "spaces"` のように規則の名前を示して拒否されます： [todo.md](../todo.md#translating-to-java) を参照してください。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC` および `--dialect ISO:1985` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.data-without-value = "spaces"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ PICTURE に `P` のある編集項目から数値への `MOVE`、`OCCURS` か `REDEFINES` を持つ集団項目への `BY` の後がリテラルの `INITIALIZE REPLACING` は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数 |
-| `CORRESPONDING` | ◐ `ON SIZE ERROR` を伴う `ADD` と `SUBTRACT` は項目の組が一つだけの場合のみ |
+| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ PICTURE に `P` のある編集項目から数値への `MOVE`、`OCCURS` か `REDEFINES` を持つ集団項目への `BY` の後が定数の `INITIALIZE REPLACING` は不可。指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数 |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、`DISPLAY`、`SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE | ✔ `P` を含む編集項目への `ROUNDED` は除く |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可 |
 | `REDEFINES`、`RENAMES`、`IS NUMERIC` | ✔ |
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
-| 全体として使われる集団項目 | ◐ 数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
+| 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて、再帰なしで |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘ |
 | `COMMON` と `GLOBAL` を伴う入れ子プログラム | ✔ |
@@ -595,25 +647,30 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | `MOVE`、`INITIALIZE`、算術と `COMPUTE`。`ROUNDED` と `ON SIZE ERROR` を伴うもの | ✔ `run` が持つすべての方言の規則で |
 | `IF`、`EVALUATE`、あらゆる形の `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ✔ |
 | 表、`OCCURS DEPENDING ON`、部分参照、編集項目、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
-| `DISPLAY`、標準入力からの `ACCEPT`、日付、曜日、時刻の `ACCEPT` | ✔ 画面は不可 |
+| `DISPLAY`、標準入力からの `ACCEPT`、日付、曜日、時刻の `ACCEPT` | ✔ |
+| 画面での `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CALL X"AF"` | ✔ 端末上で、または入力の記述の `keys` で |
 | `INSPECT`、`STRING`、`UNSTRING`、`CLASS`、`PROGRAM COLLATING SEQUENCE` | ✔ |
 | 組込み関数 | ✔ `EXCEPTION-STATUS` と `EXCEPTION-FILE` は不可 |
 | スイッチ | ✔ `compile --switches` で |
-| 定数または英数字項目中の名前による `CALL`、`CANCEL`、`LINKAGE SECTION`、入れ子プログラム、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 一緒にコンパイルされたプログラム、および入力の記述が示すプログラムについて。`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED`、`RETURNING`、`RECURSIVE`、`LOCAL-STORAGE`；プログラムへのポインタは不可 |
-| 順ファイル、行順ファイル、相対ファイル、索引ファイル：`OPEN`、`CLOSE`、`READ`（次、前、キーによる）、`ADVANCING` 付きの `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ `LINAGE`、長さが項目にあるレコード、宣言部分（ファイルのプログラムを囲むプログラムの `USE GLOBAL` のものも）、`EXTERNAL` ファイル、`INITIAL` プログラム中のファイル、および `LINKAGE SECTION` にある名前、FILE STATUS、RELATIVE KEY、レコードの長さも；添字付き、部分参照、または `OCCURS DEPENDING ON` によって移動するものは不可、そのようなレコード領域も不可 |
+| 定数または英数字項目中の名前による `CALL`、`CANCEL`、`LINKAGE SECTION`、入れ子プログラム、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 一緒にコンパイルされたプログラム、および入力の記述が示すプログラムについて。`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED`、`RETURNING`、`RECURSIVE`、`LOCAL-STORAGE`、およびプログラムへのポインタによるものも |
+| 順ファイル、行順ファイル、相対ファイル、索引ファイル：`OPEN`、`CLOSE`、`READ`（次、前、キーによる）、`ADVANCING` 付きの `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ `LINAGE`、長さが項目にあるレコード、宣言部分（ファイルのプログラムを囲むプログラムの `USE GLOBAL` のものも）、`EXTERNAL` ファイル、`INITIAL` プログラム中のファイルも。名前、FILE STATUS、RELATIVE KEY、レコードの長さが `LINKAGE SECTION` や `LOCAL-STORAGE SECTION` にあるもの、`OCCURS DEPENDING ON` によって移動するもの、またはポインタが示す位置にあるレコードの中にあるものも、インタプリタと同じく、使われるときに見つける |
 | `EXTERNAL` データ | ✔ |
 | 独立セグメント。方言がそう定める場合に `ALTER` が初期状態に戻すもの | ✔ |
 | 引数、コマンドライン、環境（`ACCEPT … FROM ARGUMENT-VALUE`、`ENVIRONMENT` など、`SET ENVIRONMENT`） | ✔ プログラムは実行時に引数を受け取る |
 | `USE FOR DEBUGGING` | ✔ プログラムの実行時に `COBALTITE_DEBUGGING=1` で有効にする。`run --debugging` と同じ |
-| 定数付きの `STOP` | ✔ 画面は不可 |
-| `--input`（入力の記述）、`--mcs` | ✔ プログラムの実行時の `COBALTITE_INPUT` と `COBALTITE_MCS` として；`keys`、`sql`、`cics`、`ims` は不可 |
+| 定数付きの `STOP` | ✔ |
+| `--input`（入力の記述）、`--mcs` | ✔ プログラムの実行時の `COBALTITE_INPUT` と `COBALTITE_MCS` として |
 | `USING`、`GIVING`、`INPUT PROCEDURE`、`OUTPUT PROCEDURE`、`RELEASE`、`RETURN`、`SORT-RETURN` を伴う `SORT` と `MERGE`；表の `SORT` | ✔ |
 | 報告書作成機能 | ✔ |
 | 通信モジュール | ✔ 入力の記述のメッセージ、または `COBALTITE_MCS` のシステムで |
-| ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ✔ インタプリタと同じく、そのアドレスで；プログラムへのポインタ、`SET … TO ENTRY` は不可 |
-| `EXEC SQL`、CICS、DL/I、XML、JSON、画面、オブジェクト指向 COBOL | ✘ |
+| ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ インタプリタと同じく、そのアドレスで |
+| `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソル、`DESCRIBE`、`SQLDA`、`WHENEVER` も | ✔ 入力の記述で。それが[返すもの](input.md#sql)を持つ。`run --input` と同じ |
+| `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る |
+| DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
+| `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
+| オブジェクト指向 COBOL | ✘ |
 
-試したのは Linux だけです。COBOL 85 テストスイートのうち、`IBM` の規則では 392 のプログラムすべてが、`GC` と `ISO:1985` の規則では 403 のうち 395 がコンパイルされます。除かれる 8 つは通信モジュールのもので、入力の記述を必要とします。それぞれが `cobaltite run` と同じ報告を出します。
+Linux と Windows でテストしています。[native.md](native.md#windows) を参照してください。Linux では、COBOL 85 テストスイートのうち、`IBM` の規則では 392 のプログラムすべてが、`GC` と `ISO:1985` の規則では 403 のうち 395 がコンパイルされます。除かれる 8 つは通信モジュールのもので、入力の記述を必要とします。それぞれが `cobaltite run` と同じ報告を出します。
 
 ## 比較の対象
 
@@ -622,7 +679,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | 構文木 | Java の Koopa、COBOL 85 テストスイートで | 記録した修正を除き同じ |
 | `GC` の厳格モード | GnuCOBOL 3.2、その自身のテストスイートで | GnuCOBOL がコンパイルするプログラムのうち 7 つを指摘する |
 | `GC` のレコードレイアウト | GnuCOBOL 3.2、ランダムなレコードの 12,266 項目 | 違いなし |
-| 項目が使われる場所 | `cobc -Xref`、NIST スイートの 423 プログラム | 129,223 の参照のおよそ 97 % が同じ；残りは抜き取りで確認 |
+| 項目が使われる場所 | `cobc -Xref`、NIST スイートの 423 プログラム | 129,223 の参照のおよそ 97% が同じ；残りは抜き取りで確認 |
 | `GC` でのプログラムの実行 | GnuCOBOL 3.2、算術、文字列、`SEARCH` を含むランダムな 179 プログラム | 出力 39,402 行、違いなし；GnuCOBOL の誤りは除く。[fuzz_cobc.rs](../../crates/cobaltite-interp/examples/fuzz_cobc.rs) を参照 |
 | `GC` での索引ファイルと相対ファイル、`SORT` と `MERGE` | GnuCOBOL 3.2、そのために書いた 8 プログラム | 上で挙げた誤りと定義されていないものを除き同じ |
 | `IBM` でのプログラムの実行 | `-std=ibm` 付きの GnuCOBOL 3.2、同じ種類のプログラム | 二つが同じ規則を持つところでは同じ；IBM のコンパイラとは比較していない |

@@ -1,0 +1,395 @@
+# ファイルに書かれた意味の規則
+
+この文書は英語版 [`docs/semantic-rules.md`](../semantic-rules.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
+
+**状態**：記憶域、転記と比較、実行時に起こること、およびその他いくつかのものについて規則ファイルがあります。[作業の順序](#作業の順序)を参照してください。残りは提案です。まだ決めるべきことは[決定事項](#決定事項)にあります。
+
+## 理由
+
+コンパイラの違いは構文だけでなく、プログラムの意味にもあります。私たちが実行できるのは GnuCOBOL だけです。商用コンパイラについてわかっていることはそのマニュアルによるもので、欠けているものもあります。そのようなコンパイラを持っている人なら調べられますが、今のところそのためには Rust のコードを変更しなければなりません。
+
+構文にはこの問題がありません：文法は `.kg` ファイルであり、誰でもコンパイルなしで変更できます。意味の規則も同じように開かれているべきです。
+
+## 開かれるものと、開かれないもの
+
+文法では、パーサーではなく規則を変更します。ここでも同じです：**規則はファイルに、アルゴリズムは Rust に。**
+
+| 何を | どこに | 現在 |
+| --- | --- | --- |
+| 文がどのオペランドを読み、どれに書くか | `.kg` の印 | [uses.rs](../../crates/cobaltite-semantics/src/uses.rs) の `access` |
+| 大きさと境界合わせ | [規則ファイル](../../crates/cobaltite-rules/rules) | 同じ |
+| 何を何に転記でき、何と比較できるか | 規則ファイル | 同じ |
+| 実行時に起こること | 規則ファイル | 同じ |
+| 名前の解決、項目の配置、制御とデータの流れ | Rust | Rust |
+
+読み書きは文法に属します。文の中のオペランドの位置から決まるからです。残りはどの文法規則にも依存せず、コンパイラごとに異なるので、表のほうが適しています。
+
+これには限界があります：ファイルは、私たちが持っている動作の中から選び、数値を埋めることができるだけです。誰も考えたことのない動作には依然として Rust が必要です。
+
+### 属性文法にしない理由
+
+属性文法ならこのほぼすべてを記述できるでしょう。しかし名前には木の離れた部分への参照が必要で、`GO TO` と `PERFORM` は循環を作るので、独自のプログラミング言語が必要になり、そのエラーやデバッグも抱えることになります。利用者が言いたいのは「`S9(4) COMP` は 2 バイト」ということです。以下の印は、属性文法のうち割に合う小さな部分です：決まった属性の集まりで、計算はありません。
+
+## 規則ファイル
+
+### 例
+
+指令 `IBMCOMP` を付けてプログラムをコンパイルしている Micro Focus の利用者は、`our-mf.toml` を書きます：
+
+```toml
+format = 1
+name = "our-mf"
+syntax = "MF:12"                 # for strict mode
+extends = ["MF", "ibmcomp.toml"] # later ones win
+
+[storage]
+address = 8
+```
+
+その隣の `ibmcomp.toml` には、そのオプションが変えるものだけを書きます：
+
+```toml
+format = 1
+name = "ibmcomp"
+
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8 }     # up to 4 digits: 2 bytes
+unsigned = { 4 = 2, 9 = 4, 18 = 8 }
+```
+
+この例の数値は Micro Focus で確認していません。そのため、そのような内蔵のファイルはありません。
+
+使い方：`cobaltite layout --rules our-mf.toml PROG.CBL`、または `cobaltite.toml` の `[source]` か `[[override]]` の中に `rules = ["our-mf.toml"]` と書きます。どちらも `GC, GC+MF` のような内蔵ファイルの名前も受け付けます。`cobaltite rules --rules our-mf.toml` は、そのとき有効なすべての規則を表示します：それぞれの値、それがどのようにわかったか、それがどのファイルから来たか、そしてどれが値を持たないか。
+
+`format = 1` は各ファイルに必要です。ファイルの意味が以前と変わる場合はこの番号が上がるので、古いファイルが誤って読まれることはありません。より大きい番号のファイルは、新しいバージョンの Cobaltite が必要であるというメッセージとともに拒否されます。
+
+### 原則
+
+1. **内蔵の方言もそのようなファイルです**。形式が私たち自身に必要なことを表せないなら、それは十分ではありません。
+2. **わからないものはわからないままです**。ファイルもそれが拡張するファイルも述べていないものは、わからないものとして報告され、推測されることはありません。`"unknown"` は継承した値を取り消します。
+3. **誤りはエラーです**。知らないキーや値は、`cobaltite.toml` と同じように、その行とともに報告されます。
+4. **値は全体として置き換えられます**。上の `signed` のような表は一つの値です。もしマージされたら、親の大きさが新しいものの間に残ってしまいます。[`move` と `compare`](#転記と比較) の行は値ではありません：それぞれの組が一つの規則です。
+
+### 方言とは何か？
+
+内蔵の方言は、`FUJITSU64` のような変種を持つ決まった一覧です。しかしプログラムが何をするかは、コンパイラ、そのバージョン、*そして*そのオプションによって決まります。そのため規則ファイルは一つの環境を記述します：「`IBMCOMP` 付きの私たちの Micro Focus 12」。オプションは拡張するための断片です。
+
+構文は別の選択のままです。規則ファイルの `syntax` は厳格モードの方言を指定し、`cobaltite.toml` の `syntax` は依然としてそれより優先されます。
+
+### 規則の出所
+
+誤った規則は、欠けている規則よりも害が大きいので、ファイルはその規則がどのようにわかったかを述べることができます：
+
+```toml
+[evidence]
+"storage.binary" = "measured"    # with the compiler
+"storage.sync" = "manual"
+"move" = "assumed"
+```
+
+- キーは規則、またはその中のすべての規則に対するセクションです。より小さいほうが優先されます。
+- **継承したものにも使えます**。そのため、親の規則がこの環境について測定されたものだと述べることができます。ファイルが規則を変更すると、親がそれについて述べたことはもう有効ではありません。
+- 値を持たないものに対する根拠はエラーです。
+- 述べられていないものは `cobaltite rules` で `-` と表示され、わかっているものとして使われます。出所を記録していない内蔵ファイルの規則の一部も同様です。
+
+- `"open"` は、何かをコンパイラに委ねている規格、または結果が予測できないと述べているマニュアルのためのものです：値は可能なものの一つです。`layout` と `check` にとっては `assumed` と同じです。`run` はこれらを挙げません。
+
+`assumed` の規則から導かれることは確かではありません：
+
+| コマンド | 仮定（assumed）の規則があるとき |
+| --- | --- |
+| `layout` | 位置や長さがそれに依存する項目のオフセットの後に `!` |
+| `check` | それに依存する問題は不確かで、そう述べる |
+| `run` | `storage` と `run` にあるものを挙げる。それぞれがプログラムの動作を変えうるため |
+
+それらに依存するものを見つけるために、プログラムはそれらがわかっていないものとしてもう一度分析されます。そのとき違うものが、それらに依存しています。そのため、このために独自のコードを必要とする規則はありません。
+
+### 規則がないとき
+
+| 機能 | 規則がないと |
+| --- | --- |
+| レイアウト | その項目のレイアウトはなく、メッセージが欠けているものを挙げる |
+| 型の検査 | 問題ではなく注記。現在と同じ |
+| `cobaltite run` | `run` のすべての規則がわかっていなければ拒否する |
+| `cobaltite java` | `storage` と `run` のものが IBM のものでなければ拒否する |
+
+## 転記と比較
+
+種類の各組が一つの規則で、`true`、`false`、またはわからない、のいずれかです：
+
+```toml
+[move]                            # from, then to
+decimal = { alphanumeric = true, national = false }
+
+[compare]                         # the order does not matter
+pointer = { integer = true }
+```
+
+種類は `group`、`alphabetic`、`alphanumeric`、`alphanumeric-edited`、`integer`、`decimal`、`computational-integer`、`computational-decimal`、`floating-point`、`numeric-edited`、`national`、`pointer`、`index` です。computational のものは 2 進またはパックです：IBM は文字で表された数値をテキストと比較しますが、これらは比較しません。`decimal` は小数部を持つ数値です。
+
+`false` は問題です。わからない場合は、すべてのコンパイラがそれをできるわけではないという注記が出ます。`types` の 4 つの規則は定数と `STRING` に関するものです。[IBM.toml](../../crates/cobaltite-rules/rules/IBM.toml) を参照してください。
+
+IBM のものは、その Language Reference 6.4 の表によります。GnuCOBOL のものは、各組を `-std=default`、`ibm`、`mf` で測定しました。その他の方言は、この二つが一致するものだけを持ちます。以前は二つのことが誤っていました：数値と比較されるポインタがすべての方言で受け付けられていましたが、どちらもそれを許していません；また、テキストと比較されるパック数値が IBM で報告されていませんでした。
+
+## 文法の中の印
+
+`%only(MF GC)` は、構文解析されるものを変えずに文法の一部に印を付けます。次のものも同じように働き、それが始める並びの終わりまで有効です：
+
+| 印 | `Access` | 文は |
+| --- | --- | --- |
+| `%read` | `Read` | 値を使う |
+| `%write` | `Write` | 古い値に依存しない値を与える |
+| `%update` | `Update` | 古い値に依存する値を与える |
+| `%readwrite` | `ReadWrite` | 値を使い、それから別の値を与える |
+| `%length` | `Length` | 長さだけを使う |
+| `%any` | `Any` | 何をしてもよい |
+
+- **最も内側の印が有効です**。ただし `MOVE A TO B(I)` では、`B` の印が何であれ `I` は常に読まれます。条件、計算、関数の引数の中の項目も同様で、`LENGTH OF` の下では長さだけが意味を持ちます。
+- 印は、`ON ERROR` の後のものなど、ほかの文には及びません。
+- 利用者が追加する文では、**印がなければ `Any` です**。
+- **`Cobol.kg` の文にはまだ印がありません**。それらが何をするかは [uses.rs](../../crates/cobaltite-semantics/src/uses.rs) の表が示します。印があれば、代わりにそれが有効になります。そのため、内蔵の規則を置き換える規則には、違うことをする箇所にだけ印が必要です。
+- 構文木はその印をノードに保持する（`Tree::access`）ので、`cobaltite_semantics::analyze` にはそれ以上何も必要ありません。印は XML には含まれず、問い合わせからは見えません。
+
+オペランドの位置に関することではないので、Rust に残るもの：
+
+- 両方の集団項目の項目に依存する `CORRESPONDING`。
+- 文の中に名前のない効果：`FILE STATUS`、`SQLCODE`、表の長さ。`FILE STATUS` はすでに、ファイルを指定するどの文でも設定されます。利用者が追加した文でも同様です。
+
+## 文法の一部だけを変える
+
+`--grammars` のフォルダには内蔵ファイルのコピーは必要ありません。コピーではその後のすべての修正が反映されません。独自の名前を持つファイルが内蔵ファイルの一つを拡張し、違うものだけを持ちます。フォルダに `Our.kg` があれば、プリプロセッサの文が理解されます：
+
+```
+grammar Our extends Cobol.
+
+extend def statement = fetchRateStatement end
+extend def verb = FETCH-RATE end
+
+def fetchRateStatement =
+    FETCH-RATE ( %read identifier | literal ) INTO ( %write identifier )
+end
+```
+
+- `extend def` は規則に追加します。規則自身が持つものより先に試されます。内蔵の規則の名前を持つ `def` はその規則を置き換えます。
+- `Our` が拡張できるのは `Cobol`、`SQL`、`CICS`、`Directives`、`CobolPreprocessing` です。
+- **新しいキーワードを引用符で囲まないでください**。引用符で囲まれた語は予約されないので、ピリオドのない `MOVE X TO Y FETCH-RATE A INTO B` では、`FETCH-RATE` は `MOVE` が設定するもう一つの項目になってしまいます。
+- **新しい文は `verb` にも入れる必要があります**。そうしないと、ピリオドのない別の文の後で見つかりません。
+- その中の名前は、ほかのどこでもと同じように探されます。[印](#文法の中の印)が、それを設定するのか使うのかを示します。
+
+## 試してみる
+
+### 1. すべての方言の記憶域の規則
+
+7 つの方言すべてが規則ファイルになりました。大きさと境界合わせは、方言、用途、PICTURE、符号の 144,648 通りの組み合わせについて以前のコードと比較しました：違いはありませんでした。
+
+本当のテストは、以前は持っていなかった GnuCOBOL の `-std=ibm` と `-std=mf` でした。これらは私たちが実行できるコンパイラのオプションなので、実行できないコンパイラのオプションの代わりになります。それらは `GC+IBM` と `GC+MF` であり、[compare_layouts.rs](../../crates/cobaltite-semantics/examples/compare_layouts.rs) がそれらを cobc と比較します。その他の `-std` はレイアウトだけのファイルを持ちます。[gnucobol-layout.md](gnucobol-layout.md#その他の構成) を参照してください。
+
+わかったこと：
+
+- **測定が必要です**。どちらのファイルも最初の版は誤っていました。cobc の構成ファイルに従っていたにもかかわらずです。`-std=ibm` では `COMP` だけが別の大きさになり、`COMP-5` はならず、形式はそれを表すことさえできませんでした。`-std=mf` では `SYNCHRONIZED` は効果がありません。
+- 桁は少ないので、以前コードが計算していたこと（「最大値を収める最小のバイト数」）を表で表せます。
+- すべてが数値ではありません。`PIC X(n) COMP-X`、`USAGE BIT`、`SYNCHRONIZED`、および項目の配置の方法には、名前の付いた選択肢が必要です。
+- **実際上の限界は `placing` です**。GnuCOBOL は、別の数値ではなく別のアルゴリズムで遊びバイトを置きます（[gnucobol-layout.md](gnucobol-layout.md) を参照）。三つ目の方法を持つコンパイラには Rust が必要です。
+- `MF` と `HITACHI` で `sync` の規則を省くと、以前と同じ結果になります：境界合わせされた項目の位置はわかりません。
+
+### 2. 難しい文の印
+
+これは机上でしか試していません。内蔵の文法にはまだこれらの印がありません。
+
+`ADD`：`TO` が何をするかは `GIVING` によって決まります。文法にはすでにそれぞれに対する選択肢があるので、印はそれに従うだけです：
+
+```
+where private def format2 =
+    %not (CORRESPONDING | CORR)
+    (%read identifier | literal)+
+    [ to     : %read TO (identifier | literal) ]
+    ( giving : GIVING (%write identifier [rounded])+ )
+end
+
+where private def format3 =
+    %not (CORRESPONDING | CORR)
+    (%read identifier | literal)+
+    ( to : TO (%update identifier [rounded])+ )
+end
+```
+
+`STRING` と `UNSTRING`：現在は、`INTO`、`POINTER`、`TALLYING` を探すためにオペランドの前のキーワードを調べています。印があればそれは不要です：
+
+```
+def stringStatement =
+    STRING
+    ( ( %read identifier | literal )
+      [DELIMITED [BY] (SIZE | %read identifier | literal)] )+
+    INTO (%write identifier) [[WITH] POINTER (%readwrite identifier)]
+    ...
+
+def unstringStatement =
+    UNSTRING (%read identifier | %except(IBM ILE TANDEM ISO) literal)
+    [ DELIMITED [BY] [ALL] (%read identifier | literal)
+      ( OR [ALL] (%read identifier | literal) )* ]
+    INTO (
+      (%write identifier)
+      [DELIMITER [IN] (%write identifier)]
+      [COUNT [IN] (%write identifier)]
+    )+
+    [[WITH] POINTER (%readwrite identifier)]
+    [TALLYING [IN] (%update identifier)]
+    ...
+```
+
+`CALL`：`arg` は三つすべてで同じ規則なので、その印は外から来なければなりません：
+
+```
+where def byReference =  %any  [[BY] REFERENCE] (modifier | arg)+  end
+where def byContent   =  %read [BY] CONTENT     (modifier | arg)+  end
+where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  end
+```
+
+`READ`：`INTO (%write identifier_format2)` と `KEY [IS] (%read qualifiedDataName)`。
+
+`SET`：名前は、それに何が起こるかを示す語の*前に*来ます。規則を選択肢に分割しなければなりません：
+
+```
+( (%update setTarget)+ ( up:   UP   BY (%read identifier | integer)
+                       | down: DOWN BY (%read identifier | integer) )
+| (%write setTarget)+ ( to: ... )
+)
+```
+
+わかったこと：
+
+- 6 つすべてが書けます。`WRITE ... FROM` と `INSPECT` は `SET` のように分割しなければなりません。
+- 分割すると、パーサーは名前を二度読みます。頻繁に使われる `WRITE` と `INSPECT` についてはこれを測定する必要があります。
+- 利用者の XPath の問い合わせが構文木に依存しているので、分割で構文木が変わってはなりません。文法のテストでそれがわかります。
+- 印が示すのは、何が読まれ、何が書かれるかだけです。たとえばオペランドが整数でなければならないことは `types.rs` に残ります。そのような印は後で追加できるかもしれません。
+
+### 3. 独自のオプションと文を持つ利用者
+
+`IBMCOMP` 付きの Micro Focus と、文 `FETCH-RATE currency INTO rate` を持つプリプロセッサ。利用者は次のものを書くことになります：
+
+1. [例](#例)のような `our-mf.toml`：数行です。これは今動きます。
+2. [上述](#文法の一部だけを変える)のような `Our.kg`。これは今、次の印付きで動きます：
+
+   ```
+   def fetchRateStatement =
+       FETCH-RATE (%read identifier | literal) INTO (%write identifier)
+   end
+   ```
+3. `cobaltite.toml` に、規則ファイルと `Our.kg` のフォルダ。
+
+わかったこと：
+
+- 最初の版ではキーワードが引用符で囲まれており、文が見つからなかった理由は何も示されませんでした。小さなプログラムで試すことは、規則についてと同じくここでも必要です。
+- 知らない文の後は、制御はそのまま続くものとみなされます。プログラムを終了させる文や段落へ移る文は記述できません。それにも印が必要かもしれません。
+
+## 実行時の規則
+
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 55 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
+
+`CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](compatibility.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
+
+- `arithmetic = "limited-31"`：`limited` と同じですが 31 桁です。`ARITH(EXTEND)` のためのものです。これと一緒に `max-digits` は 31 にすべきです。
+- `display-numbers = "sign-in-front"`：`DISPLAY` は符号を独立した文字として表示します。`DISPSIGN(SEP)` のためのものです。
+- `integer-dates = "lilian"`：関数の 1 日目は 1601 年 1 月 1 日ではなく 1582 年 10 月 15 日です。`INTDATE(LILIAN)` のためのものです。
+- `quote = "apostrophe"`：表意定数 `QUOTE` が何であるか。`APOST` のためのものです。
+
+[ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) は `--dialect ISO:1985`、つまり COBOL 85 規格のためのものです。規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。関数の追補はその本文にはありません。これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../todo.md#the-cobol-85-test-suite)。
+
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、そのうち 47 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 8 つはわかっておらず、ファイルにその理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
+
+10 個の規則は、Micro Focus だけのための値を持ちます：
+
+- `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
+- `files.length-of-record = "micro-focus"`：長さの異なるレコードを持つファイルは独自のヘッダを持ちます。
+- `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。
+- `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
+- `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
+- `comp-5 = "wraps"`（`COMP-5` と `COMP-X` 用）：PICTURE に符号がなくても負の数を 2 の補数として受け取り、サイズエラーがあるかどうかは PICTURE の桁によります。
+- `screens = "micro-focus"`：画面上の位置に対する `ACCEPT` と `DISPLAY`、および `SCREEN SECTION`。[それらについてわかっていること](compatibility.md#micro-focus-の画面)を参照してください。
+- `environment = "micro-focus"`：[コマンドラインと環境](compatibility.md#コマンドラインと環境)。
+- `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](compatibility.md#micro-focus-の-line-sequential-ファイル) を参照してください。それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
+
+`screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
+
+- `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。小数点はありません。2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。`COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。`COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。
+
+マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
+
+```toml
+format = 1
+name = "our-run"
+extends = ["MF"]
+
+[run]
+display-numbers = "digits-and-sign"
+display-comp-5 = "as-described"
+```
+
+指令 `COMS85` を付けてコンパイルされたプログラムでは、`communication = "standard"` を追加します。
+
+- プログラムが実行されるのは、それが依存するすべての規則がわかっている場合だけで、メッセージは欠けているものを挙げます。12 の規則については、プログラムがそれに依存するかどうかを調べます。`Run::for_programs` を参照してください。すべてのプログラムがそれ以外の規則に依存します。
+- コンパイラと比較したのは `GC-run` 全体だけです。規則のほかの組み合わせも可能ですが、一度も試されたことのないものもあるかもしれません。
+- 規則は、私たちが知っている IBM と GnuCOBOL の違いです。別のコンパイラは、まだ規則のない点で異なるかもしれません。`files.status` は今もいくつかを一つにまとめたものです。キー付きファイルの状態コードはこの二つについてしか調べていないためです。
+
+## 規則を調べる
+
+ほとんどの利用者も、自分のコンパイラが `S9(4) COMP` をどう格納するかは言えません。そこで、コンパイルして実行するプログラムと、その出力から規則ファイルを作るコマンドを提供すべきです。三つの種類があります：
+
+| 調べるもの | 方法 |
+| --- | --- |
+| 大きさ、オフセット | それらを出力する一つのプログラム |
+| 実行時の動作 | いくつかの小さなプログラム。エラーで終わるものがあるため |
+| 何が受け付けられるか | 問いごとに一つのプログラム。それぞれがコンパイルに失敗しうるため |
+
+それらは素の COBOL 85 と固定形式でなければならず、その出力は EBCDIC を経ても損なわれてはなりません。GnuCOBOL が試金石です：それで作ったファイルは内蔵のものと同じでなければなりません。
+
+**まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](compatibility.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
+
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run` の 51 の規則のうち 45 について（`by-value`、`communication`、`pointers`、`environment`、および Micro Focus 用の二つ `comp-5` と `screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+
+```
+cobaltite probe -o programs                 writes PROBE01.cbl and so on
+cobaltite probe out.txt --dialect GC -o our.toml
+```
+
+その間に、各プログラムをお使いのコンパイラでコンパイルして実行し、それらが表示したものをすべて `out.txt` に入れます。作られるファイルは、測定されたものすべてについて、拡張元と同じ場合も含めて、根拠として `measured` を持ちます。コンパイルできないプログラムは、コンパイラが持たないもの、またはすべての大きさでは持たないものを使っています；何が測定されなかったかは規則ファイルに示されます。それらの規則は拡張元のファイルのとおりになるので、確認してください。集団項目の `SYNCHRONIZED`、`placing`、`bit`、`SYNCHRONIZED` 付きの `COMP-X`、`usage` の規則は測定されません。
+
+`PROBE` という名前でないプログラムは、何が受け付けられるかのためのものです。それらは、すべてのコンパイラに対する規則が未定にしている組を扱います。そのようなプログラムは、受け付けられたことを表示します。**コンパイルできなければ、その名前で `RULE MV0603 refused` を `out.txt` に入れてください**。試されなかったプログラムからそれがわかるのはあなただけだからです。
+
+`PROBE13` 以降のプログラムは `run` のためのもので、それぞれ一つの規則に対応します：
+
+- **エラーで終わるものもあります**。たとえばゼロで割るものです。それも結果なので、それまでに表示したものを残してください。
+- コンパイラが私たちの知っているどちらの動作もしない場合、その規則はファイルで `"unknown"` になり、`cobaltite run` はそれを持つプログラムの実行を拒否します。
+- `debug-item` のための `PROBE56` は、実行時にデバッグのスイッチが必要です：GnuCOBOL では `COB_SET_DEBUG=1`、IBM では実行時オプション `DEBUG`。そうでなければ `NOT MEASURED` を表示します。
+- `PROBE59` は `storage` の `after-variable-table` のためのもので、`OCCURS DEPENDING ON` を持つ表の後に何も続けられないところではコンパイルできません。その場合、その規則は測定されません。
+- `debug-subjects` のための `PROBE58` は、`USE FOR DEBUGGING` が手続きにしか使えないところではコンパイルできません。その場合は `RULE run.debug-subjects procedures` を `out.txt` に入れてください。
+- `max-digits` については、18、31、38 だけを試します。
+- `accept` のための `PROBE32` は入力を 1 行読み、それは `5` でなければなりません。
+- `PROBE33` から `PROBE44` は `run.files` と、ファイルを使う `SORT` のためのものです。必要なファイル `PROBEF1`、`PROBEF2`、`PROBEX1` を作るので、空のフォルダで実行してください。`PROBENO` は存在してはなりません。z/OS のようにプログラムの外でファイルに名前を割り当てる必要があるところでは、`PROBENO` 以外のすべてにそれが必要です。`PROBEX1` は索引ファイルで、代替キーを持ちます。`PROBE50` も `PROBEX1` を作り、`PROBEX2` を指定しますが、それは開きません。
+- ファイルを開けないプログラムは `NOT MEASURED` と `FILE STATUS` を表示し、その規則は測定されなかったものに含まれます。z/OS では `files.length-of-record` と `files.write-without-advancing` でそうなることが予想されます：それらのプログラムはファイルを 1 バイトのレコードとして読み直しますが、それはファイルが単なるバイトであるところでしか動きません。
+- `files.status` は三つの場合から調べますが、それはもっと多くの場合を決めます：書き込み時と読み込み時の重複した代替キー、および存在しないレコードの `REWRITE` です。大きすぎるレコードや存在しないファイルに対するコードは試しません。`files.external-after-cancel` は `CANCEL` を試し、`INITIAL` プログラムの終了は試しません。
+
+GnuCOBOL 以外のコンパイラではどれも試していないので、IBM 用の内蔵ファイルが `run` について述べていることは依然としてそのマニュアルによるものです。
+
+cobc 3.2 では、`-std=default`、`ibm`、`mf` での出力から作ったファイルは、どの規則を拡張していても内蔵の規則と一致します。これにより、欠けていたものも二つ見つかりました：`-std=ibm` では `VALUE` のないデータは `LOW-VALUES` で、`-std=mf` では `COMP` や指標も含めてすべて空白です。後に三つ目も見つかりました：`-std=ibm` では、`ASSIGN` の中の名前は決して項目の名前ではなく、最後のハイフンの後に続くものだけが意味を持ちます。`cobaltite run` も、`IBM` と `GC` の規則で、自身の規則を見つけます。`COMP-5` または `COMP-X` を持つ `PIC X` は 8 文字までしか試していません。
+
+## 決定事項
+
+最初の二つが他のすべてを形作ります。
+
+1. **方言とは何か**？提案：ファイルごとに一つの環境、オプションは拡張するための断片として。
+2. **私たちが持っているアルゴリズムの中から選べれば十分か**？提案：はい。新しいものには Rust が必要であることを受け入れます。
+3. **読み書きのための `.kg` の印**を、規則ファイルのパスの代わりに使うか？提案：はい。利用者が追加するものについては実装済み。
+4. **文法をどう拡張するか**？独自のファイルで、`def` が規則を置き換え、`extend def` が規則に追加します。実装済み；記法はまだ変わりえます。
+5. **根拠**：持つ価値があるか、そして `assumed` の規則は結果を不確かにするか？決定：どちらもはい。実装済み。
+6. 規則が欠けているとき、**どの機能が動作を拒否するか**？提案：[上](#規則がないとき)の表。
+7. **互換性**：ファイルはその形式のバージョン番号を持つか？決定：はい。実装済み：`format = 1`、これは必須です。
+
+## 作業の順序
+
+各段階は、次の段階がなくても役に立ちます：
+
+1. 記憶域の規則。`names.assign-to-items`、`types.compute-addresses`、`calls.numeric-literals`、およびそれらを調べるプログラムとともに、**完了**。
+2. 実行時の規則と、それらを調べるプログラム。**完了**。
+3. 何を転記し、比較できるか。**完了**。
+4. 文法の拡張と印（**完了**）、次に内蔵の文の印。これは Rust の表が邪魔になる場合にだけ価値があります。
