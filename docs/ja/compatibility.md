@@ -2,7 +2,7 @@
 
 [English](../compatibility.md) · [简体中文](../zh/compatibility.md) · 日本語
 
-この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `e0b0f9bb` です。
+この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `751b633d` です。
 
 2026 年 12 月 13 日時点の状態です。[README](README.md) に概要があります。
 

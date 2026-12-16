@@ -2,7 +2,7 @@
 
 [English](../compatibility.md) · 简体中文 · [日本語](../ja/compatibility.md)
 
-本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `e0b0f9bb`。
+本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `751b633d`。
 
 截至 2026 年 12 月 13 日的状态。[README](README.md) 中有概要。
 
