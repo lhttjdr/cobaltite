@@ -288,7 +288,10 @@ impl Translator<'_> {
             }
             let i = &self.program.items[c];
             let name = &self.fields.names[&c];
+            let little = self.ir.rules.has_little_pointers();
+            let quoted = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
             let one = |name: &str| match self.format(c) {
+                _ if i.usage == Usage::Pointer => Some(format!("Cobol.pointerBytes({name}, {}, {little}, {quoted})", size_of(i))),
                 _ if i.is_group() => Some(format!("{name}.text()")),
                 None if is_text(i) => Some(format!("Cobol.pad({name}, {})", size_of(i))),
                 Some(n) => n.encoded(size_of(i), name),
@@ -328,9 +331,11 @@ impl Translator<'_> {
                 name => name,
             };
             let size = size_of(i);
+            let little = self.ir.rules.has_little_pointers();
             let one = |name: &str, start: &str| {
                 let part = format!("Cobol.part(text, {whole}, {start}, {size})");
                 match self.format(c) {
+                    _ if i.usage == Usage::Pointer => Some(format!("{name} = Cobol.pointerOf({part}, {little});")),
                     _ if i.is_group() => Some(format!("{name}.set({part});")),
                     None if is_text(i) => Some(format!("{name} = {part};")),
                     Some(n) => n.decoded(size, &part).map(|code| format!("{name} = {code};")),
