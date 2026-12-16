@@ -27,8 +27,8 @@ pub(crate) struct Instance {
     is_class: bool,
     /// [MF] "finalize" destroyed it.
     is_gone: bool,
-    /// [MF] It is a CharacterArray of the class library, with these characters.
-    characters: Option<Vec<u8>>,
+    /// [MF] It is an object of the class library which is not written in COBOL.
+    library: Option<Library>,
 }
 
 fn wrong<T>(text: String) -> Result1<T> {
@@ -81,7 +81,7 @@ impl<'a> Machine<'a> {
 
     fn name_of_object(&self, object: usize) -> &'a str {
         match &self.objects[object] {
-            Instance { characters: Some(_), .. } => CHARACTER_ARRAY,
+            Instance { library: Some(l), .. } => l.class(),
             o => o.class.map_or(ROOT, |c| self.class_name(c)),
         }
     }
@@ -150,7 +150,7 @@ impl<'a> Machine<'a> {
                 }
             }
         }
-        self.objects.push(Instance { class, data, is_class: false, is_gone: false, characters: None });
+        self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
         Ok(self.objects.len() - 1)
     }
 
@@ -387,7 +387,7 @@ impl<'a> Machine<'a> {
                 data.push((f, base));
             }
         }
-        self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false, characters: None });
+        self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false, library: None });
         let object = self.objects.len() - 1;
         self.class_objects.insert(class, object);
         Ok(object)
@@ -408,12 +408,7 @@ impl<'a> Machine<'a> {
         let (object, classes) = match &invoke.target {
             Invoked::Class(c) => {
                 let Some(class) = self.class(c) else {
-                    if c == CHARACTER_ARRAY {
-                        return self.to_character_arrays(invoke, arguments, name);
-                    }
-                    return wrong(format!(
-                        "there is no class {c:?} in this run: of the class library only Base, Behavior and CharacterArray are executed"
-                    ));
+                    return self.to_library_class(c, invoke, arguments, name);
                 };
                 (self.class_object(class)?, self.hierarchy(class)?)
             }
@@ -425,8 +420,8 @@ impl<'a> Machine<'a> {
                 if self.objects[object].is_gone {
                     return wrong(format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", p.name));
                 }
-                if self.objects[object].characters.is_some() {
-                    return self.to_character_array(object, invoke, arguments, name);
+                if self.objects[object].library.is_some() {
+                    return self.to_library(object, invoke, arguments, name);
                 }
                 let class = self.objects[object].class.expect("objects of Micro Focus have a class");
                 (object, self.hierarchy(class)?)
@@ -578,7 +573,7 @@ impl<'a> Machine<'a> {
                     self.memory.extend_from_within(at..at + size);
                     data.push((unit, base));
                 }
-                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false, characters: None });
+                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false, library: None });
                 let made = self.objects.len() - 1;
                 self.give_object(method, invoke, Some(made))?;
             }
@@ -812,7 +807,7 @@ impl<'a> Machine<'a> {
             return wrong(format!("the method {method:?} takes a CharacterArray, but {} is not an object reference", argument.place.name));
         }
         match self.object_in(&argument.place)?.map(|o| &self.objects[o]) {
-            Some(Instance { characters: Some(c), is_gone: false, .. }) => Ok(c.clone()),
+            Some(Instance { library: Some(Library::Characters(c)), is_gone: false, .. }) => Ok(c.clone()),
             _ => wrong(format!("not supported: {method:?} with {}, which does not refer to a CharacterArray", argument.place.name)),
         }
     }
@@ -820,7 +815,7 @@ impl<'a> Machine<'a> {
     /// [MF] A message to a CharacterArray. Of its methods and those it inherits (clchar00), only
     /// these are executed.
     fn to_character_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let characters = self.objects[object].characters.clone().expect("it is a CharacterArray");
+        let Some(Library::Characters(characters)) = self.objects[object].library.clone() else { unreachable!("it is a CharacterArray") };
         let no_arguments = |m: &str| match arguments.is_empty() {
             true => Ok(()),
             false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
@@ -835,13 +830,11 @@ impl<'a> Machine<'a> {
             self.write_out(&characters)?;
         } else if is("equal") {
             // "Returns true (1) if anotherstring is equal to this instance else returns false
-            // (0)" (clchar0l). What it does with strings of other lengths, the page does not tell.
+            // (0)" (clchar0l); for strings of other lengths see `same_characters`.
             let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
             let others = self.characters_of("equal", other)?;
-            if others.len() != characters.len() {
-                return wrong(format!("not supported: \"equal\" of CharacterArrays of {} and {} characters, as the class library reference does not tell how they are compared", characters.len(), others.len()));
-            }
-            self.give_boolean("equal", invoke, others == characters, "PIC 99 COMP-5")?;
+            let is_equal = self.same_characters("equal", &characters, &others)?;
+            self.give_boolean("equal", invoke, is_equal, "PIC 99 COMP-5")?;
         } else if is("getValue") {
             // "Returns the value of this instance into buffer lnkString", which has to be "long
             // enough to hold the value of this instance" (clchar0p).
@@ -862,7 +855,7 @@ impl<'a> Machine<'a> {
                 return wrong(format!("not supported: \"setValue\" reads {} characters from {}, which has {}: what is after it is not read", characters.len(), value.place.name, range.len()));
             }
             let read = self.memory[range.start..range.start + characters.len()].to_vec();
-            self.objects[object].characters = Some(read);
+            self.objects[object].library = Some(Library::Characters(read));
         } else if is("sizeInBytes") {
             // "Returns the number of bytes required for this instance" (clchar1a).
             no_arguments("sizeInBytes")?;
@@ -888,7 +881,7 @@ impl<'a> Machine<'a> {
 impl<'a> Machine<'a> {
     /// [MF] A CharacterArray with these characters.
     fn new_characters(&mut self, characters: Vec<u8>) -> usize {
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, characters: Some(characters) });
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Characters(characters)) });
         self.objects.len() - 1
     }
 
@@ -915,5 +908,389 @@ impl<'a> Machine<'a> {
             ));
         }
         Ok(name.clone())
+    }
+}
+
+/// [MF] The file of Dictionary: "dictionary is class "dictinry"" (cldict00).
+const DICTIONARY: &str = "dictinry";
+/// [MF] The file of Association: "Association is class "associtn"" (classn00).
+const ASSOCIATION: &str = "associtn";
+/// [MF] The file of Bag: "Bag is class "bag"" (clbagg00).
+const BAG: &str = "bag";
+
+/// [MF] An object of the class library which is not written in COBOL.
+#[derive(Clone)]
+pub(crate) enum Library {
+    /// A CharacterArray, with its characters.
+    Characters(Vec<u8>),
+    /// The class object of a class of the library, by its file.
+    Class(&'static str),
+    /// A Dictionary "ofValues" with Association as its template, whose keys and data are
+    /// objects: each key, and its data or null.
+    Dictionary(Vec<(usize, Option<usize>)>),
+    /// A Bag "ofReferences", with its elements, as often as each was added.
+    Bag(Vec<usize>),
+}
+
+impl Library {
+    /// The file of its class.
+    fn class(&self) -> &'static str {
+        match self {
+            Library::Characters(_) => CHARACTER_ARRAY,
+            Library::Class(c) => c,
+            Library::Dictionary(_) => DICTIONARY,
+            Library::Bag(_) => BAG,
+        }
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] SET of an object reference to the class object of a class: of one written in COBOL,
+    /// or of CharacterArray, Dictionary, Association or Bag of the class library.
+    pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result1<()> {
+        let object = match self.class(class) {
+            Some(c) => self.class_object(c)?,
+            None => {
+                let Some(&file) = [CHARACTER_ARRAY, DICTIONARY, ASSOCIATION, BAG].iter().find(|f| **f == class) else {
+                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only CharacterArray, Dictionary, Association and Bag are"));
+                };
+                let is_it = |o: &Instance| matches!(&o.library, Some(Library::Class(c)) if *c == file);
+                match self.objects.iter().position(is_it) {
+                    Some(o) => o,
+                    None => {
+                        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(Library::Class(file)) });
+                        self.objects.len() - 1
+                    }
+                }
+            }
+        };
+        let range = self.range(to)?;
+        self.put_object(range, Some(object));
+        Ok(())
+    }
+
+    /// [MF] A message to a class of the class library, by its name or its class object.
+    fn to_library_class(&mut self, class: &str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        match class {
+            CHARACTER_ARRAY => self.to_character_arrays(invoke, arguments, name),
+            DICTIONARY => self.to_dictionaries(invoke, arguments, name),
+            BAG => self.to_bags(invoke, arguments, name),
+            ASSOCIATION => wrong(format!(
+                "not supported: the method {name:?} of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"
+            )),
+            _ => wrong(format!(
+                "there is no class {class:?} in this run: of the class library only Base, Behavior, CharacterArray, Dictionary, Association and Bag are executed"
+            )),
+        }
+    }
+
+    /// [MF] A message to an object of the class library.
+    fn to_library(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        match self.objects[object].library.as_ref().expect("it is one of the class library") {
+            Library::Characters(_) => self.to_character_array(object, invoke, arguments, name),
+            Library::Class(c) => self.to_library_class(c, invoke, arguments, name),
+            Library::Dictionary(_) => self.to_dictionary(object, invoke, arguments, name),
+            Library::Bag(_) => self.to_bag(object, invoke, arguments, name),
+        }
+    }
+
+    /// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
+    /// key/data pairs" (cldict00), with a template which "is either the Association class, or a
+    /// clone of the Association class"; "If both the key and data entries in the dictionary are
+    /// to be objects you can use the Association class itself as a template" (7.3). Clones,
+    /// which are classes made at run time, and "ofAssociations", which stores instances of
+    /// Association, are not executed.
+    fn to_dictionaries(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        if !name.eq_ignore_ascii_case("ofValues") {
+            return wrong(format!("not supported: the method {name:?} of the class Dictionary of the class library"));
+        }
+        // "Returns a new instance of Dictionary capable of holding a number of associations
+        // indicated by lnkSize", which "grows automatically if more elements than this are
+        // added" (cldict0u, 7.3).
+        let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+        let is_association = matches!(&*template.place.kind, Kind::Object)
+            && matches!(self.object_in(&template.place)?.map(|o| &self.objects[o].library), Some(Some(Library::Class(ASSOCIATION))));
+        if !is_association {
+            return wrong(format!("not supported: \"ofValues\" of Dictionary with {} as the template: only the class Association is executed, for keys and data which are objects", template.place.name));
+        }
+        self.size_in("ofValues", &size.place)?;
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Dictionary(Vec::new())) });
+        let made = self.objects.len() - 1;
+        self.give_object("ofValues", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The object which an argument of a method of a Dictionary refers to, which has to be
+    /// an object reference.
+    fn object_of(&self, method: &str, argument: &Argument) -> Result1<Option<usize>> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the method {method:?} of a collection of objects takes an object reference, but {} is not one", argument.place.name));
+        }
+        self.object_in(&argument.place)
+    }
+
+    /// [MF] Whether two objects are equal for a collection, which "sends one object the "equal"
+    /// message, passing it the other as a parameter" (7.1): with "equal" of Base, which
+    /// "simply compares the object references" (17.2.1), of the NilObject (clnill06) and of
+    /// CharacterArray (clchar0l). An "equal" or "hash" which a class has of its own is not
+    /// executed from a collection.
+    fn are_equal(&self, method: &str, a: Option<usize>, b: Option<usize>) -> Result1<bool> {
+        let characters = |o: Option<usize>| match o.map(|o| &self.objects[o].library) {
+            Some(Some(Library::Characters(c))) => Some(c),
+            _ => None,
+        };
+        match (characters(a), characters(b)) {
+            (Some(x), Some(y)) => return self.same_characters(method, x, y),
+            (Some(_), None) | (None, Some(_)) => {
+                return wrong(format!("not supported: {method:?} of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"));
+            }
+            (None, None) => {}
+        }
+        for o in [a, b].into_iter().flatten() {
+            if let Some(class) = self.objects[o].class {
+                let classes = self.hierarchy(class)?;
+                let is_class = self.objects[o].is_class;
+                if let Some(own) = ["equal", "hash"].into_iter().find(|m| self.method_by_name(&classes, is_class, m).is_some()) {
+                    return wrong(format!("not supported: {method:?} of a collection with an object of {}, which has a method {own:?} of its own: methods written in COBOL are not executed from the class library", self.class_name(class)));
+                }
+            }
+        }
+        Ok(a == b)
+    }
+
+    /// [MF] "equal" of CharacterArray: "Returns true (1) if anotherstring is equal to this
+    /// instance" (clchar0l). Strings of other lengths are equal only if the longer one has
+    /// spaces after the shorter one; whether they are then, the page does not tell.
+    fn same_characters(&self, method: &str, x: &[u8], y: &[u8]) -> Result1<bool> {
+        let (short, long) = if x.len() <= y.len() { (x, y) } else { (y, x) };
+        if short.len() == long.len() || !long.starts_with(short) || long[short.len()..].iter().any(|&b| b != b' ') {
+            return Ok(x == y);
+        }
+        wrong(format!("not supported: {method:?} of CharacterArrays of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+    }
+
+    /// [MF] A message to a Dictionary of objects (cldict00). What depends on the order of its
+    /// entries, which the reference does not tell, is not executed.
+    fn to_dictionary(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let Some(Library::Dictionary(entries)) = self.objects[object].library.clone() else { unreachable!("it is a Dictionary") };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let one = |m: &str| match arguments {
+            [a] => Ok(a),
+            _ => wrong(format!("the method {m:?} has one parameter")),
+        };
+        let find = |this: &Self, m: &str, key: Option<usize>| -> Result1<Option<usize>> {
+            for (i, (k, _)) in entries.iter().enumerate() {
+                if this.are_equal(m, Some(*k), key)? {
+                    return Ok(Some(i));
+                }
+            }
+            Ok(None)
+        };
+        // "Raise an exception if the dictionary does not contain aKey" (cldict05): without a
+        // handler, "The default behavior is to display the exception number with an exception
+        // message, then end the program" (20.2.6).
+        let missing = |m: &str, key: &Argument| wrong(format!("the Dictionary has no key {} for {m:?}, so it raises an exception, which ends the run as no exception handler is registered", key.place.name));
+        let mut entries = entries.clone();
+        if is("atPut") {
+            // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a
+            // new entry" (cldict07).
+            let [key, data] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+            if let Returning::Item(to) = &invoke.returning {
+                return wrong(format!("the method \"atPut\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
+            }
+            let Some(k) = self.object_of("atPut", key)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", key.place.name)) };
+            let d = self.object_of("atPut", data)?;
+            match find(self, "atPut", Some(k))? {
+                Some(i) => entries[i].1 = d,
+                None => entries.push((k, d)),
+            }
+        } else if is("at") || is("atOrNil") {
+            // "Returns the data at aKey" (cldict05); "If this dictionary does not contain aKey
+            // then NULL is returned" (cldict06).
+            let key = one(name)?;
+            let k = self.object_of(name, key)?;
+            let data = match find(self, name, k)? {
+                Some(i) => entries[i].1,
+                None if is("at") => return missing("at", key),
+                None => None,
+            };
+            self.give_object(name, invoke, data)?;
+        } else if is("includesKey") {
+            // "Return true if this dictionary includes aKey otherwise return false" (cldict0j).
+            let key = one(name)?;
+            let k = self.object_of(name, key)?;
+            let found = find(self, name, k)?.is_some();
+            self.give_boolean("includesKey", invoke, found, "PIC 99 COMP-5")?;
+        } else if is("removeKey") {
+            // "Remove aKey from this dictionary. Raise an exception if this dictionary does not
+            // include aKey" (cldict0z).
+            let key = one(name)?;
+            let k = self.object_of(name, key)?;
+            match find(self, name, k)? {
+                Some(i) => {
+                    entries.remove(i);
+                }
+                None => return missing("removeKey", key),
+            }
+        } else if is("includes") || is("occurrencesOf") {
+            // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the
+            // number of times lnkData occurs within this dictionary" (cldict0q): of the data.
+            let data = one(name)?;
+            let d = self.object_of(name, data)?;
+            let mut count = 0;
+            for (_, e) in &entries {
+                if self.are_equal(name, *e, d)? {
+                    count += 1;
+                }
+            }
+            if is("includes") {
+                self.give_boolean("includes", invoke, count > 0, "PIC 99 COMP-5")?;
+            } else {
+                self.give_integer("occurrencesOf", invoke, count)?;
+            }
+        } else if is("size") {
+            // "Return the number of elements stored" (clbagg0d of Bag, which Dictionary
+            // inherits through ValueSet).
+            if !arguments.is_empty() {
+                return wrong("the method \"size\" has no parameters, but INVOKE has USING".into());
+            }
+            let size = i32::try_from(entries.len()).map_err(|_| Problem::Text("the Dictionary is too large for \"size\"".into()))?;
+            self.give_integer("size", invoke, size)?;
+        } else if is("isEmpty") {
+            // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+            if !arguments.is_empty() {
+                return wrong("the method \"isEmpty\" has no parameters, but INVOKE has USING".into());
+            }
+            self.give_boolean("isEmpty", invoke, entries.is_empty(), "PIC 99 COMP-5")?;
+        } else if is("finalize") {
+            // "Destroys the collection but not the objects stored within the collection"
+            // (clcoll0n), giving back NULL as "finalize" of Base.
+            if !arguments.is_empty() {
+                return wrong("the method \"finalize\" has no parameters, but INVOKE has USING".into());
+            }
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of a Dictionary of the class library"));
+        }
+        if !self.objects[object].is_gone {
+            self.objects[object].library = Some(Library::Dictionary(entries));
+        }
+        Ok(invoke.then)
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] Bag: "Use the "ofReferences" method to create an instance for storing objects"
+    /// (clbagg00, clbagg0a). "ofValues" needs a clone of an intrinsic class, a class made at
+    /// run time, which is not executed.
+    fn to_bags(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        if !name.eq_ignore_ascii_case("ofReferences") {
+            return wrong(format!("not supported: the method {name:?} of the class Bag of the class library"));
+        }
+        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
+        self.size_in("ofReferences", &size.place)?;
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Bag(Vec::new())) });
+        let made = self.objects.len() - 1;
+        self.give_object("ofReferences", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] A message to a Bag of objects, "a collection which stores non-ordered elements"
+    /// (clbagg00), which compares them by "equal" as a collection does (7.1). What depends on
+    /// the order of its elements is not executed.
+    fn to_bag(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let Some(Library::Bag(mut elements)) = self.objects[object].library.clone() else { unreachable!("it is a Bag") };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        let element = |this: &Self, m: &str, a: &Argument| -> Result1<usize> {
+            match this.object_of(m, a)? {
+                Some(o) => Ok(o),
+                None => wrong(format!("not supported: {m:?} of a Bag with {}, which is null", a.place.name)),
+            }
+        };
+        let count = |this: &Self, m: &str, e: usize, all: &[usize]| -> Result1<i32> {
+            let mut n = 0;
+            for &o in all {
+                if this.are_equal(m, Some(o), Some(e))? {
+                    n += 1;
+                }
+            }
+            Ok(n)
+        };
+        if is("add") || is("addwithOccurrences") {
+            // "Add anElement to this bag" (clbagg01); "Add anElement lnkOccurs times to this
+            // bag" (clbagg02).
+            let (e, times) = match arguments {
+                [e] if is("add") => (e, 1),
+                [e, times] if is("addwithOccurrences") => (e, self.size_in("addwithOccurrences", &times.place)?),
+                _ => return wrong(format!("the method {name:?} has {} parameters", if is("add") { "one" } else { "two" })),
+            };
+            if let Returning::Item(to) = &invoke.returning {
+                return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+            }
+            let o = element(self, name, e)?;
+            // Each one is compared with those there, as the bag does to count them.
+            count(self, name, o, &elements)?;
+            elements.extend(std::iter::repeat(o).take(times));
+        } else if is("includes") || is("occurrencesOf") {
+            // "Return true if this bag contains anElement" (clbagg07); "Return the number of
+            // occurrences of anElement" (clbagg09).
+            let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            let o = element(self, name, e)?;
+            let n = count(self, name, o, &elements)?;
+            if is("includes") {
+                self.give_boolean("includes", invoke, n > 0, "PIC 99 COMP-5")?;
+            } else {
+                self.give_integer("occurrencesOf", invoke, n)?;
+            }
+        } else if is("remove") {
+            // "Remove a single occurrence of anElement from this bag" (clbagg0c). What it does
+            // without one, the page does not tell.
+            let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
+            let o = element(self, name, e)?;
+            let mut found = None;
+            for (i, &k) in elements.iter().enumerate() {
+                if self.are_equal("remove", Some(k), Some(o))? {
+                    found = Some(i);
+                    break;
+                }
+            }
+            match found {
+                Some(i) => {
+                    elements.remove(i);
+                }
+                None => return wrong(format!("not supported: \"remove\" of a Bag which does not have {}, as the class library reference does not tell what it does then", e.place.name)),
+            }
+        } else if is("size") {
+            // "Return the number of elements stored within this bag" (clbagg0d).
+            no_arguments("size")?;
+            let size = i32::try_from(elements.len()).map_err(|_| Problem::Text("the Bag is too large for \"size\"".into()))?;
+            self.give_integer("size", invoke, size)?;
+        } else if is("isEmpty") {
+            // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+            no_arguments("isEmpty")?;
+            self.give_boolean("isEmpty", invoke, elements.is_empty(), "PIC 99 COMP-5")?;
+        } else if is("isIndexed") {
+            // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5:
+            // "non-ordered elements" (clbagg00).
+            no_arguments("isIndexed")?;
+            self.give_boolean("isIndexed", invoke, false, "PIC 9 COMP-5")?;
+        } else if is("finalize") {
+            // "Delete this bag" (clbagg06), "but not the objects stored within the collection"
+            // (clcoll0n).
+            no_arguments("finalize")?;
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of a Bag of the class library"));
+        }
+        if !self.objects[object].is_gone {
+            self.objects[object].library = Some(Library::Bag(elements));
+        }
+        Ok(invoke.then)
     }
 }

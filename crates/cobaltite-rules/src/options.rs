@@ -76,6 +76,10 @@ pub struct Settings {
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
     /// COBOL 8.0). False for others.
     pub fast_init: bool,
+    /// OOCTRL W of Micro Focus: `Some(true)` with +W, by which the WORKING-STORAGE of an object or
+    /// class object is its object storage, `Some(false)` with -W. `None` when no OOCTRL gives it,
+    /// as the manuals do not agree on the default (see `object_controls`).
+    pub object_working_storage: Option<bool>,
     /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
@@ -192,6 +196,7 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    ObjectWorkingStorage(bool),
     DisplayOnCrt(bool),
     IdentifierLength(usize),
     NativeEbcdic(bool),
@@ -289,6 +294,7 @@ impl Settings {
             allows_empty_parts: false,
             initializes_pointers: true,
             fast_init,
+            object_working_storage: None,
             ms: false,
             flag: None,
             flag_as: None,
@@ -416,6 +422,7 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::ObjectWorkingStorage(w) => self.object_working_storage = Some(w),
             Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
             Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
@@ -1371,6 +1378,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // cobaltite-grammars.
         ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
         // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
+        ("OOCTRL", _) if !is_plain => object_controls(&s.arguments.concat()),
         ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars do it, see `Dialect::pipe_comments_after` in cobaltite-grammars (GUID-200F1867).
         ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
@@ -1388,6 +1396,42 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
+}
+
+/// [MF] OOCTRL, "the language options for compiling native OO COBOL classes and interfaces"
+/// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Of the options, A (the OLE class library for
+/// ActiveX controls), L (comments in the inheritance files .cls and .ins) and Q (IN and OF in the
+/// verb signatures of method interface definitions, which are refused in any case) do not change
+/// what a program does here. F, G and P are executed with their defaults, which all pages give
+/// alike: +F, by which the names of methods are folded to lower case and so have no case; -G, as
+/// class data global to instances is "not recommended" and kept "for compatibility with earlier
+/// releases"; -P, as the types of parameters are for OLE, SOM and COM. W is kept, see
+/// `Settings::object_working_storage`: its default is +W on the page of the directive of Visual
+/// COBOL, but -W in the reference of native OO COBOL of the same version (HRLHLHOOXT01), in
+/// those of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0 (lrooxt) and in the
+/// directives of Server Express 1.0 to 2.2 (cyadir).
+fn object_controls(options: &str) -> Effect {
+    let chars: Vec<char> = options.chars().collect();
+    if chars.is_empty() || chars.len() % 2 != 0 {
+        return Refused("as its options are each + or - and a letter");
+    }
+    let mut working_storage = None;
+    for pair in chars.chunks(2) {
+        let on = match pair[0] {
+            '+' => true,
+            '-' => false,
+            _ => return Refused("as its options are each + or - and a letter"),
+        };
+        match (pair[1].to_ascii_uppercase(), on) {
+            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) | ('P', false) => {}
+            ('W', w) => working_storage = Some(w),
+            ('F', false) => return Refused("as -F keeps the case of the names of methods, which are found in any case here"),
+            ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of"),
+            ('P', true) => return Refused("as +P makes the types of parameters known for OLE, SOM and COM"),
+            _ => return Refused("as the page has no such option"),
+        }
+    }
+    working_storage.map_or(Effect::None, Effect::ObjectWorkingStorage)
 }
 
 #[cfg(test)]
@@ -1514,6 +1558,23 @@ mod tests {
         for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "OLDBLANKLINE"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+        // OOCTRL: its defaults and the options which change nothing here (HRCDRHCDIR4U); W changes
+        // the program, so it is before the first one.
+        let defaults = Line::Set("OOCTRL(+A+F-G+L-P+Q+W) OOCTRL(-A-L-Q) ooctrl(+f)".into());
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::BeforeAll), [""; 0]);
+        assert_eq!(set("NOTRUNC").object_working_storage, None);
+        assert_eq!(set("OOCTRL(+W)").object_working_storage, Some(true));
+        assert_eq!(set("OOCTRL(+W) OOCTRL(+A-W)").object_working_storage, Some(false));
+        for (wrong, why) in [
+            ("OOCTRL(-F)", "as -F keeps the case of the names of methods, which are found in any case here"),
+            ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of"),
+            ("OOCTRL(+P)", "as +P makes the types of parameters known for OLE, SOM and COM"),
+            ("OOCTRL(+X)", "as the page has no such option"),
+            ("OOCTRL(F)", "as its options are each + or - and a letter"),
+        ] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert_eq!(all, [format!("not supported: the option {wrong}, {why}")]);
         }
         for wrong in ["DIALECT\"RM\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);

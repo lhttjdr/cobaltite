@@ -1100,6 +1100,7 @@ impl<'a> Machine<'a> {
             }
             Operation::Point { to, at } => self.point(to, at)?,
             Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
+            Operation::SetClass { to, class } => self.set_class(to, class)?,
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,

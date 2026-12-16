@@ -386,6 +386,9 @@ fn program<'a>(
         l.fail(e);
         Unit::Program
     });
+    if let Err(e) = l.object_working_storage(&unit) {
+        l.fail(e);
+    }
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());

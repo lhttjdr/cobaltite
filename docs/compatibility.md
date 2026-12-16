@@ -1090,7 +1090,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
 - `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of
   the method as a literal or in an item; `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with
-  `SELF`, `SELFCLASS` and `NIL` as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
+  `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
   ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of
   lrpdf9, HRLHLHPDF90D). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
   class and those it inherits from, then for a class object in Behavior, then in Base. If none has
@@ -1119,11 +1119,34 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   which ends with a null (clchar1g); `withLengthValue`, from as many bytes of an item (clchar1f);
   `display`, its characters (clchar0k); `getValue`, into an item at least as long (clchar0p);
   `setValue`, "the same number of bytes ... as the current size" (clchar19); `sizeInBytes`
-  (clchar1a); `equal` with one of the same length, 1 or 0 (clchar0l); and `finalize` and
+  (clchar1a); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not equal unless the longer one only has spaces after the shorter one; and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
+- The names of the classes of `CLASS-CONTROL` as values, after `USING` of `INVOKE` and in `SET`: "It
+  creates a data item for each class named. At run-time, these data items hold an object handle to
+  the class object" (5.1.2); not into an object reference of a class.
+- A Dictionary (`dictionary is class "dictinry"`, cldict00) "ofValues" with the class Association
+  itself (`Association is class "associtn"`, classn00) as its template, for keys and data which
+  are objects (7.3): `atPut`, `at`, `atOrNil`, `includesKey`, `removeKey`, `includes`,
+  `occurrencesOf` of the data, `size` (clbagg0d), `isEmpty` (clcoll0s) and `finalize`. Keys and
+  data are compared as a collection does, by "equal" (7.1): of Base, which compares the object
+  references, of the NilObject and of CharacterArray. `at` and `removeKey` of a key which it does
+  not have raise an exception, which ends the run as no handler is registered (20.2.6).
+- A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
+  elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
+  `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
+- OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
+  case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
+  with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
+  each ("the Working-Storage Section is treated as the Object-Storage Section", lrooxt of Server
+  Express 2.0, HRLHLHOOXT01), and with -W that of a method keeps its values between calls
+  (HRLHLHOOXT07). Which one is the default, the manuals do not agree: +W on the page of the
+  directive of Visual COBOL, -W in its reference of native OO COBOL (HRLHLHOOXT01), in lrooxt of
+  Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, and in the directives of
+  Server Express 1.0, 2.0 and 2.2 (cyadir). So the WORKING-STORAGE of an object or class object
+  needs OOCTRL(+W), and that of a method OOCTRL(-W).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
@@ -1134,7 +1157,13 @@ These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
   files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; settings of OOCTRL.
+  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
+  the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
+  from Object COBOL 4.1 on calls "not recommended" and tells no more of; OOCTRL(+P), the types of
+  parameters for OLE, SOM and COM; the WORKING-STORAGE of an object or class object with -W or
+  without OOCTRL(+W), which no manual tells of with -W; and that of a method with +W, which the
+  directives of Server Express 1.0 to 2.2 make LOCAL-STORAGE and those of Visual COBOL do not tell
+  of, or without OOCTRL(-W).
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the
   images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0
   (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt)
@@ -1159,10 +1188,17 @@ These are refused:
   count; and all others.
 - The other methods of CharacterArray: among them `new` and `withLength`, whose "contents are
   undefined" (clchar14, clchar1e); `hash`, "calculated from its contents" in a way the page does
-  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` with
-  one of another length, as the page does not tell how they are compared; and reading or writing
-  past the end of an item. A class which inherits from CharacterArray. The other classes of the
-  library are listed in [todo.md](todo.md).
+  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` of
+  strings which differ only by spaces at their end, as the page does not tell whether they are equal; and reading or writing
+  past the end of an item. A class which inherits from CharacterArray.
+- Of Dictionary: clones of Association, made by "newClass", whose keys or data are intrinsic data
+  (7.3); "ofAssociations", which stores instances of Association; the methods which depend on the
+  order of the entries, which the reference does not tell, as `keys`, `do` and `display`; keys or
+  data of a class which has an "equal" or "hash" of its own, as methods written in COBOL are not
+  executed from the class library; and a CharacterArray compared with an object of another class.
+- Of Bag: "ofValues", which needs a clone of an intrinsic class; `remove` of an element which it
+  does not have, which the page does not tell; null elements; `copy`; and iterators.
+  The other classes of the library are listed in [todo.md](todo.md).
 
 ### The command line and the environment
 
@@ -1716,7 +1752,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray, Dictionary and Bag of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
