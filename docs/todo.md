@@ -190,8 +190,9 @@ refused with an error. Still missing, with what is probably needed most first:
     area anyway). Most of them are only not known to be set first: in a `REDEFINES`, a table, a
     `CALL` or a record. The analysis could follow these too.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GOBACK` and `EXIT PROGRAM` with `GIVING` are refused, and so is `CALL ... GIVING` of a program without
-  `RETURNING` (`crates/cobaltite-java/src/statements.rs`). The value could go into the field `returnCode`.
+- `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
+  RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
+  (`crates/cobaltite-java/src/calls.rs`). The system area of Micro Focus could be a field of each program.
 
 ## Before publishing
 

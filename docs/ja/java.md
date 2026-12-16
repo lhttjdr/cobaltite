@@ -45,7 +45,7 @@
 - **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。
 - 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
 - **ON EXCEPTION** は注記とともに省きます：プログラムはすべて揃っているからです。
-- **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、各呼び出しの後に引き渡されます。
+- **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
 - **ファイル：** `read()` は終わりで null を返します。`WRITE ... FROM` と `READ ... INTO` でしか使われないレコードはフィールドを持ちません。
 - **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、 `withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
 - **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます： `c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。 `try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS` （`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。

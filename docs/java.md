@@ -111,7 +111,9 @@ interpreter decides what is right, and the tests compare with it.
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
 - **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
-  on after each call if any of the programs uses it.
+  on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a
+  program without `RETURNING` in its header moves its field to the item, and the one which calls
+  keeps its own.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,

@@ -877,7 +877,7 @@ impl<'a> Translator<'a> {
 
     /// What a number is when it is stored in an item, which may also be
     /// numeric-edited, as a REMAINDER can be.
-    fn stored_any(&mut self, value: Num, to: &Place, rounded: bool) -> Result<String> {
+    pub(crate) fn stored_any(&mut self, value: Num, to: &Place, rounded: bool) -> Result<String> {
         if number_of(to).is_some() || floating_of(to).is_some() {
             return self.stored(value, to, rounded);
         }
