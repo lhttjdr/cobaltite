@@ -218,6 +218,9 @@ pub struct Ending {
     pub message: Option<String>,
     /// SQLERRD(3)
     pub rows: Option<i32>,
+    /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
+    /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
+    pub warnings: Vec<u8>,
 }
 
 /// A value in a row.
@@ -662,6 +665,19 @@ impl Ending {
             }
             "message" => self.message = Some(text(key, item)?),
             "row-count" => self.rows = Some(integer(key, item)?),
+            // SQLWARN1 is set when a text is cut, which the rows tell; 5, 6 and 7 are no longer
+            // in use (8-8, 8-9).
+            "sqlwarn" => {
+                let wrong = || ("sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]".to_string(), item.span());
+                let all = item.as_array().ok_or_else(wrong)?;
+                for n in all.iter() {
+                    match n.as_integer() {
+                        Some(n @ 2..=4) if !self.warnings.contains(&(n as u8)) => self.warnings.push(n as u8),
+                        _ => return Err(wrong()),
+                    }
+                }
+                self.warnings.sort();
+            }
             _ => return Ok(false),
         }
         Ok(true)

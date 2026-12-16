@@ -361,6 +361,33 @@ With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB 
 same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
 depend on the operating system.
 
+### The SQLCA and the answers of Pro*COBOL
+
+With MODE=ORACLE and ANSI13 the status is in the SQLCA, which has to be in the scope of the SQL
+statements (G 2-7, 2-20, in the Programmer's Guide of 8.0.5 to 26); a program with an `SQLCODE` of its
+own and no SQLCA is refused. Only 8-9 hints otherwise ("if you have explicitly declared SQLCODE and
+not included SQLCA"), and it is about SQLGLM. With NESTED=YES, the default, the SQLCA, ORACA and SQLDA
+of `EXEC SQL INCLUDE` are GLOBAL, so a nested program without its own has them (2-17, 14-23); one
+which the program declares itself is as it is written, and with NESTED=NO none is GLOBAL.
+`EXEC SQL INCLUDE SQLCA.ANX` gives an SQLCA which is EXTERNAL (2-20); a file of that name is found
+before `SQLCA.cpy`. The ORACA is not filled: it is only with ORACA=YES (8-17, 14-24), which is refused.
+
+An answer can set the flags SQLWARN2 to SQLWARN4 of the SQLCA (8-8, 8-9), which then set SQLWARN0:
+
+```toml
+[[sql]]
+statement = "SELECT AVG(SAL) ..."
+rows = [[1500]]
+sqlwarn = [2]          # NULLs were left out of a group function
+```
+
+SQLWARN1 is set when a text is cut, and SQLWARN5 to 7 are not in use. `WHENEVER SQLWARNING` is for
+SQLWARN0 too, also with `sqlcode = 0` (8-11). A text longer than its host variable is cut, with its
+length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30). A number too
+large for its host variable is an error of Oracle, SQLSTATE 22003 with ORA-01438 or ORA-01455 (4-31,
+Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give it as `sqlcode` and
+`sqlstate`, and a row with such a number is refused. What `PIC N` sends are its characters.
+
 ### Options of Pro*COBOL
 
 The options of Pro*COBOL which change what a program does are given as on its command line:
@@ -379,6 +406,13 @@ any, they are those of MODE=ORACLE.
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
 | `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
 | `VARCHAR` | YES: a group of two items at level 49 is a VARCHAR; NO is the default, and it is then two host variables (4-21, 14-31). |
+| `ASSUME_SQLCODE` | YES: with MODE=ANSI or ANSI14, `SQLCODE` is a status variable also outside the Declare Section, and has to be declared (Table 8-6 on 8-29). Not with DECLARE_SECTION=NO (8-28). |
+| `DBMS` | V7 or V8: a text cut without an indicator is no error (7-4). For a host table without an indicator table it is refused, as the Guide of 8.0.5 says that this stops with ORA-01406 (10-6). |
+| `PICX` | VARCHAR2: `EXEC SQL VAR ... IS CHAR` is VARCHAR2 (1), which strips trailing blanks, and the type code of a PIC X in ANSI dynamic SQL is 1 (4-23, 4-37, 14-25). The answers are matched without trailing blanks either way. |
+| `SELECT_ERROR` | NO: a `SELECT ... INTO` which finds more rows than it can hold gives no error; with ORDER BY it takes the first ones, without it the rows are not known, so the answer has to give those which it gets (14-27). |
+| `COMMON_PARSER` | YES: a host variable without its colon is refused (Programmer's Guide 11.2, 14-33). Its other restrictions there are of the precompiler with a database, which is not here. |
+| `DEFINE` | A symbol of `EXEC ORACLE IFDEF` (2-18, 14-14), as `--define` is. |
+| `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow

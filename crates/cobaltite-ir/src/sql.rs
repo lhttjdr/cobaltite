@@ -1089,6 +1089,8 @@ impl Lowerer<'_> {
         };
         let written = upper(&datatype).split_whitespace().collect::<Vec<_>>().join(" ");
         let kind = match written.as_str() {
+            // With PICX=VARCHAR2 CHAR is VARCHAR2 (code 1), with PICX=CHARF it is CHAR (96) (4-37).
+            "CHAR" if self.oracle.is_some_and(|o| o.picx == cobaltite_rules::oracle::Picx::Varchar2) => ExternalType::Varchar2,
             "CHAR" => ExternalType::Char,
             "CHARF" => ExternalType::CharF,
             "CHARZ" => ExternalType::CharZ,
@@ -1422,6 +1424,10 @@ impl Lowerer<'_> {
                     let what = if node.is_node_named("executeImmediateStatement") { text_of(&c) } else { format!("INTO {}", text_of(&c)) };
                     return error(&c, format!("not supported: {what}, {why}"));
                 }
+                "bareHostParameterSpecification" if self.oracle.is_some_and(|o| o.common_parser) => {
+                    let why = "as with COMMON_PARSER=YES Pro*COBOL does not support variables without a colon (Pro*COBOL Programmer's Guide 11.2, 14-33)";
+                    return error(&c, format!("not supported: {}, {why}", text_of(&c)));
+                }
                 "hostParameterSpecification" | "bareHostParameterSpecification" | "hostParameterName" => {
                     let all = self.host(&c)?;
                     // In `SET :A = :B` only the first one is set.
@@ -1709,7 +1715,29 @@ impl Lowerer<'_> {
         if let Some(o) = self.oracle.filter(|o| matches!(o.mode, Mode::Ansi | Mode::Ansi14)) {
             return self.ansi_area(o, nothing);
         }
-        let Some((l, code)) = self.outwards().find_map(|l| l.status_item(std::ptr::eq(l, self)).map(|c| (l, c))) else {
+        // With MODE=ORACLE and ANSI13 the status is in the SQLCA, which has to be in the scope of the
+        // statements (Pro*COBOL Programmer's Guide 10.2, 2-7, 2-20); an SQLCODE of its own is not it.
+        let found = match self.oracle.filter(|o| matches!(o.mode, Mode::Oracle | Mode::Ansi13)) {
+            Some(_) => {
+                let area = self.outwards().find_map(|l| {
+                    let items = &l.program.items;
+                    let own = std::ptr::eq(l, self);
+                    let is_it = |&i: &ItemId| items[i].parent.is_none() && items[i].name.as_deref() == Some("SQLCA") && (own || items[i].global) && !l.program.is_in_type(i);
+                    (0..items.len()).find(is_it).map(|i| (l, i))
+                });
+                let Some((l, area)) = area else {
+                    let text = "not supported: SQL statements without the SQLCA in their scope, which Pro*COBOL needs with MODE=ORACLE and \
+                                ANSI13 (Pro*COBOL Programmer's Guide 10.2, 2-7, 2-20); an SQLCODE of its own is not one, and with NESTED=NO \
+                                the SQLCA of EXEC SQL INCLUDE is not GLOBAL (2-17)";
+                    return error(&self.program.node, text);
+                };
+                let items = &l.program.items;
+                let code = (0..items.len()).find(|&i| items[i].name.as_deref() == Some("SQLCODE") && l.program.record_of(i) == area);
+                code.map(|c| (l, c))
+            }
+            None => self.outwards().find_map(|l| l.status_item(std::ptr::eq(l, self)).map(|c| (l, c))),
+        };
+        let Some((l, code)) = found else {
             let named = |name: &str| self.sqlca.iter().find(|p| p.name == name).cloned();
             return Ok(SqlArea {
                 code: named("SQLCODE"),
@@ -1782,6 +1810,15 @@ impl Lowerer<'_> {
             Some(_) => Outside,
         };
         let (c, s, a) = (declared(code), declared(state), declared(area));
+        // ASSUME_SQLCODE=YES: Table 8-6 on 8-29, which needs SQLCODE; not with DECLARE_SECTION=NO (8-28).
+        if o.assume_sqlcode && !o.declare_section {
+            let text = "not supported: ASSUME_SQLCODE=YES with DECLARE_SECTION=NO, which the Pro*COBOL Programmer's Guide 10.2 says on page 8-28 not to use";
+            return error(&self.program.node, text);
+        }
+        if o.assume_sqlcode && c == No {
+            let text = "not supported: SQL statements without SQLCODE, which has to be declared when ASSUME_SQLCODE=YES (Pro*COBOL Programmer's Guide 10.2, Table 8-6 on 8-29)";
+            return error(&self.program.node, text);
+        }
         if let (Some(i), true) = (code, a != No) {
             return error(&items[i].node, format!("not supported: both SQLCODE and the SQLCA, which Pro*COBOL does not support {table}"));
         }
@@ -1790,7 +1827,8 @@ impl Lowerer<'_> {
             return error(&items[i].node, text);
         }
         // Each declared, but not recognized as a status variable.
-        let code_is = c != No && !(c == Outside && s == Inside);
+        // With ASSUME_SQLCODE=YES SQLCODE is presumed to be one wherever it is declared (Table 8-6).
+        let code_is = c != No && (o.assume_sqlcode || !(c == Outside && s == Inside));
         let state_is = s == Inside;
         if let (Some(i), true, Mode::Ansi14) = (state, state_is, o.mode) {
             let text = "not supported: SQLSTATE with MODE=ANSI14, which Pro*COBOL Programmer's Guide 10.2 says on page 8-2 is not supported, \

@@ -244,6 +244,21 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 `SQLCA` の登録集は、`--preprocess` で見つからなければならず、組み込みのものには `--sql` が必要です。`--sql hirdb` では、HiRDB のプリプロセッサが追加するので、登録集なしで存在し、すべてのプログラムで同じものです。アドレスが 64 ビットの方言では拒否します。そこでは数値がオペレーティングシステムに依存するからです。
 
+### Pro*COBOL の SQLCA と回答
+
+MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の有効範囲になければなりません（G 2-7、2-20。8.0.5 から 26 までの各版の Programmer's Guide で同じ）。自分の `SQLCODE` だけで SQLCA のないプログラムは拒否されます。別のことをほのめかすのは 8-9 だけ（「if you have explicitly declared SQLCODE and not included SQLCA」）で、それは SQLGLM の話です。NESTED=YES（既定）では、`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL なので、自分のものを持たない入れ子のプログラムにもあります（2-17、14-23）。プログラムが自分で宣言したものは書かれたとおりで、NESTED=NO ではどれも GLOBAL ではありません。`EXEC SQL INCLUDE SQLCA.ANX` は EXTERNAL の SQLCA を与えます（2-20）。この名前のファイルは `SQLCA.cpy` より先に見つかります。ORACA は埋められません。埋められるのは ORACA=YES のときだけで（8-17、14-24）、このオプションは拒否されます。
+
+回答は SQLCA の SQLWARN2 から SQLWARN4 のフラグを設定でき（8-8、8-9）、そのとき SQLWARN0 も設定されます：
+
+```toml
+[[sql]]
+statement = "SELECT AVG(SAL) ..."
+rows = [[1500]]
+sqlwarn = [2]          # グループ関数が NULL を無視した
+```
+
+SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。`WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。`PIC N` が送るのはその文字です。
+
 ### Pro*COBOL のオプション
 
 プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
@@ -256,6 +271,14 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
 | `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
+| `VARCHAR` | YES：レベル 49 の 2 項目からなる集団項目は VARCHAR です。既定の NO では 2 つのホスト変数です（4-21、14-31）。 |
+| `ASSUME_SQLCODE` | YES：MODE=ANSI または ANSI14 では、`SQLCODE` は Declare Section の外でも状態変数で、宣言が必要です（Table 8-6、8-29）。DECLARE_SECTION=NO とは併用できません（8-28）。 |
+| `DBMS` | V7 または V8：標識変数なしでテキストが切り詰められてもエラーになりません（7-4）。標識変数の表がないホスト表は拒否されます。8.0.5 版のガイドがそのとき ORA-01406 で止まると述べているからです（10-6）。 |
+| `PICX` | VARCHAR2：`EXEC SQL VAR ... IS CHAR` は VARCHAR2（1）になり、末尾の空白を取り除きます。ANSI 動的 SQL での PIC X の型コードは 1 です（4-23、4-37、14-25）。どちらでも、回答は末尾の空白を除いた値で照合されます。 |
+| `SELECT_ERROR` | NO：`SELECT ... INTO` が受け取れるより多くの行を見つけてもエラーになりません。ORDER BY があれば先頭の行を取り、なければどの行かは分からないので、回答には実際に得る行を書きます（14-27）。 |
+| `COMMON_PARSER` | YES：コロンのないホスト変数は拒否されます（Programmer's Guide 11.2、14-33）。そこにあるほかの制限は、データベースにつながるプリコンパイラのもので、ここにはありません。 |
+| `DEFINE` | `EXEC ORACLE IFDEF` の記号（2-18、14-14）で、`--define` と同じです。 |
+| `NESTED` | NO：`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL になりません（2-17、14-23）。上を参照。 |
 
 リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には何もしないオプションしか書けません。上の表のオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 

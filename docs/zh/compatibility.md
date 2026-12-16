@@ -197,7 +197,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | Pro\*COBOL 的条件预编译：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ 每条独占一行时作为指令处理；跨行的拒绝运行，SQL 预编译器不是 Oracle（`--sql oracle`）时也拒绝。符号由 `EXEC ORACLE DEFINE` 或 `-D` 定义，`-D` 相当于预编译器的 `DEFINE=`。Pro\*COBOL 安装时会自行定义一些符号，手册点名的有 CMS、MVS、UNIX、VMS：这几个若未定义，程序拒绝运行。其他符号算未定义，并有一条备注列出这些符号（G 2-18） |
-| `EXEC SQL` | ◐ 常用语句；其余被跳过。注释 `/* ... */`，包括 Oracle 的提示，按其 SQL Language Reference 为注释，不在语句的文本中；`--` 不是。在 `sql = "oracle"`（`--sql oracle`）下，`SELECT` 和 `FETCH` 的 `INTO` 中没有冒号的名称，若是数据项，就是宿主变量，因为 Pro\*COBOL 接受它：从 Precompilers 1.8 到 26ai 的所有手册中，FIPS 标记器都把它列为 Oracle 的扩展（FIPS 选项）。从 11.1 起，其统一解析器（`COMMON_PARSER=YES`）不接受它；cobaltite 不知道预编译器的选项，所以取默认值 `NO`。其他预编译器不接受。`EXEC SQL INCLUDE` 的拷贝簿按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在程序的文件夹（代表预编译器的当前目录），再按顺序在拷贝簿文件夹中，最后在内置拷贝簿中（代表其标准文件的目录） |
+| `EXEC SQL` | ◐ 常用语句；其余被跳过。注释 `/* ... */`，包括 Oracle 的提示，按其 SQL Language Reference 为注释，不在语句的文本中；`--` 不是。在 `sql = "oracle"`（`--sql oracle`）下，`SELECT` 和 `FETCH` 的 `INTO` 中没有冒号的名称，若是数据项，就是宿主变量，因为 Pro\*COBOL 接受它：从 Precompilers 1.8 到 26ai 的所有手册中，FIPS 标记器都把它列为 Oracle 的扩展（FIPS 选项）。从 11.1 起，其统一解析器（`COMMON_PARSER=YES`）不接受它，给出该选项（`--precompiler-option COMMON_PARSER=YES`，见 input.md）时会被拒绝；默认值是 `NO`。其他预编译器不接受。`EXEC SQL INCLUDE` 的拷贝簿按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在程序的文件夹（代表预编译器的当前目录），再按顺序在拷贝簿文件夹中，最后在内置拷贝簿中（代表其标准文件的目录） |
 | `EXEC CICS` | ✔ 命令及其选项；EIB 字段 |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ 对数据流而言与其他调用无异；使用 `--input` 时执行，参见 [dli.md](dli.md) |

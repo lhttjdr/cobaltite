@@ -245,6 +245,21 @@ Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名�
 
 `SQLCA` 的拷贝簿必须能被找到，需要 `--preprocess`，内置的则需要 `--sql`。使用 `--sql hirdb` 时，不需要拷贝簿它也存在，因为 HiRDB 的预处理器会加入它；所有程序中是同一个。对于地址为 64 位的方言，它被拒绝（报错），因为其中的数字取决于操作系统。
 
+### Pro*COBOL 的 SQLCA 与回答
+
+MODE=ORACLE 和 ANSI13 时，状态在 SQLCA 中，SQLCA 必须在 SQL 语句的作用范围内（G 2-7、2-20，8.0.5 到 26 各版 Programmer's Guide 都如此）；只有自己的 `SQLCODE` 而没有 SQLCA 的程序会被拒绝。只有 8-9 暗示另一种情况（「if you have explicitly declared SQLCODE and not included SQLCA」），而那是关于 SQLGLM 的。NESTED=YES（默认）时，`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 是 GLOBAL，所以没有自己 SQLCA 的嵌套程序也有它们（2-17、14-23）；程序自己声明的按写法处理，NESTED=NO 时都不是 GLOBAL。`EXEC SQL INCLUDE SQLCA.ANX` 给出 EXTERNAL 的 SQLCA（2-20）；这个名字的文件先于 `SQLCA.cpy` 被找到。ORACA 不会被填写：只有 ORACA=YES 时才会（8-17、14-24），而该选项会被拒绝。
+
+回答可以设置 SQLCA 的 SQLWARN2 到 SQLWARN4 标志（8-8、8-9），此时也设置 SQLWARN0：
+
+```toml
+[[sql]]
+statement = "SELECT AVG(SAL) ..."
+rows = [[1500]]
+sqlwarn = [2]          # 组函数忽略了 NULL
+```
+
+文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。`WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。`PIC N` 发送的是它的字符。
+
 ### Pro*COBOL 的选项
 
 改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
@@ -257,6 +272,14 @@ Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名�
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
+| `VARCHAR` | YES：层号 49 的两项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
+| `ASSUME_SQLCODE` | YES：MODE=ANSI 或 ANSI14 时，`SQLCODE` 在 Declare Section 之外也是状态变量，并且必须声明（Table 8-6，8-29）。不能与 DECLARE_SECTION=NO 一起用（8-28）。 |
+| `DBMS` | V7 或 V8：没有指示变量时截断文本不算错误（7-4）。没有指示变量表的宿主表会被拒绝，因为 8.0.5 版指南说这时以 ORA-01406 停止（10-6）。 |
+| `PICX` | VARCHAR2：`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。无论哪种，回答都按去掉末尾空格的值匹配。 |
+| `SELECT_ERROR` | NO：`SELECT ... INTO` 找到的行多于它能容纳的行时不算错误；有 ORDER BY 时取前面的行，没有时取哪些行未知，所以回答必须给出它实际得到的行（14-27）。 |
+| `COMMON_PARSER` | YES：没有冒号的宿主变量会被拒绝（Programmer's Guide 11.2，14-33）。那里的其他限制属于连接数据库的预编译器，这里没有。 |
+| `DEFINE` | `EXEC ORACLE IFDEF` 的符号（2-18、14-14），与 `--define` 相同。 |
+| `NESTED` | NO：`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 不是 GLOBAL（2-17、14-23）；见上文。 |
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写那些不起作用的选项，因为手册规定上表中的选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 

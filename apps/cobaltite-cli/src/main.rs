@@ -516,6 +516,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             return Err("--precompiler-option is only for --sql oracle.".into());
         }
         o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+        // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
+        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
     }
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;

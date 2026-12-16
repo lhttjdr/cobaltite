@@ -33,16 +33,6 @@ reading the code.
 
 Precompiler options:
 
-1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE, UNSAFE_NULL and VARCHAR
-   are taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with
-   the status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28); VARCHAR makes a group of two items
-   at level 49 a VARCHAR (14-31, 4-21; see 5), and cannot be given inline. Not yet: PICX (14-25),
-   SELECT_ERROR (14-27), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9, Table 8-6), DEFINE (14-14),
-   COMMON_PARSER (11.1 and later); they are refused. With MODE=ANSI14 the manual says on 3-11 and 3-12 that COMMIT
-   and ROLLBACK close all cursors, but Table 14-1 that CLOSE_ON_COMMIT is NO: they may be closed. With ANSI14, 8-2
-   says that SQLSTATE is not supported, Table 8-5 that it is a status variable: refused. What OPEN of an open
-   cursor does with MODE=ANSI is not told (5-11): refused. A compiled program refuses what would not be known, as
-   a NULL with UNSAFE_NULL=YES (5-4). **run**
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
@@ -70,20 +60,9 @@ Declarations and host variables:
 8. Done: an indicator which is a group for a host group, one elementary indicator table for a table of groups,
    and fewer indicators than the items of a group (G 4-20, 7-15); a shorter elementary indicator table for an
    elementary host table is still refused.
-9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
-   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
-   manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4
-   that it is no error with DBMS=V7 or V8. With MODE=ANSI, ANSI14 and ANSI13 it is cut without an error, and
-   SQLSTATE is 01004 (G 5-5, Table 8-4 on 8-23). A number too large, and a text for `PIC N`, are still errors of the
-   description. No answer can set `SQLWARN` (G 8-8). **run**
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
     UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
     ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
-11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
-    NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
-    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). With MODE=ORACLE an SQLCODE of its own,
-    without the SQLCA, is taken as the status variable, which the manual does not say: with MODE=ORACLE "you use
-    SQLCODE, declared by including SQLCA" (G 2-8). **run**
 
 Statements:
 

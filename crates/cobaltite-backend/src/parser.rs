@@ -44,6 +44,9 @@ pub struct ParseOptions {
     pub dialect: Option<Dialect>,
     /// See [`cobaltite_parser::ParserConfig::executing`].
     pub executing: bool,
+    /// The symbols of conditional compilation which are defined from outside the source: those of
+    /// DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 14-14).
+    pub defines: Vec<String>,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -248,6 +251,7 @@ impl Parser for PreprocessingParser {
             strict: opts.strict,
             dialect: opts.dialect,
             executing: opts.executing,
+            defines: opts.defines.clone(),
             ..Default::default()
         };
         let parser = match cobaltite_parser::CobolParser::with_grammars(config, self.grammars.clone()) {
