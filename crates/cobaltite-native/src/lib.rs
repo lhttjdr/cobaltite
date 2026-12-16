@@ -21,6 +21,7 @@ mod meta;
 pub mod outside;
 mod pointers;
 mod programs;
+pub mod screens;
 pub mod sql;
 mod strings;
 mod undefined;
@@ -174,6 +175,8 @@ pub struct Ctx {
     /// What there is of IMS, and the masks of its PCBs.
     dli: cobaltite_description::dli::exec::Session,
     masks: Vec<Box<[u8]>>,
+    /// What is on the screen, and what is known of it.
+    on_screen: cobaltite_description::screens::OnScreen,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -259,6 +262,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         cics: Default::default(),
         dli: Default::default(),
         masks: Vec::new(),
+        on_screen: Default::default(),
     };
     let mut ctx = Box::new(ctx);
     ctx.needs_description();
@@ -414,6 +418,7 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     if let Err(text) = ctx.dli_ends() {
         ctx.fail(&text);
     }
+    ctx.leave_screen();
     if let Err(e) = ctx.out.flush().and_then(|_| ctx.errors.flush()) {
         ctx.fail(&e.to_string());
     }
@@ -955,11 +960,14 @@ pub unsafe extern "C" fn cbl_display_constant(ctx: *mut Ctx, id: u32) {
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, newline: bool, to_errors: bool) {
+pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: bool, to_errors: bool) {
     let ctx = &mut *ctx;
     let mut text = std::mem::take(&mut ctx.shown);
     if newline {
         text.push(b'\n');
+    }
+    if !to_errors && ctx.uses_screen(program) {
+        return ctx.print_on_screen(program, &text);
     }
     let out = if to_errors { &mut ctx.errors } else { &mut ctx.out };
     if let Err(e) = out.write_all(&text) {
@@ -969,13 +977,25 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, newline: bool, to_errors
     }
 }
 
-/// STOP with a literal, after it was displayed: waits for a line, also an empty one, or the end
-/// of the input, as the interpreter does for an operator.
+/// STOP with a literal, which [`cbl_display_item`] and the like gave: shows it and waits for a
+/// line, also an empty one, or the end of the input, as the interpreter does for an operator.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx) {
+pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     let ctx = &mut *ctx;
+    let mut text = std::mem::take(&mut ctx.shown);
+    text.push(b'\n');
+    if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
+        ctx.fail("not supported: STOP with a literal while the screen is used, as it was not measured");
+    }
+    if ctx.uses_screen(program) {
+        ctx.print_on_screen(program, &text);
+        if ctx.types_on_screen(program) && ctx.has_operator() {
+            ctx.line_on_screen(program);
+        }
+        return;
+    }
     let has_operator = ctx.has_operator();
-    let waited = ctx.out.flush().and_then(|()| if has_operator { ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()) } else { Ok(()) });
+    let waited = ctx.out.write_all(&text).and_then(|()| ctx.out.flush()).and_then(|()| if has_operator { ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()) } else { Ok(()) });
     if let Err(e) = waited {
         let _ = ctx.close_all();
         eprintln!("{e}");
@@ -988,6 +1008,9 @@ pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr: *mut u8, len: u64, name: u32, record: u64) {
     let ctx = &mut *ctx;
+    if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
+        return ctx.accept_plain(program, kind, ptr, len, name);
+    }
     // What was displayed before can be a question.
     if let Err(e) = ctx.out.flush() {
         ctx.fail(&e.to_string());
@@ -995,6 +1018,7 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
     let converts = ctx.rules(program).accepts_numbers;
     let line = match ctx.described_line() {
         Some(line) => line,
+        None if ctx.types_on_screen(program) => ctx.line_on_screen(program),
         None => {
             let mut line = Vec::new();
             match ctx.input.read_until(b'\n', &mut line) {

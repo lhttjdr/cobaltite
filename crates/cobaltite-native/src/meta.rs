@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 15;
+pub const VERSION: u32 = 16;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -47,6 +47,8 @@ pub struct Meta {
     pub cics: Vec<crate::cics::CicsMeta>,
     /// Each EXEC DLI command.
     pub dli: Vec<crate::dli::DliMeta>,
+    /// Each ACCEPT and DISPLAY on the screen, and each call of the runtime system for it.
+    pub screens: Vec<crate::screens::ScreenMeta>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

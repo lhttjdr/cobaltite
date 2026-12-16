@@ -1,0 +1,2 @@
+format = 1
+keys = ['ab{F3}c{Enter}', 'ab{F3}', 'x{Enter}', 'b{Enter}', '{Enter}']

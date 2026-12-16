@@ -20,7 +20,7 @@ use crate::{Failure, Machine, Problem, Result1};
 pub struct Described {
     pub(crate) description: Rc<Description>,
     accepted: usize,
-    typed: usize,
+    typed: cobaltite_description::screens::Typed,
     /// The time which has passed by what the program did.
     pub(crate) time: cobaltite_description::Time,
     /// How often each of the calls happened.
@@ -40,7 +40,7 @@ impl Described {
     pub fn new(description: Description) -> Described {
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let dli = cobaltite_description::dli::exec::Counts::new(&description);
-        Described { dli, taken: Taken::new(&description), time: Default::default(), accepted: 0, typed: 0, calls, answers, statements: None, description: Rc::new(description) }
+        Described { dli, taken: Taken::new(&description), time: Default::default(), accepted: 0, typed: Default::default(), calls, answers, statements: None, description: Rc::new(description) }
     }
 
     /// Also keeps the SQL statements which are executed.
@@ -61,9 +61,7 @@ impl Described {
     pub fn unused(&self) -> Vec<String> {
         let mut out = Vec::new();
         out.extend(self.description.unused_lines(self.accepted));
-        if let Some(all) = self.description.keys.as_ref().filter(|all| self.typed < all.len()) {
-            out.push(format!("{} of the {} values of keys", all.len() - self.typed, all.len()));
-        }
+        out.extend(self.typed.unused(&self.description));
         out.extend(self.calls.unused(&self.description));
         out.extend(cobaltite_description::sql::unused(&self.description, &self.answers));
         out.extend(self.taken.unused(&self.description));
@@ -181,14 +179,7 @@ impl Machine<'_> {
     /// The keys for the next ACCEPT on the screen, if a description has them.
     pub(crate) fn keys_for_accept(&mut self) -> Result1<Option<Vec<Key>>> {
         let Some(d) = &mut self.described else { return Ok(None) };
-        let Some(all) = &d.description.keys else { return Ok(None) };
-        match all.get(d.typed) {
-            Some(keys) => {
-                d.typed += 1;
-                Ok(Some(keys.clone()))
-            }
-            None => Err(Problem::Text(format!("the description of the input has {} values of `keys`, but this ACCEPT is another one", all.len()))),
-        }
+        d.typed.next(&d.description)
     }
 
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {

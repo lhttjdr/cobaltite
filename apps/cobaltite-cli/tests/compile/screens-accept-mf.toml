@@ -1,0 +1,6 @@
+format = 1
+keys = [
+    'xy{Enter}', '12{Enter}', '123.4{Enter}', 'xy12{Enter}',
+    'x{Tab}1{BackTab}z{Enter}', 'wxyz', 'xy{Enter}', 'secr{Enter}',
+    '{Enter}a{Enter}', 'b{Enter}',
+]

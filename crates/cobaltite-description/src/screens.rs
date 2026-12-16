@@ -128,6 +128,30 @@ pub struct OnScreen {
     escape_key: u16,
 }
 
+/// How many values of `keys` of a description of the input the run took.
+#[derive(Default)]
+pub struct Typed(usize);
+
+impl Typed {
+    /// The keys for the next ACCEPT on the screen, if the description has them.
+    pub fn next(&mut self, d: &crate::Description) -> Done<Option<Vec<Key>>> {
+        let Some(all) = &d.keys else { return Ok(None) };
+        match all.get(self.0) {
+            Some(keys) => {
+                self.0 += 1;
+                Ok(Some(keys.clone()))
+            }
+            None => Err(Problem::Text(format!("the description of the input has {} values of `keys`, but this ACCEPT is another one", all.len()))),
+        }
+    }
+
+    /// The values which were not used.
+    pub fn unused(&self, d: &crate::Description) -> Option<String> {
+        let all = d.keys.as_ref().filter(|all| self.0 < all.len())?;
+        Some(format!("{} of the {} values of keys", all.len() - self.0, all.len()))
+    }
+}
+
 /// ACCEPT and DISPLAY on the screen, and what goes on the screen while it is used.
 pub trait Screens: Executes {
     fn uses_screen(&self) -> bool {
