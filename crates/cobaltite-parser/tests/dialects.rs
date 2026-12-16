@@ -1760,10 +1760,11 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
     // RECORDING MODE of an indexed file is MF: ANS85 and ISO2002 object to the clause already.
     let mode = |f: &str| program(f, &indexed, &fd(" RECORDING MODE IS F"), "");
     assert_eq!(all.map(mode), [vec!["RECORDING"], vec!["F"], vec!["F"], vec!["F"], vec!["RECORDING"], vec![]]);
-    // A split key is ISO2002 and MF in SELECT and READ, MF alone in START.
+    // A split key is ISO2002 and MF in SELECT and READ, MF alone in START; its `=` is MF alone, as
+    // `SOURCE IS` is ISO2002 (GUID-7691A938).
     let keys = |f: &str| program(f, &split, &fd(""), "READ F KEY IS S.\nSTART F KEY IS = S.");
     let three = vec!["S", "S", "S"];
-    assert_eq!(all.map(keys), [three.clone(), three.clone(), three.clone(), three, vec!["S"], vec![]]);
+    assert_eq!(all.map(keys), [three.clone(), three.clone(), three.clone(), three, vec!["=", "S"], vec![]]);
 }
 
 /// FLAG of the dialects with icons on boxes which needed a part of the grammar of their own: these
@@ -1835,6 +1836,42 @@ fn flags_of_micro_focus_by_icons_on_boxes_of_their_own() {
     assert_eq!(copied("ANS85", "DATAHEAD SUPPRESS"), ["SUPPRESS"]);
     assert_eq!(copied("COBOL370", "DATAHEAD SUPPRESS"), [""; 0]);
     assert_eq!(copied("ANS85", "\"DATAHEAD\""), ["\"DATAHEAD\""]);
+}
+
+/// The diagrams of the identification and environment divisions, the compilation group and the
+/// compiler-directing statements of Enterprise Developer 11.0, compared with the grammar.
+#[test]
+fn micro_focus_by_the_diagrams_of_the_units_and_the_environment() {
+    let flag = |f: &str, rest: &str| objections(&format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n{rest}"), "MF");
+    let one = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\nEND PROGRAM P.\n";
+    let two = format!("{one}IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\nEND PROGRAM Q.\n");
+    // A second source unit is ISO2002 and MF (HRLHLHPDF101).
+    assert_eq!(flag("ANS85", one), [""; 0]);
+    assert_eq!(flag("ANS85", &two), ["IDENTIFICATION"]);
+    assert_eq!(flag("ISO2002", &two), [""; 0]);
+    // The header of the configuration section left out is MF (GUID-D063F048): reported at the word
+    // before it.
+    let computer = |header: &str| {
+        format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{header}SOURCE-COMPUTER. X.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n")
+    };
+    assert_eq!(flag("ANS85", &computer("CONFIGURATION SECTION.\n")), [""; 0]);
+    assert_eq!(flag("ANS85", &computer("")), ["."]);
+    assert_eq!(flag("MF", &computer("")), [""; 0]);
+    // The inner boxes of LOCK MODE: ROLLBACK and EXCLUSIVE MF, MULTIPLE ISO2002 (GUID-7691A938).
+    let file = |lock: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\" ORGANIZATION INDEXED RECORD KEY K LOCK MODE IS {lock}.\n\
+             DATA DIVISION. FILE SECTION. FD F. 01 R. 05 K PIC X.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(flag("ISO2002", &file("MANUAL WITH LOCK ON MULTIPLE RECORDS")), [""; 0]);
+    assert_eq!(flag("ISO2002", &file("MANUAL WITH ROLLBACK")), ["ROLLBACK"]);
+    assert_eq!(flag("ISO2002", &file("EXCLUSIVE")), ["EXCLUSIVE"]);
+    // END OPERATOR with the operator (HRLHLHPDF102).
+    let operator = "CLASS-ID C.\nOPERATOR-ID + .\nPROCEDURE DIVISION USING BY VALUE A AS C B AS C RETURNING R AS C.\n\
+                    END OPERATOR + .\nEND CLASS C.\n";
+    assert!(parse(operator, "MF").valid, "{:?}", parse(operator, "MF").errors);
 }
 
 /// The diagrams of the data division of Enterprise Developer 11.0, compared with the grammar.

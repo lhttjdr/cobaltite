@@ -61,7 +61,7 @@ end
 # HRLHLHCOMP03 of Visual COBOL 8.0), and they are Micro Focus and the standard of 2002
 # (the same pages of Enterprise Developer 11.0).
 def replacementInstruction =
-	( %except(FLAGOSVS FLAGDOSVS FLAGVSC2) ((leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand)
+	( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) ((leading | trailing) (%at partsOfWords) replacementOperand BY replacementOperand)
 	| %except(MF) (leading | trailing) replacementOperand BY replacementOperand
 	| replacementOperand BY replacementOperand
 	)
@@ -76,8 +76,17 @@ def replacementOperand =
 	( pseudoLiteral
 	| literal
 	| %except(MF) cobolWord ++ '-'   # GNU Cobol: part of a word.
+	| (%at (cobolWord (OF | IN | '('))) replacementIdentifier
 	| cobolWord
 	)
+end
+
+# An identifier: a name with qualifiers, subscripts or a reference modification (identifier-1 of
+# HRLHLHCOMP02IMG, and of the standard). It is matched as the words it is made of.
+def replacementIdentifier =
+	cobolWord ((OF | IN) cobolWord)* (parenthesized)*
+
+  where private def parenthesized =  '(' (parenthesized | (%not (')' | '(')) _)* ')'  end
 end
 
 

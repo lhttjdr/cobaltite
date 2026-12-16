@@ -19,9 +19,14 @@ grammar Cobol extends CobolBase.
 ## -----------------------------------------------------------------------------
 
 # Compilation group.
+# [MF] More than one source unit, and none, are Micro Focus and the standard of 2002 (HRLHLHPDF101).
 def compilationGroup =
-    (compilerDirective | sourceUnit)+
-    
+    ( (compilerDirective)* sourceUnit
+      (compilerDirective | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) sourceUnit)*
+    | (compilerDirective)+
+    | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at [eof]
+    )
+
     [eof]
 end
 
@@ -94,7 +99,6 @@ def %nokeywords sourceUnit =
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) delegateDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumDefinition                   # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) iteratorDefinition               # MF
-    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumDefinition                   # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) operatorDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) valueTypeDefinition              # MF
     )
@@ -214,6 +218,7 @@ private def omittedDataDivision = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at [eof
 private def omittedProcedureDivision = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at [eof] end
 private def omittedProcedureDivisionHeader = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at [eof] end
 # The header may be in what is copied.
+private def omittedConfigurationHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (SOURCE-COMPUTER | OBJECT-COMPUTER | SPECIAL-NAMES | REPOSITORY) end
 private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at SELECT end
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
@@ -284,7 +289,7 @@ end
 private def classBody =
     [environmentDivision]
     [classControlParagraph]
-    [factoryDefinition | staticDefinition]
+    [factoryDefinition | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) staticDefinition]   # [MF] END STATIC: NET, JVM (HRLHLHPDF102)
     [instanceDefinition]
     ( OBJECT SECTION .                        # [MF OO COBOL]
     | classControlParagraph                   # [MF OO COBOL]
@@ -328,12 +333,14 @@ def classIdParagraph =
     CLASS-ID [.] (typeParameterizedName) [ AS literal ]
       ( INHERITS [FROM] (baseType)+
       | IMPLEMENTS (baseType)+
-      | USING (parameterName)+
+      # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+
       | DATA [IS] (PROTECTED | %only(MF) PRIVATE | %only(MF) 'RESTRICTED')   # [MF OO COBOL] HRLHLHOOXT02
       | %only(MF) [IS] EXTERNAL               # [MF OO COBOL] HRLHLHOOXT02
       | %only(MF) 'EXTEND' className [WITH DATA]   # [MF OO COBOL] a class extension, HRLHLHOOXT03
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at STATIC) modifier
       | [IS] modifier
-      | attributeClause
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       )*
       [.]
 end
@@ -341,7 +348,7 @@ end
 # The name of a type in the namespace it goes into, possibly a generic one.
 private def typeParameterizedName =
     ( name : qualifiedWord )
-    [ 'USING' (parameterName)+ ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'USING' (parameterName)+ ]
 end
 
 private def baseType =
@@ -451,10 +458,11 @@ end
 
 def interfaceIdParagraph =
     INTERFACE-ID [.] typeParameterizedName [AS literal]
+      # [MF] The attribute clause and USING are NET and JVM (INTERFACEID2010IMG).
       ( INHERITS [FROM] (baseType)+
-      | USING [FROM] (name)+
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING [FROM] (name)+
       | [IS] modifier
-      | attributeClause
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       )*
       [.]
 end
@@ -495,11 +503,14 @@ def methodIdParagraph =
       )
       [typeArguments]
       signature
-      ( [IS] modifier
-      | %only(MF) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
-      | %only(MF) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
-      | attributeClause
-      | FOR typeSpecifier                    # Explicit implementation of an interface.
+      # [MF] SYNC, EXTENSION, the access modifiers, REDEFINE, ABSTRACT, FOR, the attribute clause
+      # and USING are NET and JVM (GUID-AFDE1C5D).
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'REDEFINE' | ABSTRACT)) modifier
+      | [IS] modifier
+      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
+      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
       )*
       [.]
 end
@@ -692,12 +703,12 @@ def operatorDefinition = %only(MF)
     )
     
     methodBody
-    END OPERATOR .
+    # [MF] The end marker of HRLHLHPDF102 names the operator, the format of HRLHLHPDF101 does not.
+    END OPERATOR [operatorSymbol] .
 end
 
-def operatorIdParagraph =
-    OPERATOR-ID [.]
-    ( '=' [EXTENSION]
+private def operatorSymbol =
+    ( '='
     | '<' ++ '>'
     | '>' ++ '='
     | '>'
@@ -715,6 +726,13 @@ def operatorIdParagraph =
     | B-RIGHT
     | IMPLICIT
     | EXPLICIT
+    )
+end
+
+def operatorIdParagraph =
+    OPERATOR-ID [.]
+    ( '=' [EXTENSION]
+    | operatorSymbol
     )
     signature
     ( [IS] modifier | attributeClause )*
@@ -858,9 +876,9 @@ end
 
 def configurationSection =
     %notempty (
-      # Micro Focus Cobol makes the configuration section header optional.
-      # Cfr. [MF - Configuration Section].
-      [ header: CONFIGURATION SECTION . ]
+      # [MF] Leaving out the header is MF (GUID-D063F048); leaving out SOURCE-COMPUTER or
+      # OBJECT-COMPUTER, or their entries, ANS85 and OSVS, which all dialects of FLAG have.
+      [ header: CONFIGURATION SECTION . | omittedConfigurationHeader ]
       
       [ body ]
     )
@@ -870,9 +888,10 @@ def configurationSection =
       | objectComputerParagraph
       | specialNamesParagraph
       | repositoryParagraph
-      | constraintsParagraph          # *.NET *JVM
-      | classAttributesParagraph      # *.NET *JVM
-      | assemblyAttributesParagraph   # *.NET *JVM
+      # [MF] These three are NET and JVM (GUID-D063F048).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) constraintsParagraph
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) classAttributesParagraph
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) assemblyAttributesParagraph
       )+
       [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
   end
@@ -1279,9 +1298,11 @@ def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGV
         | interfaceSpecifier
         | programSpecifier
         | propertySpecifier
-        | functionSpecifier
-        | delegateSpecifier
-        | enumSpecifier
+        # [MF] The specifiers of functions are ISO2002, MF and ENT, of delegates NET, of enumerations
+        # NET and JVM (GUID-C15CCEE4, GUID-D8CE0A3D, GUID-988723B4).
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF ICONENT) functionSpecifier
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) delegateSpecifier
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumSpecifier
         | copyStatement
         | . (%at specifierStart)    # GNU Cobol accepts this after any of them.
         )+
@@ -1538,7 +1559,8 @@ end
 
 def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONISO2002 ICONMF)
     LOCK [MODE] [IS]
-    ( EXCLUSIVE [%only(GC ACU) [WITH] 'MASS-UPDATE']
+    # [MF] EXCLUSIVE and ROLLBACK are MF, MULTIPLE ISO2002 (GUID-7691A938).
+    ( %except(ICONMF) EXCLUSIVE [%only(GC ACU) [WITH] 'MASS-UPDATE']
     | MANUAL [lockModeWithClause]
     | AUTOMATIC [lockModeWithClause]
     )
@@ -1546,8 +1568,8 @@ end
 
 def lockModeWithClause =
     [WITH]
-    ( ROLLBACK
-    | LOCK ON [MULTIPLE] (RECORD | RECORDS)
+    ( %except(ICONMF) ROLLBACK
+    | LOCK ON [%except(ICONISO2002) MULTIPLE] (RECORD | RECORDS)
     )
 end
 
@@ -1578,7 +1600,7 @@ def alternateRecordKeyClause =
 end
 
 def recordKeyDefinition =
-    ( %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) (literal | identifier) ('=' | SOURCE [IS]) (dataName [qualifier])+
+    ( %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) (literal | identifier) (%except(ICONMF) '=' | %except(ICONISO2002) SOURCE [IS]) (dataName [qualifier])+
     | dataName (%not (IN | OF))
     | qualifiedDataName
     )
