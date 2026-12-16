@@ -936,7 +936,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `SIGN`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `SAA`, `SIGN`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -975,6 +975,16 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `DIALECT"ACU"` sets (GUID-04C1CFF2 of 11.0) and in those notes, which tell only that a `MOVE` to `COMP-5` is cut
   to the digits of the picture. The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
   neither value; there are no pages of 12.0 here or at amc.rocketsoftware.co.jp.
+- `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
+  (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
+  `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
+  `SEQUENTIAL"RECORD"`, `TRUNC"ANSI"`, `NOOLDINDEX`, `OPTIONAL-FILE`, `NORETRYLOCK` and `ALIGN"8 OPT"` (HRCDRHCDIR5R),
+  but not within the page of a dialect, which gives what is set in the end: that of `ANS85` has `NOOPTIONAL-FILE`
+  before `NORM`. `RM` is refused, as it sets `COMP-6"1"`, `OLDINDEX` and `RETRYLOCK`. `NOANS85` and `ANS85"SYNTAX"`
+  are refused, as they give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express 2.0), which the
+  manuals give for few of the conditions with other statuses in ANSI'85: 9/013 for a missing file (fhmisc), and 00
+  for 04, 05 and 07 (emfsta of Server Express 2.0), but not those for 14 and 35 to 49. So is `DIALECT"ISO2002"`,
+  which sets `NOANS85`.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an

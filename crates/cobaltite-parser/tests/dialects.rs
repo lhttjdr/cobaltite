@@ -942,6 +942,33 @@ fn levels_of_micro_focus() {
     assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
 }
 
+/// SAA reserves the words of the column SAA of the table (HRLHLHARES01U005): FORMAT and
+/// TRANSACTION, which Micro Focus does not reserve otherwise, at both levels, and RETURN-CODE,
+/// which comes with MF"5", at level 2 only. SAA without a level is SAA"2" (HRCDRHCDIR97).
+#[test]
+fn words_of_saa() {
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8).\n{data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let format = "01 FORMAT PIC X.";
+    assert_eq!(with("", format), [""; 0]);
+    assert_eq!(with("$SET SAA\"1\"\n", format), ["FORMAT"]);
+    assert_eq!(with("$SET SAA\n", "01 TRANSACTION PIC X."), ["TRANSACTION"]);
+    assert_eq!(with("$SET SAA NOSAA\n", format), [""; 0]);
+    assert_eq!(with("$SET SAA DIALECT\"MF\"\n", format), [""; 0]);
+    let return_code = "01 RETURN-CODE PIC X.";
+    assert_eq!(with("$SET MF\"4\"\n", return_code), [""; 0]);
+    assert_eq!(with("$SET MF\"4\" SAA\"1\"\n", return_code), [""; 0]);
+    assert_eq!(with("$SET MF\"4\" SAA\n", return_code), ["RETURN-CODE"]);
+    let r = parse(&program(format, "STOP RUN.").replace("IDENTIFICATION", "$SET SAA\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus MFLEVEL 22 with SAA\"2\"."]);
+}
+
 /// Directives from outside the source come before its `$SET`, and a file which `USE` names in
 /// `$SET` is read in its place (GUID-BC811861, HHBUCHCOMP0A of Visual COBOL 8.0).
 #[test]

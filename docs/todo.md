@@ -578,9 +578,11 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L) tell only that they are for Microsoft COBOL V1 and V2
   or IBM COBOL 1.00, not what they change, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
-  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), and others which are not in its lists in `options.rs`.
-  `DIALECT` is refused with the first directive of the page of its dialect which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
-  does not tell enough about, and for the file statuses which ISO 2002 adds. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
+  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
+  does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
+  statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
+  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
   `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
   which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.

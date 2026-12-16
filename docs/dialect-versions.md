@@ -17,8 +17,8 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   which needs none of these words is `%only(MF)`, such as `= TO`, `> THAN`, `A (= B OR > C)`
   and headers of sections and paragraphs without a period. `$SET` reads `VSC2(2)` as
   `VSC2"2"`, as parentheses can take the place of quotes (HRCDRHCDIR0X).
-- `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`: what these
-  directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2).
+- `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`, `MF-SAA.txt`: what
+  these directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2 and SAA).
   `MF-ANS85.txt` and `MF-ANS74.txt` are its columns `85` (directive ANS85) and `74` (no directive). They
   count at every level, as the level (`MF"n"`) only changes the words of Micro Focus itself (HRCDRHCDIR4E) and
   ANS85 is on by default (HRCDRHCDIR18): so `BINARY`, which `MF.txt` has from level 7, is reserved from level 1.

@@ -339,10 +339,16 @@ impl Settings {
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::NoMf(no) => self.no_mf = no,
             Effect::FoldCallNames(folds) => self.folds_call_names = folds,
-            // Each as if it were by itself; where DIALECT can be is checked below.
+            // Each as if it were by itself; where DIALECT can be is checked below. What a directive
+            // in the page of a dialect sets in turn does not count, as the page gives what is set in
+            // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
             Effect::Dialect(directives) => {
-                for each in settings(directives).expect("the lists of DIALECT are directives") {
-                    if let Err(why) = self.take(&each, by_set(family)(&each, &self.rules), family, Place::BeforeAll) {
+                for each in settings(directives).expect("the lists of DIALECT and NORM are directives") {
+                    let effect = match by_set(family)(&each, &self.rules) {
+                        Effect::Dialect(_) => Effect::None,
+                        effect => effect,
+                    };
+                    if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
                         *self = before;
                         return Err(refused(&format!("the option {}", s.text), &format!("as it sets {}: {why}", each.text)));
                     }
@@ -686,7 +692,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "SAA", "NOSAA"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -761,6 +767,19 @@ const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
 
 const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\"";
 
+/// What NORM sets (HRCDRHCDIR5R).
+const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
+
+/// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
+/// 2.0), but for the conditions which have others in ANSI'85 the manuals give these only for a missing
+/// file, 9/013 (fhmisc), and 00 for 04, 05 and 07 (emfsta of Server Express 2.0); HRLHLHASTA02 and the
+/// column of emfsta leave out 14 and 35 to 49.
+const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85";
+
+/// ISO2002 with any level (HRCDRHCDIR3V).
+const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
+    and the values which it adds to the file statuses";
+
 /// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H, 3L).
 const MS: &str = "as the manual tells only that it is for Microsoft COBOL V1 and V2, not what it changes";
 
@@ -797,7 +816,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REMAINDER", "1"), ("REPORTLINE", "256"),
-    ("NORM", ""), ("RTNCODESIZE", "4"), ("NOSAA", ""), ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("RTNCODESIZE", "4"), ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -907,6 +926,17 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module (COBCH1895)"),
         ("NOCOMS85", _) if is_plain => Effect::None,
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
+        // NORM sets what RM changes back (HRCDRHCDIR5R).
+        ("NORM", _) if is_plain => Effect::Dialect(NORM),
+        ("RM", _) => Refused("as it sets COMP-6\"1\", OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
+        ("NOANS85", _) if is_plain => Refused(ANS74),
+        ("ANS85", Some("SYNTAX")) => Refused(ANS74),
+        ("ISO2002", _) => Refused(ISO2002),
+        // It sets DBSPACE and DBCS"2" (HRCDRHCDIR97), which count only for DBCS items, refused for
+        // Micro Focus in any case, and SAA"2" sets ANS85 at the end, which is on as NOANS85 is
+        // refused. The grammars reserve its words, see `WordDirectives` in cobaltite-grammars.
+        ("SAA", None | Some("1" | "2")) => Effect::None,
+        ("NOSAA", _) if is_plain => Effect::None,
         ("NOMS", _) if is_plain => Effect::Ms(false),
         ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => Effect::Flag(Some("MF".into())),
         ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
@@ -1110,7 +1140,17 @@ mod tests {
         assert_eq!(set("DIALECT\"ANS85\" TRUNCCALLNAME\"10\"").call_names_cut, Some(10));
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
         let iso = refused("DIALECT\"ISO2002\"");
-        assert_eq!(iso, ["not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85"]);
+        assert_eq!(iso, [format!("not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
+        assert_eq!(refused("ANS85\"SYNTAX\""), [format!("not supported: the option ANS85\"SYNTAX\", {ANS74}")]);
+        assert_eq!(refused("RM\"ANSI\"").len(), 1);
+        assert_eq!(refused("ISO2002\"1\"").len(), 1);
+        // NORM sets TRUNC"ANSI" and OPTIONAL-FILE again (HRCDRHCDIR5R), but not in the list of
+        // DIALECT"ANS85", which has NOOPTIONAL-FILE before it.
+        let norm = set("NOTRUNC NOOPTIONAL-FILE NORM");
+        assert_eq!(norm.rules.run.cuts_binaries, plain.rules.run.cuts_binaries);
+        assert_eq!(norm.rules.run.missing_for_update, Some(MissingForUpdate::Created));
+        assert!(set("NORM").does_same(&plain));
+        assert!(set("SAA").does_same(&plain) && set("SAA\"1\" NOSAA").does_same(&plain));
         assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", {EBCDIC_DIALECT}")]);
         assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);

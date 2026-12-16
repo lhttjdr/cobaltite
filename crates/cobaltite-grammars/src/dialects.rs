@@ -68,7 +68,8 @@ pub struct Dialect {
 /// MF reserves the words of Micro Focus itself, of the level which is the version of the
 /// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
 /// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
-/// II, and are off by default (HRCDRHCDIR4Y, 8N, 76). The words of the standard of 1974 need
+/// II, and SAA those of IBM's Systems Application Architecture; they are off by default
+/// (HRCDRHCDIR4Y, 8N, 76, 97). The words of the standard of 1974 need
 /// no directive, as the table says. The level of MF only changes the words of Micro Focus itself
 /// (HRCDRHCDIR4E), so those of the standards count at every level: at levels before 7 the table
 /// gives some words of the standard of 1985, such as BINARY, to ANS85 alone, and ANS85 is on by
@@ -83,6 +84,8 @@ pub struct WordDirectives {
     pub dosvs: bool,
     /// The level, 1 to 4.
     pub vsc2: Option<u8>,
+    /// The level of SAA, 1 or 2; SAA without one is SAA"2" (HRCDRHCDIR97).
+    pub saa: Option<u8>,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -99,7 +102,7 @@ const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", 
 
 impl WordDirectives {
     const NONE: WordDirectives =
-        WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None, mf_level: None, flag: None, flag_as: None };
+        WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None, saa: None, mf_level: None, flag: None, flag_as: None };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
     /// dialect does not have.
@@ -110,7 +113,7 @@ impl WordDirectives {
     /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
     /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
-    /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0, B7, BA, BB, BC,
+    /// (HRCDRHCDIR18, 76, 97). DIALECT sets them as its pages list (HRCDRHCDIRB0, B7, BA, BB, BC,
     /// and GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Not known are the words of
     /// the levels of MF after 22, and of the other dialects of DIALECT.
     fn set(mut self, text: &str) -> WordDirectives {
@@ -137,7 +140,14 @@ impl WordDirectives {
                 }
                 ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
                 ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
-                ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) | ("SAA", Some("2")) => self.no_ans85 = false,
+                ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) => self.no_ans85 = false,
+                ("SAA", level) => {
+                    self.saa = level.map_or(Some(2), |l| l.parse().ok().filter(|l| (1..=2).contains(l)).or(self.saa));
+                    if self.saa == Some(2) {
+                        self.no_ans85 = false;
+                    }
+                }
+                ("NOSAA", _) => self.saa = None,
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
                 ("NOOSVS", _) => self.osvs = false,
@@ -183,18 +193,20 @@ impl WordDirectives {
         standard || self.reserves_for_ibm(word)
     }
 
-    /// Whether OSVS, DOSVS or VSC2 reserve the word.
+    /// Whether OSVS, DOSVS, VSC2 or SAA reserve the word. The words of SAA are those which the
+    /// table gives to SAA(1,2) or SAA(2).
     fn reserves_for_ibm(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
+        let at_level = |words: &str, level: u8| {
+            words.lines().any(|line| {
+                let mut parts = line.split_whitespace();
+                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word)) && parts.any(|l| l.parse() == Ok(level))
+            })
+        };
         (self.osvs && listed(include_str!("../words/MF-OSVS.txt")))
             || (self.dosvs && listed(include_str!("../words/MF-DOSVS.txt")))
-            || self.vsc2.is_some_and(|level| {
-                include_str!("../words/MF-VSC2.txt").lines().any(|line| {
-                    let mut parts = line.split_whitespace();
-                    parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
-                        && parts.any(|l| l.parse() == Ok(level))
-                })
-            })
+            || self.vsc2.is_some_and(|level| at_level(include_str!("../words/MF-VSC2.txt"), level))
+            || self.saa.is_some_and(|level| at_level(include_str!("../words/MF-SAA.txt"), level))
     }
 
     /// Whether some words of Micro Focus are no longer reserved.
@@ -1230,6 +1242,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));
+        }
+        if let Some(l) = self.saa {
+            set.push(format!("SAA\"{l}\""));
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
