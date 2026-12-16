@@ -180,8 +180,9 @@ fn parameters() {
 
 /// A record of the LINKAGE SECTION which is no parameter keeps its address from one call to the
 /// next. A parameter whose address the program uses is where the argument is, with its address,
-/// also when the program sets it. Java gives no address to a copy, or to a parameter which it
-/// only passes on. It has no CALL with OMITTED yet.
+/// also when the program sets it, and also when the program which calls only passes on its own
+/// parameter. A copy BY CONTENT has storage of its own, until the call ends. Java has no CALL
+/// with OMITTED yet.
 #[test]
 fn address_of_parameters() {
     let main = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING R CALL 'S' USING R DISPLAY R STOP RUN.\nEND PROGRAM T.");
@@ -205,8 +206,9 @@ fn address_of_parameters() {
     ];
     check_calls("PADP", Dialect::GnuCobol, &pairs);
     check_calls("PADPI", Dialect::Ibm, &pairs[..2]);
-    let errors = translated_together(&[main("CALL 'S' USING BY CONTENT A B"), tells.clone()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("as Java does not give addresses to copies")), "{errors:?}");
+    let copies = [(main("CALL 'S' USING BY CONTENT A B CALL 'S' USING BY CONTENT A 'QQQQ' SET P TO ADDRESS OF G DISPLAY P"), tells.clone())];
+    check_calls("PADC", Dialect::GnuCobol, &copies);
+    check_calls("PADCI", Dialect::Ibm, &copies);
     // What has no address is passed as nothing by GnuCOBOL, and cannot be passed for IBM.
     let main = heading("T", "LINKAGE SECTION.\n01 L PIC X(4).", "", "SET ADDRESS OF L TO NULL CALL 'S' USING L STOP RUN.\nEND PROGRAM T.");
     let sub = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' END-IF GOBACK.\nEND PROGRAM S.");
@@ -214,8 +216,15 @@ fn address_of_parameters() {
     check_calls("PNONEI", Dialect::Ibm, &[(main, sub)]);
     let main = |statements: &str| heading("T", data, "", &format!("{statements} DISPLAY G STOP RUN.\nEND PROGRAM T."));
     let passes = heading("R", "LINKAGE SECTION.\n01 Z PIC X(8).", " USING Z", "CALL 'S' USING Z Z GOBACK.\nEND PROGRAM R.");
-    let errors = translated_together(&[main("CALL 'R' USING G"), passes, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("the address of Z, a parameter of the program")), "{errors:?}");
+    let group = |n: &str| {
+        [main("CALL 'R' USING G"), passes.clone(), tells.clone()].map(|p| {
+            p.replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. PAL{n}T.")).replace("END PROGRAM T.", &format!("END PROGRAM PAL{n}T."))
+                .replace("PROGRAM-ID. R.", &format!("PROGRAM-ID. PAL{n}R.")).replace("END PROGRAM R.", &format!("END PROGRAM PAL{n}R.")).replace("'R'", &format!("'PAL{n}R'"))
+                .replace("PROGRAM-ID. S.", &format!("PROGRAM-ID. PAL{n}S.")).replace("END PROGRAM S.", &format!("END PROGRAM PAL{n}S.")).replace("'S'", &format!("'PAL{n}S'"))
+        }).to_vec()
+    };
+    check_groups_by("ptr-pass-along", &[group("G")], &[], Dialect::GnuCobol);
+    check_groups_by("ptr-pass-along-ibm", &[group("I")], &[], Dialect::Ibm);
     let omitted = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
     let tells = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
     let errors = translated_together(&[omitted, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
@@ -345,4 +354,14 @@ fn pointers_to_programs() {
         let what = format!("PP{}{}", match d { Dialect::Ibm => "I", Dialect::MicroFocus => "M", _ => "G" }, usage[..5].chars().last().unwrap_or('X'));
         check_calls(&what, d, &pairs);
     }
+}
+
+/// Items of a group whose names are those of what `Cobol.Area` has for addresses: the group is a
+/// class which extends it, with methods by these names.
+#[test]
+fn items_named_as_methods_of_areas() {
+    let data = "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 G.\n 05 OFFSET PIC 9(4) VALUE 12.\n 05 ROOT-AREA PIC X(2) VALUE 'RA'.\n\
+                05 PIECE-FIRST PIC 9 VALUE 1.\n 05 PIECE-SIZE PIC 9 VALUE 2.\n 05 SHARE-WITH PIC X VALUE 'S'.\nLINKAGE SECTION.\n01 L PIC X(9).";
+    let procedure = "SET P TO ADDRESS OF G SET ADDRESS OF L TO P DISPLAY L DISPLAY OFFSET ROOT-AREA PIECE-FIRST PIECE-SIZE SHARE-WITH";
+    check_groups_by("ptr-names", &groups("PNAMES", data, &[procedure]), &[], Dialect::GnuCobol);
 }

@@ -501,6 +501,7 @@ impl Lowerer<'_> {
         let most = most_digits(&self.rules);
         for (mut e, every) in values {
             let form = shape(&mut e, wanted, most);
+            self.host_arithmetic(&e, node)?;
             // It does not matter, but it is not an integer.
             let form = if has_floating(&e) { Form { integer: 18, decimals: 12 } } else { form };
             forms.push(form);

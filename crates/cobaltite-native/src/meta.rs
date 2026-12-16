@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 19;
+pub const VERSION: u32 = 20;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -101,6 +101,22 @@ pub struct ProgramMeta {
     pub cics: Option<crate::cics::ProgramCics>,
     /// How many paragraphs it has whose GO TO ALTER can change: see `cbl_alters`.
     pub alters: u32,
+    /// What it is of object-oriented COBOL, as `cobaltite_ir::Unit`.
+    pub unit: UnitMeta,
+}
+
+/// A program, or what it is of native OO COBOL of Micro Focus, as `cobaltite_ir::Unit` has it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UnitMeta {
+    #[default]
+    Program,
+    /// A class, by the file which CLASS-CONTROL gives it and that of the class it inherits
+    /// from, its name in CLASS-ID, and for a class extension the file of the class it extends.
+    Class { name: String, parent: String, word: String, extends: Option<String> },
+    Factory,
+    Object,
+    /// A method, by the name of METHOD-ID, with whether it has RETURNING, and parameters.
+    Method { name: String, is_factory: bool, returns: bool, has_parameters: bool },
 }
 
 /// A literal or figurative constant.

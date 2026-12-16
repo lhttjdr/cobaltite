@@ -298,6 +298,19 @@ writes LLVM IR as text. What the generated code does itself:
   procedure, which comes back to that block, as `PERFORM` does; else the statement ended. The
   runtime keeps the documents as the interpreter does, by the depth of calls and the stack of
   `PERFORM` of the call.
+- **Objects.** Native OO COBOL of Micro Focus is executed as `cobaltite run` does it. The
+  runtime has the objects, the class object of each class, and the object of each method which
+  has not come back (`objects.rs`, as the interpreter's `objects.rs`); an object reference has
+  the number of its object, so that "hash" gives what it gives with `cobaltite run`. The data
+  of an `OBJECT` or `CLASS-OBJECT` paragraph is that of the current object, which
+  `cbl_object_data` gives; `@m<n>` of such a paragraph stays as at first, and each object
+  copies it. `INVOKE` asks `cbl_invoke`, which finds the method by its name, in the order of
+  the interpreter, does what Base and Behavior of the class library do, and tells which
+  method the code calls, as a program with the arguments of `CALL`; the code switches over the
+  methods which can have the name. A method starts with `cbl_self`, which puts the object into
+  `SELF` and its class object into `SELFCLASS`, and `cbl_method_back` ends it. `ProgramMeta::unit`
+  tells the runtime the classes and methods. Not yet compiled: the other classes of the class
+  library, the NilObject, class extensions, and the object-oriented COBOL of IBM.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
@@ -370,6 +383,7 @@ too).
 | `cbl_debug`, `cbl_debugs` | `USE FOR DEBUGGING`: the `PERFORM` of a section for it, which keeps the conditions about the last statement, and whether to perform one. |
 | `cbl_outside_operand`, `cbl_outside`, `cbl_choose_argument` | The arguments, the command line and the environment, with `cobaltite_runtime::outside`, which the interpreter uses too. |
 | `cbl_print`, `cbl_print_page` | The lines and pages of a report. |
+| `cbl_invoke`, `cbl_self`, `cbl_method_back`, `cbl_object_data`, `cbl_set_object`, `cbl_set_class`, `cbl_same` | [MF] `INVOKE`, the start and the end of a method, the data of the current object, `SET` of object references, and whether two refer to the same object. |
 | `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does, and on the screen while it is used. |
 | `cbl_screen`, `cbl_accept_escape_key` | `DISPLAY` and `ACCEPT` on the screen and `CALL X"AF"`: statement `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`. And `ACCEPT … FROM ESCAPE KEY` of GnuCOBOL. |
 | `cbl_markup`, `cbl_xml_start`, `cbl_xml_event`, `cbl_given_occurrence` | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` and `XML PARSE`: statement `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`, which also gets the numbers of occurrences (`cobaltite_native::markup::MarkupLocate`); `cbl_xml_event` gives whether the processing procedure is performed for another event. |
