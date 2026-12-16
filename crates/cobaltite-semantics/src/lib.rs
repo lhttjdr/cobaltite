@@ -609,8 +609,10 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         constant_expressions::after_layout(p);
     }
     resolve::references(&mut model, options);
+    // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
+    let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
-        flow::analyze(p);
+        flow::analyze(p, whenevers.as_ref());
     }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, options);

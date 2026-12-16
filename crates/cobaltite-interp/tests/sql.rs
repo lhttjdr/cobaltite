@@ -2016,3 +2016,41 @@ fn groups_and_indicators_of_pro_cobol() {
         SQL{SELECT A, B, C INTO :GT:GIT FROM T}. DISPLAY GA(1) GB(1) GC(1) GIT-A(1) GIT-B(1) GA(2) GB(2) GC(2) GIT-A(2) GIT-B(2) SQLCODE.";
     assert_eq!(run(toml, decl, procedure), ("a1  c1+0000-0001a2b2c2+0000+0000+0000000000\n".to_string(), Ok(0)));
 }
+
+/// Pro*COBOL: a WHENEVER holds to the end of the source file, also for the SQL statements of the
+/// program units after it (G 8-15, E-69). The action is put at the statement, so its paragraph is
+/// one of the program with the statement.
+#[test]
+fn whenever_across_programs() {
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.
+        PROCEDURE DIVISION.
+        SQL{WHENEVER SQLERROR GOTO ERR}.
+        CALL 'I'. DISPLAY 'BACK'. STOP RUN.
+        ERR. DISPLAY 'ERR-M'. STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. I. PROCEDURE DIVISION.
+        SQL{DELETE FROM T1}. DISPLAY 'I GOES ON'.
+        GOBACK.
+        ERR. DISPLAY 'ERR-I'. GOBACK.
+        END PROGRAM I. END PROGRAM M.";
+    let text = text.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    let toml = answer("DELETE FROM T1", "sqlcode = -1");
+    let (out, result, _) = outcome_for(&toml, &text, true);
+    assert_eq!((out.as_str(), result), ("ERR-I\nBACK\n", Ok(0)));
+
+    // Another WHENEVER for the same outcome replaces it, also across the program units.
+    let reset = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.
+        PROCEDURE DIVISION.
+        EXEC SQL WHENEVER SQLERROR GOTO ERR END-EXEC.
+        CALL 'I'. DISPLAY 'BACK'. STOP RUN.
+        ERR. DISPLAY 'ERR-M'. STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. I. PROCEDURE DIVISION.
+        EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+        EXEC SQL DELETE FROM T1 END-EXEC. DISPLAY 'I GOES ON'.
+        GOBACK.
+        ERR. DISPLAY 'ERR-I'. GOBACK.
+        END PROGRAM I. END PROGRAM M.";
+    let (out, result, _) = outcome_for(&toml, reset, true);
+    assert_eq!((out.as_str(), result), ("I GOES ON\nBACK\n", Ok(0)));
+}

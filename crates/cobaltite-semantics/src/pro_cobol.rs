@@ -84,3 +84,44 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
         }
     }
 }
+
+/// The paragraphs which each SQL statement can go to after it because of a WHENEVER, by the
+/// pointer of the statement, with whether it performs them (DO PERFORM). Pro*COBOL's WHENEVER
+/// holds to the end of the source file, across program units (Pro*COBOL Programmer's Guide
+/// 10.2, 8-15, E-69).
+pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bool)>> {
+    fn walk(node: &Rc<Tree>, now: &mut HashMap<String, Option<(String, bool)>>, out: &mut HashMap<*const Tree, Vec<(String, bool)>>) {
+        for c in node.children() {
+            if c.is_node_named("execSQLStatement") {
+                let text = crate::syntax::text_of(&c).to_uppercase();
+                let words: Vec<&str> = text.split(|c: char| c.is_whitespace() || c == ':').filter(|w| !w.is_empty()).collect();
+                match words.get(2..).unwrap_or_default() {
+                    ["WHENEVER", rest @ ..] => {
+                        let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO");
+                        let condition = rest.iter().take_while(|w| !is_action(w)).copied().collect::<Vec<_>>().join(" ");
+                        // NOTFOUND of Pro*COBOL (G E-68).
+                        let condition = if condition == "NOTFOUND" { "NOT FOUND".to_string() } else { condition };
+                        let action = rest.iter().find(is_action).copied();
+                        let performs = action == Some("DO") && rest.contains(&"PERFORM");
+                        // STOP and DO CALL go to no paragraph.
+                        let label = c
+                            .descendant(&["sqlStatement", "wheneverStatement"])
+                            .and_then(|w| w.child_named("hostLabel"))
+                            .map(|l| crate::syntax::text_of(&l).trim().to_uppercase());
+                        let value = if matches!(action, Some("GO" | "GOTO")) || performs { label.map(|l| (l, performs)) } else { None };
+                        now.insert(condition, value);
+                    }
+                    _ => {
+                        let targets: Vec<(String, bool)> = now.values().flatten().cloned().collect();
+                        out.insert(Rc::as_ptr(&c), targets);
+                    }
+                }
+                continue;
+            }
+            walk(&c, now, out);
+        }
+    }
+    let mut out = HashMap::new();
+    walk(tree, &mut HashMap::new(), &mut out);
+    out
+}

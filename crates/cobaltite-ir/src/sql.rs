@@ -89,11 +89,23 @@ pub(crate) enum WheneverAction {
 pub(crate) type Whenever = Vec<(SqlOutcome, WheneverAction)>;
 
 /// Those for each statement: WHENEVER is for all which are after it in the
-/// source, up to the next one for the same outcome.
+/// source, up to the next one for the same outcome. It stays in its program unit.
 pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*const Tree, Whenever>) {
+    whenever_in(node, now, out, false);
+}
+
+/// `across_units`: WHENEVER holds to the end of the source file, also for the SQL statements in
+/// the program units after it (Pro*COBOL Programmer's Guide 10.2, 8-15, E-69).
+pub(crate) fn whenever_across_units(root: &Rc<Tree>) -> HashMap<*const Tree, Whenever> {
+    let mut out = HashMap::new();
+    whenever_in(root, &mut Vec::new(), &mut out, true);
+    out
+}
+
+fn whenever_in(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*const Tree, Whenever>, across_units: bool) {
     for c in node.children() {
         match c.name().unwrap_or_default() {
-            "sourceUnit" => {}
+            "sourceUnit" if !across_units => {}
             "execSQLStatement" => match c.descendant(&["sqlStatement", "wheneverStatement"]) {
                 Some(w) => {
                     let text = upper(&w);
@@ -114,7 +126,7 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
                     out.insert(Rc::as_ptr(&c), now.clone());
                 }
             },
-            _ => whenever(&c, now, out),
+            _ => whenever_in(&c, now, out, across_units),
         }
     }
 }
@@ -461,7 +473,16 @@ impl Lowerer<'_> {
             let condition = Condition::Sql(outcome);
             let label = match &action {
                 WheneverAction::GoTo(label) | WheneverAction::Perform(label) => {
-                    let Some(Definition::Procedure(to)) = self.definition(label)? else { return unsupported(label) };
+                    let definition = match self.outcome(label) {
+                        Some(_) => self.definition(label)?,
+                        // The WHENEVER is in another program unit: Pro*COBOL puts its action at the
+                        // SQL statement, so the name is a paragraph of this program.
+                        None => match self.program.procedures.iter().position(|p| p.name.eq_ignore_ascii_case(&upper(label))) {
+                            Some(to) => Some(Definition::Procedure(to)),
+                            None => return error(label, format!("{} is not defined", upper(label))),
+                        },
+                    };
+                    let Some(Definition::Procedure(to)) = definition else { return unsupported(label) };
                     Some(to)
                 }
                 WheneverAction::Call(_) | WheneverAction::Stop => None,

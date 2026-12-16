@@ -134,8 +134,9 @@ Statements:
 17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6).
 18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
 19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
-20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file
-    (G E-69, 8-15). **run**
+20. Done: a WHENEVER holds to the end of the source file, also for the SQL statements of the program units after
+    it (G E-69, 8-15). Its action goes at the statement, so the paragraph it names is one of the program with the
+    statement; with none of that name there, it is not defined.
 21. Words of Pro*COBOL as names are not refused (G appendix B). **parse**
 
 Dynamic SQL:

@@ -158,12 +158,18 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
         return Err(whole("there is no program"));
     }
     let (mut out, mut errors) = (Vec::new(), Vec::new());
+    // Pro*COBOL: WHENEVER holds to the end of the source file, also in the program units after
+    // the one in which it is (Pro*COBOL Programmer's Guide 10.2, 8-15, E-69).
+    let whenever = model.pro_cobol.then(|| {
+        let root = std::iter::successors(Some(model.programs[0].node.clone()), |n| n.parent()).last().expect("it has a root");
+        crate::sql::whenever_across_units(&root)
+    });
     // Those which contain others come before these.
     let mut known: Vec<Outer> = Vec::new();
     for id in 0..model.programs.len() {
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
-        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, &mut lowerer);
+        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer);
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
@@ -200,6 +206,7 @@ fn program<'a>(
     utf8: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
+    whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
     lowerer: &mut Option<Lowerer<'a>>,
 ) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
@@ -365,7 +372,10 @@ fn program<'a>(
     l.foreign_cursors(model);
     match &division {
         Some(division) => {
-            crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever);
+            match whenever {
+                Some(all) => l.whenever = all.clone(),
+                None => crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever),
+            }
             l.entry_and_procedures(division);
         }
         None => {
