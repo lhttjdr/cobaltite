@@ -1,7 +1,7 @@
 //! STRING, UNSTRING and INSPECT, step by step as in `cobaltite_runtime::strings`, which compiled
 //! programs share. Each item is found when the statement comes to it.
 
-use cobaltite_ir::{Field, Operand, Phrase, Place, Region};
+use cobaltite_ir::{unknown, Field, Operand, Phrase, Place, Region};
 use cobaltite_runtime::statements;
 use cobaltite_runtime::strings::{self, Inspecting, Stringing, Unstringing};
 use cobaltite_runtime::{Kind, Source};
@@ -41,7 +41,26 @@ impl Machine<'_> {
         for (item, delimiter) in items {
             let all = self.text_of(item, national, 1)?;
             let delimiter = delimiter.as_ref().map(|d| self.text_of(d, national, 1)).transpose()?;
-            if !s.item(&mut self.memory[target.clone()], &all, delimiter.as_deref()) {
+            // What is not known of the characters it moves, which `check_known_in` let it move.
+            let taken = match item {
+                Operand::Item(p) if !self.unknown.is_empty() && unknown::moves_characters(p, into) => self.unknown.taken(&self.range(p)?),
+                _ => Vec::new(),
+            };
+            // Where the delimiter is has to be known: it is before the first byte which is not.
+            if let (Some(d), Some((first, why)), Operand::Item(p)) = (&delimiter, taken.first(), item) {
+                let known = &all[..first.start];
+                if cobaltite_runtime::text::before(known, d).len() == known.len() {
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&p.name, why)));
+                }
+            }
+            let at = s.at;
+            let fits = s.item(&mut self.memory[target.clone()], &all, delimiter.as_deref());
+            let width = if national { 2 } else { 1 };
+            let written = target.start + at * width..target.start + s.at * width;
+            if !self.unknown.is_empty() {
+                self.unknown.put(&taken, written);
+            }
+            if !fits {
                 self.outcome = Outcome::Failed;
                 break;
             }

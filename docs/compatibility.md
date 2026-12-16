@@ -143,9 +143,13 @@ programs use some of them as host variables. See todo.md.
 `INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
 indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
 `WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
-runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, and the options
-in [Options of Pro\*COBOL](input.md#options-of-procobol). The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`,
-`SQLPRC`, `SQLPR2` and `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
+runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, the flags of
+`SQLWARN` (also from an answer) and a text cut in characters for `PIC N`, the SQLCA which MODE=ORACLE needs in
+the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR,
+VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
+[Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
+COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
+`SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
 Refused, with the reason: `FETCH` and `CLOSE` of a
 cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
 What else is open is in todo.md.
@@ -154,7 +158,9 @@ What else is open is in todo.md.
 `SQL-ROWID` or ANSI dynamic SQL; 8.1.5 has them, and runtime contexts, but says "Multithreaded
 applications are not supported in Pro\*COBOL"; 8.1.6 adds `ENABLE THREADS` and THREADS=YES. From 11.1
 on, `COMMON_PARSER=YES` does not take a host variable without a colon in `INTO`; its default, `NO`, is
-taken here.
+taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refuses it. With DBMS=V7 or V8
+a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
+for it (10-6).
 
 ### Compilers which are not compared
 
@@ -311,7 +317,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler. `PREFIXING` and `SUFFIXING` put their words before and after the names after a level number but `FILLER`, after `REDEFINES` but in an entry of level 01, the names and qualifiers after `RENAMES`, and in `OCCURS` the index names and the names and qualifiers after `KEY IS`; other references to these names are not changed. A copybook with `ADDRESS` in it is left out, as the page also names address names, which it does not explain. `JOINING w AS PREFIX` without `DISJOINING` puts `w-` before the names after a level number and after `REDEFINES` but in an entry of level 01, and `AS SUFFIX` `-w` after them; for Fujitsu only for its descriptors of `XMDLIB` and `XFDLIB`, also in level 01 (NetCOBOL V11.1 Language Reference). With `DISJOINING` it replaces the parts of words up to or from a hyphen. Elsewhere the copybook is left out, with a problem |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive; one over more lines refuses the program, as does any of them where the precompiler is not that of Oracle (`--sql oracle`). A symbol is defined by `EXEC ORACLE DEFINE` or by `-D`, as by `DEFINE=` of the precompiler. Pro\*COBOL defines some symbols itself where it is installed, of which its manual names CMS, MVS, UNIX and VMS: unless defined, these refuse the program. Any other symbol counts as not defined, and a remark names those which did (G 2-18) |
-| `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; `--` is not. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it; cobaltite does not know the options of the precompiler, so it takes the default, `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files |
+| `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; `--` is not. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`, see input.md) it is refused; the default is `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ for the flow of data a call like any other; executed with `--input`, see [dli.md](dli.md) |

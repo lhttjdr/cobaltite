@@ -15,6 +15,22 @@ pub enum Mode {
     Ansi13,
 }
 
+/// DBMS (14-13): the rules of Oracle at precompile time. V7 and V8 make a truncation no error (7-4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Dbms {
+    Native,
+    V7,
+    V8,
+}
+
+/// PICX (14-25): the datatype of PIC X: CHARF, which keeps trailing blanks, or VARCHAR2, which
+/// strips them (4-23).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Picx {
+    Charf,
+    Varchar2,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OracleOptions {
     pub mode: Mode,
@@ -34,6 +50,20 @@ pub struct OracleOptions {
     pub unsafe_null: bool,
     /// VARCHAR=YES (14-31): a group of two items at level 49 is a VARCHAR.
     pub varchar: bool,
+    /// ASSUME_SQLCODE (14-9, Table 8-6 on 8-29): SQLCODE is a status variable wherever it is
+    /// declared, and SQLSTATE inside a Declare Section is one too.
+    pub assume_sqlcode: bool,
+    /// DBMS (14-13).
+    pub dbms: Dbms,
+    /// PICX (14-25).
+    pub picx: Picx,
+    /// SELECT_ERROR (14-27): YES if more rows than the host variables can hold is an error.
+    pub select_error: bool,
+    /// COMMON_PARSER (Programmer's Guide 11.2, 14-13; from 11.1 on): the unified parser, which
+    /// does not support a host variable without its colon (14-33).
+    pub common_parser: bool,
+    /// NESTED (14-23): the SQLCA, ORACA and SQLDA which EXEC SQL INCLUDE gives are GLOBAL (2-17).
+    pub nested: bool,
     /// THREADS=YES (14-29, 12-5): a program can have ENABLE THREADS, and each executable
     /// statement must be after a CONTEXT USE of a runtime context of its own.
     pub threads: bool,
@@ -50,9 +80,30 @@ impl Default for OracleOptions {
             type_code_ansi: false,
             unsafe_null: false,
             varchar: false,
+            assume_sqlcode: false,
+            dbms: Dbms::Native,
+            picx: Picx::Charf,
+            select_error: true,
+            common_parser: false,
+            nested: true,
             threads: false,
         }
     }
+}
+
+/// The symbols which DEFINE= gives for conditional precompilation, in upper case (14-14).
+pub fn define_symbols(levels: &[&[String]]) -> Vec<String> {
+    let mut out = Vec::new();
+    for level in levels {
+        for option in level.iter() {
+            if let Some((name, value)) = option.split_once('=') {
+                if name.trim().eq_ignore_ascii_case("DEFINE") {
+                    out.push(value.trim().to_uppercase());
+                }
+            }
+        }
+    }
+    out
 }
 
 /// The options which only tell how the precompiler works: for the listing, for messages, or
@@ -71,6 +122,10 @@ pub fn not_inline(name: &str) -> Option<&'static str> {
         "END_OF_FETCH" | "DYNAMIC" => "14-14",
         "MODE" => "14-22",
         "TYPE_CODE" => "14-29",
+        "ASSUME_SQLCODE" => "14-9",
+        "DBMS" => "14-13",
+        "NESTED" => "14-23",
+        "PICX" => "14-25",
         "UNSAFE_NULL" => "14-30",
         "VARCHAR" => "14-31",
         "THREADS" => "14-29",
@@ -111,6 +166,7 @@ impl OracleOptions {
     pub fn of(levels: &[&[String]]) -> Result<OracleOptions, String> {
         // The last one of each name, with its level.
         let mut given: Vec<(String, String, usize)> = Vec::new();
+        const EXTRA: [&str; 7] = ["ASSUME_SQLCODE", "DBMS", "PICX", "SELECT_ERROR", "DEFINE", "COMMON_PARSER", "NESTED"];
         for (level, options) in levels.iter().enumerate() {
             for option in options.iter() {
                 let Some((name, value)) = option.split_once('=') else {
@@ -120,7 +176,14 @@ impl OracleOptions {
                 if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") {
                     continue;
                 }
-                if name != "MODE" && name != "THREADS" && !MICRO.contains(&name.as_str()) {
+                // DEFINE is for the conditional precompilation, see [`define_symbols`].
+                if name == "DEFINE" {
+                    if value.is_empty() || value.split_whitespace().count() != 1 {
+                        return Err(format!("DEFINE={value} needs one symbol (14-14)"));
+                    }
+                    continue;
+                }
+                if name != "MODE" && name != "THREADS" && !MICRO.contains(&name.as_str()) && !EXTRA.contains(&name.as_str()) {
                     return Err(format!("not supported: the option {name}={value} of Pro*COBOL"));
                 }
                 given.retain(|(n, _, _)| *n != name);
@@ -158,6 +221,26 @@ impl OracleOptions {
             "1403" => 1403,
             v => return Err(format!("END_OF_FETCH={v} is neither 100 nor 1403 (14-14)")),
         };
+        let plain = |name: &str| get(name).map(|(_, v, _)| v.clone());
+        let plain_yes_no = |name: &str, default: bool| -> Result<bool, String> {
+            match plain(name).as_deref() {
+                None => Ok(default),
+                Some("YES") => Ok(true),
+                Some("NO") => Ok(false),
+                Some(v) => Err(format!("{name}={v} is neither YES nor NO")),
+            }
+        };
+        let dbms = match plain("DBMS").as_deref() {
+            None | Some("NATIVE") => Dbms::Native,
+            Some("V7") => Dbms::V7,
+            Some("V8") => Dbms::V8,
+            Some(v) => return Err(format!("DBMS={v} is not one of NATIVE, V7 and V8 (14-13)")),
+        };
+        let picx = match plain("PICX").as_deref() {
+            None | Some("CHARF") => Picx::Charf,
+            Some("VARCHAR2") => Picx::Varchar2,
+            Some(v) => return Err(format!("PICX={v} is neither CHARF nor VARCHAR2 (14-25)")),
+        };
         let out = OracleOptions {
             mode,
             close_on_commit: yes_no("CLOSE_ON_COMMIT")? || (mode == Mode::Ansi14 && !counts("CLOSE_ON_COMMIT")),
@@ -167,6 +250,12 @@ impl OracleOptions {
             type_code_ansi: one_of("TYPE_CODE")?,
             unsafe_null: yes_no("UNSAFE_NULL")?,
             varchar: yes_no("VARCHAR")?,
+            assume_sqlcode: plain_yes_no("ASSUME_SQLCODE", false)?,
+            dbms,
+            picx,
+            select_error: plain_yes_no("SELECT_ERROR", true)?,
+            common_parser: plain_yes_no("COMMON_PARSER", false)?,
+            nested: plain_yes_no("NESTED", true)?,
             threads: yes_no("THREADS")?,
         };
         if out.unsafe_null && mode != Mode::Oracle {
@@ -221,5 +310,21 @@ mod tests {
         assert!(of(&["VARCHAR=YES"], &[]).unwrap().varchar);
         assert!(of(&["VARCHAR=YES"], &["MODE=ANSI"]).unwrap().varchar);
         assert!(of(&["MODE=ANSI"], &["VARCHAR=YES"]).unwrap().varchar);
+    }
+
+    #[test]
+    fn other_options() {
+        let d = of(&[], &[]).unwrap();
+        assert_eq!((d.assume_sqlcode, d.dbms, d.picx, d.select_error, d.common_parser), (false, Dbms::Native, Picx::Charf, true, false));
+        let o = of(&["DBMS=V7", "PICX=VARCHAR2"], &["SELECT_ERROR=NO", "ASSUME_SQLCODE=YES", "COMMON_PARSER=YES", "DEFINE=SITE2"]).unwrap();
+        assert_eq!((o.assume_sqlcode, o.dbms, o.picx, o.select_error, o.common_parser), (true, Dbms::V7, Picx::Varchar2, false, true));
+        assert_eq!(of(&["DBMS=V8"], &["DBMS=NATIVE"]).unwrap().dbms, Dbms::Native);
+        assert!(d.nested && !of(&["NESTED=NO"], &[]).unwrap().nested);
+        assert_eq!(of(&["DBMS=V6"], &[]), Err("DBMS=V6 is not one of NATIVE, V7 and V8 (14-13)".into()));
+        assert_eq!(of(&["PICX=CHAR"], &[]), Err("PICX=CHAR is neither CHARF nor VARCHAR2 (14-25)".into()));
+        assert_eq!(of(&["DEFINE="], &[]), Err("DEFINE= needs one symbol (14-14)".into()));
+        let config = vec!["define=a".to_string()];
+        let line = vec!["DEFINE=b".to_string(), "MODE=ANSI".to_string()];
+        assert_eq!(define_symbols(&[&config, &line]), ["A", "B"]);
     }
 }

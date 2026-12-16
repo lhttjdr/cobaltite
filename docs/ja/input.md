@@ -81,7 +81,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 各パラメータには、パラメータの名前と、その全体に対する `value` か、その中のデータ項目に対する `values` のどちらかを書きます。後者で全体を覆わない場合は、残りの部分の内容を `rest` で指定します：`"spaces"`、`"low-values"`、数値に 0、それ以外に空白を入れる `"initialized"`、または `"unknown"` です。指定がなければエラーになります。末尾のパラメータは省略でき、その場合プログラムはそれらなしで呼び出されます。ただし `cobaltite sql` は除きます（後述）。
 
-`"unknown"` であるものは、文字として受け渡すことしかできません。つまり、JUSTIFIED でない文字への文字の MOVE によってだけです。その転記先も内容が不明になります。それ以外の使い方をすると、そのパラメータを名指しするエラーでプログラムが終了します：比較、算術、DISPLAY、STRING、INSPECT、実行に含まれないプログラムの呼び出し、ファイルに対する文です。動的 SQL 文のテキストに入れることはでき、その文は一部しか分からないものになります（後述）。コンパイルしたプログラムにはこれはありません。
+`"unknown"` であるものは、文字として受け渡すことしかできません。つまり、JUSTIFIED でない文字への文字の MOVE、または文字から文字への STRING によってだけです。その転記先も内容が不明になります。STRING は、転記先のうち何も入れない部分の不明な内容をそのまま残します。`DELIMITED BY` がある場合、すべては分かっていない項目は、区切り文字がその最初の不明なバイトより前に見つかるときだけ取り込まれます。そうでなければ区切り文字の位置が分からないので、プログラムは終了します。それ以外の使い方をすると、そのパラメータを名指しするエラーでプログラムが終了します：比較、算術、DISPLAY、日本語文字や数字の STRING（またはそれらへの STRING）、区切り文字や POINTER が不明な STRING、UNSTRING、INSPECT、TRIM などの関数、実行に含まれないプログラムの呼び出し、ファイルに対する文です。動的 SQL 文のテキストに入れることはでき、その文は一部しか分からないものになります（後述）。コンパイルしたプログラムにはこれはありません。
 
 プログラムが `USING` の後に `COMMAREA` を持つ場合も、同じように記述します。`EXEC CICS` を持つプログラムでは、代わりに `cics.commarea` に書きます。
 
@@ -292,6 +292,15 @@ columns = [
 
 `oracle-type` はデータベースが返す型コードです：`TYPE_CODE=ORACLE` では Oracle の型、`TYPE_CODE=ANSI` では Table 10-1 の ANSI コードまたは Oracle コードの負の値です。`oracle-length` は `LENGTH` で、NCHAR では文字数、それ以外はバイト数です。ほかは任意です：`precision`、`scale`、`nullable`（列が NULL を持てるなら 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR または NVARCHAR2 なら 2、文字列の列なら 1、それ以外は 0）。列には Db2 の `type` と `length` か、これらかのどちらかを書き、両方は書きません。`DESCRIBE INPUT` は `COUNT` とバインド変数の名前（文のテキストに書かれているとおり）を返します。
 
+項目の DATA は、その TYPE により Table 11-2（11-12）のコードのとおりに変換されます：`TYPE_CODE=ORACLE` ではそのコード、`TYPE_CODE=ANSI` では Table 10-1（10-3）のコードまたは Oracle コードの負の値です。`PIC X(n)` のホスト変数では、VARCHAR（9）と VARRAW（15）はデータの前に 2 バイトの長さフィールドを持ち、LONG VARCHAR（94）と LONG VARRAW（95）は 4 バイトのものを持ち、RAW（23）と LONG RAW（24）はバイトそのままです（4-6 から 4-8）。`EXEC SQL VAR` で与えたのと同じです。値セマンティクスでは、TYPE を DATA より前に設定しなければなりません。次のものは、マニュアルが述べていないので拒否されます：
+
+- NUMBER（2）、VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；
+- `TYPE_CODE=ANSI` で値のない LENGTH（既定の長さはマニュアルにありません）。VARCHAR2（1）と LONG（8）以外の RETURNED_LENGTH。「固定長文字型では未定義」だからです（10-12、10-19）。`PIC S9(9) COMP` の RETURNED_LENGTH。10-4 は認めず、10-6 の例は使っています；
+- 実行時のエラーが何か：割り当て済みの記述子の ALLOCATE、割り当てていない記述子の DEALLOCATE（10-10、10-11）、COUNT より大きい n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）、0 より大きくない項目番号（10-11）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。8.1.5 から 26 までの Programmer's Guide（第 10 章、付録 E、Table 8-4）、Release Notes 12.1 から 23、Getting Started 8.1.6 から 10.2、Pro\*COBOL Supplement、Pro\*C/C++ Programmer's Guide 1.8、SQL Language Reference 19、23、26 を調べました；
+- EXECUTE と OPEN の INTO DESCRIPTOR。DML の returning 句のためのものです（10-17、10-18）が、RETURNING のホスト変数がどの記述子に属するかを述べたマニュアルも例もありません（Programmer's Guide 8.0.5 から 26、SQL Language Reference 19、23、26、Pro\*C/C++ Programmer's Guide 19）。
+
+`FETCH ... USING DESCRIPTOR` は `INTO DESCRIPTOR` として扱います：10-7 の例は USING、10-19 の構文は INTO と書いています。
+
 Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する集団項目で、名前にはコロンも引用符も付けません： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`、および `OPEN`、 `EXECUTE`、 `FETCH` の `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2、第 11 章）。 `DESCRIBE BIND VARIABLES FOR` は準備済み文のテキストからプレースホルダの名前を得るので、回答は要りません。 `DESCRIBE SELECT LIST FOR` は `DESCRIBE OUTPUT` と同じく `columns` を持つ回答が必要で、SQLDA では `nullable` が必須、NUMBER の列では `precision` と `scale` も必要です。 `OPEN` と `EXECUTE ... USING DESCRIPTOR` は SQLDA が指すバッファからバインド変数の値を読み、文のテキストにある名前で回答を照合します。 `FETCH ... USING DESCRIPTOR` は SQLDA の型と長さに従って行をそれらのバッファへ入れます。外部データ型 NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。DECIMAL (7) には変換書式文字列が必要です：SELDFMT または BNDDFMT のアドレスに `PP.+SS` または `PP.-SS` を置き、その長さを SELDFMTL または BNDDFMTL に入れると、精度と位取りが決まります（11-7、11-8）。マニュアルは書式文字列をパック 10 進数だけに使えるとしているので、読むのは DECIMAL のときだけで、負の位取りは拒否されます。STRING (5) と CHARZ (97) は Table 11-2 が EXEC SQL VAR 専用としているため、UNSIGNED (68) は同表がサポートしないとしているため、DISPLAY (91) は SQLDA に位取りがないため拒否されます。
 
 ここでの Method 4 のその他の扱い：
@@ -320,6 +329,21 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 `SQLCA` の登録集は、`--preprocess` で見つからなければならず、組み込みのものには `--sql` が必要です。`--sql hirdb` では、HiRDB のプリプロセッサが追加するので、登録集なしで存在し、すべてのプログラムで同じものです。アドレスが 64 ビットの方言では拒否します。そこでは数値がオペレーティングシステムに依存するからです。
 
+### Pro*COBOL の SQLCA と回答
+
+MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の有効範囲になければなりません（G 2-7、2-20。8.0.5 から 26 までの各版の Programmer's Guide で同じ）。自分の `SQLCODE` だけで SQLCA のないプログラムは拒否されます。別のことをほのめかすのは 8-9 だけ（「if you have explicitly declared SQLCODE and not included SQLCA」）で、それは SQLGLM の話です。NESTED=YES（既定）では、`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL なので、自分のものを持たない入れ子のプログラムにもあります（2-17、14-23）。プログラムが自分で宣言したものは書かれたとおりで、NESTED=NO ではどれも GLOBAL ではありません。`EXEC SQL INCLUDE SQLCA.ANX` は EXTERNAL の SQLCA を与えます（2-20）。この名前のファイルは `SQLCA.cpy` より先に見つかります。ORACA は埋められません。埋められるのは ORACA=YES のときだけで（8-17、14-24）、このオプションは拒否されます。
+
+回答は SQLCA の SQLWARN2 から SQLWARN4 のフラグを設定でき（8-8、8-9）、そのとき SQLWARN0 も設定されます：
+
+```toml
+[[sql]]
+statement = "SELECT AVG(SAL) ..."
+rows = [[1500]]
+sqlwarn = [2]          # グループ関数が NULL を無視した
+```
+
+SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。`WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。`PIC N` が送るのはその文字です。
+
 ### Pro*COBOL のオプション
 
 プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
@@ -332,14 +356,21 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
 | `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
+| `VARCHAR` | YES：レベル 49 の 2 項目からなる集団項目は VARCHAR です。既定の NO では 2 つのホスト変数です（4-21、14-31）。 |
+| `ASSUME_SQLCODE` | YES：MODE=ANSI または ANSI14 では、`SQLCODE` は Declare Section の外でも状態変数で、宣言が必要です（Table 8-6、8-29）。DECLARE_SECTION=NO とは併用できません（8-28）。 |
+| `DBMS` | V7 または V8：標識変数なしでテキストが切り詰められてもエラーになりません（7-4）。標識変数の表がないホスト表は拒否されます。8.0.5 版のガイドがそのとき ORA-01406 で止まると述べているからです（10-6）。 |
+| `PICX` | VARCHAR2：`EXEC SQL VAR ... IS CHAR` は VARCHAR2（1）になり、末尾の空白を取り除きます。ANSI 動的 SQL での PIC X の型コードは 1 です（4-23、4-37、14-25）。どちらでも、回答は末尾の空白を除いた値で照合されます。 |
+| `SELECT_ERROR` | NO：`SELECT ... INTO` が受け取れるより多くの行を見つけてもエラーになりません。ORDER BY があれば先頭の行を取り、なければどの行かは分からないので、回答には実際に得る行を書きます（14-27）。 |
+| `COMMON_PARSER` | YES：コロンのないホスト変数は拒否されます（Programmer's Guide 11.2、14-33）。そこにあるほかの制限は、データベースにつながるプリコンパイラのもので、ここにはありません。 |
+| `DEFINE` | `EXEC ORACLE IFDEF` の記号（2-18、14-14）で、`--define` と同じです。 |
+| `NESTED` | NO：`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL になりません（2-17、14-23）。上を参照。 |
 | `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
-| `VARCHAR` | YES：レベル 49 の二つの項目からなるグループは VARCHAR です。既定の NO では二つのホスト変数になります（4-21、14-31）。 |
 
 リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には何もしないオプションしか書けません。上の表のオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 
 ## 動的 SQL を見つける
 
-デスクトップアプリケーションでは、**Data** の下の **Execute to find SQL…** が同じことを行い、図の中に表を示します。コマンド行では、`cobaltite sql --input a.toml --input b.toml PROG.cbl` が記述ごとにプログラムを 1 回ずつ実行し、組み立てられた文とその表を出力します：
+デスクトップアプリケーションでは、**Data** の下の **Execute to find SQL…** が同じことを行い、図の中に表を示します。こうして見つかった表への線にポインタを置くと、入力、それを見つけた各文のテキスト（不明な部分は `…`）、そしてテキストの既知の部分からのみ見つかったかどうかが表示されます。API では `DataTransfer` の `inputs`、`texts`、`partial` です。コマンド行では、`cobaltite sql --input a.toml --input b.toml PROG.cbl` が記述ごとにプログラムを 1 回ずつ実行し、組み立てられた文とその表を出力します：
 
 ```
 PROGRAM PROG

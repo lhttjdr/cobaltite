@@ -17,6 +17,16 @@ impl<'a> Machine<'a> {
                 uses.retain(|p| !std::ptr::eq(*p, from));
                 uses
             }
+            // So does STRING of characters, with what it keeps of the target: `string` moves
+            // what is not known on, and ends the program if a delimiter is to be found in it.
+            Operation::String { items, into, .. } if matches!(*into.kind, cobaltite_runtime::Kind::Text) => {
+                let moved = |p: &Place| {
+                    std::ptr::eq(p, into) || items.iter().any(|(i, _)| matches!(i, Operand::Item(i) if std::ptr::eq(p, i) && unknown::moves_characters(i, into)))
+                };
+                let mut uses = unknown::places(operation).unwrap_or_default();
+                uses.retain(|p| !moved(*p));
+                uses
+            }
             _ => match unknown::places(operation) {
                 Some(places) => places,
                 None => return Err(Problem::Text(self.unknown_somewhere())),

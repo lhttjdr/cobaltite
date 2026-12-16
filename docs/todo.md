@@ -5,8 +5,8 @@
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
 Still open:
 
-- The picture in the desktop application shows the tables, but not the text of each
-  statement; the terminal has that. It was not tried in the window.
+- The picture in the desktop application shows the text of each statement on the line to its
+  tables (see input.md), but it was not tried in the window, only type-checked.
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as subset pointers of DL/I.
 
@@ -18,10 +18,9 @@ cobaltite was found not to have, checked here as noted:
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: done for MOVE, see "Parameters" in input.md. Still to do: STRING,
-  INSPECT, UNSTRING and functions such as TRIM over bytes which are not known stop the program, though
-  STRING of characters could move them on as MOVE does; the GUI and the API do not show that a table was
-  found from part of a text (`Transfer::partial`).
+- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
+  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
+  are not known stop the program.
 
 ## Pro*COBOL
 
@@ -33,16 +32,6 @@ reading the code.
 
 Precompiler options:
 
-1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE, UNSAFE_NULL and VARCHAR
-   are taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with
-   the status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28); VARCHAR makes a group of two items
-   at level 49 a VARCHAR (14-31, 4-21; see 5), and cannot be given inline. Not yet: PICX (14-25),
-   SELECT_ERROR (14-27), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9, Table 8-6), DEFINE (14-14),
-   COMMON_PARSER (11.1 and later); they are refused. With MODE=ANSI14 the manual says on 3-11 and 3-12 that COMMIT
-   and ROLLBACK close all cursors, but Table 14-1 that CLOSE_ON_COMMIT is NO: they may be closed. With ANSI14, 8-2
-   says that SQLSTATE is not supported, Table 8-5 that it is a status variable: refused. What OPEN of an open
-   cursor does with MODE=ANSI is not told (5-11): refused. A compiled program refuses what would not be known, as
-   a NULL with UNSAFE_NULL=YES (5-4). **run**
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
@@ -53,20 +42,9 @@ Precompiler options:
 Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
-9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
-   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
-   manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4
-   that it is no error with DBMS=V7 or V8. With MODE=ANSI, ANSI14 and ANSI13 it is cut without an error, and
-   SQLSTATE is 01004 (G 5-5, Table 8-4 on 8-23). A number too large, and a text for `PIC N`, are still errors of the
-   description. No answer can set `SQLWARN` (G 8-8). **run**
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
     UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
     ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
-11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
-    NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
-    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). With MODE=ORACLE an SQLCODE of its own,
-    without the SQLCA, is taken as the status variable, which the manual does not say: with MODE=ORACLE "you use
-    SQLCODE, declared by including SQLCA" (G 2-8). **run**
 
 Statements:
 
@@ -108,40 +86,6 @@ Statements:
 
 Dynamic SQL:
 
-23. Done in part: ANSI dynamic SQL (G ch. 10, appendix E). With DYNAMIC=ANSI `ALLOCATE`, `DEALLOCATE`, `SET` and `GET
-    DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING` or `INTO [SQL] DESCRIPTOR` of
-    EXECUTE, OPEN and FETCH are understood and executed, with `GLOBAL` or `LOCAL` and a name in a literal or a host
-    variable; `FOR n` is understood. Without DYNAMIC=ANSI they are refused. TYPE_CODE=ORACLE takes the codes of Table
-    11-2 (11-12), TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. A column of `columns`
-    has `oracle-type` and `oracle-length` for DESCRIBE OUTPUT (see input.md). What is not there:
-    - the Oracle types NUMBER (2), VARNUM (6), DATE (12), VARCHAR (9), RAW (23), LONG RAW (24) and the like for the
-      DATA of an item, and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING: the
-      manual does not say which COBOL datatype the ANSI types are for, and Table 11-2 has the others as formats which
-      no COBOL datatype has (4-4 to 4-8);
-    - LENGTH without a value when TYPE_CODE=ANSI (the default lengths are not in the manual), RETURNED_LENGTH for
-      anything but VARCHAR2 (1) and LONG (8) ("undefined for fixed-length character types", 10-12, 10-19), and
-      RETURNED_LENGTH in PIC S9(9) COMP, which 10-4 does not allow and the example on 10-6 has;
-    - what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not
-      (10-10, 10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number
-      of the bind variables, OPEN without USING for a statement which has them (10-18), and an `item_number` which is
-      not above 0 (10-11). Looked for in the Programmer's Guide 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1,
-      12.2, 18, 19, 20, 21, 23 and 26 (chapter 10, appendix E, Table 8-4), the Release Notes 12.1 to 23, Getting
-      Started 8.1.6 to 10.2, the Pro*COBOL Supplement and the Pro*C/C++ Programmer's Guide 1.8, and the SQL Language
-      Reference 19, 23 and 26. Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index",
-      but not which statements give them; in the text of the PDF their Oracle errors are not aligned with their rows.
-    - the names of bind variables which DESCRIBE INPUT gives are those of the text of the statement, as it is written.
-    What the manual leaves open:
-    - INTO DESCRIPTOR of EXECUTE and OPEN is refused: the manual says that it is for the DML returning clause (10-17,
-      10-18), but not which descriptor the host variables of RETURNING belong to. Looked for in the Programmer's
-      Guide 8.0.5 to 26 (chapter 10, appendix E, the sample programs), the SQL Language Reference 19, 23 and 26
-      ("output bind variables" is only in the example "Inserting Using Bind Variables", without a definition or
-      descriptors), and the Pro*C/C++ Programmer's Guide 19 (ANSI Dynamic SQL, "The DML Returning Clause", Method 4):
-      they say that EXECUTE has two descriptors "to support DML RETURNING", that the INTO clause "implements" it,
-      and that returning clauses are not supported with value semantics, but none says which descriptor the host
-      variables are in, and none has an example with RETURNING and a descriptor. The Pro*C/C++ guide says that a
-      returning clause which affects more than a single row is not supported by ANSI dynamic SQL.
-    - FETCH ... USING DESCRIPTOR is taken as INTO DESCRIPTOR: the example on 10-7 writes USING, the syntax on 10-19
-      INTO.
 24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
 26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
 27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and

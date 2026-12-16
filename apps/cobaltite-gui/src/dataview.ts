@@ -133,7 +133,7 @@ export class DataView extends ProgramGraph {
         // The first one starts with an arrow, the last one ends with it.
         d: (x.reads ? line(true) : "") + (x.writes || !x.reads ? line(false) : ""),
         about: [`${nodes[from].label} ${arrow} ${nodes[to].label}`, !x.reads && !x.writes && t.data.control, x.unsure && t.data.unsure,
-          x.inputs.length && t.data.seenWith(x.inputs), lines(x.places)].filter(Boolean).join("\n"),
+          x.inputs.length && t.data.seenWith(x.inputs), x.partial && t.data.partial, ...x.texts.map(shown), lines(x.places)].filter(Boolean).join("\n"),
       };
     });
     return { nodes, boxes, links, width: x - GAP_X + MARGIN, height: Math.max(...boxes.map((b) => b.y)) + BOX_HEIGHT + MARGIN };
@@ -146,9 +146,12 @@ function joined(transfers: DataTransfer[]): DataTransfer[] {
   for (const x of transfers) {
     const all = out.get(x.store);
     if (!all) {
-      out.set(x.store, { ...x, places: [...x.places], inputs: [...x.inputs] });
+      out.set(x.store, { ...x, places: [...x.places], inputs: [...x.inputs], texts: [...x.texts] });
       continue;
     }
+    // Found from all of a text somewhere.
+    all.partial &&= x.partial;
+    all.texts = [...new Set([...all.texts, ...x.texts])];
     all.reads ||= x.reads;
     all.writes ||= x.writes;
     all.unsure ||= x.unsure;
@@ -158,4 +161,9 @@ function joined(transfers: DataTransfer[]): DataTransfer[] {
     all.places.push(...x.places);
   }
   return [...out.values()];
+}
+
+/** A text of dynamic SQL: a part which is not known is `…`, as in the terminal. */
+function shown(text: string): string {
+  return text.replaceAll("\uFFFC", "…");
 }
