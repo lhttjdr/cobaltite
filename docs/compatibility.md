@@ -1031,8 +1031,10 @@ open points (references with `XMLSS` in native code; the case of the letters of 
 declaration for a receiver which is not national, and names which start with `xml`) are in none, and Enterprise
 Developer 3.0 and 4.0 do not have the sentence on references at all. Net Express 4.0 (`lrpdfc`) and 5.0 (`lhclan`) and
 Server Express 4.0 (`lrclan`) have `XML PARSE` with the events of IBM Enterprise COBOL 3, which is `COMPAT`; Net
-Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements. The contents of Net
-Express 5.0 list a page for `XML GENERATE` (`lhpdfc0g.htm`), which the copy here does not have (2026-12-17). The
+Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements. Net
+Express 5.0 has `XML GENERATE` (`lhpdfc0g.htm`, fetched later) in the words of IBM Enterprise COBOL 3, without `WITH
+XML-DECLARATION`, and tells none of the four points: its only example of `hex.` is pairs of zero digits, which show no
+letters. Its conversion of floating-point items is that of the pages of Visual COBOL. The
 default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
 ### Object-oriented COBOL of IBM
