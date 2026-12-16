@@ -401,14 +401,15 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-  Other dialects of FLAG as errors are refused. The manual tells what they have (HRLHLHNOTN of Enterprise
-  Developer 11.0): ANS85 adds to ANS'74, VSC2 to ANS85, COB370 to VS COBOL II, OS390 to COBOL/370 and ENT to
-  OS/390, XOPEN and ISO2002 to ANS85; MF has all but NET and JVM. So `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`,
-  `"ENTCOBOL"`, `"XOPEN"`, `"ISO2002"` and `"MF"` could be done, but the 357 marks in `Cobol.kg` only say which of
-  OSVS, DOSVS and VSC2 lack a box, not its icons (a box of `MF`, of `ISO2002`, of `MF XOPEN` and of `NET` have the
-  same mark). Each mark would need the icons of its box, which `reference/micro-focus/boxes/marked.tsv` has for
-  its 586 boxes but without the place in the grammar, so they are to be matched by hand; then a term for each
-  dialect follows from the icons. `SAA` and `MVS` have no icon in that legend and would stay refused.
+- For `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"` (see compatibility.md), boxes
+  without a mark of their own are not reported, as the grammar has no part for just what they box:
+  the literals and `SUPPRESS` of `COPY` (not in `Cobol.kg`); boxes which only make something optional (the paragraphs of the
+  configuration section, the lower bound of `OCCURS`, the header of a section in `DECLARATIVES`); `ZEROS` and
+  `ZEROES` of `BLANK WHEN` (the rule `zero` is shared); `INDEXED BY` repeated in `OCCURS`; `COMP` (row 252, though
+  `COMP` is of ANS'74) and `COMP-5` (row 258, unsure); sentences without a section in the procedure division
+  (rows 313, 316, 319, 583, 584; the rule is shared); a function name after `ACCEPT ... FROM` (the same part as
+  a mnemonic name) and `DISPLAY ... UPON` (row 391, likely); `GOBACK` (row 408; see the boxes below);
+  `RETURNING` in the header of the procedure division; `ID` in the other units.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
   sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the

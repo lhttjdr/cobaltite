@@ -294,7 +294,11 @@ impl Settings {
     /// Refuses flags which are errors for a dialect of which the grammars do not know what it lacks.
     fn flags_known(&self, s: &Setting) -> Result<(), String> {
         let as_errors = matches!(self.flag_as, Some('S' | 'E'));
-        match self.flag.as_deref().filter(|f| as_errors && !["OSVS", "DOSVS", "VSC2"].contains(f)) {
+        // OSVS, DOSVS and VSC2 by the marks of the grammar, the others by the icons on the boxes
+        // of the Language Reference (HRLHLHNOTN). SAA, MVS and the rest have no icon, and no
+        // manual lists FLAG"XOPEN".
+        let known = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+        match self.flag.as_deref().filter(|f| as_errors && !known.contains(f)) {
             Some(flag) => {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
@@ -1116,6 +1120,21 @@ mod tests {
         for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\"", "TRUNC\"ACU\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+    }
+
+    /// FLAG with FLAGAS"S" or "E" is known for the dialects with icons on the boxes of the Language
+    /// Reference (HRLHLHNOTN), and for OSVS, DOSVS and VSC2; not for SAA, MVS and the others.
+    #[test]
+    fn micro_focus_flags_as_errors() {
+        for known in ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF", "ROCKET"] {
+            let line = format!("FLAG\"{known}\" FLAGAS\"S\"");
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll), [""; 0], "{line}");
+        }
+        for unknown in ["SAA", "MVS", "ANS74", "XOPEN", "BS2000"] {
+            let line = format!("FLAG\"{unknown}\" FLAGAS\"E\"");
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].ends_with(&format!("as what {unknown} lacks is not known")), "{all:?}");
         }
     }
 
