@@ -1414,7 +1414,11 @@ fn commit_of_pro_cobol() {
     let for_update = "SELECT NAME FROM CUST FOR UPDATE";
     assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x'}"), ("A    \n".to_string(), Err(unknown.to_string())));
     assert_eq!(after(for_update, "SQL{COMMIT FORCE '22.31.83'}"), stays);
-    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' FORCE 'y'}"), stays);
+    // RELEASE comes after COMMENT, and is not shown after FORCE (G E-11).
+    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(after(for_update, "SQL{COMMIT WORK COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT WORK RELEASE}"), stays);
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT RELEASE}"), stays);
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
@@ -1423,8 +1427,9 @@ fn commit_of_pro_cobol() {
     refused("SQL{COMMIT COMMENT '123456789012345678901234567890123456789012345678901'}.", "has a comment of 51 characters, of which there can be 50 at most");
     // Fifty characters are allowed.
     assert!(lowered_for(&source("SQL{COMMIT COMMENT '12345678901234567890123456789012345678901234567890'}."), true).is_ok());
-    // The manual does not show RELEASE with COMMENT or FORCE.
-    refused("SQL{COMMIT COMMENT 'x' RELEASE}.", "not understood");
+    // COMMENT and FORCE are alternatives, and RELEASE follows COMMENT, not FORCE.
+    refused("SQL{COMMIT COMMENT 'x' FORCE 'y'}.", "not understood");
+    refused("SQL{COMMIT FORCE 'x' RELEASE}.", "not understood");
     refused("SQL{COMMIT RELEASE FORCE 'x'}.", "not understood");
     let errors = lowered(&source("SQL{COMMIT FORCE '22.31.83'}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: COMMIT FORCE '22.31.83', as COMMENT and FORCE of COMMIT are of Pro*COBOL")), "{errors:?}");

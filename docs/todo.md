@@ -94,8 +94,11 @@ Statements:
       Supplement: they say only that a SQL-CURSOR variable "is implemented as a COBOL group item in the code that
       Pro*COBOL generates" (6-22). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the options.
       **parse, run**
-    - `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE` is not understood: where `RELEASE` stands among them
-      the manual does not show (E-11). **parse**
+    - Done: `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE`. The syntax diagram of E-11 (checked in
+      the 26 guide, `img/commit.png`, whose diagram is the same shape as the text of 10.2) is
+      `COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`: COMMENT and FORCE are
+      alternatives, and RELEASE follows COMMENT, not FORCE. `COMMIT COMMENT 'x' FORCE 'y'` and
+      `COMMIT FORCE 'x' RELEASE` are refused.
     - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
       table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
@@ -531,9 +534,18 @@ Seen in programs, and not parsed yet:
 Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
-  their parameters are known in the section, but not their types, and the arguments are not checked
-  against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
-  a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
+  not executed. Their parameters and RETURNING item have their types in the section, as do locals of
+  DECLARE: binary-* (binary-long, binary-double etc.), pointer or typedef-name (HRLHLHPDF601), and a local
+  cannot have a group TYPEDEF (GUID-A509BE56). PERFORM and the function form check the number of arguments,
+  that each fits its parameter type (MOVE), that BY CONTENT has a BY REFERENCE parameter, that BY REFERENCE
+  has the same TYPEDEF or definition (one byte of PIC X excepted), and that RETURNING fits its item
+  (GUID-7241BE36, GUID-FF194F09). Still open: no manual here says what type a parameter or RETURNING item
+  has when `AS type-name` is left out; GUID-7241BE36 says BY VALUE/BY REFERENCE must be the same, while
+  PERFORM format 4 says the section mode is used when they differ, and its rule for constant arguments is
+  not clear; some pointer cases are not checked. Visual COBOL and Enterprise Developer 10.0 and 11.0 have no
+  parameterized section pages and no format 4 of PERFORM. What `DECLARE` declares is known to the end of the
+  paragraph or section; whether a statement such as `IF` is a block of its own is not told in 9.0 to 11.0
+  (GUID-E7356F19).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
