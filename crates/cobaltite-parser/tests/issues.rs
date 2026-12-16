@@ -840,6 +840,9 @@ fn concatenation_of_micro_focus() {
     // Literals, of which all but the first can be constants, stay literals; a name first is not one.
     assert_eq!(count("DISPLAY \"A\" & \"B\" \"D\" & K"), 0);
     assert_eq!(count("DISPLAY K & \"C\""), 1);
+    // A number too, which is not a string (GUID-03C3FE69).
+    assert_eq!(count("SET A TO 23 & \" is a number\""), 0);
+    assert_eq!(count("DISPLAY 23 & \" is a number\" & A"), 0);
 }
 
 /// It can be on several lines, with comments between them and numbers around them.
