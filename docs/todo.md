@@ -99,6 +99,14 @@ Statements:
       only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
       says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
       10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
+    - Cursor variables (`ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv`), `CONTEXT ALLOCATE`, `USE` and `FREE`, and
+      the `LOB` statements stay refused, and not only because they are not parsed: each needs a host variable of a
+      pseudotype, SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE (E-7, E-37, 6-22,
+      12-6, 4-25), and no manual tells what the precompiler replaces it with. Looked for in the Programmer's Guide of
+      8.0.5 to 26, the Release Notes of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8
+      Supplement: they say only that a SQL-CURSOR variable "is implemented as a COBOL group item in the code that
+      Pro*COBOL generates" (6-22). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the options.
+      **parse, run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
