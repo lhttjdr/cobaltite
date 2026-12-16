@@ -94,7 +94,7 @@ Open:
    of precompilers.
 4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
    migration guide are not in `reference/` (listed there as not found).
-5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL; what `reference/`
+5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
    has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
    extend 9.0 to 10.2 themselves; RM/COBOL manuals before 12; the Japanese text of the Hitachi
    change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
@@ -463,10 +463,12 @@ What `cobaltite run` does not support is in the table of
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
-   IBM: there only those which the Language Reference of its version has (`OF_IBM` in
-   `crates/cobaltite-ir/src/functions.rs`). Without `--strict` the parser takes the functions of all
-   dialects, so the marks of the grammar do not help there. The version of IBM is that of `syntax` in the
-   rules (`syntax = "IBM:6.2"`): `--dialect IBM:6.2` with `--rules` does not change it.
+   IBM and Micro Focus: there only those which the Language Reference of the version or level has
+   (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
+   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, the levels below 11.
+   Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
+   not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
+   `--dialect IBM:6.2` with `--rules` does not change it.
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):

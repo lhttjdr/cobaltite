@@ -569,6 +569,21 @@ does not have yet, by the Language Reference of that version: `TRIM` with `IBM:6
 those of 5.2, as the Migration Guide of 6.4 tells what 5.1 changed. Of a version which is not among these,
 the functions are not known, and every one is refused.
 
+For Micro Focus the same goes by the level of `MFLEVEL` in `syntax` (`syntax = "MF:21"`), with the
+functions of its Language References (`OF_MF` in `crates/cobaltite-ir/src/functions.rs`). Net Express 3.0,
+3.1 and 4.0, Server Express 2.0 and Visual COBOL and Enterprise Developer 3.0 and 4.0 (levels 11 to 19)
+have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`). 5.0 (level 20) adds `ULENGTH`, `UPOS`, `USUBSTR`,
+`USUPPLEMENTARY`, `UVALID` and `UWIDTH`; 6.0 (21) `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `HEX-OF`,
+`HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, and `BOOLEAN-OF-INTEGER` and
+`INTEGER-OF-BOOLEAN`, which have pages but no line in the table; 7.0, of the same level, `TEST-DATE-YYYYMMDD`
+and `TEST-DAY-YYYYDDD`; 8.0 (22) `COMBINED-DATETIME`, the five `FORMATTED-` functions,
+`INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
+and `UUID4`; 9.0 `CONTENT-OF`, which only its books have, not those of 10.0 and 11.0. A level has the
+functions of all its products. Levels 13 to 18 (Net Express 5.0 to 6.0, Visual COBOL R1 to 2.2), whose
+books are not here, are taken to have the 56 of the levels before and after them. Below level 11 the
+functions are not known (the books of Object COBOL 4.1 here have no chapter on them), and every one is
+refused. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
 large for such an item there is a size error, which cobc finds only if it has as many digits
