@@ -347,11 +347,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-- With `$SET OSVS`, `CLASS NOTE IS 'A'.` in `SPECIAL-NAMES` gets no objection to `NOTE` from strict mode for Micro
-  Focus when the parser also has the dialect (`ParserConfig::dialect`, as the command line and the backend), while
-  strict mode alone objects to it (`reserved_words_as_special_names_and_screen_names`). Not yet looked into how it
-  is parsed then.
-
 Parsed, but not executed, and partly not checked:
 
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
