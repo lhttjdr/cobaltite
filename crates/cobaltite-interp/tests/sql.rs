@@ -1524,4 +1524,334 @@ fn explain_and_auditing_statements() {
     assert_eq!(after(for_update, "SQL{EXECUTE IMMEDIATE 'EXPLAIN PLAN FOR SELECT A FROM T2'}"), stays);
     // A cursor which is not FOR UPDATE stays open across them with MODE=ORACLE.
     assert_eq!(after("SELECT NAME FROM CUST", "SQL{AUDIT SELECT TABLE}"), stays);
+
+/// Oracle dynamic SQL Method 4 of Pro*COBOL (G chapter 11): the SQLDA which the program declares,
+/// SQLADR, SQLNUL and SQLPRC, DESCRIBE BIND VARIABLES FOR, DESCRIBE SELECT LIST FOR, OPEN ... USING
+/// DESCRIPTOR and FETCH ... USING DESCRIPTOR.
+#[test]
+fn oracle_method_4() {
+    let data = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 3 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 SELDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 SELDVAR OCCURS 3 TIMES.
+      10 SELDV PIC S9(9) COMP.
+      10 SELDFMT PIC S9(9) COMP.
+      10 SELDVLN PIC S9(9) COMP.
+      10 SELDFMTL PIC S9(4) COMP.
+      10 SELDVTYP PIC S9(4) COMP.
+      10 SELDI PIC S9(9) COMP.
+      10 SELDH-VNAME PIC S9(9) COMP.
+      10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDI-VNAME PIC S9(9) COMP.
+      10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDFCLP PIC S9(9) COMP.
+      10 SELDFCRCP PIC S9(9) COMP.
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 XBNDDIVNAME. 05 BND-DI-VNAME OCCURS 3 TIMES PIC X(10).
+01 XSELDI. 05 SEL-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XSELDV. 05 SEL-DV OCCURS 3 TIMES PIC X(10).
+01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 DYN-STATEMENT PIC X(80) VALUE "SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS".
+01 J PIC S9(4) COMP.
+01 PRECISION PIC S9(9) COMP.
+01 SCALE PIC S9(9) COMP.
+01 NULL-STATUS PIC S9(9) COMP.
+01 DISPLAY-LENGTH PIC S9(9) COMP.
+"#;
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let procedure = r#"
+MOVE 3 TO SQLDNUM IN BNDDSC.
+MOVE 3 TO SQLDNUM IN SELDSC.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 3
+    MOVE SPACES TO BND-DV(J)
+    MOVE SPACES TO BND-DH-VNAME(J)
+    MOVE SPACES TO BND-DI-VNAME(J)
+    MOVE SPACES TO SEL-DV(J)
+    MOVE SPACES TO SEL-DH-VNAME(J)
+    MOVE 10 TO BNDDH-MAX-VNAMEL(J)
+    MOVE 10 TO BNDDI-MAX-VNAMEL(J)
+    MOVE 10 TO SELDH-MAX-VNAMEL(J)
+    MOVE 0 TO BND-DI(J)
+    MOVE 0 TO SEL-DI(J)
+    CALL "SQLADR" USING BND-DV(J) BNDDV(J)
+    CALL "SQLADR" USING BND-DH-VNAME(J) BNDDH-VNAME(J)
+    CALL "SQLADR" USING BND-DI(J) BNDDI(J)
+    CALL "SQLADR" USING BND-DI-VNAME(J) BNDDI-VNAME(J)
+    CALL "SQLADR" USING SEL-DV(J) SELDV(J)
+    CALL "SQLADR" USING SEL-DH-VNAME(J) SELDH-VNAME(J)
+    CALL "SQLADR" USING SEL-DI(J) SELDI(J)
+END-PERFORM.
+SQL{PREPARE SQLSTMT FROM :DYN-STATEMENT}.
+SQL{DECLARE EMPCURSOR CURSOR FOR SQLSTMT}.
+SQL{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}.
+DISPLAY SQLDFND IN BNDDSC.
+DISPLAY BNDDH-CUR-VNAMEL(1).
+DISPLAY BND-DH-VNAME(1).
+MOVE SQLDFND IN BNDDSC TO SQLDNUM IN BNDDSC.
+MOVE 1 TO BNDDVTYP(1).
+MOVE "625" TO BND-DV(1).
+MOVE 3 TO BNDDVLN(1).
+SQL{OPEN EMPCURSOR USING DESCRIPTOR BNDDSC}.
+SQL{DESCRIBE SELECT LIST FOR SQLSTMT INTO SELDSC}.
+DISPLAY SQLDFND IN SELDSC.
+MOVE SQLDFND IN SELDSC TO SQLDNUM IN SELDSC.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > SQLDNUM IN SELDSC
+    CALL "SQLNUL" USING SELDVTYP(J) SELDVTYP(J) NULL-STATUS
+    DISPLAY SELDVTYP(J) NULL-STATUS
+    IF SELDVTYP(J) = 2
+        CALL "SQLPRC" USING SELDVLN(J) PRECISION SCALE
+        DISPLAY PRECISION SCALE
+        IF PRECISION = 0
+            MOVE 10 TO DISPLAY-LENGTH
+        ELSE
+            COMPUTE DISPLAY-LENGTH = PRECISION + 2
+        END-IF
+        MOVE DISPLAY-LENGTH TO SELDVLN(J)
+    END-IF
+    MOVE 1 TO SELDVTYP(J)
+END-PERFORM.
+DISPLAY SEL-DH-VNAME(2).
+SQL{FETCH EMPCURSOR USING DESCRIPTOR SELDSC}.
+DISPLAY "[" SEL-DV(1) "]".
+DISPLAY "[" SEL-DV(2) "]".
+DISPLAY "[" SEL-DV(3) "]".
+DISPLAY SEL-DI(1) SEL-DI(2) SEL-DI(3).
+DISPLAY SQLCODE.
+SQL{CLOSE EMPCURSOR}.
+"#;
+    // DESCRIBE SELECT LIST FOR ... is the same as DESCRIBE ... INTO (G 11-17), so both forms run,
+    // with the columns answer by the text of the prepared statement.
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS'\nwith = { 'BONUS' = 625 }\nrows = [['MARTIN', 7654, 482.50]]\n\
+        [[sql]]\nstatement = 'SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS'\ncolumns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'EMPNO', oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 }, { name = 'COMM', oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 1 }]\n";
+    // The manual's example has 482.50 in a NUMBER(7,2) column, coerced to VARCHAR2 with a length of 9,
+    // right-justified: the rows of the description have the number as they write it (482.5), as they
+    // do not tell its scale.
+    let expected = "+000000001\n\
+        +0005\n\
+        BONUS     \n\
+        +000000003\n\
+        +0001+000000001\n\
+        +0002+000000000\n\
+        +000000004+000000000\n\
+        +0002+000000001\n\
+        +000000007+000000002\n\
+        EMPNO     \n\
+        [MARTIN    ]\n\
+        [  7654    ]\n\
+        [    482.5 ]\n\
+        +000000000+000000000+000000000\n\
+        +0000000000\n";
+    let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, expected);
+    let plain = procedure.replace("DESCRIBE SELECT LIST FOR SQLSTMT INTO SELDSC", "DESCRIBE SQLSTMT INTO SELDSC");
+    assert_ne!(plain, procedure);
+    let (out, result, _) = outcome_with(toml, &program(&plain), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, expected);
+}
+
+/// EXECUTE ... USING DESCRIPTOR of Oracle dynamic SQL Method 4 (G 11-17, 11-29, 11-30): a statement
+/// which is not a query, with the values in the bind SQLDA, and FOR :n of host tables.
+#[test]
+fn oracle_method_4_execute() {
+    let data = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 3 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 TBL. 05 TBL-E OCCURS 2 TIMES PIC X(5).
+01 DYN-STATEMENT PIC X(80) VALUE "DELETE FROM T WHERE ID = :ID".
+01 N PIC S9(4) COMP VALUE 2.
+"#;
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let procedure = r#"
+MOVE 1 TO SQLDNUM IN BNDDSC.
+MOVE 10 TO BNDDH-MAX-VNAMEL(1).
+CALL "SQLADR" USING BND-DV(1) BNDDV(1)
+CALL "SQLADR" USING BND-DH-VNAME(1) BNDDH-VNAME(1)
+SQL{PREPARE S1 FROM :DYN-STATEMENT}.
+SQL{DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC}.
+DISPLAY SQLDFND IN BNDDSC.
+MOVE 1 TO BNDDVTYP(1).
+MOVE "7" TO BND-DV(1).
+MOVE 1 TO BNDDVLN(1).
+SQL{EXECUTE S1 USING DESCRIPTOR BNDDSC}.
+DISPLAY SQLCODE.
+MOVE "100" TO TBL-E(1).
+MOVE "200" TO TBL-E(2).
+MOVE 1 TO BNDDVTYP(1).
+MOVE 5 TO BNDDVLN(1).
+CALL "SQLADR" USING TBL-E(1) BNDDV(1)
+SQL{FOR :N EXECUTE S1 USING DESCRIPTOR BNDDSC}.
+DISPLAY SQLCODE.
+"#;
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'DELETE FROM T WHERE ID = :ID'\nwith = { 'ID' = 7 }\nsqlcode = 0\n\
+        [[sql]]\nstatement = 'DELETE FROM T WHERE ID = :ID'\nwith = { 'ID(1)' = 100, 'ID(2)' = 200 }\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    // SQLDFND = 1 (the placeholder ID); SQLCODE 0 after each EXECUTE, matched by the values.
+    assert_eq!(out, "+000000001\n+0000000000\n+0000000000\n", "{out}");
+}
+
+/// FETCH ... FOR :n USING DESCRIPTOR of Oracle dynamic SQL Method 4: the table of buffers of each
+/// select-list item, one after the other at SELDVLN bytes (G 11-29).
+#[test]
+fn oracle_method_4_fetch_for() {
+    let data = r#"
+01 SELDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 SELDVAR OCCURS 2 TIMES.
+      10 SELDV PIC S9(9) COMP.
+      10 SELDFMT PIC S9(9) COMP.
+      10 SELDVLN PIC S9(9) COMP.
+      10 SELDFMTL PIC S9(4) COMP.
+      10 SELDVTYP PIC S9(4) COMP.
+      10 SELDI PIC S9(9) COMP.
+      10 SELDH-VNAME PIC S9(9) COMP.
+      10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDI-VNAME PIC S9(9) COMP.
+      10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDFCLP PIC S9(9) COMP.
+      10 SELDFCRCP PIC S9(9) COMP.
+01 XSELDV. 05 SEL-DV OCCURS 2 TIMES PIC X(5).
+01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 2 TIMES PIC X(10).
+01 XSELDI. 05 SEL-DI OCCURS 2 TIMES PIC S9(9) COMP.
+01 DYN-STATEMENT PIC X(80) VALUE "SELECT NAME FROM T".
+01 N PIC S9(4) COMP VALUE 2.
+"#;
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let procedure = r#"
+MOVE 1 TO SQLDNUM IN SELDSC.
+MOVE 10 TO SELDH-MAX-VNAMEL(1).
+CALL "SQLADR" USING SEL-DV(1) SELDV(1)
+CALL "SQLADR" USING SEL-DH-VNAME(1) SELDH-VNAME(1)
+CALL "SQLADR" USING SEL-DI(1) SELDI(1)
+SQL{PREPARE S1 FROM :DYN-STATEMENT}.
+SQL{DECLARE C1 CURSOR FOR S1}.
+SQL{OPEN C1}.
+SQL{DESCRIBE SELECT LIST FOR S1 INTO SELDSC}.
+MOVE 1 TO SELDVTYP(1).
+MOVE 5 TO SELDVLN(1).
+SQL{FOR :N FETCH C1 USING DESCRIPTOR SELDSC}.
+DISPLAY "[" SEL-DV(1) "]".
+DISPLAY "[" SEL-DV(2) "]".
+DISPLAY SEL-DI(1) SEL-DI(2).
+DISPLAY SQLCODE.
+SQL{CLOSE C1}.
+"#;
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT NAME FROM T'\nrows = [['AAA'], ['BBB']]\n\
+        [[sql]]\nstatement = 'SELECT NAME FROM T'\ncolumns = [{ name = 'NAME', oracle-type = 1, oracle-length = 5, nullable = 0 }]\n";
+    let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, "[AAA  ]\n[BBB  ]\n+000000000+000000000\n+0000000000\n", "{out}");
+}
+
+/// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale
+/// in the low and next-higher bytes of the length, the high bit of the datatype code and the NULL
+/// status, and the exceptions of SQLPR2.
+#[test]
+fn oracle_sqlda_routines() {
+    let data = "01 LEN PIC S9(9) COMP. 01 PRECISION PIC S9(9) COMP. 01 SCALE PIC S9(9) COMP.
+        01 TYP PIC S9(4) COMP-5. 01 NULL-STATUS PIC S9(9) COMP.
+        01 BUF. 05 BUF-B PIC X(8). 01 ADDR PIC S9(9) COMP.";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let procedure = r#"
+MOVE 1794 TO LEN.
+CALL "SQLPRC" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+MOVE 1533 TO LEN.
+CALL "SQLPRC" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+MOVE 32385 TO LEN.
+CALL "SQLPRC" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+CALL "SQLPR2" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+MOVE -32766 TO TYP.
+CALL "SQLNUL" USING TYP TYP NULL-STATUS.
+DISPLAY TYP NULL-STATUS.
+MOVE 2 TO TYP.
+CALL "SQLNUL" USING TYP TYP NULL-STATUS.
+DISPLAY TYP NULL-STATUS.
+CALL "SQLADR" USING BUF ADDR.
+IF ADDR = 0 DISPLAY "NO ADDRESS" ELSE DISPLAY "ADDRESS".
+"#;
+    let (out, result, _) = outcome_with("", &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    // 1794 = 7 * 256 + 2: precision 7, scale 2. 1533 = 5 * 256 + 253: precision 5, scale -3.
+    // 32385 = 126 * 256 + 129: FLOAT or DOUBLE PRECISION (Table 11-4 on 11-15): SQLPRC gives zero,
+    // SQLPR2 gives 126 and -127. -32766 has the high bit set: VARCHAR2 (1) which allows NULL.
+    let expected = "+000000007+000000002\n\
+        +000000005-000000003\n\
+        +000000000+000000000\n\
+        +000000126-000000127\n\
+        +00002+000000001\n\
+        +00002+000000000\n\
+        ADDRESS\n";
+    assert_eq!(out, expected);
 }

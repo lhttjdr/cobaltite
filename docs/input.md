@@ -296,6 +296,17 @@ NULL values), `octet-length`, `internal-length`, `character-set`, `national-char
 for a character column, 0 otherwise). A column has either `type` and `length` of Db2 or these, not both.
 `DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
 
+The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or
+quotes: `DESCRIBE [SELECT LIST FOR] statement INTO group`, `DESCRIBE BIND VARIABLES FOR statement INTO group`,
+and `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2,
+chapter 11; see `docs/todo.md` #22 for what is not there). `DESCRIBE BIND VARIABLES FOR` takes the names of the
+placeholders from the text of the prepared statement, so it needs no answer. `DESCRIBE SELECT LIST FOR`
+needs one with `columns`, as for `DESCRIBE OUTPUT`, and for the SQLDA `nullable` is required, and `precision`
+and `scale` for a NUMBER column. `OPEN` and `EXECUTE ... USING DESCRIPTOR` take the values of the bind
+variables from the buffers which the SQLDA addresses, and match an answer by their names in the text of the
+statement; `FETCH ... USING DESCRIPTOR` puts the rows into those buffers, with the types and lengths of the
+SQLDA.
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a

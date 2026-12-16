@@ -6,7 +6,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
-use cobaltite_ir::{declared_uses, Address, AreasUse, Expression, Place, Position, Sql, SqlAction, Subscript};
+use cobaltite_ir::{declared_uses, Address, AreasUse, Argument, Expression, Passing, Place, Position, Sql, SqlAction, Subscript};
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -93,6 +93,10 @@ impl Memory for Machine<'_> {
         self.place_at(address, size, kind, name).map_err(to_wrong)
     }
 
+    fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Place, Wrong> {
+        self.place_at(address, size, kind, name).map_err(to_wrong)
+    }
+
     fn part_of(&self, p: &Place, offset: usize, size: usize, kind: Kind) -> Place {
         Place { address: p.address + offset, size, kind: Rc::new(kind), ..p.clone() }
     }
@@ -104,6 +108,75 @@ impl Memory for Machine<'_> {
 }
 
 impl Machine<'_> {
+    /// The integer in an argument of a routine of SQLLIB.
+    fn oracle_argument(&self, a: &Argument, what: &str) -> Result1<i128> {
+        let value = self.evaluate(&Expression::Item(a.place.clone()))?;
+        value.to_integer().ok_or_else(|| Problem::Text(format!("{what} {} is not an integer", a.place.name)))
+    }
+
+    /// Puts an integer into an argument of a routine of SQLLIB.
+    fn oracle_put(&mut self, a: &Argument, n: i128) -> Result1<()> {
+        let range = self.range(&a.place)?;
+        let kind = a.place.kind.clone();
+        self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Number(Decimal::new(n, 0)))
+    }
+
+    /// CALL of a routine of the SQLLIB of Pro*COBOL: SQLADR, SQLPRC, SQLPR2 and SQLNUL
+    /// (Pro*COBOL Programmer's Guide 11-10, 11-14, 11-15). Gives whether it was one.
+    pub(crate) fn call_oracle(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+        if self.programs[self.current.program].oracle.is_none() {
+            return Ok(false);
+        }
+        let routine = name.to_uppercase();
+        let count = match routine.as_str() {
+            "SQLADR" => 2,
+            "SQLPRC" | "SQLPR2" | "SQLNUL" => 3,
+            _ => return Ok(false),
+        };
+        let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
+        if args.len() != count {
+            return Err(Problem::Text(format!("CALL \"{routine}\" needs {count} arguments, not {}", args.len())));
+        }
+        match routine.as_str() {
+            // "A call to SQLADR stores the address of BUFFER in ADDRESS."
+            "SQLADR" => {
+                let range = self.range(&args[0].place)?;
+                let address = self.address_at(range.start, &args[0].place.name)?;
+                self.oracle_put(args[1], address as i128)?;
+            }
+            // "VALUE-TYPE: a 2-byte integer variable that stores the datatype code of a
+            // select-list column. TYPE-CODE: ... the datatype code of the select-list column
+            // with the high-order bit cleared. NULL-STATUS: ... 1 means that the column allows
+            // NULLs; 0 means that it does not."
+            "SQLNUL" => {
+                let bits = (self.oracle_argument(args[0], "VALUE-TYPE")? & 0xFFFF) as u16;
+                let status = i128::from(bits & 0x8000 != 0);
+                let code = i128::from(bits & 0x7FFF);
+                self.oracle_put(args[1], code)?;
+                self.oracle_put(args[2], status)?;
+            }
+            // "LENGTH: an integer variable that stores the length of a NUMBER value. The scale
+            // and precision of the value are stored in the low and next-higher bytes,
+            // respectively." The scale is a signed byte of 0..127 or -128..-1 in two's
+            // complement. For the datatypes of Table 11-4 on 11-15, whose scale is -127, SQLPRC
+            // gives zero and SQLPR2 gives what the table has.
+            "SQLPRC" | "SQLPR2" => {
+                let len = self.oracle_argument(args[0], "LENGTH")?;
+                let precision = (len >> 8) & 0xFF;
+                let scale = i128::from((len & 0xFF) as u8 as i8);
+                let floating = scale == -127;
+                let (p, s) = match (routine.as_str(), floating) {
+                    ("SQLPRC", true) => (0, 0),
+                    _ => (precision, scale),
+                };
+                self.oracle_put(args[1], p)?;
+                self.oracle_put(args[2], s)?;
+            }
+            _ => unreachable!("it is one of the routines"),
+        }
+        Ok(true)
+    }
+
     pub(crate) fn sql(&mut self, s: &Sql, position: &Position) -> Result1<()> {
         let Some(d) = &mut self.described else { return Err(Problem::Text("EXEC SQL needs a description of the input".into())) };
         let description = d.description.clone();

@@ -44,6 +44,14 @@ pub struct Sql<P> {
     pub using_ansi: Option<AnsiDescriptor<P>>,
     /// For Pro*COBOL with DYNAMIC=ANSI: INTO [SQL] DESCRIPTOR of EXECUTE, OPEN and FETCH.
     pub into_ansi: Option<AnsiDescriptor<P>>,
+    /// For Pro*COBOL: the SQLDA of Oracle dynamic SQL Method 4 which DESCRIBE ... INTO names,
+    /// with `true` if it is DESCRIBE BIND VARIABLES (Pro*COBOL Programmer's Guide, chapter 11).
+    pub describes_oracle: Option<(OracleSqlda<P>, bool)>,
+    /// For Pro*COBOL: USING DESCRIPTOR of OPEN and EXECUTE with an SQLDA of Oracle dynamic SQL
+    /// Method 4.
+    pub using_oracle: Option<OracleSqlda<P>>,
+    /// For Pro*COBOL: USING DESCRIPTOR of FETCH with an SQLDA of Oracle dynamic SQL Method 4.
+    pub into_oracle: Option<OracleSqlda<P>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -120,6 +128,43 @@ pub struct Descriptor<P> {
     /// COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what
     /// SQLTYPE 480 is in it.
     pub binary_floats: bool,
+}
+
+/// An SQLDA of Oracle dynamic SQL Method 4, which the program declares in COBOL (Pro*COBOL
+/// Programmer's Guide, Figure 11-1 on 11-4). The items which hold addresses are numbers, which
+/// `CALL "SQLADR"` sets. The places are those of the first item of the table: [`Occurrence`]
+/// gives the others.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct OracleSqlda<P> {
+    /// SQLDNUM: the most items which DESCRIBE can put there.
+    pub room: P,
+    /// SQLDFND: what DESCRIBE found, and its negative if there are more than SQLDNUM.
+    pub found: P,
+    /// How many occurrences the table of the items (SELDVAR or BNDDVAR) has.
+    pub dimension: u64,
+    /// SELDV / BNDDV: the address of the data buffer.
+    pub value: P,
+    /// SELDFMT / BNDDFMT: the address of the conversion format.
+    pub fmt: P,
+    /// SELDVLN / BNDDVLN: the length of the data buffer, or for NUMBER its precision and scale.
+    pub vlen: P,
+    /// SELDFMTL / BNDDFMTL: the length of the conversion format.
+    pub fmt_len: P,
+    /// SELDVTYP / BNDDVTYP: the datatype code, and for a select-list column the NULL status.
+    pub kind: P,
+    /// SELDI / BNDDI: the address of the indicator.
+    pub indicator: P,
+    /// SELDH-VNAME / BNDDH-VNAME: the address of the buffer of the name.
+    pub name: P,
+    /// SELDH-MAX-VNAMEL / BNDDH-MAX-VNAMEL: how long that buffer is.
+    pub name_max: P,
+    /// SELDH-CUR-VNAMEL / BNDDH-CUR-VNAMEL: the length of the name which DESCRIBE put there.
+    pub name_len: P,
+    /// SELDI-VNAME / BNDDI-VNAME: the address, the length and the maximum length of the
+    /// buffer of the indicator's name, if the SQLDA has them.
+    pub indicator_name: Option<P>,
+    pub indicator_name_max: Option<P>,
+    pub indicator_name_len: Option<P>,
 }
 
 /// A descriptor of ANSI dynamic SQL of Pro*COBOL (Programmer's Guide 10.2, chapter 10), by
@@ -343,6 +388,31 @@ impl<P> Sql<P> {
             describes_ansi: self.describes_ansi.as_ref().map(|(d, is_input)| (d.map(f), *is_input)),
             using_ansi: self.using_ansi.as_ref().map(|d| d.map(f)),
             into_ansi: self.into_ansi.as_ref().map(|d| d.map(f)),
+            describes_oracle: self.describes_oracle.as_ref().map(|(d, is_bind)| (d.map(f), *is_bind)),
+            using_oracle: self.using_oracle.as_ref().map(|d| d.map(f)),
+            into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
+        }
+    }
+}
+
+impl<P> OracleSqlda<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> OracleSqlda<Q> {
+        OracleSqlda {
+            room: f(&self.room),
+            found: f(&self.found),
+            dimension: self.dimension,
+            value: f(&self.value),
+            fmt: f(&self.fmt),
+            vlen: f(&self.vlen),
+            fmt_len: f(&self.fmt_len),
+            kind: f(&self.kind),
+            indicator: f(&self.indicator),
+            name: f(&self.name),
+            name_max: f(&self.name_max),
+            name_len: f(&self.name_len),
+            indicator_name: self.indicator_name.as_ref().map(&mut *f),
+            indicator_name_max: self.indicator_name_max.as_ref().map(&mut *f),
+            indicator_name_len: self.indicator_name_len.as_ref().map(&mut *f),
         }
     }
 }
