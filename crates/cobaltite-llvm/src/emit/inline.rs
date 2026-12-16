@@ -154,7 +154,30 @@ fn bounds(e: &Expression, numbers: Numbers, value: Option<Scaled>) -> Option<Sca
                     Scaled { bounds: if *operator == Operator::Add { x.sum(y)? } else { x.sum(y.opposite())? }, scale }
                 }
                 Operator::Multiply => Scaled { bounds: a.bounds.product(b.bounds)?, scale: a.scale.checked_add(b.scale)? },
-                Operator::Divide | Operator::Power => return None,
+                Operator::Divide => {
+                    // Only by a constant which is not zero, and only where the rules limit the
+                    // decimals of a quotient to its form: GnuCOBOL and Micro Focus compute
+                    // quotients with 38 and 40 decimals, which 128 bits do not hold.
+                    if !matches!(numbers, Numbers::Decimal) {
+                        return None;
+                    }
+                    let Expression::Number(d) = &**right else { return None };
+                    if d.value == 0 {
+                        return None;
+                    }
+                    // As Decimal::divided_by does it: the dividend with the decimals of the
+                    // form, or the divisor with them.
+                    let decimals = form.decimals as i32;
+                    let shift = decimals + d.scale - a.scale;
+                    let (numerator, divisor) = if shift >= 0 {
+                        (a.at(decimals)?.bounds, d.value)
+                    } else {
+                        (a.bounds, d.value.checked_mul(10i128.checked_pow(shift.unsigned_abs())?)?)
+                    };
+                    let (x, y) = (numerator.least.checked_div(divisor)?, numerator.most.checked_div(divisor)?);
+                    Scaled { bounds: Bounds::of(x.min(y), x.max(y))?, scale: decimals }
+                }
+                Operator::Power => return None,
             };
             let fits = match numbers {
                 // Decimals have at most the digits of the form: nothing may be cut off, and
@@ -180,9 +203,13 @@ fn scale(e: &Expression, value: Option<i32>) -> i32 {
         Expression::Item(p) => integer(p).expect("is a number").scale,
         Expression::Value(_) => value.expect("is only used after something was computed"),
         Expression::Negate(e) => scale(e, value),
-        Expression::Binary { operator, left, right, .. } => {
+        Expression::Binary { operator, left, right, form } => {
             let (a, b) = (scale(left, value), scale(right, value));
-            if *operator == Operator::Multiply { a + b } else { a.max(b) }
+            match operator {
+                Operator::Multiply => a + b,
+                Operator::Divide => form.decimals as i32,
+                _ => a.max(b),
+            }
         }
         _ => unreachable!("has no bounds"),
     }
@@ -516,8 +543,22 @@ impl Gen<'_> {
                 self.line(format!("{v} = sub nsw i128 0, {a}"));
                 v
             }
-            Expression::Binary { operator, left, right, .. } => {
-                let (a, b) = (self.inline_value(left, value), self.inline_value(right, value));
+            Expression::Binary { operator, left, right, form } => {
+                let a = self.inline_value(left, value);
+                if *operator == Operator::Divide {
+                    // By a constant which is not zero, as Decimal::divided_by does it.
+                    let Expression::Number(d) = &**right else { unreachable!("has no bounds") };
+                    let shift = form.decimals as i32 + d.scale - scale(left, value.map(|v| v.1));
+                    let (a, divisor) = if shift >= 0 {
+                        (self.times_power(&a, shift), d.value)
+                    } else {
+                        (a, d.value * 10i128.pow(shift.unsigned_abs()))
+                    };
+                    let v = self.value();
+                    self.line(format!("{v} = sdiv i128 {a}, {divisor}"));
+                    return v;
+                }
+                let b = self.inline_value(right, value);
                 // The operands of a sum are brought to the scale of its value.
                 let (a, b) = if matches!(operator, Operator::Add | Operator::Subtract) {
                     let of = value.map(|v| v.1);
@@ -697,5 +738,14 @@ mod tests {
         assert_eq!(bounds(&binary(Operator::Multiply, n(1500, 1), n(25, 2), form(1, 3)), Numbers::Decimal, None), None);
         // What has more than 38 digits is not in the code.
         assert_eq!(bounds(&binary(Operator::Multiply, n(LIMIT - 1, 0), n(10, 0), form(38, 0)), Numbers::Exact, None), None);
+        // Division by a constant: with the decimals of the form, and cut off.
+        let quotient = |form| binary(Operator::Divide, n(15, 1), n(2, 0), form);
+        assert_eq!(bounds(&quotient(form(3, 2)), Numbers::Decimal, None), Some(s(75, 2)));
+        assert_eq!(bounds(&binary(Operator::Divide, n(-15, 1), n(-2, 0), form(3, 2)), Numbers::Decimal, None), Some(s(75, 2)));
+        assert_eq!(bounds(&binary(Operator::Divide, n(15, 1), n(4, 0), form(3, 2)), Numbers::Decimal, None), Some(s(37, 2)));
+        // Only where the rules limit the decimals of a quotient, and not by zero.
+        assert_eq!(bounds(&quotient(form(3, 2)), Numbers::Exact, None), None);
+        assert_eq!(bounds(&quotient(form(3, 2)), Numbers::Forty, None), None);
+        assert_eq!(bounds(&binary(Operator::Divide, n(15, 1), n(0, 0), form(3, 2)), Numbers::Decimal, None), None);
     }
 }

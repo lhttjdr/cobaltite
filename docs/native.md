@@ -140,11 +140,15 @@ writes LLVM IR as text. What the generated code does itself:
   without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
   items are binary (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`), zoned (`DISPLAY`) or
   packed (`COMP-3`) numbers, and the
-  operators are `+`, `-` and `*`. Each expression has the bounds of its values, from the bytes
+  operators are `+`, `-` and `*`. Division is in the code only by a constant which is not
+  zero, and only where the rules limit the decimals of a quotient to its form, which is what
+  IBM does: GnuCOBOL and Micro Focus compute quotients with 38 and 40 decimals, which 128 bits
+  do not hold. Each expression has the bounds of its values, from the bytes
   of its items as the runtime reads them; it is only done if no value can get past 38 digits,
   nor past the digits of the form where the rules compute with decimals of limited digits, so
   that nothing can fail or be cut off but where the item is stored. A sum has the decimals of
-  the operand which has more of them, a product those of both; where an item has fewer
+  the operand which has more of them, a product those of both, a quotient those of its form;
+  where an item has fewer
   decimals than the value, they are cut off, and where it has more they are filled with zeros.
   That is done as
   `cobaltite_runtime::Number::put` does: without a sign the absolute value, the digits of the
