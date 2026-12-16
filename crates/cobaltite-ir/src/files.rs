@@ -289,7 +289,7 @@ impl Lowerer<'_> {
                     match numbers[..] {
                         [n] if !says_varying => {
                             record.size = largest.max(n);
-                            fixed_by_clause = n > 0 && !adapts;
+                            fixed_by_clause = n > 0 && !adapts && (self.rules.record_lengths != RecordLengths::ByRecords || smallest == largest);
                         }
                         [_, b] => {
                             record.size = largest.max(b);

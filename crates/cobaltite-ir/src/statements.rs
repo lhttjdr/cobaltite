@@ -242,6 +242,7 @@ impl Lowerer<'_> {
 
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
+            "readyTraceStatement" | "resetTraceStatement" if self.program.settings.ignores_trace() => Ok(()),
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),
@@ -408,6 +409,7 @@ impl Lowerer<'_> {
                 }
                 let wanted = decimals(&value);
                 shape(&mut value, wanted, most_digits(&self.rules));
+                self.host_arithmetic(&value, s)?;
                 self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
                 for (cut, place, node) in after {
                     self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
@@ -969,6 +971,12 @@ impl Lowerer<'_> {
             let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
             return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
         }
+        // The quotient as an intermediate result.
+        if self.program.settings.has_host_arithmetic() {
+            let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
+            shape(&mut quotient, t.decimals(), most_digits(&self.rules));
+            self.host_arithmetic(&quotient, s)?;
+        }
         let checked = has_size_error(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);
@@ -1000,6 +1008,7 @@ impl Lowerer<'_> {
         let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
         let most = most_digits(&self.rules);
         let form = shape(&mut value, wanted, most);
+        self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
         for t in targets {
             let with = match update {

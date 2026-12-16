@@ -31,6 +31,9 @@ impl<'a> Translator<'a> {
     /// with it only for one call. One whose address the program uses itself is where the
     /// argument is (see `calls.rs`), but not when it is only passed on.
     fn check_not_parameter(&mut self, record: ItemId) -> Result<()> {
+        if self.shared_parameter_area(record).is_some() {
+            return Ok(());
+        }
         let name = self.program.items[record].name.clone().unwrap_or_default();
         if self.is_section_parameter(record) {
             return self.no(format!("the address of {name}, a parameter of a parameterized section, which Java shares with the argument only for the PERFORM, or has as a copy"));
@@ -47,6 +50,56 @@ impl<'a> Translator<'a> {
         let mut out = self.based_records();
         out.extend(addressed_records(self.program, self.ir));
         out
+    }
+
+    /// The area of a parameter whose address is used, which is the storage of its argument:
+    /// one of the program (see `Sharing::addressed`), or of a parameterized section.
+    pub(crate) fn shared_parameter_area(&self, record: ItemId) -> Option<String> {
+        let area = self.fields.areas.with(record).filter(|a| a.first == record)?.name.clone();
+        if self.is_section_parameter(record) {
+            return self.is_section_parameter_addressed(record).then_some(area);
+        }
+        let n = (0..self.ir.parameters.len()).find(|&n| crate::sharing::parameter_of(self.program, self.ir, n) == Some(record))?;
+        let sharing = &self.world.sharing;
+        (sharing.addressed[self.id].contains(&n) && sharing.shared[self.id].contains(&n)).then_some(area)
+    }
+
+    /// Whether the address of a parameter of a parameterized section, or of something in it,
+    /// is used: also by a program to which it is passed.
+    pub(crate) fn is_section_parameter_addressed(&self, record: ItemId) -> bool {
+        let based: Vec<usize> = (self.ir.based.iter().enumerate()).filter(|(_, b)| b.record == record).map(|(n, _)| n).collect();
+        let mut found = false;
+        for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+            if let cobaltite_ir::Operation::Point { at: Address::Of(p), .. } = o {
+                found |= matches!(p.area, cobaltite_ir::Area::Based(n) if based.contains(&n));
+            }
+        }
+        for b in &self.ir.blocks {
+            let cobaltite_ir::End::Call { program: name, arguments, .. } = &b.end else { continue };
+            for id in self.world.programs_called(self.id, name) {
+                for (n, a) in arguments.iter().enumerate() {
+                    let is_addressed = self.world.sharing.addressed[id].contains(&n) || self.world.sharing.based[id].contains(&n);
+                    found |= is_addressed && matches!(a.place.area, cobaltite_ir::Area::Based(m) if based.contains(&m));
+                }
+            }
+        }
+        found
+    }
+
+    /// Where the piece of storage which an item is in starts in the storage of its area, and its
+    /// size: what a parameter which is that storage needs for its address.
+    pub(crate) fn piece_code(&mut self, item: ItemId) -> Result<(String, String)> {
+        let record = self.record_of(item);
+        if let Some(area) = self.shared_parameter_area(record) {
+            return Ok((format!("Cobol.pieceFirst({area})"), format!("Cobol.pieceSize({area})")));
+        }
+        let name = self.program.items[item].name.clone().unwrap_or_default();
+        let first = self.fields.areas.with(record).map(|a| a.first).filter(|_| !self.based_records().contains(&record) && !self.is_parameter(record));
+        let Some((first, (before, size))) = first.and_then(|f| Some((f, self.piece_of(f)?))) else {
+            return self.no(format!("passing {name} to a parameter whose address is used, as it is not known which storage it is in"));
+        };
+        let area = self.area_name(first)?;
+        Ok((format!("Cobol.offsetOf({area}) - {before}"), size.to_string()))
     }
 
     pub(crate) fn record_of(&self, mut item: ItemId) -> ItemId {
@@ -104,6 +157,10 @@ impl<'a> Translator<'a> {
                     let area = self.area_name(record)?;
                     let gnucobol = self.ir.rules.has_gnucobol_pointers();
                     return Ok(format!("Cobol.addressIn({view}, {area}, {name}, {gnucobol})"));
+                }
+                // A parameter which is the storage of its argument has the address of that.
+                if let Some(area) = self.shared_parameter_area(record) {
+                    return Ok(format!("Cobol.addressShared({view}, {area}, {name})"));
                 }
                 self.check_not_parameter(record)?;
                 let first = self.fields.areas.with(record).map(|a| a.first);

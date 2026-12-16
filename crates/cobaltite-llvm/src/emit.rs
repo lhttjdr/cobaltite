@@ -687,9 +687,11 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 3] = [
+        let checks: [(bool, &str); 5] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program) && p.rules.objects != Objects::MicroFocus, "object-oriented COBOL of IBM"),
+            (matches!(p.unit, Unit::Class { initializes: true, .. }), "the procedure division of a class"),
+            (matches!(p.unit, Unit::Class { with_data: true, .. }), "WITH DATA"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
         ];
         for (is_there, what) in checks {
@@ -3572,7 +3574,7 @@ fn is_within(programs: &[Program], i: usize, outer: usize) -> bool {
 fn unit_meta(p: &Program) -> UnitMeta {
     match &p.unit {
         Unit::Program => UnitMeta::Program,
-        Unit::Class { name, parent, word, extends } => UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone() },
+        Unit::Class { name, parent, word, extends, .. } => UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone() },
         Unit::Factory => UnitMeta::Factory,
         Unit::Object => UnitMeta::Object,
         Unit::Method(m) => UnitMeta::Method { name: m.name.clone(), is_factory: m.is_factory, returns: p.returning.is_some(), has_parameters: !p.parameters.is_empty() },

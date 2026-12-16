@@ -424,7 +424,9 @@ Twelve rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
-- `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
+- `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files. `"by-records"`:
+  as `"all-records"`, but `RECORD CONTAINS` with one number does not give records which are described with different
+  lengths the same one (`RECMODE"OSVS"`, HRCDRHCDIR5H).
 - `files.advancing-names = "as-after-1"`: `ADVANCING` with `C01` to `C12`, `S01` to `S05` or `CSP` acts as
   `AFTER ADVANCING 1 LINE`, also where the statement says `BEFORE`, as on DOS, Windows and OS/2 of Object
   COBOL 4.1 (its Programmer's Guide, `prdevc.htm`).

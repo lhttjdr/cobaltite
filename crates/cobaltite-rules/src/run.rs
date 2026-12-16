@@ -59,6 +59,9 @@ pub enum RecordLengths {
     /// The same, but RECORD CONTAINS with one number only tells how long they
     /// can be, and is corrected if it is too small.
     OrLonger,
+    /// As [`RecordLengths::AsDescribed`], but RECORD CONTAINS with one number does not make records
+    /// which are described with different lengths have the same: RECMODE"OSVS" of Micro Focus.
+    ByRecords,
     /// Those with RECORD VARYING or RECORDING MODE V. In all others each has
     /// the length of the longest.
     Fixed,
@@ -664,6 +667,7 @@ run_rules! {
     record_lengths: RecordLengths = "files.record-contains", |v| choice(v, &[
         ("all-records", RecordLengths::AsDescribed),
         ("longest", RecordLengths::OrLonger),
+        ("by-records", RecordLengths::ByRecords),
         ("fixed", RecordLengths::Fixed),
     ]);
 
