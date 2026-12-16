@@ -296,12 +296,12 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、そのうち 53 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 4 つはわかっておらず、ファイルにその理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
 
-ここにあるすべてのマニュアル（Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語の言語リファレンス、Net Express 3.0、3.1、4.0、Server Express 1.0、2.0、5.0、Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20、HP MPE/iX の COBOL for UNIX 5.0）を調べても、Micro Focus についてまだわからないもの：
+ここにあるすべてのマニュアル（Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語の言語リファレンス、Net Express 3.0、3.1、4.0 と、文がまだダウンロードされていない 5.0 の組み込み関数まで、Server Express 1.0、Programmer's Guide・File Handling・Error Messages を含む 2.0、2.2 SP1、ここにある 4.0 のページ、5.0、Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20、HP MPE/iX の COBOL for UNIX 5.0。Net Express 6.0、Server Express 6.0、Mainframe Express、Enterprise Developer 2.1 はダウンロード中）を調べても、Micro Focus についてまだわからないもの：
 
 - 別のプログラムの中のプログラムが自分の `SORT-RETURN` を持つかどうか（`sort.sort-return`）。最も外側のプログラムで `GLOBAL` とされるのは `JSON-CODE` と `JSON-STATUS` だけです（HRLHLHCLANU020）。
 - ファイルを閉じたとき、`INPUT`、`OUTPUT`、`I-O`、`EXTEND` の宣言がどのファイルのためのものか（`files.declaratives-after-close`、HRLHLHPDFC0C）。そのため、外側のプログラムの宣言を探す順序（`files.first-declarative`）もわかりません。これは `USE BEFORE REPORTING` についてしか述べられていません（HRLHLHRWRI1C）。
 - `DISPLAY` が `COMP-3`、分離していない `SIGN LEADING`、`COMP-X` の符号をどこに置くか：分離した符号を持つことしか述べられていません（HRLHLHPDF80D、古い本もすべて同じ規則）。
-- `COMP-1` と `COMP-2` が 40 桁の演算にどう加わるか、整数でない指数を含めて、また `SQRT` のような関数の精度。これらは 6 から 7 桁、15 から 16 桁の IEEE の数で（Object COBOL 4.1 の Programmer's Guide 1.4、HP MPE/iX の User Guide）、浮動小数点の演算の結果は常に丸められます（Net Express 4.0 の lrpdf6）が、どの精度で演算するかは述べられていません。
+- `COMP-1` と `COMP-2` が 40 桁の演算にどう加わるか、整数でない指数を含めて、また `SQRT` のような関数の精度。これらは 6 から 7 桁、15 から 16 桁の IEEE の数で（Object COBOL 4.1 の Programmer's Guide 1.4、HP MPE/iX の User Guide）、指数は 2 桁だけです（Server Express 2.0 の Programmer's Guide 1.3）、浮動小数点の演算の結果は常に丸められます（Net Express 4.0 の lrpdf6）が、どの精度で演算するかは述べられていません。
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
 

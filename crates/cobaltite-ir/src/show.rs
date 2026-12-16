@@ -269,6 +269,7 @@ impl Display for ShowingOf<'_> {
         match &self.0.at {
             Corner::First => write!(f, "at the start")?,
             Corner::Behind => write!(f, "behind it")?,
+            Corner::Cursor => write!(f, "at the cursor")?,
             Corner::Packed(p) => write!(f, "at {p}")?,
             Corner::Numbers(line, column) => write!(f, "at {line}, {column}")?,
         }

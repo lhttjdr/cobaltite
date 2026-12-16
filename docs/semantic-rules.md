@@ -402,8 +402,11 @@ says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
 What is still not known for Micro Focus, after all the manuals here were searched (the Japanese Language References of
-Visual COBOL and Enterprise Developer 3.0 to 11.0; Net Express 3.0, 3.1 and 4.0; Server Express 1.0, 2.0 and 5.0; Object
-COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX; COBOL for UNIX on HP MPE/iX 5.0):
+Visual COBOL and Enterprise Developer 3.0 to 11.0; Net Express 3.0, 3.1 and 4.0, and 5.0 up to the intrinsic functions, as
+its statements were not downloaded yet; Server Express 1.0, 2.0 with its Programmer's Guide, File Handling and Error
+Messages, 2.2 SP1, the pages of 4.0 here, and 5.0; Object COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX;
+COBOL for UNIX on HP MPE/iX 5.0. Net Express 6.0, Server Express 6.0, Mainframe Express and Enterprise Developer 2.1
+are still being downloaded):
 
 - Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
@@ -414,7 +417,7 @@ COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX; COBOL for UNIX on HP
   get a separate sign (HRLHLHPDF80D, and the same rule in all the older books).
 - How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
   precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
-  of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), and the result of an operation in floating point is
+  of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
   always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done.
 
 Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at the end is

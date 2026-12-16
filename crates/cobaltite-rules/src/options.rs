@@ -84,9 +84,14 @@ pub struct Settings {
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
     pub native_ebcdic: bool,
-    /// MS of Micro Focus: the special registers LIN and COL are declared, each `PIC S9(4) COMP`
-    /// (HRLHLHDMSO01U902 in Visual COBOL 8.0). Programs with it are not executed.
+    /// MS of Micro Focus, also IBM-MS and PC1: the syntax and behaviour of Microsoft COBOL V1.0 and
+    /// V2.0 (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). The special
+    /// registers LIN and COL are declared, each `PIC S9(4) COMP` (HRLHLHDMSO01U902).
     pub ms: bool,
+    /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
+    /// SECTION, the items in it with USING get the value of their item, and those with TO are
+    /// emptied. MS, IBM-MS and PC1 set it.
+    pub accept_refresh: bool,
     /// FLAG and FLAGAS of Micro Focus: the dialect of which it flags what it lacks, and how.
     /// The grammars know what OSVS, DOSVS and VSC2 lack; with the others such flags as errors
     /// are refused, as what fails to compile is not known.
@@ -211,8 +216,10 @@ enum Effect {
     NativeEbcdic(bool),
     /// FDCLEAR or NOFDCLEAR.
     ClearAfterWrite(bool),
-    /// MS or NOMS: what is declared. Refused when it is on.
+    /// MS or NOMS.
     Ms(bool),
+    /// ACCEPTREFRESH or NOACCEPTREFRESH.
+    AcceptRefresh(bool),
     /// FLAG with its dialect, or NOFLAG.
     Flag(Option<String>),
     /// FLAGAS with its severity, or NOFLAGAS.
@@ -309,6 +316,7 @@ impl Settings {
             fast_init,
             object_working_storage: None,
             ms: false,
+            accept_refresh: false,
             flag: None,
             flag_as: None,
             zero_length_false: false,
@@ -461,12 +469,17 @@ impl Settings {
             Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
             Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
-            // Its registers are known, though such programs are not executed.
+            // It sets DEFAULTBYTE"0" and ACCEPTREFRESH "immediately" (cyadir of Object COBOL 4.1,
+            // HRCDRHCDIR4H of Visual COBOL 8.0).
             Effect::Ms(true) => {
                 self.ms = true;
-                return Err(refused(&format!("the option {}", s.text), MS));
+                for each in settings(MS_SETS).expect("these are directives") {
+                    let effect = by_set(family)(&each, &self.rules);
+                    self.take(&each, effect, family, Place::BeforeAll)?;
+                }
             }
             Effect::Ms(false) => self.ms = false,
+            Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
             Effect::Flag(flag) => {
                 self.flag = flag;
                 self.flags_known(s)?;
@@ -1094,19 +1107,27 @@ const MF_DIALECTS: &[(&str, &str)] = &[
         NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM
         RTNCODETYPE"COMP5" RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM
         SWITCHTYPE"3" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // Visual COBOL and Enterprise Developer have no page of them; DIALECT"SAA1" and "SAA2" set these in cyadir of
+    // Server Express 1.0, 2.0 and 2.2 SP1, the same in all three.
+    ("SAA1", r#"NOANS85 AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
+        FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
+        RTNCODESIZE"2" SAA"1" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
+    ("SAA2", r#"AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
+        FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
+        RTNCODESIZE"2" SAA"2" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
 ];
 
-/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P). SAA1 and SAA2 have no page.
+/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P).
 const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
     // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E
     ("RM", "as it does more than its directives, such as LOCK MODE IS AUTOMATIC for all files"),
 ];
 
-/// What NORM sets (HRCDRHCDIR5R).
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
 const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
     IDENTIFIERLEN"62" NOMFCOMMENT NORESEQ SIGN"ACU" TRUNC"ACU""#;
 
+/// What NORM sets (HRCDRHCDIR5R).
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
 
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
@@ -1119,9 +1140,9 @@ const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 
-/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52): strict mode takes their words, see
+/// What MS, MS"1", MS"2", IBM-MS and PC1 set (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52). Strict mode takes their words, see
 /// `WordDirectives` of cobaltite-grammars.
-const MS: &str = "as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00";
+const MS_SETS: &str = r#"DEFAULTBYTE"0" ACCEPTREFRESH"#;
 
 /// The name which MAPNAME makes of a program name (HRCDRHCDIR8X; cyadir of Server Express 2.0): its
 /// first 8 characters, a digit at the start made a letter, 0 J and 1 to 9 A to I, and each hyphen 0.
@@ -1383,6 +1404,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("SAA", None | Some("1" | "2")) => Effect::None,
         ("NOSAA", _) if is_plain => Effect::None,
         ("NOMS", _) if is_plain => Effect::Ms(false),
+        ("ACCEPTREFRESH", _) if is_plain => Effect::AcceptRefresh(true),
+        ("NOACCEPTREFRESH", _) if is_plain => Effect::AcceptRefresh(false),
         ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => Effect::Flag(Some("MF".into())),
         ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
@@ -1685,10 +1708,18 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert_eq!(all, [format!("not supported: the option {wrong}, {why}")]);
         }
-        for wrong in ["DIALECT\"RM\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+        // MS, IBM-MS and PC1 set DEFAULTBYTE"0" and ACCEPTREFRESH, which NOMS leaves.
+        for text in ["MS", "MS\"2\"", "MS\"1\"", "PC1", "IBM-MS"] {
+            let s = set(text);
+            assert!(s.ms && s.accept_refresh, "{text}");
+            assert_eq!(s.rules.run.first_value, set("DEFAULTBYTE\"0\"").rules.run.first_value, "{text}");
+        }
+        assert!(!set("MS NOMS").ms && set("MS NOMS").accept_refresh);
+        assert!(!set("ACCEPTREFRESH NOACCEPTREFRESH").accept_refresh);
         let storage = |text: &str| set(text).rules.storage.clone();
         let plain = storage("SIGN\"ASCII\"");
         assert_eq!((plain.embedded_sign, plain.default_sign), (Some(crate::EmbeddedSign::Ascii), Some(DefaultSign { leading: false, separate: false })));
@@ -1802,7 +1833,10 @@ mod tests {
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
-        assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
+        // From the lists of Server Express 2.0: both set COMS85 and ODOOSVS, which are refused.
+        assert_eq!(refused("DIALECT\"SAA1\""), [format!("not supported: the option DIALECT\"SAA1\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
+        let saa2 = refused("DIALECT\"SAA2\"");
+        assert!(saa2.len() == 1 && saa2[0].starts_with("not supported: the option DIALECT\"SAA2\", as it sets "), "{saa2:?}");
         // A dialect which is refused changes nothing.
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         s.apply(&Line::Set("DIALECT\"BS2000-OFFLOAD\"".into()), Place::BeforeAll);

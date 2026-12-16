@@ -1203,6 +1203,22 @@ impl DataBuilder<'_> {
         if is_comp_2 && self.p.settings.rules.storage.comp_2 == Some(cobaltite_rules::Comp2::Decimal) {
             own_usage = Some(Usage::Decimal);
         }
+        // MS: COMP is DISPLAY, and COMP-0 of a number with a picture no larger than S9(4) is
+        // PIC S9(4) COMP, of a larger one DISPLAY with its picture (HRLHLHDMSO01U906 of Visual
+        // COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). Decimals are not told, so COMP-0
+        // stays unknown with them.
+        if self.p.settings.ms {
+            let number = picture.as_ref().filter(|p| p.category == Category::Numeric && p.scale == 0);
+            match (operand.as_deref(), number.map(|p| p.digits)) {
+                (Some("COMP" | "COMPUTATIONAL"), _) => own_usage = Some(Usage::Display),
+                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(digits)) if digits <= 4 => {
+                    own_usage = Some(Usage::Binary);
+                    picture = Some(made_up("S9(4)"));
+                }
+                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(_)) => own_usage = Some(Usage::Display),
+                _ => {}
+            }
+        }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
         // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
         // which do not give one.

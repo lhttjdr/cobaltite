@@ -295,6 +295,8 @@ pub struct FieldOptions {
     pub is_hidden: bool,
     pub updates: bool,
     pub size: Option<usize>,
+    /// MS of Micro Focus without UPDATE: shown as spaces first.
+    pub starts_empty: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

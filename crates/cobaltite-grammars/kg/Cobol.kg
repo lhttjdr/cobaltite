@@ -222,6 +222,7 @@ private def omittedConfigurationHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICO
 private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at SELECT end
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
+private def omittedWorkingStorageSectionHeader = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at levelNumber end
 
 private def typeStart =
     ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID'
@@ -1420,6 +1421,7 @@ def selectStatement =
      | reserveClause
      | accessModeClause
      | lockModeClause
+     | lockingClause
      | relativeKeyClause
      | recordKeyClause
      | (alternateRecordKeyClause)+
@@ -1584,6 +1586,11 @@ def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2
     )
 end
 
+# [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 in SELECT (HRLHLHDMSO01U913).
+def lockingClause = %only(MF)
+    LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC)
+end
+
 def lockModeWithClause =
     [WITH]
     ( %except(ICONMF) ROLLBACK
@@ -1643,7 +1650,7 @@ def suppressClause = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def sharingClause = %except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
-    SHARING [WITH] ( %except(MF) READ ONLY
+    SHARING [WITH] ( READ ONLY  # [MF] lrpdf206 to 209 of 3.0
                    | (ALL | NO) [OTHER]
                    )
 end
@@ -1781,8 +1788,15 @@ def dataDivision =
       # Micro Focus Cobol makes the data division header optional.
       # Cfr. [MF - Data Division]
       # [MF] Micro Focus alone (HRLHLHPDF301 of Enterprise Developer 11.0).
-      [ header: DATA DIVISION . | omittedDataDivisionHeader ]
-      
+      # [MF] The header of the working-storage section can be left out where it comes first:
+      # the general format of the data division of Enterprise Developer and Visual COBOL 5.0 to
+      # 7.0 (GUID-CDE1F36E) boxes its brackets MF, as those of DATA DIVISION and FILE SECTION.
+      # Only after the header of the division, as without it a wrong entry of a section would
+      # start another data division.
+      [ header: DATA DIVISION . [ workingStorageSection : ( omittedWorkingStorageSectionHeader (recordDescriptionEntry)+ ) ]
+      | omittedDataDivisionHeader
+      ]
+
       [ body ]
     )
 
@@ -4313,8 +4327,9 @@ def addStatement =
   where private def format2 =
       %not (CORRESPONDING | CORR)
       (identifier | literal)+
-      # Micro Focus needs TO (HRLHLHPDF807IMG of Visual COBOL 8.0).
-      ( to     : TO (identifier | literal) | %except(MF) %at GIVING )
+      # Micro Focus without TO too: "... TO" is boxed ANS85 OSVS in lrpdf807 of 3.0 and 4.0,
+      # so it is of the standard of 1974; the rules of all versions sum the operands before GIVING.
+      ( to     : TO (identifier | literal) | %at GIVING )
       ( giving : GIVING (identifier [rounded])+ )
   end
 
@@ -4363,8 +4378,8 @@ end
 def callStatement =
     CALL
     
-    ( %except(IBM ILE TANDEM MF ISO<2002) [ programName AS ] NESTED                                   # Format 3
-    |   %except(IBM ILE TANDEM MF ISO<2002) programName AS   programPrototypeName                     # Format 3
+    ( %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ programName AS ] NESTED                                   # Format 3; [MF] lrpdf829 of 3.0
+    |   %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) programName AS   programPrototypeName                     # Format 3
 
     | # HP NonStop: the object file which holds the program.
       %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
@@ -5740,6 +5755,8 @@ end
 def openStatement =
     OPEN
     [%only(ACU GC) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
+    # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING.
+    [%only(MF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
     ( ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
@@ -5947,7 +5964,8 @@ def readStatement =
 
     # [MF] PREVIOUS and WITH LOCK or WAIT are Micro Focus (HRLHLHPDFB02 of Enterprise
     # Developer 11.0).
-    [ %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] ( [%except(IBM ILE TANDEM FUJITSU RM ISO) KEPT | NO | %except(IBM ILE FUJITSU RM ISO) IGNORE] LOCK
+    [ %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] ( [%except(IBM ILE TANDEM FUJITSU RM ISO) KEPT | NO | %except(IBM ILE FUJITSU RM ISO) IGNORE] LOCK [%only(MF) WAIT]
+             # [MF] LOCK WAIT of Microsoft COBOL V2.0 (HRLHLHDMSO01U915) above.
              | WAIT
              )
     ]
@@ -6374,6 +6392,9 @@ def startStatement =
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) startThread
     | fileName
     
+    # [MF] With MS"2": LOCK and WAIT of Microsoft COBOL V2.0, documentary (HRLHLHDMSO01U916).
+    [%only(MF) LOCK] [%only(MF) WAIT]
+
     [noLock]              # [FJ COBOL2000]
     
     [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI) [RECORD] KEY [IS] identifier]

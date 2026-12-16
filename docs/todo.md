@@ -120,16 +120,6 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
-## TYPEDEF and SAME AS
-
-The rules are in [typedef.md](typedef.md). Still open:
-
-- Micro Focus: what `OCCURS DEPENDING ON` in a type names, when it is an item of the type, is in no manual
-  here. Looked up in HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 3.0 to 11.0 and Enterprise Developer 3.0
-  to 11.0, in 8.1.1.22 and 8.1.1.23 of the language reference of Object COBOL 4.1, Net Express 3.0, 3.1
-  and 4.0 and Server Express 1.0 and 2.0, and by searching all of them for `TYPEDEF` together with `DEPENDING`;
-  Server Express 1.0 does not mention TYPEDEF at all. It is refused.
-
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
@@ -252,8 +242,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 370, 367 and 369 are translated, and all of them
-  have the same report (before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  programs for `GC`, `IBM` and `ISO:1985`, 378, 375 and 377 are translated, and all of them
+  have the same report (before `SAME RECORD AREA` of `SORT` files: 376, 373 and 375; before `ALTER`: 370, 367 and 369; before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
@@ -262,11 +252,7 @@ refused with an error. Still missing, with what is probably needed most first:
     `CONVERTING` in a signed number, and `INITIALIZE ... REPLACING` of a group with `OCCURS` or `REDEFINES`.
     `Cobol.edit` could use the codes of `Editing::symbol_codes` too, as `Cobol.deEdit` does, instead of
     reading the picture once more.
-  - `ALTER` (6). Five of them test segments (SG): an altered `GO TO` in an independent segment goes where it went
-    at first again when control comes into the segment from another one (`run.independent-segments`), and Java
-    has no segments. It would need to know in which segment control is, also after a `PERFORM` comes back.
-  - Reports (4), the record of a
-    `SORT` file which is also that of another file (2),
+  - Reports (4),
     `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
   - `USE FOR DEBUGGING` (DB102A).
@@ -415,6 +401,16 @@ no longer reserved is reported. Left out:
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
+- The JVM COBOL reference of 11.0 (84 diagrams, found in the fifth batch of the diagrams, see
+  [compatibility](compatibility.md)) has syntax the grammar refuses: `INDEXER-ID` ... `END INDEXER`, `ATTRIBUTE-ID`
+  ... `END ATTRIBUTE`, `YIELDING` in a signature, `CONSTRAINTS` without `IS`, the expressions `RUN`, `NAME OF`,
+  `CONTAINS`, `AWAIT`, more forms of `TABLE OF`, `PROP` in `NEW`, the `PROCEDURE DIVISION` of a property, level 78
+  with a type, `COMPUTE` of a condition (format 2 of HRLHLHPDF809). Enterprise Developer 9.0 has forms of
+  `PERFORM` of JVM COBOL (`AUTO`, `THROUGH` a literal, `VARYING` ... `UNTIL EXIT`, `USING` with more declarations)
+  and `BY` phrases in a section called as a function, which 10.0 left out; they are to be taken as well.
+- The other books of Micro Focus with syntax diagrams (the windowing syntax of ACUCOBOL-GT, `DISPLAY WINDOW`,
+  `LINE` and `BOX` of BKUIUIWNSYS003F003 among them, the XML extensions and the like) are to be listed with their
+  pages and diagrams, fetched and compared.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -551,16 +547,17 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
-  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
-  takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
-  or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
-  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  `COMS85`, as the compiler does not support the communication module (COBCH1895, whose title is in the
+  messages of Visual COBOL and Enterprise Developer 5.0 to 11.0, though no copy here has the page; Object COBOL 4.1 and
+  Server Express 1.0 to 2.2 SP1, cyadir, only tell that it allows the syntax of the module, and Net Express 3.0, lrpdf1,
+  that Communication is supported and told in the Language Reference - Additional Topics, which is not here), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
   `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
-  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
+  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2`, from the lists of Server Express, set
+  `COMS85` and `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,

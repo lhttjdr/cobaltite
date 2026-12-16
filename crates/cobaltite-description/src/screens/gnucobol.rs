@@ -46,6 +46,7 @@ pub(super) trait GnuCobol: Shared {
         Ok(match at {
             Corner::First => Some(0),
             Corner::Behind => Some(behind),
+            Corner::Cursor => Some(screen.cursor),
             Corner::Numbers(line, column) => screen.place_of(verb, self.whole_for_screen(line)?, self.whole_for_screen(column)?),
             Corner::Packed(p) => self.halves(p)?.and_then(|(l, c)| screen.place_of(verb, l as i128, c as i128)),
         })
