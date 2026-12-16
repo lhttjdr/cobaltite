@@ -203,6 +203,24 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 `type` 和 `length` 是 `SQLTYPE` 和 `SQLLEN`，对十进制数是精度和小数位数。不是查询的语句有 `columns = []`。带 `columns` 的条目只用于 `DESCRIBE`，所以 `OPEN` 需要另一个带 `rows` 的条目。如果 `SQLN` 小于列数，只有 `SQLD` 说明这一点；如果数据库会这样做，请加上 `sqlcode = 236`。字符或图形字符的列（`SQLTYPE` 448 到 473）需要其 `ccsid`，它放入 `SQLDATA` 的最后两个字节；对 `FOR BIT DATA` 为 65535。大对象被拒绝（报错）。带描述符的 `OPEN`、`FETCH` 和 `EXECUTE` 需要作为指针的 `SQLDATA` 和 `SQLIND`。长 8 字节、以 `X'0000'` 开头、第 5 和第 6 字节为标志 `X'0001'` 的 `SQLNAME` 描述一个宿主变量数组，第 7 和第 8 字节是其元素个数：行集的 `FETCH` 需要它们，单行的 `FETCH` 填入第一个元素，`EXECUTE ... FOR n ROWS` 从每个数组取 `n` 个。此时最后一个 `SQLVAR` 用于行数，带标志 `X'0002'`。
 
+### Pro*COBOL 的描述符
+
+使用 `--precompiler-option DYNAMIC=ANSI`（或 `MODE=ANSI`）时，Pro*COBOL 自行保存 ANSI 动态 SQL 的描述符：
+`ALLOCATE`、 `DEALLOCATE`、 `SET` 和 `GET DESCRIPTOR`， `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE`、 `OPEN` 和 `FETCH` 的 `USING` 或 `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。没有该选项时它们会被拒绝。描述符在程序运行期间一直存在； `GLOBAL` 的对所有文件可见， `LOCAL` 的（默认）只对分配它的文件可见。
+
+`DESCRIBE OUTPUT` 需要带 `columns` 的回答，每一列写明数据库对该列的说明：
+
+```toml
+[[sql]]
+statement = "DESCRIBE OUTPUT S1 ..."
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+]
+```
+
+`oracle-type` 是数据库给出的类型码： `TYPE_CODE=ORACLE` 时为 Oracle 类型， `TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。 `oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项： `precision`、 `scale`、 `nullable`（列可以为 NULL 时为 1）、 `octet-length`、 `internal-length`、 `character-set`、 `national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。 `DESCRIBE INPUT` 给出 `COUNT` 和宿主变量的名字，即语句文本中的写法。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。

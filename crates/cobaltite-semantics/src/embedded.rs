@@ -82,6 +82,8 @@ fn sql_access(within: &[String]) -> Access {
         // Only the procedure knows which of its parameters it sets, the block of PL/SQL which of
         // its host variables, and the program of WHENEVER ... DO CALL which of its own.
         _ if is("callStatement") || is("plsqlBlockStatement") || is("descriptorName") || is("doCall") => Access::Any,
+        // What GET DESCRIPTOR fills.
+        "descriptorItem" | "count" if is("getDescriptorStatement") => Access::Write,
         _ => Access::Read,
     }
 }

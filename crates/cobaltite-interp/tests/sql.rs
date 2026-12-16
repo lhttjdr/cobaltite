@@ -1128,3 +1128,76 @@ fn precompiler_options() {
     let text = result.unwrap_err();
     assert!(text.contains("UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)"), "{text}");
 }
+
+/// ANSI dynamic SQL of Pro*COBOL (G chapter 10): descriptors which the session keeps.
+#[test]
+fn ansi_dynamic_sql() {
+    let data = "01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5).
+        01 DYN-STATEMENT PIC X(58) VALUE \"SELECT ENAME, EMPNO FROM EMP WHERE DEPTNO =:DEPTNO-DAT\".
+        01 EMPNO-DAT PIC S9(9) COMP. 01 EMPNO-TYP PIC S9(9) COMP VALUE 3. 01 EMPNO-LEN PIC S9(9) COMP VALUE 4.
+        01 DEPTNO-TYP PIC S9(9) COMP VALUE 3. 01 DEPTNO-LEN PIC S9(9) COMP VALUE 4. 01 DEPTNO-DAT PIC S9(9) COMP VALUE 10.
+        01 ENAME-TYP PIC S9(9) COMP VALUE 96. 01 ENAME-LEN PIC S9(9) COMP VALUE 30. 01 ENAME-DAT PIC X(30).
+        01 CNT PIC S9(9) COMP. 01 TYP PIC S9(9) COMP. 01 LEN PIC S9(9) COMP. 01 NAM PIC X(30).";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |given: &[&str], toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options(given));
+        (out, result)
+    };
+    let why = |given: &[&str], procedure: &str| lowered_with(&program(procedure), options(given)).unwrap_err().join("\n");
+    let ansi = ["DYNAMIC=ANSI"];
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT ENAME, EMPNO FROM EMP WHERE DEPTNO =:DEPTNO-DAT'\nwith = { 'DEPTNO-DAT' = 10 }\nrows = [['SMITH', 7369]]\n\
+        [[sql]]\nstatement = 'DESCRIBE OUTPUT S ...'\ncolumns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'EMPNO', oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 }]\n";
+    // The sample of G 10-5: DESCRIBE INPUT tells COUNT and the names, SET gives the values, and
+    // GET takes what a FETCH put into the descriptor.
+    let sample = "SQL{ALLOCATE DESCRIPTOR 'in'}. SQL{ALLOCATE DESCRIPTOR 'out'}.
+        SQL{PREPARE s FROM :DYN-STATEMENT}.
+        SQL{DESCRIBE INPUT s USING DESCRIPTOR 'in'}.
+        SQL{GET DESCRIPTOR 'in' :CNT = COUNT}. DISPLAY CNT.
+        SQL{GET DESCRIPTOR 'in' VALUE 1 :NAM = NAME}. DISPLAY NAM.
+        SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE=:DEPTNO-TYP, LENGTH=:DEPTNO-LEN, DATA=:DEPTNO-DAT}.
+        SQL{DECLARE c CURSOR FOR s}.
+        SQL{OPEN c USING DESCRIPTOR 'in'}.
+        SQL{DESCRIBE OUTPUT s USING DESCRIPTOR 'out'}.
+        SQL{GET DESCRIPTOR 'out' :CNT = COUNT}. DISPLAY CNT.
+        SQL{GET DESCRIPTOR 'out' VALUE 1 :TYP = TYPE, :LEN = LENGTH, :NAM = NAME}. DISPLAY TYP. DISPLAY LEN. DISPLAY NAM.
+        SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE=:ENAME-TYP, LENGTH=:ENAME-LEN, DATA=:ENAME-DAT}.
+        SQL{SET DESCRIPTOR 'out' VALUE 2 TYPE=:EMPNO-TYP, LENGTH=:EMPNO-LEN, DATA=:EMPNO-DAT}.
+        SQL{FETCH c INTO DESCRIPTOR 'out'}.
+        SQL{GET DESCRIPTOR 'out' VALUE 1 :ENAME-DAT = DATA}.
+        SQL{GET DESCRIPTOR 'out' VALUE 2 :EMPNO-DAT = DATA}.
+        DISPLAY ENAME-DAT. DISPLAY EMPNO-DAT.
+        SQL{CLOSE c}.
+        SQL{DEALLOCATE DESCRIPTOR 'in'}. SQL{DEALLOCATE DESCRIPTOR 'out'}.";
+    let (out, result) = run(&ansi, toml, sample);
+    assert_eq!(result, Ok(0), "{out}");
+    let pad = |t: &str| format!("{t:<30}");
+    let expected = format!("+000000001\n{}\n+000000002\n+000000001\n+000000010\n{}\n{}\n+000007369\n", pad("DEPTNO-DAT"), pad("ENAME"), pad("SMITH"));
+    assert_eq!(out, expected);
+    // An item which is not there: the "no data found" condition (10-11).
+    let beyond = "SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{PREPARE s FROM :DYN-STATEMENT}. SQL{DESCRIBE OUTPUT s USING DESCRIPTOR 'out'}.
+        SQL{GET DESCRIPTOR 'out' VALUE 3 :TYP = TYPE}. DISPLAY SQLCODE SQLSTATE.";
+    let (out, result) = run(&ansi, toml, beyond);
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.ends_with("140302000\n"), "{out}");
+    // The type of an item must be that of the host variable of its data (Table 11-2 on 11-12).
+    let wrong = "SQL{ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE s FROM :DYN-STATEMENT}. SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+        SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE=:EMPNO-TYP, LENGTH=:ENAME-LEN, DATA=:ENAME-DAT}.
+        SQL{EXECUTE s USING DESCRIPTOR 'in'}.";
+    let text = run(&ansi, toml, wrong).1.unwrap_err();
+    assert!(text.contains("INTEGER (3) is for PIC S9(n) COMP"), "{text}");
+    // Without the option.
+    let text = why(&[], "SQL{ALLOCATE DESCRIPTOR 'in'}.");
+    assert!(text.contains("need the precompiler option DYNAMIC=ANSI"), "{text}");
+    let text = why(&ansi, "SQL{FOR 20 ALLOCATE DESCRIPTOR 'out'}.");
+    assert!(text.contains("arrays for bulk operations"), "{text}");
+    let text = why(&ansi, "SQL{EXECUTE s INTO DESCRIPTOR 'b' USING DESCRIPTOR 'a'}.");
+    assert!(text.contains("Pro*COBOL has USING before INTO in EXECUTE"), "{text}");
+}

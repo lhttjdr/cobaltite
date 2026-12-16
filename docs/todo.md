@@ -110,11 +110,29 @@ Dynamic SQL:
     (G 11-4 to 11-9); `DESCRIBE BIND VARIABLES FOR` and `DESCRIBE SELECT LIST FOR` take BIND and SELECT for the name of
     the statement (checked; G 11-22 to 11-25); `FOR :n` with a descriptor is refused (G 11-30, 9-21); SQLADR, SQLNUL,
     SQLPRC and SQLPR2 are not there (G 11-10, 11-14, 11-15). **parse, run**
-23. ANSI dynamic SQL: `ALLOCATE DESCRIPTOR`, `DEALLOCATE DESCRIPTOR` and `GET DESCRIPTOR` are not understood
-    (checked); `SET DESCRIPTOR` without a host variable is sent to the description as SQL (checked); `DESCRIBE INPUT
-    | OUTPUT ... USING [SQL] DESCRIPTOR`, `GLOBAL` and `LOCAL`, a descriptor named by a literal (checked for OPEN),
-    `INTO DESCRIPTOR` after `USING` of EXECUTE and OPEN, and `FOR` without a colon are not understood; a host
-    variable which holds the name of a descriptor is taken for the descriptor (G ch. 10, 10-9 to 10-19). **parse, run**
+23. Done in part: ANSI dynamic SQL (G ch. 10, appendix E). With DYNAMIC=ANSI `ALLOCATE`, `DEALLOCATE`, `SET` and `GET
+    DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING` or `INTO [SQL] DESCRIPTOR` of
+    EXECUTE, OPEN and FETCH are understood and executed, with `GLOBAL` or `LOCAL` and a name in a literal or a host
+    variable; `FOR n` is understood. Without DYNAMIC=ANSI they are refused. TYPE_CODE=ORACLE takes the codes of Table
+    11-2 (11-12), TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. A column of `columns`
+    has `oracle-type` and `oracle-length` for DESCRIBE OUTPUT (see input.md). What is not there:
+    - arrays for bulk operations (FOR n, tables; 10-7);
+    - the Oracle types NUMBER (2), VARNUM (6), DATE (12), VARCHAR (9), RAW (23), LONG RAW (24) and the like for the
+      DATA of an item, and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING: the
+      manual does not say which COBOL datatype the ANSI types are for, and Table 11-2 has the others as formats which
+      no COBOL datatype has (4-4 to 4-8);
+    - LENGTH without a value when TYPE_CODE=ANSI (the default lengths are not in the manual), RETURNED_LENGTH for
+      anything but VARCHAR2 (1) and LONG (8) ("undefined for fixed-length character types", 10-12, 10-19), and
+      RETURNED_LENGTH in PIC S9(9) COMP, which 10-4 does not allow and the example on 10-6 has;
+    - what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not
+      (10-10, 10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number
+      of the bind variables, OPEN without USING for a statement which has them (10-18), and an `item_number` which is
+      not above 0 (10-11). Looked for in the Programmer's Guide 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1,
+      12.2, 18, 19, 20, 21, 23 and 26 (chapter 10, appendix E, Table 8-4), the Release Notes 12.1 to 23, Getting
+      Started 8.1.6 to 10.2, the Pro*COBOL Supplement and the Pro*C/C++ Programmer's Guide 1.8, and the SQL Language
+      Reference 19, 23 and 26. Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index",
+      but not which statements give them; in the text of the PDF their Oracle errors are not aligned with their rows.
+    - the names of bind variables which DESCRIBE INPUT gives are those of the text of the statement, as it is written.
 24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
 25. A PL/SQL block of method 2 cannot give values back through USING (G 9-22), and the tables in a block of dynamic
     SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**

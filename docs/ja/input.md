@@ -203,6 +203,23 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 `type` と `length` は `SQLTYPE` と `SQLLEN` で、10 進数では精度と位取りです。問い合わせでない文は `columns = []` です。`columns` を持つエントリは `DESCRIBE` 専用なので、`OPEN` には `rows` を持つ別のエントリが必要です。`SQLN` が列の数より小さい場合、それを知らせるのは `SQLD` だけです。データベースがそうするなら `sqlcode = 236` を加えてください。文字または図形文字の列（`SQLTYPE` 448 から 473）には `ccsid` が必要で、`SQLDATA` の最後の 2 バイトに入ります。`FOR BIT DATA` では 65535 です。ラージオブジェクトは拒否します（エラーにします）。記述子を使う `OPEN`、`FETCH`、`EXECUTE` には、ポインタである `SQLDATA` と `SQLIND` が必要です。8 バイトで `X'0000'` から始まり、5〜6 バイト目にフラグ `X'0001'` を持つ `SQLNAME` はホスト変数配列を表し、7〜8 バイト目がその要素数です。行セットの `FETCH` にはこれが必要で、1 行の `FETCH` は最初の要素に入れ、`EXECUTE ... FOR n ROWS` は各配列から `n` 個を取ります。その最後の `SQLVAR` は行数のためのもので、フラグ `X'0002'` を持ちます。
 
+### Pro*COBOL の記述子
+
+`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します： `ALLOCATE`、 `DEALLOCATE`、 `SET`、 `GET DESCRIPTOR`、 `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE`、 `OPEN`、 `FETCH` の `USING` または `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。このオプションがなければ拒否されます。記述子はプログラムの実行中ずっと存在し、 `GLOBAL` のものはすべてのファイルから、 `LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
+
+`DESCRIBE OUTPUT` には `columns` を持つ回答が必要で、各列にデータベースが示す内容を書きます：
+
+```toml
+[[sql]]
+statement = "DESCRIBE OUTPUT S1 ..."
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+]
+```
+
+`oracle-type` はデータベースが返す型コードです： `TYPE_CODE=ORACLE` では Oracle の型、 `TYPE_CODE=ANSI` では Table 10-1 の ANSI コードまたは Oracle コードの負の値です。 `oracle-length` は `LENGTH` で、NCHAR では文字数、それ以外はバイト数です。ほかは任意です： `precision`、 `scale`、 `nullable`（列が NULL を持てるなら 1）、 `octet-length`、 `internal-length`、 `character-set`、 `national-character`（NCHAR または NVARCHAR2 なら 2、文字列の列なら 1、それ以外は 0）。列には Db2 の `type` と `length` か、これらのいずれか一方だけを指定します。 `DESCRIBE INPUT` は `COUNT` とホスト変数の名前（文のテキストに書かれているとおり）を返します。
+
 ### 一つのソースのプログラム
 
 カーソルと準備された文は、同じソースファイル中のすべてのプログラムで使え、カーソルの宣言はその中で 1 回しかできません。3 つのプリコンパイラの文書がいずれもそう述べています。`DECLARE` を持つプログラムとは別のプログラムでの `OPEN` は、問い合わせがホスト変数を持つ場合、拒否します。そこでどのホスト変数を指すのかが述べられていないからです。ただし `OPEN` が `USING` を持つ場合は除きます。そのホスト変数は、Db2 の SQL Reference の `DECLARE CURSOR` と同じく、問い合わせのホスト変数の値を一対一で与えます。エントリでは、ホスト変数は引き続き問い合わせ中の名前で書きます。
