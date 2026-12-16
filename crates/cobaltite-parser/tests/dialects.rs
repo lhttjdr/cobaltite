@@ -2163,3 +2163,57 @@ fn sync_without_its_end() {
     assert!(r.valid, "{:?}", r.errors);
     assert_eq!(r.to_xml(false).matches("<syncStatement>").count(), 2);
 }
+
+/// Batch 3b of the comparison with the diagrams of Enterprise Developer 11.0: the statements
+/// from ALTER to XML.
+#[test]
+fn micro_focus_by_the_diagrams_of_the_statements() {
+    let ws = "WORKING-STORAGE SECTION. 01 A PIC X(9). 01 B PIC X(9). 01 C PIC 9.\n\
+              01 T. 05 E PIC X OCCURS 9 INDEXED BY I.";
+    // CHAIN without BY REFERENCE before OMITTED (GUID-0A73140E), START of a thread without
+    // BY, INTO and BY (HRLHLHPDFC45IMG), XML PARSE without a procedure before another statement
+    // (HRLHLHPDFC48IMG), EXHIBIT NAMED once for all (HRLHLHPDF12907IMG), EXIT PROGRAM GIVING.
+    let statements = "IF C = 1 CHAIN \"X\" USING OMITTED A END-IF. START \"T\" USING CONTENT A RETURNING B.\n\
+                      XML PARSE A DISPLAY B. EXHIBIT NAMED A B. EXIT PROGRAM GIVING 1.";
+    assert_eq!(micro_focus("", ws, statements), [""; 0]);
+    // COMMIT alone (HRLHLHPDF815IMG), GIVING only after EXIT PROGRAM (HRLHLHPDF911IMG).
+    assert_eq!(micro_focus("", ws, "COMMIT WORK."), ["WORK"]);
+    assert_eq!(micro_focus("", ws, "PERFORM X. STOP RUN. X. EXIT PARAGRAPH GIVING 1."), ["GIVING"]);
+    // GO TO with several names needs DEPENDING (HRLHLHPDF913IMG, HRLHLHPDF914IMG).
+    assert_eq!(micro_focus("", ws, "GO TO X Y DEPENDING ON C. X. Y."), [""; 0]);
+    let source = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. {ws}\nPROCEDURE DIVISION.\nMAIN.\nGO TO X Y.\nX.\nY.\n");
+    let xml = parse(&source, "MF").to_xml(false);
+    assert_eq!(xml.matches("<procedureName>").count(), 1, "{xml}");
+    let flagged = |data: &str, statement: &str| {
+        ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"]
+            .into_iter()
+            .filter(|f| {
+                let source = format!(
+                    "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. {ws}\n\
+                     {data}\n\
+                     PROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+                );
+                !objections(&source, "MF").is_empty()
+            })
+            .collect::<Vec<_>>()
+    };
+    let icons = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"];
+    let conditions = "01 F PIC X. 88 F1 VALUE \"1\" FALSE \"0\". 88 F2 VALUE \"2\" FALSE \"0\".";
+    // SEARCH without a statement after WHEN, MF (HRLHLHPDFC05IMG), and the same in SEARCH ALL,
+    // VSC2 MF (HRLHLHPDFC06IMG).
+    assert_eq!(flagged("", "SEARCH E WHEN E(I) = \"A\" END-SEARCH."), icons);
+    assert_eq!(flagged("", "SEARCH E WHEN E(I) = \"A\" CONTINUE END-SEARCH."), [""; 0]);
+    // UNSTRING without OR, OSVS MF (unstring-LR_GUID-A38A015F).
+    assert_eq!(flagged("", "UNSTRING A DELIMITED \",\" \";\" INTO B."), icons);
+    // CALL BY CONTENT: an identifier ANS85, a literal VSC2 MF (GUID-53ED6D97).
+    assert_eq!(flagged("", "CALL \"S\" USING BY CONTENT A."), [""; 0]);
+    assert_eq!(flagged("", "CALL \"S\" USING BY CONTENT \"X\"."), ["ANS85", "ISO2002"]);
+    // END-IF after NEXT SENTENCE, VSC2 MF (GUID-49AC93D0).
+    assert_eq!(flagged("", "IF C = 1 NEXT SENTENCE END-IF."), ["ANS85", "ISO2002"]);
+    assert_eq!(flagged("", "IF C = 1 CONTINUE END-IF."), [""; 0]);
+    // A comparison of pointers, VSC2 MF (HRLHLHPDF60E).
+    assert_eq!(flagged("", "IF ADDRESS OF A = ADDRESS OF B CONTINUE END-IF."), ["ANS85", "ISO2002"]);
+    // More groups of SET TO TRUE or FALSE, MF JVM NET (GUID-5A2A8882).
+    assert_eq!(flagged(conditions, "SET F1 TO FALSE F2 TO TRUE."), icons);
+    assert_eq!(flagged(conditions, "SET F1 TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
+}
