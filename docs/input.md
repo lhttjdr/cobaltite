@@ -249,6 +249,21 @@ execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS
 (`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
 not have one. `statement` can leave out the `FOR :N` before the statement.
 
+### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
+
+`EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66),
+which changes what it sends and what it receives. `CHARF` keeps trailing blanks, `VARCHAR2` strips
+them, `STRING` and `CHARZ` end with LOW-VALUE, `RAW` sends the bytes as they are, `VARCHAR`,
+`VARRAW`, `LONG VARCHAR` and `LONG VARRAW` have a length field before the data (which a group can
+hold as its first item), and the scale of `DECIMAL` and `DISPLAY` rounds the value. ANSI dynamic SQL
+takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set. The types `DATE`,
+`NUMBER`, `VARNUM` and `ROWID` keep the bytes of the description and of the host variable as they
+are. `CONVBUFSZ` has no effect, as there is no conversion between character sets. A host variable
+of `PIC N` or `PIC G` cannot have a VAR.
+
+`EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12,
+6-13): a statement uses that many elements, or fewer if the table is shorter.
+
 ### DESCRIBE
 
 Only the `SQLDA` of Db2 is filled, with the names of columns:

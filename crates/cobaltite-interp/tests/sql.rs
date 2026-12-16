@@ -1525,3 +1525,99 @@ fn explain_and_auditing_statements() {
     // A cursor which is not FOR UPDATE stays open across them with MODE=ORACLE.
     assert_eq!(after("SELECT NAME FROM CUST", "SQL{AUDIT SELECT TABLE}"), stays);
 }
+
+/// Pro*COBOL: EXEC SQL VAR equivalences a host variable to an external datatype, which changes
+/// how it is converted (G 4-34 to 4-38, E-66), and ARRAYLEN gives the dimension of a host table
+/// (G 6-12, 6-13).
+#[test]
+fn var_and_arraylen_of_pro_cobol() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    // CHARF keeps trailing blanks on input, VARCHAR2 strips them (G 4-23).
+    let decl = "01 VC PIC X(5) VALUE \"AB   \".
+        EXEC SQL VAR VC IS CHARF END-EXEC.
+        01 VV PIC X(5) VALUE \"AB   \".
+        EXEC SQL VAR VV IS VARCHAR2 END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"UPDATE T SET A = :VC\"\nwith = { VC = \"AB   \" }\nsqlcode = 0\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VV\"\nwith = { VV = \"AB\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{UPDATE T SET A = :VC}. SQL{UPDATE T SET A = :VV}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // RAW sends the bytes as they are, not as the number which they hold (G 4-6).
+    let decl = "01 RN PIC S9(4) COMP VALUE 8257. EXEC SQL VAR RN IS RAW(2) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"UPDATE T SET A = :RN\"\nwith = { RN = \" A\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{UPDATE T SET A = :RN}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // STRING writes a LOW-VALUE after the text, which input stops at (G 4-7).
+    let decl = "01 VS PIC X(6). EXEC SQL VAR VS IS STRING(6) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :VS FROM T\"\nrows = [[\"ABC\"]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VS\"\nwith = { VS = \"ABC\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{SELECT X INTO :VS FROM T}. SQL{UPDATE T SET A = :VS}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // RAW with bytes from the description.
+    let decl = "01 VB PIC X(4). EXEC SQL VAR VB IS RAW(4) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :VB FROM T\"\nrows = [[{ hex = \"41424344\" }]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VB\"\nwith = { VB = \"ABCD\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{SELECT X INTO :VB FROM T}. SQL{UPDATE T SET A = :VB}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // The scale of DISPLAY rounds the value to it (G 4-34).
+    let decl = "01 SAL PIC S9(6)V99 DISPLAY SIGN LEADING SEPARATE. EXEC SQL VAR SAL IS DISPLAY(8,2) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :SAL FROM T\"\nrows = [[3.456]]\n";
+    let procedure = "SQL{SELECT X INTO :SAL FROM T}. IF SAL = 3.46 DISPLAY 'ROUND' END-IF. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("ROUND\n+0000000000\n".to_string(), Ok(0)));
+
+    // With ANSI dynamic SQL, TYPE and LENGTH can be those of the external datatype of VAR
+    // (Table 11-2 on 11-12), which is RAW here instead of the character string of PIC X.
+    let ansi_options = {
+        let given = vec!["DYNAMIC=ANSI".to_string()];
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let decl = "01 V-RAW PIC X(4) VALUE \"ABCD\". EXEC SQL VAR V-RAW IS RAW(4) END-EXEC.
+        01 TYP PIC S9(9) COMP VALUE 23. 01 LEN PIC S9(9) COMP VALUE 4.";
+    let procedure = "SQL{ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE s FROM 'INSERT INTO T VALUES (?)'}.
+        SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+        SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :TYP, LENGTH = :LEN, DATA = :V-RAW}.
+        SQL{EXECUTE s USING DESCRIPTOR 'in'}. DISPLAY SQLCODE.";
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"INSERT INTO T VALUES (?)\"\nwith = { '?1' = 'ABCD' }\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &program(decl, procedure), ansi_options);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+
+    // LONG VARCHAR: a group whose first item is the length and the second the text (G 4-35).
+    let decl = "01 VL. 05 VL-LEN PIC S9(9) COMP. 05 VL-TXT PIC X(5).
+        EXEC SQL VAR VL IS LONG VARCHAR(5) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :VL FROM T\"\nrows = [[\"AB\"]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VL\"\nwith = { VL = \"AB\" }\nsqlcode = 0\n";
+    let procedure = "SQL{SELECT X INTO :VL FROM T}. IF VL-LEN = 2 DISPLAY 'LEN2' END-IF. SQL{UPDATE T SET A = :VL}. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("LEN2\n+0000000000\n".to_string(), Ok(0)));
+
+    // ARRAYLEN: only the dimension which the host variable holds of the table is used (G 6-12).
+    let decl = "01 DIM PIC S9(9) COMP. 01 TBL PIC X(2) OCCURS 5.
+        EXEC SQL ARRAYLEN TBL (DIM) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"INSERT INTO T1 (A) VALUES (:TBL)\"\nwith = { 'TBL(1)' = 'AA', 'TBL(2)' = 'BB' }\nsqlcode = 0\n";
+    let procedure = "MOVE 2 TO DIM. MOVE 'AA' TO TBL(1). MOVE 'BB' TO TBL(2). MOVE 'CC' TO TBL(3). MOVE 'DD' TO TBL(4). MOVE 'EE' TO TBL(5).
+        SQL{INSERT INTO T1 (A) VALUES (:TBL)}. DISPLAY SQLCODE SQLERRD(3).";
+    assert_eq!(run(toml, decl, procedure), ("+0000000000+0000000002\n".to_string(), Ok(0)));
+
+    // What the manual does not allow is refused.
+    let refused = |declarations: &str, expected: &str| {
+        let errors = lowered_for(&program(declarations, "DISPLAY 'X'."), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("01 DIM2 PIC S9(4) COMP. 01 TBL PIC X OCCURS 2. EXEC SQL ARRAYLEN TBL (DIM2) END-EXEC.", "as the dimension of ARRAYLEN has to be a 4-byte integer host variable");
+    refused("01 DIM PIC S9(9) COMP. 01 ONE PIC X. EXEC SQL ARRAYLEN ONE (DIM) END-EXEC.", "as ARRAYLEN is for a host table");
+    refused("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "as VARCHAR needs at least 3");
+    let errors = lowered_for(&program("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "DISPLAY 'X'."), false).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as VAR is of Pro*COBOL")), "{errors:?}");
+    // With DECLARE_SECTION=YES the VAR itself has to be in a Declare Section (G 4-34).
+    let decl = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+        01 W PIC X(5).
+        EXEC SQL END DECLARE SECTION END-EXEC.
+        EXEC SQL VAR W IS CHARF END-EXEC.";
+    let options = {
+        let given = vec!["DECLARE_SECTION=YES".to_string()];
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let errors = lowered_with(&program(decl, "DISPLAY 'X'."), options).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC SQL VAR has to be in a Declare Section")), "{errors:?}");
+}

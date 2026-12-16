@@ -119,6 +119,12 @@ pub(crate) struct Lowerer<'a> {
     /// The statements which DECLARE STATEMENT puts at a database: the name, AT, and whether
     /// it is in this program.
     pub statements_at: Vec<(String, Rc<Tree>, bool)>,
+    /// What EXEC SQL VAR gives each host variable, by its item (Pro*COBOL Programmer's Guide
+    /// 10.2, chapter 4).
+    pub sql_vars: HashMap<(ProgramId, ItemId), cobaltite_runtime::sql::External>,
+    /// The dimension of each host table from EXEC SQL ARRAYLEN, by its item: the host variable,
+    /// its name, and whether it has EXECUTE (G 6-12, 6-13).
+    pub arraylens: HashMap<(ProgramId, ItemId), (Target, Rc<Tree>, bool)>,
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
@@ -277,6 +283,8 @@ fn program<'a>(
         screens: Vec::new(),
         cursors: Vec::new(),
         statements_at: Vec::new(),
+        sql_vars: HashMap::new(),
+        arraylens: HashMap::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
         cics_area: None,
@@ -353,6 +361,7 @@ fn program<'a>(
     l.describe_outer_files();
     l.statements_at(model);
     l.declared_cursors(&p.node);
+    l.host_declarations(&p.node);
     l.foreign_cursors(model);
     match &division {
         Some(division) => {

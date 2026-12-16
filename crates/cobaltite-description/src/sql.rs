@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, External, ExternalType, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
@@ -286,6 +286,42 @@ struct Result2 {
 }
 
 /// What comes after `FOR :N`.
+/// `n` with this scale, rounded to the nearest (half away from zero), as the scale of DECIMAL
+/// and DISPLAY in EXEC SQL VAR means (Pro*COBOL Programmer's Guide 10.2, 4-34).
+fn decimal_at_scale(n: Decimal, scale: i32) -> Option<Decimal> {
+    if scale >= n.scale {
+        let f = 10i128.checked_pow((scale - n.scale) as u32)?;
+        Some(Decimal::new(n.value.checked_mul(f)?, scale))
+    } else {
+        let f = 10i128.checked_pow((n.scale - scale) as u32)?;
+        let half = f / 2;
+        let value = if n.value >= 0 { (n.value + half) / f } else { (n.value - half) / f };
+        Some(Decimal::new(value, scale))
+    }
+}
+
+/// The signed number in the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, in
+/// the order of the bytes of `PIC S9(4) COMP`: the high-order byte first (G 4-21).
+fn signed_prefix(bytes: &[u8]) -> i64 {
+    let mut n = 0i64;
+    for &b in bytes {
+        n = (n << 8) | i64::from(b);
+    }
+    let bits = bytes.len() * 8;
+    if bits < 64 && n & (1i64 << (bits - 1)) != 0 {
+        n -= 1i64 << bits;
+    }
+    n
+}
+
+fn write_prefix(n: i64, bytes: &mut [u8]) {
+    let mut n = n;
+    for b in bytes.iter_mut().rev() {
+        *b = n as u8;
+        n >>= 8;
+    }
+}
+
 fn without_count(words: &[String]) -> &[String] {
     const STARTS: [&str; 6] = ["INSERT", "UPDATE", "DELETE", "FETCH", "EXECUTE", "OPEN"];
     if !words.first().is_some_and(|w| w == "FOR") {
@@ -649,16 +685,48 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// The dimension of the tables which EXEC SQL ARRAYLEN gives, which can be less than the
+    /// declared one (Pro*COBOL Programmer's Guide 10.2, 6-12, 6-13).
+    fn arraylen_most(&self, s: &Sql<M::Place>) -> Done<Option<u64>> {
+        let mut most = None;
+        for h in s.uses.iter().chain(&s.into) {
+            let Some(occurs) = h.occurs else { continue };
+            let Some(a) = &h.arraylen else { continue };
+            let n = self.number(&a.dimension)?.to_integer().and_then(|n| u64::try_from(n).ok());
+            let Some(n) = n else {
+                return wrong(format!("the dimension {} of ARRAYLEN is not a whole number", self.m.name(&a.dimension)));
+            };
+            if n == 0 {
+                return wrong(format!("the dimension {} of ARRAYLEN is 0, but it has to be at least 1", self.m.name(&a.dimension)));
+            }
+            let n = n.min(occurs);
+            most = Some(most.map_or(n, |m: u64| m.min(n)));
+        }
+        Ok(most)
+    }
+
     /// For how many rows a statement is. `otherwise`: if it has a rowset, but does not
     /// tell that.
     fn row_count(&self, s: &Sql<M::Place>, otherwise: Option<i64>) -> Done<u64> {
         let Some(rows) = &s.rows else { return Ok(otherwise.unwrap_or(1) as u64) };
-        let n = match (&rows.wanted, otherwise, rows.most) {
-            (Some(n), ..) => self.sql_number(n)?,
-            (None, Some(n), _) => n,
-            (None, None, most) => most.expect("it has tables or tells the number") as i64,
-        };
+        let dimension = self.arraylen_most(s)?;
         let text = short(&s.text);
+        let n = match (&rows.wanted, otherwise, rows.most) {
+            (Some(n), ..) => {
+                let n = self.sql_number(n)?;
+                // The manual of Pro*COBOL: the smaller of the table and FOR (G E-65).
+                match (n > 0 && rows.most.is_some_and(|most| n as u64 > most), dimension) {
+                    (true, _) => return wrong(format!("there are {n} rows, but a table only has {}: {text}", rows.most.unwrap_or_default())),
+                    (false, Some(d)) => n.min(d as i64),
+                    (false, None) => n,
+                }
+            }
+            (None, Some(n), _) => dimension.map_or(n, |d| n.min(d as i64)),
+            (None, None, most) => {
+                let most = most.expect("it has tables or tells the number");
+                dimension.map_or(most as i64, |d| most.min(d) as i64)
+            }
+        };
         match u64::try_from(n).ok().filter(|n| (1..=32767).contains(n)) {
             None => wrong(format!("the number of rows is {n}, and has to be from 1 to 32767: {text}")),
             Some(n) if rows.most.is_some_and(|most| n > most) => {
@@ -881,6 +949,56 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return Ok(None);
             }
         }
+        if let Some(e) = &h.external {
+            if matches!(
+                e.kind,
+                ExternalType::Decimal
+                    | ExternalType::Display
+                    | ExternalType::DisplayTrailing
+                    | ExternalType::Unsigned
+                    | ExternalType::UnsignedDisplay
+                    | ExternalType::OverpunchLeading
+                    | ExternalType::OverpunchTrailing
+                    | ExternalType::Integer
+                    | ExternalType::Float
+            ) {
+                if let HostValue::Item(p) = &h.value {
+                    match self.m.kind(p) {
+                        Kind::Number(_) => return Ok(Some(written(self.number(p)?))),
+                        Kind::Floating(f) if f.is_hexadecimal() => return Ok(Some(written(self.m.hexadecimal(p)?))),
+                        Kind::Floating(_) => {
+                            let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
+                            return Ok(Some(String::from_utf8_lossy(&shown).trim().to_string()));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            let (data, _) = self.external_data(h, e)?;
+            let text = match e.kind {
+                // CHARF does not strip trailing blanks on input (G 4-23); STRING and CHARZ are
+                // terminated by LOW-VALUE (4-7).
+                ExternalType::Char | ExternalType::CharF | ExternalType::Long => String::from_utf8_lossy(data).into_owned(),
+                ExternalType::Varchar2 | ExternalType::Varchar | ExternalType::LongVarchar => {
+                    String::from_utf8_lossy(data).trim_end_matches(' ').to_string()
+                }
+                ExternalType::String | ExternalType::CharZ => {
+                    let end = data.iter().position(|&b| b == 0).unwrap_or(data.len());
+                    let text = String::from_utf8_lossy(&data[..end]).into_owned();
+                    if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
+                }
+                ExternalType::Raw
+                | ExternalType::LongRaw
+                | ExternalType::Varraw
+                | ExternalType::LongVarraw
+                | ExternalType::Date
+                | ExternalType::Number
+                | ExternalType::Rowid
+                | ExternalType::Varnum => String::from_utf8_lossy(data).into_owned(),
+                _ => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
+            };
+            return Ok(Some(text));
+        }
         match &h.value {
             HostValue::Varying { .. } => self.host_text(&h.value).map(Some),
             HostValue::Item(p) => match self.m.kind(p) {
@@ -892,6 +1010,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 _ => self.host_text(&h.value).map(Some),
             },
+        }
+    }
+
+    /// The bytes which a host variable sends, and how many there are with the length field of
+    /// VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW.
+    fn external_data<'d>(&'d self, h: &'d Host<M::Place>, e: &External) -> Done<(&'d [u8], usize)> {
+        match &h.value {
+            HostValue::Varying { length, text } => {
+                let bytes = self.m.bytes(text)?;
+                let n = self.number(length)?.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= bytes.len());
+                match n {
+                    Some(n) => Ok((&bytes[..n], bytes.len())),
+                    None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), bytes.len())),
+                }
+            }
+            HostValue::Item(p) => {
+                let all = self.m.bytes(p)?;
+                match e.kind.varying() {
+                    None => Ok((all, all.len())),
+                    Some(k) => {
+                        if all.len() < k {
+                            return wrong(format!("{} has {} bytes, but {} needs a {k}-byte length field", self.m.name(p), all.len(), e.kind.name()));
+                        }
+                        let n = signed_prefix(&all[..k]);
+                        let cap = all.len() - k;
+                        if n < 0 || n as usize > cap {
+                            return wrong(format!("the length field of {} is {n}, which is not from 0 to {cap}", self.m.name(p)));
+                        }
+                        Ok((&all[k..k + n as usize], cap))
+                    }
+                }
+            }
         }
     }
 
@@ -1127,7 +1277,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 0 => None,
                 _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None });
         }
         Ok(out)
     }
@@ -1202,10 +1352,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Varying { text, .. } => text,
         };
         let kind = self.m.kind(place);
-        if s.oracle.is_none() || kind.is_national() || matches!(kind, Kind::Number(_) | Kind::Floating(_)) {
+        let is_external_text = h.external.as_ref().is_some_and(|e| e.kind.is_text() || e.kind.is_raw());
+        if s.oracle.is_none() || (!is_external_text && (kind.is_national() || matches!(kind, Kind::Number(_) | Kind::Floating(_)))) {
             return Ok(None);
         }
-        let size = self.m.bytes_mut(place)?.len();
+        let size = match (&h.value, &h.external) {
+            (HostValue::Item(_), Some(e)) if e.kind.varying().is_some() => self.m.bytes(place)?.len().saturating_sub(e.kind.varying().unwrap_or(0)),
+            (HostValue::Item(_), Some(e)) if matches!(e.kind, ExternalType::String | ExternalType::CharZ) => self.m.bytes(place)?.len().saturating_sub(1),
+            _ => self.m.bytes(place)?.len(),
+        };
         if t.len() <= size {
             return Ok(None);
         }
@@ -1246,7 +1401,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     fn set_host(&mut self, h: &Host<M::Place>, value: &Value) -> Done<()> {
         match &h.value {
-            HostValue::Item(p) => self.give(h.name.clone(), p, value),
+            HostValue::Item(p) => {
+                if let Some(e) = &h.external {
+                    self.set_external_host(&h.name, p, e, value)?;
+                    Ok(())
+                } else {
+                    self.give(h.name.clone(), p, value)
+                }
+            }
             HostValue::Varying { length, text } => {
                 let Value::Text(t) = value else {
                     return wrong(format!("in the description of the input, {} needs a text", h.name));
@@ -1255,6 +1417,81 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.set_place(length, &Value::Number(Decimal::new(t.len() as i128, 0)))
             }
         }
+    }
+
+    /// Puts a value into a host variable which EXEC SQL VAR gave an external datatype
+    /// (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-38).
+    fn set_external_host(&mut self, name: &str, p: &M::Place, e: &External, value: &Value) -> Done<()> {
+        let data_of = |value: &Value| -> Done<Vec<u8>> {
+            match value {
+                Value::Text(t) => Ok(t.as_bytes().to_vec()),
+                Value::Bytes(b) => Ok(b.clone()),
+                Value::Number(_) => wrong(format!("in the description of the input, {name} needs a text, not a number")),
+            }
+        };
+        if let Some(prefix) = e.kind.varying() {
+            let size = self.m.bytes(p)?.len();
+            if size < prefix {
+                return wrong(format!("{name} has {size} bytes, but {} needs at least {} with its length field", e.kind.name(), prefix + 1));
+            }
+            let cap = size - prefix;
+            let data = data_of(value)?;
+            if data.len() > cap {
+                return wrong(format!("{:?} is too long for {name}, which has {cap} bytes of {}", String::from_utf8_lossy(&data), e.kind.name()));
+            }
+            let fill = if e.kind.is_raw() { 0 } else { b' ' };
+            let bytes = self.m.bytes_mut(p)?;
+            write_prefix(data.len() as i64, &mut bytes[..prefix]);
+            bytes[prefix..prefix + data.len()].copy_from_slice(&data);
+            bytes[prefix + data.len()..].fill(fill);
+            return Ok(());
+        }
+        if matches!(e.kind, ExternalType::String | ExternalType::CharZ) {
+            let size = self.m.bytes(p)?.len();
+            if size == 0 {
+                return wrong(format!("{name} has no byte for the LOW-VALUE which {} adds", e.kind.name()));
+            }
+            let cap = size - 1;
+            let data = data_of(value)?;
+            if data.len() > cap {
+                return wrong(format!("{:?} is too long for {name}, which has {cap} bytes and one for LOW-VALUE", String::from_utf8_lossy(&data)));
+            }
+            let bytes = self.m.bytes_mut(p)?;
+            bytes[..cap].fill(b' ');
+            bytes[..data.len()].copy_from_slice(&data);
+            bytes[cap] = 0;
+            return Ok(());
+        }
+        if e.kind.is_text() || e.kind.is_raw() || matches!(e.kind, ExternalType::Date | ExternalType::Number | ExternalType::Rowid | ExternalType::Varnum) {
+
+            let size = self.m.bytes(p)?.len();
+            match value {
+                Value::Bytes(b) => {
+                    if b.len() != size {
+                        return wrong(format!("{name} has {size} bytes, not {}", b.len()));
+                    }
+                    self.m.bytes_mut(p)?.copy_from_slice(b);
+                }
+                Value::Text(t) => {
+                    let data = t.as_bytes();
+                    if data.len() > size {
+                        return wrong(format!("{t:?} is too long for {name}, which has {size} bytes"));
+                    }
+                    let fill = if e.kind.is_raw() { 0 } else { b' ' };
+                    let bytes = self.m.bytes_mut(p)?;
+                    bytes.fill(fill);
+                    bytes[..data.len()].copy_from_slice(data);
+                }
+                Value::Number(_) => return wrong(format!("{name} needs a text, not a number")),
+            }
+            return Ok(());
+        }
+        if let (Some(scale), Value::Number(n)) = (e.scale, value) {
+            if let Some(rounded) = decimal_at_scale(*n, scale as i32) {
+                return self.give(name.to_string(), p, &Value::Number(rounded));
+            }
+        }
+        self.give(name.to_string(), p, value)
     }
 
     /// What a stored procedure sets.
@@ -1988,6 +2225,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// only TYPE_CODE=ORACLE allows (10-3), they are those of the host variable. The type code
     /// is that of Oracle, and the length that of the data.
     fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
+        if let Some(e) = &host.external {
+            return self.ansi_external_var(o, what, host, e, entry);
+        }
         let no = |why: String| wrong(format!("not supported: {what}, as {why}"));
         let HostValue::Item(p) = &host.value else { return no("it is a VARCHAR, which is not supported".into()) };
         let size = self.m.bytes(p)?.len();
@@ -2061,6 +2301,57 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             None => size,
         };
         Ok((code, length))
+    }
+
+    /// The TYPE and LENGTH of a host variable which EXEC SQL VAR gave an external datatype
+    /// (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-36, Table 11-2 on 11-12).
+    fn ansi_external_var(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, e: &External, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
+        let no = |why: String| wrong(format!("not supported: {what}, as {why}"));
+        let size = match &host.value {
+            HostValue::Item(p) => self.m.bytes(p)?.len(),
+            HostValue::Varying { length, text } => self.m.bytes(length)?.len() + self.m.bytes(text)?.len(),
+        };
+        let prefix = match &host.value {
+            HostValue::Varying { length, .. } => self.m.bytes(length)?.len() as u64,
+            _ => e.kind.varying().unwrap_or(0) as u64,
+        };
+        let effective = match e.kind.varying() {
+            Some(_) => e.length.map_or(size as u64, |l| l + prefix),
+            None => e.length.unwrap_or(size as u64),
+        };
+        let code = match (o.type_code_ansi, entry.kind) {
+            (true, None) => return no("TYPE is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)".into()),
+            (false, None) => e.kind.code(),
+            (true, Some(c)) if c > 0 => match c {
+                1 if e.kind.is_text() || e.kind.is_raw() => 1,
+                4 if matches!(e.kind, ExternalType::Integer | ExternalType::Unsigned) => 3,
+                3 if e.kind == ExternalType::Decimal => 7,
+                6 if e.kind == ExternalType::Float => 4,
+                1 => return no(format!("CHARACTER (1) is for a character string, not for VAR {}", e.kind.name())),
+                4 => return no(format!("INTEGER (4) is for a binary integer, not for VAR {}", e.kind.name())),
+                3 => return no(format!("DECIMAL (3) is for COMP-3, not for VAR {}", e.kind.name())),
+                6 => return no(format!("FLOAT (6) is for COMP-1 or COMP-2, not for VAR {}", e.kind.name())),
+                2 | 5 | 7 | 8 | 9 | 12 => {
+                    return no(format!("the manual does not say which COBOL datatype the ANSI type {c} of Table 10-1 on page 10-3 is for"))
+                }
+                _ => return no(format!("{c} is not a type code of Table 10-1 on page 10-3")),
+            },
+            (_, Some(c)) => {
+                let c = if o.type_code_ansi { c.checked_neg().unwrap_or(0) } else { c };
+                let compatible = c == e.kind.code() || (matches!(c, 1 | 8 | 11 | 96) && e.kind.is_text());
+                if !compatible {
+                    return no(format!("TYPE is {c}, which is not the external datatype {} of VAR", e.kind.name()));
+                }
+                c
+            }
+        };
+        let length = match entry.length {
+            Some(l) if l as u64 == effective => effective,
+            Some(l) => return no(format!("LENGTH is {l}, but the host variable has {effective} bytes")),
+            None if o.type_code_ansi => return no("LENGTH is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)".into()),
+            None => effective,
+        };
+        Ok((code, length as usize))
     }
 
     /// The values of the items of a descriptor, for the bind variables of a statement, by their

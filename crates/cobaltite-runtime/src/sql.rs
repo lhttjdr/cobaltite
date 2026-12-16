@@ -184,6 +184,10 @@ pub struct Host<P> {
     /// How many there are, if it is a table. The last subscript of its places tells
     /// which one it is, and is 1 here.
     pub occurs: Option<u64>,
+    /// What EXEC SQL VAR gave it (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-36).
+    pub external: Option<External>,
+    /// What EXEC SQL ARRAYLEN says how many elements of a table are used (G 6-12, 6-13).
+    pub arraylen: Option<ArrayLen<P>>,
 }
 
 impl<P: Occurrence> Host<P> {
@@ -194,8 +198,153 @@ impl<P: Occurrence> Host<P> {
             value: self.value.occurrence(n),
             indicator: self.indicator.as_ref().map(|p| p.occurrence(n)),
             occurs: None,
+            external: self.external.clone(),
+            arraylen: None,
         }
     }
+}
+
+/// The dimension of a host table from EXEC SQL ARRAYLEN.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ArrayLen<P> {
+    /// The host variable which stores the dimension.
+    pub dimension: P,
+    /// With the keyword EXECUTE (G 6-13).
+    pub execute: bool,
+}
+
+/// The external datatypes which EXEC SQL VAR assigns (G Table 4-2 on 4-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExternalType {
+    Char,
+    CharF,
+    CharZ,
+    Date,
+    Decimal,
+    Display,
+    DisplayTrailing,
+    Float,
+    Integer,
+    Long,
+    LongRaw,
+    LongVarchar,
+    LongVarraw,
+    Number,
+    OverpunchLeading,
+    OverpunchTrailing,
+    Raw,
+    Rowid,
+    String,
+    Unsigned,
+    UnsignedDisplay,
+    Varchar,
+    Varchar2,
+    Varnum,
+    Varraw,
+}
+
+impl ExternalType {
+    /// The code of Table 4-2 on page 4-3. CHAR is 96 here, as PICX=CHARF is the default (4-23).
+    pub fn code(self) -> i32 {
+        match self {
+            ExternalType::Char | ExternalType::CharF => 96,
+            ExternalType::CharZ => 97,
+            ExternalType::Date => 12,
+            ExternalType::Decimal => 7,
+            ExternalType::Display => 91,
+            ExternalType::DisplayTrailing => 152,
+            ExternalType::Float => 4,
+            ExternalType::Integer => 3,
+            ExternalType::Long => 8,
+            ExternalType::LongRaw => 24,
+            ExternalType::LongVarchar => 94,
+            ExternalType::LongVarraw => 95,
+            ExternalType::Number => 2,
+            ExternalType::OverpunchLeading => 172,
+            ExternalType::OverpunchTrailing => 154,
+            ExternalType::Raw => 23,
+            ExternalType::Rowid => 11,
+            ExternalType::String => 5,
+            ExternalType::Unsigned => 68,
+            ExternalType::UnsignedDisplay => 153,
+            ExternalType::Varchar => 9,
+            ExternalType::Varchar2 => 1,
+            ExternalType::Varnum => 6,
+            ExternalType::Varraw => 15,
+        }
+    }
+
+    /// The name of Table 4-2.
+    pub fn name(self) -> &'static str {
+        match self {
+            ExternalType::Char => "CHAR",
+            ExternalType::CharF => "CHARF",
+            ExternalType::CharZ => "CHARZ",
+            ExternalType::Date => "DATE",
+            ExternalType::Decimal => "DECIMAL",
+            ExternalType::Display => "DISPLAY",
+            ExternalType::DisplayTrailing => "DISPLAY TRAILING",
+            ExternalType::Float => "FLOAT",
+            ExternalType::Integer => "INTEGER",
+            ExternalType::Long => "LONG",
+            ExternalType::LongRaw => "LONG RAW",
+            ExternalType::LongVarchar => "LONG VARCHAR",
+            ExternalType::LongVarraw => "LONG VARRAW",
+            ExternalType::Number => "NUMBER",
+            ExternalType::OverpunchLeading => "OVERPUNCH LEADING",
+            ExternalType::OverpunchTrailing => "OVERPUNCH TRAILING",
+            ExternalType::Raw => "RAW",
+            ExternalType::Rowid => "ROWID",
+            ExternalType::String => "STRING",
+            ExternalType::Unsigned => "UNSIGNED",
+            ExternalType::UnsignedDisplay => "UNSIGNED DISPLAY",
+            ExternalType::Varchar => "VARCHAR",
+            ExternalType::Varchar2 => "VARCHAR2",
+            ExternalType::Varnum => "VARNUM",
+            ExternalType::Varraw => "VARRAW",
+        }
+    }
+
+    /// The bytes of the length field which the host variable has, or `None` if it has none.
+    pub fn varying(self) -> Option<usize> {
+        match self {
+            ExternalType::Varchar | ExternalType::Varraw => Some(2),
+            ExternalType::LongVarchar | ExternalType::LongVarraw => Some(4),
+            _ => None,
+        }
+    }
+
+    /// Whether it is a character string which is not numeric.
+    pub fn is_text(self) -> bool {
+        matches!(
+            self,
+            ExternalType::Char
+                | ExternalType::CharF
+                | ExternalType::CharZ
+                | ExternalType::Long
+                | ExternalType::LongVarchar
+                | ExternalType::String
+                | ExternalType::Varchar
+                | ExternalType::Varchar2
+        )
+    }
+
+    /// Whether it is binary data.
+    pub fn is_raw(self) -> bool {
+        matches!(self, ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw)
+    }
+}
+
+/// What EXEC SQL VAR gives a host variable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct External {
+    pub kind: ExternalType,
+    /// The length or precision and scale which the VAR statement gives.
+    pub length: Option<u64>,
+    pub precision: Option<i64>,
+    pub scale: Option<i64>,
+    /// CONVBUFSZ, which only tells the runtime how large its conversion buffer is (4-36).
+    pub conv_buffer: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -461,7 +610,14 @@ impl<P> SqlText<P> {
 
 impl<P> Host<P> {
     pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Host<Q> {
-        Host { name: self.name.clone(), value: self.value.map(f), indicator: self.indicator.as_ref().map(&mut *f), occurs: self.occurs }
+        Host {
+            name: self.name.clone(),
+            value: self.value.map(f),
+            indicator: self.indicator.as_ref().map(&mut *f),
+            occurs: self.occurs,
+            external: self.external.clone(),
+            arraylen: self.arraylen.as_ref().map(|a| ArrayLen { dimension: f(&a.dimension), execute: a.execute }),
+        }
     }
 }
 

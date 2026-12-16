@@ -56,8 +56,16 @@ Declarations and host variables:
    two host variables (G 4-21, 14-31). With `PIC N` or `PIC G` it is refused. **run**
 6. `SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB`, `SQL-BFILE` are not usages
    (checked for SQL-CURSOR; G Table 4-6, 4-27, 6-23, 12-6, 13-5). **parse**
-7. `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are not understood (checked for VAR); VAR would also change how
-   the item is converted (G 4-34 to 4-36, E-66, 6-12). **parse, run**
+7. Done in part: `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are understood (G 4-34 to 4-36, E-66, 6-12,
+   6-13). VAR changes how the item is converted: text which keeps or strips blanks, LOW-VALUE at the end of
+   `STRING` and `CHARZ`, raw bytes, the length field of `VARCHAR`/`VARRAW`/`LONG VARCHAR`/`LONG VARRAW`, the
+   scale of `DECIMAL` and `DISPLAY`, and the type code and length of ANSI dynamic SQL; ARRAYLEN sets how many
+   elements of a host table a statement uses. What is not there: a host table in a PL/SQL block, which is
+   what the manual has for ARRAYLEN (6-12, 6-13), is still refused (see 25); the check of all tables of
+   `EXECUTE ... USING` when one has `ARRAYLEN ... EXECUTE` (6-13) is not done; `DATE`, `NUMBER`, `VARNUM`
+   and `ROWID` keep the bytes as they are, as the description of the input has no such values (their internal
+   formats are in Table 4-3 on 4-4 and Table 4-13 on 4-38); `CONVBUFSZ` has no effect, as there is no
+   conversion between character sets. **run**
 8. An indicator which is a group, for a host variable which is a group, is refused; so is one elementary indicator
    table for a table of groups, or fewer indicators than items (G 4-20, 7-15). **run**
 9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
