@@ -136,7 +136,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 49 of the 56 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 51 of the 56 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -567,7 +567,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
 `gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. The order of
-their bytes is that of `COMP-5` (see below).
+their bytes is that of `COMP-5` (see above).
 
 | | IBM | GnuCOBOL | Micro Focus |
 | --- | --- | --- | --- |
