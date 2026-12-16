@@ -595,12 +595,47 @@ impl DataBuilder<'_> {
         if self.p.gaps.is_empty() { Certainty::Sure } else { Certainty::Unsure }
     }
 
+    /// Whether TYPEDEF and USAGE with the name of a type are as the manual of Micro Focus has
+    /// them, which is not as GnuCOBOL has them: see docs/typedef.md.
+    fn micro_focus_types(&self) -> bool {
+        self.rules.micro_focus_types == Some(true)
+    }
+
+    /// What the manual of Micro Focus says of an entry with TYPEDEF (HRLHLHPDF40P of Visual COBOL
+    /// 11.0, 8.1.1.22 of Object COBOL 4.1).
+    fn typedef_of_micro_focus(&mut self, node: &Rc<Tree>, level: u32, name_node: Option<&Rc<Tree>>) {
+        if !node.has_child("typedefClause") {
+            return;
+        }
+        if level != 1 {
+            self.p.issue(Certainty::Sure, node, format!("TYPEDEF is only for an item of level 01, not of level {level:02}"));
+        }
+        if name_node.is_none() {
+            self.p.issue(Certainty::Sure, node, "TYPEDEF needs a name, so it cannot be FILLER".into());
+        }
+        const BESIDE: [(&str, &str); 5] = [
+            ("dynamicLengthClause", "DYNAMIC LENGTH"),
+            ("externalClause", "EXTERNAL"),
+            ("globalClause", "GLOBAL"),
+            ("occursClause", "OCCURS"),
+            ("redefinesClause", "REDEFINES"),
+        ];
+        for (clause, name) in BESIDE {
+            if let Some(c) = node.child_named(clause) {
+                self.p.issue(Certainty::Sure, &c, format!("{name} cannot be given beside TYPEDEF"));
+            }
+        }
+    }
+
     fn entry(&mut self, node: &Rc<Tree>) {
         let Some(level) = node.child_named("levelNumber").and_then(|n| text_of(&n).parse::<u32>().ok()) else {
             self.gap(node);
             return;
         };
         let name_node = node.child_named("entryName").filter(|n| name_of(n) != "FILLER");
+        if self.micro_focus_types() {
+            self.typedef_of_micro_focus(node, level, name_node.as_ref());
+        }
         if level == 88 {
             return self.condition(node, name_node);
         }
@@ -628,7 +663,10 @@ impl DataBuilder<'_> {
             }
         }
 
-        if let Some(typed) = parent.filter(|&p| level != 66 && self.p.items[p].type_of.is_some()) {
+        // Micro Focus: no subordinate item, 66 and 88 included, after an item with USAGE and the
+        // name of a type (HRLHLHPDF40Q).
+        let is_mf = self.micro_focus_types();
+        if let Some(typed) = parent.filter(|&p| (level != 66 || is_mf) && self.p.items[p].type_of.is_some()) {
             let p = &self.p.items[typed];
             // Only the first one.
             if p.children.iter().all(|&c| self.p.items[c].copy_of.is_some()) {
@@ -641,6 +679,11 @@ impl DataBuilder<'_> {
         let item = self.item(node, level, name_node, parent);
         let name = item.name.clone();
         self.p.items.push(item);
+        // Micro Focus: VALUE is not for the items in a type, 88 aside (HRLHLHPDF40P).
+        if is_mf && self.p.is_in_type(id) && node.has_child("valueClause") {
+            let name = name_of_item(&self.p.items[id]);
+            self.p.issue(Certainty::Sure, node, format!("VALUE cannot be given in {name}, which is in a type"));
+        }
         if let Some(name) = &name {
             self.p.define(name, Definition::Item(id));
         }
@@ -688,8 +731,10 @@ impl DataBuilder<'_> {
         let same = node.child_named("sameAsClause");
         let same = || same.as_ref().and_then(|c| c.child_named("dataName"));
         let mut qualifiers = Vec::new();
+        let is_mf = self.micro_focus_types();
+        let is_type_clause = type_name.is_some();
         let (name_node, found) = if let Some(n) = type_name.or_else(usage) {
-            let found = self.type_called(&name_of(&n), id);
+            let found = if is_mf { self.type_of_micro_focus(&n, is_type_clause, id) } else { self.type_called(&name_of(&n), id) };
             (n, found)
         } else if let Some(n) = same() {
             let clause = node.child_named("sameAsClause").and_then(|c| c.child_named("qualifier"));
@@ -700,13 +745,32 @@ impl DataBuilder<'_> {
             return;
         };
         let Some((program, source)) = found else { return };
+        // Micro Focus: it is an error if there is an explicit USAGE clause at a higher level in
+        // the same hierarchy (HRLHLHPDF40Q).
+        if is_mf {
+            let mut up = self.p.items[id].parent;
+            while let Some(p) = up {
+                if self.p.items[p].node.has_child("usageClause") {
+                    let (name, above) = (name_of_item(&self.p.items[id]), name_of_item(&self.p.items[p]));
+                    self.p.issue(Certainty::Sure, node, format!("{} cannot be given in {name}, as {above} has a USAGE clause", typed_by(node)));
+                    break;
+                }
+                up = self.p.items[p].parent;
+            }
+        }
         const OWN: [&str; 6] = ["pictureClause", "usageClause", "signClause", "synchronizedClause", "justifiedClause", "blankWhenZeroClause"];
         for c in node.children().iter().filter(|c| OWN.iter().any(|o| c.is_node_named(o)) && first_below(c, "typedefName").is_none()) {
             self.refused_in_types(c, format!("{} cannot be given beside {}", text_of(c), typed_by(node)));
         }
         let inherited = if program == self.before.len() { &*self.p } else { &self.before[program] }.items[source].value_clause.is_some();
-        if let Some(value) = node.child_named("valueClause").filter(|_| inherited) {
-            self.refused_in_types(&value, format!("{} already has a VALUE by {}", name_of_item(&self.p.items[id]), typed_by(node)));
+        // Micro Focus: VALUE cannot be given beside USAGE with the name of a type.
+        if let Some(value) = node.child_named("valueClause").filter(|_| inherited || is_mf) {
+            let text = if inherited {
+                format!("{} already has a VALUE by {}", name_of_item(&self.p.items[id]), typed_by(node))
+            } else {
+                format!("VALUE cannot be given beside {}", typed_by(node))
+            };
+            self.refused_in_types(&value, text);
         }
         // What the qualifiers of SAME AS stand for, from the inside out.
         let mut around = self.p.items[source].parent.filter(|_| !qualifiers.is_empty());
@@ -729,7 +793,42 @@ impl DataBuilder<'_> {
         self.copy(program, source, id);
     }
 
+    /// The type which USAGE names, as the manual of Micro Focus has it: previously defined in the
+    /// same source file (HRLHLHPDF40Q of Visual COBOL 11.0, 8.1.1.23 of Object COBOL 4.1). TYPE
+    /// is for a type of .NET or JVM in managed COBOL, which is not a TYPEDEF.
+    fn type_of_micro_focus(&mut self, name_node: &Rc<Tree>, is_type_clause: bool, id: ItemId) -> Option<(ProgramId, ItemId)> {
+        let name = name_of(name_node);
+        let is_type = |x: &DataItem| x.is_type() && x.name.as_deref() == Some(name.as_str());
+        let mut all = self
+            .p
+            .items[..id]
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| is_type(x))
+            .map(|(i, _)| (self.before.len(), i))
+            .chain(self.before.iter().enumerate().flat_map(|(p, program)| {
+                program.items.iter().enumerate().filter(|(_, x)| is_type(x)).map(move |(i, _)| (p, i))
+            }));
+        let (Some(first), second) = (all.next(), all.next()) else { return None };
+        if second.is_some() {
+            self.p.issue(Certainty::Sure, name_node, format!("there are several types {name} before this"));
+            return None;
+        }
+        if is_type_clause {
+            self.p.issue(
+                Certainty::Sure,
+                name_node,
+                format!("not supported: TYPE {name}, as Micro Focus has USAGE {name} for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL"),
+            );
+            return None;
+        }
+        Some(first)
+    }
+
     fn refused_in_types(&mut self, node: &Rc<Tree>, text: String) {
+        if self.micro_focus_types() {
+            return self.p.issue(Certainty::Sure, node, text);
+        }
         match self.rules.add_to_types {
             Some(true) => {}
             Some(false) => self.p.issue(Certainty::Sure, node, text),
@@ -1066,6 +1165,14 @@ impl DataBuilder<'_> {
             return;
         };
         let Some(name_node) = name_node else { return };
+        // Micro Focus: no subordinate item, 66 and 88 included, after an item with USAGE and the
+        // name of a type (HRLHLHPDF40Q).
+        if self.micro_focus_types() && self.p.items[item].type_of.is_some() {
+            let name = name_of(&name_node);
+            let text = format!("{name} cannot be in {}, which gets all that is in it by {}", name_of_item(&self.p.items[item]), typed_by(&self.p.items[item].node));
+            self.p.issue(Certainty::Sure, node, text);
+            return;
+        }
         let name = name_of(&name_node);
         let values = node.child_named("valueClause").map(|v| text_after_keyword(&v)).unwrap_or_default();
         self.p.conditions.push(Condition { name: name.clone(), node: node.clone(), name_node, item, values });
