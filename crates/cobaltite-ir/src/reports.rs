@@ -1035,7 +1035,7 @@ impl Lowerer<'_> {
     /// Performs it.
     fn run(&mut self, r: Routine, node: &Tree) {
         let then = self.block();
-        self.end(End::Perform { first: r.first, last: r.last, then }, node, then);
+        self.end(End::Perform { first: r.first, last: r.last, then, again: false }, node, then);
     }
 
     fn define(&mut self, r: Routine, node: &Tree, body: impl FnOnce(&mut Self)) {

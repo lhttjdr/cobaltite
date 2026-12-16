@@ -160,7 +160,18 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 - 参数化节中的段落不能被 `PERFORM`（GUID-4987D1E4）。
 - `DECLARE` 声明的名字从声明处一直有效到所在段落或节的末尾，参数在其节内有效（GUID-E7356F19、GUID-A3B817EE）。这些页面称之为最内层的块，并列出段落、节和方法作为块，但 9.0 至 11.0 都没有说明 `IF` 之类的语句是否也是块；这里认为不是。
 
-没有说明、因而不检查的：省略 `AS` 时参数或 `RETURNING` 数据项的类型（GUID-B798A606 的例子省略了它）；实参的 `BY VALUE` 和 `BY REFERENCE` 是必须与参数相同（GUID-7241BE36），还是以节的为准（GUID-FF194F09）；哪些常量可以 `BY REFERENCE` 传递；以及 `BY VALUE` 的指针。这样的节不执行。
+`run` 和 `compile` 会执行它们。`PERFORM` 和函数为每个 `BY VALUE` 的参数给出一份副本，先按 `MOVE` 的方式送入；`BY REFERENCE` 的参数就是实参本身；`BY CONTENT` 传递它的副本。以节的方式为准，而不是语句的方式，GUID-B798A606 的例 6 如此说明。没有实参的参数取其默认值。`RETURNING` 数据项被送到 `PERFORM` 的 `RETURNING` 之后的数据项，或者作为函数的值；函数在其所在语句之前执行，实参中的先执行。`DECLARE` 每次执行时为其数据项赋值。节可以执行自身，如 GUID-5F718DAC 的斐波那契例子：每次 `PERFORM` 保存该节的参数、`RETURNING` 数据项、局部变量及其语句所用的内容，之后恢复。控制流继续进入参数化节时程序结束，因为 HRLHLHPDF601 不允许这样做。GUID-B798A606 的例子给出那里所示的输出；例 2 的输出把 `i1 =` 写成了 `i0 =`，例 6 的输出比 `BINARY-LONG` 少一位，例 4 写的是 `b(a(8,9 + c(5)))`，其中 `8,9` 在这里被当作小数（[todo](../todo.md)）。
+
+以下被拒绝，因为 9.0 的 GUID-5F718DAC、HRLHLHPDF601、GUID-FF194F09、GUID-7241BE36、GUID-E7356F19、GUID-4987D1E4 和 GUID-B798A606 的例子都没有说明，10.0 和 11.0 没有这些页面：
+
+- 没有 `AS` 的参数、`RETURNING` 数据项或 `DECLARE`（例子省略了它，没有页面给出类型），以及带 `OCCURS` 的 `DECLARE`，GUID-E7356F19 只对托管 COBOL 给出了它。
+- 在可能取其值多次或一次也不取的语句中把节当作函数使用，如 `PERFORM UNTIL`、`PERFORM VARYING` 或 `EVALUATE`：GUID-7241BE36 没有说明此时何时执行它。
+- 带 `BY REFERENCE` 参数的函数。
+- 把节自身的数据项 `BY REFERENCE` 或 `BY CONTENT` 传给它，以及从节自身 `BY CONTENT` 传递：再次执行会改变参数所指的内容。
+- 带 `THRU`、`TIMES`、`UNTIL` 或 `VARYING` 的参数化节的 `PERFORM`：GUID-4987D1E4 只允许简单的 `PERFORM`。
+- Java，它不为节内的 `PERFORM` 保存节的数据项。
+
+没有说明、因而不检查的：哪些常量可以 `BY REFERENCE` 传递，以及 `BY VALUE` 的指针。
 
 ### 程序所用的产品
 

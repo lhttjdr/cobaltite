@@ -187,7 +187,7 @@ impl Lowerer<'_> {
         self.back_at(s);
         self.because(&format!("{verb} {}", if phrase.is_node_named("input") { "INPUT" } else { "OUTPUT" }), s);
         let then = self.block();
-        self.end(End::Perform { first: self.starts[first], last, then }, s, then);
+        self.end(End::Perform { first: self.starts[first], last, then, again: false }, s, then);
         self.back_at(s);
         Ok(())
     }

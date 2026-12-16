@@ -385,8 +385,10 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 Parsed, but not executed, and partly not checked:
 
-- Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
-  open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
+- A number such as `8,9` among the arguments of a parameterized section used as a function: example 4 of
+  GUID-B798A606 of Visual COBOL 9.0 writes `b(a(8,9 + c(5)))` and shows the output for the two arguments 8 and
+  `9 + c(5)`, while the grammar takes `8,9` for a decimal without `DECIMAL-POINT IS COMMA`. Which other places
+  of Micro Focus take a comma without a space after it for a separator is not looked at yet.
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
   is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
   (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
