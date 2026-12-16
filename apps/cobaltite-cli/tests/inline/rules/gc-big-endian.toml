@@ -1,0 +1,5 @@
+format = 1
+name = 'gc-big-endian'
+extends = ['GC']
+[run]
+byte-order = 'big-endian'
