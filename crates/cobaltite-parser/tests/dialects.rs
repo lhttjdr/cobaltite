@@ -1279,3 +1279,35 @@ fn flags_of_micro_focus_in_replace_subscripts_and_prototypes() {
     assert_eq!(with(vsc2, "MOVE FUNCTION UPPER-CASE (N) TO N."), [""; 0]);
     assert_eq!(with(vsc2, "MOVE FUNCTION MY-FN (N) TO N."), ["MY-FN"]);
 }
+
+/// An arithmetic expression as a subscript is Micro Focus and the standard of 2002
+/// (HRLHLHCLANU045F002 of Enterprise Developer 11.0). With FLAG"OSVS", FLAG"DOSVS" and FLAG"VSC2" no
+/// function can be defined (HRLHLHPDF101), so what follows a name in parentheses is a subscript.
+#[test]
+fn flags_of_micro_focus_on_arithmetic_subscripts() {
+    let with = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(4). 01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I. 01 J PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    for set in [osvs, dosvs, vsc2] {
+        assert_eq!(with(set, "MOVE T(I * 2) TO A."), ["T"], "{set}");
+        assert_eq!(with(set, "MOVE T(I / 2) TO A."), ["T"], "{set}");
+        assert_eq!(with(set, "MOVE T(I ** 2) TO A."), ["T"], "{set}");
+        assert_eq!(with(set, "MOVE T((I + 1) * 2) TO A."), ["T"], "{set}");
+        assert_eq!(with(set, "MOVE T(I + 1 - 2) TO A."), ["T"], "{set}");
+        assert_eq!(with(set, "DISPLAY T(I * 2)."), ["T"], "{set}");
+        // What a relative subscript is, or may be.
+        assert_eq!(with(set, "MOVE T(I + 1) TO A."), [""; 0], "{set}");
+        assert_eq!(with(set, "MOVE T(I + J) TO A."), [""; 0], "{set}");
+        assert_eq!(with(set, "MOVE T(I) TO A."), [""; 0], "{set}");
+        assert_eq!(with(set, "MOVE T(I, J) TO A."), [""; 0], "{set}");
+    }
+    assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
+}
+
