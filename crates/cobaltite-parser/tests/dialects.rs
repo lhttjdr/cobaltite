@@ -291,15 +291,31 @@ fn names_like_the_start_of_a_literal() {
 
 /// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
 /// and has only COLUMN NUMBER (HRLHLHRWRI0S), but a word which an integer follows after a level
-/// number is no name, so the clause is parsed and strict mode reports it.
+/// number is no name, so the clause is parsed and strict mode reports it. As a name, which it is
+/// for the dialect (`ParserConfig::dialect`, as the command line and the backend parse), it is no
+/// clause; strict mode alone, without the dialect, does not know the names of the dialect.
 #[test]
 fn columns_in_a_report_of_micro_focus() {
     let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
                   SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R.\nWORKING-STORAGE SECTION.\n\
                   01 A PIC X.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n\
                   05 COLUMNS 1 PIC X SOURCE A.\nPROCEDURE DIVISION.\nMAIN.\nGENERATE D.\n";
-    assert_eq!(objections(source, "MF"), ["COLUMNS"]);
+    let as_the_dialect = |source: &str| {
+        let strict = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
+    };
+    for objections in [objections(source, "MF"), as_the_dialect(source)] {
+        assert_eq!(objections, ["COLUMNS"]);
+    }
     assert_eq!(objections(&source.replace("COLUMNS", "COLUMN"), "MF"), [""; 0]);
+    for name in ["COLUMNS", "COLS"] {
+        let source = source.replace("05 COLUMNS 1 PIC X", &format!("05 {name} COLUMN 1 PIC X"));
+        assert_eq!(as_the_dialect(&source), [""; 0], "{name}");
+        assert_eq!(as_the_dialect(&source.replace("COLUMN 1 PIC X", "PIC X COLUMN 1")), [""; 0], "{name}");
+    }
 }
 
 /// Checked with cobc 3.2, see the example compare_cobc of cobaltite-semantics.
@@ -960,6 +976,22 @@ fn micro_focus_with_the_words_of_other_dialects() {
     assert_eq!(name("$SET NOMF XOPEN\"3\"", "CRT"), ["CRT"]);
     assert_eq!(name("$SET NOMF XOPEN", "CRT"), ["CRT"]);
     assert_eq!(name("$SET XOPEN DIALECT\"ANS85\"", "CRT"), [""; 0]);
+    // MS without a level is MS"2", and IBM-MS and PC1 are MS"1": ZERO-FILL is of level 2 alone,
+    // PROMPT of both. DG reserves XML beyond the words of the standards. The pages of DIALECT
+    // have NOMS and NODG.
+    for word in ["ZERO-FILL", "PROMPT", "XML"] {
+        assert_eq!(name("$SET NOMF", word), [""; 0], "{word}");
+    }
+    assert_eq!(name("$SET NOMF MS", "ZERO-FILL"), ["ZERO-FILL"]);
+    assert_eq!(name("$SET NOMF MS\"2\"", "PROMPT"), ["PROMPT"]);
+    for set in ["MS\"1\"", "IBM-MS", "PC1"] {
+        assert_eq!(name(&format!("$SET NOMF {set}"), "ZERO-FILL"), [""; 0], "{set}");
+        assert_eq!(name(&format!("$SET NOMF {set}"), "PROMPT"), ["PROMPT"], "{set}");
+    }
+    assert_eq!(name("$SET NOMF MS NOPC1", "PROMPT"), [""; 0]);
+    assert_eq!(name("$SET NOMF DG", "XML"), ["XML"]);
+    assert_eq!(name("$SET NOMF DG NODG", "XML"), [""; 0]);
+    assert_eq!(name("$SET MS DG DIALECT\"ANS85\"", "ZERO-FILL"), [""; 0]);
     let r = parse(
         &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
         "MF",

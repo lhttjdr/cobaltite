@@ -374,11 +374,10 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-- In a report group entry, `COLUMNS` and `COLS` are no names for Micro Focus, which does not reserve them:
-  `05 COLUMNS COLUMN 1 PIC X` and `05 COLS COLUMN 1 PIC X` are parse errors, and the parse takes the word for the
-  column clause of other dialects, though `Dialect::names` has it as declared. In the working-storage section
-  `01 COLUMNS PIC X` parses. Where the keyword check (`Parse::is_keyword`, `Names::is_keyword_in_scope`) lets the
-  word through in one place and not in the other is not yet found.
+- With `$SET OSVS`, `CLASS NOTE IS 'A'.` in `SPECIAL-NAMES` gets no objection to `NOTE` from strict mode for Micro
+  Focus when the parser also has the dialect (`ParserConfig::dialect`, as the command line and the backend), while
+  strict mode alone objects to it (`reserved_words_as_special_names_and_screen_names`). Not yet looked into how it
+  is parsed then.
 
 Parsed, but not executed, and partly not checked:
 
@@ -459,7 +458,6 @@ no longer reserved is reported. Left out:
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
-- The words of `MS` and `DG` are not kept.
 - A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
   whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
