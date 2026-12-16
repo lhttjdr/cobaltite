@@ -18,6 +18,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 mod build;
+pub use build::oracle_option;
 mod constant_expressions;
 pub mod calls;
 pub mod chart;

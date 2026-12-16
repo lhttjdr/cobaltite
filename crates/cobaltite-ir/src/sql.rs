@@ -384,8 +384,9 @@ impl Lowerer<'_> {
         let from = all.iter().skip_while(|p| !matches!(p, Part::Word(w) if w == after)).skip(1).collect::<Vec<_>>();
         let [Part::Node(n)] = from.as_slice() else { return unsupported(s) };
         match n.name().unwrap_or_default() {
-            "hostParameterSpecification" => {
-                let (name, item) = self.host_item(&part(n, "hostParameterName")?)?;
+            "hostParameterSpecification" | "bareHostParameterSpecification" => {
+                let name = n.child_named("hostParameterName").or_else(|| n.child_named("bareHostParameterName"));
+                let (name, item) = self.host_item(&name.map_or_else(|| unsupported(n), Ok)?)?;
                 let value = match self.varchar(&name, item, false)? {
                     Some(v) => v,
                     None => {
@@ -398,6 +399,8 @@ impl Lowerer<'_> {
                 };
                 Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None }))
             }
+            // The quotes can be left out (G E-32).
+            "unquotedText" => Ok(SqlText::Literal(text_of(n))),
             "stringLiteral" => unquoted(&text_of(n)).flatten().map_or_else(|| unsupported(n), |t| Ok(SqlText::Literal(t))),
             _ => unsupported(n),
         }
@@ -494,7 +497,8 @@ impl Lowerer<'_> {
                 // The semantics resolve it only for Pro*COBOL.
                 "bareHostParameterSpecification" if !self.is_resolved_bare(&c) => {
                     let why = "as a host variable without its colon is one only for Pro*COBOL";
-                    return error(&c, format!("not supported: INTO {}, {why}", text_of(&c)));
+                    let what = if node.is_node_named("executeImmediateStatement") { text_of(&c) } else { format!("INTO {}", text_of(&c)) };
+                    return error(&c, format!("not supported: {what}, {why}"));
                 }
                 "hostParameterSpecification" | "bareHostParameterSpecification" | "hostParameterName" => {
                     let all = self.host(&c)?;
