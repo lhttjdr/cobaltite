@@ -718,7 +718,12 @@ fn passing_values() {
         assert!(errors.iter().any(|e| e == &format!("not supported in Java: {expected}")), "{errors:?}");
     };
     refused("CALL 'SUB' USING BY VALUE P H D L BY REFERENCE N.", "CALL with P BY VALUE, which is not described as the parameter");
-    refused("CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING N.", "CALL with RETURNING, which gives the RETURN-CODE of the program");
+    // RETURNING gets the RETURN-CODE of the program, and that of the one which calls stays.
+    let data = format!("{data}\n01 S PIC S99 VALUE 0.\n01 F COMP-2.");
+    let main = "MOVE 9 TO RETURN-CODE. CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING N. DISPLAY N ' ' RETURN-CODE. \
+        CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING S. DISPLAY S. \
+        CALL 'SUB' USING BY VALUE N H D L BY REFERENCE N RETURNING F. DISPLAY F. MOVE 0 TO RETURN-CODE. STOP RUN.";
+    check_groups_by("gc-returning", &[vec![source("GIVEN", &data, main), sub.to_string()]], &[], Dialect::GnuCobol);
 }
 
 /// Its data has no addresses. A pointer which nothing uses does not matter.
