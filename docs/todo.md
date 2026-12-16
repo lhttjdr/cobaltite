@@ -516,10 +516,7 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them. In the
-  procedure division these are left: the phrases
-  of the screen section in `DISPLAY`, as the rule they are in only takes marks in its lists; `NEXT SENTENCE` as a statement of
-  its own (Micro Focus, HRLHLHPDFA04), as the dispatch of verbs cannot have a mark and `IF` reaches `NEXT
-  SENTENCE` through it too; `ADDRESS OF` before `UP` or `DOWN` in `SET`; a split key in `READ` and `START`; a
+  procedure division these are left: a split key in `READ` and `START`; a
   procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
   `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
   the procedure division (HRLHLHPDF601), which only methods can do here. Other dialects of FLAG as errors are
