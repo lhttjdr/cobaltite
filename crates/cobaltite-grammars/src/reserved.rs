@@ -16,6 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::Word;
 
 use crate::dialects::{as_directive, set_text, Dialect};
+use crate::notes::NotePlaces;
 
 pub struct ReservedWords {
     source: Box<dyn Source>,
@@ -30,6 +31,7 @@ pub struct ReservedWords {
     dollar_line: Option<i32>,
     /// Whether this is in the text of NOTE.
     in_note: bool,
+    places: NotePlaces,
     /// The parts of a literal in the text of NOTE which are still to come.
     note_parts: VecDeque<Data>,
 }
@@ -37,7 +39,7 @@ pub struct ReservedWords {
 impl ReservedWords {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> ReservedWords {
         let words = dialect.words.cloned().unwrap_or_default();
-        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, note_parts: VecDeque::new() }
+        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, places: NotePlaces::default(), note_parts: VecDeque::new() }
     }
 
     /// What cobc objects to in the directives which change reserved words, and in where
@@ -79,7 +81,7 @@ impl ReservedWords {
             } else if t.text() == "." {
                 self.in_note = false;
             }
-        } else if part(&d).is_some_and(|t| t.text().eq_ignore_ascii_case("NOTE")) && self.dialect.reserves("NOTE") == Some(true) {
+        } else if part(&d).is_some_and(|t| self.places.is_note(t.text())) && self.dialect.reserves("NOTE") == Some(true) {
             self.in_note = true;
         }
         Some(d)

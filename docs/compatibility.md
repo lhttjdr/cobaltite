@@ -358,6 +358,41 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | `CALL 'CBLTDLI'` | ◐ for the flow of data a call like any other; executed with `--input`, see [dli.md](dli.md) |
 | `EXEC HTML` and others | ◐ the text is kept, and not looked into |
 
+How long parsing takes, in µs a line, as `parse_speed time` and `parse_speed time sql`
+measure it on the machine of the tests: made-up COBOL of 1,000 to 30,000 lines takes 37
+to 44, as before. Embedded SQL takes longer, and longer the deeper subqueries are nested,
+as each level of parentheses in `SQL.kg` has a `%upto` and a `%balancing` of its own:
+
+| Subqueries nested | 1 | 2 | 3 | 4 | 5 | 6 | 2,000 lines of SQL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Before | 176 | 318 | 481 | 663 | 873 | 1,106 | 581 |
+| Now | 117 | 197 | 285 | 389 | 514 | 658 | 345 |
+
+Every limiter is tried at every token, and every balancer at every token looks for what
+opens or closes a pair; each try reads on, and so has the others try theirs. Now a try
+first looks at the token which comes next, once for each place, and a parser which can
+not start with it is not tried. This is done only where trying would not tell the
+balancers about the tokens it reads: in the tries of the balancers themselves, and where
+there is no balancer. Elsewhere the balancers remember what they found while a limiter
+was tried, and not trying changes the trees (`embedded_select_with_a_subquery`): a
+balancer notes a pair at the token before its parenthesis, and tries what closes it with
+the limits which apply. In `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A` the
+`%notnested ')'` of the subquery stops the stream at its `)`, so the balancers of the
+`WHERE` around it do not find that `)` closes their pair when the parser reads `T2`.
+They find it only while the `whereBoundary` of the `WHERE` is tried at `T2`, as limits
+do not apply then, and keep it for when the parser reads `T2` again. Koopa does the same:
+keeping such matches is its fix for this program (37fc33c, which brought the test), but
+nothing there tells why the balancers can not find the `)` again by themselves. The
+trees did not change: the tests, the golden files in full, and `parse_speed digest` of
+the made-up SQL (`parse_speed write-sql`) and of the programs of the tests give the same
+as before.
+
+Remembering what came of rules where balancers listen, by all that the balancers
+remember and the limiters in their order, and putting back what they were left with,
+gave the same trees, but took longer: only 22% of the matches at six levels were found
+again, as in the others what the balancers remember or the order of the limiters is not
+the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is not done.
+
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the

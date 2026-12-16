@@ -199,17 +199,39 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
 
 ## Speed of parsing
 
-- Embedded SQL with nested subqueries takes time in proportion to the number of tokens
-  times how deep they are nested, though programs take time in proportion to their size
-  (`parse_speed time sql`). Each `WHERE`, search condition and term in parentheses in
-  `SQL.kg` has its own `%upto` (`whereBoundary`, `or`, `and`, `%notnested ')'`) and its
-  own `%balancing`. As `%notnested` looks at the balancer of its own level, every level
-  tests its boundary at every token within it, and the answers of the levels may differ.
-  How often a limiter was tried, for subqueries nested 1 to 6 deep: 872, 2,056, 3,678,
-  5,748, 8,301 and 11,267. It could be one `%balancing` for the whole statement, with
-  the boundaries of the levels told apart by how deep the parentheses are, or the
-  operands of `AND` and `OR` found by one pass over the tokens. Either may change the
-  trees, which are now those of Koopa.
+- Embedded SQL with nested subqueries still takes longer for each line the deeper they are
+  nested, though less than it did (see [compatibility.md](compatibility.md#source-formats-and-embedded-languages)):
+  117 µs a line for one level to 658 for six (`parse_speed time sql`). Where balancers
+  listen, every limiter is still tried at every token, as the balancers remember what
+  they found while it read (see the next item). Rules are not remembered where balancers
+  listen (`match_scoped`): with one to six levels each rule is matched at the same place
+  2.9, 3.2, 3.4, 3.7, 4.0 and 4.3 times on average. Remembering them by all that the
+  balancers remember (`balance_number`), the limiters in their order, the observers and,
+  where `%nested` or `%notnested` asked, the nearest balancer, and putting back what the
+  balancers and limiters were left with, gave the same trees and digests, but only 22% of
+  the matches at six levels were found again: in the others what the balancers remember
+  or the order of the limiters is not the same. It took longer: 939 µs a line at six
+  levels, 495 for 2,000 lines of SQL, with the matches of the balancers in lists which
+  share what they have in common (without that, 1,873); those lists alone gave 636 and
+  337. So it was not kept. Otherwise it could be one `%balancing` for the whole
+  statement, with the boundaries of the levels told apart by how deep the parentheses
+  are, or the operands of `AND` and `OR` found by one pass over the tokens. Either may
+  change the trees, which are now those of Koopa.
+- To be decided by the user: should balancers look for what closes their pair past the
+  limiters of other levels? Now a balancer tries what opens or closes a pair with the
+  limits which apply, as in Koopa. In `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A`
+  (`embedded_select_with_a_subquery`) the `%notnested ')'` of the subquery stops the
+  stream at its `)`, so the two balancers of the `WHERE` do not find that it closes their
+  pair when the parser reads `T2`. Traced: they find it only while the `whereBoundary` of
+  the `WHERE` is tried at `T2`, without limits, and keep it for when `T2` comes again;
+  when that try is left out, the `WHERE` is water. Koopa keeps such matches on purpose
+  (37fc33c, which brought this test), but says nothing of why the balancers can not find
+  the `)` by themselves. If they looked past other levels' limiters, they would not need
+  the tries of the limiters, which could then be left out where they can not match (six
+  levels at 311 µs a line instead of 658). The risk: where a limiter now hides a
+  parenthesis from a balancer, the balancer would count it, so trees may differ from
+  Koopa's; all of the tests, golden and digests would have to be checked, and each
+  difference explained.
 
 ## Translating to Java
 
@@ -353,11 +375,6 @@ the vendors [do not permit it](compatibility.md#compilers-which-are-not-compared
 dialects can only be found in documents. GnuCOBOL can be used, also with `-std=ibm` and `-std=mf`.
 
 ## Syntax of Micro Focus
-
-- With `$SET OSVS`, `CLASS NOTE IS 'A'.` in `SPECIAL-NAMES` gets no objection to `NOTE` from strict mode for Micro
-  Focus when the parser also has the dialect (`ParserConfig::dialect`, as the command line and the backend), while
-  strict mode alone objects to it (`reserved_words_as_special_names_and_screen_names`). Not yet looked into how it
-  is parsed then.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
