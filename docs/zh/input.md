@@ -216,7 +216,7 @@ rows = [["SMITH"]]
 
 ### Pro*COBOL 的 LOB
 
-`SQL-BLOB`、`SQL-CLOB` 或 `SQL-NCLOB` 的定位器由 `ALLOCATE` 得到一个空的 LOB（13-5）；`SQL-BFILE` 的定位器在 `LOB FILE SET` 或某个语句给它文件之前没有文件（13-6）。把 LOB 取进这种宿主变量的语句，从它的回答中取值：CLOB 或 NCLOB 是文本，BLOB 是文本或 `{ hex = "..." }`，BFILE 是 `"directory/filename"`，在第一个 `/` 处分开。NULL 是未初始化的定位器，不需要指示变量（13-8）。反过来，`VALUES` 或 `WITH` 中的定位器给数据库的是 CLOB 的文本、BLOB 的字节的十六进制（每个字节两位大写数字）或 `directory/filename`，未初始化时为 NULL。`SQL-ROWID` 的宿主变量同样保存回答给它的文本。
+`SQL-BLOB`、`SQL-CLOB` 或 `SQL-NCLOB` 的定位器由 `ALLOCATE` 得到一个空的 LOB（13-5）；`SQL-BFILE` 的定位器在 `LOB FILE SET` 或某个语句给它文件之前没有文件（13-6）。把 LOB 取进这种宿主变量的语句，从它的回答中取值：CLOB 或 NCLOB 是文本，BLOB 是文本或 `{ hex = "..." }`，BFILE 是 `"directory/filename"`，在第一个 `/` 处分开。NULL 是未初始化的定位器，不需要指示变量（13-8）。反过来，`VALUES` 或 `WITH` 中的定位器给数据库的是 CLOB 的文本、BLOB 的字节的十六进制（每个字节两位大写数字）或 `directory/filename`，未初始化时为 NULL。`SQL-ROWID` 的宿主变量同样保存回答给它的文本。PL/SQL 块（包括动态 SQL 的块）通过其回答的 `sets` 设置定位器，作为 OUT 或 IN OUT 参数；手册规定经 LOB Buffering Subsystem 写过且未 flush 的定位器只能作为 IN 参数，这意味着定位器可以作为 OUT 参数（13-7）。这样的定位器，以及对启用了缓冲的定位器执行 `SELECT`，会使运行停止。
 
 BFILE 的文件写在输入的描述中，按 `LOB FILE SET` 或 `BFILENAME` 给出的 `DIRECTORY` 别名和 `FILENAME` 查找，两者必须完全相同，大小写也要相同：
 
