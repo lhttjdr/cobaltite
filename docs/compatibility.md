@@ -1069,7 +1069,8 @@ position.
 | `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
 | `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ✔ |
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
-| `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ not screens |
+| `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ |
+| `ACCEPT` and `DISPLAY` on the screen, the `SCREEN SECTION`, `CALL X"AF"` | ✔ on the terminal, or with the `keys` of a description of the input |
 | `INSPECT`, `STRING`, `UNSTRING`, `CLASS`, `PROGRAM COLLATING SEQUENCE` | ✔ |
 | Intrinsic functions | ✔ not `EXCEPTION-STATUS` nor `EXCEPTION-FILE` |
 | Switches | ✔ with `compile --switches` |
@@ -1079,8 +1080,8 @@ position.
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |
 | Arguments, the command line and the environment (`ACCEPT … FROM ARGUMENT-VALUE`, `ENVIRONMENT` and the like, `SET ENVIRONMENT`) | ✔ the program gets its arguments when it is executed |
 | `USE FOR DEBUGGING` | ✔ switched on by `COBALTITE_DEBUGGING=1` when the program is executed, as `run --debugging` does |
-| `STOP` with a literal | ✔ not screens |
-| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed; not `keys` and `ims` |
+| `STOP` with a literal | ✔ |
+| `--input` (a description of the input), `--mcs` | ✔ as `COBALTITE_INPUT` and `COBALTITE_MCS` when the program is executed |
 | `SORT` and `MERGE` with `USING`, `GIVING`, `INPUT PROCEDURE`, `OUTPUT PROCEDURE`, `RELEASE`, `RETURN`, `SORT-RETURN`; `SORT` of a table | ✔ |
 | The report writer | ✔ |
 | The communication module | ✔ with the messages of a description of the input, or the system of `COBALTITE_MCS` |
@@ -1088,7 +1089,8 @@ position.
 | `EXEC SQL`, also `PREPARE`, `EXECUTE`, cursors, `DESCRIBE`, an `SQLDA` and `WHENEVER` | ✔ with a description of the input, which has [what it gives](input.md#sql), as `run --input` |
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
-| XML, JSON, screens, object-oriented COBOL | ✘ |
+| `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
+| Object-oriented COBOL | ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by

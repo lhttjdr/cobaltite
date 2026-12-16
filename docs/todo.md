@@ -514,7 +514,7 @@ compares random programs; it does not make any with files yet.
 compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- XML and JSON, object-oriented COBOL.
+- Object-oriented COBOL.
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells
