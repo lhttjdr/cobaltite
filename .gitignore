@@ -14,3 +14,6 @@ apps/cobaltite-gui/src-tauri/gen/schemas/
 !/reference/README.md
 # Not a manual, but the checksums of them.
 !/reference/SHA256SUMS
+
+# Files which editing scripts leave behind.
+*.tmp

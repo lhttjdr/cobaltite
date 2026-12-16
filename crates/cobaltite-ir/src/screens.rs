@@ -256,8 +256,19 @@ impl<'a> Lowerer<'a> {
                 }
                 f => one(What::Text { from: Operand::Figurative(f), size }),
             },
-            // As it is written.
-            Value::Operand(Operand::Number(..)) => one(What::Text { from: Operand::Text(text_of(n).into_bytes()), size }),
+            // A literal in decimal digits as it is written. LENGTH OF and those in
+            // other digits are shown as DISPLAY on the console shows them, and so is
+            // a constant.
+            Value::Operand(o @ Operand::Number(..)) => {
+                let text = text_of(n);
+                let is_decimal = text.starts_with(|c: char| c.is_ascii_digit() || "+-.,".contains(c));
+                let from = match n.is_node_named("literal") {
+                    true if is_decimal && self.length_of(n).is_none() => Operand::Text(text.into_bytes()),
+                    true => self.shown_literal(n)?,
+                    false => self.shown(o),
+                };
+                one(What::Text { from, size })
+            }
             Value::Operand(from) => one(What::Text { from, size }),
         }
     }

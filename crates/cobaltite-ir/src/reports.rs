@@ -689,6 +689,9 @@ impl Lowerer<'_> {
         if longest > 0 && longest < width {
             return error(&node, format!("the records of {} are shorter than this line", self.program.files[file].name));
         }
+        if let Some(most) = self.program.settings.longest_report_line().filter(|most| width > *most) {
+            return error(&node, format!("not supported: a line of {width} characters, longer than the {most} of REPORT-LINE"));
+        }
         let text = self.temporary("(line of a report)", width);
         for (start, f) in &mut fields {
             f.to.address = text.address + *start;
@@ -1008,6 +1011,10 @@ impl Lowerer<'_> {
         let mut all = items.into_iter().fold(of(counter), |a, b| binary(Operator::Add, a, b));
         let wanted = decimals(&all);
         shape(&mut all, wanted, crate::rules::most_digits(&self.rules));
+        if let Err(e) = self.host_arithmetic(&all, node) {
+            self.fail(e);
+            return;
+        }
         self.assign(counter.clone(), all, node);
     }
 
@@ -1101,7 +1108,12 @@ impl Lowerer<'_> {
             let is_first = is(of(&r.state), Relation::Equal, INITIATED);
             l.choose(is_first, node, |l| l.begin(r, node), |l| l.control_break(r, node));
         });
-        self.define(r.turn, node, |l| if l.as_cobc() { l.turn_as_cobc(r, node) } else { l.turn(r, node) });
+        // Without PAGE LIMIT it is never run, as there are no pages to turn.
+        self.define(r.turn, node, |l| match r.limits {
+            None => {}
+            Some(_) if l.as_cobc() => l.turn_as_cobc(r, node),
+            Some(_) => l.turn(r, node),
+        });
         self.define(r.terminate, node, |l| {
             fails(l, Relation::Equal, "TERMINATE without INITIATE");
             l.when(is(of(&r.state), Relation::Equal, GENERATING), node, |l| l.finish(r, node));
@@ -1261,7 +1273,12 @@ impl Lowerer<'_> {
         if self.rules.fills_report_pages() {
             // Empty lines up to the last one of the page, from where the next page goes on
             // as from a form feed (NORWHARDPAGE, HRCDRHCDIR5T).
-            let page = r.limits.expect("only with PAGE LIMIT").page;
+            // Without PAGE LIMIT a page has no last line to fill up to; only NEXT PAGE of a report
+            // heading comes here then.
+            let Some(limits) = r.limits else {
+                return self.fail(error::<()>(node, "not supported: NEXT PAGE in a report without PAGE LIMIT, as Micro Focus fills pages up to it").unwrap_err());
+            };
+            let page = limits.page;
             self.when(is(of(&r.printed), Relation::Less, page), node, |l| {
                 l.empty_lines(r, difference(number(page), of(&r.printed)), node);
             });

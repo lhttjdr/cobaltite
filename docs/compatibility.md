@@ -1025,8 +1025,15 @@ implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` and `N
   which start with `xml`, as only names which start with a digit are told to get a `_`; characters other
   than ASCII; `COMP-1`, `COMP-2` and tables without occurrences, as for JSON.
 
-The pages of Visual COBOL 3.0, 4.0, 5.0, 8.0 and 11.0 were read, and agree on all this. The default
-`COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
+The pages of Enterprise Developer and Visual COBOL 3.0 to 11.0 were read (`XML GENERATE`, HRLHLHPDFC0G; `XML PARSE`,
+HRLHLHPDFC0F; `XMLPARSE`, GUID-958A71F1; the special registers, HRLHLHCLANU020), and agree on all this: the four
+open points (references with `XMLSS` in native code; the case of the letters of `hex.` elements; an empty element; the
+declaration for a receiver which is not national, and names which start with `xml`) are in none, and Enterprise
+Developer 3.0 and 4.0 do not have the sentence on references at all. Net Express 4.0 (`lrpdfc`) and 5.0 (`lhclan`) and
+Server Express 4.0 (`lrclan`) have `XML PARSE` with the events of IBM Enterprise COBOL 3, which is `COMPAT`; Net
+Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements. The contents of Net
+Express 5.0 list a page for `XML GENERATE` (`lhpdfc0g.htm`), which the copy here does not have (2026-12-17). The
+default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
 ### Object-oriented COBOL of IBM
 
@@ -1137,6 +1144,20 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
   elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
+- An Array (`Array is class "array"`, clarry00) "ofReferences", "an indexed collection of
+  objects" whose indices "range in value between 1 and the size of the array": `atPut` and `at`,
+  which raise an exception outside of them (clarry01, clarry02), `first` and `last` (clseqn0g,
+  clseqn0o), `size`, `includes`, `occurrencesOf` (clseqn0r), `growTo` without `RETURNING`
+  (clseqn0k), `add`, which raises an exception (clarrd01), and `finalize`. An element which `atPut`
+  did not store holds what no page tells, so using it is refused.
+- An OrderedCollection (`OrderedCollection is class "ordrdcll"`, clordc00) "ofReferences", in the
+  order of `add`, `addFirst`, `addLast`, `addAfter`, `addBefore`, `addAfterIndex` and
+  `addBeforeIndex`; `at`, `atPut` of an element added before (7.1), `after`, `before`, `first`,
+  `last`, `remove`, `removeAtIndex`, `removeFirst`, `removeLast`, `size`, `capacity` and `clear`
+  while it has not grown, as no page tells by how much it grows, `includes`, `occurrencesOf`,
+  `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
+  handler is registered (20.2.6). A collection as an element of another one is refused, as its
+  "equal" compares its elements (clseqn0d).
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -1157,18 +1178,41 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   by the name of its file in `CLASS-CONTROL`, registers its methods, which then belong to
   class-name-1 and so to all classes which inherit from it, "existing and new"; `SUPER` in them is
   that of class-name-1. A method of an extension which no `CALL` registered ends the run when it is
-  invoked, as the manual says the `CALL` "must be executed before". Refused: `WITH DATA` there, as
-  below; the WORKING-STORAGE of its objects and class object, as it "adds methods" and its
+  invoked, as the manual says the `CALL` "must be executed before". Refused:
+  the WORKING-STORAGE of its objects and class object, as it "adds methods" and its
   Object-Storage Section is empty; `CALL` of it with `USING` or `RETURNING`; messages to the
   extension itself; and a method which a class has more than once with its extensions, as the
   manual does not tell which one is executed.
+- The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in sentences
+  before the methods (11.4.1): "it is only ever executed once during an application run", and "a
+  class is guaranteed to be loaded and initialized by the time it receives its first message"
+  (11.4.2). It is executed just before the first message to the class, to an object of it or of a
+  class which inherits from it; those of the classes it inherits from first, as each has a copy of
+  their data. When exactly a class is loaded the manual says "you can't predict", so a program
+  whose output depends on it is not one which the manual tells the outcome of. Refused for a class
+  extension, as the manual does not tell when it is executed.
+- `WITH DATA` after `INHERITS` and after `EXTEND`, by which a class uses the data of the class it
+  inherits from or extends by name: "the WITH DATA clause causes the Checker to look for two files:
+  a.cls and a.ins", copyfiles of the definitions of the class object data and the instance data,
+  which it "inserts ... at the start of the Object-Storage Sections"; a class with `DATA IS
+  PROTECTED` (or `RESTRICTED`) makes them, starting "with all the definitions for inherited data"
+  (11.3.2.1 of "OO Programming with Object COBOL" of Server Express 2.0), "generated by the
+  Compiler from the Object-Storage Sections", the class being compiled first (15.2.1). Its data is
+  then that of the class it inherits from: "the data item that gets updated is instanceItemA held
+  in instance object B1's storage" (11.3.2.2). The definitions are copied as they are written,
+  `VALUE` and `REDEFINES` too, from the source of that class, which comes before in the run: what
+  text the files hold, no manual tells (lrooxt of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0,
+  and HRLHLHOOXT02 of Visual COBOL 11.0 have only the rules; OOCTRL L of HRCDRHCDIR4U adds comments
+  on folders to them), and the layout and the values are all of them that a run can see. Refused
+  as the manuals say: a class whose data is private, by `DATA IS PRIVATE` or by having no `DATA`
+  phrase (HRLHLHOOXT02); a class which comes after the one which inherits from it; data in the
+  Object-Storage Section of a class extension (17.3); and the WORKING-STORAGE of an object with
+  OOCTRL(+W), as only the Object-Storage Section is written to the files. ISO2002, under which
+  "OBJECT-STORAGE is not written to .cls/.ins" (HRCDRHCDIR3V), is itself refused.
 
 These are refused:
 
-- `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
-  files it makes (11.3.2.1), and for a class extension the data of the class it extends; the
-  `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
+- `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
   the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
   from Object COBOL 4.1 on calls "not recommended" and tells no more of; OOCTRL(+P), the types of
   parameters for OLE, SOM and COM; the WORKING-STORAGE of an object or class object with -W or
@@ -1220,7 +1264,7 @@ environment variables of the computer. With `--input` both are [in the descripti
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist the manual leaves the receiver undefined; here it gets spaces, and `ON EXCEPTION` runs |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist `ON EXCEPTION` runs, and the receiver is undefined (Visual COBOL and Enterprise Developer 4.0 to 11.0; 3.0, Net Express, Server Express and Object COBOL do not have the format): here it is not changed, statements of `ON EXCEPTION` which read it are refused, and a use of it later, until something is put there, ends the program, by the rules for the bytes which `READ` leaves undefined (in `cobaltite run` and compiled programs; Java does not run the statement) |
 | `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
 | Spaces at the end of what a variable is set to | are cut off | are part of it |
 | `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |
@@ -1251,7 +1295,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MAPNAME`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `SAA`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYSPUNCH`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DOSVS`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MAPNAME`, `MF`, `MFCOMMENT`, `MVS`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REPORT-LINE`, `SAA`, `SEG`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1335,7 +1379,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
-    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `ARITHMETIC"VSC2"` for `DIALECT"MVS"`.
+    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `COBFSTATCONV` for `DIALECT"MVS"`.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
@@ -1435,6 +1479,18 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   8.0, in Japanese, which the first download of the books here left out). Its default is `NOLOCALSOURCEFORMAT`, so
   without it the format set in a copybook stays after it. `$SET` can turn it on and off anywhere. Other dialects keep
   the rule of the standard, where the format ends with the copybook.
+- `ACU` of Micro Focus, which `DIALECT"ACU"` and `ACUOPT` set, sets `ACUSYNC`, `ACUCOMMENT`, `ACU-UNDERSCORE`,
+  `LOCALSOURCEFORMAT`, `MFSYNC"8"`, `ALIGN"8 OPT"`, `COMP-5"1"`, `COMP-6"3"`, `DISPLAY"CRT"`, `IDENTIFIERLEN"62"`,
+  `NOMFCOMMENT`, `NORESEQ`, `SIGN"ACU"` and `TRUNC"ACU"` (GUID-338E190E, Visual COBOL 8.0), and allows the extensions of
+  ACUCOBOL-GT in its chapter (GUID-E09B1605). Of those: `LENGTH OF` an item of a table needs no subscripts, and that
+  of a table without its own subscript is the whole table, 240 for 20 occurrences of 12 bytes, in the procedure
+  division and in level 78 constants; `H"..."` is the same as `X"..."`; `B#`, `O#`, `X#` and `H#` write a number in
+  binary, octal or hexadecimal, up to 4294967295, as it becomes "an unsigned long", which has 32 bits "in most cases"
+  (larger ones are refused), and `DISPLAY` shows it in decimal digits. Floating-point literals of the procedure
+  division are refused with it, as it keeps them as `USAGE DOUBLE` (also 2.1.2.1, page 2-5, of the ACUCOBOL-GT 8.1.3 manual),
+  whose value can differ from the decimal one, such as that of `0.3E0`. `ACCEPT FROM CENTURY-DATE`, `ACCEPT FROM
+  ENVIRONMENT`, `SET ENVIRONMENT`, `INSPECT ... TRAILING` and the other extensions there are refused, as before.
+  `NOACU` after `ACU` is refused, as its page does not tell which directives it sets back.
 - With `FP-ROUNDING"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` or `"VSC2"` all receivers of an arithmetic
   statement are rounded if a sending item is in floating point, and, but with `"OSVS"`, also if a receiver is
   (HRCDRHCDIR8R); `NOFP-ROUNDING`, the default, and `FP-ROUNDING"ISO2002"` round only with `ROUNDED`. Computing with
@@ -1531,6 +1587,35 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Server Express 2.0), which
   make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
   happens to what does not fit the records or at the end of the file.
+- `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, HRLHLPDF603S005):
+  the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
+  results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
+  two those of 31 digits, as `ARITH(EXTEND)`. Micro Focus stops cutting them as the mainframe does where they have
+  more than 18 digits before or after the point, and in floating point, so such expressions are refused with these.
+  `ARITHMETIC"OSVS"` is refused, as "the rules differ slightly for each version of COBOL", and those of OS/VS COBOL
+  are not in the manuals here.
+- `NOSEG` of Micro Focus (HRCDRHCDIR5V): all segment numbers count as 0, so no segment is independent, and an
+  `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
+- `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.
+  With `TRACE` they are refused, as the page does not tell how the names of the paragraphs and sections are shown.
+- `REPORT-LINE"n"` of Micro Focus (HRCDRHCDIR5M): a line of a report can be `n` characters long, 256 by default.
+  Longer lines are refused, as no manual tells what happens to them. `NEXT PAGE` in the report heading of a report
+  without `PAGE LIMIT` is refused for Micro Focus, which fills a page with empty lines up to that limit.
+- `RECMODE"OSVS"`, `"VSC21"` and `"VSC22"` of Micro Focus (HRCDRHCDIR5H of Visual COBOL 8.0): the records of a file
+  have one length only if all are described with it; `RECORD CONTAINS n` does not make them so, as it does with
+  `RECMODE"COBOL370"` and the like (`run.files.record-contains = "by-records"`).
+- Taken without effect, as the grammar has what they change: `OSVS`, `DOSVS`, `MVS`, `OS390`, `ENTCOBOL` and
+  `COBOL370"n"` reserve the words of those compilers, and their pages name nothing else but `DBSPACE` and `DBCS"3"`,
+  the defaults (HRCDRHCDIR4Y, 8N, 8Y, 91, 9D, 8L); `VSC2"n"` reserves the words of VS COBOL II and, with `"1"` and
+  `"2"`, takes away the syntax which its releases 1.0 and 2.0 lack (HRCDRHCDIR76). `DBCS"n"` and `DBCSSOSI`
+  (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
+- Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K), whose page tells only that it changes certain features of the
+  compiler, not which; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
+  need an add-on of BS2000 for the run-time system; `RTNCODE-TYPE` and `DPC-IN-DATA`, whose pages (GUID-A34A0AD2,
+  GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and 11.0 but in no copy here, nor in Server
+  Express, Net Express or Object COBOL. Of `RTNCODE-TYPE`, HRLHLHCLANU020 tells only that it changes the size of
+  `RETURN-CODE`, and HRLHLHDSNI01U905 that `RETURN-CODE` is `PIC S9(8) COMP-5 SYNC` with `DIALECT"BS2000"`, which
+  sets `RTNCODE-TYPE"COMP5"`, but not what it is otherwise.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
   item, is cut to `n` characters. The manual does not tell whether the names of the programs in the same source are
   cut as well: a call is refused when such a program has the name which another is cut to, or when the name is in an
@@ -1763,7 +1848,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary and Bag of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary, Bag, Array and OrderedCollection of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -1792,7 +1877,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be |
-| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: such a parameter called with a copy, the address of a parameter which the program only passes on, or of a parameter of a parameterized section, which Java shares with the argument only for the call or has as a copy, and the address of a program in another one |
+| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | Classes, methods, `INVOKE`, object references | ✘ |
@@ -1853,7 +1938,7 @@ position.
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
-| Object-oriented COBOL | ✘ |
+| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, as `run` has them; not yet the other classes of the class library, the NilObject and class extensions. For IBM ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by

@@ -296,10 +296,6 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
-  parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
-  program uses, would need Java to have the parameter as the storage of the argument for good, which it has as a copy, or for a
-  section shares only for the `PERFORM`.
 
 ## Before publishing
 
@@ -478,38 +474,18 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
-   | `ARITHMETIC"OS390"` | OS390 | not started |  |
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
-   | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
-   | `BS2000` | BS2000 | not started |  |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused | mf-rules |
+   | `BS2000` | BS2000 | refused | mf-rules |
    | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
-   | `COBOL370"1"` | COBOL371 | not started |  |
-   | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
-   | `DBCS"2"` | VSC21 to VSC24 | not started |  |
-   | `DBCSSOSI"14""15"` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `DOSVS` | DOSVS | not started |  |
-   | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
-   | `ENTCOBOL` | ENTCOBOL | not started |  |
+   | `DPCINDATA"XML"` | ENTCOBOL | refused | mf-rules |
    | `HOSTFD` | the 12 of IBM | refused | mf-rules |
    | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `OS390` | OS390 | not started |  |
-   | `OSVS` | OSVS | not started |  |
    | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
    | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
-   | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
-   | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
-   | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `TRACE` | OSVS, DOSVS | not started |  |
-   | `VSC2"1"` | VSC21 | not started |  |
-   | `VSC2"2"` | VSC22 | not started |  |
-   | `VSC2"3"` | VSC23 | not started |  |
-   | `VSC2"4"` | VSC24 | not started |  |
+   | `RTNCODETYPE"COMP5"` | BS2000 | refused | mf-rules |
+   | `SWITCHTYPE"3"` | BS2000 | refused | mf-rules |
 
 
 
@@ -546,10 +522,10 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, Dictionary and Bag, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, Dictionary, Bag, Array and OrderedCollection, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- `WITH DATA`, the `PROCEDURE DIVISION` of a class, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
+- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
 - Methods of the NilObject other than `equal` and `shallowCopy`, which get messages to null: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
@@ -558,7 +534,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag "ofReferences" is executed (see compatibility.md); Array waits for the pages of SequencedCollection, OrderedCollection for its own. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array and an OrderedCollection "ofReferences" are executed (see compatibility.md); SortedCollection, ValueSet and IdentitySet wait, and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary "ofValues" with Association itself as the template, of objects, is executed (see compatibility.md). Clones of Association with intrinsic keys or data (7.3) need classes made at run time; "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | The intrinsic classes are templates cloned for each size of `PIC X`, `COMP-X` and `COMP-5` data (opcolu); classes made at run time are not executed. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray, `withValue`, `withLengthValue`, `display`, `getValue`, `setValue`, `sizeInBytes`, `equal` of the same length, `finalize` and `isClass` are executed (see compatibility.md); its other methods wait, among them `new` and `withLength`, whose "contents are undefined", `hash`, "calculated from its contents" in a way the page does not tell, `description`, whose text it does not tell, and the comparisons with code pages and DBCS. ByteArray and DBCSCharacterArray: not read. |
@@ -572,7 +548,8 @@ Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
 For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
 in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
-receiver which is not national, and names which start with `xml`.
+receiver which is not national, and names which start with `xml` (ED and VC 3.0 to 11.0, NX and SE read, 2026-12-17).
+The page of `XML GENERATE` of Net Express 5.0 (`lhpdfc0g.htm`), which its contents list, is missing in `reference/`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
@@ -612,7 +589,7 @@ compares random programs; it does not make any with files yet.
 compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- Object-oriented COBOL.
+- Object-oriented COBOL (in progress, cf: native OO of Micro Focus, as far as `cobaltite run` executes it).
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells
