@@ -114,7 +114,8 @@ impl<'a> Lowerer<'a> {
         Ok(is_it(&there.program.others[i]).then_some((there, up, i)))
     }
 
-    fn is_for_screen(&self, s: &Rc<Tree>) -> Result<bool> {
+    /// With DISPLAY"CRT" a DISPLAY without UPON is for the screen, see `Settings::displays_on_crt`.
+    fn is_for_screen(&self, s: &Rc<Tree>, is_display: bool) -> Result<bool> {
         let mut upon = None;
         for p in parts(s) {
             let n = match p {
@@ -135,7 +136,7 @@ impl<'a> Lowerer<'a> {
         }
         Ok(match upon {
             Some(name) => matches!(name.as_str(), "CRT" | "CRT-UNDER"),
-            None => self.console_is_screen(),
+            None => self.console_is_screen() || (is_display && self.program.settings.displays_on_crt),
         })
     }
 
@@ -146,7 +147,7 @@ impl<'a> Lowerer<'a> {
         if self.rules.screens == Screens::GnuCobol {
             return self.display_for_gnucobol(s);
         }
-        if self.rules.screens != Screens::MicroFocus || !self.is_for_screen(s)? {
+        if self.rules.screens != Screens::MicroFocus || !self.is_for_screen(s, true)? {
             return Ok(false);
         }
         // The operands, each with what is before and after it.
@@ -460,7 +461,7 @@ impl<'a> Lowerer<'a> {
         if self.rules.screens == Screens::GnuCobol {
             return self.accept_for_gnucobol(phrase, s, context);
         }
-        if self.rules.screens != Screens::MicroFocus || !phrase.is_node_named("acceptScreenFormat") || !self.is_for_screen(phrase)? {
+        if self.rules.screens != Screens::MicroFocus || !phrase.is_node_named("acceptScreenFormat") || !self.is_for_screen(phrase, false)? {
             return Ok(false);
         }
         let (mut at, mut options, mut is_block, mut target) = (None, Options::default(), false, None);

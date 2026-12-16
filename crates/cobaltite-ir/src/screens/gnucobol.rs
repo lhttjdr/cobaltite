@@ -121,7 +121,7 @@ impl Lowerer<'_> {
     // -- DISPLAY -------------------------------------------------------------
 
     pub(super) fn display_for_gnucobol(&mut self, s: &Rc<Tree>) -> Result<bool> {
-        if !self.is_for_screen(s)? {
+        if !self.is_for_screen(s, true)? {
             return Ok(false);
         }
         // The operands, each with what is before and after it.
@@ -218,7 +218,7 @@ impl Lowerer<'_> {
     // -- ACCEPT --------------------------------------------------------------
 
     pub(super) fn accept_for_gnucobol(&mut self, phrase: &Rc<Tree>, s: &Rc<Tree>, context: Context) -> Result<bool> {
-        if !phrase.is_node_named("acceptScreenFormat") || !self.is_for_screen(phrase)? {
+        if !phrase.is_node_named("acceptScreenFormat") || !self.is_for_screen(phrase, false)? {
             return Ok(false);
         }
         let (mut at, mut options, mut target, mut has_options) = (None, Options::default(), None, false);
