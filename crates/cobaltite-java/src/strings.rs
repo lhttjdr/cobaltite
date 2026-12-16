@@ -25,18 +25,12 @@ fn constant(o: &Operand, size: usize) -> Option<Vec<u8>> {
     }
 }
 
-/// The items of which INSPECT uses the characters.
-fn inspected(o: &Operation) -> Vec<&Place> {
-    fn of_phrase(p: &Phrase) -> impl Iterator<Item = &Operand> {
-        p.pattern.iter().chain(&p.region.before).chain(&p.region.after)
+/// The item whose characters an INSPECT changes.
+fn changed(o: &Operation) -> Option<&Place> {
+    match o {
+        Operation::Replace { item, .. } | Operation::Convert { item, .. } => Some(item),
+        _ => None,
     }
-    let (item, operands): (_, Vec<&Operand>) = match o {
-        Operation::Tally { item, phrases } => (item, phrases.iter().flat_map(|(p, _)| of_phrase(p)).collect()),
-        Operation::Replace { item, phrases } => (item, phrases.iter().flat_map(|(p, by)| of_phrase(p).chain([by])).collect()),
-        Operation::Convert { item, from, to, region } => (item, [from, to].into_iter().chain(&region.before).chain(&region.after).collect()),
-        _ => return Vec::new(),
-    };
-    std::iter::once(item).chain(operands.into_iter().filter_map(|o| if let Operand::Item(p) = o { Some(p) } else { None })).collect()
 }
 
 /// A constant without spaces is found in a text also if that is without those
@@ -333,10 +327,27 @@ impl Translator<'_> {
 
     // -- INSPECT -------------------------------------------------------------
 
+    /// The characters of an operand of INSPECT: of a number with a sign its digits
+    /// without it, as in the interpreter.
+    fn inspected(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        let signed = match o {
+            Operand::Item(p) if p.part.is_none() => number_of(p).filter(|n| n.signed).map(|n| (p, n)),
+            _ => None,
+        };
+        let Some((p, n)) = signed else { return self.characters(o, size) };
+        if n.scale != 0 || !matches!(n.repr, Repr::Zoned(_)) {
+            return self.no(format!("the characters of the number {}", p.name));
+        }
+        let path = self.path(p)?;
+        Ok(Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize))
+    }
+
     pub fn inspect(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
-            if let Some(p) = inspected(o).into_iter().find(|p| matches!(&*p.kind, Kind::Number(n) if n.signed)) {
-                return self.no(format!("INSPECT with {}, which has a sign", p.name));
+            // Its digits are counted, and are its value, but which characters they become is
+            // not: for IBM a negative number keeps its sign, also if it becomes zero.
+            if let Some(p) = changed(o).filter(|p| matches!(&*p.kind, Kind::Number(n) if n.signed)) {
+                return self.no(format!("REPLACING or CONVERTING in {}, which has a sign", p.name));
             }
             match o {
                 Operation::Tally { item, phrases } => self.tally(item, phrases)?,
@@ -353,7 +364,7 @@ impl Translator<'_> {
         let mut code = text.to_string();
         for (method, o) in [("before", &region.before), ("after", &region.after)] {
             if let Some(o) = o {
-                code = format!("Cobol.{method}({code}, {})", self.characters(o, 1)?.full);
+                code = format!("Cobol.{method}({code}, {})", self.inspected(o, 1)?.full);
             }
         }
         Ok(code)
@@ -368,7 +379,7 @@ impl Translator<'_> {
                 Search::First => "first",
                 _ => "all",
             };
-            let pattern = self.characters(pattern, 1)?;
+            let pattern = self.inspected(pattern, 1)?;
             if pattern.varies && by.is_some_and(|b| matches!(b, Operand::Figurative(_))) {
                 return self.no("a constant for a text whose length is not known");
             }
@@ -376,7 +387,7 @@ impl Translator<'_> {
             code = format!("Cobol.{method}({})", pattern.full);
         }
         if let Some(by) = by {
-            code += &format!(".by({})", self.characters(by, size)?.full);
+            code += &format!(".by({})", self.inspected(by, size)?.full);
         }
         code += &self.boundaries(&p.region)?;
         Ok(code)
@@ -391,7 +402,7 @@ impl Translator<'_> {
         let mut code = String::new();
         for (method, o) in [("before", &region.before), ("after", &region.after)] {
             if let Some(o) = o {
-                code += &format!(".{method}({})", self.characters(o, 1)?.full);
+                code += &format!(".{method}({})", self.inspected(o, 1)?.full);
             }
         }
         Ok(code)
@@ -399,7 +410,7 @@ impl Translator<'_> {
 
     fn tally(&mut self, item: &Place, phrases: &[(Phrase, Place)]) -> Result<()> {
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
-        let text = self.characters(&Operand::Item(item.clone()), 1)?;
+        let text = self.inspected(&Operand::Item(item.clone()), 1)?;
         let is_simple = phrases.len() == 1
             || (are_separate(phrases.iter().map(|p| &p.0)) && !phrases.iter().any(|p| self.can_overlap(&p.1, item)));
         let mut counts: Vec<String> = Vec::new();
@@ -443,7 +454,7 @@ impl Translator<'_> {
         };
         let source = if has_no_space(pattern) && ignores_spaces(&p.region) { &text.code } else { &text.full };
         let method = if p.search == Search::Leading { "countLeading" } else { "count" };
-        Ok(format!("Cobol.{method}({}, {})", self.region(source, &p.region)?, self.characters(pattern, 1)?.full))
+        Ok(format!("Cobol.{method}({}, {})", self.region(source, &p.region)?, self.inspected(pattern, 1)?.full))
     }
 
     /// Writes the statement which puts a text back into the item it is from.
@@ -461,7 +472,7 @@ impl Translator<'_> {
     }
 
     fn replace(&mut self, item: &Place, phrases: &[(Phrase, Operand)]) -> Result<()> {
-        let text = self.characters(&Operand::Item(item.clone()), 1)?;
+        let text = self.inspected(&Operand::Item(item.clone()), 1)?;
         let all = phrases.iter().map(|(p, by)| self.searched(p, Some(by))).collect::<Result<Vec<_>>>()?;
         let Some(pairs) = constant_pairs(phrases) else {
             let code = format!("Cobol.replacing{}({}, {})", if phrases.len() > 1 { self.in_turn() } else { "" }, text.full, all.join(", "));
@@ -477,12 +488,12 @@ impl Translator<'_> {
     }
 
     fn convert(&mut self, item: &Place, from: &Operand, to: &Operand, region: &Region) -> Result<()> {
-        let text = self.characters(&Operand::Item(item.clone()), 1)?;
-        let from_text = self.characters(from, 1)?;
+        let text = self.inspected(&Operand::Item(item.clone()), 1)?;
+        let from_text = self.inspected(from, 1)?;
         if from_text.varies && matches!(to, Operand::Figurative(_)) {
             return self.no("a constant for a text whose length is not known");
         }
-        let to_text = self.characters(to, from_text.size)?;
+        let to_text = self.inspected(to, from_text.size)?;
         let (a, b) = (constant(from, 1), constant(to, from_text.size));
         let needs_spaces = !has_no_space(from) || !ignores_spaces(region);
         let can_end_with_space = needs_spaces || b.as_ref().is_none_or(|t| t.contains(&b' '));

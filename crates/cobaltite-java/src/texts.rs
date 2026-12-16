@@ -228,15 +228,21 @@ impl Translator<'_> {
             let full = format!("{path}.text()");
             Text { code: format!("Cobol.strip({full})"), full, size: whole, is_constant: false, varies: false }
         } else if let Some(n) = number {
-            // Only integers can be used like this.
-            if n.scale != 0 || (p.part.is_some() && n.signed) {
+            // Only integers can be used like this. Those with P after their digits have
+            // zeros there, as in the interpreter.
+            let zeros = (-n.scale).max(0) as usize;
+            if n.scale > 0 || (p.part.is_some() && (n.signed || zeros > 0)) {
                 return self.no(format!("the characters of the number {}", p.name));
             }
             let is_plain = matches!(n.repr, Repr::Zoned(_)) && !n.signed;
             let all = Place { part: None, size: whole, ..p.clone() };
-            match self.tested_text(&all, &path).filter(|_| is_plain) {
+            let digits = match self.tested_text(&all, &path).filter(|_| is_plain) {
                 Some(text) => text,
                 None => Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize),
+            };
+            match zeros {
+                0 => digits,
+                _ => Text::known(format!("{} + \"{}\"", digits.full, "0".repeat(zeros)), digits.size + zeros),
             }
         } else {
             Text::of(path, whole)
@@ -273,12 +279,35 @@ impl Translator<'_> {
         })
     }
 
+    /// MOVE of a numeric-edited item to a number, or to another such item: the number
+    /// which it shows, as the interpreter finds it from the symbols of its picture.
+    fn de_edited(&mut self, from: &Place, to: &Place) -> Result<String> {
+        let Kind::Edited(e) = &*from.kind else { unreachable!("an edited item") };
+        let picture = from.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
+        let Some((digits, scale)) = picture.map(|p| (p.digits, p.scale)) else { return self.no(format!("the PICTURE of {}", from.name)) };
+        let Ok(decimals) = u32::try_from(scale) else {
+            return self.no(format!("MOVE of the edited {}, which has P in its picture, to a number", from.name));
+        };
+        if floating_of(to).is_some() {
+            return self.no(format!("MOVE of the edited {} to a number in floating point", from.name));
+        }
+        let text = self.text_of(from)?.full;
+        let code = format!("Cobol.deEdit({text}, {}, {scale})", quoted(e.symbol_codes().as_bytes()));
+        let value = Num::new(code, PRIMARY, Type::Big, power(digits) - 1, decimals, true);
+        let target = self.path(to)?;
+        if number_of(to).is_none() {
+            return Ok(assigned(&target, &self.edited(value, to)));
+        }
+        let code = self.stored(value, to, false)?;
+        Ok(assigned(&target, &code))
+    }
+
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
         if let Operand::Item(p) = from {
             if is_edited(p) && (is_edited(to) || matches!(&*to.kind, Kind::Number(_))) {
-                return self.no(format!("MOVE of the edited {} to a number", p.name));
+                return self.de_edited(p, to);
             }
         }
         if let Some(cut) = &to.cut {
@@ -622,7 +651,8 @@ impl Translator<'_> {
                 };
                 Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
             }
-            Condition::Characters(..) => return self.no("a class of characters from SPECIAL-NAMES"),
+            // All bytes of it, also of a number, as in the interpreter.
+            Condition::Characters(p, all) => Test::simple(format!("Cobol.inClass({}, {})", self.bytes_of(p)?.full, quoted(all)), negated),
             Condition::Switch(number, on) => {
                 self.switches.insert(*number);
                 Test::simple(format!("CobolSwitches.on[{number}]"), negated == *on)

@@ -8,6 +8,7 @@ use cobaltite_ir::{
     Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
 use cobaltite_runtime::{Floating, Kind};
+use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
 use crate::data::{description_of, expression, operand};
@@ -115,7 +116,10 @@ impl Method {
 
 /// One of the items of a PERFORM VARYING, as code.
 struct Varying {
+    /// With its type, if it is a variable of the loop only.
     reset: String,
+    /// Without it.
+    assigned: String,
     step: String,
     go_on: String,
 }
@@ -323,11 +327,22 @@ impl<'a> Translator<'a> {
     }
 
     fn initialize(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if nodes(s).iter().any(|n| !matches!(n.name(), Some("identifier" | "qualifiedDataName"))) {
+        if nodes(s).iter().any(|n| !matches!(n.name(), Some("identifier" | "qualifiedDataName" | "replacing"))) {
             return unsupported(s);
         }
+        let replaces = s.has_child("replacing");
         for o in self.operations(s) {
-            let Operation::Fill { to, .. } = o else { return unsupported(s) };
+            // REPLACING by an item is a MOVE to each item of the category.
+            if let (true, Operation::Move { .. }) = (replaces, o) {
+                self.operation(o, s)?;
+                continue;
+            }
+            let Operation::Fill { to, pieces } = o else { return unsupported(s) };
+            if replaces {
+                let Some(item) = to.item.filter(|_| to.part.is_none() && to.cut.is_none()) else { return unsupported(s) };
+                self.initialize_replacing(item, pieces, s)?;
+                continue;
+            }
             let Some(item) = to.item.filter(|_| to.part.is_none()) else { return unsupported(s) };
             let path = self.path(&Place { cut: None, ..to.clone() })?;
             if let Some(cut) = &to.cut {
@@ -345,11 +360,63 @@ impl<'a> Translator<'a> {
                 }
                 self.method.line(format!("{path}.initialize();"));
             } else {
-                let Some(value) = self.initialized(item) else { return unsupported(s) };
-                self.method.line(assigned(&path, &value) + ";");
+                match self.initialized(item) {
+                    Some(value) => self.method.line(assigned(&path, &value) + ";"),
+                    // An edited item: what the IR puts there, such as an edited zero.
+                    None => self.initialize_replacing(item, pieces, s)?,
+                }
             }
         }
         Ok(())
+    }
+
+    /// INITIALIZE with REPLACING by a literal, or of an edited item: the bytes
+    /// which the IR has for the items it sets, put into each of these items.
+    fn initialize_replacing(&mut self, item: ItemId, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
+        let mut all = Vec::new();
+        if !self.elementary_in(item, &mut all) {
+            let name = self.program.items[item].name.as_deref().unwrap_or("FILLER");
+            return self.no(format!("INITIALIZE {name} REPLACING, as it has OCCURS or REDEFINES"));
+        }
+        let base = self.program.items[item].layout.map_or(0, |l| l.offset) as usize;
+        for (offset, bytes) in pieces {
+            let mut at = *offset;
+            while at < offset + bytes.len() {
+                let Some(&(e, size)) = all.iter().find(|(e, _)| self.program.items[*e].layout.is_some_and(|l| l.offset as usize - base == at)) else {
+                    return unsupported(s);
+                };
+                let slice = &bytes[at - offset..(at - offset + size).min(bytes.len())];
+                if slice.len() != size {
+                    return unsupported(s);
+                }
+                let place = self.place_of_item(e);
+                let code = match self.format(e) {
+                    Some(f) => {
+                        let Some(constant) = f.constant(slice) else { return unsupported(s) };
+                        assigned(&self.path(&place)?, &constant)
+                    }
+                    None => self.moved(&Operand::Text(slice.to_vec()), &place)?,
+                };
+                self.method.line(code + ";");
+                at += size;
+            }
+        }
+        Ok(())
+    }
+
+    /// The elementary items in a group, with their sizes. False if one of them
+    /// has OCCURS or REDEFINES, or is in one which has.
+    fn elementary_in(&self, item: ItemId, out: &mut Vec<(ItemId, usize)>) -> bool {
+        let i = &self.program.items[item];
+        let Some(l) = i.layout else { return false };
+        if l.occurrences != 1 || i.redefines.is_some() {
+            return false;
+        }
+        if !i.is_group() {
+            out.push((item, l.size as usize));
+            return true;
+        }
+        i.children.iter().all(|&c| self.elementary_in(c, out))
     }
 
     // -- arithmetic ----------------------------------------------------------
@@ -750,7 +817,7 @@ impl<'a> Translator<'a> {
         failed: Option<&Rc<Tree>>,
         succeeded: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        let Some(q) = number_of(&quotient.to) else { return self.no("REMAINDER with an edited quotient") };
+        let scale = self.quotient_scale(&quotient.to)?;
         if floating_of(rest).is_some() {
             return unsupported(s);
         }
@@ -765,7 +832,6 @@ impl<'a> Translator<'a> {
             None if skips_zero => self.method.open(&format!("if ({})", compared_to_zero(&y, "!="))),
             None => {}
         }
-        let scale = q.scale.max(0) as u32;
         let rounded = quotient.rounded;
         let [all, exact, rest_name] = ["quotient", "exactQuotient", "remainder"].map(|n| self.method.names.add(n));
         let (big_x, big_y) = (x.big(), y.big());
@@ -786,7 +852,7 @@ impl<'a> Translator<'a> {
         let Some(f) = flag else {
             for (value, place, rounded) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)] {
                 let target = self.path(place)?;
-                let code = self.stored(value, place, rounded)?;
+                let code = self.stored_any(value, place, rounded)?;
                 self.method.line(assigned(&target, &code) + ";");
             }
             if skips_zero {
@@ -807,6 +873,28 @@ impl<'a> Translator<'a> {
         }
         self.method.close("");
         self.branch(&f, &format!("!{f}"), failed, succeeded)
+    }
+
+    /// What a number is when it is stored in an item, which may also be
+    /// numeric-edited, as a REMAINDER can be.
+    fn stored_any(&mut self, value: Num, to: &Place, rounded: bool) -> Result<String> {
+        if number_of(to).is_some() || floating_of(to).is_some() {
+            return self.stored(value, to, rounded);
+        }
+        let Some(decimals) = self.edited_decimals(to) else { return self.no(format!("the PICTURE of {}", to.name)) };
+        let value = if rounded { value.with_scale(decimals, true) } else { value };
+        Ok(self.edited(value, to))
+    }
+
+    /// The decimals of a quotient, which may be numeric-edited.
+    fn quotient_scale(&self, quotient: &Place) -> Result<u32> {
+        match number_of(quotient) {
+            Some(q) => Ok(q.scale.max(0) as u32),
+            None => match self.edited_decimals(quotient) {
+                Some(decimals) if floating_of(quotient).is_none() => Ok(decimals),
+                _ => self.no(format!("REMAINDER with the quotient {}", quotient.name)),
+            },
+        }
     }
 
     /// The decimals of a numeric-edited item, unless it has P in its picture.
@@ -854,13 +942,13 @@ impl<'a> Translator<'a> {
         quotient: &'a Place,
         rest: &'a Place,
     ) -> Result<()> {
-        let Some(q) = number_of(quotient) else { return self.no("REMAINDER with an edited quotient") };
+        let scale = self.quotient_scale(quotient)?;
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
-        if a.kind < Type::Big && b.kind < Type::Big && q.scale == 0 {
+        if a.kind < Type::Big && b.kind < Type::Big && number_of(quotient).is_some_and(|q| q.scale == 0) {
             let kind = a.kind.max(b.kind);
             let code = |sign| format!("{} {sign} {}", a.at(1), b.at(2));
             let quotient_value = Num::new(code('/'), 1, kind, a.max, 0, negative);
@@ -873,16 +961,15 @@ impl<'a> Translator<'a> {
                 self.method.line(format!("{} {name} = {};", kind.name(), rest_value.code));
                 let rest_value = Num { code: name, precedence: PRIMARY, ..rest_value };
                 self.method.line(assigned(&target, &quotient_code) + ";");
-                let code = self.stored(rest_value, rest, false)?;
+                let code = self.stored_any(rest_value, rest, false)?;
                 self.method.line(assigned(&rest_target, &code) + ";");
             } else {
                 self.method.line(assigned(&target, &quotient_code) + ";");
-                let code = self.stored(rest_value, rest, false)?;
+                let code = self.stored_any(rest_value, rest, false)?;
                 self.method.line(assigned(&rest_target, &code) + ";");
             }
             return Ok(());
         }
-        let scale = q.scale.max(0) as u32;
         let names = ["quotient", "remainder"].map(|n| self.method.names.add(n));
         let max = without(a.max.saturating_mul(crate::numbers::power(b.scale + scale)), a.scale);
         self.method.line(format!("BigDecimal {} = {}.divide({}, {scale}, RoundingMode.DOWN);", names[0], a.big(), b.big()));
@@ -894,7 +981,7 @@ impl<'a> Translator<'a> {
         let rest_value = Num::new(names[1].clone(), PRIMARY, Type::Big, rest_max, rest_scale, a.can_be_negative);
         for (value, place) in [(quotient_value, quotient), (rest_value, rest)] {
             let target = self.path(place)?;
-            let code = self.stored(value, place, false)?;
+            let code = self.stored_any(value, place, false)?;
             self.method.line(assigned(&target, &code) + ";");
         }
         Ok(())
@@ -1328,6 +1415,9 @@ impl<'a> Translator<'a> {
             codes.push(code);
             are_local &= is_local;
         }
+        if test_after && codes.len() > 1 {
+            return self.perform_varying_after(s, &codes);
+        }
         if test_after {
             let [v] = codes.as_slice() else { return unsupported(s) };
             self.method.line(format!("{};", v.reset));
@@ -1362,6 +1452,41 @@ impl<'a> Translator<'a> {
         Ok(Reach::Yes)
     }
 
+    /// WITH TEST AFTER and AFTER phrases: after each round the innermost item is
+    /// tested first. If it is not done it goes to its next value; else the one
+    /// outside of it is tested, which may go to its next value, and then those
+    /// inside of it start again.
+    fn perform_varying_after(&mut self, s: &Rc<Tree>, codes: &[Varying]) -> Result<Reach> {
+        // Variables of the loop are declared in a block of their own.
+        let declares = codes.iter().any(|v| v.reset != v.assigned);
+        if declares {
+            self.method.line("{");
+            self.method.indent += 1;
+        }
+        for v in codes {
+            self.method.line(format!("{};", v.reset));
+        }
+        let start = self.method.lines.len();
+        self.method.open("while (true)");
+        let (_, l) = self.round(s, false, false, false)?;
+        for (i, v) in codes.iter().enumerate().rev() {
+            self.method.open(&format!("if ({})", v.go_on));
+            self.method.line(format!("{};", v.step));
+            for inner in &codes[i + 1..] {
+                self.method.line(format!("{};", inner.assigned));
+            }
+            self.method.line("continue;");
+            self.method.close("");
+        }
+        self.method.line("break;");
+        self.method.close("");
+        self.label(start, &l);
+        if declares {
+            self.method.close("");
+        }
+        Ok(Reach::Yes)
+    }
+
     /// Also tells whether the item is only a variable of the loop.
     fn varying(&mut self, v: &Rc<Tree>, s: &Rc<Tree>) -> Result<(Varying, bool)> {
         self.position = position(v);
@@ -1385,7 +1510,8 @@ impl<'a> Translator<'a> {
         let is_local = v.child_named("identifier").is_some_and(|i| {
             self.defined_in(&i).iter().any(|d| self.fields.locals.contains(d))
         });
-        let mut reset = self.assignment(target, from, false)?;
+        let assigned = self.assignment(target, from, false)?;
+        let mut reset = assigned.clone();
         if is_local {
             let kind = Format::of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
             reset = format!("{kind} {reset}");
@@ -1405,7 +1531,7 @@ impl<'a> Translator<'a> {
         let step = self.assignment(target, step, false);
         self.limit = None;
         let go_on = self.test(until, true)?.code;
-        Ok((Varying { reset, step: step?, go_on }, is_local))
+        Ok((Varying { reset, assigned, step: step?, go_on }, is_local))
     }
 
     /// Whether something else than the loop itself can set its item.

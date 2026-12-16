@@ -28,10 +28,11 @@ impl Translator<'_> {
     /// A function which gives characters.
     pub fn text_function(&mut self, call: &TextCall) -> Result<Text> {
         if call.function == TextFunction::CurrentDate {
-            return self.current_date(call);
+            return self.current_date(call, "now");
         }
         let argument = match (call.function, &call.arguments[..]) {
-            (TextFunction::WhenCompiled, _) => return self.no("FUNCTION WHEN-COMPILED"),
+            // When the run started, as in the interpreter.
+            (TextFunction::WhenCompiled, _) => return self.current_date(call, "started"),
             (TextFunction::NationalOf, _) => return self.no("FUNCTION NATIONAL-OF"),
             (TextFunction::DisplayOf, _) => return self.no("FUNCTION DISPLAY-OF"),
             (TextFunction::ExceptionStatus | TextFunction::ExceptionFile, _) => return self.no("a function for exceptions"),
@@ -218,8 +219,8 @@ impl Translator<'_> {
         }))
     }
 
-    fn current_date(&mut self, call: &TextCall) -> Result<Text> {
-        let now = |pattern: &str, size: usize| Text::known(format!("Cobol.now(\"{pattern}\")"), size);
+    fn current_date(&mut self, call: &TextCall, method: &str) -> Result<Text> {
+        let now = |pattern: &str, size: usize| Text::known(format!("Cobol.{method}(\"{pattern}\")"), size);
         let Some(part) = &call.part else { return Ok(now(NOW, SIZE_OF_NOW)) };
         // Mostly it is only the date or the time.
         if let (Some(start), Some(length)) = (literal(&part.start), part.length.as_ref().and_then(literal)) {

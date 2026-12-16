@@ -603,12 +603,6 @@ fn names_for_devices() {
     );
     let named = source("DEVICES", "SYSIN IS INP SYSOUT IS OUTP SYSERR IS CONSOLE", "ACCEPT X FROM INP. DISPLAY X UPON OUTP. DISPLAY 'E' UPON CONSOLE. STOP RUN.");
     check_groups_by("devices", &[vec![named]], &[], Dialect::Ibm);
-    for (names, procedure, why) in [
-        ("CLASS S IS 'A'", "IF X IS S DISPLAY X.", "not supported in Java: a class of characters from SPECIAL-NAMES"),
-    ] {
-        let errors = translated_together(&[source("T", names, procedure)], Dialect::Ibm).map(|_| ()).unwrap_err();
-        assert!(errors[0].contains(why), "{errors:?}");
-    }
 }
 
 #[test]
@@ -747,4 +741,14 @@ fn shown_arguments_of_random() {
         COMPUTE R = FUNCTION RANDOM. DISPLAY R. DISPLAY FUNCTION MAX(FUNCTION RANDOM(3), FUNCTION RANDOM).
         COMPUTE R = FUNCTION RANDOM. DISPLAY R.";
     check_groups_by("shown-random", &[vec![source("SHOWNRND", data, procedure)]], &[], Dialect::GnuCobol);
+}
+
+/// INSPECT counts the digits of a number with a sign, without it, also of one
+/// with more digits than a `long` has.
+#[test]
+fn inspected_signed_numbers() {
+    let data = "01 S PIC S9(5) VALUE -12345.\n01 B PIC S9(20) VALUE -50000000000000000005.\n01 N PIC 99 VALUE 0.\n01 M PIC 99 VALUE 0.";
+    let procedure = "INSPECT S TALLYING N FOR ALL '-' M FOR ALL '5'. DISPLAY N M.
+        MOVE ZERO TO M INSPECT B TALLYING M FOR ALL '5' ALL '0' BEFORE '5'. DISPLAY M. STOP RUN.";
+    check_groups_by("gc-inspect-signed", &[vec![source("SIGNED", data, procedure)]], &[], Dialect::GnuCobol);
 }

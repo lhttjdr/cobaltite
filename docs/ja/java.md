@@ -70,6 +70,11 @@
 - 大きくなりすぎた**カウンタとポインタ**は、`Cobol.counted` でプログラムを終了させます。
 - **コンパイラの規則**は、それが問題になる箇所で `self.ir.rules` として問い合わせます。厳密な算術（GnuCOBOL）では、商は受け取り側が必要とする小数桁を持ち、除数が 100 のようなリテラルの場合は全桁を持ちます。そこからほかのものを計算する場合、商は 38 桁の小数を持ち、被除数が除数より多くの小数桁を持つ場合はさらに多く持ちます（`decimals_of`）。それが `NUMVAL` などの関数の結果に依存する場合は、浮動小数点の場合と同じく、プログラムが調べます。そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。 `MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。
 - **受け取り側が複数ある桁あふれ**は `boolean sizeError` を設定し、最後にそれで `ON SIZE ERROR` を選びます。収まらない受け取り側や、それ自身の除算がゼロ除算になる受け取り側はそのままで、ほかは格納されます。`ADD` と `SUBTRACT CORRESPONDING` は各組でこのフラグを共有します。`ROUNDED` か `ON SIZE ERROR` のある `DIVIDE ... REMAINDER` は 2 回除算します。剰余は丸めていない商のものだからです。商が桁あふれした後も剰余を格納するのは GnuCOBOL だけです（`divide_by_store`）。`P` のある PICTURE では、その数字だけを検査して格納し、数字編集項目では PICTURE の小数点より前の桁数で検査します（`checked_value`）。
+- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
+- **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。`BY` の後が項目の場合は、IR の `MOVE` です。
+- **AFTER のある PERFORM WITH TEST AFTER VARYING** は `while (true)` で、最後に最も内側の項目から検査し、`continue` で続けます（`perform_varying_after`）。
+- **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値の `REPLACING` と `CONVERTING` は拒否されます。IBM では負の数はゼロになっても符号を保ちますが、Java の数値はそれを持てないからです。
+- **WHEN-COMPILED** は `cobaltite run` と同じくプログラムが開始された時刻です：`Cobol.STARTED` で、`Cobol` が読み込まれた時刻を取ります。プロパティ `cobaltite.clock` はテストのためにその時計を固定します。
 - ファイルの終わりにある**完全でない固定長レコード**は、GnuCOBOL の規則によりプログラムを終了させます（`onlyWhole`）：領域の残りが元のままになり、そのために各 `READ` がそれを見なければならなくなるからです。
 - IBM で、短いレコードの後に **READ が未定義のまま残したバイト**は、インタプリタがプログラムを終了させる箇所で、`cobaltite_ir::undefined` の規則によりプログラムを終了させます（`undefined.rs`）。そのようなファイルのレコードは領域であり、`Cobol` は領域の未定義バイトを保持します：`READ` の後の `Cobol.readTo`、文が使うものに対する `Cobol.used`（文の開始時に検査します）、条件の中の `Cobol.defined`、 `WRITE` と `REWRITE` の前の `checking`、そしてインタプリタが追跡しない文（`ACCEPT` など）の開始時の `Cobol.forget` です。領域に入れたものはもう未定義ではありません。そのようなデータ項目の一部への `MOVE` は、その部分だけに入れます。
 - **日付と時刻**は `Cobol.clock` から来るので、テストで設定できます。

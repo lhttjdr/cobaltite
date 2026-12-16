@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups, translated_together, with_files};
+use common::{check_groups, check_groups_by, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -516,4 +516,20 @@ fn undefined_rest_of_area() {
     ];
     let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
     check_groups("undefined rest of area", &groups, &[]);
+}
+
+/// An index item given to another program, as IC106A and IC207A do: its bytes go there.
+#[test]
+fn passed_indexes() {
+    let table = "01 T VALUE 'ABCDEFGHIJ'.\n 05 E PIC X OCCURS 10 INDEXED BY IN1.";
+    let main = main_program(
+        "IDXMAIN",
+        &format!("77 IDN1 USAGE IS INDEX.\n{table}"),
+        "SET IN1 TO 6. SET IDN1 TO IN1. CALL 'IDXSUB' USING IDN1 T. SET IN1 TO IDN1. DISPLAY E(IN1). STOP RUN.",
+    );
+    let sub = subprogram("IDXSUB", "", &format!("77 X USAGE IS INDEX.\n{}", table.replace("VALUE 'ABCDEFGHIJ'", "").replace("IN1", "IN2")), "X T",
+        "SET IN2 TO X. DISPLAY E(IN2). SET IN2 UP BY 2. SET X TO IN2. GOBACK.");
+    for (i, dialect) in [Dialect::Ibm, Dialect::GnuCobol].into_iter().enumerate() {
+        check_groups_by(&format!("passed-indexes-{i}"), &[vec![main.clone(), sub.clone()]], &[], dialect);
+    }
 }
