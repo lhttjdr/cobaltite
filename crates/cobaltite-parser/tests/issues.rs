@@ -896,3 +896,17 @@ fn copybooks_which_are_not_in_their_library() {
     let r = parse(&data("COPY OTHER IN SUB."), config(Some("GC")));
     assert_eq!(r.preprocessing_problems, ["Missing copybook OTHER in SUB"]);
 }
+
+/// OMITTED leaves out an argument of a function which has a prototype, and JAPANESE is a class
+/// as DBCS and KANJI are (HRLHLHCLANU045F004, HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
+#[test]
+fn omitted_arguments_and_japanese() {
+    let r = free(&code("MOVE FUNCTION F(A OMITTED B) TO A"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(r.to_xml(false).matches("<omitted>").count(), 1);
+    let r = free(&code("IF A IS NOT JAPANESE DISPLAY A END-IF"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    let x = r.to_xml(false);
+    let class = &x[x.find("<classType>").unwrap()..x.find("</classType>").unwrap()];
+    assert!(class.contains("JAPANESE") && !class.contains("<name>"), "{class}");
+}

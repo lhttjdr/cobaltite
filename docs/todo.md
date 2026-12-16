@@ -445,8 +445,7 @@ no longer reserved is reported. Left out:
   `FILE STATUS` of sort files, as the grammar does not tell the formats apart.
 - In the identification division, functions, subscripts and the report writer these are left, as they are not
   parsed: an arithmetic expression as a subscript and a data name after `+` or `-` of an index name (Micro Focus,
-  HRLHLHCLANU045F002), `OMITTED` as an argument of a function (HRLHLHCLANU045F004), the class condition `JAPANESE`,
-  which is taken for the name of a class (HRLHLHDBCS0ZU903); and these: `TEST-NUMVAL-F`, which has no page of its
+  HRLHLHCLANU045F002); and these: `TEST-NUMVAL-F`, which has no page of its
   own in Enterprise Developer 11.0; `RECORDING MODE` and `DATA RECORDS` on the file description of reports for
   `OSVS`, and data names in its `LABEL` clause for `VSC2`, as it is the same rule as that of other files
   (HRLHLHRWRI0G). A relative subscript of a data name is found by the names of indexes in the program, not by the

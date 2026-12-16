@@ -1139,6 +1139,10 @@ fn flags_of_micro_focus_in_the_rest() {
     assert_eq!(with(vsc2, id, "ACCEPT A FROM LINE NUMBER."), ["A"]);
     assert_eq!(with(osvs, id, "DISPLAY A WITH NO ADVANCING."), ["WITH"]);
     assert_eq!(with(vsc2, id, "DISPLAY A WITH NO ADVANCING."), [""; 0]);
+    // JAPANESE is Micro Focus, as DBCS and KANJI are (HRLHLHDBCS0ZU903).
+    assert_eq!(with("", id, "IF A IS JAPANESE MOVE A TO A."), [""; 0]);
+    assert_eq!(with(osvs, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);
+    assert_eq!(with(vsc2, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);
 }
 
 /// FLAG on what is left out (HRLHLHPDF101, HRLHLHPDF208, HRLHLHPDF301, HRLHLHPDF401, HRLHLHPDF402 and
