@@ -874,7 +874,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | `EXEC CICS` | ◐ 入力の記述で。`run --input` と同じ。新しいリンクレベルのプログラムが、まだ `COMMAREA` を持つ記憶域またはアドレスが渡された記憶域を持つ場合、`LINK` はサポートしていないものとして実行を終了させる（[native.md](native.md) を参照）。`START` が開始するタスクは、`run` と同じく最初のタスクの後に来る |
 | DL/I | ◐ 入力の記述での `EXEC DLI`。`run --input` と同じ。PCB は最初のプログラムのパラメータとして。`CALL 'CBLTDLI'` と `CALL 'AIBTDLI'` も |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ `run` と同じ |
-| オブジェクト指向 COBOL | ✘ |
+| オブジェクト指向 COBOL | ◐ Micro Focus の COBOL で書かれたクラス、クラスライブラリの Base と Behavior を含む、`run` と同じ。クラスライブラリのほかのクラス、NilObject、クラス拡張はまだ。IBM は ✘ |
 
 Linux と Windows でテストしています。[native.md](native.md#windows) を参照してください。Linux では、COBOL 85 テストスイートのうち、`IBM` の規則では 392 のプログラムすべてが、`GC` と `ISO:1985` の規則では 403 のうち 395 がコンパイルされます。除かれる 8 つは通信モジュールのもので、入力の記述を必要とします。それぞれが `cobaltite run` と同じ報告を出します。
 

@@ -6,11 +6,12 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
-    Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unit,
+    Invoked, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unit,
 };
-use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, NONE, VERSION};
+use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::text::Search;
+use cobaltite_rules::Objects;
 use cobaltite_runtime::{Class, Decimal};
 
 use crate::{Error, Tables};
@@ -136,6 +137,13 @@ declare i64 @cbl_moved_address_within(ptr, i64, i32, i32)
 declare i64 @cbl_allocate(ptr, i32, ptr, ptr)
 declare void @cbl_free(ptr, i32, ptr, i64, i1 zeroext, i32)
 declare void @cbl_forget_copy(ptr, ptr, i64)
+declare ptr @cbl_object_data(ptr, i32)
+declare void @cbl_set_object(ptr, ptr, i64, i32, ptr, i64, i32, i32)
+declare void @cbl_set_class(ptr, ptr, i64, i32)
+declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
+declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr, i64, ptr, i64, i32, i32)
+declare void @cbl_self(ptr, ptr, i64, ptr, i64)
+declare void @cbl_method_back(ptr)
 @cbl_gone = external global i8
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
@@ -445,6 +453,16 @@ impl<'a> Gen<'a> {
         (0..up).fold(self.program, |i, _| self.programs[i].parent.expect("there are as many"))
     }
 
+    /// [MF] Whether the data of a program is that of each object, as the interpreter's
+    /// `is_object_data`: of OBJECT, and of CLASS-OBJECT, which the class object has.
+    fn is_object_data(&self, id: usize) -> bool {
+        match self.programs[id].unit {
+            Unit::Object => true,
+            Unit::Factory => self.programs[id].rules.objects == Objects::MicroFocus,
+            _ => false,
+        }
+    }
+
     // -- all programs ------------------------------------------------------------
 
     pub fn all(&mut self) {
@@ -492,6 +510,7 @@ impl<'a> Gen<'a> {
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 cics,
                 alters: self.alters[i].len() as u32,
+                unit: unit_meta(p),
             });
             self.check_program(i, p);
         }
@@ -667,9 +686,10 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 3] = [
+        let checks: [(bool, &str); 4] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
-            (!matches!(p.unit, Unit::Program), "object-oriented COBOL"),
+            (!matches!(p.unit, Unit::Program) && p.rules.objects != Objects::MicroFocus, "object-oriented COBOL of IBM"),
+            (matches!(p.unit, Unit::Class { extends: Some(_), .. }), "class extensions"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
         ];
         for (is_there, what) in checks {
@@ -799,6 +819,24 @@ impl<'a> Gen<'a> {
             self.tell_addresses();
             self.line(format!("br label %b{}", p.entry));
             first = "called".into();
+        }
+        // [MF] A method has the object it was invoked on in SELF, and its class object in
+        // SELFCLASS, as the interpreter's `enter_by_name` puts them there.
+        if let (Unit::Method(m), Objects::MicroFocus) = (&p.unit, p.rules.objects) {
+            if let Some(myself) = &m.myself {
+                self.start("myself");
+                let a = self.place(myself);
+                let (b, b_len) = match &m.selfclass {
+                    Some(s) => {
+                        let b = self.place(s);
+                        (b.ptr, b.len)
+                    }
+                    None => ("null".to_string(), "0".to_string()),
+                };
+                self.line(format!("call void @cbl_self(ptr %ctx, ptr {}, i64 {}, ptr {b}, i64 {b_len})", a.ptr, a.len));
+                self.line(format!("br label %{first}"));
+                first = "myself".into();
+            }
         }
         let mut entry = format!("  br label %{first}\n");
         // The runtime knows what a call has, for declaratives and for parameters whose storage
@@ -932,6 +970,11 @@ impl<'a> Gen<'a> {
     /// number of the runtime: the occurrence which `cobaltite_runtime::sql::Occurrence` asks for.
     fn place_with(&mut self, p: &Place, last: Option<&str>) -> Address {
         let (base, known) = match p.area {
+            // The data of the current object, as the interpreter's `object_data` finds it.
+            Area::Outer(up) if self.is_object_data(self.outer(up)) => {
+                let of = self.outer(up);
+                (self.call("ptr", "cbl_object_data", &format!("ptr %ctx, i32 {of}")), None)
+            }
             // What each call has of its own is where the call has it, as the interpreter's
             // `area_at` finds it.
             Area::Own if self.programs[self.program].is_local(p.address) => ("%local".to_string(), None),
@@ -1482,9 +1525,17 @@ impl<'a> Gen<'a> {
                 self.line(format!("{v} = icmp {op} i64 {a}, {b}"));
                 v
             }
-            Condition::Same(..) => {
-                self.refuse("object references");
-                "false".into()
+            Condition::Same(a, b) => {
+                let x = self.place(a);
+                let x_name = self.text(&a.name);
+                let (y, y_len, y_name) = match b {
+                    Some(b) => {
+                        let y = self.place(b);
+                        (y.ptr, y.len, self.text(&b.name))
+                    }
+                    None => ("null".to_string(), "0".to_string(), 0),
+                };
+                self.call("i1", "cbl_same", &format!("ptr %ctx, ptr {}, i64 {}, i32 {x_name}, ptr {y}, i64 {y_len}, i32 {y_name}", x.ptr, x.len))
             }
             Condition::Characters(p, all) => {
                 let a = self.place(p);
@@ -1938,7 +1989,24 @@ impl<'a> Gen<'a> {
                 let program = self.program;
                 self.line(format!("call void @cbl_free(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 {}, i32 {name})", a.ptr, a.len, is_little(pointer)));
             }
-            Operation::SetObject { .. } | Operation::SetClass { .. } => self.refuse("object-oriented COBOL"),
+            Operation::SetObject { to, from, class } => {
+                let a = self.place(to);
+                let name = self.text(&to.name);
+                let (b, b_len, b_name) = match from {
+                    Some(from) => {
+                        let b = self.place(from);
+                        (b.ptr, b.len, self.text(&from.name))
+                    }
+                    None => ("null".to_string(), "0".to_string(), 0),
+                };
+                let class = class.as_ref().map_or(NONE, |c| self.text(c));
+                self.line(format!("call void @cbl_set_object(ptr %ctx, ptr {}, i64 {}, i32 {name}, ptr {b}, i64 {b_len}, i32 {b_name}, i32 {class})", a.ptr, a.len));
+            }
+            Operation::SetClass { to, class } => {
+                let a = self.place(to);
+                let class = self.text(class);
+                self.line(format!("call void @cbl_set_class(ptr %ctx, ptr {}, i64 {}, i32 {class})", a.ptr, a.len));
+            }
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
         }
@@ -2721,7 +2789,7 @@ impl<'a> Gen<'a> {
             End::XmlEvent(p) => self.xml_event(at, p),
             End::Cics { command, then } => self.cics(command, *then),
             End::Dli { command, then } => self.dli(command, *then),
-            End::Invoke(_) => self.unsupported("object-oriented COBOL"),
+            End::Invoke(invoke) => self.invoke(invoke),
         }
     }
 
@@ -2736,7 +2804,7 @@ impl<'a> Gen<'a> {
             Area::Outer(up) => (0..up).fold(program, |i, _| self.programs[i].parent.expect("there are as many")),
             _ => return None,
         };
-        (!self.programs[of].is_local(p.address)).then_some((of, p.address))
+        (!self.programs[of].is_local(p.address) && !self.is_object_data(of)).then_some((of, p.address))
     }
 
     /// The label to go to the block `to` from the one whose end is emitted: one which first
@@ -3003,6 +3071,101 @@ impl<'a> Gen<'a> {
 
     /// The CALL of program `id`, which was found by its name or through a pointer (`by_name` is
     /// false then), and on to `then`.
+    /// [MF] INVOKE: the runtime finds the method by its name, as the interpreter's
+    /// `invoke_by_name`, and does what the class library does; the method is called here as a
+    /// program is, of those which can have the name.
+    fn invoke(&mut self, invoke: &cobaltite_ir::Invoke) {
+        let programs = self.programs;
+        let (Some(arguments), Some(method)) = (&invoke.cobol, &invoke.method) else {
+            return self.unsupported("object-oriented COBOL of IBM");
+        };
+        let (kind, target, target_len, target_name) = match &invoke.target {
+            Invoked::Object(p) => {
+                let a = self.place(p);
+                (cobaltite_native::objects::TO_OBJECT, a.ptr, a.len, self.text(&p.name))
+            }
+            Invoked::Class(c) => (cobaltite_native::objects::TO_CLASS, "null".to_string(), "0".to_string(), self.text(c)),
+            Invoked::Super => (cobaltite_native::objects::TO_SUPER, "null".to_string(), "0".to_string(), 0),
+        };
+        let (name, name_len, is_national, known) = match method {
+            Operand::Text(bytes) => (self.bytes_global(bytes), bytes.len().to_string(), false, Some(String::from_utf8_lossy(bytes).to_string())),
+            Operand::National(bytes) => match cobaltite_runtime::characters_of_national(bytes) {
+                Ok(characters) => (self.bytes_global(&characters), characters.len().to_string(), false, Some(String::from_utf8_lossy(&characters).to_string())),
+                Err(fault) => return self.fail(&fault.to_string()),
+            },
+            Operand::Item(p) => {
+                let a = self.place(p);
+                (a.ptr, a.len, p.kind.is_national(), None)
+            }
+            _ => return self.unsupported("the name of a method which is neither a literal nor an item"),
+        };
+        let known = known.map(|k| k.trim_end_matches(' ').to_string());
+        // What the methods of the class library get.
+        let count = arguments.len();
+        let all = self.alloca(&format!("[{} x {{ ptr, i64, i32, i32 }}]", count.max(1)));
+        for (i, a) in arguments.iter().enumerate() {
+            let (ptr, len) = match a.passing {
+                Passing::Omitted => ("null".to_string(), "0".to_string()),
+                _ => {
+                    let at = self.place(&a.place);
+                    (at.ptr, at.len)
+                }
+            };
+            let name = self.text(&a.place.name);
+            let is_object = matches!(&*a.place.kind, cobaltite_runtime::Kind::Object) as u32;
+            for (field, value) in [("ptr", ptr), ("i64", len), ("i32", name.to_string()), ("i32", is_object.to_string())].into_iter().enumerate() {
+                let at = self.value();
+                self.line(format!("{at} = getelementptr [{} x {{ ptr, i64, i32, i32 }}], ptr {all}, i64 0, i64 {i}, i32 {field}", count.max(1)));
+                self.line(format!("store {} {}, ptr {at}", value.0, value.1));
+            }
+        }
+        let (given, given_len, shape, given_name) = match &invoke.returning {
+            Returning::Item(to) => {
+                let a = self.place(to);
+                (a.ptr, a.len, shape(to), self.text(&to.name))
+            }
+            _ => ("null".to_string(), "0".to_string(), cobaltite_native::objects::GIVES_NOTHING, 0),
+        };
+        let program = self.program;
+        let found = self.call(
+            "i32",
+            "cbl_invoke",
+            &format!(
+                "ptr %ctx, i32 {program}, i32 {kind}, ptr {target}, i64 {target_len}, i32 {target_name}, ptr {name}, i64 {name_len}, i1 {is_national}, ptr {all}, i64 {count}, ptr {given}, i64 {given_len}, i32 {shape}, i32 {given_name}"
+            ),
+        );
+        // The methods which can have the name, and "doesNotUnderstand", which gets no arguments.
+        let is_method = |p: &Program, name: &str| match &p.unit {
+            Unit::Method(m) => p.rules.objects == Objects::MicroFocus && m.name.eq_ignore_ascii_case(name),
+            _ => false,
+        };
+        let mut cases: Vec<(usize, usize, bool)> = Vec::new();
+        for (id, p) in programs.iter().enumerate() {
+            let is_named = match &known {
+                Some(k) => is_method(p, k),
+                None => matches!(&p.unit, Unit::Method(_)) && p.rules.objects == Objects::MicroFocus,
+            };
+            if is_named {
+                cases.push((id, id, true));
+            }
+            if is_method(p, "doesNotUnderstand") && p.parameters.is_empty() && p.returning.is_none() {
+                cases.push((id + programs.len(), id, false));
+            }
+        }
+        let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
+        let done = self.label();
+        let arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
+        self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for ((_, id, with_arguments), label) in cases.iter().zip(&labels) {
+            self.start(label);
+            let arguments: &[cobaltite_ir::Argument] = if *with_arguments { arguments } else { &[] };
+            self.call_found(*id, false, false, arguments, Some(&invoke.returning), invoke.then);
+        }
+        // The runtime did it all.
+        self.start(&done);
+        self.line(format!("br label %b{}", invoke.then));
+    }
+
     fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
         let programs = self.programs;
         let program = self.program;
@@ -3040,6 +3203,9 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 -1)"));
         self.line("call void @cbl_caller_back(ptr %ctx)");
+        if matches!(callee.unit, Unit::Method(_)) {
+            self.line("call void @cbl_method_back(ptr %ctx)");
+        }
         // What it gives back is not taken then.
         let copies: Vec<Place> = arguments.iter().filter(|a| a.is_copy && self.pointers).map(|a| a.place.clone()).collect();
         self.leaves_if_unwinding(Some((id, &copies)));
@@ -3377,4 +3543,32 @@ fn altered_paragraphs(p: &Program) -> Vec<usize> {
 /// Whether program `i` is `outer`, or in it.
 fn is_within(programs: &[Program], i: usize, outer: usize) -> bool {
     std::iter::successors(Some(i), |&p| programs[p].parent).any(|p| p == outer)
+}
+
+/// What a program is of object-oriented COBOL, for the runtime.
+fn unit_meta(p: &Program) -> UnitMeta {
+    match &p.unit {
+        Unit::Program => UnitMeta::Program,
+        Unit::Class { name, parent, word, extends } => UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone() },
+        Unit::Factory => UnitMeta::Factory,
+        Unit::Object => UnitMeta::Object,
+        Unit::Method(m) => UnitMeta::Method { name: m.name.clone(), is_factory: m.is_factory, returns: p.returning.is_some(), has_parameters: !p.parameters.is_empty() },
+    }
+}
+
+/// [MF] What the item after RETURNING of INVOKE is, for the methods of the class library: as
+/// `give_object`, `give_boolean` and `give_integer` of the interpreter take it.
+fn shape(to: &Place) -> u32 {
+    use cobaltite_native::objects::{GIVES_BOOLEAN, GIVES_INTEGER, GIVES_LITTLE_INTEGER, GIVES_OBJECT, GIVES_OTHER};
+    use cobaltite_runtime::{Kind, Repr};
+    let is_binary = |n: &cobaltite_runtime::Number| n.scale == 0 && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
+    match &*to.kind {
+        Kind::Object => GIVES_OBJECT,
+        Kind::Number(n) if to.size == 1 && !n.signed && is_binary(n) => GIVES_BOOLEAN,
+        Kind::Number(n) if to.size == 4 && n.signed && is_binary(n) => match cobaltite_ir::is_little(n) {
+            Some(true) => GIVES_LITTLE_INTEGER,
+            _ => GIVES_INTEGER,
+        },
+        _ => GIVES_OTHER,
+    }
 }
