@@ -346,3 +346,21 @@ fn varying_text() {
     let procedure = "A. MOVE 'DELETE FROM T1' TO VT-ARR. MOVE 14 TO VT-LEN. EXEC SQL EXECUTE IMMEDIATE :VT END-EXEC.";
     check_for(procedure, &[], "A>T1", true);
 }
+
+/// MINUS, START WITH and CONNECT BY of Oracle (G E-60), and LOCK TABLE of more than one (G 3-17).
+#[test]
+fn sql_of_oracle() {
+    let sql = |s: &str| format!("A. EXEC SQL {s} END-EXEC.");
+    check(&sql("SELECT C INTO :X FROM T MINUS SELECT C FROM U"), "A<T A<U");
+    check(&sql("SELECT C INTO :X FROM T WHERE A = 1 START WITH B = :N CONNECT BY PRIOR C = D"), "A<T");
+    check(&sql("SELECT C INTO :X FROM T CONNECT BY PRIOR C = D START WITH B IN (SELECT B FROM U)"), "A<T A<U");
+    check(&sql("LOCK TABLE T, U IN ROW SHARE MODE NOWAIT"), "A-T A-U");
+}
+
+/// Pro*COBOL: EXECUTE IMMEDIATE with its text without quotes (G E-32), and with a host
+/// variable without its colon (G 10-17).
+#[test]
+fn execute_immediate_of_pro_cobol() {
+    check_for("A. EXEC SQL EXECUTE IMMEDIATE DELETE FROM T1 WHERE C = 1 END-EXEC.", &[], "A>T1", true);
+    check_for("A. MOVE 'DELETE FROM T2' TO Q. EXEC SQL EXECUTE IMMEDIATE Q END-EXEC.", &[], "A>T2", true);
+}

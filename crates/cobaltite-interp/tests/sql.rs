@@ -797,3 +797,168 @@ fn varying_of_pro_cobol() {
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[0].executes.as_deref(), Some("DELETE FROM T"));
 }
+
+/// A host variable in START WITH of Oracle (G E-60) is one of the statement.
+#[test]
+fn start_with() {
+    let get = "MOVE 7 TO N. SQL{SELECT NAME INTO :NAME FROM T START WITH N = :N CONNECT BY PRIOR A = B}. DISPLAY NAME.";
+    let (out, result, d) = outcome_for(&answer("SELECT ... FROM T START WITH ...", "rows = [['x']]"), &source(get), true);
+    assert_eq!((out.as_str(), result), ("x    \n", Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
+}
+
+/// Pro*COBOL: EXECUTE IMMEDIATE with its text without quotes (G E-32), and with a host
+/// variable without its colon (G 10-17).
+#[test]
+fn execute_immediate_of_pro_cobol() {
+    let run = |procedure: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+        assert_eq!((out.as_str(), &result), ("+0000000000\n", &Ok(0)), "{procedure}");
+        d.statements()[0].executes.clone().unwrap()
+    };
+    assert_eq!(run("SQL{EXECUTE IMMEDIATE DELETE FROM T WHERE A = 1}. DISPLAY SQLCODE."), "DELETE FROM T WHERE A = 1");
+    assert_eq!(run("MOVE 'DELETE FROM U' TO Q. SQL{EXECUTE IMMEDIATE Q}. DISPLAY SQLCODE."), "DELETE FROM U");
+    refused("SQL{EXECUTE IMMEDIATE Q}.", "not supported: Q, as a host variable without its colon is one only for Pro*COBOL");
+}
+
+/// EXEC ORACLE OPTION (G 14-5): those which only tell how the precompiler works are left out, the
+/// others refuse the program, also in the DATA DIVISION.
+#[test]
+fn oracle_options() {
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.");
+    let ok = format!("{} DISPLAY 'A'. {}", option("RELEASE_CURSOR=YES"), option("HOLD_CURSOR = NO"));
+    let (out, result, _) = outcome_for("", &source(&ok), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as it changes what the program does");
+    let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("ORACA=YES")));
+    let errors = lowered(&data).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (ORACA=YES)")), "{errors:?}");
+}
+
+/// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
+/// command line: the programs, or why they are refused, and the remarks.
+fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<Vec<cobaltite_ir::Program>, Vec<String>>, Vec<String>) {
+    let config = ParserConfig { format: SourceFormat::FREE, defines: defines.iter().map(|d| d.to_string()).collect(), ..Default::default() };
+    let source = source(procedure);
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { pro_cobol, ..Default::default() });
+    let remarks = model.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).collect();
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    (lowered, remarks)
+}
+
+/// EXEC ORACLE DEFINE, IFDEF, IFNDEF, ELSE and ENDIF (G 2-18).
+#[test]
+fn conditional_precompilation() {
+    let exec = |s: &str| format!("\nEXEC ORACLE {s} END-EXEC.\n");
+    let procedure = [
+        exec("DEFINE A"),
+        exec("IFDEF A"),
+        "DISPLAY 'A'.".into(),
+        exec("ELSE"),
+        "DISPLAY 'NOT A'.".into(),
+        exec("ENDIF"),
+        exec("IFNDEF b"),
+        "DISPLAY 'NOT B'.".into(),
+        exec("ENDIF"),
+        exec("IFDEF SITE2"),
+        exec("IFDEF UNIX"),
+        "not even COBOL".into(),
+        exec("ENDIF"),
+        exec("ENDIF"),
+        exec("IFDEF C"),
+        "DISPLAY 'C'.".into(),
+        exec("ENDIF"),
+    ]
+    .concat();
+    let run = |programs: Vec<cobaltite_ir::Program>| {
+        let mut d = Described::recording(Description::parse("format = 1\n", "in.toml", Path::new("")).unwrap());
+        let mut out = Vec::new();
+        let now = || panic!("the time of the computer is not asked for");
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+        run_in(&programs, world).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    let (programs, remarks) = conditional(&procedure, true, &[]);
+    assert_eq!(run(programs.unwrap()), "A\nNOT B\n");
+    // UNIX is in a branch which does not count.
+    assert_eq!(remarks, ["EXEC ORACLE IFDEF and IFNDEF take B, SITE2, C as not defined, as neither the program nor --define defines them"]);
+    let (programs, remarks) = conditional(&procedure, true, &["c"]);
+    assert_eq!(run(programs.unwrap()), "A\nNOT B\nC\n");
+    assert_eq!(remarks.len(), 1);
+
+    let unix = format!("{}DISPLAY 'UNIX'.{}", exec("IFDEF UNIX"), exec("ENDIF"));
+    let errors = conditional(&unix, true, &[]).0.unwrap_err();
+    let why = "not supported: EXEC ORACLE IFDEF UNIX END-EXEC, as it is not known whether Pro*COBOL defines UNIX itself where it is installed; give --define UNIX if it does";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    let (programs, remarks) = conditional(&unix, true, &["UNIX"]);
+    assert_eq!((run(programs.unwrap()).as_str(), remarks.len()), ("UNIX\n", 0));
+
+    let errors = conditional(&format!("{}DISPLAY 'A'.", exec("DEFINE A")), false, &[]).0.unwrap_err();
+    let why = "not supported: EXEC ORACLE DEFINE A END-EXEC, which is of Pro*COBOL, as the precompiler is not that of Oracle";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    let errors = conditional("EXEC ORACLE IFDEF A\nEND-EXEC. DISPLAY 'A'.", true, &[]).0.unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: EXEC ORACLE IFDEF A END-EXEC, as only that on a line of its own is followed")), "{errors:?}");
+}
+
+/// What Pro*COBOL does with its defaults, MODE=ORACLE among them (Pro*COBOL Programmer's Guide
+/// 10.2, chapter 14).
+#[test]
+fn defaults_of_pro_cobol() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    // END_OF_FETCH=1403 (14-14), unless the description says otherwise.
+    let get = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE SQLSTATE.";
+    let none = answer("SELECT NAME ...", "rows = []");
+    assert_eq!(oracle(&none, get), ok("+000000140302000\n"));
+    assert_eq!(oracle(&format!("not-found = 100\n{none}"), get), ok("+000000010002000\n"));
+    // SQLERRD(3) of SELECT INTO, and the running total of FETCH (8-6).
+    let one = answer("SELECT NAME ...", "rows = [['A']]");
+    assert_eq!(oracle(&one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3)."), ok("+0000000001\n"));
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}.";
+    let fetch = "SQL{FETCH C1 INTO :NAME}. DISPLAY SQLCODE SQLERRD(3).";
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "rows = [['A'], ['B']]"));
+    assert_eq!(oracle(&open, &format!("{declare} {fetch} {fetch} {fetch}")), ok("+0000000000+0000000001\n+0000000000+0000000002\n+0000001403+0000000002\n"));
+    // An open cursor is opened again (14-22).
+    let twice = format!("{open}{}", answer("OPEN C1", "rows = [['B']]"));
+    assert_eq!(oracle(&twice, &format!("{declare} {fetch} SQL{{OPEN C1}}. {fetch} DISPLAY NAME.")), ok("+0000000000+0000000001\n+0000000000+0000000001\nB    \n"));
+
+    // COMMIT and ROLLBACK close only the cursors which are FOR UPDATE or of CURRENT OF (3-10,
+    // 3-11, 5-11); a data definition statement commits (3-10). ROLLBACK TO does not end the
+    // transaction (E-56).
+    let with = |query: &str, end: &str| {
+        format!("SQL{{DECLARE C1 CURSOR FOR {query}}}. SQL{{OPEN C1}}. SQL{{{end}}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME. STOP RUN.
+            NEVER. SQL{{UPDATE T2 SET N = 1 WHERE CURRENT OF C2}}.")
+    };
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
+    let unknown = |by: &str| {
+        Err(format!("whether the cursor C1 is still open after {by} depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME"))
+    };
+    let plain = "SELECT NAME FROM CUST";
+    let for_update = "SELECT NAME FROM CUST FOR UPDATE";
+    assert_eq!(oracle(&open, &with(plain, "COMMIT")), ok("A    \n"));
+    assert_eq!(oracle(&open, &with(plain, "ROLLBACK WORK")), ok("A    \n"));
+    assert_eq!(oracle(&open, &with(for_update, "COMMIT")).1, unknown("COMMIT"));
+    assert_eq!(oracle(&open, &with(for_update, "ROLLBACK")).1, unknown("ROLLBACK"));
+    assert_eq!(oracle(&open, &with(for_update, "ROLLBACK TO S")), ok("A    \n"));
+    assert_eq!(oracle(&open, &with(for_update, "EXECUTE IMMEDIATE 'CREATE TABLE T3 (A INT)'")).1, unknown("CREATE"));
+    let current_of = with(plain, "COMMIT").replace("CURRENT OF C2", "CURRENT OF C1");
+    assert_eq!(oracle(&open, &current_of).1, unknown("COMMIT"));
+
+    // A text which is too long is cut, with its length in the indicator and SQLWARN0 and
+    // SQLWARN1 set (4-18, 8-8); without an indicator the manual does not agree with itself.
+    let long = answer("SELECT NAME ...", "rows = [['ABCDEFG']]");
+    assert_eq!(oracle(&long, "SQL{SELECT NAME INTO :NAME:I FROM CUST}. DISPLAY NAME I SQLCODE SQLWARN0."), ok("ABCDE+0007+0000000000W\n"));
+    let why = oracle(&long, "SQL{SELECT NAME INTO :NAME FROM CUST}.").1.unwrap_err();
+    assert!(why.contains("not supported") && why.contains("on page 5-5 that this is an error with MODE=ORACLE, on 7-7 that it is not"), "{why}");
+
+    // NULL without an indicator, with UNSAFE_NULL=NO (14-30).
+    let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    assert_eq!(oracle(&null, get), ok("-000000140522002\n"));
+    let why = oracle(&null, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRMC.").1.unwrap_err();
+    assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
+}

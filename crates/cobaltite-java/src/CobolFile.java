@@ -74,6 +74,8 @@ class CobolFile {
     private int fitsTo;
     /** What {@link #optional} says. */
     private boolean isOptional;
+    /** What {@link #optionalForUpdate} says. */
+    private boolean isOptionalForUpdate;
     /** It is OPTIONAL, and was not there when it was opened. */
     private boolean wasMissing;
     /** It is open, but not there, as it is OPTIONAL: it has no records. */
@@ -275,8 +277,15 @@ class CobolFile {
         return this;
     }
 
-    final boolean isOptional() {
-        return isOptional;
+    /** OPTIONAL only for I-O and EXTEND, as OPTIONAL-FILE of Micro Focus has it. */
+    CobolFile optionalForUpdate() {
+        isOptionalForUpdate = true;
+        return this;
+    }
+
+    /** Whether it is OPTIONAL for this OPEN: `forUpdate` for I-O and EXTEND. */
+    final boolean isOptional(boolean forUpdate) {
+        return isOptional || forUpdate && isOptionalForUpdate;
     }
 
     /** The records have different lengths, but none is shorter than this. */
@@ -602,7 +611,7 @@ class CobolFile {
         wasMissing = false;
         try {
             Path path = path();
-            wasMissing = isOptional && Files.notExists(path);
+            wasMissing = isOptional(!isNew && !isInput) && Files.notExists(path);
             if (wasMissing && isInput) {
                 isMissing = true;
                 isAtEnd = false;

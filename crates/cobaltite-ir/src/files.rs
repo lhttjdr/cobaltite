@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{RecordHeader, RecordLengths};
+use cobaltite_rules::{MissingForUpdate, RecordHeader, RecordLengths};
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
@@ -175,10 +175,13 @@ impl Lowerer<'_> {
         };
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
-        let (mut number, mut keys, mut is_optional, mut delimiter) = (None, Vec::new(), false, None);
+        let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
-                "selectClause" => is_optional = upper(&c).starts_with("SELECT OPTIONAL "),
+                "selectClause" => {
+                    is_optional = upper(&c).starts_with("SELECT OPTIONAL ");
+                    is_not_optional = upper(&c).starts_with("SELECT NOT OPTIONAL ");
+                }
                 // Nothing is kept in blocks here, and there are no tapes.
                 "reserveClause" | "paddingClause" => {}
                 "recordDelimiterClause" if self.rules.has_gnucobol_statuses => delimiter = Some(c),
@@ -402,7 +405,7 @@ impl Lowerer<'_> {
         let shares_record = self.shares_record(id);
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -539,6 +542,16 @@ impl Lowerer<'_> {
             }
             if no_rewind && !matches!(mode, OpenMode::Input | OpenMode::Output) {
                 return error(s, "NO REWIND is only for INPUT and OUTPUT");
+            }
+            let is_neither = self.files[file].as_ref().is_some_and(|f| !f.is_optional && !f.is_not_optional);
+            if is_neither && matches!(mode, OpenMode::Both | OpenMode::Extend) {
+                self.needs("run.files.missing-for-update", s)?;
+                // OPEN in the Language Reference of Micro Focus has EXTEND make the file
+                // (HRLHLHPDFA07), but NOOPTIONAL-FILE an error (HRCDRHCDIR4W).
+                if mode == OpenMode::Extend && self.rules.missing_for_update == MissingForUpdate::ErrorForInputOutput {
+                    let name = text_of(&name);
+                    return error(s, format!("not supported: EXTEND of {name}, which is not OPTIONAL, as it is not known whether it is made"));
+                }
             }
             self.add(Operation::Open { file, mode, no_rewind }, s);
             self.debug_file(file, s)?;

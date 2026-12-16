@@ -74,8 +74,8 @@ pub struct Description {
     pub sql: Vec<Answer>,
     /// For SQL statements without an answer, if they do not get anything.
     pub other_sql: Option<Ending>,
-    /// The SQLCODE if there are no more rows.
-    pub not_found: i32,
+    /// The SQLCODE if there are no more rows, if the description says it: see [`Description::not_found`].
+    pub not_found: Option<i32>,
 }
 
 #[derive(Clone, Debug)]
@@ -339,7 +339,7 @@ impl Description {
             calls: Vec::new(),
             sql: Vec::new(),
             other_sql: None,
-            not_found: 100,
+            not_found: None,
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -353,6 +353,13 @@ impl Description {
             return Err(failed(("parm and parameters cannot both be there: parm is what the program is called with".into(), place)));
         }
         Ok(out)
+    }
+
+    /// The SQLCODE if there are no more rows: what the description says, or else +100, and +1403
+    /// for Pro*COBOL (`oracle`), the default of its option END_OF_FETCH (Pro*COBOL Programmer's
+    /// Guide 10.2, 14-14).
+    pub fn not_found(&self, oracle: bool) -> i32 {
+        self.not_found.unwrap_or(if oracle { 1403 } else { 100 })
     }
 
     /// Whether the standard input is for the program. With a description which has the lines
@@ -499,8 +506,9 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "not-found" => {
-                self.not_found = integer(key, item)?;
-                if self.not_found <= 0 {
+                let code = integer(key, item)?;
+                self.not_found = Some(code);
+                if code <= 0 {
                     return Err(("not-found must be more than zero".into(), item.span()));
                 }
             }

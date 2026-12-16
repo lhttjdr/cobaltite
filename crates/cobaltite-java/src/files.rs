@@ -163,7 +163,11 @@ impl Translator<'_> {
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
-            let optional = if file.is_optional { ".optional()" } else { "" };
+            let optional = match () {
+                _ if file.is_optional => ".optional()",
+                _ if self.ir.rules.missing_for_update == cobaltite_ir::MissingForUpdate::Created && !file.is_not_optional => ".optionalForUpdate()",
+                _ => "",
+            };
             let pages = if file.linage.is_some() && self.ir.rules.pages_have_whole_lines { ".wholeLines()" } else { "" };
             let modes = if has_modes || (external.is_some() && self.ir.rules.closed_files_have_modes) { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));

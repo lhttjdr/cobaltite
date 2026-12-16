@@ -197,6 +197,7 @@ pub struct SequentialFile {
     smallest: usize,
     rules: FileRules,
     is_optional: bool,
+    is_optional_for_update: bool,
     open: Option<Open>,
     /// See [`SequentialFile::with_fits`].
     fits: Option<(usize, usize)>,
@@ -207,13 +208,18 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, open: None, fits: None }
+        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None }
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
     /// or made.
     pub fn optional(self, is_optional: bool) -> SequentialFile {
         SequentialFile { is_optional, ..self }
+    }
+
+    /// For OPTIONAL only when it is opened I-O or EXTEND, as OPTIONAL-FILE of Micro Focus has it.
+    pub fn optional_for_update(self, is_optional_for_update: bool) -> SequentialFile {
+        SequentialFile { is_optional_for_update, ..self }
     }
 
     /// The length of the shortest record, which is only told in the header of
@@ -245,7 +251,8 @@ impl SequentialFile {
         if path.as_os_str().is_empty() {
             return without_name(&self.rules);
         }
-        let is_missing = self.is_optional && matches!(path.try_exists(), Ok(false));
+        let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        let is_missing = is_optional && matches!(path.try_exists(), Ok(false));
         if is_missing && mode == OpenMode::Input {
             self.open = Some(Open::new(Stream::Missing));
             return WAS_MISSING;
