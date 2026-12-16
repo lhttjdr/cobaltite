@@ -81,7 +81,15 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。
 
-`"unknown"` 的内容只能作为字符继续传送，即通过字符到非 JUSTIFIED 字符的 MOVE，或把字符 STRING 到字符中；传送到的目标此时也是未知的。STRING 在目标中没有放入内容的地方保留其未知部分。带 `DELIMITED BY` 时，并非全部已知的项只有在分隔符出现在其第一个未知字节之前时才会被取用；否则分隔符在哪里是未知的，程序结束。对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字的 STRING（或 STRING 到它们中）、分隔符或 POINTER 未知的 STRING、UNSTRING、INSPECT、TRIM 等函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
+`"unknown"` 的内容只能作为字符继续传送；传送到的目标此时也是未知的。只要操作的结果不取决于未知的内容，以下操作可以这样传送：
+
+- 字符到非 JUSTIFIED 字符的 MOVE。
+- 把字符 STRING 到字符中。目标中没有放入内容的地方保留其未知部分。带 `DELIMITED BY` 时，分隔符的位置必须是已知的：不看未知的内容就能找到它，例如它在未知部分之前。
+- 字符的 UNSTRING。每一段在哪里结束同样必须已知，所以带 `DELIMITED BY` 时，分隔符必须在未知部分之前找到；不带时各段与字段一样长。一段把未知的内容传入字符字段；传入数字字段会结束程序。`DELIMITER IN`、`COUNT IN`、`POINTER` 和 `TALLYING` 是已知的。
+- 字符的 INSPECT。BEFORE 和 AFTER 划出的区域必须已知。TALLYING 只有在无论未知内容是什么，找到的都相同时才计数：它不能需要比较未知的字符，所以在未知部分之前停下的 `FOR LEADING` 和 `FOR CHARACTERS` 可以计数，越过未知部分的 `FOR ALL` 则不行。REPLACING 在同样的情况下替换，替换进去的内容随后是已知的；如果每个短语都是 `CHARACTERS` 或单个字符的 `ALL`，每个字符按它自身替换，因此已知的字符被替换，未知的仍然未知。CONVERTING 也是这样。
+- 在 MOVE 或 STRING 中，对一个字符项使用的函数 UPPER-CASE、LOWER-CASE、REVERSE 和 TRIM，且其结果没有引用修改。TRIM 要求其第一个（LEADING）或最后一个（TRAILING）或两者的非空格字符是已知的。
+
+对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字做上述操作、未知的分隔符、POINTER 或模式、其他函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
 
 如果程序在 `USING` 之后有 `COMMAREA`，它也以同样方式描述。对于带 `EXEC CICS` 的程序，它改为写在 `cics.commarea` 中。
 
@@ -152,7 +160,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | 游标已打开时无需任何内容；但也可以有自己的条目 |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
 | 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
-| Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."`；另有 `opens`，给出它打开的游标变量的行，见下文 |
 | Pro*COBOL 的 `CALL ... INTO` | 与 `CALL` 相同，另加含一行的 `rows`，给出返回的值，或不含行 |
 | Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
 | 其他任何语句 | `sqlcode`；没有条目时，按 `other-sql` 所述 |
@@ -212,7 +220,19 @@ rows = [["SMITH"]]
 
 `ENABLE THREADS` 需要预编译选项 THREADS=YES，否则被拒绝（E-27）。它必须执行一次，且在所有其他可执行语句之前（12-6、E-27）；第二次执行，或在其他语句之后执行，会使运行停止，因为手册没有说是哪个错误。THREADS=YES 时，除 `ENABLE THREADS`、`CONTEXT ALLOCATE` 和 `CONTEXT FREE` 外，每个可执行语句都必须位于某个上下文（不是 `DEFAULT`）的 `CONTEXT USE` 之后，否则像预编译器一样拒绝（12-5、14-29）。线程本身不在这里启动：启动线程的是 COBOL，不是 SQL。
 
-游标变量的 `FETCH :cv` 和 `CLOSE :cv` 能被解析，但被拒绝：游标变量的查询是在 PL/SQL 块或存储过程中打开的（6-22 到 6-26），两者都不给出它的行。
+### Pro*COBOL 的游标变量
+
+`SQL-CURSOR` 的游标变量由 PL/SQL 块打开，可以直接用 `OPEN :cv FOR ...`，也可以通过块调用的存储过程（6-23、6-24）。块的回答在 `opens` 中按宿主变量的名称给出查询的行，该宿主变量必须已经分配：
+
+```toml
+[[sql]]
+statement = "EXECUTE BEGIN demo_cur_pkg.open_emp_cur(..."
+sqlcode = 0
+[sql.opens]
+EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
+```
+
+打开已经打开的游标变量会重新打开它，与 PL/SQL 的 `OPEN ... FOR` 相同。`FETCH :cv INTO ...` 像游标的 `FETCH` 一样取下一行，或把后面几行取进表中：行数不够时给出 NOT FOUND，SQLERRD(3) 计入所有已取的行（6-24、8-6）；`FETCH` 本身的回答优先。它没有其他形式，也没有描述符（6-24）。`CLOSE :cv` 关闭它（6-25），`FREE :cv` 也关闭它。对未分配或未打开的游标变量执行 `FETCH` 会使运行停止，因为手册只说不能这样做（6-25）。`COMMIT` 或 `ROLLBACK` 之后的 `FETCH` 需要回答，因为游标变量是否仍然打开取决于它的查询，而 Pro*COBOL 看不到查询。动态 SQL 的 `USING` 中的游标变量被拒绝，动态 SQL 块的回答中的 `opens` 也被拒绝：「Cursor variables are not supported in dynamic SQL」（6-27）。
 
 ### Pro*COBOL 的 LOB
 
@@ -320,6 +340,15 @@ Method 4 在这里的其他做法：
 
 `WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。
 
+### 被拒绝的 Pro*COBOL 语句
+
+以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
+
+- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
+- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本和 FOR 子句（G 7-12）也没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- `USING` 中没有表，或者同时有表和标量的 `FOR :n OPEN`。手册只说 `FOR` 设定表元素的个数（G 7-12）。宿主变量要么全是标量要么全是表，这一点手册是对 INSERT、UPDATE、DELETE 和 SELECT INTO 说的（Table 7-1、7-13）；对 `OPEN ... USING`，10.2、其他版本以及 Precompilers 1.8 Programmer's Guide 都没有说。
+- 作为 INSERT、UPDATE 和 DELETE 的表的子查询，其中不只有列名、一个表和 WHERE 子句。SQL Language Reference 23（CREATE VIEW）不允许修改带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、MODEL、CONNECT BY 或 START WITH 子句、列列表中有表达式或子查询，或者带连接的视图，除非它有 INSTEAD OF 触发器。连接在某个表是 key-preserved 时也可以修改，但这取决于数据库的键，这里不知道。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。
@@ -396,8 +425,14 @@ PROGRAM PROG
 
 描述中没有的参数对 `cobaltite sql` 也存在，就像它对整个参数写了 `rest = "unknown"` 一样。文本部分来自这种字节的动态语句，在打印时每个未知的部分写作 `…`，其表由其余部分找出，例如 `CLEAR writes CUST2023, from part of the text, with a.toml`。其余部分不做任何猜测：语句做什么是未知的，因此它放入 SQLCA 或宿主变量中的内容也是未知的，使用这些内容（如 WHENEVER 所做的那样）会结束程序。这种语句的游标不能打开，也不能被描述。全部来自这种字节的语句是未知的 SQL。
 
+在 Pro*COBOL 的 PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中，`EXECUTE IMMEDIATE` 的表也属于程序本身表明的表，只要其文本是以下之一：字面量；宿主变量，带有程序可能放进去的文本，与 `EXEC SQL EXECUTE IMMEDIATE :TXT` 相同；或者块中的一个变量，它只在声明中或用 `:=` 得到字面量，且别处不出现，例如在 `INTO` 之后或作为实参。其他文本，例如用 `||` 拼成的，是未知的 SQL。
+
+这样的块会解析其结构（PL/SQL Language Reference 23，第 13 章）：声明（带值的变量和常量、游标、过程和函数，以及原样保留的 TYPE、SUBTYPE 和 PRAGMA）、语句（`:=`、IF、CASE、LOOP、WHILE 和 FOR、EXIT 和 CONTINUE、嵌套块、调用、OPEN、FETCH 和 CLOSE、带 INTO、USING 和 RETURNING 的 `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、标签以及 SQL 语句）和异常处理程序。表达式不解析：只知道其中的宿主变量、括号以及括号里的查询。块只读取的宿主变量，例如在条件中或查询的 WHERE 中，在块之后保持不变。块可能改变的宿主变量，例如 `:=` 或 `INTO` 的目标、实参（过程可以改变它）、USING 的绑定或游标变量，在块之后是未知的，直到程序再往里放别的东西；存储过程的任何宿主变量也是如此。结构无法理解的块，例如条件中有 CASE 表达式、某条语句不属于上述任何一种且含有其中的关键字，或者某条不在此列表中且自身包含语句的 PL/SQL 语句，按以前的方式处理：只知道其中的 SQL 语句和宿主变量，每个宿主变量都可能被改变。解析 PL/SQL 只为此用途：它不会被执行，其错误也不会报告。
+
 对于 Pro*COBOL（`--sql oracle`），其后用 `@` 指名数据库链接的表或过程，例如 `SCOTT.EMP@REMOTE.EXAMPLE.COM`，显示为 `SCOTT.EMP through the database link REMOTE.EXAMPLE.COM`。对于其他数据库，`@` 是名字的一部分。
 对 Pro*COBOL，`AT` 和数据库名写在答案所对应的语句前面：`AT REMOTE DELETE FROM T1` 需要 `statement = "AT REMOTE DELETE ..."`，因为 `DELETE ...` 的答案是给默认数据库的。用 `AT :DB-NAME` 时写成 `"AT :DB-NAME DELETE ..."`，再用 `with = { DB-NAME = "ORACLE1" }` 区分不同的数据库。游标的 `OPEN` 带有其 `DECLARE` 的 `AT`；`PREPARE`、`EXECUTE` 和 `DESCRIBE` 带有其语句的 `DECLARE STATEMENT` 的 `AT`。`COMMIT` 和 `ROLLBACK` 只关闭同一数据库上的游标。表显示为 `EMP at the database REMOTE`。
+
+对 Pro*COBOL，这在一个仿照实际做法写的批处理程序上试过：固定格式，有 ORACA 和 WHENEVER，方法 1、2、3 的语句用 STRING 由操作员输入拼成（测试 `pro_cobol_dynamic_sql_of_a_batch_program`）；也在 Guide 中这些方法的示例程序上试过（G 9-7 至 9-17）。示例程序的结果相同，但只能在去掉 `EXEC ORACLE OPTION (ORACA=YES)` 后运行：该选项会被拒绝，因为 ORACA 不会被填写（见上文）。
 
 ## Micro Focus 的指令
 

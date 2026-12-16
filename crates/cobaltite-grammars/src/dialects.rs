@@ -68,8 +68,9 @@ pub struct Dialect {
 /// MF reserves the words of Micro Focus itself, of the level which is the version of the
 /// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
 /// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
-/// II, and SAA those of IBM's Systems Application Architecture; they are off by default
-/// (HRCDRHCDIR4Y, 8N, 76, 97). The words of the standard of 1974 need
+/// II, and are off by default (HRCDRHCDIR4Y, 8N, 76); so are COBOL370, ENTCOBOL, MVS, OS390,
+/// SAA, ISO2002 and BS2000, with the columns C370, ENT, MVS, OS390, SAA, I2 and BS of the table
+/// (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K). The words of the standard of 1974 need
 /// no directive, as the table says. The level of MF only changes the words of Micro Focus itself
 /// (HRCDRHCDIR4E), so those of the standards count at every level: at levels before 7 the table
 /// gives some words of the standard of 1985, such as BINARY, to ANS85 alone, and ANS85 is on by
@@ -84,8 +85,15 @@ pub struct WordDirectives {
     pub dosvs: bool,
     /// The level, 1 to 4.
     pub vsc2: Option<u8>,
-    /// The level of SAA, 1 or 2; SAA without one is SAA"2" (HRCDRHCDIR97).
+    /// The level of COBOL370, 1 or 2.
+    pub cobol370: Option<u8>,
+    pub entcobol: bool,
+    pub mvs: bool,
+    pub os390: bool,
+    /// The level of SAA, 1 or 2.
     pub saa: Option<u8>,
+    pub iso2002: bool,
+    pub bs2000: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -100,9 +108,48 @@ pub struct WordDirectives {
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1, and HRCDRHCDIRB6 for ISO2002).
 const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "ISO2002"];
 
+/// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
+/// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
+/// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). The page of ANS85 has NOFLAG and
+/// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
+/// [`WordDirectives::set`].
+const DIALECT_WORDS: &[(&str, &str)] = &[
+    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF"),
+    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF"#),
+    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF"#),
+    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
+    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
+    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
+    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2"#),
+    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2"#),
+    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF"#),
+    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA"#),
+    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2"#),
+    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2"#),
+    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1""#),
+    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2""#),
+    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3""#),
+    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4""#),
+];
+
 impl WordDirectives {
-    const NONE: WordDirectives =
-        WordDirectives { no_mf: false, no_ans85: false, osvs: false, dosvs: false, vsc2: None, saa: None, mf_level: None, flag: None, flag_as: None };
+    const NONE: WordDirectives = WordDirectives {
+        no_mf: false,
+        no_ans85: false,
+        osvs: false,
+        dosvs: false,
+        vsc2: None,
+        cobol370: None,
+        entcobol: false,
+        mvs: false,
+        os390: false,
+        saa: None,
+        iso2002: false,
+        bs2000: false,
+        mf_level: None,
+        flag: None,
+        flag_as: None,
+    };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
     /// dialect does not have.
@@ -113,9 +160,10 @@ impl WordDirectives {
     /// What `$SET` with this text after `SET` does. OSVS sets NODOSVS and DOSVS
     /// sets NOOSVS, as `DIALECT"OSVS"` and `DIALECT"DOSVS"` show; VSC2 without a level is
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
-    /// (HRCDRHCDIR18, 76, 97). DIALECT sets them as its pages list (HRCDRHCDIRB0, B7, BA, BB, BC,
-    /// and GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). Not known are the words of
-    /// the levels of MF after 22, and of the other dialects of DIALECT.
+    /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0 to BC, and
+    /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS), see [`DIALECT_WORDS`]. Not known
+    /// are the words of the levels of MF after 22, and of XOPEN, whose levels are 3 and 4 while
+    /// the column XO of the table has 1 and 2 (HRCDRHCDIR7E).
     fn set(mut self, text: &str) -> WordDirectives {
         let parts = set_parts(text);
         for (i, part) in parts.iter().enumerate() {
@@ -140,14 +188,7 @@ impl WordDirectives {
                 }
                 ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
                 ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
-                ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) => self.no_ans85 = false,
-                ("SAA", level) => {
-                    self.saa = level.map_or(Some(2), |l| l.parse().ok().filter(|l| (1..=2).contains(l)).or(self.saa));
-                    if self.saa == Some(2) {
-                        self.no_ans85 = false;
-                    }
-                }
-                ("NOSAA", _) => self.saa = None,
+                ("ANS85", _) => self.no_ans85 = false,
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
                 ("NOOSVS", _) => self.osvs = false,
@@ -156,23 +197,53 @@ impl WordDirectives {
                 ("VSC2", None) => self.vsc2 = Some(4),
                 ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
                 ("NOVSC2", _) => self.vsc2 = None,
+                // Without a level COBOL370 is COBOL370"2", SAA SAA"2" (HRCDRHCDIR8L, 97).
+                ("COBOL370", None) => (self.cobol370, self.no_ans85) = (Some(2), false),
+                ("COBOL370", Some(level)) => {
+                    self.cobol370 = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.cobol370);
+                    self.no_ans85 = false;
+                }
+                ("NOCOBOL370", _) => self.cobol370 = None,
+                ("SAA", None) => (self.saa, self.no_ans85) = (Some(2), false),
+                ("SAA", Some(level)) => {
+                    self.saa = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.saa);
+                    if self.saa == Some(2) {
+                        self.no_ans85 = false;
+                    }
+                }
+                ("NOSAA", _) => self.saa = None,
+                ("ENTCOBOL", _) => (self.entcobol, self.no_ans85) = (true, false),
+                ("NOENTCOBOL", _) => self.entcobol = false,
+                ("MVS", _) => (self.mvs, self.no_ans85) = (true, false),
+                ("NOMVS", _) => self.mvs = false,
+                ("OS390", _) => (self.os390, self.no_ans85) = (true, false),
+                ("NOOS390", _) => self.os390 = false,
+                // Its parameter changes what it does, not its words (HRCDRHCDIR3V).
+                ("ISO2002", _) => self.iso2002 = true,
+                ("NOISO2002", _) => self.iso2002 = false,
+                ("BS2000", _) => self.bs2000 = true,
+                ("NOBS2000", _) => self.bs2000 = false,
                 ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
                 ("FLAGAS", Some(severity)) => self.flag_as = severity.chars().next().map(|c| c.to_ascii_uppercase()),
                 ("NOFLAGAS", _) => self.flag_as = None,
                 ("DIALECT", Some(dialect)) => {
-                    let ibm = WordDirectives { no_mf: true, no_ans85: true, ..WordDirectives::NONE };
-                    let flag = |flag| WordDirectives { flag: Some(flag), flag_as: Some('S'), ..ibm };
                     self = match dialect {
                         // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
-                        "MF" | "ROCKET" => WordDirectives { flag: self.flag, flag_as: self.flag_as, ..WordDirectives::NONE },
-                        "ANS85" => WordDirectives { no_mf: true, no_ans85: false, ..self },
-                        "OSVS" => WordDirectives { osvs: true, ..flag("OSVS") },
-                        "DOSVS" => WordDirectives { dosvs: true, ..flag("DOSVS") },
-                        "VSC21" | "VSC22" => WordDirectives { vsc2: dialect[4..].parse().ok(), ..flag("VSC2") },
-                        "VSC23" | "VSC24" => WordDirectives { vsc2: dialect[4..].parse().ok(), no_ans85: false, ..flag("VSC2") },
-                        _ => self,
+                        // Its page leaves MVS, ISO2002 and BS2000 as they are.
+                        "MF" | "ROCKET" => WordDirectives {
+                            flag: self.flag,
+                            flag_as: self.flag_as,
+                            mvs: self.mvs,
+                            iso2002: self.iso2002,
+                            bs2000: self.bs2000,
+                            ..WordDirectives::NONE
+                        },
+                        _ => match DIALECT_WORDS.iter().find(|(d, _)| *d == dialect) {
+                            Some((_, words)) => WordDirectives { mf_level: None, ..self.set(words) },
+                            None => self,
+                        },
                     }
                 }
                 _ => {}
@@ -193,8 +264,9 @@ impl WordDirectives {
         standard || self.reserves_for_ibm(word)
     }
 
-    /// Whether OSVS, DOSVS, VSC2 or SAA reserve the word. The words of SAA are those which the
-    /// table gives to SAA(1,2) or SAA(2).
+    /// Whether the directives of other dialects reserve the word: OSVS, DOSVS, VSC2, COBOL370,
+    /// ENTCOBOL, MVS, OS390, SAA, ISO2002 or BS2000. A line of their lists is the word, then the
+    /// levels which reserve it, if the directive has levels.
     fn reserves_for_ibm(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
         let at_level = |words: &str, level: u8| {
@@ -206,7 +278,13 @@ impl WordDirectives {
         (self.osvs && listed(include_str!("../words/MF-OSVS.txt")))
             || (self.dosvs && listed(include_str!("../words/MF-DOSVS.txt")))
             || self.vsc2.is_some_and(|level| at_level(include_str!("../words/MF-VSC2.txt"), level))
+            || self.cobol370.is_some_and(|level| at_level(include_str!("../words/MF-COBOL370.txt"), level))
             || self.saa.is_some_and(|level| at_level(include_str!("../words/MF-SAA.txt"), level))
+            || (self.entcobol && listed(include_str!("../words/MF-ENTCOBOL.txt")))
+            || (self.mvs && listed(include_str!("../words/MF-MVS.txt")))
+            || (self.os390 && listed(include_str!("../words/MF-OS390.txt")))
+            || (self.iso2002 && listed(include_str!("../words/MF-ISO2002.txt")))
+            || (self.bs2000 && listed(include_str!("../words/MF-BS2000.txt")))
     }
 
     /// Whether some words of Micro Focus are no longer reserved.
@@ -696,7 +774,11 @@ impl Dialect {
             let text = this.explain(u, &word);
             (word, text)
         });
-        let names = tree.map(defined_names).unwrap_or_default().into_iter().filter_map(|name| {
+        // A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and
+        // HRLHLHCLANU005 of Enterprise Developer 11.0, lhpdf205 of Server Express 5.0, lrpdf2 and lrclan
+        // of Net Express 4.0 and Object COBOL 4.1), also where it is the name of a device.
+        let devices = tree.filter(|_| self.name == "MF").map(device_mnemonic_names).unwrap_or_default();
+        let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
             // GnuCOBOL takes any word for the name of a program.
@@ -1243,8 +1325,21 @@ impl std::fmt::Display for WordDirectives {
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));
         }
+        if let Some(l) = self.cobol370 {
+            set.push(format!("COBOL370\"{l}\""));
+        }
+        for (on, name) in [(self.entcobol, "ENTCOBOL"), (self.mvs, "MVS"), (self.os390, "OS390")] {
+            if on {
+                set.push(name.to_string());
+            }
+        }
         if let Some(l) = self.saa {
             set.push(format!("SAA\"{l}\""));
+        }
+        for (on, name) in [(self.iso2002, "ISO2002"), (self.bs2000, "BS2000")] {
+            if on {
+                set.push(name.to_string());
+            }
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
@@ -1792,10 +1887,29 @@ fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)>
     found
 }
 
+/// The mnemonic names which are the names of devices, as `PRINTER` in `SYSOUT IS PRINTER`, which
+/// [`defined_names`] leaves out.
+fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children() {
+            let is_device = || c.children().iter().any(|d| d.is_node_named("cobolDevice"));
+            let named = matches!(t.name(), Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"));
+            if named && c.name() == Some("mnemonicName") && is_device() {
+                found.push(c);
+            } else if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    found
+}
+
 /// The names which the program itself defines: of data, also in the screen section,
 /// paragraphs, sections, files, indexes, programs, and those of SPECIAL-NAMES. Not a
-/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: whether that is a
-/// name is not known.
+/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: for Micro Focus the
+/// check takes these as well ([`device_mnemonic_names`]); for others it is not known.
 pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];

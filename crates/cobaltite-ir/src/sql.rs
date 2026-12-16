@@ -311,10 +311,6 @@ impl Lowerer<'_> {
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
         }
-        if s.has_child("cursorVariable") {
-            let why = "as the query of a cursor variable is opened in a block of PL/SQL or a stored procedure (Pro*COBOL Programmer's Guide 10.2, 6-22 to 6-26), and neither tells its rows";
-            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
-        }
         if s.is_node_named("enableThreadsStatement") && !self.oracle.is_some_and(|o| o.threads) {
             return error(&s, format!("{} needs the precompiler option THREADS=YES (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27)", text_of(&s)));
         }
@@ -500,7 +496,17 @@ impl Lowerer<'_> {
                 }
                 SqlAction::Open { cursor }
             }
+            "closeStatement" if s.has_child("cursorVariable") => SqlAction::CloseVariable { host: self.cursor_variable(&s)? },
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
+            // A cursor variable has only FETCH ... INTO, of the next rows (6-24).
+            "fetchStatement" if s.has_child("cursorVariable") => {
+                let host = self.cursor_variable(&s)?;
+                if ["fetchOrientation", "rowsetClause", "fetchFor", "fetchUsingDescriptor"].iter().any(|c| s.has_child(c)) || into.is_empty() {
+                    let why = "as a cursor variable has only FETCH ... INTO (Pro*COBOL Programmer's Guide 10.2, 6-24)";
+                    return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+                }
+                SqlAction::FetchVariable { host }
+            }
             "allocateHostStatement" | "freeHostStatement" | "contextStatement" => {
                 let is_context = s.is_node_named("contextStatement");
                 // Not that of FOR.
@@ -524,6 +530,13 @@ impl Lowerer<'_> {
             "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some() || into_oracle.is_some())?,
             _ => SqlAction::Execute,
         };
+        // "Cursor variables are not supported in dynamic SQL" (6-27).
+        if matches!(action, SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. }) {
+            if let Some(h) = uses.iter().find(|h| h.handle == Some(HandleKind::Cursor)) {
+                let why = "as cursor variables are not supported in dynamic SQL (Pro*COBOL Programmer's Guide 10.2, 6-27)";
+                return error(&s, format!("not supported: {} with {}, {why}", text_of(&s), h.name));
+            }
+        }
         // With ARRAYLEN ... EXECUTE for a host table of EXECUTE ... USING, all its host variables
         // are such tables or scalars; else Pro*COBOL gives an error when it precompiles
         // (Pro*COBOL Programmer's Guide 10.2, 6-13).
@@ -599,7 +612,7 @@ impl Lowerer<'_> {
             let yes = self.block();
             self.end(End::Branch { condition, yes, no: next }, exec, yes);
             let end = match (action, label) {
-                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next },
+                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next, again: false },
                 (WheneverAction::Call(call), _) => self.whenever_call(&call, next)?,
                 _ => End::Stop,
             };
@@ -1130,6 +1143,17 @@ impl Lowerer<'_> {
         }
     }
 
+    /// The host variable of the cursor variable of FETCH or CLOSE, which is of SQL-CURSOR and
+    /// one item (6-23).
+    fn cursor_variable(&self, s: &Rc<Tree>) -> Result<Host> {
+        let variable = part(s, "cursorVariable")?;
+        let Some(spec) = variable.child_named("hostParameterSpecification") else { return unsupported(&variable) };
+        match self.handle(s, &spec, Handles::Allocated)? {
+            (host, HandleKind::Cursor) if host.occurs.is_none() => Ok(host),
+            _ => error(&spec, format!("{} needs a host variable of type SQL-CURSOR, which {} is not (Pro*COBOL Programmer's Guide 10.2, 6-23)", text_of(s), text_of(&spec))),
+        }
+    }
+
     fn cursor(&self, s: &Rc<Tree>) -> Result<usize> {
         let name = part(s, "cursorName")?;
         let found = self.cursors.iter().position(|c| c.name == upper(&name));
@@ -1539,7 +1563,7 @@ impl Lowerer<'_> {
                 }
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
-                "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" | "describeOracle" => {}
+                "cursorVariable" | "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" | "describeOracle" => {}
                 "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }

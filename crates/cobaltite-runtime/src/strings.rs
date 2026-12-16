@@ -6,9 +6,11 @@
 //! what the statement stored before. Characters are kept as `u16`: a byte each, or one of the
 //! two-byte units of national items, as the item which the statement is about has them.
 
+use std::cell::Cell;
 use std::ops::Range;
 
 use crate::statements::{put_integer, Wrong};
+use crate::unknown::Symbol;
 use crate::text::{self, Delimiter, Search};
 use crate::{figurative_bytes, move_to, national_figurative, Figurative, Kind, Repr, SignPlace, Source};
 
@@ -139,6 +141,24 @@ impl Unstringing {
         self.delimiters.push(Delimiter { text, all });
     }
 
+    /// Whether the next piece is the same whatever the characters at the positions which
+    /// `unknown` has are: those are not known.
+    pub fn next_is_known(&self, unknown: &[bool]) -> bool {
+        if self.delimiters.is_empty() {
+            return true;
+        }
+        let seen = Cell::new(false);
+        let text = Symbol::text(&self.text, unknown, &seen);
+        let delimiters: Vec<_> = self.delimiters.iter().map(|d| Delimiter { text: Symbol::known(&d.text, &seen), all: d.all }).collect();
+        text::next_piece(&text, self.at, &delimiters);
+        !seen.get()
+    }
+
+    /// The characters of the last piece which was taken.
+    pub fn piece(&self) -> Option<Range<usize>> {
+        self.piece.as_ref().map(|p| p.text.clone())
+    }
+
     /// Whether there is something left for the next field.
     pub fn has_more(&self) -> bool {
         self.at < self.text.len()
@@ -228,6 +248,8 @@ pub struct Inspecting {
     to: Vec<u16>,
     /// Where each phrase found something.
     found: Vec<(usize, usize)>,
+    /// BEFORE and AFTER of each phrase, as they were given.
+    bounds: Vec<(Option<Vec<u16>>, Option<Vec<u16>>)>,
 }
 
 impl Inspecting {
@@ -237,7 +259,7 @@ impl Inspecting {
             true => inspected(Source::Item(kind, bytes), national, 1)?,
             false => read(bytes, national),
         };
-        Ok(Inspecting { national, text, phrases: Vec::new(), by: Vec::new(), pattern: None, before: None, after: None, from: Vec::new(), to: Vec::new(), found: Vec::new() })
+        Ok(Inspecting { national, text, phrases: Vec::new(), by: Vec::new(), pattern: None, before: None, after: None, from: Vec::new(), to: Vec::new(), found: Vec::new(), bounds: Vec::new() })
     }
 
     pub fn is_national(&self) -> bool {
@@ -246,7 +268,64 @@ impl Inspecting {
 
     fn region(&mut self) -> Range<usize> {
         let (before, after) = (self.before.take(), self.after.take());
-        text::region(&self.text, before.as_deref(), after.as_deref())
+        let region = text::region(&self.text, before.as_deref(), after.as_deref());
+        self.bounds.push((before, after));
+        region
+    }
+
+    /// The regions of the phrases, with the characters which `text` does not know.
+    fn regions<'a>(&self, text: &[Symbol<'a>], seen: &'a Cell<bool>) -> Vec<Range<usize>> {
+        let known = |t: &Option<Vec<u16>>| t.as_ref().map(|t| Symbol::known(t, seen));
+        self.bounds.iter().map(|(b, a)| text::region(text, known(b).as_deref(), known(a).as_deref())).collect()
+    }
+
+    /// Whether the regions of the phrases are the same whatever the characters at the positions
+    /// which `unknown` has are: those are not known.
+    pub fn regions_are_known(&self, unknown: &[bool]) -> bool {
+        let seen = Cell::new(false);
+        self.regions(&Symbol::text(&self.text, unknown, &seen), &seen);
+        !seen.get()
+    }
+
+    /// Whether the region of the BEFORE and AFTER which were given last, as for CONVERTING, is
+    /// the same whatever the characters at the positions which `unknown` has are: those are not
+    /// known.
+    pub fn region_is_known(&self, unknown: &[bool]) -> bool {
+        let seen = Cell::new(false);
+        let text = Symbol::text(&self.text, unknown, &seen);
+        let known = |t: &Option<Vec<u16>>| t.as_ref().map(|t| Symbol::known(t, &seen));
+        text::region(&text, known(&self.before).as_deref(), known(&self.after).as_deref());
+        !seen.get()
+    }
+
+    /// Whether what the phrases find is the same whatever the characters at the positions which
+    /// `unknown` has are, as [`Inspecting::search`] finds it.
+    pub fn finds_the_same(&self, unknown: &[bool], by_phrase: bool) -> bool {
+        let seen = Cell::new(false);
+        let text = Symbol::text(&self.text, unknown, &seen);
+        let regions = self.regions(&text, &seen);
+        let phrases: Vec<_> = self
+            .phrases
+            .iter()
+            .zip(regions)
+            .map(|(p, region)| text::Phrase { search: p.search, pattern: Symbol::known(&p.pattern, &seen), region })
+            .collect();
+        match by_phrase {
+            true => text::inspect_by_phrase(&text, &phrases),
+            false => text::inspect(&text, &phrases),
+        };
+        !seen.get()
+    }
+
+    /// Whether each character is replaced by what it is, not by those around it: each phrase is
+    /// CHARACTERS or ALL of one character.
+    pub fn replaces_by_position(&self) -> bool {
+        self.phrases.iter().all(|p| p.search == Search::Characters || p.search == Search::All && p.pattern.len() <= 1)
+    }
+
+    /// The characters which REPLACING replaced, after [`Inspecting::search`].
+    pub fn replaced(&self) -> Vec<Range<usize>> {
+        self.found.iter().map(|&(i, at)| at..at + self.by[i].len()).collect()
     }
 
     /// A phrase with the operands which were given: the pattern, if it is not CHARACTERS, then

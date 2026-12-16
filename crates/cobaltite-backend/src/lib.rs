@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use cobaltite_api::{
-    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
+    ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, DetectedDialect, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
     ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry, TableEntry,
 };
@@ -521,5 +521,10 @@ impl Backend for CobaltiteBackend {
         let sources = grammars::sources(settings)?;
         let cobol = sources.cobol;
         Ok(GrammarText { rules: grammars::rule_lines(&cobol.text), name: cobol.name, text: cobol.text })
+    }
+
+    fn detect_dialect(&self, path: &str, settings: &ParserSettings) -> Result<DetectedDialect, ApiError> {
+        let (path, settings) = (path.to_string(), settings.clone());
+        self.main.call(move |w| w.session.detect_dialect(&path, &settings))
     }
 }

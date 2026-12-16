@@ -309,6 +309,7 @@ impl<'a> Machine<'a> {
             copies: Vec::new(),
             object,
             local,
+            saved: Vec::new(),
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
