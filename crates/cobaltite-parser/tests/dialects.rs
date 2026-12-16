@@ -1246,6 +1246,26 @@ fn flags_of_micro_focus_by_icons() {
     assert!(texts.iter().any(|t| t.starts_with("UNEQUAL: Micro Focus with FLAG\"ISO2002\" and FLAGAS\"E\" does not take this ") && t.ends_with(", as ISO2002 does not have it.")), "{texts:?}");
 }
 
+/// FLAG"ANS74" flags all that is boxed, as what has no box is of the standard of 1974
+/// (HRLHLHNOTN); BS2000 and MVS are dialects of FLAG too, but have no icons, so nothing is
+/// flagged for them (HRCDRHCDIR39 of Visual COBOL 11.0).
+#[test]
+fn flags_of_micro_focus_for_the_standard_of_1974() {
+    let with = |flag: &str, statements: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("ANS74", "IF A EQUAL TO B MOVE A TO B."), [""; 0]);
+    assert_eq!(with("ANS74", "EVALUATE A WHEN 1 CONTINUE END-EVALUATE."), ["EVALUATE"]);
+    assert_eq!(with("ANS74", "IF A UNEQUAL B STOP RUN."), ["UNEQUAL"]);
+    for flag in ["BS2000", "MVS", "bs2000"] {
+        assert_eq!(with(flag, "IF A UNEQUAL B STOP RUN."), [""; 0], "{flag}");
+    }
+}
+
 /// FLAG in the environment division and the file section (HRLHLHPDF205, HRLHLHPDF209 and
 /// HRLHLHPDF401 of Enterprise Developer 11.0).
 #[test]
