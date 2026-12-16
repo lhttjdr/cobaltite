@@ -134,22 +134,6 @@ Statements:
 17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6).
 18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
 19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
-20. Done: a WHENEVER holds to the end of the source file, also for the SQL statements of the program units after
-    it (G E-69, 8-15). Its action goes at the statement, so the paragraph it names is one of the program with the
-    statement; with none of that name there, it is not defined.
-21. Not refused: what words of Pro*COBOL as names are is not clear, as the manual contradicts itself. Appendix B (on
-    B-1 to B-3; 256 words, the same in 10.1, 10.2 and 11.2) says that "Like COBOL keywords, you cannot use
-    Pro*COBOL keywords as variables in your program(s). Otherwise, an error will be generated", and the note on host
-    variables (4-18) points to it. But 2-5 says "Any valid COBOL identifier can be used as a host variable
-    identifier, including those beginning with digits", and the manual's own programs and examples have variables
-    with these names, and use them in SQL: `CONTEXT`, a host variable of `EXEC SQL CONTEXT ALLOCATE :CONTEXT` in
-    the Sample Program ORACON (chapter 12 of 10.1, 10.2, 11.2 and 26); `PRECISION` and `SCALE` in Sample Program
-    10 (11-33, not used in SQL); `FILENAME` and `DIRECTORY` in `DESCRIBE ... INTO :DIRECTORY:D-IND, :FILENAME:F-IND`
-    (13-6, 13-19); `DATA` in `SET DESCRIPTOR ... DATA = :DATA` (10-15); `HOUR` and `MINUTE` in a group of chapter 4
-    (4-17). To
-    refuse these names would refuse the programs of the manual, so none is refused. Whether Oracle's precompiler
-    refuses some of them anyway is not told; "An error may result if they are used as the name of a database object
-    such as a column" (B-1) is the database, which is not here.
 
 Dynamic SQL:
 

@@ -249,6 +249,18 @@ execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS
 (`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
 not have one. `statement` can leave out the `FOR :N` before the statement.
 
+### Keywords of Pro*COBOL as names
+
+A variable may have the name of one of the keywords of Pro*COBOL (G appendix B on B-1 to B-3; 256
+words, the same in 10.1, 10.2 and 11.2). Appendix B says that such a name cannot be "used as
+variables in your program(s)", but 2-5 says that "any valid COBOL identifier can be used as a host
+variable identifier", and the manual's own programs and examples declare variables with these names
+and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sample Program ORACON
+(chapter 12 of 10.1, 10.2, 11.2 and 26), `PRECISION` and `SCALE` in Sample Program 10 (11-33),
+`FILENAME` and `DIRECTORY` (13-6, 13-19), `DATA` (10-15), and `HOUR` and `MINUTE` (4-17). They are
+therefore not refused. "An error may result if they are used as the name of a database object such
+as a column" (B-1) is the database, which is not here.
+
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
 `EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66),
@@ -321,6 +333,13 @@ and `scale` for a NUMBER column. `OPEN` and `EXECUTE ... USING DESCRIPTOR` take 
 variables from the buffers which the SQLDA addresses, and match an answer by their names in the text of the
 statement; `FETCH ... USING DESCRIPTOR` puts the rows into those buffers, with the types and lengths of the
 SQLDA.
+
+### WHENEVER of Pro*COBOL
+
+The scope of a `WHENEVER` is positional: it holds to the end of the source file, also for the SQL
+statements of the program units after the one it is in, until another `WHENEVER` for the same
+condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
+names is one of the program with the statement; with none of that name there, it is not defined.
 
 ### Programs of one source
 
