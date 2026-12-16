@@ -868,10 +868,14 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOCASE", _) if is_plain => rule("run.program-names", "\"any-case\""),
         // CHECKDIV"ILZERO" is only in the release notes of 12.0 ("What's New in Visual COBOL 12.0",
         // page 23 of the Cumulative Changes), "for or JVM COBOL compilations", a name missing; the
-        // pages of CHECKDIV and TRUNC of 8.0 and 11.0 have neither value. TRUNC"ACU" is only in what
-        // DIALECT"ACU" and ACU set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0), and in those notes.
+        // pages of CHECKDIV and TRUNC of 8.0 and 11.0 have neither value.
         ("CHECKDIV", Some("ILZERO")) => Refused("which the release notes of 12.0 tell for managed COBOL only"),
-        ("TRUNC", Some("ACU")) => Refused("as no manual tells what it does but for a MOVE to COMP-5"),
+        // TRUNC"ACU" is only in what DIALECT"ACU" and ACU set (GUID-338E190E of 8.0, GUID-04C1CFF2 of
+        // 11.0) and in the notes of 12.0, which make a MOVE to COMP-5 cut in decimal (page 23). For the
+        // rest it is taken to be the truncation of ACUCOBOL-GT without options, "full ANSI COBOL rules"
+        // (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend 9.2.5), as TRUNC"ANSI". Both are open: the
+        // MOVE was not cut before 12.0, which has the level of 11.0, and no page of Micro Focus tells the rest.
+        ("TRUNC", Some("ACU")) => Effect::Rules(vec![("run.binary", "\"picture\""), ("run.comp-5-moves", "\"picture\"")], Evidence::Open),
         ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
@@ -1123,7 +1127,7 @@ mod tests {
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
         assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
         // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
-        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\"", "TRUNC\"ACU\""] {
+        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

@@ -1063,3 +1063,20 @@ fn parameterized_sections_performed_again() {
     refused("", "perform a 2 times goback.\na section(i1 as binary-long = 1).\ndisplay i1.", "only be performed alone");
     refused("", "perform until a(1) > 2 end-perform goback.\na section(i1 as binary-long) returning r as binary-long.\nmove i1 to r.", "as a function in PERFORM");
 }
+
+/// TRUNC"ACU": a MOVE to COMP-5 cuts in decimal (the notes of Visual COBOL 12.0), and COMP is
+/// as with TRUNC"ANSI", the truncation of ACUCOBOL-GT without options.
+#[test]
+fn truncation_of_acu() {
+    let data = "01 C PIC 9(3) COMP-5.\n01 S PIC S9(3) COMP-5.\n01 B PIC 9(3) COMP.\n01 E PIC -9(5).\n\
+                01 GA.\n  05 G1 PIC 9(3) COMP-5.\n  05 G2 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).";
+    let procedure = "    MOVE 12345 TO C MOVE C TO E DISPLAY E\n    MOVE -12345 TO S MOVE S TO E DISPLAY E\n\
+                     \x20   MOVE 12345 TO B MOVE B TO E DISPLAY E\n    MOVE FUNCTION ABS(-12345) TO C\n    MOVE C TO E DISPLAY E\n\
+                     \x20   MOVE 12345 TO G1 OF HA\n    MOVE CORRESPONDING HA TO GA\n    MOVE G1 OF GA TO E DISPLAY E";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("TRUNC\"ACU\""), " 00345\n-00345\n 00345\n 00345\n 00345\n");
+    assert_eq!(execute(""), " 12345\n-12345\n 00345\n 12345\n 12345\n");
+    let source = fixed("TRUNC\"ACU\"", data, "    MOVE 1 TO G1 OF GA G2");
+    let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: moving to G1 and to what is in the same record")), "{errors:?}");
+}

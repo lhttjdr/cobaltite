@@ -97,7 +97,7 @@ NetCOBOL について分かっていること：
 Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません。その "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0"（docs-be.rocketsoftware.com、`visualcobol_rn12_120_pdf`）は、マニュアルと同じく `LANGLEVEL"23"` を 10.0 に、`"24"` を 11.0 に置いています。`MFLEVEL` から `LANGLEVEL` への改名と、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` から `"ROCKET"` への改名も、12.0 ではなく 11.0 のものとしています。12.0 の予約語は挙げられていません。"What's New in Visual COBOL 12.0"（22、23、25 ページ）と "Significant Changes in Release 12.0"（105 ページ）によれば、12.0 がプログラムについて変えたのは次のとおりです：
 
 - 制御リテラル（control literals）：エスケープされた文字で改行やタブなどの制御文字を表す新しい種類のリテラル。構文が書かれていないので、サポートしません。
-- `CHECKDIV"ILZERO"`：`ON SIZE ERROR` がないときのゼロ除算の結果は 0。`TRUNC"ACU"`：`MOVE` の受け取り側が `COMP-5` 項目のとき 10 進で切り捨てる。どちらの値も、規則のない他の値と同じく、ここでは拒否されます。
+- `CHECKDIV"ILZERO"`：`ON SIZE ERROR` がないときのゼロ除算の結果は 0。`TRUNC"ACU"`：`MOVE` の受け取り側が `COMP-5` 項目のとき 10 進で切り捨てる。前者はここでは拒否され、後者は open の規則として受け付けます（[互換性](compatibility.md#ソース中のオプション)を参照）。
 - 新しい指令 `JVMGENERICREFERENCE` は JVM COBOL 専用です。
 - 実行時システムはファイルをロックするとき、同じファイルへのハードリンクを同じファイルとみなし、開いている間に置き換えられたファイルを新しいファイルとみなすようになりました。
 
