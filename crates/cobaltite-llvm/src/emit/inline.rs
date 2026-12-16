@@ -1,12 +1,13 @@
-//! Arithmetic of integers in the code itself, instead of calls of the runtime: only where
+//! Arithmetic of numbers in the code itself, instead of calls of the runtime: only where
 //! it is the same as what the runtime does, which is found when compiling. The values are
-//! integers of 128 bits; each expression has bounds, found from the bytes of its items, and it
-//! is only done where these show that no result can be too large for what the runtime computes
-//! with. Then nothing can fail, and there is nothing which the runtime would keep.
+//! integers of 128 bits with a scale, as the runtime's numbers; each expression has bounds,
+//! found from the bytes of its items, and it is only done where these show that no result can
+//! be too large for what the runtime computes with, and that nothing is cut off. Then nothing
+//! can fail, and there is nothing which the runtime would keep.
 //!
-//! The items are binary integers, or zoned (`DISPLAY`) and packed (`COMP-3`) ones without a
-//! decimal point. These are read and written as `cobaltite_runtime::Number` does it, with their
-//! signs; bytes which are not a number end the run as `cbl_n_item` ends it.
+//! The items are binary, zoned (`DISPLAY`) or packed (`COMP-3`) ones. These are read and
+//! written as `cobaltite_runtime::Number` does it, with their signs and their decimals; bytes
+//! which are not a number end the run as `cbl_n_item` ends it.
 //!
 //! Not done for any program of the run unit if one of them follows undefined bytes (the runtime
 //! forgets the marks of what it stores) or has USE FOR DEBUGGING, nor with `COBALTITE_NO_INLINE`,
@@ -60,19 +61,36 @@ impl Bounds {
     }
 }
 
+/// The bounds of the values of an expression at a scale: `value / 10^scale`, as the runtime
+/// keeps numbers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Scaled {
+    bounds: Bounds,
+    scale: i32,
+}
+
+impl Scaled {
+    /// With this scale, which is not less than its own: all digits are kept, if that does not
+    /// need more than 38 digits.
+    fn at(self, scale: i32) -> Option<Scaled> {
+        let factor = 10i128.checked_pow(u32::try_from(scale - self.scale).ok()?)?;
+        Some(Scaled { bounds: Bounds::of(self.bounds.least.checked_mul(factor)?, self.bounds.most.checked_mul(factor)?)?, scale })
+    }
+}
+
 /// Whether the arithmetic of these programs can be in the code: see above.
 pub(super) fn inlines(programs: &[Program]) -> bool {
     let debugs = |p: &Program| p.blocks.iter().any(|b| matches!(b.end, End::Debug { .. }));
     std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p))
 }
 
-/// An item which holds an integer that the code can read and write: its description, if it is
-/// a binary integer of 1 to 8 bytes, or zoned or packed digits without a decimal point, and no
-/// part of an item.
+/// An item which holds a number that the code can read and write: its description, if it is
+/// a binary integer of 1 to 8 bytes, or zoned or packed digits, and no part of an item. Its
+/// scale is not negative.
 fn integer(p: &Place) -> Option<Number> {
     let Kind::Number(n) = &*p.kind else { return None };
     let is_plain = p.part.is_none() && p.cut.is_none() && p.slides.is_none();
-    if !is_plain || n.scale != 0 || p.size == 0 {
+    if !is_plain || n.scale < 0 || p.size == 0 {
         return None;
     }
     let fits = match n.repr {
@@ -120,23 +138,55 @@ fn item_bounds(n: &Number, size: usize) -> Bounds {
 
 /// The bounds of an expression, computed with `numbers` as the runtime does, if the code can
 /// compute it as the runtime would; `value` is that of [`Expression::Value`].
-fn bounds(e: &Expression, numbers: Numbers, value: Option<Bounds>) -> Option<Bounds> {
+fn bounds(e: &Expression, numbers: Numbers, value: Option<Scaled>) -> Option<Scaled> {
     match e {
-        Expression::Number(d) if d.scale == 0 => Bounds::of(d.value, d.value),
-        Expression::Item(p) => integer(p).map(|n| item_bounds(&n, p.size)),
+        Expression::Number(d) if d.scale >= 0 => Some(Scaled { bounds: Bounds::of(d.value, d.value)?, scale: d.scale }),
+        Expression::Item(p) => integer(p).map(|n| Scaled { bounds: item_bounds(&n, p.size), scale: n.scale }),
         Expression::Value(_) => value,
-        Expression::Negate(e) => bounds(e, numbers, value).map(Bounds::opposite),
+        Expression::Negate(e) => bounds(e, numbers, value).map(|s| Scaled { bounds: s.bounds.opposite(), scale: s.scale }),
         Expression::Binary { operator, left, right, form } => {
             let (a, b) = (bounds(left, numbers, value)?, bounds(right, numbers, value)?);
             let result = match operator {
-                Operator::Add => a.sum(b)?,
-                Operator::Subtract => a.sum(b.opposite())?,
-                Operator::Multiply => a.product(b)?,
-                Operator::Divide | Operator::Power => return None,
+                // The operands are brought to the scale of the result.
+                Operator::Add | Operator::Subtract => {
+                    let scale = a.scale.max(b.scale);
+                    let (x, y) = (a.at(scale)?.bounds, b.at(scale)?.bounds);
+                    Scaled { bounds: if *operator == Operator::Add { x.sum(y)? } else { x.sum(y.opposite())? }, scale }
+                }
+                Operator::Multiply => Scaled { bounds: a.bounds.product(b.bounds)?, scale: a.scale.checked_add(b.scale)? },
+                Operator::Divide => {
+                    // Only by a constant which is not zero, and only where the rules limit the
+                    // decimals of a quotient to its form: GnuCOBOL and Micro Focus compute
+                    // quotients with 38 and 40 decimals, which 128 bits do not hold.
+                    if !matches!(numbers, Numbers::Decimal) {
+                        return None;
+                    }
+                    let Expression::Number(d) = &**right else { return None };
+                    if d.value == 0 {
+                        return None;
+                    }
+                    // As Decimal::divided_by does it: the dividend with the decimals of the
+                    // form, or the divisor with them.
+                    let decimals = form.decimals as i32;
+                    let shift = decimals + d.scale - a.scale;
+                    let (numerator, divisor) = if shift >= 0 {
+                        (a.at(decimals)?.bounds, d.value)
+                    } else {
+                        (a.bounds, d.value.checked_mul(10i128.checked_pow(shift.unsigned_abs())?)?)
+                    };
+                    let (x, y) = (numerator.least.checked_div(divisor)?, numerator.most.checked_div(divisor)?);
+                    Scaled { bounds: Bounds::of(x.min(y), x.max(y))?, scale: decimals }
+                }
+                Operator::Power => return None,
             };
-            // Decimals have at most the digits of the form, or else they are too large.
             let fits = match numbers {
-                Numbers::Decimal => result.largest() < 10i128.pow(form.integer.min(38)),
+                // Decimals have at most the digits of the form: nothing may be cut off, and
+                // nothing may be too large.
+                Numbers::Decimal => {
+                    let digits = form.integer as i64 + result.scale as i64;
+                    result.scale <= form.decimals as i32 && (digits > 38 || result.bounds.largest() < 10i128.pow(digits.max(0) as u32))
+                }
+                // These keep all digits, as long as there are not more than 38.
                 Numbers::Exact | Numbers::Forty => true,
                 Numbers::Float => false,
             };
@@ -146,8 +196,27 @@ fn bounds(e: &Expression, numbers: Numbers, value: Option<Bounds>) -> Option<Bou
     }
 }
 
+/// The scale of the value of an expression for which [`bounds`] has some.
+fn scale(e: &Expression, value: Option<i32>) -> i32 {
+    match e {
+        Expression::Number(d) => d.scale,
+        Expression::Item(p) => integer(p).expect("is a number").scale,
+        Expression::Value(_) => value.expect("is only used after something was computed"),
+        Expression::Negate(e) => scale(e, value),
+        Expression::Binary { operator, left, right, form } => {
+            let (a, b) = (scale(left, value), scale(right, value));
+            match operator {
+                Operator::Multiply => a + b,
+                Operator::Divide => form.decimals as i32,
+                _ => a.max(b),
+            }
+        }
+        _ => unreachable!("has no bounds"),
+    }
+}
+
 /// The bounds of an expression where the runtime evaluates it as a decimal, as a subscript.
-fn evaluated_bounds(rules: &cobaltite_ir::Rules, e: &Expression) -> Option<Bounds> {
+fn evaluated_bounds(rules: &cobaltite_ir::Rules, e: &Expression) -> Option<Scaled> {
     match arithmetic::evaluated_with(rules, e) {
         Evaluated::Literal | Evaluated::Item => bounds(e, Numbers::Decimal, None),
         Evaluated::With(Numbers::Float) => None,
@@ -319,17 +388,41 @@ impl Gen<'_> {
         back
     }
 
-    /// Puts a value with these bounds into an item which is [`integer`], as
-    /// `cobaltite_runtime::Number::put` does without ROUNDED and ON SIZE ERROR.
-    fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number) {
+    /// The value with `by` more digits after the point.
+    fn times_power(&mut self, v: &str, by: i32) -> String {
+        if by == 0 {
+            return v.to_string();
+        }
+        let t = self.value();
+        self.line(format!("{t} = mul i128 {v}, {}", 10i128.pow(by as u32)));
+        t
+    }
+
+    /// Puts a value with these bounds, which is at the scale `from`, into an item which is
+    /// [`integer`], as `cobaltite_runtime::Number::put` does without ROUNDED and ON SIZE ERROR.
+    fn store_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, from: i32) {
+        // The digits of the item: more after the point, or fewer, which are cut off.
+        let v = match n.scale - from {
+            0 => v.to_string(),
+            by if by > 0 => {
+                let t = self.value();
+                self.line(format!("{t} = mul i128 {v}, {}", 10i128.pow(by as u32)));
+                t
+            }
+            by => {
+                let t = self.value();
+                self.line(format!("{t} = sdiv i128 {v}, {}", 10i128.pow(by.unsigned_abs())));
+                t
+            }
+        };
         if is_binary(n) {
-            return self.store_binary(v, b, to, n);
+            return self.store_binary(&v, b, to, n);
         }
         // Without a sign it is the absolute value.
         let (v, b) = if !n.signed && b.least < 0 {
             let negative = self.value();
             self.line(format!("{negative} = icmp slt i128 {v}, 0"));
-            let abs = self.negated(v, &negative);
+            let abs = self.negated(&v, &negative);
             (abs, Bounds { least: 0, most: b.largest() })
         } else {
             (v.to_string(), b)
@@ -435,23 +528,45 @@ impl Gen<'_> {
         self.line(format!("store i{bits} {low}, ptr {}, align 1", a.ptr));
     }
 
-    /// The value of an expression for which [`bounds`] has some, as an `i128`.
-    fn inline_value(&mut self, e: &Expression, value: Option<&str>) -> String {
+    /// The value of an expression for which [`bounds`] has some, as an `i128` at its scale.
+    fn inline_value(&mut self, e: &Expression, value: Option<(&str, i32)>) -> String {
         match e {
             Expression::Number(d) => d.value.to_string(),
             Expression::Item(p) => {
-                let n = integer(p).expect("is an integer");
+                let n = integer(p).expect("is a number");
                 self.load_integer(p, &n)
             }
-            Expression::Value(_) => value.expect("is only used after something was computed").to_string(),
+            Expression::Value(_) => value.expect("is only used after something was computed").0.to_string(),
             Expression::Negate(e) => {
                 let a = self.inline_value(e, value);
                 let v = self.value();
                 self.line(format!("{v} = sub nsw i128 0, {a}"));
                 v
             }
-            Expression::Binary { operator, left, right, .. } => {
-                let (a, b) = (self.inline_value(left, value), self.inline_value(right, value));
+            Expression::Binary { operator, left, right, form } => {
+                let a = self.inline_value(left, value);
+                if *operator == Operator::Divide {
+                    // By a constant which is not zero, as Decimal::divided_by does it.
+                    let Expression::Number(d) = &**right else { unreachable!("has no bounds") };
+                    let shift = form.decimals as i32 + d.scale - scale(left, value.map(|v| v.1));
+                    let (a, divisor) = if shift >= 0 {
+                        (self.times_power(&a, shift), d.value)
+                    } else {
+                        (a, d.value * 10i128.pow(shift.unsigned_abs()))
+                    };
+                    let v = self.value();
+                    self.line(format!("{v} = sdiv i128 {a}, {divisor}"));
+                    return v;
+                }
+                let b = self.inline_value(right, value);
+                // The operands of a sum are brought to the scale of its value.
+                let (a, b) = if matches!(operator, Operator::Add | Operator::Subtract) {
+                    let of = value.map(|v| v.1);
+                    let (s, sa, sb) = (scale(e, of), scale(left, of), scale(right, of));
+                    (self.times_power(&a, s - sa), self.times_power(&b, s - sb))
+                } else {
+                    (a, b)
+                };
                 let op = match operator {
                     Operator::Add => "add",
                     Operator::Subtract => "sub",
@@ -483,17 +598,36 @@ impl Gen<'_> {
                     None => return false,
                 },
             };
-            targets.push((n, b));
+            // As Number::put has it: with the digits of the item, which are cut off where
+            // there are more.
+            let at_item = match n.scale - b.scale {
+                by if by < 0 => {
+                    let unit = 10i128.pow(by.unsigned_abs());
+                    let cut = match (b.bounds.least.checked_div(unit), b.bounds.most.checked_div(unit)) {
+                        (Some(least), Some(most)) => Bounds::of(least, most),
+                        _ => None,
+                    };
+                    match cut {
+                        Some(bounds) => bounds,
+                        None => return false,
+                    }
+                }
+                _ => match b.at(n.scale) {
+                    Some(at) => at.bounds,
+                    None => return false,
+                },
+            };
+            targets.push((n, at_item, b.scale));
         }
         // What the runtime does with the outcome of the statement, which cannot fail now.
         let failed = self.call("i1", "cbl_compute_start", &format!("ptr %ctx, i1 {continues}"));
         let v = self.inline_value(value, None);
-        for (s, (n, b)) in stores.iter().zip(targets) {
+        for (s, (n, b, from)) in stores.iter().zip(targets) {
             let w = match &s.with {
                 None => v.clone(),
-                Some(e) => self.inline_value(e, Some(&v)),
+                Some(e) => self.inline_value(e, Some((&v, computed.scale))),
             };
-            self.store_integer(&w, b, &s.to, &n);
+            self.store_integer(&w, b, &s.to, &n, from);
         }
         self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));
         true
@@ -505,13 +639,17 @@ impl Gen<'_> {
             return None;
         }
         let rules = self.rules();
-        let both = |f: &dyn Fn(&Expression) -> Option<Bounds>| Some((f(a)?, f(b)?));
-        match arithmetic::ordered_with(rules, a, b) {
+        let both = |f: &dyn Fn(&Expression) -> Option<Scaled>| Some((f(a)?, f(b)?));
+        let (x, y) = match arithmetic::ordered_with(rules, a, b) {
             Ordered::Floating | Ordered::With(Numbers::Float) => return None,
             Ordered::With(n) => both(&|e| bounds(e, n, None))?,
             Ordered::Evaluated => both(&|e| evaluated_bounds(rules, e))?,
         };
+        // Both with the digits of the one which has more.
+        let most = x.scale.max(y.scale);
+        (x.at(most)?, y.at(most)?);
         let (x, y) = (self.inline_value(a, None), self.inline_value(b, None));
+        let (x, y) = (self.times_power(&x, most - scale(a, None)), self.times_power(&y, most - scale(b, None)));
         let op = match relation {
             Relation::Less => "slt",
             Relation::LessOrEqual => "sle",
@@ -531,7 +669,9 @@ impl Gen<'_> {
         if !self.may_inline() {
             return None;
         }
-        evaluated_bounds(self.rules(), e)?;
+        if evaluated_bounds(self.rules(), e)?.scale != 0 {
+            return None;
+        }
         let v = self.inline_value(e, None);
         let (low, high, within) = (self.value(), self.value(), self.value());
         self.line(format!("{low} = icmp sge i128 {v}, 1"));
@@ -574,5 +714,38 @@ mod tests {
         assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Leading), digits: 3, scale: 0, signed: false }, 3), b(0, 999));
         assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: false }, 3), b(0, 99999));
         assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: true }, 3), b(-99999, 99999));
+    }
+
+    #[test]
+    fn bounds_of_decimals() {
+        use cobaltite_runtime::{Decimal, Form};
+        let n = |value: i128, scale: i32| Expression::Number(Decimal::new(value, scale));
+        let form = |integer, decimals| Form { integer, decimals };
+        let binary = |operator, a: Expression, b: Expression, form| Expression::Binary { operator, left: Box::new(a), right: Box::new(b), form };
+        let s = |value, scale| Scaled { bounds: Bounds { least: value, most: value }, scale };
+        // 1.5 + 0.25 is 1.75, with the digits of the one which has more.
+        let sum = |form| binary(Operator::Add, n(15, 1), n(25, 2), form);
+        assert_eq!(bounds(&sum(form(3, 2)), Numbers::Exact, None), Some(s(175, 2)));
+        assert_eq!(bounds(&sum(form(3, 2)), Numbers::Decimal, None), Some(s(175, 2)));
+        // A decimal has the digits of its form: nothing may be cut off.
+        assert_eq!(bounds(&sum(form(3, 1)), Numbers::Decimal, None), None);
+        assert_eq!(bounds(&sum(form(0, 2)), Numbers::Decimal, None), None);
+        // 1.5 * 0.25 is 0.375.
+        let product = |form| binary(Operator::Multiply, n(15, 1), n(25, 2), form);
+        assert_eq!(bounds(&product(form(3, 3)), Numbers::Exact, None), Some(s(375, 3)));
+        assert_eq!(bounds(&product(form(3, 3)), Numbers::Decimal, None), Some(s(375, 3)));
+        assert_eq!(bounds(&product(form(1, 2)), Numbers::Decimal, None), None);
+        assert_eq!(bounds(&binary(Operator::Multiply, n(1500, 1), n(25, 2), form(1, 3)), Numbers::Decimal, None), None);
+        // What has more than 38 digits is not in the code.
+        assert_eq!(bounds(&binary(Operator::Multiply, n(LIMIT - 1, 0), n(10, 0), form(38, 0)), Numbers::Exact, None), None);
+        // Division by a constant: with the decimals of the form, and cut off.
+        let quotient = |form| binary(Operator::Divide, n(15, 1), n(2, 0), form);
+        assert_eq!(bounds(&quotient(form(3, 2)), Numbers::Decimal, None), Some(s(75, 2)));
+        assert_eq!(bounds(&binary(Operator::Divide, n(-15, 1), n(-2, 0), form(3, 2)), Numbers::Decimal, None), Some(s(75, 2)));
+        assert_eq!(bounds(&binary(Operator::Divide, n(15, 1), n(4, 0), form(3, 2)), Numbers::Decimal, None), Some(s(37, 2)));
+        // Only where the rules limit the decimals of a quotient, and not by zero.
+        assert_eq!(bounds(&quotient(form(3, 2)), Numbers::Exact, None), None);
+        assert_eq!(bounds(&quotient(form(3, 2)), Numbers::Forty, None), None);
+        assert_eq!(bounds(&binary(Operator::Divide, n(15, 1), n(0, 0), form(3, 2)), Numbers::Decimal, None), None);
     }
 }
