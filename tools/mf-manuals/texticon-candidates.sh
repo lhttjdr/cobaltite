@@ -12,6 +12,7 @@
 #   too, and ANS85 for VS COBOL II (HRLHLHNOTN).
 # - words: the words of the sentence in capitals, which may be syntax the parser sees.
 # Sentences without icons are left out: they are of the standard of 1974, which all have.
+# texticon-review.tsv has the decisions on these, by the line in the output.
 f=${1:-reference/micro-focus/boxes/texticons.txt}
 awk -F'\t' '
 BEGIN { n = split("OSVS VSC2 ANS85 COB370 OS390 ENT ISO2002", flag, " ") }

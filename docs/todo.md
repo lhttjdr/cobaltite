@@ -407,7 +407,10 @@ no longer reserved is reported. Left out:
   own. `sh tools/mf-manuals/texticon-candidates.sh > reference/micro-focus/boxes/candidates.tsv` sorts them: of the
   2351 sentences with icons, 2141 lack OS/VS COBOL or VS COBOL II (ANS85 counting for it), and of these 250 allow
   and 119 forbid something; the rest are categories, what is done when the program runs and explanations. These
-  369 are to be read against their pages, next the allowing sentences which only lack the other dialects of `FLAG`.
+  369 and the 70 which only lack the other dialects of `FLAG` were read: `tools/mf-manuals/texticon-review.tsv`
+  has the line of each in `candidates.tsv` which is kept, and of each which is dropped for another reason than
+  that it names no syntax the parser sees (a category, a context, what is done when the program runs or an
+  explanation). 40 are kept; their marks in `Cobol.kg` are still to be made or checked.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

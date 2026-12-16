@@ -1,0 +1,112 @@
+3	drop	lower case letters: the scanner takes them, no mark of the grammar sees them
+75	keep	X"nn" literal: VSC2 and MF, not OSVS
+76	keep	odd number of hexadecimal digits: MF only
+77	keep	Z"..." literal: MF only
+78	keep	H"..." literal: MF only
+86	keep	concatenation of literals: ISO2002 MF XOPEN
+95	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+155	drop	a count (50 qualifiers), not a mark of the grammar
+157	drop	a count (7 subscripts), not a mark of the grammar
+158	drop	a count (16 subscripts), not a mark of the grammar
+161	drop	needs to know which names are indexes (OSVS)
+162	drop	needs to know which names are indexes (ANS85)
+173	drop	a count (7 indexes), not a mark of the grammar
+174	drop	a count (16 indexes), not a mark of the grammar
+200	drop	a limit of the directive OSVS itself, not of FLAG; reference modification is boxed without OSVS
+247	drop	needs to know which names are indexes (OSVS)
+321	keep	SKIP1/2/3 without period: VSC2 and MF
+399	keep	THEN or AND between imperative statements: OSVS only
+457	drop	comment lines, which the scanner drops
+475	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+503	drop	a count (62 data names in USING), not a mark of the grammar
+539	drop	a limit of the directive OSVS itself, not of FLAG; reference modification is boxed without OSVS
+557	drop	comment lines, which the scanner drops
+615	keep	ENVIRONMENT DIVISION left out: ANS85
+616	keep	ENVIRONMENT DIVISION header left out: MF only
+618	keep	CONFIGURATION SECTION header left out: MF only
+633	drop	the order of clauses: one rule of the grammar takes any order
+652	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+653	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+655	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+656	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+657	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+658	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+662	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+663	drop	the characters of the literal of CURRENCY SIGN, which marks do not see
+683	drop	a function name for a mnemonic name: which it is depends on SPECIAL-NAMES
+761	keep	a period after each clause of I-O-CONTROL: OSVS and VSC2
+803	drop	depends on the section and level (CONSTANT)
+804	drop	depends on the section and level (EXTERNAL)
+807	drop	depends on the level (GLOBAL)
+809	drop	depends on the level (TYPEDEF), which is MF only anyway
+838	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+851	drop	depends on the section (GLOBAL in the LINKAGE SECTION), which the rules of data entries do not tell apart
+856	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+861	drop	unclear what more than the standard it allows
+880	drop	needs to know which names are indexes (OSVS)
+892	drop	a count (50 characters of a PICTURE), not a mark of the grammar
+911	keep	insertion character , last in a PICTURE: ANS85
+912	keep	insertion character . last in a PICTURE: ANS85
+948	keep	REDEFINES after PICTURE or USAGE: MF only
+950	drop	depends on the section (REDEFINES at level 01 in the FILE SECTION)
+955	keep	data-name-2 of REDEFINES not qualified in ANS85: the restriction of 956
+956	keep	data-name-2 of REDEFINES qualified: OSVS only
+966	drop	depends on what is renamed (level 66, 77, 01)
+1012	drop	object orientation, boxed as a whole
+1065	keep	VALUES ARE in format 1: OSVS only
+1086	drop	pointers and NULL are boxed without OSVS
+1110	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+1175	keep	PROCEDURE DIVISION left out: ANS85
+1193	keep	PROCEDURE DIVISION header left out: MF only
+1194	keep	a literal in parentheses in a comparison: OSVS and VSC2
+1195	keep	= TO, > THAN, < THAN: OSVS only
+1196	keep	THEN for THAN: OSVS and MF
+1229	keep	ZEROS and ZEROES in a sign condition: OSVS only (already marked)
+1247	keep	d1 and d2 of CORRESPONDING not reference-modified in ANS85
+1359	drop	a function name for a mnemonic name: which it is depends on SPECIAL-NAMES
+1371	drop	the format is MF only and boxed as a whole
+1372	drop	the format is MF only and boxed as a whole
+1375	drop	the sign of an integer literal, which the grammar takes as part of the literal
+1376	drop	the sign of an integer literal, which the grammar takes as part of the literal
+1378	drop	the format is MF only and boxed as a whole
+1439	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+1453	keep	GIVING in CALL: MF only
+1456	keep	USING and GIVING in either order: MF only
+1506	keep	OMITTED in CALL: MF only (already marked)
+1550	drop	a function name for a mnemonic name: which it is depends on SPECIAL-NAMES
+1557	drop	the format is MF only and boxed as a whole
+1561	drop	the format is MF only and boxed as a whole
+1592	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+1631	drop	the sign of an integer literal, which the grammar takes as part of the literal
+1663	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+1665	keep	no NEXT SENTENCE with END-IF in ANS85: the restriction of 1666
+1666	keep	NEXT SENTENCE with END-IF: VSC2 and MF
+1713	drop	the sign of an integer literal, which the grammar takes as part of the literal
+1779	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+1873	keep	no NEXT SENTENCE with END-SEARCH in ANS85: the restriction of 1874
+1874	keep	NEXT SENTENCE with END-SEARCH: VSC2 and MF
+1875	keep	conditional statements in SEARCH WHEN: MF only
+1931	drop	the sign of an integer literal, which the grammar takes as part of the literal
+2006	drop	the format is MF only and boxed as a whole
+2008	drop	the format is MF only and boxed as a whole
+2020	drop	the format is MF only and boxed as a whole
+2035	keep	THEN for THAN in START: MF only
+2065	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+2069	drop	the sign of an integer literal, which the grammar takes as part of the literal
+2070	drop	the sign of an integer literal, which the grammar takes as part of the literal
+2071	keep	statements after STOP RUN in a sequence: OSVS, VSC2 and MF
+2081	keep	STRING INTO not reference-modified in ANS85: the restriction of 2082
+2082	keep	STRING INTO reference-modified: MF and OS390
+2117	drop	the sign of an integer literal, which the grammar takes as part of the literal
+2118	keep	not both ADVANCING PAGE and END-OF-PAGE in ANS85
+2120	drop	a function name for a mnemonic name: which it is depends on SPECIAL-NAMES
+2122	drop	depends on the file description (LINAGE)
+2147	keep	IDENTIFICATION DIVISION left out: MF only
+2152	drop	the order of paragraphs: one rule of the grammar takes any order
+2153	keep	no period after the paragraph names of the IDENTIFICATION DIVISION: OSVS and VSC2
+2155	drop	SKIP and EJECT in comment entries: the comment entries are not parsed
+2156	drop	SKIP and EJECT in comment entries: the comment entries are not parsed
+2157	drop	where a comment entry starts: the comment entries are not parsed
+2172	keep	a literal for program-name-1, with or without quotes: OSVS, VSC2 and MF
+2242	drop	note that all dialects have the syntax, for FLAGSTD; no rule
+2338	drop	a count (6 AFTER phrases), not a mark of the grammar
