@@ -61,6 +61,7 @@ pub(crate) struct Lowerer<'a> {
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     pub uses_pointers: Cell<bool>,
+    pub uses_other_pointers: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -185,7 +186,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
             Ok(p) if model.programs[id].settings.native_ebcdic && !p.ebcdic => {
                 Err(vec![Error { position: position(node), text: "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\", which would compare ASCII characters in the order of EBCDIC".into() }])
             }
-            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p, &position(node)) {
+            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p) {
                 refused if refused.is_empty() => Ok(p),
                 refused => Err(refused),
             },
@@ -279,6 +280,7 @@ fn program<'a>(
         extents: HashMap::new(),
         based: Vec::new(),
         uses_pointers: Cell::new(false),
+        uses_other_pointers: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -463,6 +465,7 @@ fn program<'a>(
         records,
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
+        uses_other_pointers: l.uses_other_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         local: std::mem::take(&mut l.local),
@@ -1254,8 +1257,7 @@ impl<'a> Lowerer<'a> {
         let kind = self.kind_with_any_characters(id)?;
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
-            Kind::Edited(_) | Kind::NationalEdited(_) => Some("edited items"),
-            Kind::National | Kind::RightNational | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
             Kind::Dbcs => Some("DBCS items"),
             _ => None,
         };
@@ -1504,6 +1506,10 @@ impl<'a> Lowerer<'a> {
                 return error(name, "not supported: JNIENVPTR, which points to the services of JNI, as Java is not executed");
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
+            // National items are refused for Micro Focus, but XML PARSE has these.
+            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+                return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
+            }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {

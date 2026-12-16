@@ -216,9 +216,6 @@ impl Lowerer<'_> {
     }
 
     fn function(&self, node: &Rc<Tree>) -> Result<Value> {
-        if self.is_ebcdic() {
-            return error(node, crate::ebcdic::not_yet("intrinsic functions"));
-        }
         let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
         for p in parts(&*part(node, "function")?) {
             match p {
@@ -354,6 +351,9 @@ impl Lowerer<'_> {
                 return self.formatted(node, &name, &arguments);
             }
             ("NATIONAL-OF" | "DISPLAY-OF", None) => {
+                if self.is_ebcdic() {
+                    return error(node, crate::ebcdic::not_yet("national items"));
+                }
                 let call = self.converted(node, &name, &arguments)?;
                 let part = self.part_of_result(node, call.is_national)?;
                 return Ok(Value::Operand(Operand::Function(Box::new(TextCall { part, ..call }))));
@@ -621,7 +621,8 @@ impl Lowerer<'_> {
             }
         }
         let sign = match clauses.as_slice() {
-            [] => self.program.settings.currency.unwrap_or('$').to_string().into_bytes(),
+            // In the characters of the program, as a literal is.
+            [] => self.bytes_of(&self.program.settings.currency.unwrap_or('$').to_string(), node)?,
             [clause] if clause.has_child("symbol") => {
                 return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it");
             }

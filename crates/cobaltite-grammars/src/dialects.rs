@@ -1573,6 +1573,9 @@ fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'sta
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
     // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF.
     found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // HRLHLHPDF801IMG (ACCEPT format 1), HRLHLHPDF80D: a function name in place of a mnemonic name
+    // OSVS VSC2 MF.
+    found.extend(function_names_for_mnemonics(tree).into_iter().map(|(t, what)| (t, what, &["OSVS", "VSC2", "MF"][..])));
     found.extend(by_file_formats(tree, "VSC2").into_iter().filter_map(|(t, what)| {
         let icons: &'static [&'static str] = match what {
             // HRLHLHRWRI01IMG.
@@ -1588,6 +1591,47 @@ fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'sta
         };
         Some((t, what, icons))
     }));
+    found
+}
+
+/// The names after FROM of ACCEPT and UPON of DISPLAY which the special names paragraph does not
+/// define as mnemonic names: function names in their place. The grammar takes both alike.
+fn function_names_for_mnemonics(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut defined = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("specialNamesParagraph") {
+            walk(n, &mut |m| {
+                if m.is_node_named("mnemonicName") {
+                    defined.insert(m.program_text().trim().to_ascii_uppercase());
+                }
+            });
+        }
+    });
+    let mut found = Vec::new();
+    let mut check = |name: &Rc<Tree>| {
+        let text = name.program_text().trim().to_ascii_uppercase();
+        if !defined.contains(&text) {
+            found.extend(name.start_token().map(|t| (t, "function name in place of a mnemonic name")));
+        }
+    };
+    walk(tree, &mut |n| {
+        if n.is_node_named("acceptFromMnemonic") {
+            if let Some(name) = n.children().into_iter().find(|c| c.is_node_named("mnemonicName")) {
+                check(&name);
+            }
+        } else {
+            // UPON of DISPLAY, wherever the rule has it.
+            let mut upon = false;
+            for c in n.children() {
+                if c.is_token() && c.text().eq_ignore_ascii_case("UPON") {
+                    upon = true;
+                } else if upon && (c.is_node_named("environmentName") || c.is_node_named("mnemonicName")) {
+                    check(&c);
+                    break;
+                }
+            }
+        }
+    });
     found
 }
 

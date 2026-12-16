@@ -18,6 +18,7 @@ use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 
+use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
 use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
 
@@ -399,7 +400,7 @@ impl KeyedFile {
                     let mut bytes = record.get(..length)?.to_vec();
                     if self.keeps_area() {
                         bytes = record.to_vec();
-                        bytes.resize(self.largest, b' ');
+                        bytes.resize(self.largest, charset::local(b' '));
                     }
                     out.push((number_key(i as u64 + 1), Record { bytes, length }));
                 }
@@ -829,7 +830,7 @@ impl KeyedFile {
         let n = record.bytes.len().min(area.len());
         area[..n].copy_from_slice(&record.bytes[..n]);
         if !self.rules.keeps_rest_of_area {
-            area[n..].fill(b' ');
+            area[n..].fill(charset::local(b' '));
         }
         let is_wrong = match self.fits {
             Some((from, to)) => record.length < from || record.length > to,

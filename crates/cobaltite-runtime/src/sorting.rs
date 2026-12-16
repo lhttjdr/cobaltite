@@ -71,7 +71,7 @@ pub struct Lengths {
 /// some rules.
 pub fn lengthened(mut record: Vec<u8>, to: &Lengths) -> Vec<u8> {
     if (to.smallest == to.size || to.sorts_whole_area) && record.len() < to.size {
-        record.resize(to.size, b' ');
+        record.resize(to.size, crate::charset::local(b' '));
     }
     record
 }
@@ -171,7 +171,7 @@ pub fn give<S>(file: &mut Opened<S>, record: &[u8], i: usize, to: &Lengths, give
     match given {
         // It is as long as the program says, as with WRITE.
         Some(n) => length = usize::try_from(n).map_or(0, |n| n.min(length)),
-        None => bytes.resize(to.size, b' '),
+        None => bytes.resize(to.size, crate::charset::local(b' ')),
     }
     match file {
         _ if length < to.smallest => *b"44",

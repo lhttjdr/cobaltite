@@ -84,6 +84,10 @@ impl Translator<'_> {
                 Err(e) => self.fail(e),
             }
         }
+        // Parameterized sections are performed also as functions, without a PERFORM statement.
+        for i in (0..self.program.procedures.len()).filter(|&i| self.program.procedures[i].is_parameterized) {
+            self.performed.insert(self.span(i));
+        }
         // Those for files are performed after errors.
         let mut sections: Vec<usize> = self.own_declaratives().into_iter().map(|d| d.last).collect();
         sections.sort_unstable();
@@ -135,7 +139,7 @@ impl Translator<'_> {
     }
 
     /// The first and last unit of a section or paragraph.
-    fn span(&self, procedure: usize) -> (usize, usize) {
+    pub(crate) fn span(&self, procedure: usize) -> (usize, usize) {
         let first = self.units.iter().position(|u| u.procedure == Some(procedure)).expect("a unit for each procedure");
         let is_in = |u: &Unit| u.procedure.is_some_and(|p| self.program.procedures[p].section == Some(procedure));
         (first, first + self.units[first + 1..].iter().take_while(|u| is_in(u)).count())
@@ -285,6 +289,15 @@ impl Translator<'_> {
         !self.units[0].jumps && (!self.units[0].returns || self.main_units().len() == 1)
     }
 
+    /// [MF] Control does not go on into a parameterized section: only PERFORM runs it (HRLHLHPDF601
+    /// of Visual COBOL 9.0). The message of the interpreter for the unit where it starts.
+    fn falls_into(&self, unit: usize) -> Option<String> {
+        let p = self.units[unit].procedure?;
+        let procedure = &self.program.procedures[p];
+        (procedure.is_parameterized && self.span(p).0 == unit)
+            .then(|| format!("control went on into the parameterized section {}, which only PERFORM can run", procedure.name))
+    }
+
     fn is_range_with_jumps(&self, first: usize, last: usize) -> bool {
         last < first || self.units[first..=last].iter().any(|u| u.jumps)
     }
@@ -376,7 +389,13 @@ impl Translator<'_> {
             let first = main.iter().find(|&&i| i > 0 || self.units[0].jumps).expect("the one with the jump");
             out.push(format!("        perform(Paragraph.{}, null);", self.units[*first].constant));
         } else {
-            out.extend(main.iter().filter(|&&i| i > 0).map(|&i| format!("        {}();", self.units[i].method)));
+            for &i in main.iter().filter(|&&i| i > 0) {
+                if let Some(text) = self.falls_into(i) {
+                    out.push(format!("        throw new IllegalStateException(\"{text}\");"));
+                    break;
+                }
+                out.push(format!("        {}();", self.units[i].method));
+            }
         }
         out.push("    }".into());
         if let Some(lines) = start {
@@ -500,6 +519,17 @@ impl Translator<'_> {
     private Paragraph execute(Paragraph paragraph) {
         switch (paragraph) {"#;
         let text = if self.is_called() { text.replace("Cobol.StopRun", "Cobol.GoBack") } else { text.to_string() };
+        // Control does not go on into a parameterized section.
+        let mut checks = String::new();
+        for (i, u) in self.units.iter().enumerate() {
+            if let Some(message) = self.falls_into(i) {
+                checks.push_str(&format!("\n                if (current == Paragraph.{}) {{\n                    throw new IllegalStateException(\"{message}\");\n                }}", u.constant));
+            }
+        }
+        let text = text.replace(
+            "current = Paragraph.values()[current.ordinal() + 1];",
+            &format!("current = Paragraph.values()[current.ordinal() + 1];{checks}"),
+        );
         // Control does not go on from the others to the DECLARATIVES.
         let others = self.units[..self.first_declarative].iter().enumerate().filter(|(i, u)| *i > 0 || u.jumps).count();
         let text = match others < units.len() {

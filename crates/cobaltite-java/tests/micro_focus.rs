@@ -243,3 +243,124 @@ fn typedef() {
                          01 A.\n   05 B STRUCT-1.\n   05 X USHORT.",
           "MOVE 'Hello' TO PART-1 OF B MOVE 42 TO X DISPLAY PART-1 OF B DISPLAY PART-2 OF B DISPLAY X. STOP RUN.");
 }
+
+/// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
+/// after one which fails; not for a file with SAME RECORD AREA.
+#[test]
+fn record_cleared_after_write() {
+    let program = |id: &str, set: &str, same: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/fd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+             SELECT G ASSIGN TO '@/unused' ORGANIZATION LINE SEQUENTIAL.\n{same}DATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\n01 Q PIC X(2).\nFD G.\n01 RG PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABCD' TO R WRITE R DISPLAY '[' R ']' MOVE 'XY' TO Q WRITE Q \
+             DISPLAY '[' R ']' CLOSE F WRITE R DISPLAY S '[' R ']' STOP RUN.\n"
+        )
+    };
+    let groups = [
+        vec![program("T1", "$SET FDCLEAR\n", "")],
+        vec![program("T2", "$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", "")],
+        vec![program("T3", "$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n")],
+    ];
+    check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus);
+}
+
+/// DECLARE (GUID-E7356F19) outside of parameterized sections.
+#[test]
+fn declare() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SD.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D1 AS BINARY-LONG = 3\n    \
+                   DISPLAY D1\n    DECLARE D2 AS BINARY-LONG = D1 * 4 + 1\n    DECLARE D4 AS BINARY-SHORT = D2 / 3\n    \
+                   DISPLAY D2 ' ' D4\n    GOBACK.\n";
+    check_groups_by("mf-declare", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}
+
+/// FDCLEAR for files with keys: the record area is cleared right after the WRITE, before
+/// INVALID KEY, NOT INVALID KEY and the declaratives, also when the key was invalid.
+#[test]
+fn record_cleared_after_write_with_keys() {
+    let program = |id: &str, organization: &str, status: &str, procedure: &str| {
+        format!(
+            "$SET FDCLEAR\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{id}.dat' {organization}{status}.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R.\n 05 K PIC X(2).\n 05 V PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9(4).\n\
+             PROCEDURE DIVISION.\n{procedure} STOP RUN.\n"
+        )
+    };
+    let indexed = "ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K";
+    let relative = "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N";
+    let phrases = "OPEN OUTPUT F MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' \
+                   NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                   MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                   MOVE 'k2ijkl' TO R WRITE R DISPLAY '[' R ']' CLOSE F.";
+    let only_invalid = "OPEN OUTPUT F MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD' END-WRITE DISPLAY '[' R ']' \
+                        MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' END-WRITE CLOSE F.";
+    let relative_phrases = "OPEN OUTPUT F MOVE 1 TO N MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' \
+                            NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                            MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' END-WRITE CLOSE F.";
+    let groups = [
+        vec![program("K1", indexed, "", phrases)],
+        vec![program("K2", indexed, " FILE STATUS S", &format!("{phrases} DISPLAY S"))],
+        vec![program("K3", indexed, "", only_invalid)],
+        vec![program("K4", indexed, " FILE STATUS S", &format!("{only_invalid} DISPLAY S"))],
+        vec![program("K5", relative, "", relative_phrases)],
+    ];
+    check_groups_by("mf-fdclear-keys", &groups, &[], Dialect::MicroFocus);
+}
+
+/// Parameterized sections (GUID-5F718DAC of Visual COBOL 9.0), with the examples of GUID-B798A606:
+/// PERFORM with arguments and RETURNING, sections as functions, also inside the arguments of
+/// others, default values, BY REFERENCE of an item and of a group, BY CONTENT, and a section
+/// which performs itself.
+#[test]
+fn parameterized_sections() {
+    let examples = [
+        ("", "declare i0 as binary-long perform m2(3) returning i0 display \"i0 = \" i0\n\
+              declare i1 as binary-long = m2(4) display \"i1 = \" i1 goback.\n\
+              m2 section (i1 as binary-long) returning ret as binary-long.\ncompute ret = i1 + 1."),
+        ("", "declare i1 as binary-long = m1() display \"i1 = \" i1\n\
+              declare i2 as binary-long = m2(4) display \"i2 = \" i2 goback.\n\
+              m1 section() returning ret as binary-long.\nmove 103 to ret.\n\
+              m2 section(i1 as binary-long) returning ret as binary-long.\nadd 1 to i1 giving ret."),
+        ("", "display a(b(3)) goback.\na section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 + 2.\n\
+              b section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 3."),
+        ("", "display a(b(3), b(5)) display a(b(3), c(5)) display a(b(3), 7) display a(8, c(5))\n\
+              display a(8, 9 + c(5)) display b(a(8, 9 + c(5))) goback.\n\
+              a section(i1 as binary-long, i2 as binary-long) returning ret as binary-long.\ncompute ret = i1 + i2.\n\
+              b section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 3.\n\
+              c section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 4."),
+        ("", "declare i1 as binary-long = m2(4) display \"i1 = \" i1\n\
+              compute i1 = m2() display \"i1 using optional param = \" i1 goback.\n\
+              m2 section(i1 as binary-long = 998) returning ret as binary-long.\ncompute ret =i1 + 1."),
+        ("01 n1 binary-long value 2.", "perform a(reference n1) display \"Value on exit = \" n1 goback.\n\
+              a section(reference i1 as binary-long).\ndisplay \"value on entry = \" i1 move 999 to i1."),
+        ("01 td typedef.\n03 pic x.\n03 n1 pic 9(4).\n03 pic x.\n03 x1 pic x(40).\n01 g1 td.",
+         "move 1234 to n1 of g1. display \"value before = \" n1 of g1.\nperform a(reference g1).\n\
+              display \"value on exit = \" n1 of g1. goback.\n\
+              a section (reference g2 as td).\ndisplay \"value on entry = \" n1 of g2 move 999 to n1 of g2."),
+        ("", "display fib(10) goback.\nfib section (n as binary-long) returning r as binary-long.\n\
+              declare k as binary-long = n\nif n < 2 move n to r exit section end-if\n\
+              compute r = fib(n - 1) + fib(n - 2)\nif k not = n display \"changed\" end-if."),
+        ("01 n1 binary-long value 2.", "perform a(content n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display i1."),
+        ("01 n1 binary-long value 2.", "if sq(n1) > 3 display \"big \" sq(3) else display \"small\" end-if goback.\n\
+              sq section(i as binary-long) returning r as binary-long.\ndeclare k as binary-long\nadd 1 to k compute r = i * i + k."),
+        // Control does not go on into a parameterized section.
+        ("", "display \"before\".\na section(i1 as binary-long).\ndisplay i1."),
+    ];
+    let groups: Vec<Vec<String>> =
+        examples.iter().enumerate().map(|(n, (data, procedure))| vec![source(&format!("PS{n}"), data, procedure)]).collect();
+    check_groups_by("mf-sections", &groups, &[], Dialect::MicroFocus);
+}
+
+/// What is passed BY REFERENCE is a copy in Java, which is not the same if the section also uses
+/// it by its own name.
+#[test]
+fn parameterized_section_with_its_argument_by_name() {
+    let program = source(
+        "PSALIAS",
+        "01 n1 binary-long value 2.",
+        "perform a(reference n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display n1.",
+    );
+    let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which also uses it by its name")), "{errors:?}");
+}

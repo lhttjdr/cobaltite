@@ -33,12 +33,25 @@ impl Operand {
 }
 
 impl Lowerer<'_> {
+    /// Whether the program has the syntax of Micro Focus (`MF`, `MF:12`, ...).
+    pub(crate) fn is_micro_focus(&self) -> bool {
+        self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF")
+    }
+
     /// Refuses `what` for all but IBM.
     pub fn needs_national(&self, what: &str, node: &Tree) -> Result<()> {
         if self.rules.is_limited() {
             return Ok(());
         }
-        let why = if self.rules.is_exact() { "cobc 3.2 has not finished them" } else { "it is not known what others do" };
+        let why = match () {
+            _ if self.rules.is_exact() => "cobc 3.2 has not finished them",
+            // See "National and DBCS items of Micro Focus" in docs/compatibility.md.
+            _ if self.is_micro_focus() => {
+                "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
+                 classes, and their bytes depend on the code page of the locale and the byte order of the machine"
+            }
+            _ => "it is not known what others do",
+        };
         error(node, format!("not supported: {what}, as they are only for IBM: {why}"))
     }
 
