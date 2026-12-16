@@ -52,6 +52,9 @@ pub struct Sql<P> {
     pub using_oracle: Option<OracleSqlda<P>>,
     /// For Pro*COBOL: USING DESCRIPTOR of FETCH with an SQLDA of Oracle dynamic SQL Method 4.
     pub into_oracle: Option<OracleSqlda<P>>,
+    /// For Pro*COBOL: the runtime context of the CONTEXT USE before it, `None` for DEFAULT or
+    /// without one (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15).
+    pub context: Option<Host<P>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -75,6 +78,103 @@ pub enum SqlAction<P> {
     DeallocateDescriptor { name: AnsiDescriptor<P> },
     SetDescriptor { name: AnsiDescriptor<P>, set: AnsiSet<P> },
     GetDescriptor { name: AnsiDescriptor<P>, get: AnsiGet<P> },
+    /// Pro*COBOL: ALLOCATE of a cursor variable, a ROWID or a locator of a LOB, or CONTEXT
+    /// ALLOCATE of a runtime context, which puts a new handle into it (G E-7, E-14).
+    Allocate { host: Host<P>, kind: HandleKind },
+    /// FREE of the same, and CONTEXT FREE, which puts a null pointer into it (G E-37, E-15).
+    Free { host: Host<P>, kind: HandleKind },
+    /// Pro*COBOL: ENABLE THREADS (G 12-6, E-27).
+    EnableThreads,
+    /// Pro*COBOL: a statement of LOBs (G 13-8 to 13-19, E-42 to E-50).
+    Lob(LobStatement<P>),
+}
+
+/// What a handle of Pro*COBOL is for: the pseudotype of its host variable (G Table 4-6, 4-12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HandleKind {
+    Context,
+    Cursor,
+    Rowid,
+    Blob,
+    Clob,
+    Nclob,
+    Bfile,
+}
+
+impl HandleKind {
+    pub fn is_lob(self) -> bool {
+        matches!(self, HandleKind::Blob | HandleKind::Clob | HandleKind::Nclob | HandleKind::Bfile)
+    }
+}
+
+/// `LOB verb ...`, with its host variables in their order, each for what it is.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LobStatement<P> {
+    pub verb: LobVerb,
+    pub hosts: Vec<(LobRole, Host<P>)>,
+    /// Those of DESCRIBE, for its host variables of `LobRole::Into` in their order.
+    pub attributes: Vec<LobAttribute>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobVerb {
+    Append,
+    Assign,
+    Close,
+    Copy,
+    CreateTemporary,
+    Describe,
+    DisableBuffering,
+    EnableBuffering,
+    Erase,
+    FileCloseAll,
+    FileSet,
+    FlushBuffer,
+    FreeTemporary,
+    Load,
+    /// READ WRITE, or READ ONLY, the default.
+    Open { write: bool },
+    Read,
+    Trim,
+    Write { append: bool, piece: LobPiece },
+}
+
+/// How WRITE gives its data: in one piece, or by polling (G 13-17, 13-20).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobPiece {
+    One,
+    First,
+    Next,
+    Last,
+}
+
+/// What a host variable of a statement of LOBs is: `amt`, `src`, `src_offset`, `dst` (also
+/// `file` of FILE SET), `dst_offset`, `buffer`, `buflen` (also `newlen` of TRIM), the alias
+/// and the file name of FILE SET, and what DESCRIBE puts an attribute into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobRole {
+    Amount,
+    Source,
+    SourceAt,
+    Target,
+    TargetAt,
+    Buffer,
+    Length,
+    Directory,
+    Filename,
+    Into,
+}
+
+/// The attributes of DESCRIBE (G Table 13-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LobAttribute {
+    ChunkSize,
+    Directory,
+    FileExists,
+    FileName,
+    IsOpen,
+    IsTemporary,
+    Length,
 }
 
 /// Which row a FETCH gets, or which rowset.
@@ -233,6 +333,8 @@ pub struct Host<P> {
     pub external: Option<External>,
     /// What EXEC SQL ARRAYLEN says how many elements of a table are used (G 6-12, 6-13).
     pub arraylen: Option<ArrayLen<P>>,
+    /// Pro*COBOL: it is of a pseudotype, SQL-BLOB and the others, so it holds a handle (G Table 4-6).
+    pub handle: Option<HandleKind>,
 }
 
 impl<P: Occurrence> Host<P> {
@@ -245,6 +347,7 @@ impl<P: Occurrence> Host<P> {
             occurs: None,
             external: self.external.clone(),
             arraylen: None,
+            handle: self.handle,
         }
     }
 }
@@ -540,6 +643,7 @@ impl<P> Sql<P> {
             describes_oracle: self.describes_oracle.as_ref().map(|(d, is_bind)| (d.map(f), *is_bind)),
             using_oracle: self.using_oracle.as_ref().map(|d| d.map(f)),
             into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
+            context: self.context.as_ref().map(|h| h.map(f)),
         }
     }
 }
@@ -615,6 +719,14 @@ impl<P> SqlAction<P> {
             SqlAction::DeallocateDescriptor { name } => SqlAction::DeallocateDescriptor { name: name.map(f) },
             SqlAction::SetDescriptor { name, set } => SqlAction::SetDescriptor { name: name.map(f), set: set.map(f) },
             SqlAction::GetDescriptor { name, get } => SqlAction::GetDescriptor { name: name.map(f), get: get.map(f) },
+            SqlAction::Allocate { host, kind } => SqlAction::Allocate { host: host.map(f), kind: *kind },
+            SqlAction::Free { host, kind } => SqlAction::Free { host: host.map(f), kind: *kind },
+            SqlAction::EnableThreads => SqlAction::EnableThreads,
+            SqlAction::Lob(l) => SqlAction::Lob(LobStatement {
+                verb: l.verb,
+                hosts: l.hosts.iter().map(|(role, h)| (*role, h.map(f))).collect(),
+                attributes: l.attributes.clone(),
+            }),
         }
     }
 
@@ -687,6 +799,7 @@ impl<P> Host<P> {
             occurs: self.occurs,
             external: self.external.clone(),
             arraylen: self.arraylen.as_ref().map(|a| ArrayLen { dimension: f(&a.dimension), execute: a.execute }),
+            handle: self.handle,
         }
     }
 }

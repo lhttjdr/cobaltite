@@ -82,6 +82,7 @@ impl Lowerer<'_> {
 
     /// Any number: those from 8 to 15 are other colours, and larger ones are as if there were none.
     fn colour_for_gnucobol(&self, n: &Rc<Tree>) -> Result<Expression> {
+        super::refuse_short_colour(n)?;
         let what = only(n)?;
         match self.raw(&what)? {
             Expression::Number(n) if n.scale != 0 || n.value < 0 => error(&what, "a colour has to be an integer from 0 on"),

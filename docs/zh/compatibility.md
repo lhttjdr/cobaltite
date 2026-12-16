@@ -37,9 +37,10 @@
 | `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | 至 Net Express 5.1、Server Express（`MF:1` 至 `MF:12`）⁶ | 手册（部分）¹ | ◐ | ✔ | ✔ | – | ✘ |
+| Micro Focus COBOL | 至 Net Express 5.1、Server Express（`MF:1` 至 `MF:12`）⁶ | 手册（部分）¹ | ◐ | ✔ | ✔ | – | ◐ Object COBOL 4.1、Net Express 3.0、3.1 和 4.0 以及 Server Express 2.0 的语言参考，Server Express 5.0 语言参考的部分页面，以及 Object COBOL 4.1 和 4.1.20、Server Express 1.0 和 2.0 的其他书，来自 Wayback Machine：参见 [reference](../../reference/README.md) |
 | `MF` | 带 WrapPack 的 Net Express 5.1、6.0（`MF:13` 至 `MF:15`） | 手册（部分）¹ | ◐ | ◐ | ✔ | – | ✘ |
-| | Visual COBOL、Enterprise Developer 至 9.0（`MF:16` 至 `MF:22`） | 保留字、手册（部分）¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的页面 |
+| | Visual COBOL、Enterprise Developer 至 9.0（`MF:16` 至 `MF:22`） | 保留字、手册（部分）¹ | ◐ | ◐ | ◐ | – | ◐ 3.0 至 9.0 的语言参考（日文），[8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 还带有其他书的页面；没有 2.x 的：参见 [reference](../../reference/README.md) |
+| | Visual COBOL、Enterprise Developer 10.0、11.0（`LANGLEVEL` 23、24；按 `MF:22` 处理）⁶ | 手册（部分）¹ | ◐ | ◐ | ◐ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | ACUCOBOL-GT | 6 | 手册（部分）¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 无 | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
@@ -77,13 +78,40 @@
 
 ⁵ 来自语言参考和迁移指南，包括更新（PTF）为各版本添加的内容。随某次更新引入的内容被视为从该版本一开始就有。
 
-⁶ 这些数字是指令 `MFLEVEL` 的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）的保留字未知。
+⁶ 这些数字是指令 `MFLEVEL`（11.0 起为 `LANGLEVEL`）的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）保留的词与 22 相同，因为它们的表相同。
 
 ⁷ GnuCOBOL 与 IBM 手册一致的那些。
 
 ⁸ 使用 GnuCOBOL 3.2 及其选项 `-std=cobol85`、`-std=cobol2002` 和 `-std=cobol2014`，在其测试套件的程序上比较。大多数差异是标准中没有、而严格模式未报告的语法。
 
 ⁹ 程序可以按此标准执行。标准将布局留给编译器决定，因此布局采用 GnuCOBOL 的，`cobaltite layout` 用 `!` 标出依赖于此的内容。这些规则以及每条规则的依据，见 [ISO1985.toml](../../crates/cobaltite-rules/rules/ISO1985.toml)。
+
+### 预编译器
+
+Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选项可以选择它的版本，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
+
+| 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁵ | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md) |
+| | 10.1、10.2 | 手册 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| | 11.1、11.2 ¹⁵ | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
+| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 18、19 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 20、21 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
+| | 23 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+
+¹¹ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
+
+¹² 不选择 Pro\*COBOL 的版本：任何版本都接受所有版本的语句，所以较晚出现的语句，如 8.1.5 的 LOB 语句和 8.1.6 的 `ENABLE THREADS`，在较早的版本中也不报告。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
+
+¹³ 它的关键字（附录 B）不会因用作名称而被拒绝，因为手册自相矛盾：它自己的程序就把其中一些用作宿主变量。见 todo.md。
+
+¹⁴ 各版本相同。可以执行：查询、游标（包括可滚动游标和 `WITH HOLD`）、`INSERT`、`UPDATE`、`DELETE` 和 `RETURNING`、宿主表和 `FOR`、`VARCHAR` 和 `EXEC SQL VAR`、指示变量、方法 1 到 4 的动态 SQL 和 ANSI 动态 SQL、`COMMIT`、`ROLLBACK` 和保存点、`WHENEVER`、`CONNECT` 和 `AT`、作为宿主变量的伪类型、`ALLOCATE` 和 `FREE`（也包括表）、运行时上下文、`ENABLE THREADS`、LOB 语句（BFILE 来自输入的描述）、`SQLWARN` 的标志（也可来自回答）和 `PIC N` 按字符截断的文本、MODE=ORACLE 要求在每条语句作用域内的 SQLCA（NESTED=YES 时为 GLOBAL，`SQLCA.ANX` 给出 EXTERNAL 的）、ANSI 动态 SQL 中 `PIC X` 的字节类型 VARCHAR、VARRAW、RAW、LONG RAW、LONG VARCHAR 和 LONG VARRAW，以及 [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项（包括 ASSUME_SQLCODE、DBMS、PICX、SELECT_ERROR、COMMON_PARSER、DEFINE 和 NESTED）。带理由拒绝：游标变量的 `FETCH` 和 `CLOSE`，以及手册称为错误但没有说是哪个错误的 LOB 操作。PL/SQL 块像 `CALL` 一样按其回答执行；块中的 PL/SQL 本身不执行。其余未完成的内容见 todo.md。
+
+¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本会被拒绝，因为 8.0.5 版指南说这时出现 ORA-01406（10-6）。
 
 ### 不做比较的编译器
 
@@ -107,7 +135,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 名称、控制流和数据使用对所有方言都会求出。
 - 项目和桌面应用程序提供有记录布局的方言供选择，严格模式则提供所有方言和版本。
 
-程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 52 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
+程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 53 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
 
 ### 作为 CALL 实参的数值字面量
 
@@ -117,10 +145,22 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | --- | --- |
 | IBM | 一条备注：其 Language Reference 只允许 `BY VALUE` 这样做 |
 | GnuCOBOL | 能放下则为 4 字节的 `COMP-5`，否则为 8 字节；带小数点时总是 8 字节，且去掉小数点。用 cobc 3.2 测得 |
-| Micro Focus | 去掉小数点的 32 位整数，不为负时为 `COMP-X`，为负时为 `COMP`。地址为 8 字节时会被拒绝，因为手册只说了 32 位 |
+| Micro Focus | 去掉小数点的 32 位整数，不为负时为 `COMP-X`，为负时为 `COMP`。地址为 8 字节时也是如此：HRLHLHPDF804 的这句话没有条件，而旁边关于 `BY VALUE` 的那句区分了 32 位和 64 位 |
 | NetCOBOL | 拒绝：其 Language Reference 的 `CALL` 参数中没有数值字面量 |
 | COBOL2002 | 只在 `BY VALUE` 中，此时为 4 字节的二进制数；在其他位置会被拒绝 |
 | 其他 | 未知：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL 和 ISO 标准（1985、2002、2014 和 2023） |
+
+### Micro Focus 的参数化节
+
+Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING` 数据项（GUID-5F718DAC、HRLHLHPDF601），由 `PERFORM` 给出实参（GUID-FF194F09 的格式 4），并可作为函数使用（GUID-7241BE36）。10.0 和 11.0 既没有这些页面，也没有 `PERFORM` 的格式 4。`check` 检查：
+
+- 参数、`RETURNING` 数据项和 `DECLARE` 局部变量的类型：`BINARY-CHAR` 等 `binary-*`、`FLOAT-SHORT`、`FLOAT-LONG`、`POINTER` 或 `TYPEDEF`（HRLHLHPDF601、GUID-E7356F19）。局部变量不能使用组项的 `TYPEDEF`（GUID-A509BE56，9.0 至 11.0）。
+- 带默认值的参数放在最后，且为 `BY VALUE`，默认值必须放得下（HRLHLHPDF601）。
+- `PERFORM` 或函数调用须为每个没有默认值的参数给出实参，且不多于参数个数。每个实参必须是 `MOVE` 能送到该参数的；`BY CONTENT` 需要 `BY REFERENCE` 的参数；`BY REFERENCE` 传递的必须具有参数的 `TYPEDEF` 或相同描述，但一个 `PIC X` 的 `TYPEDEF` 接受任何 `PIC X`。`RETURNING` 数据项必须是 `MOVE` 能送到 `PERFORM` 的 `RETURNING` 之后数据项的（GUID-7241BE36、GUID-FF194F09）。
+- 参数化节中的段落不能被 `PERFORM`（GUID-4987D1E4）。
+- `DECLARE` 声明的名字从声明处一直有效到所在段落或节的末尾，参数在其节内有效（GUID-E7356F19、GUID-A3B817EE）。这些页面称之为最内层的块，并列出段落、节和方法作为块，但 9.0 至 11.0 都没有说明 `IF` 之类的语句是否也是块；这里认为不是。
+
+没有说明、因而不检查的：省略 `AS` 时参数或 `RETURNING` 数据项的类型（GUID-B798A606 的例子省略了它）；实参的 `BY VALUE` 和 `BY REFERENCE` 是必须与参数相同（GUID-7241BE36），还是以节的为准（GUID-FF194F09）；哪些常量可以 `BY REFERENCE` 传递；以及 `BY VALUE` 的指针。这样的节不执行。
 
 ### 程序所用的产品
 
@@ -196,6 +236,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | 固定、自由、可变、TANDEM 格式 | ✔ |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
+| 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过。`PREFIXING` 和 `SUFFIXING` 把它们的单词放在以下名称的前面和后面：层号之后的名称（`FILLER` 除外）、`REDEFINES` 之后的名称（层号 01 的条目除外）、`RENAMES` 之后的名称和限定词，以及 `OCCURS` 中的索引名和 `KEY IS` 之后的名称和限定词；对这些名称的其他引用不改变。含有 `ADDRESS` 的拷贝簿会被略去，因为该页还提到地址名，却没有说明。不带 `DISJOINING` 的 `JOINING w AS PREFIX` 在层号之后和 `REDEFINES` 之后的名称（层号 01 的条目除外）前面加上 `w-`，`AS SUFFIX` 则在后面加上 `-w`；对 Fujitsu 只适用于其 `XMDLIB` 和 `XFDLIB` 的描述符，层号 01 也包括在内（NetCOBOL V11.1 语言参考）。带 `DISJOINING` 时，它替换到连字符为止或从连字符起的单词部分。其他情况下拷贝簿会被略去，并给出问题 |
 | Pro\*COBOL 的条件预编译：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ 每条独占一行时作为指令处理；跨行的拒绝运行，SQL 预编译器不是 Oracle（`--sql oracle`）时也拒绝。符号由 `EXEC ORACLE DEFINE` 或 `-D` 定义，`-D` 相当于预编译器的 `DEFINE=`。Pro\*COBOL 安装时会自行定义一些符号，手册点名的有 CMS、MVS、UNIX、VMS：这几个若未定义，程序拒绝运行。其他符号算未定义，并有一条备注列出这些符号（G 2-18） |
 | `EXEC SQL` | ◐ 常用语句；其余被跳过。注释 `/* ... */`，包括 Oracle 的提示，按其 SQL Language Reference 为注释，不在语句的文本中；`--` 不是。在 `sql = "oracle"`（`--sql oracle`）下，`SELECT` 和 `FETCH` 的 `INTO` 中没有冒号的名称，若是数据项，就是宿主变量，因为 Pro\*COBOL 接受它：从 Precompilers 1.8 到 26ai 的所有手册中，FIPS 标记器都把它列为 Oracle 的扩展（FIPS 选项）。从 11.1 起，其统一解析器（`COMMON_PARSER=YES`）不接受它，给出该选项（`--precompiler-option COMMON_PARSER=YES`，见 input.md）时会被拒绝；默认值是 `NO`。其他预编译器不接受。`EXEC SQL INCLUDE` 的拷贝簿按 Pro\*COBOL 手册中 INCLUDE 选项的顺序查找：先在程序的文件夹（代表预编译器的当前目录），再按顺序在拷贝簿文件夹中，最后在内置拷贝簿中（代表其标准文件的目录） |
 | `EXEC CICS` | ✔ 命令及其选项；EIB 字段 |
@@ -228,10 +269,10 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 它将二进制数据项作为 `COMP-5` 传递。形参除 `USAGE` 外描述相同，`USAGE` 可以是 `BINARY`、`COMP`、`COMP-4`、`COMP-5` 或 `COMP-X`，字节按其顺序放入。
 - 其他不超过系统区大小的数据项和字面量按原样传递，形参的描述须相同。字母数字字面量和国家字符字面量还须少于 8 个字符。
 - 浮点数据项、更大的数据项以及数据项的一部分会被拒绝。
-- 以 `BY REFERENCE` 或 `BY CONTENT` 传递的数值字面量是去掉小数点的 32 位整数：不为负时为 `COMP-X`，为负时为 `COMP`。形参必须具有相同的描述。手册没有说明 64 位的情况：这样的字面量会被拒绝。
+- 以 `BY REFERENCE` 或 `BY CONTENT` 传递的数值字面量是去掉小数点的 32 位整数：不为负时为 `COMP-X`，为负时为 `COMP`。形参必须具有相同的描述。地址为 8 字节时也是如此：Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF804 中这句话没有条件，而旁边关于 `BY VALUE` 的那句区分了 32 位和 64 位。Visual COBOL 和 Enterprise Developer 3.0、Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 在这里根本不允许数值字面量。
 - NetCOBOL 的 `CALL` 参数中没有数值字面量（其 Language Reference 的 6.4.6，语法规则 8）。COBOL2002 的常量只在 `BY VALUE` 中，其中数值常量是 4 字节的二进制数（拡張仕様編 的 16.3.2，ユーザーズガイド 的 17.1.3）。两者在其他位置都会被拒绝。
-- `GOBACK` 和 `EXIT PROGRAM` 可以带 `GIVING` 或 `RETURNING`，后接整数、大小与系统区相同的数据项，或某数据项的 `ADDRESS OF`。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。更小的数据项会被拒绝，因为没有任何页面说明此时系统区的其余部分是什么。
-- 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。另一程序有 `RETURNING` 时，与 IBM 相同。
+- `GOBACK` 和 `EXIT PROGRAM` 可以带 `GIVING` 或 `RETURNING`，后接整数、大小与系统区相同的数据项，或某数据项的 `ADDRESS OF`。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。更小的数据项会被拒绝：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP（HRLHLHPDF907、HRLHLHPDFC06）都要求数据项具有系统区所需的字符位置数；返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。
+- 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。不是数字的数据项会被拒绝：HRLHLHPDF804 让它取得所返回内容的类型，但关于不用 `DIALECT"RM"` 的 RM/COBOL 程序的页面（Visual COBOL 8.0 的 GUID-DE0AF376）说它必须是数字，这里没有其他页面说得更多。另一程序有 `RETURNING` 时，与 IBM 相同。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
 - Java 翻译拒绝 `GOBACK` 和 `EXIT PROGRAM` 的 `GIVING`，以及对没有 `RETURNING` 的程序的 `CALL ... GIVING`。
 
@@ -347,7 +388,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 地址是解释器的地址，而不是计算机的地址：是数据项字节中的一个数，因此组项或文件的 `MOVE` 会将其保留下来。地址从不重复分配，因此指向已不存在的存储的指针，例如已结束的程序的 `LOCAL-STORAGE`、已被取消的程序的存储，或 `FREE` 已归还的存储，在使用时都是错误；同样，没有地址的 `LINKAGE` 数据项、`CALL` `NULL`，以及 `FREE` 一个不是 `ALLOCATE` 给出的地址，也都是错误。IBM 的手册说此时发生的事情是未定义的；cobc 3.2 会读取其他存储、崩溃或什么都不做。对 GnuCOBOL，这是我们所知的唯一差异，除此之外只是地址的数值不同。不带 `INITIALIZED` 的 `ALLOCATE` 给出零。调用者没有给出的形参，对 IBM 而言没有地址，与其手册所述相同；对 GnuCOBOL，其 `ADDRESS OF` 为 `NULL`，与 cobc 3.2 的做法相同。
 
-对 Micro Focus，在指令 `INITPTR`（默认打开）下，`INITIALIZE` 将指针设为 `NULL`。在 `NOINITPTR` 下，它保持指针不变。`INITIALIZE ... REPLACING DATA-POINTER BY` 或 `PROGRAM-POINTER BY` 某数据项，会把该种类的每个指针都设为该数据项，与 `SET` 相同。在指令 `FASTINIT`（默认打开）下，在组项的每个表中，先由第一个元素把其 `FILLER` 数据项和指针给予其他元素，再设置各数据项；在带 `OCCURS DEPENDING ON` 的表之后不这样做，在可变长度的数据项中也不这样做。`NOFASTINIT` 保持它们不变。`REPLACING OBJECT-REFERENCE` 会被拒绝，因为对象引用只对 IBM 执行；`REPLACING FUNCTION-POINTER` 对所有方言都会被拒绝，指针的类别对 IBM 和 GnuCOBOL 也会被拒绝。
+对 Micro Focus，在指令 `INITPTR`（默认打开）下，`INITIALIZE` 将指针设为 `NULL`。在 `NOINITPTR` 下，它保持指针不变。`INITIALIZE ... REPLACING DATA-POINTER BY` 或 `PROGRAM-POINTER BY` 某数据项，会把该种类的每个指针都设为该数据项，与 `SET` 相同。在指令 `FASTINIT`（默认打开）下，在组项的每个表中，先由第一个元素把其 `FILLER` 数据项和指针给予其他元素，再设置各数据项；在带 `OCCURS DEPENDING ON` 的表之后不这样做，在可变长度的数据项中也不这样做。`NOFASTINIT` 保持它们不变。这里的手册关于 `FASTINIT` 只有 HRLHLHPDF90B 中的那一句：它自己的页面（GUID-4ADDAE29）出现在 Visual COBOL 和 Enterprise Developer 5.0 至 11.0 的目录中，但不在已有的页面里，所以上述情况仍被拒绝。`REPLACING OBJECT-REFERENCE` 会被拒绝，因为对象引用只对 IBM 执行；`REPLACING FUNCTION-POINTER` 对所有方言都会被拒绝，指针的类别对 IBM 和 GnuCOBOL 也会被拒绝。没有任何页面说明 `FUNCTION-POINTER` 的大小，所以这样的数据项会被拒绝：Visual COBOL 和 Enterprise Developer 3.0 至 11.0 中它只出现在保留字表（MF12）、`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 不处理的类型中，以及一个用它重定义 `PIC S9(9) COMP-5` 的 `JSON GENERATE` 例子中（GUID-7D25F3CC）；Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 只有 C 的函数指针。
 
 使用 [CICS](cics.md) 时，`ADDRESS OF DFHCOMMAREA` 是 COMMAREA 的地址，`EXEC CICS ADDRESS COMMAREA` 给出的也是。`LINK` 执行的程序的存储在该程序结束后即不复存在，但 `GETMAIN` 得到的除外。
 
@@ -356,6 +397,8 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION`、`CONSOLE IS CRT`、`CURSOR` 和 `CRT STATUS` 在 `--dialect MF` 下按 Visual COBOL 8.0 的手册执行。没有终端时，需要在输入描述中提供[按键](input.md#按键)。这些都没有与编译器做过比较。编译后的程序（`cobaltite compile`）也执行这些内容。
 
 支持的有：通过 `AT` 和 `(line, column)` 指定的位置、作为多个字段的组项、用于清除的表意常量、颜色，以及 `WITH` 之后除下列以外的选项。在按编号调用的例程中，只有功能为 1 的 `X"AF"`，用于打开功能键。功能键起初是关闭的，因此 `ACCEPT` 会拒绝它们。
+
+`BACK` 和 `FORE`（如某个程序中的 `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7`）可以解析，但严格模式对所有方言都会报告，`run` 也拒绝它们：没有任何手册提到它们。指令 `MS` 的 `ACCEPT` 和 `DISPLAY` 页面（HRLHLHDMSO01U908 至 U911，Visual COBOL 和 Enterprise Developer 3.0 至 11.0 中相同）只有 `BACKGROUND-COLOR` 和 `FOREGROUND-COLOR`；保留字表中只有 ACUCOBOL-GT 的 `GO-BACK`；Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 中两个词都没有，并把 `MS` 的语法留给一本这里没有的书（Net Express 3.0 的 lrasyn 中的“Language Reference – Additional Topics”）。`BCOLOR` 和 `FCOLOR` 也不是语法：它们是 `CONTROL` 子句数据项值中的词，在程序运行时读取（HRLHLHPDF509）。
 
 手册没有说明以下内容，我们的做法如下：
 
@@ -473,7 +516,7 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 
 源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。
 
-对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项在 `cobol.dir` 与这些之间生效（仅 UNIX）；IDE 项目的 `DIALECT` 不会被读取。
+对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项在 `cobol.dir` 与这些之间生效（仅 UNIX）；IDE 项目的 `DIALECT` 不会被读取。`cob` 的选项中只读取这些文件里的 `-C`，其文本与 `$SET` 之后的相同（Visual COBOL 11.0 的 HRCDRHCDIR13）：可以用单引号、双引号或不加引号（Visual COBOL 11.0 的 HRCDRHCDIR13、4C、50 和 BT，8.0 的 GUID-5A026D58，Server Express 2.0 的 cyadir 和 prprep）。像 `-CNOMF` 这样与文本连写的 `-C` 不在任何手册中，不读取；那里的其他选项设置什么没有说明（Visual COBOL 和 Enterprise Developer 3.0 的 BKCYCYAENV、Net Express 3.0 的 fhname 中也没有）。
 
 严格模式下，`FLAG"OSVS"`、`FLAG"DOSVS"` 或 `FLAG"VSC2"` 加上 `FLAGAS"S"` 或 `"E"`（`DIALECT"OSVS"`、`"DOSVS"` 和 `"VSC21"` 到 `"VSC24"` 也会设置它们）会报告手册标为其他方言的语法，例如对 OS/VS COBOL 而言的 `EVALUATE` 或 `CALL` 的 `BY VALUE`（HRLHLHNOTN），范围是全部四个部、报表编写器、内部函数，以及 `COPY` 和 `REPLACE` 的 `LEADING` 与 `TRAILING`；省略的部分（如环境部）也会报告。其他方言的 `FLAG` 加上 `FLAGAS"S"` 或 `"E"` 会被拒绝。
 
@@ -489,7 +532,8 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 - Micro Focus 的 `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：使用 `DECIMAL-POINT IS COMMA` 时，下标中数字之间的逗号（如 `A(1,2)`）是小数点；这样的下标会被拒绝。逗号旁边有空格时它是分隔符，如 `A(1, 2)`。
 - Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
 - Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。与 `CASE` 同时使用时会被拒绝。
-- Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。
+- Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`），但制表符除外：编译器把制表符展开到其制表位（`SOURCETABSTOP`，HRCDRHCDIRCE），而没有哪一页说明这是否发生在查看第一列之前。第一列有制表符的程序不会被执行；`check` 给出警告。
+- Micro Focus 的 `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 从其所在位置起改变保留字，无论写在 `$SET` 中还是来自源程序之外（Visual COBOL 11.0 的 HRCDRHCDIR12、13、4C、50 和 5L，以及 Server Express 2.0 的 `cyadir.htm`）。`ADDRSV "w" ...` 保留一个或多个单词；`REMOVE "w" ...` 把它们从列表中去掉，使其可以作为名称。`ADDSYN "r" = "w"` 使一个非保留字代表保留字 `r`；`OVERRIDE` 对一对或多对单词这样做，并且此后 `r` 不再是保留字；`MAKESYN "r1" = "r2"` 使保留字 `r2` 代表 `r1`。`=` 两边必须有空格。不是保留字的单词不能被取别名，保留字也不能作为 `ADDSYN` 或 `OVERRIDE` 的新单词；这样的指令是错误。这些没有与编译器比较过。规则中的 `[names.words]` 对 Micro Focus 也适用。
 
 - **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `LITVAL-SIZE"4"`，只要它不依赖别的设置。
 - **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息。
@@ -528,7 +572,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 
 别名必须代表该方言保留的一个单词。方言没有其语法的保留字因此不能作为名称，但也不会被理解。
 
-GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 和 `[names.words]` 对其他方言会被拒绝：它们是 cobc 的选项，其语法只有 GnuCOBOL 才有。
+GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 对其他方言会被拒绝，`[names.words]` 则对 GnuCOBOL 和 Micro Focus 以外的方言会被拒绝；Micro Focus 也用指令改变其保留字（参见[源程序中的选项](#源程序中的选项)）。
 
 使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样。
 
@@ -593,6 +637,8 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 给出数字的函数的 `DISPLAY` | ✔ 对 GnuCOBOL；IBM 的手册中没有 |
 | 其他内部函数 | ✘ |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项 | ✔ |
+| Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节 | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q） |
+| Micro Focus 带表达式的 78 级常量 | ◐ 整数，不带 `OCCURS` 的数据项或字面量的 `LENGTH OF` 和 `SIZE OF`，以及 `LINKAGE SECTION` 中或 `EXTERNAL` 记录中数据项的 `NEXT` 和 `START OF`，此时从其 01 级数据项起算（HRLHLHPDF40R、HRLHLHEXAM0B）。其他情况从 `DATA DIVISION` 的起点起算，而其记录位于何处没有说明；带 `OCCURS` 的数据项的 `LENGTH OF` 是否为一次出现的长度也没有说明。这些以及 `DATE-COMPILED` 会被拒绝 |
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
 | 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序) |
 | DBCS 数据项、`PIC G` | ◐ 只对 IBM，且只限不依赖于其代码页的内容 |

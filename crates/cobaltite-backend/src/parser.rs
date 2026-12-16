@@ -111,6 +111,10 @@ impl GrammarParser {
         let tokens = TokenSeparator::new(Box::new(area));
         let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
         let comments = if opts.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+        let comments: Box<dyn Source> = match opts.dialect {
+            Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
+            None => comments,
+        };
         let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments))));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
@@ -187,6 +191,17 @@ impl Parser for GrammarParser {
                 comments: l.number_of_lines_with_comments().max(0) as usize,
             })
             .unwrap_or_default();
+        // Lines of which it is not known what they are: a program with them is not executed.
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        for problem in unclear {
+            if opts.executing {
+                accepted = false;
+                parse.messages().error(None, problem);
+            } else {
+                parse.messages().warn(None, problem);
+            }
+        }
         parse.done();
 
         if !accepted && parse.messages().errors.is_empty() {

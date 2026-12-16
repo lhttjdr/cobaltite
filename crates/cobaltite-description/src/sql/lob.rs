@@ -1,0 +1,901 @@
+//! The LOBs of Pro*COBOL: the locators which ALLOCATE gives, what SELECT puts into them, and the
+//! statements of LOBs (Pro*COBOL Programmer's Guide 10.2, chapter 13). Where the manual says
+//! that something is an error but not which, the statement is not supported.
+
+use super::*;
+use cobaltite_runtime::sql::{LobAttribute, LobPiece, LobRole, LobStatement, LobVerb};
+
+/// A locator of a LOB or a BFILE, by its handle.
+pub(super) struct Locator {
+    kind: HandleKind,
+    /// The LOB which it is for, if it is of an internal LOB which is initialized.
+    lob: Option<usize>,
+    /// Of a BFILE: the alias of its DIRECTORY and its FILENAME, if it is initialized.
+    file: Option<(String, String)>,
+    /// Of a BFILE: it was opened by this locator (Table 13-3, ISOPEN).
+    is_open: bool,
+    /// ENABLE BUFFERING, and whether something was written through the buffers since FLUSH.
+    buffering: bool,
+    unflushed: bool,
+    /// A READ by polling goes on from this offset.
+    reading: Option<u64>,
+    /// A WRITE by polling: where the next piece goes, what was written and what was wanted.
+    writing: Option<Writing>,
+}
+
+struct Writing {
+    at: u64,
+    written: u64,
+    wanted: u64,
+}
+
+impl Locator {
+    fn new(kind: HandleKind, lob: Option<usize>) -> Locator {
+        Locator { kind, lob, file: None, is_open: false, buffering: false, unflushed: false, reading: None, writing: None }
+    }
+}
+
+/// The value of an internal LOB: bytes of a BLOB, characters of a CLOB or an NCLOB.
+pub(super) struct Lob {
+    units: Vec<u32>,
+    origin: Origin,
+    /// OPEN, READ WRITE or READ ONLY (13-14).
+    open: Option<bool>,
+    /// FREE TEMPORARY freed it.
+    freed: bool,
+}
+
+#[derive(Clone, PartialEq)]
+enum Origin {
+    /// ALLOCATE made it empty (13-5).
+    Allocated,
+    /// CREATE TEMPORARY (13-10).
+    Temporary,
+    /// A statement got it from a table: at this database, before so many transactions ended
+    /// there, and whether the statement locked its row (13-3, 13-5).
+    Table { database: Option<String>, ended: u64, locked: bool },
+}
+
+/// In the words of the manual.
+fn kind_name(kind: HandleKind) -> &'static str {
+    match kind {
+        HandleKind::Blob => "BLOB",
+        HandleKind::Clob => "CLOB",
+        HandleKind::Nclob => "NCLOB",
+        HandleKind::Bfile => "BFILE",
+        HandleKind::Rowid => "ROWID",
+        HandleKind::Cursor => "cursor variable",
+        HandleKind::Context => "runtime context",
+    }
+}
+
+/// What fills a gap in a LOB, and what ERASE writes: zero bytes or spaces (13-10, 13-12).
+fn filler(kind: HandleKind) -> u32 {
+    if kind == HandleKind::Blob { 0 } else { ' ' as u32 }
+}
+
+/// The units of a value: bytes for a BLOB, characters for a CLOB.
+fn units_of(kind: HandleKind, value: &Value) -> Option<Vec<u32>> {
+    match (kind, value) {
+        (HandleKind::Blob, Value::Bytes(b)) => Some(b.iter().map(|&b| b as u32).collect()),
+        (HandleKind::Blob, Value::Text(t)) => Some(t.bytes().map(|b| b as u32).collect()),
+        (_, Value::Text(t)) => Some(t.chars().map(|c| c as u32).collect()),
+        _ => None,
+    }
+}
+
+/// A text of characters, or bytes.
+fn text_of_units(units: &[u32]) -> String {
+    units.iter().filter_map(|&u| char::from_u32(u)).collect()
+}
+
+fn bytes_of_units(units: &[u32]) -> Vec<u8> {
+    units.iter().map(|&u| u as u8).collect()
+}
+
+/// Bytes as a value of the description: hexadecimal, two digits for each.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// Writes `units` at the offset `at` (from 1), with fillers before them if it is after the end.
+fn write_at(data: &mut Vec<u32>, at: u64, units: &[u32], fill: u32) {
+    let start = (at - 1) as usize;
+    if data.len() < start {
+        data.resize(start, fill);
+    }
+    let end = start + units.len();
+    if data.len() < end {
+        data.resize(end, fill);
+    }
+    data[start..end].copy_from_slice(units);
+}
+
+/// The most LOBs which may be open at once (13-14).
+const OPEN_LOBS: usize = 32;
+/// The most BFILEs: the default of SESSION_MAX_OPEN_FILES, which the database may have otherwise.
+const OPEN_FILES: usize = 10;
+/// The longest alias of a DIRECTORY and FILENAME (13-13).
+const ALIAS: usize = 30;
+const FILENAME: usize = 255;
+/// Amounts and offsets are from 0 to 4 gigabytes (13-7).
+const MOST: u64 = 4 * 1024 * 1024 * 1024;
+
+impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// The host variables of a handle which a statement is for: those of a table as far as FOR
+    /// says, or all of it (13-6).
+    pub(super) fn each_of(&self, s: &Sql<M::Place>, host: &Host<M::Place>) -> Done<Vec<Host<M::Place>>> {
+        match host.occurs {
+            None => Ok(vec![host.clone()]),
+            Some(_) => Ok((1..=self.row_count(s, None)?).map(|i| host.occurrence(i)).collect()),
+        }
+    }
+
+    /// What a new handle of ALLOCATE has: an empty LOB for a BLOB, CLOB or NCLOB, while a BFILE
+    /// is initialized by FILE SET or by a statement which gets it (13-5, 13-6).
+    pub(super) fn allocated(&mut self, handle: u64, kind: HandleKind) {
+        match kind {
+            HandleKind::Blob | HandleKind::Clob | HandleKind::Nclob => {
+                self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Allocated, open: None, freed: false });
+                let lob = self.session.lobs.len() - 1;
+                self.session.locators.insert(handle, Locator::new(kind, Some(lob)));
+            }
+            HandleKind::Bfile => {
+                self.session.locators.insert(handle, Locator::new(kind, None));
+            }
+            HandleKind::Rowid => {
+                self.session.rowids.insert(handle, None);
+            }
+            HandleKind::Cursor | HandleKind::Context => {}
+        }
+    }
+
+    /// Refuses what the manual calls an error without telling which.
+    fn lob_error<T>(&self, s: &Sql<M::Place>, why: &str, pages: &str) -> Done<T> {
+        wrong(format!("not supported: {}, as {why}: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, {pages})", short(&s.text)))
+    }
+
+    /// The handle in a host variable of a LOB or a ROWID, which must have been allocated.
+    fn allocated_handle(&self, s: &Sql<M::Place>, h: &Host<M::Place>, kind: HandleKind) -> Done<u64> {
+        let handle = self.handle_of(h)?;
+        if self.session.handles.get(&handle) != Some(&kind) {
+            return wrong(format!("not supported: {}, as {} is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, 13-5, E-7)", short(&s.text), h.name));
+        }
+        Ok(handle)
+    }
+
+    // -- the values of handles in other statements ---------------------------
+
+    /// What the database gets for a host variable of a LOB or a ROWID: the text of a CLOB, the
+    /// bytes of a BLOB in hexadecimal, `directory/filename` of a BFILE; NULL if it is not
+    /// initialized. `None` for other handles.
+    pub(super) fn handle_value(&self, h: &Host<M::Place>) -> Done<Option<Option<String>>> {
+        let Some(kind) = h.handle else { return Ok(None) };
+        let handle = self.handle_of(h)?;
+        let not_allocated = || wrong(format!("{} is not allocated, so it has no value", h.name));
+        match kind {
+            HandleKind::Rowid => match self.session.rowids.get(&handle) {
+                Some(rowid) => Ok(Some(rowid.clone())),
+                None => not_allocated(),
+            },
+            HandleKind::Blob | HandleKind::Clob | HandleKind::Nclob | HandleKind::Bfile => {
+                let Some(locator) = self.session.locators.get(&handle).filter(|l| l.kind == kind) else { return not_allocated() };
+                if kind == HandleKind::Bfile {
+                    return Ok(Some(locator.file.as_ref().map(|(d, f)| format!("{d}/{f}"))));
+                }
+                let Some(lob) = locator.lob.map(|i| &self.session.lobs[i]) else { return Ok(Some(None)) };
+                if lob.freed {
+                    return wrong(format!("the temporary LOB of {} was freed, so it has no value", h.name));
+                }
+                if locator.unflushed {
+                    return wrong(format!("not supported: {} was written through the LOB Buffering Subsystem and not flushed: the manual says that a statement other than ASSIGN, READ and WRITE is an error then, but not which (Pro*COBOL Programmer's Guide 10.2, 13-7)", h.name));
+                }
+                Ok(Some(Some(if kind == HandleKind::Blob { hex(&bytes_of_units(&lob.units)) } else { text_of_units(&lob.units) })))
+            }
+            HandleKind::Cursor | HandleKind::Context => Ok(None),
+        }
+    }
+
+    /// Puts what a row has into a host variable of a LOB or a ROWID, which was allocated, as a
+    /// locator of what the statement got: the text of a CLOB, a text or `{ hex = ".." }` for a
+    /// BLOB, `directory/filename` for a BFILE. NULL is a locator which is not initialized, and
+    /// needs no indicator (13-8). Returns false if it is not of these.
+    pub(super) fn put_handle_value(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, cell: &Cell) -> Done<bool> {
+        let Some(kind) = h.handle.filter(|k| k.is_lob() || *k == HandleKind::Rowid) else { return Ok(false) };
+        let handle = self.allocated_handle(s, h, kind)?;
+        let value = match cell {
+            Cell::Null => None,
+            Cell::Value(v) => Some(v),
+        };
+        if kind == HandleKind::Rowid {
+            let rowid = match value {
+                None => None,
+                Some(Value::Text(t)) => Some(t.clone()),
+                Some(_) => return wrong(format!("in the description of the input, the ROWID for {} needs a text", h.name)),
+            };
+            self.session.rowids.insert(handle, rowid);
+        } else if kind == HandleKind::Bfile {
+            let file = match value {
+                None => None,
+                Some(Value::Text(t)) => match t.split_once('/') {
+                    Some((d, f)) => Some((d.to_string(), f.to_string())),
+                    None => return wrong(format!("in the description of the input, the BFILE for {} needs a text \"directory/filename\"", h.name)),
+                },
+                Some(_) => return wrong(format!("in the description of the input, the BFILE for {} needs a text \"directory/filename\"", h.name)),
+            };
+            let mut locator = Locator::new(kind, None);
+            locator.file = file;
+            self.session.locators.insert(handle, locator);
+        } else {
+            let lob = match value {
+                None => None,
+                Some(v) => {
+                    let Some(units) = units_of(kind, v) else {
+                        let what = if kind == HandleKind::Blob { "a text or bytes" } else { "a text" };
+                        return wrong(format!("in the description of the input, the {} for {} needs {what}", kind_name(kind), h.name));
+                    };
+                    // The row of a LOB which is changed must be locked, by FOR UPDATE, or by the
+                    // INSERT or UPDATE whose RETURNING gives it (13-5).
+                    let w = words(&s.text);
+                    let locked = w.windows(2).any(|p| p[0] == "FOR" && p[1] == "UPDATE") || w.first().is_some_and(|f| f == "INSERT" || f == "UPDATE");
+                    let database = self.at.as_ref().map(|(_, name)| name.clone());
+                    let ended = self.session.transactions.get(&database).copied().unwrap_or(0);
+                    self.session.lobs.push(Lob { units, origin: Origin::Table { database, ended, locked }, open: None, freed: false });
+                    Some(self.session.lobs.len() - 1)
+                }
+            };
+            self.session.locators.insert(handle, Locator::new(kind, lob));
+        }
+        if let Some(i) = &h.indicator {
+            self.set_place(i, &Value::Number(Decimal::new(if value.is_some() { 0 } else { -1 }, 0)))?;
+        }
+        Ok(true)
+    }
+
+    /// Before COMMIT, or a data definition statement, which commits: all LOBs must be closed,
+    /// and what was written through the buffers flushed (13-7, 13-9).
+    pub(super) fn before_commit(&self, s: &Sql<M::Place>) -> Done<()> {
+        if self.session.lobs.iter().any(|l| l.open.is_some()) {
+            return self.lob_error(s, "a LOB is open", "13-9");
+        }
+        if self.session.locators.values().any(|l| l.unflushed) {
+            return self.lob_error(s, "a LOB was written through the LOB Buffering Subsystem and not flushed", "13-7");
+        }
+        Ok(())
+    }
+
+    /// After a transaction ended: the locators of LOBs of tables are no more for them (13-3),
+    /// and ROLLBACK discards the LOBs which are open (13-9).
+    pub(super) fn transaction_ended(&mut self, database: Option<String>, rolls_back: bool) {
+        *self.session.transactions.entry(database).or_default() += 1;
+        if rolls_back {
+            for lob in &mut self.session.lobs {
+                lob.open = None;
+            }
+        }
+    }
+
+    // -- the statements of LOBs ----------------------------------------------
+
+    fn role<'l>(l: &'l LobStatement<M::Place>, role: LobRole) -> Option<&'l Host<M::Place>> {
+        l.hosts.iter().find(|(r, _)| *r == role).map(|(_, h)| h)
+    }
+
+    /// An amount, an offset or a length: from 0 to 4 gigabytes (13-7).
+    fn lob_number(&self, s: &Sql<M::Place>, h: &Host<M::Place>) -> Done<u64> {
+        let HostValue::Item(p) = &h.value else { unreachable!("it is an integer") };
+        match self.number(p)?.to_integer().and_then(|n| u64::try_from(n).ok()).filter(|&n| n <= MOST) {
+            Some(n) => Ok(n),
+            None => self.lob_error(s, &format!("{} is not from 0 to 4 gigabytes", h.name), "13-7"),
+        }
+    }
+
+    /// An offset, 1 if it is not given (13-8).
+    fn offset(&self, s: &Sql<M::Place>, h: Option<&Host<M::Place>>) -> Done<u64> {
+        let Some(h) = h else { return Ok(1) };
+        match self.lob_number(s, h)? {
+            0 => self.lob_error(s, &format!("the offset {} is 0, and the first position is 1", h.name), "13-10, 13-15"),
+            n => Ok(n),
+        }
+    }
+
+    fn put_number(&mut self, h: &Host<M::Place>, n: u64) -> Done<()> {
+        let HostValue::Item(p) = &h.value else { unreachable!("it is an integer") };
+        self.set_place(p, &Value::Number(Decimal::new(n as i128, 0)))
+    }
+
+    /// The handle of a locator, which must be allocated, and its kind.
+    fn locator(&self, s: &Sql<M::Place>, h: &Host<M::Place>) -> Done<(u64, HandleKind)> {
+        let kind = h.handle.expect("the IR allows only locators");
+        Ok((self.allocated_handle(s, h, kind)?, kind))
+    }
+
+    /// The LOB of a locator of an internal LOB, which must be initialized and valid.
+    fn internal(&self, s: &Sql<M::Place>, h: &Host<M::Place>, what: &str) -> Done<(u64, usize)> {
+        let (handle, kind) = self.locator(s, h)?;
+        if kind == HandleKind::Bfile {
+            return self.lob_error(s, &format!("{} is a BFILE, which {what} is not for", h.name), "13-8 to 13-17");
+        }
+        let Some(i) = self.session.locators[&handle].lob else {
+            return self.lob_error(s, &format!("the LOB of {} is not initialized", h.name), "13-10, 13-15");
+        };
+        let lob = &self.session.lobs[i];
+        if lob.freed {
+            return self.lob_error(s, &format!("the temporary LOB of {} was freed", h.name), "13-13");
+        }
+        if let Origin::Table { database, ended, .. } = &lob.origin {
+            if self.session.transactions.get(database).copied().unwrap_or(0) != *ended {
+                let text = format!("not supported: {}, as the LOB of {} is of a table, and the transaction in which it was got ended: the manual says that its locator is then not for it, but not what happens (Pro*COBOL Programmer's Guide 10.2, 13-3)", short(&s.text), h.name);
+                return wrong(text);
+            }
+        }
+        Ok((handle, i))
+    }
+
+    /// The same, for a statement which changes the LOB: it must not be opened READ ONLY, and
+    /// the row of a LOB of a table must be locked (13-5, 13-14). Of what ALLOCATE made empty,
+    /// which is of no table, the manual does not say whether it can be changed.
+    fn changed(&self, s: &Sql<M::Place>, h: &Host<M::Place>, what: &str) -> Done<(u64, usize)> {
+        let (handle, i) = self.internal(s, h, what)?;
+        let lob = &self.session.lobs[i];
+        match &lob.origin {
+            Origin::Allocated => {
+                let text = format!("not supported: {}, as the LOB of {} is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
+                return wrong(text);
+            }
+            Origin::Table { locked: false, .. } => {
+                let text = format!("not supported: {}, as the row of the LOB of {} is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
+                return wrong(text);
+            }
+            _ => {}
+        }
+        if lob.open == Some(false) {
+            return self.lob_error(s, &format!("the LOB of {} is open READ ONLY", h.name), "13-15");
+        }
+        Ok((handle, i))
+    }
+
+    /// Only ASSIGN, READ and WRITE work with a locator for which buffering is enabled, and
+    /// not when another locator buffers the same LOB (13-7).
+    fn not_buffered(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64) -> Done<()> {
+        let lob = self.session.locators[&handle].lob;
+        let buffered = |l: &Locator| l.buffering && (lob.is_none() || l.lob == lob);
+        if self.session.locators[&handle].buffering || lob.is_some() && self.session.locators.values().any(buffered) {
+            return self.lob_error(s, &format!("buffering is enabled for {} or for its LOB", h.name), "13-7");
+        }
+        Ok(())
+    }
+
+    /// The file of an initialized BFILE, as the description has it, if it is there.
+    fn file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64) -> Done<(String, String, Option<&'a crate::Bfile>)> {
+        let Some((d, f)) = self.session.locators[&handle].file.clone() else {
+            return self.lob_error(s, &format!("the BFILE of {} is not initialized", h.name), "13-14, 13-15");
+        };
+        let description: &'a Description = self.description;
+        let found = description.bfiles.iter().find(|b| b.directory == d && b.filename == f);
+        Ok((d, f, found))
+    }
+
+    /// The length of the buffer of READ and WRITE in bytes: WITH LENGTH, else that of the host
+    /// variable (13-16).
+    fn buffer_room(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>) -> Done<usize> {
+        let room = match &buffer.value {
+            HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
+            HostValue::Item(p) => {
+                let size = self.m.bytes(p)?.len();
+                size - buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0).min(size)
+            }
+        };
+        match Self::role(l, LobRole::Length) {
+            None => Ok(room),
+            Some(h) => match self.lob_number(s, h)? as usize {
+                n if n > room => wrong(format!("not supported: {}, as WITH LENGTH {} is {n}, but {} has {room} bytes", short(&s.text), h.name, buffer.name)),
+                n => Ok(n),
+            },
+        }
+    }
+
+    /// The data in the buffer of WRITE: as much as WITH LENGTH says, else that of VARCHAR or
+    /// of its length field, else all of it.
+    fn buffer_data(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>, kind: HandleKind) -> Done<Vec<u32>> {
+        let given = Self::role(l, LobRole::Length).is_some();
+        let room = self.buffer_room(s, l, buffer)?;
+        let bytes: Vec<u8> = match (&buffer.value, &buffer.external) {
+            (HostValue::Varying { text, .. }, _) if given => self.m.bytes(text)?[..room].to_vec(),
+            (HostValue::Varying { .. }, _) => self.host_text(&buffer.value)?.into_bytes(),
+            (HostValue::Item(p), Some(e)) => {
+                let k = e.kind.varying().unwrap_or(0);
+                if given || k == 0 { self.m.bytes(p)?[k..k + room].to_vec() } else { self.external_data(buffer, e)?.0.to_vec() }
+            }
+            (HostValue::Item(p), None) => self.m.bytes(p)?[..room].to_vec(),
+        };
+        if kind == HandleKind::Blob {
+            return Ok(bytes.iter().map(|&b| b as u32).collect());
+        }
+        match String::from_utf8(bytes) {
+            Ok(t) => Ok(t.chars().map(|c| c as u32).collect()),
+            Err(_) => wrong(format!("not supported: {}, as {} does not have characters of UTF-8", short(&s.text), buffer.name)),
+        }
+    }
+
+    /// Puts what READ read into the buffer: a CLOB padded with spaces, the length of VARCHAR
+    /// set; the rest of the buffer is left for a BLOB.
+    fn put_buffer(&mut self, buffer: &Host<M::Place>, data: &[u8], is_text: bool) -> Done<()> {
+        let n = data.len();
+        match &buffer.value {
+            HostValue::Varying { length, text } => {
+                self.m.bytes_mut(text)?[..n].copy_from_slice(data);
+                self.set_place(length, &Value::Number(Decimal::new(n as i128, 0)))
+            }
+            HostValue::Item(p) => {
+                let k = buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0);
+                let bytes = self.m.bytes_mut(p)?;
+                if k > 0 {
+                    write_prefix(n as i64, &mut bytes[..k]);
+                }
+                bytes[k..k + n].copy_from_slice(data);
+                if is_text && k == 0 {
+                    bytes[k + n..].fill(b' ');
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// The statements of LOBs (13-8 to 13-19).
+    pub(super) fn lob_statement(&mut self, s: &Sql<M::Place>, l: &LobStatement<M::Place>) -> Done<Result2> {
+        let mut result = Result2::default();
+        let source = Self::role(l, LobRole::Source);
+        let target = Self::role(l, LobRole::Target);
+        // Locators of different databases cannot be mixed (13-7).
+        let databases: Vec<&Option<String>> = [source, target]
+            .into_iter()
+            .flatten()
+            .filter_map(|h| self.handle_of(h).ok())
+            .filter_map(|handle| self.session.locators.get(&handle)?.lob)
+            .filter_map(|i| match &self.session.lobs[i].origin {
+                Origin::Table { database, .. } => Some(database),
+                _ => None,
+            })
+            .collect();
+        if databases.windows(2).any(|d| d[0] != d[1]) {
+            return self.lob_error(s, "its locators are of different databases", "13-7");
+        }
+        // Only ASSIGN, READ and WRITE work with buffering, and those for buffering.
+        let with_buffering = matches!(l.verb, LobVerb::Assign | LobVerb::Read | LobVerb::Write { .. } | LobVerb::EnableBuffering | LobVerb::DisableBuffering | LobVerb::FlushBuffer);
+        if !with_buffering && !matches!(l.verb, LobVerb::Describe) {
+            for h in [source, target].into_iter().flatten() {
+                let (handle, _) = self.locator(s, h)?;
+                self.not_buffered(s, h, handle)?;
+            }
+        }
+        match l.verb {
+            LobVerb::Append => {
+                let (src, dst) = (source.expect("APPEND has a source"), target.expect("APPEND has a target"));
+                self.same_kind(s, src, dst, "13-8")?;
+                let (_, from) = self.internal(s, src, "APPEND")?;
+                let (_, to) = self.changed(s, dst, "APPEND")?;
+                let units = self.session.lobs[from].units.clone();
+                self.session.lobs[to].units.extend(units);
+            }
+            LobVerb::Assign => {
+                let (src, dst) = (source.expect("ASSIGN has a source"), target.expect("ASSIGN has a target"));
+                self.same_kind(s, src, dst, "13-9")?;
+                let (from, _) = self.locator(s, src)?;
+                let (to, kind) = self.locator(s, dst)?;
+                if self.session.locators[&from].unflushed {
+                    return self.lob_error(s, &format!("{} was written through the LOB Buffering Subsystem and not flushed", src.name), "13-7, 13-9");
+                }
+                if kind != HandleKind::Bfile {
+                    self.internal(s, src, "ASSIGN")?;
+                }
+                // Both refer to the same LOB, or file; a BFILE is open only by the locator which
+                // opened it (13-9, 13-14).
+                let (lob, file) = (self.session.locators[&from].lob, self.session.locators[&from].file.clone());
+                let mut locator = Locator::new(kind, lob);
+                locator.file = file;
+                locator.buffering = self.session.locators[&to].buffering;
+                self.session.locators.insert(to, locator);
+            }
+            LobVerb::Close => {
+                let src = source.expect("CLOSE has a source");
+                let (handle, kind) = self.locator(s, src)?;
+                if kind == HandleKind::Bfile {
+                    let (.., found) = self.file(s, src, handle)?;
+                    // No error if the BFILE exists but is not open (13-9).
+                    if !self.session.locators[&handle].is_open && found.is_none() {
+                        return self.lob_error(s, &format!("the BFILE of {} is not open, and is not in `bfiles` of the description of the input", src.name), "13-9");
+                    }
+                    self.session.locators.get_mut(&handle).expect("it is allocated").is_open = false;
+                } else {
+                    let (_, i) = self.internal(s, src, "CLOSE")?;
+                    if self.session.lobs[i].open.is_none() {
+                        return self.lob_error(s, &format!("the LOB of {} is not open", src.name), "13-9");
+                    }
+                    self.session.lobs[i].open = None;
+                }
+            }
+            LobVerb::Copy => {
+                let (src, dst) = (source.expect("COPY has a source"), target.expect("COPY has a target"));
+                self.same_kind(s, src, dst, "13-10")?;
+                let amount = self.lob_number(s, Self::role(l, LobRole::Amount).expect("COPY has an amount"))?;
+                let from_at = self.offset(s, Self::role(l, LobRole::SourceAt))?;
+                let to_at = self.offset(s, Self::role(l, LobRole::TargetAt))?;
+                let (_, from) = self.internal(s, src, "COPY")?;
+                let (to_handle, to) = self.changed(s, dst, "COPY")?;
+                // It stops at the end of the source without an error (13-10).
+                let units: Vec<u32> = self.session.lobs[from].units.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
+                let fill = filler(self.session.locators[&to_handle].kind);
+                write_at(&mut self.session.lobs[to].units, to_at, &units, fill);
+            }
+            LobVerb::CreateTemporary => {
+                let src = source.expect("CREATE TEMPORARY has a source");
+                let (handle, kind) = self.locator(s, src)?;
+                if kind == HandleKind::Bfile {
+                    return self.lob_error(s, &format!("{} is a BFILE, and a temporary LOB is a BLOB, CLOB or NCLOB", src.name), "13-10");
+                }
+                self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Temporary, open: None, freed: false });
+                let lob = self.session.lobs.len() - 1;
+                let buffering = self.session.locators[&handle].buffering;
+                let mut locator = Locator::new(kind, Some(lob));
+                locator.buffering = buffering;
+                self.session.locators.insert(handle, locator);
+            }
+            LobVerb::Describe => result = self.lob_describe(s, l)?,
+            LobVerb::DisableBuffering | LobVerb::EnableBuffering => {
+                let src = source.expect("it has a source");
+                let enable = l.verb == LobVerb::EnableBuffering;
+                let (handle, _) = self.internal(s, src, if enable { "ENABLE BUFFERING" } else { "DISABLE BUFFERING" })?;
+                let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
+                if !enable && locator.unflushed {
+                    let text = format!("not supported: {}, as what was written through the buffers of {} is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)", short(&s.text), src.name);
+                    return wrong(text);
+                }
+                locator.buffering = enable;
+            }
+            LobVerb::Erase => {
+                let src = source.expect("ERASE has a source");
+                let amount_host = Self::role(l, LobRole::Amount).expect("ERASE has an amount");
+                let amount = self.lob_number(s, amount_host)?;
+                let at = self.offset(s, Self::role(l, LobRole::SourceAt))?;
+                let (handle, i) = self.changed(s, src, "ERASE")?;
+                let fill = filler(self.session.locators[&handle].kind);
+                let units = &mut self.session.lobs[i].units;
+                let start = ((at - 1) as usize).min(units.len());
+                let end = start.saturating_add(amount as usize).min(units.len());
+                units[start..end].fill(fill);
+                self.put_number(amount_host, (end - start) as u64)?;
+            }
+            LobVerb::FileCloseAll => {
+                for locator in self.session.locators.values_mut() {
+                    locator.is_open = false;
+                }
+            }
+            LobVerb::FileSet => {
+                let file = target.expect("FILE SET has a file");
+                let (handle, kind) = self.locator(s, file)?;
+                if kind != HandleKind::Bfile {
+                    return self.lob_error(s, &format!("{} is not a BFILE", file.name), "13-13");
+                }
+                let alias = self.host_text(&Self::role(l, LobRole::Directory).expect("FILE SET has an alias").value)?;
+                let filename = self.host_text(&Self::role(l, LobRole::Filename).expect("FILE SET has a file name").value)?;
+                if alias.len() > ALIAS || filename.len() > FILENAME {
+                    return self.lob_error(s, "the alias of the DIRECTORY is longer than 30 bytes, or the FILENAME longer than 255", "13-13");
+                }
+                let mut locator = Locator::new(kind, None);
+                locator.file = Some((alias, filename));
+                self.session.locators.insert(handle, locator);
+            }
+            LobVerb::FlushBuffer => {
+                let src = source.expect("FLUSH BUFFER has a source");
+                let (handle, _) = self.internal(s, src, "FLUSH BUFFER")?;
+                let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
+                if !locator.buffering {
+                    return self.lob_error(s, &format!("buffering is not enabled for {}", src.name), "13-13");
+                }
+                locator.unflushed = false;
+            }
+            LobVerb::FreeTemporary => {
+                let src = source.expect("FREE TEMPORARY has a source");
+                let (handle, i) = self.internal(s, src, "FREE TEMPORARY")?;
+                if self.session.lobs[i].origin != Origin::Temporary {
+                    return self.lob_error(s, &format!("the LOB of {} is not temporary", src.name), "13-13");
+                }
+                self.session.lobs[i].freed = true;
+                self.session.lobs[i].open = None;
+                // The locator is not initialized then (13-13).
+                self.session.locators.get_mut(&handle).expect("it is allocated").lob = None;
+            }
+            LobVerb::Load => {
+                let (file, dst) = (source.expect("LOAD has a file"), target.expect("LOAD has a target"));
+                let amount = self.lob_number(s, Self::role(l, LobRole::Amount).expect("LOAD has an amount"))?;
+                let from_at = self.offset(s, Self::role(l, LobRole::SourceAt))?;
+                let to_at = self.offset(s, Self::role(l, LobRole::TargetAt))?;
+                let (handle, kind) = self.locator(s, file)?;
+                if kind != HandleKind::Bfile {
+                    return self.lob_error(s, &format!("{} is not a BFILE", file.name), "13-7, 13-14");
+                }
+                let content = self.open_file(s, file, handle, "LOAD")?;
+                let (to_handle, to) = self.changed(s, dst, "LOAD")?;
+                // No conversion of characters (13-14); it stops at the end of the file.
+                let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
+                let to_kind = self.session.locators[&to_handle].kind;
+                let units: Vec<u32> = if to_kind == HandleKind::Blob {
+                    bytes.iter().map(|&b| b as u32).collect()
+                } else {
+                    match String::from_utf8(bytes) {
+                        Ok(t) => t.chars().map(|c| c as u32).collect(),
+                        Err(_) => return wrong(format!("not supported: {}, as what it loads from the BFILE of {} into a {} is not characters of UTF-8", short(&s.text), file.name, kind_name(to_kind))),
+                    }
+                };
+                write_at(&mut self.session.lobs[to].units, to_at, &units, filler(to_kind));
+            }
+            LobVerb::Open { write } => {
+                let src = source.expect("OPEN has a source");
+                let (handle, kind) = self.locator(s, src)?;
+                if kind == HandleKind::Bfile {
+                    if write {
+                        return self.lob_error(s, "a BFILE cannot be written, so it cannot be opened READ WRITE", "13-14");
+                    }
+                    let (d, f, found) = self.file(s, src, handle)?;
+                    if found.is_none() {
+                        return wrong(format!("not supported: {}, as the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)", short(&s.text)));
+                    }
+                    if self.session.locators[&handle].is_open {
+                        return wrong(format!("not supported: {}, as {} opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name));
+                    }
+                    if self.session.locators.values().filter(|l| l.is_open).count() >= OPEN_FILES {
+                        return wrong(format!("not supported: {}, as {OPEN_FILES} BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES", short(&s.text)));
+                    }
+                    self.session.locators.get_mut(&handle).expect("it is allocated").is_open = true;
+                } else {
+                    let (_, i) = self.internal(s, src, "OPEN")?;
+                    if self.session.lobs[i].open.is_some() {
+                        return wrong(format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name));
+                    }
+                    if self.session.lobs.iter().filter(|l| l.open.is_some()).count() >= OPEN_LOBS {
+                        return self.lob_error(s, "32 LOBs are open, and that is the most", "13-14");
+                    }
+                    self.session.lobs[i].open = Some(write);
+                }
+            }
+            LobVerb::Read => result = self.lob_read(s, l)?,
+            LobVerb::Trim => {
+                let src = source.expect("TRIM has a source");
+                let length = self.lob_number(s, Self::role(l, LobRole::Length).expect("TRIM has a length"))?;
+                let (_, i) = self.changed(s, src, "TRIM")?;
+                let now = self.session.lobs[i].units.len();
+                if length as usize > now {
+                    return self.lob_error(s, &format!("the new length is {length}, more than the {now} of the LOB"), "13-17");
+                }
+                self.session.lobs[i].units.truncate(length as usize);
+            }
+            LobVerb::Write { append, piece } => self.lob_write(s, l, append, piece)?,
+        }
+        Ok(result)
+    }
+
+    /// APPEND, ASSIGN and COPY are for LOBs of one type (13-8 to 13-10).
+    fn same_kind(&self, s: &Sql<M::Place>, a: &Host<M::Place>, b: &Host<M::Place>, pages: &str) -> Done<()> {
+        if a.handle != b.handle {
+            let (x, y) = (kind_name(a.handle.expect("a locator")), kind_name(b.handle.expect("a locator")));
+            return self.lob_error(s, &format!("{} is a {x}, but {} is a {y}", a.name, b.name), pages);
+        }
+        Ok(())
+    }
+
+    /// The content of the file of a BFILE, which must be open by the locator, and in the
+    /// description (13-15).
+    fn open_file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64, what: &str) -> Done<&'a [u8]> {
+        let (d, f, found) = self.file(s, h, handle)?;
+        if !self.session.locators[&handle].is_open {
+            let text = format!("not supported: {}, as {} did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of {what} (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)", short(&s.text), h.name);
+            return wrong(text);
+        }
+        match found {
+            Some(b) => Ok(&b.content),
+            None => wrong(format!("the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input")),
+        }
+    }
+
+    /// READ, in one piece, or by polling: when the amount is 0 or more than fits into the
+    /// buffer, each READ gives the next piece, and that which reaches the end gives NOT FOUND,
+    /// with the amount of the last piece (13-15).
+    fn lob_read(&mut self, s: &Sql<M::Place>, l: &LobStatement<M::Place>) -> Done<Result2> {
+        let src = Self::role(l, LobRole::Source).expect("READ has a source");
+        let buffer = Self::role(l, LobRole::Buffer).expect("READ has a buffer");
+        let amount_host = Self::role(l, LobRole::Amount).expect("READ has an amount");
+        let amount = self.lob_number(s, amount_host)?;
+        let at = self.offset(s, Self::role(l, LobRole::SourceAt))?;
+        let room = self.buffer_room(s, l, buffer)?;
+        let (handle, kind) = self.locator(s, src)?;
+        let units: Vec<u32> = if kind == HandleKind::Bfile {
+            self.open_file(s, src, handle, "READ")?.iter().map(|&b| b as u32).collect()
+        } else {
+            let (_, i) = self.internal(s, src, "READ")?;
+            self.session.lobs[i].units.clone()
+        };
+        let reading = self.session.locators[&handle].reading;
+        let polling = reading.is_some() || amount == 0 || amount as usize > room;
+        let start = reading.unwrap_or(at);
+        let left = units.len().saturating_sub((start - 1) as usize);
+        // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
+        let wanted = if polling { left } else { left.min(amount as usize) };
+        let mut taken = 0;
+        let mut data = Vec::new();
+        for &u in units.iter().skip((start - 1) as usize).take(wanted) {
+            if kind == HandleKind::Blob || kind == HandleKind::Bfile {
+                if data.len() == room {
+                    break;
+                }
+                data.push(u as u8);
+            } else {
+                let c = char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER);
+                if data.len() + c.len_utf8() > room {
+                    break;
+                }
+                let mut b = [0; 4];
+                data.extend_from_slice(c.encode_utf8(&mut b).as_bytes());
+            }
+            taken += 1;
+        }
+        if taken == 0 && wanted > 0 {
+            return wrong(format!("not supported: {}, as {} has no room for a character", short(&s.text), buffer.name));
+        }
+        let at_end = taken == left;
+        let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
+        locator.reading = if polling && !at_end { Some(start + taken as u64) } else { None };
+        let is_text = kind == HandleKind::Clob || kind == HandleKind::Nclob;
+        if taken > 0 {
+            self.put_buffer(buffer, &data, is_text)?;
+        }
+        self.put_number(amount_host, taken as u64)?;
+        // The end is NOT FOUND when polling, or when there was nothing to read (13-15).
+        if left == 0 || polling && at_end {
+            let ending = Ending { code: not_found(self.description, s), message: Some("ORA-01403: no data found".into()), ..Ending::default() };
+            return Ok(Result2 { ending, ..Result2::default() });
+        }
+        Ok(Result2::default())
+    }
+
+    /// WRITE, in one piece, or by polling with FIRST, NEXT and LAST, after which the amount is
+    /// what was written; less than what FIRST wanted is an error (13-17).
+    fn lob_write(&mut self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, append: bool, piece: LobPiece) -> Done<()> {
+        let dst = Self::role(l, LobRole::Target).expect("WRITE has a target");
+        let buffer = Self::role(l, LobRole::Buffer).expect("WRITE has a buffer");
+        let amount_host = Self::role(l, LobRole::Amount).expect("WRITE has an amount");
+        let amount = self.lob_number(s, amount_host)?;
+        let given_at = Self::role(l, LobRole::TargetAt);
+        let (handle, kind) = self.locator(s, dst)?;
+        if kind == HandleKind::Bfile {
+            return self.lob_error(s, "a BFILE cannot be written", "13-14");
+        }
+        let (_, i) = self.changed(s, dst, "WRITE")?;
+        let data = self.buffer_data(s, l, buffer, kind)?;
+        let length = self.session.lobs[i].units.len() as u64;
+        let writing = self.session.locators[&handle].writing.as_ref().map(|w| (w.at, w.written, w.wanted));
+        let at = match (piece, writing) {
+            (LobPiece::One | LobPiece::First, Some(_)) => {
+                return wrong(format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+            }
+            (LobPiece::Next | LobPiece::Last, None) => {
+                return wrong(format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+            }
+            (LobPiece::Next | LobPiece::Last, Some(_)) if given_at.is_some() => {
+                return wrong(format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text)));
+            }
+            (_, Some((at, ..))) => at,
+            _ if append => length + 1,
+            _ => self.offset(s, given_at)?,
+        };
+        let units: &[u32] = match piece {
+            LobPiece::One if data.len() < amount as usize => {
+                return self.lob_error(s, &format!("the buffer has {} units, less than the amount {amount}", data.len()), "13-17");
+            }
+            LobPiece::One => &data[..amount as usize],
+            _ => &data,
+        };
+        let buffering = self.session.locators[&handle].buffering;
+        // Through the buffers only at the end, or before it (13-7).
+        if buffering && at > length + 1 {
+            return self.lob_error(s, "with buffering it writes after the end of the LOB, which would need fillers", "13-7");
+        }
+        write_at(&mut self.session.lobs[i].units, at, units, filler(kind));
+        let n = units.len() as u64;
+        let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
+        locator.unflushed |= buffering;
+        match piece {
+            LobPiece::One => self.put_number(amount_host, n)?,
+            LobPiece::First => locator.writing = Some(Writing { at: at + n, written: n, wanted: amount }),
+            LobPiece::Next => locator.writing = Some(Writing { at: at + n, written: writing.map_or(0, |w| w.1) + n, wanted: writing.map_or(0, |w| w.2) }),
+            LobPiece::Last => {
+                locator.writing = None;
+                let (written, wanted) = (writing.map_or(0, |w| w.1) + n, writing.map_or(0, |w| w.2));
+                self.put_number(amount_host, written)?;
+                if written < wanted {
+                    return self.lob_error(s, &format!("it wrote {written} in all, less than the amount {wanted} of WRITE FIRST"), "13-17");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// DESCRIBE: each attribute into its host variable; SQLERRD(3) tells how many (13-18, 13-19).
+    fn lob_describe(&mut self, s: &Sql<M::Place>, l: &LobStatement<M::Place>) -> Done<Result2> {
+        let src = Self::role(l, LobRole::Source).expect("DESCRIBE has a source");
+        let (handle, kind) = self.locator(s, src)?;
+        let into: Vec<&Host<M::Place>> = l.hosts.iter().filter(|(r, _)| *r == LobRole::Into).map(|(_, h)| h).collect();
+        let is_file = kind == HandleKind::Bfile;
+        for (&attribute, &h) in l.attributes.iter().zip(&into) {
+            let name = match attribute {
+                LobAttribute::ChunkSize => "CHUNKSIZE",
+                LobAttribute::Directory => "DIRECTORY",
+                LobAttribute::FileExists => "FILEEXISTS",
+                LobAttribute::FileName => "FILENAME",
+                LobAttribute::IsOpen => "ISOPEN",
+                LobAttribute::IsTemporary => "ISTEMPORARY",
+                LobAttribute::Length => "LENGTH",
+            };
+            let for_files = matches!(attribute, LobAttribute::Directory | LobAttribute::FileExists | LobAttribute::FileName);
+            let for_internal = matches!(attribute, LobAttribute::ChunkSize | LobAttribute::IsTemporary);
+            if for_files && !is_file || for_internal && is_file {
+                let what = if is_file { "BLOBs, CLOBs and NCLOBs" } else { "BFILEs" };
+                return self.lob_error(s, &format!("{name} is only for {what}, and {} is a {}", src.name, kind_name(kind)), "Table 13-3");
+            }
+            let value: Value = match attribute {
+                LobAttribute::ChunkSize => {
+                    return wrong(format!("not supported: {}, as CHUNKSIZE is what the database chooses (Pro*COBOL Programmer's Guide 10.2, Table 13-3)", short(&s.text)));
+                }
+                LobAttribute::Directory | LobAttribute::FileName => {
+                    let (d, f, _) = self.file(s, src, handle)?;
+                    Value::Text(if attribute == LobAttribute::Directory { d } else { f })
+                }
+                LobAttribute::FileExists => Value::Number(Decimal::new(self.file(s, src, handle)?.2.is_some() as i128, 0)),
+                LobAttribute::IsOpen if is_file => Value::Number(Decimal::new(self.session.locators[&handle].is_open as i128, 0)),
+                LobAttribute::IsOpen => {
+                    let (_, i) = self.internal(s, src, "DESCRIBE")?;
+                    Value::Number(Decimal::new(self.session.lobs[i].open.is_some() as i128, 0))
+                }
+                LobAttribute::IsTemporary => {
+                    let (_, i) = self.internal(s, src, "DESCRIBE")?;
+                    Value::Number(Decimal::new((self.session.lobs[i].origin == Origin::Temporary) as i128, 0))
+                }
+                LobAttribute::Length if is_file => {
+                    let (d, f, found) = self.file(s, src, handle)?;
+                    match found {
+                        Some(b) => Value::Number(Decimal::new(b.content.len() as i128, 0)),
+                        None => return wrong(format!("the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input")),
+                    }
+                }
+                LobAttribute::Length => {
+                    self.not_buffered(s, src, handle)?;
+                    let (_, i) = self.internal(s, src, "DESCRIBE")?;
+                    Value::Number(Decimal::new(self.session.lobs[i].units.len() as i128, 0))
+                }
+            };
+            // A text which is cut: the indicator has its length (13-19).
+            let mut indicated = 0;
+            match &value {
+                Value::Text(t) => {
+                    let room = match &h.value {
+                        HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
+                        HostValue::Item(p) => self.m.bytes(p)?.len(),
+                    };
+                    if t.len() > room {
+                        indicated = t.len() as i128;
+                        let end = (0..=room).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
+                        self.set_host(h, &Value::Text(t[..end].to_string()))?;
+                        self.truncated = true;
+                    } else {
+                        self.set_host(h, &value)?;
+                    }
+                }
+                _ => self.set_host(h, &value)?,
+            }
+            if let Some(i) = &h.indicator {
+                self.set_place(i, &Value::Number(Decimal::new(indicated, 0)))?;
+            }
+        }
+        Ok(Result2 { count: Some(l.attributes.len()), ..Result2::default() })
+    }
+}

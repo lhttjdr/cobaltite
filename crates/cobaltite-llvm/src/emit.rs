@@ -2846,6 +2846,9 @@ impl<'a> Gen<'a> {
         }
         let programs = self.programs;
         let program = self.program;
+        if programs[program].oracle.is_some() {
+            self.oracle_call(name, length, arguments, then);
+        }
         let (yes, no) = (self.label(), self.label());
         let (how, item) = match returning {
             None => (cobaltite_native::RETURNS_NONE, None),

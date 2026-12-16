@@ -52,9 +52,14 @@ impl ReservedWords {
     fn nxt1(&mut self) -> Option<Data> {
         let d = self.next_part()?;
         if let Data::Tree(t) = &d {
-            // The directives of Micro Focus which change the reserved words, such as OSVS.
+            // The directives of Micro Focus which change the reserved words, such as OSVS, or
+            // ADDSYN.
             if let Some(directive) = as_directive(t).filter(|_| self.dialect.name == "MF") {
-                self.dialect = self.dialect.with_directives([directive]);
+                self.dialect = self.dialect.with_directives([directive.clone()]);
+                if let Some(text) = set_text(&directive) {
+                    let text = self.dialect.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+                    self.problems.extend(self.dialect.set_words(&text, &mut self.words));
+                }
             }
             return Some(d);
         }

@@ -45,9 +45,10 @@ text which the grammar does not know is skipped and reported. How old each versi
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ✘ |
+| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ◐ the Language References of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, pages of that of Server Express 5.0, and other books of Object COBOL 4.1 and 4.1.20 and Server Express 1.0 and 2.0, from the Wayback Machine: see [reference](../reference/README.md) |
 | `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – | ✘ |
-| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ pages of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) |
+| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ the Language References of 3.0 to 9.0, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) with pages of other books; none of 2.x: see [reference](../reference/README.md) |
+| | Visual COBOL, Enterprise Developer 10.0, 11.0 (`LANGLEVEL` 23, 24; taken as `MF:22`) ⁶ | manual, in part ¹ | ◐ | ◐ | ◐ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | nothing | ◐ | ✘ | ✘ | – | ◐ release notes |
@@ -91,10 +92,10 @@ others, which store binary items in other sizes.
 ⁵ From the language references and the migration guide, with what updates (PTFs)
 added to each version. What came with an update is taken to be there from the start.
 
-⁶ The numbers are the levels of the directive `MFLEVEL`: 10 is COBOL 3.2, 11 Net
+⁶ The numbers are the levels of the directive `MFLEVEL` (`LANGLEVEL` since 11.0): 10 is COBOL 3.2, 11 Net
 Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 its 3.0 and 22 its 8.0.
-All are in [dialect-versions.md](dialect-versions.md). The words of levels 23 (10.0)
-and 24 (11.0) are not known.
+All are in [dialect-versions.md](dialect-versions.md). Levels 23 (10.0) and 24 (11.0)
+reserve the words of 22, as their tables are the same.
 
 ⁷ Those on which GnuCOBOL and the manual of IBM agree.
 
@@ -105,6 +106,59 @@ syntax which the standard does not have and strict mode does not report.
 ⁹ Programs can be executed by this standard. It leaves layouts to compilers, so they are those of
 GnuCOBOL, and `cobaltite layout` marks what depends on that with `!`. The rules, and how each is
 known, are in [ISO1985.toml](../crates/cobaltite-rules/rules/ISO1985.toml).
+
+### Precompilers
+
+Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`). No option chooses its version, so
+each row tells how far that version's programs are understood. The columns are those above, and
+**Running**: how far `--input` executes its SQL, with answers from a [description](input.md#sql).
+
+| Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁵ | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁵ | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [reference](../reference/README.md), also in Japanese |
+
+¹¹ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
+(G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
+[todo.md](todo.md) name them at each point: for example the pseudotypes, `WHENEVER ... DO CALL`, and
+`COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
+points.
+
+¹² No version of Pro\*COBOL is chosen: the statements of all versions are taken in any, so those which
+came later, such as the statements of LOBs in 8.1.5 and `ENABLE THREADS` in 8.1.6, are not reported for
+an older one. SQL which the grammar does not know is skipped and reported, as for other precompilers.
+
+¹³ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own
+programs use some of them as host variables. See todo.md.
+
+¹⁴ The same for each version. Executed: queries, cursors (also scrollable ones, and `WITH HOLD`),
+`INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
+indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
+`WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
+runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, the flags of
+`SQLWARN` (also from an answer) and a text cut in characters for `PIC N`, the SQLCA which MODE=ORACLE needs in
+the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR,
+VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
+[Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
+COMMON_PARSER, DEFINE and NESTED. Refused, with the reason: `FETCH` and `CLOSE` of a
+cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
+What else is open is in todo.md.
+
+¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,
+`SQL-ROWID` or ANSI dynamic SQL; 8.1.5 has them, and runtime contexts, but says "Multithreaded
+applications are not supported in Pro\*COBOL"; 8.1.6 adds `ENABLE THREADS` and THREADS=YES. From 11.1
+on, `COMMON_PARSER=YES` does not take a host variable without a colon in `INTO`; its default, `NO`, is
+taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refuses it. With DBMS=V7 or V8
+a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
+for it (10-6).
 
 ### Compilers which are not compared
 
@@ -136,7 +190,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 52 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 53 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -147,10 +201,36 @@ They are compared with the parameter only where it is known how they are passed:
 | --- | --- |
 | IBM | a remark: its Language Reference allows this only `BY VALUE` |
 | GnuCOBOL | `COMP-5` of 4 bytes if it fits, else of 8; always 8 with a decimal point, which is dropped. Measured with cobc 3.2 |
-| Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. With addresses of 8 bytes it is refused, as the manual tells only of 32 bits |
+| Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. Also with addresses of 8 bytes: the sentence of HRLHLHPDF804 has no condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart |
 | NetCOBOL | refused: its Language Reference has no numeric literal among the arguments of `CALL` |
 | COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
 | the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
+
+### Parameterized sections of Micro Focus
+
+Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
+HRLHLHPDF601), which `PERFORM` gives arguments (format 4 in GUID-FF194F09) and which can be used as functions
+(GUID-7241BE36). 10.0 and 11.0 have neither these pages nor format 4 of `PERFORM`. `check` tells:
+
+- The types of parameters, of the `RETURNING` item and of locals of `DECLARE`: `BINARY-CHAR` and the others of
+  `binary-*`, `FLOAT-SHORT`, `FLOAT-LONG`, `POINTER` or a `TYPEDEF` (HRLHLHPDF601, GUID-E7356F19). A local cannot
+  have a `TYPEDEF` which is a group (GUID-A509BE56, 9.0 to 11.0).
+- Parameters with a default value come last and are `BY VALUE`, and the value has to fit (HRLHLHPDF601).
+- A `PERFORM` or a function needs an argument for each parameter without a default, and no more than there are
+  parameters. Each argument has to be one which `MOVE` could move to the parameter, `BY CONTENT` needs a parameter
+  `BY REFERENCE`, and what is passed `BY REFERENCE` has the `TYPEDEF` of the parameter or the same description,
+  except that a `TYPEDEF` of one `PIC X` takes any `PIC X`. The `RETURNING` item has to be one which `MOVE` could move
+  to the item after `RETURNING` of the `PERFORM` (GUID-7241BE36, GUID-FF194F09).
+- A paragraph in a parameterized section cannot be performed (GUID-4987D1E4).
+- What `DECLARE` declares is known from there to the end of its paragraph or section, and so are the parameters in
+  their section (GUID-E7356F19, GUID-A3B817EE). The pages call that the innermost block and name paragraphs,
+  sections and methods as blocks, but do not tell whether a statement such as `IF` is one as well, in 9.0 to
+  11.0; it is taken not to be.
+
+Not told, and not checked: the type of a parameter or `RETURNING` item without `AS` (the examples of GUID-B798A606
+leave it out); whether `BY VALUE` and `BY REFERENCE` of the argument have to be those of the parameter (GUID-7241BE36)
+or the section's win (GUID-FF194F09); which constants can be passed `BY REFERENCE`; and pointers `BY VALUE`. Such
+sections are not executed.
 
 ### Products which programs use
 
@@ -233,6 +313,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Fixed, free, variable, TANDEM format | ✔ |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
+| `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler. `PREFIXING` and `SUFFIXING` put their words before and after the names after a level number but `FILLER`, after `REDEFINES` but in an entry of level 01, the names and qualifiers after `RENAMES`, and in `OCCURS` the index names and the names and qualifiers after `KEY IS`; other references to these names are not changed. A copybook with `ADDRESS` in it is left out, as the page also names address names, which it does not explain. `JOINING w AS PREFIX` without `DISJOINING` puts `w-` before the names after a level number and after `REDEFINES` but in an entry of level 01, and `AS SUFFIX` `-w` after them; for Fujitsu only for its descriptors of `XMDLIB` and `XFDLIB`, also in level 01 (NetCOBOL V11.1 Language Reference). With `DISJOINING` it replaces the parts of words up to or from a hyphen. Elsewhere the copybook is left out, with a problem |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive; one over more lines refuses the program, as does any of them where the precompiler is not that of Oracle (`--sql oracle`). A symbol is defined by `EXEC ORACLE DEFINE` or by `-D`, as by `DEFINE=` of the precompiler. Pro\*COBOL defines some symbols itself where it is installed, of which its manual names CMS, MVS, UNIX and VMS: unless defined, these refuse the program. Any other symbol counts as not defined, and a remark names those which did (G 2-18) |
 | `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; `--` is not. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`, see input.md) it is refused; the default is `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
@@ -282,20 +363,20 @@ For Micro Focus, from its Language Reference:
 - Items in floating point, larger ones and parts of items are refused.
 - A numeric literal which is passed `BY REFERENCE` or `BY CONTENT` is an integer of 32 bits without its
   decimal point: in `COMP-X` if it is not negative, in `COMP` if it is. The parameter has to have the same
-  description. The manual tells nothing of 64 bits: there such a literal is refused.
+  description. So it is with addresses of 8 bytes as well: Visual COBOL and Enterprise Developer 4.0 to 11.0 have the sentence in HRLHLHPDF804 without a condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart. Visual COBOL and Enterprise Developer 3.0, Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 have no numeric literals there at all.
 - NetCOBOL has no numeric literal among the arguments of `CALL` (6.4.6 of its Language Reference, syntax
   rule 8). COBOL2002 has constants only in `BY VALUE`, where a numeric one is 4 bytes in binary (16.3.2 of
   the 拡張仕様編, 17.1.3 of the ユーザーズガイド). Both are refused elsewhere.
 - `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
   system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
   as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
-  there. A smaller item is refused, as no page tells what the rest of the area then has.
+  there. A smaller item is refused: EXIT and STOP (HRLHLHPDF907, HRLHLHPDFC06) want an item with the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0; that the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has.
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
   other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
   gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
-  stops with an error. With a program which has `RETURNING` it is as for IBM.
+  stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. An item which is not a number is refused: HRLHLHPDF804 has it take the type of what is given back, but the page on programs of RM/COBOL without `DIALECT"RM"` (GUID-DE0AF376 of Visual COBOL 8.0) says that it has to be a number, and no other page here tells more. With a program which has `RETURNING` it is as for IBM.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation refuses `GIVING` of `GOBACK` and `EXIT PROGRAM`, and `CALL ... GIVING` of a program
@@ -606,9 +687,9 @@ For Micro Focus, `INITIALIZE` sets pointers to `NULL` with the directive `INITPT
 `NOINITPTR` it leaves them as they are. `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
 each pointer of that kind to it, as `SET` would. With the directive `FASTINIT`, which is on by default, in each table
 of groups the first element gives its `FILLER` items and pointers to the other elements before the items are set;
-not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them.
+not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them. Of `FASTINIT` the manuals here have only that sentence of HRLHLHPDF90B: its own page (GUID-4ADDAE29) is in the tables of contents of Visual COBOL and Enterprise Developer 5.0 to 11.0, but not among the pages, so the cases above stay refused.
 `REPLACING OBJECT-REFERENCE` is refused, as object references are only executed for IBM, and `REPLACING
-FUNCTION-POINTER` is refused for all, as are the categories of pointers for IBM and GnuCOBOL.
+FUNCTION-POINTER` is refused for all, as are the categories of pointers for IBM and GnuCOBOL. No page tells the size of `FUNCTION-POINTER`, so such items are refused: Visual COBOL and Enterprise Developer 3.0 to 11.0 have it only in the table of reserved words (MF12), in what `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` leave out, and in an example of `JSON GENERATE` which redefines a `PIC S9(9) COMP-5` with one (GUID-7D25F3CC); Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 only have function pointers of C.
 
 With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and so is what `EXEC CICS ADDRESS COMMAREA`
 gives. The storage of a program which `LINK`
@@ -625,6 +706,14 @@ Supported are positions by `AT` and `(line, column)`, groups as several fields, 
 something, colours, and the options after `WITH` but those below. Of the routines which are called by a number only
 `X"AF"` with the function 1 is there, which switches function keys on. At first they are off, so
 `ACCEPT` refuses them.
+
+`BACK` and `FORE`, as in `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7`, which one program has, are parsed, but strict mode reports
+them for all dialects and `run` refuses them: no manual has them. The pages of `ACCEPT` and `DISPLAY` of the directive `MS`
+(HRLHLHDMSO01U908 to U911, the same in Visual COBOL and Enterprise Developer 3.0 to 11.0) have only `BACKGROUND-COLOR` and
+`FOREGROUND-COLOR`; the tables of reserved words have only `GO-BACK` of ACUCOBOL-GT; Net Express 3.0 to 4.0, Server Express
+2.0 and Object COBOL 4.1 have neither word, and leave the syntax of `MS` to a book which is not here ("Language Reference –
+Additional Topics", lrasyn of Net Express 3.0). `BCOLOR` and `FCOLOR` are no syntax either: they are words in the value of the
+item of a `CONTROL` clause, read when the program runs (HRLHLHPDF509).
 
 The manual does not tell these, and we do what is written here:
 
@@ -809,7 +898,7 @@ COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
 one they are refused. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
-folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read.
+folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
 In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
 
@@ -845,7 +934,19 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
 - `FOLD-CALL-NAME"UPPER"` of Micro Focus (HRCDRHCDIR3F): the names which `CALL` and `CANCEL` use are in upper
   case, as they are without `CASE` anyway. With `CASE` it is refused.
 - `MFCOMMENT` and `NOMFCOMMENT` of Micro Focus (HRCDRHCDIR4F) can be given anywhere: a line with `*` in its first
-  column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`.
+  column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`. So is a line with a
+  control character below the space in its first column (the sequence number in HRLHLHINTR01U905 and
+  HRLHLHCPRO01U979 of Visual COBOL 8.0, and in `lrintr` and `lrcpro` of Net Express 3.0 to 4.0 and Server Express
+  2.0), but for a tab: the compiler puts tabs to their stops (`SOURCETABSTOP`, HRCDRHCDIRCE), and no page tells
+  whether it does so before it looks at the first column. A program with a tab there is not executed; `check` warns.
+- `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` of Micro Focus change the reserved words from where they
+  stand, in `$SET` or from outside the source (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0, and
+  `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out
+  of the list, so that they can be names. `ADDSYN "r" = "w"` makes a word which is not reserved stand for the
+  reserved word `r`; `OVERRIDE` does so for one or more pairs, and `r` is then no reserved word; `MAKESYN "r1" = "r2"`
+  makes the reserved word `r2` stand for `r1`. The `=` must have spaces around it. What is not a reserved word cannot
+  be aliased, nor can a reserved word be the new word of `ADDSYN` or `OVERRIDE`; such a directive is an error. These
+  were not compared with the compiler. The words of `[names.words]` of the rules are for Micro Focus as well.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
   GnuCOBOL they stay for all which follow. An option which is too late in the file to count for what it should, such as
   `$SET NOTRUNC` between two programs, is refused.
@@ -944,8 +1045,9 @@ The reserved words of GnuCOBOL, and the lists of `-freserved-words` (`acu`, `bs2
 `cobc --list-reserved` of 3.2 gives with them, without those which it calls context sensitive. A list in a file of
 one's own is not supported. `[names.words]` changes the words of the list. A word which GnuCOBOL reserves and these
 do not is a name where the source declares it; used as a keyword, strict mode reports it, as cobc does not compile
-anything then. What `$SET` with `OVERRIDE` frees is not looked at there. `names.reserved-words` and
-`[names.words]` are refused for other dialects: they are options of cobc, whose syntax only GnuCOBOL has.
+anything then. What `$SET` with `OVERRIDE` frees is not looked at there. `names.reserved-words` is refused for
+other dialects, and `[names.words]` for all but GnuCOBOL and Micro Focus, which changes its words with directives too
+(see [Options in the source](#options-in-the-source)).
 
 With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
 the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in
@@ -1027,6 +1129,8 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `DISPLAY` of a function which gives a number | ✔ for GnuCOBOL; the manual of IBM does not have it |
 | Other intrinsic functions | ✘ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
+| `BINARY (n)`, `COMP-5 (n)` and the like of Micro Focus, with n bytes | ◐ where the bytes hold every value of the picture, as any other binary item; with fewer bytes no page tells what happens to a number which does not fit (HRLHLHPDF40Q) |
+| Level 78 constants of Micro Focus with expressions | ◐ integers, `LENGTH OF` and `SIZE OF` an item without `OCCURS` or a literal, and `NEXT` and `START OF` an item in the `LINKAGE SECTION` or in an `EXTERNAL` record, where they count from its level 01 item (HRLHLHPDF40R, HRLHLHEXAM0B). Elsewhere they count from the start of the `DATA DIVISION`, and where its records lie is not told; nor whether `LENGTH OF` an item with `OCCURS` is that of one occurrence. These, and `DATE-COMPILED`, are refused |
 | `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs) |
 | DBCS items, `PIC G` | ◐ only for IBM, and only what does not depend on their code page |

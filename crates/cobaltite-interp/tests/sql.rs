@@ -912,8 +912,17 @@ fn blocks_of_pl_sql() {
     assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string())), (":N".to_string(), Some("7".to_string()))]);
     let local = "SQL{EXECUTE DECLARE V NUMBER; BEGIN SELECT PRICE INTO V FROM CUST; END;}. DISPLAY SQLCODE.";
     assert_eq!(run("other-sql = { sqlcode = -6550 }", local).0, ("-0000006550\n".to_string(), Ok(0)));
-    let errors = lowered_for(&source("SQL{EXECUTE BEGIN UPDATE T SET A = :NAMES; END;}."), true).map(|p| p[0].to_string()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: :NAMES, as a table in a block of PL/SQL")), "{errors:?}");
+    // A host table goes to the block whole, which is executed once; it is not set (G 6-11).
+    let tables = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3) MOVE 2 TO N.
+        SQL{EXECUTE BEGIN pkg.load(:NAMES, :N); END;}. DISPLAY SQLCODE.";
+    let toml = answer("EXECUTE BEGIN pkg.load(...", "with = { 'NAMES(1)' = 'a', 'NAMES(3)' = 'c', N = 2 }\nsqlcode = 0");
+    let (shown, d) = run(&toml, tables);
+    assert_eq!(shown, ("+0000000000\n".to_string(), Ok(0)));
+    let names: Vec<_> = d.statements()[0].values.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, [":NAMES(1)", ":NAMES(2)", ":NAMES(3)", ":N"]);
+    let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\nNAMES = 'z'");
+    let (shown, _) = run(&toml, tables);
+    assert!(shown.1.as_ref().is_err_and(|e| e.contains("only as input of PL/SQL")), "{shown:?}");
 }
 
 /// A host variable in START WITH of Oracle (G E-60) is one of the statement.
@@ -1701,6 +1710,19 @@ SQL{CLOSE EMPCURSOR}.
     let (out, result, _) = outcome_with(toml, &program(&plain), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
     assert_eq!(out, expected);
+    // A NUMBER which is not coerced comes in the internal format of Oracle (11-14), only the
+    // bytes of the number (G 8.0.5, 4-13).
+    let internal = procedure
+        .replace("        MOVE DISPLAY-LENGTH TO SELDVLN(J)\n", "        MOVE 10 TO SELDVLN(J)\n")
+        .replace("    MOVE 1 TO SELDVTYP(J)\n", "    IF SELDVTYP(J) NOT = 2 MOVE 1 TO SELDVTYP(J) END-IF\n")
+        .replace(
+            "DISPLAY \"[\" SEL-DV(2) \"]\".\nDISPLAY \"[\" SEL-DV(3) \"]\".",
+            "IF SEL-DV(2)(1:3) = X'C24D37' AND SEL-DV(2)(4:7) = SPACES DISPLAY 'NUMBER2' END-IF.\nIF SEL-DV(3)(1:4) = X'C2055333' AND SEL-DV(3)(5:6) = SPACES DISPLAY 'NUMBER3' END-IF.",
+        );
+    assert_ne!(internal, procedure);
+    let (out, result, _) = outcome_with(toml, &program(&internal), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert!(out.contains("[MARTIN    ]\nNUMBER2\nNUMBER3\n"), "{out}");
 }
 
 /// EXECUTE ... USING DESCRIPTOR of Oracle dynamic SQL Method 4 (G 11-17, 11-29, 11-30): a statement
@@ -1919,6 +1941,19 @@ fn var_and_arraylen_of_pro_cobol() {
     let toml = "[[sql]]\nstatement = \"SELECT X INTO :SAL FROM T\"\nrows = [[3.456]]\n";
     let procedure = "SQL{SELECT X INTO :SAL FROM T}. IF SAL = 3.46 DISPLAY 'ROUND' END-IF. DISPLAY SQLCODE.";
     assert_eq!(run(toml, decl, procedure), ("ROUND\n+0000000000\n".to_string(), Ok(0)));
+    // VARNUM and NUMBER are in the internal format of Oracle, with a length byte for VARNUM
+    // (Table 4-13 on 4-38; 8.0.5, 4-13, 4-19), DATE in 7 bytes (Table 4-3 on 4-4).
+    let decl = "01 VN PIC X(22). EXEC SQL VAR VN IS VARNUM END-EXEC.
+        01 NB PIC X(21) VALUE ALL 'Z'. EXEC SQL VAR NB IS NUMBER END-EXEC.
+        01 DT PIC X(7). EXEC SQL VAR DT IS DATE END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B, C INTO :VN, :NB, :DT FROM T\"\nrows = [[-2767, 1234567, '1994-10-17 13:23:12']]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VN, C = :DT\"\nwith = { VN = -2767, DT = '1994-10-17 13:23:12' }\nsqlcode = 0\n";
+    let procedure = "SQL{SELECT A, B, C INTO :VN, :NB, :DT FROM T}.
+        IF VN(1:5) = X'043D4A2266' DISPLAY 'VARNUM' END-IF.
+        IF NB(1:5) = X'C402182E44' AND NB(6:1) = 'Z' DISPLAY 'NUMBER' END-IF.
+        IF DT = X'77C20A110E180D' DISPLAY 'DATE' END-IF.
+        SQL{UPDATE T SET A = :VN, C = :DT}. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("VARNUM\nNUMBER\nDATE\n+0000000000\n".to_string(), Ok(0)));
 
     // With ANSI dynamic SQL, TYPE and LENGTH can be those of the external datatype of VAR
     // (Table 11-2 on 11-12), which is RAW here instead of the character string of PIC X.
@@ -1951,6 +1986,14 @@ fn var_and_arraylen_of_pro_cobol() {
     let procedure = "MOVE 2 TO DIM. MOVE 'AA' TO TBL(1). MOVE 'BB' TO TBL(2). MOVE 'CC' TO TBL(3). MOVE 'DD' TO TBL(4). MOVE 'EE' TO TBL(5).
         SQL{INSERT INTO T1 (A) VALUES (:TBL)}. DISPLAY SQLCODE SQLERRD(3).";
     assert_eq!(run(toml, decl, procedure), ("+0000000000+0000000002\n".to_string(), Ok(0)));
+    // And as many elements go to a block of PL/SQL (G 6-12).
+    let toml = "[[sql]]\nstatement = \"EXECUTE BEGIN :DIM := median(:TBL, :DIM); END;\"\nwith = { 'TBL(1)' = 'AA', 'TBL(2)' = 'BB', DIM = 2 }\nsqlcode = 0\n";
+    let procedure = "MOVE 2 TO DIM. MOVE 'AA' TO TBL(1). MOVE 'BB' TO TBL(2). MOVE 'CC' TO TBL(3).
+        SQL{EXECUTE BEGIN :DIM := median(:TBL, :DIM); END;}. DISPLAY SQLCODE.";
+    let (out, result, d) = outcome_for(toml, &program(decl, procedure), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let names: Vec<_> = d.statements()[0].values.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, [":DIM", ":TBL(1)", ":TBL(2)"]);
 
     // What the manual does not allow is refused.
     let refused = |declarations: &str, expected: &str| {
@@ -1959,6 +2002,13 @@ fn var_and_arraylen_of_pro_cobol() {
     };
     refused("01 DIM2 PIC S9(4) COMP. 01 TBL PIC X OCCURS 2. EXEC SQL ARRAYLEN TBL (DIM2) END-EXEC.", "as the dimension of ARRAYLEN has to be a 4-byte integer host variable");
     refused("01 DIM PIC S9(9) COMP. 01 ONE PIC X. EXEC SQL ARRAYLEN ONE (DIM) END-EXEC.", "as ARRAYLEN is for a host table");
+    // With ARRAYLEN ... EXECUTE for one host table of EXECUTE ... USING, each one needs it (G 6-13).
+    let tables = "01 DIM PIC S9(9) COMP VALUE 3. 01 II PIC S9(9) COMP. 01 INTTAB PIC S9(9) COMP OCCURS 3. 01 INTTAB2 PIC S9(9) COMP OCCURS 3.
+        EXEC SQL ARRAYLEN INTTAB (DIM) EXECUTE END-EXEC.";
+    let execute = |using: &str| lowered_for(&program(tables, &format!("SQL{{EXECUTE S1 USING {using}}}.")), true).map(|_| ()).map_err(|e| e.join("\n"));
+    assert_eq!(execute(":INTTAB, :II, :INTTAB"), Ok(()));
+    let error = execute(":INTTAB, :INTTAB2, :INTTAB").unwrap_err();
+    assert!(error.contains("INTTAB2 is a host table without ARRAYLEN ... EXECUTE"), "{error}");
     refused("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "as VARCHAR needs at least 3");
     let errors = lowered_for(&program("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "DISPLAY 'X'."), false).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("as VAR is of Pro*COBOL")), "{errors:?}");
@@ -2284,4 +2334,234 @@ fn ansi_types_of_bytes() {
         SQL{OPEN c}. SQL{SET DESCRIPTOR 'out' COUNT = 1}. SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T9, REF DATA = :VO}.
         SQL{FETCH c INTO DESCRIPTOR 'out'}. DISPLAY '[' VO(3:3) ']' SQLCODE.";
     assert_eq!(run(toml, fetch), ("[abc]+000000000\n".to_string(), Ok(0)));
+}
+
+/// Pro*COBOL: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB and SQL-BFILE
+/// are the pseudotypes of host variables (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+/// SQL-CONTEXT is as long as the S9(9) COMP items which the manual passes for one (12-5, 12-6,
+/// where it also says that CONTEXT FREE puts a null pointer in it); the others are handles, as
+/// long as an address, to the memory which ALLOCATE gives (E-7, E-37).
+#[test]
+fn pseudotypes_of_pro_cobol_are_host_variables() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let decl = "01 CUR-VAR SQL-CURSOR. 01 MY-CTX SQL-CONTEXT. 01 MY-ROWID SQL-ROWID.
+        01 A-BLOB SQL-BLOB. 01 A-CLOB SQL-CLOB. 01 MY-NCLOB SQL-NCLOB. 01 A-BFILE SQL-BFILE.";
+    let procedure = "MOVE 5 TO MY-CTX. DISPLAY MY-CTX. SQL{ALLOCATE :MY-ROWID}. SQL{ALLOCATE :A-BLOB}. SQL{ALLOCATE :A-CLOB}.
+        SQL{ALLOCATE :MY-NCLOB}. SQL{ALLOCATE :A-BFILE}.
+        SQL{INSERT INTO T VALUES (:CUR-VAR, :MY-ROWID, :A-BLOB, :A-CLOB, :MY-NCLOB, :A-BFILE)}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &program(decl, procedure), true);
+    assert_eq!((out.as_str(), result), ("+000000005\n+0000000000\n", Ok(0)));
+}
+
+/// The handles of Pro*COBOL: ALLOCATE and FREE of cursor variables and locators, the runtime
+/// contexts of CONTEXT ALLOCATE, USE and FREE, each with its own cursors, and ENABLE THREADS
+/// (G 12-5 to 12-7, 14-29, E-7, E-14, E-15, E-27, E-37).
+#[test]
+fn handles_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 CUR-VAR SQL-CURSOR. 01 CTX1 SQL-CONTEXT. 01 CTX2 SQL-CONTEXT. 01 A-BLOB SQL-BLOB. 01 NAME PIC X(5). 01 N PIC S9(9) COMP.
+            01 LOCS. 05 BLOBS SQL-BLOB OCCURS 3.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |given: &[&str], toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options(given));
+        (out, result)
+    };
+    let why = |given: &[&str], procedure: &str| lowered_with(&program(procedure), options(given)).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    // CONTEXT FREE puts a null pointer into it.
+    let contexts = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT ALLOCATE :CTX2}. DISPLAY CTX1. DISPLAY CTX2.
+        SQL{CONTEXT FREE :CTX1}. DISPLAY CTX1. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], "", contexts), ok("+000000001\n+000000002\n+000000000\n+0000000000\n"));
+    // Each context has its own cursors: C1 is opened in both, and not in the default one.
+    let toml = answer("SELECT NAME FROM CUST", "rows = [['A']]\nrepeat = true");
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}.";
+    let both = format!(
+        "{declare} SQL{{CONTEXT ALLOCATE :CTX1}}. SQL{{CONTEXT ALLOCATE :CTX2}}.
+        SQL{{CONTEXT USE :CTX1}}. SQL{{OPEN C1}}. SQL{{CONTEXT USE :CTX2}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.
+        SQL{{CONTEXT USE DEFAULT}}. SQL{{FETCH C1 INTO :NAME}}."
+    );
+    let (out, result) = run(&[], &toml, &both);
+    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :NAME".to_string()));
+    // A context which is not allocated, or no more.
+    let freed = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT FREE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}.";
+    assert!(run(&[], "other-sql = { sqlcode = 0 }", freed).1.unwrap_err().contains("the runtime context in :CTX1 of CONTEXT USE is not allocated"));
+    assert!(run(&[], "", "SQL{CONTEXT FREE :CTX1}.").1.unwrap_err().contains("as :CTX1 is not allocated"));
+    // ALLOCATE and FREE of a cursor variable and a locator; FREE once more is not known.
+    let handles = "SQL{ALLOCATE :CUR-VAR}. SQL{ALLOCATE :A-BLOB}. SQL{FREE :A-BLOB}. SQL{FREE :CUR-VAR}. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], "", handles), ok("+0000000000\n"));
+    assert!(run(&[], "", "SQL{ALLOCATE :CUR-VAR}. SQL{FREE :CUR-VAR}. SQL{FREE :CUR-VAR}.").1.unwrap_err().contains("as :CUR-VAR is not allocated"));
+    // A table of locators, as far as FOR says, or all of it.
+    assert_eq!(run(&[], "", "MOVE 2 TO N. SQL{FOR :N ALLOCATE :BLOBS}. SQL{FOR :N FREE :BLOBS}. DISPLAY SQLCODE."), ok("+0000000000\n"));
+    assert!(run(&[], "", "MOVE 2 TO N. SQL{FOR :N ALLOCATE :BLOBS}. SQL{FREE :BLOBS}.").1.unwrap_err().contains("as :BLOBS(3) is not allocated"));
+    assert!(why(&[], "SQL{ALLOCATE :N}.").contains("ALLOCATE :N needs a host variable of type SQL-CURSOR, SQL-ROWID"));
+    assert!(why(&[], "SQL{CONTEXT ALLOCATE :CUR-VAR}.").contains("needs a host variable of type SQL-CONTEXT"));
+    assert!(why(&[], "SQL{CONTEXT USE :N}.").contains("needs a host variable of type SQL-CONTEXT"));
+    // ENABLE THREADS needs THREADS=YES, and then each statement a context of its own.
+    assert!(why(&[], "SQL{ENABLE THREADS}.").contains("ENABLE THREADS needs the precompiler option THREADS=YES"));
+    let threads = "SQL{ENABLE THREADS}. SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}. DISPLAY SQLCODE.";
+    assert_eq!(run(&["THREADS=YES"], "other-sql = { sqlcode = 0 }", threads), ok("+0000000000\n"));
+    let outside = "SQL{ENABLE THREADS}. SQL{DELETE FROM T}.";
+    assert!(why(&["THREADS=YES"], outside).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
+    let default = "SQL{ENABLE THREADS}. SQL{CONTEXT USE DEFAULT}. SQL{DELETE FROM T}.";
+    assert!(why(&["THREADS=YES"], default).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
+    let twice = "SQL{ENABLE THREADS}. SQL{ENABLE THREADS}.";
+    assert!(run(&["THREADS=YES"], "", twice).1.unwrap_err().contains("for the second time"));
+    let late = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{ENABLE THREADS}.";
+    assert!(run(&["THREADS=YES"], "", late).1.unwrap_err().contains("after another executable SQL statement"));
+    // Cursor variables are opened in PL/SQL, and LOBs are not in the description.
+    assert!(why(&[], "SQL{FETCH :CUR-VAR INTO :NAME}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    assert!(why(&[], "SQL{CLOSE :CUR-VAR}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    assert!(run(&[], "", "SQL{ALLOCATE :A-BLOB}. SQL{LOB TRIM :A-BLOB TO :N}.").1.unwrap_err().contains("the empty one which ALLOCATE gave"));
+}
+
+#[test]
+fn lobs_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 A-CLOB SQL-CLOB. 01 B-CLOB SQL-CLOB. 01 A-BLOB SQL-BLOB. 01 A-BFILE SQL-BFILE.
+            01 BUF PIC X(5). 01 VBUF PIC X(12) VARYING. 01 DIR PIC X(10) VARYING. 01 FNAME PIC X(20) VARYING. 01 D3 PIC X(3) VARYING.
+            01 AMT PIC S9(9) COMP. 01 OFF PIC S9(9) COMP. 01 LEN PIC S9(9) COMP. 01 ISO PIC S9(9) COMP. 01 TMP PIC S9(9) COMP. 01 D-IND PIC S9(4) COMP.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options());
+        (out, result)
+    };
+    let why = |procedure: &str| lowered_with(&program(procedure), options()).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let clob = answer("SELECT C INTO ...", "rows = [['HELLO WORLD']]\nrepeat = true");
+    let select = "SQL{ALLOCATE :A-CLOB}. SQL{SELECT C INTO :A-CLOB FROM T FOR UPDATE}.";
+    // READ by polling: the piece which reaches the end gives NOT FOUND, with its length.
+    let polling = format!("{select} MOVE 0 TO AMT. PERFORM UNTIL SQLCODE NOT = 0 SQL{{LOB READ :AMT FROM :A-CLOB INTO :BUF}} DISPLAY BUF AMT SQLCODE END-PERFORM.");
+    assert_eq!(run(&clob, &polling), ok("HELLO+000000005+0000000000\n WORL+000000005+0000000000\nD    +000000001+0000001403\n"));
+    // WRITE at an offset, TRIM, DESCRIBE, and READ in one piece into a VARCHAR.
+    let changes = format!(
+        "{select} MOVE 'ABC' TO BUF. MOVE 3 TO AMT. MOVE 2 TO OFF. SQL{{LOB WRITE :AMT FROM :BUF INTO :A-CLOB AT :OFF}}.
+        MOVE 4 TO LEN. SQL{{LOB TRIM :A-CLOB TO :LEN}}. SQL{{LOB DESCRIBE :A-CLOB GET LENGTH, ISOPEN INTO :LEN, :ISO}}. DISPLAY LEN ISO SQLERRD(3).
+        MOVE 12 TO AMT. SQL{{LOB READ :AMT FROM :A-CLOB INTO :VBUF}}. DISPLAY VBUF-ARR(1:VBUF-LEN) AMT SQLCODE."
+    );
+    assert_eq!(run(&clob, &changes), ok("+000000004+000000000+0000000002\nHABC+000000004+0000000000\n"));
+    // A temporary LOB: APPEND, ERASE, COPY after its end, and WRITE by polling.
+    let temporary = format!(
+        "{select} SQL{{ALLOCATE :B-CLOB}}. SQL{{LOB CREATE TEMPORARY :B-CLOB}}. SQL{{LOB APPEND :A-CLOB TO :B-CLOB}}.
+        MOVE 2 TO AMT. MOVE 3 TO OFF. SQL{{LOB ERASE :AMT FROM :B-CLOB AT :OFF}}. DISPLAY AMT.
+        MOVE 3 TO AMT. MOVE 14 TO OFF. SQL{{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB AT :OFF}}.
+        MOVE 12 TO AMT. MOVE 5 TO OFF. SQL{{LOB READ :AMT FROM :B-CLOB AT :OFF INTO :VBUF}}. DISPLAY '[' VBUF-ARR(1:VBUF-LEN) ']'.
+        SQL{{LOB DESCRIBE :B-CLOB GET ISTEMPORARY INTO :ISO}}. DISPLAY ISO.
+        MOVE 0 TO TMP. SQL{{LOB TRIM :B-CLOB TO :TMP}}. MOVE 7 TO AMT. MOVE 3 TO LEN. MOVE 'ABC' TO BUF. SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :B-CLOB}}.
+        MOVE 'DEF' TO BUF. SQL{{LOB WRITE NEXT :AMT FROM :BUF WITH LENGTH :LEN INTO :B-CLOB}}.
+        MOVE 'G' TO BUF. MOVE 1 TO LEN. SQL{{LOB WRITE LAST :AMT FROM :BUF WITH LENGTH :LEN INTO :B-CLOB}}. DISPLAY AMT.
+        MOVE 12 TO AMT. SQL{{LOB READ :AMT FROM :B-CLOB INTO :VBUF}}. DISPLAY VBUF-ARR(1:VBUF-LEN).
+        SQL{{LOB FREE TEMPORARY :B-CLOB}}. SQL{{FREE :B-CLOB}}. DISPLAY SQLCODE."
+    );
+    assert_eq!(run(&clob, &temporary), ok("+000000002\n[O WORLD  HEL]\n+000000001\n+000000007\nABCDEFG\n+0000000000\n"));
+    // A BFILE of the description: FILE SET, OPEN, DESCRIBE with a text which is cut, and LOAD
+    // into a BLOB after its end, which INSERT then gives to the database in hexadecimal.
+    let files = "[[bfiles]]\ndirectory = 'LOB_DIR'\nfilename = 'a.txt'\ncontent = 'FILE DATA'\n";
+    let blob = answer("SELECT B INTO ...", "rows = [[{ hex = '0102' }]]");
+    let insert = answer("INSERT INTO T2 VALUES (:A-BLOB)", "with = { \":A-BLOB\" = '01020044415441' }\nsqlcode = 0");
+    let bfile = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
+        SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}. SQL{LOB OPEN :A-BFILE READ ONLY}.
+        SQL{LOB DESCRIBE :A-BFILE GET DIRECTORY, FILEEXISTS, ISOPEN, LENGTH INTO :D3:D-IND, :TMP, :ISO, :LEN}. DISPLAY D3-ARR D-IND TMP ISO LEN.
+        SQL{ALLOCATE :A-BLOB}. SQL{SELECT B INTO :A-BLOB FROM T FOR UPDATE}. MOVE 4 TO AMT. MOVE 6 TO OFF. MOVE 4 TO LEN.
+        SQL{LOB LOAD :AMT FROM FILE :A-BFILE AT :OFF INTO :A-BLOB AT :LEN}. SQL{INSERT INTO T2 VALUES (:A-BLOB)}.
+        SQL{LOB CLOSE :A-BFILE}. SQL{LOB DESCRIBE :A-BFILE GET ISOPEN INTO :ISO}. DISPLAY ISO SQLCODE.";
+    assert_eq!(run(&format!("{files}{blob}{insert}"), bfile), ok("LOB+0007+000000001+000000001+000000009\n+000000000+0000000000\n"));
+    let closed = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN. MOVE 4 TO AMT.
+        SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}. SQL{LOB READ :AMT FROM :A-BFILE INTO :BUF}.";
+    assert!(run(files, closed).1.unwrap_err().contains("as :A-BFILE did not open its BFILE"));
+    // What the manual calls an error, without telling which.
+    let unlocked = "SQL{ALLOCATE :A-CLOB}. SQL{SELECT C INTO :A-CLOB FROM T}. MOVE 1 TO LEN. SQL{LOB TRIM :A-CLOB TO :LEN}.";
+    assert!(run(&clob, unlocked).1.unwrap_err().contains("is not locked"));
+    let committed = format!("{select} SQL{{COMMIT}}. MOVE 1 TO AMT. SQL{{LOB READ :AMT FROM :A-CLOB INTO :BUF}}.");
+    assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &committed).1.unwrap_err().contains("the transaction in which it was got ended"));
+    let open = format!("{select} SQL{{LOB OPEN :A-CLOB READ WRITE}}. SQL{{COMMIT}}.");
+    assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open).1.unwrap_err().contains("as a LOB is open"));
+    let read_only = format!("{select} SQL{{LOB OPEN :A-CLOB}}. MOVE 1 TO AMT. SQL{{LOB WRITE :AMT FROM :BUF INTO :A-CLOB}}.");
+    assert!(run(&clob, &read_only).1.unwrap_err().contains("is open READ ONLY"));
+    let chunk = format!("{select} SQL{{LOB DESCRIBE :A-CLOB GET CHUNKSIZE INTO :LEN}}.");
+    assert!(run(&clob, &chunk).1.unwrap_err().contains("CHUNKSIZE is what the database chooses"));
+    // What the precompiler finds.
+    assert!(why("SQL{LOB READ :AMT FROM :A-CLOB INTO :LEN}.").contains(":LEN is not a text"));
+    assert!(why("SQL{LOB WRITE APPEND :AMT FROM :BUF INTO :A-CLOB AT :OFF}.").contains("has an offset with APPEND"));
+}
+
+/// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and
+/// CALL "SQLGLS" the text, length and function code of the most recently parsed SQL statement
+/// (G 8-16, 8-17).
+#[test]
+fn sqllib_diagnostics_of_pro_cobol() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}")
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    let message = "0123456789".repeat(8);
+    let toml = format!("other-sql = {{ sqlcode = -942, message = \"{message}\" }}\n");
+    let decl = "01 MSG PIC X(100).
+        01 MAX-SIZE PIC S9(9) COMP VALUE 100.
+        01 MSG-LEN PIC S9(9) COMP.
+        01 STMT PIC X(80).
+        01 STMT-LEN PIC S9(9) COMP VALUE 80.
+        01 FC PIC S9(9) COMP.";
+    let procedure = "SQL{DELETE FROM T}.
+        CALL \"SQLGLM\" USING MSG MAX-SIZE MSG-LEN.
+        DISPLAY MSG-LEN '[' MSG(1:80) ']' SQLERRML SQLERRMC(1:70).
+        MOVE 10 TO MAX-SIZE.
+        CALL \"SQLGLM\" USING MSG MAX-SIZE MSG-LEN.
+        DISPLAY MSG-LEN '[' MSG(1:10) ']'.
+        CALL \"SQLGLS\" USING STMT STMT-LEN FC.
+        DISPLAY STMT-LEN '[' STMT(1:13) ']' FC.";
+    let n9 = |n: i32| format!("+{n:09}");
+    let expected = format!("{}[{message}]+00070{}\n{}[0123456789]\n{}[DELETE FROM T]{}\n", n9(80), &message[..70], n9(10), n9(13), n9(9));
+    assert_eq!(run(&toml, decl, procedure), (expected, Ok(0)));
+
+    // After PREPARE, SQLGLS gives the text which was prepared (G 8-16).
+    let toml = "other-sql = { sqlcode = 0 }\n";
+    let procedure = "SQL{PREPARE S1 FROM 'SELECT NAME FROM CUST'}.
+        CALL \"SQLGLS\" USING STMT STMT-LEN FC.
+        DISPLAY STMT-LEN '[' STMT(1:21) ']' FC.";
+    assert_eq!(run(toml, decl, procedure), (format!("{}[SELECT NAME FROM CUST]{}\n", n9(21), n9(4)), Ok(0)));
+
+    // Before any SQL statement, STMLEN is 0 (G 8-17).
+    let procedure = "CALL \"SQLGLS\" USING STMT STMT-LEN FC. DISPLAY STMT-LEN FC.";
+    assert_eq!(run("", decl, procedure), (format!("{}{}\n", n9(0), n9(0)), Ok(0)));
+}
+
+/// Pro*COBOL: a block of PL/SQL of dynamic SQL Method 2 takes its host variables in USING, and
+/// gives its output host variables back through them (G 9-22).
+#[test]
+fn dynamic_plsql_of_pro_cobol() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}")
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    let decl = "01 IN-N PIC S9(4) COMP VALUE 5. 01 OUT-N PIC S9(4) COMP.";
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"BEGIN :OUT-N := :IN-N + 1; END;\"\nwith = { 'IN-N' = 5 }\nsqlcode = 0\n[sql.sets]\n'OUT-N' = 6\n";
+    let procedure = "SQL{PREPARE S1 FROM 'BEGIN :OUT-N := :IN-N + 1; END;'}. SQL{EXECUTE S1 USING :IN-N, :OUT-N}.
+        IF OUT-N = 6 DISPLAY 'SET' END-IF. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("SET\n+0000000000\n".to_string(), Ok(0)));
+    // The name of a placeholder of the block sets the host variable of USING which stands for it.
+    let decl = "01 R PIC S9(4) COMP. 01 P PIC S9(4) COMP VALUE 5.";
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"BEGIN :V1 := :V2 + 1; END;\"\nwith = { P = 5 }\nsqlcode = 0\n[sql.sets]\n'V1' = 6\n";
+    let procedure = "SQL{PREPARE S1 FROM 'BEGIN :V1 := :V2 + 1; END;'}. SQL{EXECUTE S1 USING :R, :P}.
+        IF R = 6 DISPLAY 'MAPPED' END-IF. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("MAPPED\n+0000000000\n".to_string(), Ok(0)));
 }
