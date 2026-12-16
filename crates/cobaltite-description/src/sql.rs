@@ -531,13 +531,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Whether cursors are still open after this depends on the database. ROLLBACK TO a
         // savepoint, with the word SAVEPOINT or without it as Pro*COBOL has it, and ROLLBACK
         // FORCE of Pro*COBOL do not end the current transaction (Pro*COBOL Programmer's Guide
-        // 10.2, E-56, E-57). There a data definition statement commits before and after itself,
-        // whether it fails or not (3-11, E-57).
+        // 10.2, E-56, E-57); nor does COMMIT FORCE, which "commits only the specified transaction
+        // and does not affect your current transaction" (3-17, E-11). There a data definition
+        // statement commits before and after itself, whether it fails or not (3-11, E-57).
         let definition = DEFINITIONS.iter().find(|&&d| s.oracle.is_some() && is(what, d));
         let ended_by = match () {
             _ if definition.is_some() => definition.copied(),
             _ if code < 0 => None,
-            _ if is(what, "COMMIT") => Some("COMMIT"),
+            _ if is(what, "COMMIT") && !has("FORCE") => Some("COMMIT"),
             _ if is(what, "ROLLBACK") && !what.iter().any(|w| ["SAVEPOINT", "TO", "FORCE"].contains(&w.as_str())) => Some("ROLLBACK"),
             _ => None,
         };

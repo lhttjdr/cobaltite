@@ -190,6 +190,21 @@ impl Lowerer<'_> {
         if s.has_child("callInto") && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as INTO of CALL is of Pro*COBOL", text_of(&s)));
         }
+        if s.is_node_named("commitStatement") && (s.has_child("commitComment") || s.has_child("commitForce")) {
+            if self.oracle.is_none() {
+                return error(&s, format!("not supported: {}, as COMMENT and FORCE of COMMIT are of Pro*COBOL", text_of(&s)));
+            }
+            // The text of the comment is a quoted literal of no more than 50 characters (G 3-17, E-11).
+            if let Some(literal) = s.child_named("commitComment").and_then(|c| part(&c, "stringLiteral").ok()) {
+                match unquoted(&text_of(&literal)) {
+                    Some(Some(text)) if text.chars().count() > 50 => {
+                        return error(&s, format!("{} has a comment of {} characters, of which there can be 50 at most", text_of(&s), text.chars().count()));
+                    }
+                    Some(None) => return unsupported(&literal),
+                    _ => {}
+                }
+            }
+        }
         let describing = match s.name() {
             Some("describeStatement") => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
