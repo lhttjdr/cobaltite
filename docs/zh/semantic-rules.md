@@ -182,7 +182,7 @@ end
 
 现在所有七种方言都是规则文件。大小和对齐与之前的代码做过比较，涵盖方言、用法、PICTURE 和符号的 144,648 种组合：没有差异。
 
-真正的检验是 GnuCOBOL 的 `-std=ibm` 和 `-std=mf`，这是我们以前没有的。它们是一个我们能运行的编译器的选项，因此可以代表那些我们无法运行的编译器的选项。它们就是 `GC+IBM` 和 `GC+MF`，[compare_layouts.rs](../../crates/cobaltite-semantics/examples/compare_layouts.rs) 将它们与 cobc 做比较。其他 `-std` 只有用于其布局的文件，参见 [gnucobol-layout.md](gnucobol-layout.md#other-configurations)。
+真正的检验是 GnuCOBOL 的 `-std=ibm` 和 `-std=mf`，这是我们以前没有的。它们是一个我们能运行的编译器的选项，因此可以代表那些我们无法运行的编译器的选项。它们就是 `GC+IBM` 和 `GC+MF`，[compare_layouts.rs](../../crates/cobaltite-semantics/examples/compare_layouts.rs) 将它们与 cobc 做比较。其他 `-std` 只有用于其布局的文件，参见 [gnucobol-layout.md](gnucobol-layout.md#其他配置)。
 
 发现：
 

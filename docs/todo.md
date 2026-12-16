@@ -313,13 +313,14 @@ refused with an error. Still missing, with what is probably needed most first:
 
 ## Translations of the documentation
 
-The translations in `docs/zh` and `docs/ja` were made from commit 50744e7, which each names in its
-first lines; the English is authoritative. Update them after the English changes: translate the
+The translations in `docs/zh` and `docs/ja` were brought up to commit 78f4056, which each names in its
+first lines; the English is authoritative. Every document in `docs` but this one has them. Update them after the English changes: translate the
 diff of each English file since that commit, keep code blocks, tables and the number of headings as
 in the English, check every relative link and anchor (GitHub anchors keep CJK characters and drop
 punctuation), and do not wrap lines inside Chinese or Japanese paragraphs (GitHub shows the line
-break as a space). The Japanese files differ in style: some put a space between Latin letters and
-kana (`Micro Focus の画面`), some not (`Micro Focusの画面`); one is to be chosen.
+break as a space). Both put a half-width space between Chinese or Japanese characters and Latin
+letters, digits or inline code (`Micro Focus の画面`, `Micro Focus 的屏幕`, `3 つ`), and none next
+to full-width punctuation.
 
 ## Building and testing
 

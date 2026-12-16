@@ -1,6 +1,6 @@
 # 执行使用 IMS 的 DL/I 的程序
 
-本文是英文版 [`docs/dli.md`](../dli.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+本文是英文版 [`docs/dli.md`](../dli.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
 带 `EXEC DLI`，或带 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'` 的程序，在没有 IMS 的情况下执行。IMS 会给它的内容写在[其输入的描述](input.md)中的表 `ims` 里：PSB 及其 PCB、数据库及其段，以及输入消息。调用和命令在这些数据库中查找并修改它们。输出的内容，例如输出消息和检查点，写到标准输出。描述中没有的内容是一个指出其名字的错误，决不会猜测。
 
@@ -59,7 +59,7 @@ records = [
 | `database`、`procopt`、`segments` | 用于 DB PCB：数据库、PROCOPT，以及敏感段的名字，没有时为全部段 |
 | `destination`、`modifiable`、`express` | 用于替代 PCB：LTERM，`CHNG` 是否能改变它，以及 `PURG` 是否立即发送 |
 
-段有 `name`、`parent`（根段没有）、`length`、带 `name`、`start`（1 是第一个字节）和 `length` 的 `key` （如果多个段可以有相同的键，还有 `unique = false`），以及段查找参数和 `WHERE` 可以指定的 `fields`。变长的段有 `length = [shortest, longest]`，并以两个字节的长度开头。`insert` 为 `"first"`、`"last"` 或 `"here"`： `ISRT` 把一个键与其他段相同的段或没有键的段放在哪里，与 DBD 的 RULES 相同。段按层次顺序排列：一个段的子段在它之后、在其同级的下一个段之前。
+段有 `name`、`parent`（根段没有）、`length`、带 `name`、`start`（1 是第一个字节）和 `length` 的 `key`（如果多个段可以有相同的键，还有 `unique = false`），以及段查找参数和 `WHERE` 可以指定的 `fields`。变长的段有 `length = [shortest, longest]`，并以两个字节的长度开头。`insert` 为 `"first"`、`"last"` 或 `"here"`：`ISRT` 把一个键与其他段相同的段或没有键的段放在哪里，与 DBD 的 RULES 相同。段按层次顺序排列：一个段的子段在它之后、在其同级的下一个段之前。
 
 `records` 是数据库的段，按层次顺序排列：每个段在其父段之后。
 
@@ -109,7 +109,7 @@ DL/I LOG X'A1' 'text'
 
 ## 工作原理
 
-- 每个 PCB 在其数据库中的位置按 IMS 的描述保持：Get 之后紧接在该段之后，`DLET` 之后在被删除的段原来所在处， `ISRT` 之后在新段之后，状态 `GE` 之后在最后查看过的段之后。`GB` 从头重新开始。父子关系（parentage）由 `GU` 和 `GN` 设置，或由 `P` 和 `SETPARENT` 设置，什么也没找到的 `GU` 或 `GN` 结束它。`CHKP`、`SYNC` 和 `ROLB` 丢失所有位置。
+- 每个 PCB 在其数据库中的位置按 IMS 的描述保持：Get 之后紧接在该段之后，`DLET` 之后在被删除的段原来所在处，`ISRT` 之后在新段之后，状态 `GE` 之后在最后查看过的段之后。`GB` 从头重新开始。父子关系（parentage）由 `GU` 和 `GN` 设置，或由 `P` 和 `SETPARENT` 设置，什么也没找到的 `GU` 或 `GN` 结束它。`CHKP`、`SYNC` 和 `ROLB` 丢失所有位置。
 - 对较高层级没有段查找参数的 `GU`，如果 PCB 在该层级上位于某个段，则停留在该段之下。对唯一键用 `=` 的限定只查看其父段下的一个段。
 - `HDAM`、`PHDAM` 和 `DEDB` 的根段按 `records` 中的顺序排列，因为随机化例程的顺序未知。在那里插入一个根段之后再前进到另一个根段，被拒绝（报错）。
 - `REPL` 和 `DLET` 需要在同一 PCB 上先有一个 Get Hold，否则为 `DJ`。改变键的 `REPL` 给出 `DA`。
