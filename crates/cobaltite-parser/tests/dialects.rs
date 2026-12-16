@@ -1593,3 +1593,19 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert!(!fixed("            MAIN.").valid);
 }
 
+
+/// NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F have no box on their diagrams, but the
+/// line of icons ISO2002, ENT and MF at the top of their pages, as ABS (GUID-5166B535, BDDC067E,
+/// 3BEA678D and 65449310 of Enterprise Developer 6.0 to 11.0).
+#[test]
+fn flags_of_micro_focus_on_numval_functions() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    for f in ["NUMVAL-F", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F"] {
+        let source = program("01 A PIC X(5) VALUE '1'. 01 N PIC 9.", &format!("MOVE FUNCTION {f}(A) TO N.\nSTOP RUN."));
+        assert_eq!(objections(&source, "MF"), [""; 0], "{f}");
+        // OS/VS COBOL has no functions at all, nor a program without its environment division.
+        assert_eq!(objections(&format!("{osvs}{source}"), "MF"), [".", "FUNCTION"], "{f}");
+        assert_eq!(objections(&format!("{vsc2}{source}"), "MF"), [f], "{f}");
+    }
+}
