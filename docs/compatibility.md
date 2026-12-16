@@ -1853,7 +1853,7 @@ position.
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
-| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, as `run` has them; not yet the other classes of the class library and class extensions, which are refused when compiling. For IBM ✘ |
+| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, and class extensions, as `run` has them; not yet the other classes of the class library, which are refused when compiling. For IBM ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by
