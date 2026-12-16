@@ -355,7 +355,7 @@ fn operation(o: &mut Operation, f: Change) {
             expression(by, f);
         }
         // Nor does one with these.
-        Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } => {}
+        Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } | Operation::SetClass { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}

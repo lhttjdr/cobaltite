@@ -63,6 +63,7 @@ pub fn places(operation: &Operation) -> Option<Vec<&Place>> {
             region(r, &mut out);
         }
         Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, &mut out)),
+        Operation::SetClass { to, .. } => place(to, &mut out),
         Operation::Point { to, at } => {
             to.iter().for_each(|p| place(p, &mut out));
             match at {

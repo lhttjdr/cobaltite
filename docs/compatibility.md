@@ -1086,7 +1086,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
 - `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of
   the method as a literal or in an item; `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with
-  `SELF`, `SELFCLASS` and `NIL` as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
+  `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
   ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of
   lrpdf9, HRLHLHPDF90D). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
   class and those it inherits from, then for a class object in Behavior, then in Base. If none has
@@ -1115,11 +1115,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   which ends with a null (clchar1g); `withLengthValue`, from as many bytes of an item (clchar1f);
   `display`, its characters (clchar0k); `getValue`, into an item at least as long (clchar0p);
   `setValue`, "the same number of bytes ... as the current size" (clchar19); `sizeInBytes`
-  (clchar1a); `equal` with one of the same length, 1 or 0 (clchar0l); and `finalize` and
+  (clchar1a); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not equal unless the longer one only has spaces after the shorter one; and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
+- The names of the classes of `CLASS-CONTROL` as values, after `USING` of `INVOKE` and in `SET`: "It
+  creates a data item for each class named. At run-time, these data items hold an object handle to
+  the class object" (5.1.2); not into an object reference of a class.
+- A Dictionary (`dictionary is class "dictinry"`, cldict00) "ofValues" with the class Association
+  itself (`Association is class "associtn"`, classn00) as its template, for keys and data which
+  are objects (7.3): `atPut`, `at`, `atOrNil`, `includesKey`, `removeKey`, `includes`,
+  `occurrencesOf` of the data, `size` (clbagg0d), `isEmpty` (clcoll0s) and `finalize`. Keys and
+  data are compared as a collection does, by "equal" (7.1): of Base, which compares the object
+  references, of the NilObject and of CharacterArray. `at` and `removeKey` of a key which it does
+  not have raise an exception, which ends the run as no handler is registered (20.2.6).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
@@ -1155,10 +1165,15 @@ These are refused:
   count; and all others.
 - The other methods of CharacterArray: among them `new` and `withLength`, whose "contents are
   undefined" (clchar14, clchar1e); `hash`, "calculated from its contents" in a way the page does
-  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` with
-  one of another length, as the page does not tell how they are compared; and reading or writing
-  past the end of an item. A class which inherits from CharacterArray. The other classes of the
-  library are listed in [todo.md](todo.md).
+  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` of
+  strings which differ only by spaces at their end, as the page does not tell whether they are equal; and reading or writing
+  past the end of an item. A class which inherits from CharacterArray.
+- Of Dictionary: clones of Association, made by "newClass", whose keys or data are intrinsic data
+  (7.3); "ofAssociations", which stores instances of Association; the methods which depend on the
+  order of the entries, which the reference does not tell, as `keys`, `do` and `display`; keys or
+  data of a class which has an "equal" or "hash" of its own, as methods written in COBOL are not
+  executed from the class library; and a CharacterArray compared with an object of another class.
+  The other classes of the library are listed in [todo.md](todo.md).
 
 ### The command line and the environment
 
@@ -1585,7 +1600,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray and Dictionary of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java

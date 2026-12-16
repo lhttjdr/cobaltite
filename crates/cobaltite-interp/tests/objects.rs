@@ -533,7 +533,8 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
          01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
@@ -572,8 +573,8 @@ fn micro_focus_character_array() {
     );
     let new = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n";
     let refused = [
-        (format!("{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
-         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters, as the class library reference does not tell how they are compared"),
+        (format!("MOVE \"apple\" TO X\n{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
+         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal"),
         (format!("{new}INVOKE S \"getValue\" RETURNING H"), "\"getValue\" puts 6 characters into H, which has 3, so it would write over what is after it"),
         ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
         ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
@@ -584,6 +585,50 @@ fn micro_focus_character_array() {
          "not supported: \"withLengthValue\" with 11 bytes of X, which has 10: what is after it is not read"),
         ("INVOKE Account \"new\" RETURNING A\nINVOKE Account \"respondsTo\" USING A RETURNING R".to_string(),
          "not supported: \"respondsTo\" with A, which does not refer to a CharacterArray"),
+    ];
+    for (statements, expected) in refused {
+        assert_eq!(mf_characters(&statements), expected, "{statements}");
+    }
+}
+
+#[test]
+fn micro_focus_dictionary_and_class_names() {
+    // A Dictionary "ofValues" with Association as its template, for keys and data which are
+    // objects (cldict0u, 7.3); the class names of CLASS-CONTROL as values (5.1.2); "equal" of
+    // CharacterArrays of other lengths.
+    let statements = "INVOKE Dictionary \"ofValues\" USING Association I RETURNING D\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE Account \"new\" RETURNING A\n\
+                      INVOKE D \"atPut\" USING S A\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                      INVOKE D \"at\" USING T RETURNING U\nIF U = A DISPLAY \"found\" END-IF\n\
+                      INVOKE D \"includesKey\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"cherry\" TO X\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                      INVOKE D \"atOrNil\" USING T RETURNING U\nIF U = NULL DISPLAY \"nil\" END-IF\n\
+                      INVOKE D \"includes\" USING A RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"atPut\" USING T A\nINVOKE D \"occurrencesOf\" USING A RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"removeKey\" USING S\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                      INVOKE CharacterArray \"withValue\" USING Z RETURNING U\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+                      SET U TO Account\nINVOKE U \"new\" RETURNING A\nINVOKE A \"isClass\" RETURNING R\nDISPLAY R\n\
+                      SET U TO Association\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\n\
+                      INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE D \"at\" USING T RETURNING U";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000001\nfound\n001\nnil\n001\n+0000000002\n+0000000001\n000\n000\n000\n001\n\
+         the Dictionary has no key T for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let new = "INVOKE Dictionary \"ofValues\" USING Association I RETURNING D\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n\
+               INVOKE Account \"new\" RETURNING A\n";
+    let refused = [
+        (format!("{new}INVOKE D \"atPut\" USING S A\nINVOKE D \"atPut\" USING A S"),
+         "not supported: \"atPut\" of a Dictionary, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
+        (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
+         "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association is executed, for keys and data which are objects"),
+        (format!("{new}INVOKE D \"keys\" RETURNING U"), "not supported: the method \"keys\" of a Dictionary of the class library"),
+        (format!("{new}INVOKE D \"removeKey\" USING S"),
+         "the Dictionary has no key S for \"removeKey\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE Association \"newClass\" USING A A RETURNING U".to_string(),
+         "not supported: the method \"newClass\" of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"),
     ];
     for (statements, expected) in refused {
         assert_eq!(mf_characters(&statements), expected, "{statements}");

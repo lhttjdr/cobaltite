@@ -519,9 +519,16 @@ impl<'a> Lowerer<'a> {
         if let Some(o) = others.first() {
             return error(o, format!("{} is not an object reference, so it cannot be set together with one", upper(o)));
         }
+        let class_value = self.class_value(value)?;
         let from = match value.name().unwrap_or_default() {
             "null" => None,
             _ if self.is_nil(value) => None,
+            _ if class_value.is_some() => {
+                if let Some((_, t)) = to.iter().find(|(p, t)| matches!(self.java_of(p, t), Ok(Some(_)))) {
+                    return error(t, format!("not supported: the class object of {} in {}, which is for objects of a class", upper(value), upper(t)));
+                }
+                Some((self.class_object_of(class_value.clone().expect("it is a class"), s), None))
+            }
             _ if special(value).as_deref() == Some("SELF") => Some((self.myself(value)?, Some(None))),
             _ if special(value).as_deref() == Some("SELFCLASS") => Some((self.selfclass(value)?, Some(None))),
             _ => match self.object_target(value)? {
@@ -608,6 +615,30 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn nil(&mut self) -> Place {
         let size = self.address_size().unwrap_or(8);
         Place { kind: Rc::new(Kind::Object), ..self.temporary("NIL", size) }
+    }
+
+    /// [MF] The file of the class whose data item of CLASS-CONTROL this names, if it does: "It
+    /// creates a data item for each class named. At run-time, these data items hold an object
+    /// handle to the class object" (5.1.2 of "OO Programming with Object COBOL").
+    pub(crate) fn class_value(&self, node: &Rc<Tree>) -> Result<Option<String>> {
+        if !self.is_micro_focus_objects() || special(node).is_some() {
+            return Ok(None);
+        }
+        let Ok(name) = self.name(node) else { return Ok(None) };
+        let Ok(Some(Target { program, definition: Definition::Other(i) })) = self.resolved(&name.node) else { return Ok(None) };
+        let Some((_, there)) = self.around(program) else { return Ok(None) };
+        if there.program.others[i].kind != "class" {
+            return Ok(None);
+        }
+        Ok(Some(self.class_names(node)?.1))
+    }
+
+    /// [MF] An object reference made for the class object of a class.
+    fn class_object_of(&mut self, class: String, s: &Rc<Tree>) -> Place {
+        let size = self.address_size().unwrap_or(8);
+        let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("class", size) };
+        self.add(Operation::SetClass { to: place.clone(), class }, s);
+        place
     }
 
     /// SELF as an operand.
@@ -787,6 +818,14 @@ impl<'a> Lowerer<'a> {
                     arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true });
                 }
                 Part::Node(n) if using && ["identifier", "literal", "arithmeticExpression", "integer"].iter().any(|k| n.is_node_named(k)) => {
+                    // The data item of a class in CLASS-CONTROL "holds an object handle to the
+                    // class object" (5.1.2).
+                    if let Some(class) = self.class_value(&n)? {
+                        let place = self.class_object_of(class, s);
+                        let passing = if by == By::Value { crate::Passing::Value(Operand::Item(place.clone())) } else { crate::Passing::Reference };
+                        arguments.push(Argument { end: None, place, passing, is_copy: true });
+                        continue;
+                    }
                     arguments.push(self.argument_of(&n, by, None, s)?);
                 }
                 _ => return error(s, format!("not supported: {}", text_of(s))),
