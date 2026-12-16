@@ -136,7 +136,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 49 of the 56 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 50 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -808,7 +808,7 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
+| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -942,6 +942,14 @@ x"0A" elsewhere. Such files can be opened `I-O`, and `REWRITE` replaces the line
 with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
 as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
 whose rest the next `READ` gets, and a control character without a NUL before it. Java is refused for these files.
+
+### Files which are not there, for Micro Focus
+
+With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
+unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
+an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. Before,
+only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and GnuCOBOL. With `NOOPTIONAL-FILE`, `I-O` gives
+35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
 
 ### What can be executed
 

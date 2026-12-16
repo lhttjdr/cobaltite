@@ -231,6 +231,48 @@ fn lines_of_micro_focus() {
     let _ = std::fs::remove_file(&path);
 }
 
+/// OPTIONAL-FILE, the default (HRCDRHCDIR4W): OPEN I-O and EXTEND make a file which is not
+/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). NOOPTIONAL-FILE
+/// makes I-O an error; with it, the manual does not tell what EXTEND does.
+#[test]
+fn optional_files() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-mf-{}-optional", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let source = |set: &str, optional: &str, procedure: &str| {
+        let lines = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT {optional} F\n    ASSIGN TO '{f}'\n    FILE STATUS S.\n\
+             SELECT {optional} K\n    ASSIGN TO '{k}'\n    ORGANIZATION INDEXED RECORD KEY KR FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\nFD K.\n01 KR PIC X(4).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN.",
+            f = folder.join("F").display(),
+            k = folder.join("K").display(),
+        );
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let execute = |set: &str, optional: &str, procedure: &str| {
+        for name in ["F", "K"] {
+            let _ = std::fs::remove_file(folder.join(name));
+        }
+        lowered_as(&source(set, optional, procedure), SourceFormat::FIXED, None).map(|p| shown(Ok(p)))
+    };
+    let opened = "    OPEN I-O F DISPLAY S CLOSE F\n    OPEN EXTEND F DISPLAY S CLOSE F\n    OPEN I-O K DISPLAY S CLOSE K";
+    let each = "    OPEN I-O F DISPLAY S CLOSE F\n    OPEN I-O K DISPLAY S CLOSE K";
+    assert_eq!(execute("", "", opened).unwrap(), "05\n00\n05\n");
+    assert!(folder.join("F").exists() && folder.join("K").exists());
+    assert_eq!(execute("", "", "    OPEN EXTEND F DISPLAY S CLOSE F").unwrap(), "05\n");
+    assert_eq!(execute("", "NOT OPTIONAL", each).unwrap(), "35\n35\n");
+    assert_eq!(execute("", "OPTIONAL", "    OPEN INPUT F DISPLAY S CLOSE F").unwrap(), "05\n");
+    // OPTIONAL-FILE is not for INPUT.
+    assert_eq!(execute("", "", "    OPEN INPUT F DISPLAY S").unwrap(), "35\n");
+    assert_eq!(execute("NOOPTIONALFILE", "", each).unwrap(), "35\n35\n");
+    assert_eq!(execute("NOOPTIONAL-FILE", "OPTIONAL", each).unwrap(), "05\n05\n");
+    let extend = execute("NOOPTIONALFILE", "", "    OPEN EXTEND F").unwrap_err();
+    assert!(extend[0].contains("not supported: EXTEND of F, which is not OPTIONAL"), "{extend:?}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// The manual (HRLHLHPDF20A): SAME AREA shares all the storage of its files, whatever their
 /// organization, and so their records as well.
 #[test]

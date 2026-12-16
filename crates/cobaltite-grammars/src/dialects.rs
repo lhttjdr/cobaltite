@@ -127,13 +127,15 @@ impl WordDirectives {
                 _ => None,
             };
             match (name.as_str(), text) {
-                ("MF" | "MFLEVEL", Some(level)) => {
+                // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
+                // (HRCDRHCDIR4E).
+                ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
                     self.no_mf = false;
                     // Levels of which the words are known; another changes nothing.
                     self.mf_level = level.parse().ok().filter(|l| (1..=22).contains(l)).or(self.mf_level);
                 }
-                ("MF" | "MFLEVEL", None) => self.no_mf = false,
-                ("NOMF" | "NOMFLEVEL", _) => self.no_mf = true,
+                ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
+                ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
                 ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) | ("SAA", Some("2")) => self.no_ans85 = false,
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),

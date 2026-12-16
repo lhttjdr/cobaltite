@@ -52,6 +52,8 @@ reports = "cobol-85"
 [run.files]
 # As with AFTER ADVANCING 1 LINE (VII-54).
 write-without-advancing = "next-line"
+# OPEN in the standard: a file which is not OPTIONAL has to be there for I-O and EXTEND.
+missing-for-update = "error"
 # (VII-4, VII-53)
 too-large-length = "error"
 # (VII-2 to VII-5, VIII-2 to VIII-5, IX-2 to IX-5)
@@ -117,6 +119,7 @@ run = "open"
 "run.ord-and-char" = "manual"
 "run.debug-item" = "manual"
 "run.files.write-without-advancing" = "manual"
+"run.files.missing-for-update" = "manual"
 "run.files.too-large-length" = "manual"
 "run.files.status" = "manual"
 "run.files.declaratives-after-close" = "manual"
