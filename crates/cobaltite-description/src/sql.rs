@@ -17,6 +17,7 @@ use crate::given::give;
 use crate::{words, Answer, Cell, Column, Description, Ending, Value};
 
 mod lob;
+mod variables;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
 pub trait Memory {
@@ -118,6 +119,8 @@ pub struct Session<P = ()> {
     locators: HashMap<u64, lob::Locator>,
     lobs: Vec<lob::Lob>,
     rowids: HashMap<u64, Option<String>>,
+    /// The cursor variables which blocks of PL/SQL opened, by their handles (6-23 to 6-25).
+    variables: HashMap<u64, Open>,
     /// How many transactions have ended, by their database: a locator of a LOB of a table is
     /// not for a later one (13-3).
     transactions: HashMap<Option<String>, u64>,
@@ -162,6 +165,7 @@ impl<P> Default for Session<P> {
             locators: HashMap::new(),
             lobs: Vec::new(),
             rowids: HashMap::new(),
+            variables: HashMap::new(),
             transactions: HashMap::new(),
             contexts: HashMap::new(),
             threads: false,
@@ -194,6 +198,13 @@ impl<P> Session<P> {
                 Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)),
             };
             if closes && database.is_none_or(|d| *d == open.database) {
+                open.ended_by.get_or_insert(by);
+            }
+        }
+        // Whether a cursor variable is still open after it, the manual does not say: its query is
+        // in PL/SQL, where FOR UPDATE closes it, and Pro*COBOL does not see it.
+        for open in self.variables.values_mut() {
+            if database.is_none_or(|d| *d == open.database) {
                 open.ended_by.get_or_insert(by);
             }
         }
@@ -513,7 +524,7 @@ fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) 
             if len != precision as usize / 2 + 1 {
                 return Err(format!("{field}: a packed decimal of {precision} digits has {} bytes, not {len}", precision / 2 + 1));
             }
-            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true };
+            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true, ebcdic_sign: false };
             Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None }, Kind::Number(number)))
         }
         2 => text(ExternalType::Number),
@@ -921,6 +932,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.session.handles.remove(&handle);
                     self.session.locators.remove(&handle);
                     self.session.rowids.remove(&handle);
+                    self.session.variables.remove(&handle);
                     // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
                     if *kind == HandleKind::Context {
                         self.session.contexts.remove(&handle);
@@ -1398,6 +1410,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
             }
+            // Cursor variables are opened by blocks of PL/SQL, and not in dynamic SQL (6-23, 6-27).
+            if !a.opens.is_empty() && !matches!(s.action, SqlAction::Call) {
+                let text = short(&s.text);
+                return wrong(format!("the answer in line {} of the description of the input has `opens`, which is only for a block of PL/SQL or CALL, as cursor variables are not supported in dynamic SQL (Pro*COBOL Programmer's Guide 10.2, 6-27): {text}", a.line));
+            }
         }
         match s.action {
             _ if s.describes.is_some() || s.describes_ansi.is_some() || s.describes_oracle.is_some() => match answer {
@@ -1538,6 +1555,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                 }
             }
+            SqlAction::FetchVariable { ref host } => self.fetch_variable(s, host, answer),
+            SqlAction::CloseVariable { ref host } => {
+                let handle = self.cursor_handle(s, host)?;
+                let open = self.session.variables.remove(&handle);
+                match (answer, open) {
+                    (Ok(a), _) => only(&a.ending),
+                    (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
+                    (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                }
+            }
             SqlAction::Close { .. } => {
                 let key = self.cursor_key();
                 let open = self.session.open.remove(&key);
@@ -1557,6 +1584,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if !a.sets.is_empty() {
                     self.set_by_call(s, a)?;
                 }
+                self.open_variables(s, a)?;
                 if s.into.is_empty() {
                     return only(&a.ending);
                 }
@@ -2069,7 +2097,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ));
         }
         let elements = rows.unwrap_or(1);
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
         let mut out = Vec::new();
         for j in 1..=room {
             let (name, _) = &names[j as usize - 1];
@@ -2141,7 +2169,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if row.len() != room {
             return wrong(format!("a row in the description of the input has {} values, but SQLDNUM is {room}: {}", row.len(), short(&s.text)));
         }
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
         let n_row = occurrence.unwrap_or(1);
         for j in 1..=room as u64 {
             let cell = &row[j as usize - 1];
@@ -2261,10 +2289,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let name = format!("SQLVAR({n})");
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
-            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
             let (precision, scale) = ((length >> 8) as u32, (length & 0xFF) as i32);
             let decimal = |repr| match precision {
-                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true })),
+                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true, ebcdic_sign: false })),
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
             };
             let floating = |short, long| Kind::Floating(if length == 4 { short } else { long });

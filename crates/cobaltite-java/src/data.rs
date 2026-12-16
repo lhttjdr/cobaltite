@@ -112,7 +112,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         return Some(Number { repr: native, ..Number::counter(9) });
     }
     if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
-        return Some(Number { repr: native, digits, scale: 0, signed });
+        return Some(Number { repr: native, digits, scale: 0, signed, ebcdic_sign: false });
     }
     let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
     let repr = match i.usage {
@@ -127,7 +127,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         Usage::NativeBinary => native,
         _ => return None,
     };
-    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })
+    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false })
 }
 
 pub(crate) fn is_text(i: &DataItem) -> bool {
@@ -616,7 +616,12 @@ impl<'a> Translator<'a> {
         for i in self.program.own_indexes.clone() {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
-                    let first = if self.ir.rules.first_value == FirstValue::Initialized { " = 1" } else { "" };
+                    // With spaces, the four bytes are 0x20 in any order.
+                    let first = match self.ir.rules.first_value {
+                        FirstValue::Initialized => " = 1",
+                        FirstValue::Spaces => " = 0x20202020",
+                        FirstValue::LowValues => "",
+                    };
                     fields.push(format!("    private int {name}{first};"));
                 }
             }

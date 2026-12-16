@@ -2453,10 +2453,49 @@ fn handles_of_pro_cobol() {
     assert!(run(&["THREADS=YES"], "", twice).1.unwrap_err().contains("for the second time"));
     let late = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{ENABLE THREADS}.";
     assert!(run(&["THREADS=YES"], "", late).1.unwrap_err().contains("after another executable SQL statement"));
-    // Cursor variables are opened in PL/SQL, and LOBs are not in the description.
-    assert!(why(&[], "SQL{FETCH :CUR-VAR INTO :NAME}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
-    assert!(why(&[], "SQL{CLOSE :CUR-VAR}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    // Cursor variables and LOBs have tests of their own.
     assert!(run(&[], "", "SQL{ALLOCATE :A-BLOB}. SQL{LOB TRIM :A-BLOB TO :N}.").1.unwrap_err().contains("the empty one which ALLOCATE gave"));
+}
+
+/// Pro*COBOL: a block of PL/SQL opens a cursor variable, whose rows its answer gives in `opens`,
+/// and the program fetches from it and closes it (G 6-23 to 6-27).
+#[test]
+fn cursor_variables_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 CUR-VAR SQL-CURSOR. 01 DEPT PIC S9(4) COMP. 01 NAME PIC X(5). 01 NAMES. 05 NM PIC X(5) OCCURS 2.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options());
+        (out, result)
+    };
+    let why = |procedure: &str| lowered_with(&program(procedure), options()).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let block = answer("EXECUTE BEGIN demo_cur_pkg.open_emp_cur(...", "sqlcode = 0\n[sql.opens]\n'CUR-VAR' = [['ADAMS'], ['BLAKE'], ['CLARK']]");
+    let open = "SQL{ALLOCATE :CUR-VAR}. MOVE 30 TO DEPT. SQL{EXECUTE BEGIN demo_cur_pkg.open_emp_cur(:CUR-VAR, :DEPT); END;}.";
+    // One row at a time, NOT FOUND after the last, and SQLERRD(3) counts them.
+    let rows = format!("{open} PERFORM 4 TIMES SQL{{FETCH :CUR-VAR INTO :NAME}} DISPLAY NAME SQLCODE SQLERRD(3) END-PERFORM. SQL{{CLOSE :CUR-VAR}}. DISPLAY SQLCODE.");
+    let shown = "ADAMS+0000000000+0000000001\nBLAKE+0000000000+0000000002\nCLARK+0000000000+0000000003\nCLARK+0000001403+0000000003\n+0000000000\n";
+    assert_eq!(run(&block, &rows), ok(shown));
+    // Into a table, as far as there are rows.
+    let table = format!("{open} SQL{{FETCH :CUR-VAR INTO :NM}}. DISPLAY NM(1) NM(2) SQLCODE SQLERRD(3). SQL{{FETCH :CUR-VAR INTO :NM}}. DISPLAY NM(1) NM(2) SQLCODE SQLERRD(3).");
+    assert_eq!(run(&block, &table), ok("ADAMSBLAKE+0000000000+0000000002\nCLARKBLAKE+0000001403+0000000003\n"));
+    // Not allocated, not open, closed, freed, or after COMMIT, which may have closed it.
+    assert!(run("", "SQL{FETCH :CUR-VAR INTO :NAME}.").1.unwrap_err().contains("the cursor variable :CUR-VAR is not allocated"));
+    assert!(run("", "SQL{ALLOCATE :CUR-VAR}. SQL{FETCH :CUR-VAR INTO :NAME}.").1.unwrap_err().contains("the cursor variable :CUR-VAR is not open"));
+    assert!(run(&block, &format!("{open} SQL{{CLOSE :CUR-VAR}}. SQL{{FETCH :CUR-VAR INTO :NAME}}.")).1.unwrap_err().contains("is not open"));
+    assert!(run(&block, &format!("{open} SQL{{FREE :CUR-VAR}}. SQL{{FETCH :CUR-VAR INTO :NAME}}.")).1.unwrap_err().contains("is not allocated"));
+    let committed = format!("{open} SQL{{COMMIT}}. SQL{{FETCH :CUR-VAR INTO :NAME}}.");
+    assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{block}"), &committed).1.unwrap_err().contains("still open after COMMIT depends on the database"));
+    let not_cursor = answer("EXECUTE BEGIN demo_cur_pkg.open_emp_cur(...", "sqlcode = 0\n[sql.opens]\n'NAME' = [['A']]");
+    let named = "SQL{EXECUTE BEGIN demo_cur_pkg.open_emp_cur(:NAME); END;}.";
+    assert!(run(&not_cursor, named).1.unwrap_err().contains("which is not a cursor variable"));
+    // What the precompiler finds.
+    assert!(why("SQL{FETCH :NAME INTO :NAME}.").contains("needs a host variable of type SQL-CURSOR"));
+    let dynamic = "SQL{PREPARE S1 FROM 'BEGIN OPEN :C FOR SELECT ENAME FROM EMP; END;'}. SQL{EXECUTE S1 USING :CUR-VAR}.";
+    assert!(why(dynamic).contains("cursor variables are not supported in dynamic SQL"));
 }
 
 #[test]

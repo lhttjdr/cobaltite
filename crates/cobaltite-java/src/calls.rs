@@ -146,6 +146,10 @@ impl<'a> World<'a> {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
             }
+            if !lowered.frames.is_empty() {
+                let text = format!("not supported in Java: {}, as it has parameterized sections or DECLARE, whose items a PERFORM keeps", lowered.name);
+                errors.extend(error::<()>(&p.node, text).err());
+            }
             out.reached.push(reached);
         }
         if !errors.is_empty() {

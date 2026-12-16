@@ -432,6 +432,30 @@ final class Cobol {
         return displayField(zoned(value, picture), picture);
     }
 
+    /** What DISPLAY shows of a number for Micro Focus: its digits, with a sign after them, or before them if it is LEADING. */
+    static String displayDigits(long value, String picture) {
+        return displayDigits(BigDecimal.valueOf(value), picture);
+    }
+
+    static String displayDigits(BigDecimal value, String picture) {
+        String plain = withoutSign(picture);
+        BigInteger number = unscaled(value, plain);
+        String digits = digits(number, plain);
+        if (!picture.contains("S") && !picture.contains("+")) {
+            return digits;
+        }
+        String sign = number.signum() < 0 ? "-" : "+";
+        return picture.startsWith("+") || picture.endsWith(" LEADING") ? sign + digits : digits + sign;
+    }
+
+    /** The same of a field, which is shown as it is if it has no number. */
+    static String displayDigitsField(String field, String picture) {
+        if (!isNumeric(digitsOf(field, picture))) {
+            return field;
+        }
+        return displayDigits(fromZoned(field, picture), picture);
+    }
+
     /** The same for numbers of other forms: only those below zero have a letter. */
     static String displayBinary(long value, String picture) {
         return displayBinary(BigDecimal.valueOf(value), picture);
@@ -1226,6 +1250,19 @@ final class Cobol {
         // In two steps, as the power alone can be too small.
         double size = quotient.shiftRight(extra).longValue() * Math.scalb(1.0, power / 2) * Math.scalb(1.0, power - power / 2);
         return value.signum() < 0 ? -size : size;
+    }
+
+    /** Micro Focus with ARITHMETIC"MF": the first 40 digits, wherever the decimal point is. */
+    static final MathContext FORTY = new MathContext(40, RoundingMode.DOWN);
+
+    /** The first 40 digits of a number which can have more of them, with the decimals it had. */
+    static BigDecimal forty(BigDecimal value) {
+        return value.round(FORTY).setScale(value.scale());
+    }
+
+    /** A quotient with its first 40 digits. */
+    static BigDecimal fortyQuotient(BigDecimal a, BigDecimal b) {
+        return a.divide(b, FORTY);
     }
 
     /** With 38 decimals, and more if the first number has more of them than the second one. */

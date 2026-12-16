@@ -90,6 +90,10 @@ pub enum SqlAction<P> {
     EnableThreads,
     /// Pro*COBOL: a statement of LOBs (G 13-8 to 13-19, E-42 to E-50).
     Lob(LobStatement<P>),
+    /// Pro*COBOL: FETCH of a cursor variable, which a block of PL/SQL opened (G 6-24).
+    FetchVariable { host: Host<P> },
+    /// CLOSE of a cursor variable (G 6-25).
+    CloseVariable { host: Host<P> },
 }
 
 /// What a handle of Pro*COBOL is for: the pseudotype of its host variable (G Table 4-6, 4-12).
@@ -755,6 +759,8 @@ impl<P> SqlAction<P> {
             SqlAction::Allocate { host, kind } => SqlAction::Allocate { host: host.map(f), kind: *kind },
             SqlAction::Free { host, kind } => SqlAction::Free { host: host.map(f), kind: *kind },
             SqlAction::EnableThreads => SqlAction::EnableThreads,
+            SqlAction::FetchVariable { host } => SqlAction::FetchVariable { host: host.map(f) },
+            SqlAction::CloseVariable { host } => SqlAction::CloseVariable { host: host.map(f) },
             SqlAction::Lob(l) => SqlAction::Lob(LobStatement {
                 verb: l.verb,
                 hosts: l.hosts.iter().map(|(role, h)| (*role, h.map(f))).collect(),

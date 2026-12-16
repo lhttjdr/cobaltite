@@ -1,0 +1,463 @@
+//! [MF] Parameterized sections of Visual COBOL 9.0, the first and only version which has them:
+//! GUID-5F718DAC (the section), HRLHLHPDF601 (its header), GUID-FF194F09 (PERFORM format 4),
+//! GUID-7241BE36 (a section as a function), GUID-E7356F19 (DECLARE), GUID-4987D1E4 (the
+//! restrictions) and GUID-B798A606 (examples with their output).
+//!
+//! The parameters, the RETURNING item and what DECLARE declares are records at fixed places.
+//! A section can perform itself, as the Fibonacci example of GUID-5F718DAC does, so a PERFORM
+//! keeps them and what was added for the statements of the section ([`Operation::SaveFrame`])
+//! and gives them back after it ([`Operation::RestoreFrame`]).
+
+use std::collections::HashMap;
+use std::ops::Range;
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_runtime::Kind;
+use cobaltite_semantics as sem;
+use sem::calls::Passing;
+use sem::{Definition, LocalRole, Target};
+
+use crate::lower::Lowerer;
+use crate::operands::Value;
+use crate::pointers::Address;
+use crate::syntax::{error, nodes, only, unsupported, upper, Result};
+use crate::*;
+use sem::ItemId;
+
+#[derive(Default)]
+pub(crate) struct Sections {
+    /// The procedures, first and last, whose locals each of [`Program::frames`] keeps.
+    pub frames: Vec<(ProcedureId, ProcedureId)>,
+    /// What the statements of each procedure added to the memory.
+    pub scratch: HashMap<ProcedureId, Range<usize>>,
+    /// Where the value of a section is put while its locals are given back.
+    pub transfers: HashMap<ProcedureId, Place>,
+    /// The values of sections used as functions in the statement which is lowered, by the
+    /// node of the name.
+    pub values: HashMap<*const Tree, Place>,
+}
+
+/// What a PERFORM gives a parameter.
+pub(crate) enum Given {
+    Value(Value, Rc<Tree>),
+    /// BY REFERENCE, or BY CONTENT.
+    Place(Place, Passing, Rc<Tree>),
+}
+
+/// How a parameter gets its argument: from a copy made before, or by its pointer.
+enum Pass {
+    Value(Place, Place),
+    Point(Place, Place),
+}
+
+/// Where the manual says what is done.
+const MANUAL: &str = "of Visual COBOL 9.0";
+
+impl Lowerer<'_> {
+    /// Whether an item is a parameter BY REFERENCE of a section, which is where the argument is.
+    pub fn is_by_reference_local(&self, id: ItemId) -> bool {
+        self.program.locals.iter().any(|l| l.item == id && matches!(l.role, LocalRole::Parameter { passing: Passing::Reference, .. }))
+    }
+
+    /// The procedures which a PERFORM from `first` to `last` runs, which can have locals.
+    fn performed(&self, first: ProcedureId, last: ProcedureId) -> Vec<ProcedureId> {
+        let p = &self.program.procedures;
+        let range = first..=last.min(p.len().saturating_sub(1));
+        let mut out: Vec<ProcedureId> = range.clone().collect();
+        out.extend((0..p.len()).filter(|&i| p[i].section.is_some_and(|s| range.contains(&s)) && !range.contains(&i)));
+        out
+    }
+
+    /// Whether a PERFORM from `first` to `last` runs something which has locals.
+    pub fn has_locals(&self, first: ProcedureId, last: ProcedureId) -> bool {
+        let all = self.performed(first, last);
+        self.program.locals.iter().any(|l| l.block.is_some_and(|b| all.contains(&b)))
+    }
+
+    /// The one of [`Program::frames`] for these procedures.
+    pub fn frame(&mut self, first: ProcedureId, last: ProcedureId) -> usize {
+        let frames = &mut self.sections.frames;
+        frames.iter().position(|&f| f == (first, last)).unwrap_or_else(|| {
+            frames.push((first, last));
+            frames.len() - 1
+        })
+    }
+
+    /// The memory which each of [`Program::frames`] keeps, once all is lowered.
+    pub fn frame_ranges(&self) -> Vec<Vec<Range<usize>>> {
+        let program = self.program;
+        let frames = self.sections.frames.clone();
+        frames
+            .into_iter()
+            .map(|(first, last)| {
+                let all = self.performed(first, last);
+                let mut ranges: Vec<Range<usize>> = Vec::new();
+                for local in program.locals.iter().filter(|l| l.block.is_some_and(|b| all.contains(&b))) {
+                    match self.records.get(&local.item) {
+                        Some(&(Area::Own, start)) => {
+                            let size = program.items[local.item].layout.map_or(0, |l| l.total() as usize);
+                            ranges.push(start..start + size);
+                        }
+                        Some(&(Area::Based(n), _)) => {
+                            let p = &self.based[n].pointer;
+                            ranges.push(p.address..p.address + p.size);
+                        }
+                        _ => {}
+                    }
+                }
+                ranges.extend(all.iter().filter_map(|i| self.sections.scratch.get(i).cloned()));
+                merged(ranges)
+            })
+            .collect()
+    }
+
+    /// For each section which gives back a value, where it is put while the locals are given
+    /// back. Not in any frame, so it is made before the statements.
+    pub fn transfers(&mut self) {
+        let program = self.program;
+        for i in 0..program.procedures.len() {
+            let (_, Some(returning)) = program.signature(i) else { continue };
+            let Ok(place) = self.local_place(returning.item) else { continue };
+            let transfer = Place { item: None, kind: place.kind.clone(), ..self.temporary("(value)", place.size) };
+            self.sections.transfers.insert(i, transfer);
+        }
+    }
+
+    /// Where a local is.
+    fn local_place(&self, item: ItemId) -> Result<Place> {
+        let target = Target { program: self.id, definition: Definition::Item(item) };
+        let place = self.place_in(Some(target), &self.program.items[item].node, Vec::new())?;
+        Ok(Place { name: self.program.items[item].name.clone().unwrap_or_default(), ..place })
+    }
+
+    /// The value of a section used as a function in the statement, if `node` is one.
+    pub fn section_value(&self, node: &Rc<Tree>) -> Option<Place> {
+        if self.sections.values.is_empty() {
+            return None;
+        }
+        self.sections.values.get(&Rc::as_ptr(&self.function_key(node)?)).cloned()
+    }
+
+    /// What a section used as a function is known by: the name, or the call without
+    /// arguments, as `M1()` is taken for a function without FUNCTION.
+    fn function_key(&self, node: &Rc<Tree>) -> Option<Rc<Tree>> {
+        let mut n = node.clone();
+        while matches!(n.name(), Some("identifier" | "argument")) {
+            n = only(&n).ok()?;
+        }
+        if n.is_node_named("functionWithoutKeyword") {
+            return Some(n);
+        }
+        Some(self.name(node).ok()?.node)
+    }
+
+    /// Performs the sections which `s` uses as functions, innermost first, and keeps their
+    /// values for the statement. Only where the statement takes each value once.
+    pub fn section_functions(&mut self, s: &Rc<Tree>, procedure: Option<ProcedureId>) -> Result<()> {
+        let mut calls = Vec::new();
+        self.functions_in(s, true, &mut calls)?;
+        if calls.is_empty() {
+            return Ok(());
+        }
+        let once = match s.name().unwrap_or_default() {
+            "displayStatement" | "moveStatement" | "computeStatement" | "addStatement" | "subtractStatement"
+            | "multiplyStatement" | "divideStatement" | "ifStatement" | "setStatement" | "declareStatement" => true,
+            "performStatement" => s.has_child("sectionArguments"),
+            _ => false,
+        };
+        if !once {
+            let name = self.program.procedures[calls[0].1].name.clone();
+            let verb = upper(s).split_whitespace().next().unwrap_or_default().to_string();
+            let text = format!(
+                "not supported: the section {name} as a function in {verb}, which can take its value more than once or not at all; \
+                 GUID-7241BE36 {MANUAL} does not tell when it is performed there"
+            );
+            return error(&calls[0].0, text);
+        }
+        for (node, section, subscripts) in calls {
+            let mut given = Vec::new();
+            for n in &subscripts {
+                let value = if n.is_node_named("subscript") { Value::Expression(self.subscript(n)?) } else { self.value_of(n)? };
+                given.push(Given::Value(value, n.clone()));
+            }
+            let program = self.program;
+            let (_, Some(returning)) = program.signature(section) else { return unsupported(&node) };
+            let returned = self.local_place(returning.item)?;
+            let hold = Place { item: None, kind: returned.kind.clone(), ..self.temporary("(function)", returned.size) };
+            self.perform_section(section, given, Some((hold.clone(), node.clone())), &node, procedure, true)?;
+            let key = self.function_key(&node).ok_or_else(|| unsupported::<()>(&node).unwrap_err())?;
+            self.sections.values.insert(Rc::as_ptr(&key), hold);
+        }
+        Ok(())
+    }
+
+    /// The sections used as functions in a node, but not in the statements in it: with their
+    /// arguments, those inside first.
+    fn functions_in(&self, node: &Rc<Tree>, is_top: bool, out: &mut Vec<(Rc<Tree>, ProcedureId, Vec<Rc<Tree>>)>) -> Result<()> {
+        if !is_top && matches!(node.name(), Some("statement" | "nestedStatements")) {
+            return Ok(());
+        }
+        let is_name = node.is_node_named("qualifiedDataName") || node.is_node_named("dataName");
+        for c in nodes(node) {
+            // The name itself is looked at with its subscripts.
+            if !(is_name && c.is_node_named("dataName")) {
+                self.functions_in(&c, false, out)?;
+            }
+        }
+        if node.is_node_named("functionWithoutKeyword") {
+            let name = node.child_named("functionName").map(|n| upper(&n)).unwrap_or_default();
+            let p = &self.program.procedures;
+            let found = (0..p.len()).find(|&i| p[i].is_section && p[i].name == name && self.program.signature(i).1.is_some());
+            if let Some(i) = found {
+                out.push((node.clone(), i, node.children_named("argument")));
+            }
+        }
+        if is_name {
+            let Ok(name) = self.name(node) else { return Ok(()) };
+            if let Ok(Some(Target { program, definition: Definition::Procedure(i) })) = self.resolved(&name.node) {
+                if program == self.id {
+                    out.push((node.clone(), i, name.subscripts));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// PERFORM of a parameterized section: format 4 in GUID-FF194F09, or the section as a
+    /// function (GUID-7241BE36). `returning`: where the value goes, and its node.
+    pub fn perform_section(
+        &mut self,
+        section: ProcedureId,
+        given: Vec<Given>,
+        returning: Option<(Place, Rc<Tree>)>,
+        s: &Rc<Tree>,
+        caller: Option<ProcedureId>,
+        is_function: bool,
+    ) -> Result<()> {
+        let program = self.program;
+        let name = program.procedures[section].name.clone();
+        let header = program.procedures[section].node.child_named("sectionParameters");
+        let written = header.as_ref().map_or(0, |h| h.children_named("sectionParameter").len());
+        let (params, returned) = program.signature(section);
+        if params.len() != written {
+            let text = format!("not supported: PERFORM of {name}, as a parameter of it has no type, which HRLHLHPDF601 {MANUAL} asks for");
+            return error(s, text);
+        }
+        if given.len() > params.len() {
+            return error(s, format!("{name} has {} parameters, but {} arguments are given", params.len(), given.len()));
+        }
+        // The section itself, or one in it, performs it.
+        let all = self.performed(section, section);
+        let is_again = caller.is_some_and(|c| all.contains(&c) || program.procedures[c].section.is_some_and(|s| all.contains(&s)));
+        let is_own = |place: &Place| {
+            place.item.is_some_and(|i| program.locals.iter().any(|l| l.item == program.record_of(i) && l.block.is_some_and(|b| all.contains(&b))))
+        };
+        let mut passes = Vec::new();
+        for (n, param) in params.iter().enumerate() {
+            let LocalRole::Parameter { passing, default } = &param.role else { continue };
+            let to = self.local_place(param.item)?;
+            let pname = to.name.clone();
+            match (given.get(n), passing) {
+                (None, _) => {
+                    let Some(default) = default else { return error(s, format!("{name} needs an argument for {pname}")) };
+                    let value = self.value_of(default)?;
+                    let temp = self.section_argument(&to, value, default)?;
+                    passes.push(Pass::Value(temp, to));
+                }
+                (Some(Given::Value(value, node)), Passing::Value) => {
+                    let temp = self.section_argument(&to, value.clone(), node)?;
+                    passes.push(Pass::Value(temp, to));
+                }
+                (Some(Given::Place(place, _, node)), Passing::Value) => {
+                    let temp = self.section_argument(&to, Value::Operand(Operand::Item(place.clone())), node)?;
+                    passes.push(Pass::Value(temp, to));
+                }
+                (Some(Given::Value(_, node)), _) if is_function => {
+                    let text = format!("not supported: {pname} of {name} is BY REFERENCE, so {name} can only be performed as a function with an item for it");
+                    return error(node, text);
+                }
+                (Some(Given::Value(value, node)), _) => {
+                    let Value::Operand(Operand::Item(place)) = value else {
+                        return error(node, format!("{pname} of {name} is BY REFERENCE, so it needs an item"));
+                    };
+                    passes.push(self.reference(place.clone(), Passing::Reference, node, &name, to, is_again, &is_own)?);
+                }
+                (Some(Given::Place(place, how, node)), _) => {
+                    passes.push(self.reference(place.clone(), *how, node, &name, to, is_again, &is_own)?);
+                }
+            }
+        }
+        // Where the reference goes.
+        let pointers: Vec<(Place, Place)> = passes
+            .iter()
+            .filter_map(|p| match p {
+                Pass::Point(to, at) => Some((to.clone(), at.clone())),
+                Pass::Value(..) => None,
+            })
+            .map(|(to, at)| {
+                let pointer = match to.item.and_then(|i| self.records.get(&i)) {
+                    Some(&(Area::Based(b), _)) => self.based[b].pointer.clone(),
+                    _ => unreachable!("a parameter BY REFERENCE is a based record"),
+                };
+                (pointer, at)
+            })
+            .collect();
+        let frame = self.frame(section, section);
+        self.add(Operation::SaveFrame(frame), s);
+        for p in passes {
+            if let Pass::Value(temp, to) = p {
+                self.add(Operation::Move { from: Operand::Item(temp), to: vec![to] }, s);
+            }
+        }
+        for (pointer, at) in pointers {
+            self.add(Operation::Point { to: vec![pointer], at: Address::Of(at) }, s);
+        }
+        let again = self.block();
+        self.end(End::Perform { first: self.starts[section], last: section, then: again, again: true }, s, again);
+        self.back_at(s);
+        match (returning, returned) {
+            (Some((target, node)), Some(returned)) => {
+                let returned = self.local_place(returned.item)?;
+                let transfer = self.sections.transfers[&section].clone();
+                self.add(Operation::Move { from: Operand::Item(returned), to: vec![transfer.clone()] }, s);
+                self.add(Operation::RestoreFrame(frame), s);
+                if is_function {
+                    self.add(Operation::Move { from: Operand::Item(transfer), to: vec![target] }, s);
+                } else {
+                    self.move_to(Operand::Item(transfer), vec![(target, node)], s)?;
+                }
+            }
+            (Some((_, node)), None) => return error(&node, format!("{name} gives nothing back, as it has no RETURNING")),
+            (None, _) => self.add(Operation::RestoreFrame(frame), s),
+        }
+        Ok(())
+    }
+
+    /// An argument BY REFERENCE or BY CONTENT.
+    #[allow(clippy::too_many_arguments)]
+    fn reference(
+        &mut self,
+        place: Place,
+        how: Passing,
+        node: &Rc<Tree>,
+        name: &str,
+        to: Place,
+        is_again: bool,
+        is_own: &dyn Fn(&Place) -> bool,
+    ) -> Result<Pass> {
+        if is_own(&place) {
+            let text = format!(
+                "not supported: {} is passed BY {} to {name}, whose own item it is, so performing it again would change it; \
+                 GUID-FF194F09 {MANUAL} does not tell what it is then",
+                place.name,
+                if how == Passing::Content { "CONTENT" } else { "REFERENCE" }
+            );
+            return error(node, text);
+        }
+        if how == Passing::Content {
+            if is_again {
+                let text = format!("not supported: BY CONTENT to {name} from {name} itself, as its copy would be changed by the PERFORM in it");
+                return error(node, text);
+            }
+            let copy = Place { item: None, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(content)", place.size) };
+            let from = Place { kind: Rc::new(Kind::Text), ..place };
+            self.add(Operation::Move { from: Operand::Item(from), to: vec![copy.clone()] }, node);
+            return Ok(Pass::Point(to, copy));
+        }
+        Ok(Pass::Point(to, place))
+    }
+
+    /// PERFORM with arguments, or with RETURNING (GUID-FF194F09). The section says how each
+    /// is passed, if the statement says otherwise (GUID-B798A606, example 6).
+    pub fn perform_with_arguments(&mut self, names: &[ProcedureId], args: &Rc<Tree>, s: &Rc<Tree>, caller: Option<ProcedureId>) -> Result<()> {
+        let [section] = names else { return unsupported(s) };
+        if !self.program.is_parameterized(*section) {
+            let name = &self.program.procedures[*section].name;
+            return error(s, format!("{name} is not a parameterized section, so PERFORM cannot give it arguments"));
+        }
+        let mut given = Vec::new();
+        for a in args.children_named("sectionArgument") {
+            let words: Vec<String> = a.child_tokens().iter().map(|t| t.text().trim().to_ascii_uppercase()).collect();
+            let how = match () {
+                _ if words.iter().any(|w| w == "REFERENCE") => Passing::Reference,
+                _ if words.iter().any(|w| w == "CONTENT") => Passing::Content,
+                _ => Passing::Value,
+            };
+            let Some(value) = a.child_named("argument") else { return unsupported(&a) };
+            let v = self.value_of(&value)?;
+            given.push(match (how, v) {
+                (Passing::Value, v) => Given::Value(v, value),
+                (how, Value::Operand(Operand::Item(place))) => Given::Place(place, how, value),
+                _ => return error(&value, format!("{} is passed BY REFERENCE or BY CONTENT, so it has to be an item", upper(&value))),
+            });
+        }
+        let returning = match args.child_named("identifier") {
+            Some(id) => Some((self.target(&id)?, id)),
+            None => None,
+        };
+        self.perform_section(*section, given, returning, s, caller, false)
+    }
+
+    /// The value of a parameter, before the PERFORM.
+    fn section_argument(&mut self, to: &Place, value: Value, node: &Rc<Tree>) -> Result<Place> {
+        let temp = Place { item: None, kind: to.kind.clone(), subscripts: Vec::new(), cut: None, slides: None, part: None, ..self.temporary("(argument)", to.size) };
+        match value {
+            Value::Operand(o) => self.move_to(o, vec![(temp.clone(), node.clone())], node)?,
+            Value::Expression(e) if matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) => self.assign(temp.clone(), e, node),
+            Value::Expression(_) => return error(node, format!("{} is not a number, so it cannot get an arithmetic expression", to.name)),
+            Value::Address(_) => return error(node, format!("{} is not a pointer", to.name)),
+        }
+        Ok(temp)
+    }
+
+    /// A value after `=`, in a header or DECLARE.
+    fn value_of(&self, node: &Rc<Tree>) -> Result<Value> {
+        let mut n = node.clone();
+        loop {
+            match self.value(&n) {
+                Ok(v) => return Ok(v),
+                Err(e) => match only(&n) {
+                    Ok(inner) => n = inner,
+                    Err(_) => return Err(e),
+                },
+            }
+        }
+    }
+
+    /// DECLARE: the items get their values, if there are any (GUID-E7356F19).
+    pub fn declare_locals(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let program = self.program;
+        let declared: Vec<&sem::BlockLocal> =
+            program.locals.iter().filter(|l| matches!(&l.role, LocalRole::Declared { statement, .. } if Rc::ptr_eq(statement, s))).collect();
+        let names = s.children_named("dataName");
+        if declared.len() != names.len() {
+            let text = "not supported: DECLARE without AS, or of a table: GUID-E7356F19 of Visual COBOL 9.0 only tells of these in managed COBOL";
+            return error(s, text);
+        }
+        for local in declared {
+            let LocalRole::Declared { value: Some(value), .. } = &local.role else { continue };
+            let to = self.local_place(local.item)?;
+            match self.value_of(value)? {
+                Value::Operand(o) => self.move_to(o, vec![(to, value.clone())], s)?,
+                Value::Expression(e) if matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) => self.assign(to, e, s),
+                _ => return unsupported(value),
+            }
+        }
+        Ok(())
+    }
+}
+
+/// In order, without overlaps.
+fn merged(mut ranges: Vec<Range<usize>>) -> Vec<Range<usize>> {
+    ranges.retain(|r| r.start < r.end);
+    ranges.sort_by_key(|r| r.start);
+    let mut out: Vec<Range<usize>> = Vec::new();
+    for r in ranges {
+        match out.last_mut() {
+            Some(last) if r.start <= last.end => last.end = last.end.max(r.end),
+            _ => out.push(r),
+        }
+    }
+    out
+}

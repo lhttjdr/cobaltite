@@ -144,7 +144,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0 };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Vec::new(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -227,6 +227,8 @@ struct Frame<'a> {
     /// Where what each call of the program has of its own is, LOCAL-STORAGE and the like: as
     /// `base`, unless the program was called again before it came back.
     local: usize,
+    /// What [`Operation::SaveFrame`] kept, with the frame.
+    saved: Vec<(usize, Vec<u8>)>,
 }
 
 /// Of the last operation which can fail.
@@ -656,7 +658,7 @@ impl<'a> Machine<'a> {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
             false => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None, copies, object: None, local };
+        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None, copies, object: None, local, saved: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(self.programs[id].entry)
@@ -846,11 +848,11 @@ impl<'a> Machine<'a> {
                 let n = self.evaluate(on)?.to_integer();
                 n.and_then(|n| usize::try_from(n - 1).ok()).and_then(|n| targets.get(n)).copied().unwrap_or(otherwise)
             }
-            End::Perform { first, last, then } => {
+            End::Perform { first, last, then, again } => {
                 // If this one is still active it was left by a GO TO, as a
                 // PERFORM must not be executed within itself. So all since
                 // then were left as well.
-                if let Some(i) = self.current.performs.iter().position(|p| p.by == at) {
+                if let Some(i) = self.current.performs.iter().position(|p| p.by == at && !again) {
                     self.current.performs.truncate(i);
                 }
                 self.current.performs.push(Performed { by: at, last, then, debugs: None });
@@ -897,7 +899,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let parameters = around.map_or(Vec::new(), |f| f.parameters.clone());
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -1074,6 +1076,29 @@ impl<'a> Machine<'a> {
             Operation::Print { file, lines, text } => self.print(*file, lines, text.as_ref())?,
             Operation::PrintPage { file, starts } => self.print_page(*file, *starts)?,
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
+            Operation::SaveFrame(n) => {
+                let (base, programs) = (self.current.base, self.programs);
+                let mut kept = Vec::new();
+                for r in &programs[self.current.program].frames[*n] {
+                    kept.extend_from_slice(&self.memory[base + r.start..base + r.end]);
+                }
+                self.current.saved.push((*n, kept));
+            }
+            // What was kept by a PERFORM which did not come back is left.
+            Operation::RestoreFrame(n) => {
+                let (base, programs) = (self.current.base, self.programs);
+                while let Some((m, kept)) = self.current.saved.pop() {
+                    if m != *n {
+                        continue;
+                    }
+                    let mut at = 0;
+                    for r in &programs[self.current.program].frames[*n] {
+                        self.memory[base + r.start..base + r.end].copy_from_slice(&kept[at..at + r.len()]);
+                        at += r.len();
+                    }
+                    break;
+                }
+            }
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
             Operation::Start { file, key, length, relation, handled } => {

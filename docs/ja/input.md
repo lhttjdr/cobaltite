@@ -160,7 +160,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | カーソルが開いていれば何も要りません。ただし専用のエントリを持つこともできます |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
-| Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."`。さらに `opens` で、開くカーソル変数の行を示します。後述を参照 |
 | Pro*COBOL の `CALL ... INTO` | `CALL` と同じで、さらに戻り値を 1 行の `rows` で与えます。行なしでもかまいません |
 | Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1 行の `rows`、または「見つからない」場合は行なしの `rows` |
 | その他 | `sqlcode`。エントリがなければ `other-sql` の指定に従います |
@@ -220,7 +220,19 @@ rows = [["SMITH"]]
 
 `ENABLE THREADS` にはプリコンパイラ・オプション THREADS=YES が必要で、ないときは拒否します（E-27）。これはほかのすべての実行文より前に一度だけ実行しなければなりません（12-6、E-27）。二度目、またはほかの文の後のものは実行を止めます。マニュアルがどのエラーかを述べていないからです。THREADS=YES のとき、`ENABLE THREADS`、`CONTEXT ALLOCATE`、`CONTEXT FREE` 以外の実行文は、`DEFAULT` でないコンテキストの `CONTEXT USE` の後になければならず、そうでなければプリコンパイラと同じく拒否します（12-5、14-29）。スレッドそのものはここでは開始しません：開始するのは COBOL で、SQL ではありません。
 
-カーソル変数の `FETCH :cv` と `CLOSE :cv` は構文解析し、拒否します：カーソル変数の問合せは PL/SQL ブロックかストアド・プロシージャで開かれ（6-22 から 6-26）、どちらもその行を示さないからです。
+### Pro*COBOL のカーソル変数
+
+`SQL-CURSOR` のカーソル変数は PL/SQL ブロックが開きます。`OPEN :cv FOR ...` で直接開くことも、ブロックが呼ぶストアド・プロシージャで開くこともあります（6-23、6-24）。ブロックの答えは、問合せの行を `opens` にホスト変数の名前で示します。そのホスト変数は割り当て済みでなければなりません：
+
+```toml
+[[sql]]
+statement = "EXECUTE BEGIN demo_cur_pkg.open_emp_cur(..."
+sqlcode = 0
+[sql.opens]
+EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
+```
+
+開いているものを開くと、PL/SQL の `OPEN ... FOR` と同じく開き直します。`FETCH :cv INTO ...` はカーソルの `FETCH` と同じく次の行を、または表に次の複数の行を取ります：行が足りなければ NOT FOUND で、SQLERRD(3) は取ったすべての行を数えます（6-24、8-6）。`FETCH` そのものの答えが優先されます。ほかの形も記述子もありません（6-24）。`CLOSE :cv` で閉じ（6-25）、`FREE :cv` でも閉じます。割り当てられていない、または開いていないカーソル変数の `FETCH` は実行を止めます。マニュアルはできないとしか述べていないからです（6-25）。`COMMIT` や `ROLLBACK` の後の `FETCH` には答えが必要です。カーソル変数がまだ開いているかは問合せによりますが、Pro*COBOL には問合せが見えないからです。動的 SQL の `USING` にあるカーソル変数は拒否し、動的 SQL のブロックの答えにある `opens` も拒否します：「Cursor variables are not supported in dynamic SQL」（6-27）。
 
 ### Pro*COBOL の LOB
 
@@ -327,6 +339,15 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 `WHENEVER` の範囲は位置で決まります：同じ条件の別の `WHENEVER` に置き換えられるまで、ソースファイルの最後まで、それが書かれたプログラムの後のプログラム単位にある SQL 文にも及びます（G 8-15、E-69）。その動作は文の所に置かれるので、ラベルが指す段落は文のあるプログラムのものです。その名前の段落がそこになければ、未定義です。
 
+### 拒否する Pro*COBOL の文
+
+次のものは、マニュアルが何をするかを述べていないので、理由を示して拒否します。「G」は Pro\*COBOL 10.2 Programmer's Guide です。
+
+- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文で、12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
+- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版も FOR 句（G 7-12）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
+- `USING` に表がない、または表とスカラーの両方がある `FOR :n OPEN`。マニュアルは `FOR` が表の要素数を決めるとしか言いません（G 7-12）。ホスト変数がすべてスカラーかすべて表であることは INSERT、UPDATE、DELETE、SELECT INTO について述べており（Table 7-1、7-13）、`OPEN ... USING` については 10.2 でもほかの版でも Precompilers 1.8 Programmer's Guide でも何も述べていません。
+- INSERT、UPDATE、DELETE の表としての副問合せで、列の名前、一つの表、WHERE 句より多くを持つもの。SQL Language Reference 23（CREATE VIEW）は、集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、MODEL、CONNECT BY、START WITH 句、列の並びの中の式や副問合せ、または結合を持つビューを、INSTEAD OF トリガーがなければ変更させません。結合は表がキー保存であれば変更できることもありますが、それはデータベースのキーによるので、ここでは分かりません。
+
 ### 一つのソースのプログラム
 
 カーソルと準備された文は、同じソースファイル中のすべてのプログラムで使え、カーソルの宣言はその中で 1 回しかできません。3 つのプリコンパイラの文書がいずれもそう述べています。`DECLARE` を持つプログラムとは別のプログラムでの `OPEN` は、問い合わせがホスト変数を持つ場合、拒否します。そこでどのホスト変数を指すのかが述べられていないからです。ただし `OPEN` が `USING` を持つ場合は除きます。そのホスト変数は、Db2 の SQL Reference の `DECLARE CURSOR` と同じく、問い合わせのホスト変数の値を一対一で与えます。エントリでは、ホスト変数は引き続き問い合わせ中の名前で書きます。
@@ -405,6 +426,10 @@ PROGRAM PROG
 記述に何かが欠けていると、プログラムはそこでエラーで終了します。それまでに見つかったものは出力され、終了ステータスは 3 です。多くの場合、これが記述を書く方法になります：エラーが次に必要なものを教えてくれます。`--all` を付けると、すべての SQL 文も、実行された順に、そのホスト変数の値とともに出力されます。
 
 記述にないパラメータは、`cobaltite sql` では、全体に `rest = "unknown"` を指定したかのように存在します。テキストの一部がそのようなバイトから来る動的な文は、分からない部分ごとに `…` を付けて出力され、その表は残りの部分から求められます。たとえば `CLEAR writes CUST2023, from part of the text, with a.toml` です。残りについては何も推測しません：文が何をするかは分からないので、それが SQLCA やホスト変数に入れるものも分からず、WHENEVER のようにそれを使うとプログラムは終了します。そのような文に対するカーソルは開けず、記述することもできません。すべてがそのようなバイトから来る文は、分からない SQL です。
+
+Pro*COBOL の PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）では、`EXECUTE IMMEDIATE` の表も、テキストが次のいずれかであれば、プログラム自体が示す表に含まれます：リテラル；ホスト変数で、`EXEC SQL EXECUTE IMMEDIATE :TXT` と同様に、プログラムが入れ得たテキストを持つもの；またはブロックの変数で、宣言の中か `:=` でリテラルだけを与えられ、ほかの所、たとえば `INTO` の後や引数として現れないもの。ほかのテキスト、たとえば `||` でつないだものは、不明な SQL です。
+
+このようなブロックは構造を解析します（PL/SQL Language Reference 23、第 13 章）：宣言（値を持つ変数と定数、カーソル、プロシージャとファンクション、そしてそのままの TYPE、SUBTYPE、PRAGMA）、文（`:=`、IF、CASE、LOOP、WHILE と FOR、EXIT と CONTINUE、入れ子のブロック、呼出し、OPEN、FETCH と CLOSE、INTO、USING、RETURNING 付きの `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、ラベル、SQL の文）と例外ハンドラ。式は解析しません：分かるのはそのホスト変数、括弧、括弧の中の問合せだけです。ブロックが読むだけのホスト変数は、たとえば条件や問合せの WHERE の中のものは、ブロックの後も同じです。ブロックが変更し得るもの、たとえば `:=` や `INTO` の対象、引数（プロシージャが変更できる）、USING のバインド、カーソル変数は、プログラムが別のものを入れるまでブロックの後では不明です。ストアド・プロシージャのホスト変数もすべてそうです。構造が分からないブロック、たとえば条件に CASE 式があるもの、どれにも当たらずそれらの語を含む文があるもの、この一覧になく自身の文を持つ PL/SQL の文があるものは、以前のとおりに扱います：分かるのは SQL の文とホスト変数で、どのホスト変数も変更され得ます。PL/SQL を解析するのはこのためだけです：実行はせず、そのエラーも報告しません。
 
 Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
 Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。

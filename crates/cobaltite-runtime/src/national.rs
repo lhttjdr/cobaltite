@@ -118,19 +118,19 @@ mod tests {
         assert_eq!(moved(&edited, 12, Source::Text(b"abcd")), n("ab c/d"));
         let sum = Kind::NationalEdited(Editing::numeric("ZZ9.99", 5, 2, false, false).unwrap());
         assert_eq!(moved(&sum, 12, Source::Literal(crate::Decimal::new(-125, 1), 3)), n(" 12.50"));
-        let number = Kind::Number(Number { repr: Repr::Packed, digits: 5, scale: 2, signed: false });
+        let number = Kind::Number(Number { repr: Repr::Packed, digits: 5, scale: 2, signed: false, ebcdic_sign: false });
         assert_eq!(moved(&number, 3, Source::Item(&sum, &n(" 12.50"))), [0x01, 0x25, 0x0F]);
     }
 
     #[test]
     fn numbers() {
-        let kind = Kind::Number(Number { repr: Repr::National(SignPlace::Trailing), digits: 3, scale: 0, signed: true });
+        let kind = Kind::Number(Number { repr: Repr::National(SignPlace::Trailing), digits: 3, scale: 0, signed: true, ebcdic_sign: false });
         assert_eq!(moved(&kind, 8, Source::Literal(crate::Decimal::new(-12, 0), 2)), n("012-"));
         assert_eq!(moved(&Kind::Text, 4, Source::Item(&kind, &n("012-"))), b"012 ");
         assert_eq!(moved(&Kind::National, 8, Source::Item(&kind, &n("012-"))), n("012 "));
         assert!(class_test(&kind, &n("012-"), Class::Numeric));
         assert!(!class_test(&kind, &n("012 "), Class::Numeric));
-        let digits = Kind::Number(Number { repr: Repr::Packed, digits: 3, scale: 0, signed: false });
+        let digits = Kind::Number(Number { repr: Repr::Packed, digits: 3, scale: 0, signed: false, ebcdic_sign: false });
         assert_eq!(moved(&digits, 2, Source::National(&n("042"))), [0x04, 0x2F]);
         assert_eq!(move_to(&digits, &mut [0; 2], Source::National(&n("４２"))), Err(Fault::NotNumeric));
     }

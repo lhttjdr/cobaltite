@@ -352,7 +352,7 @@ impl Lowerer<'_> {
         let &(_, start, size) = DIB_FIELDS.iter().find(|f| f.0 == name)?;
         let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
         let kind = match name {
-            "DIBKFBL" => Kind::Number(Number { repr, digits: 4, scale: 0, signed: true }),
+            "DIBKFBL" => Kind::Number(Number { repr, digits: 4, scale: 0, signed: true, ebcdic_sign: false }),
             _ => Kind::Text,
         };
         Some(Place { name: name.into(), address: block.address + start, size, kind: Rc::new(kind), ..block.clone() })
