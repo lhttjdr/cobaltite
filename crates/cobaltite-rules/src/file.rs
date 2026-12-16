@@ -207,9 +207,9 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 48] = [
+const KEYS: [&str; 49] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
-    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
@@ -323,6 +323,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
             )
         ),
         "storage.default-sign" => put!(s.default_sign, |v| choice(v, &DEFAULT_SIGN)),
+        "storage.charset" => put!(s.ebcdic, |v| choice(v, &[("ascii", false), ("ebcdic", true)])),
         "storage.comp-5.signed" => put!(s.signed_native, sizes),
         "storage.comp-5.unsigned" => put!(s.unsigned_native, sizes),
         "storage.comp-5.characters" => put!(s.native_characters, sizes),

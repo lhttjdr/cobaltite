@@ -89,10 +89,11 @@ struct Checked<'a> {
     rounded: bool,
 }
 
-/// Whether the arithmetic of these programs can be in the code: see above.
+/// Whether the arithmetic of these programs can be in the code: see above. Not with EBCDIC, whose
+/// digits the runtime converts.
 pub(super) fn inlines(programs: &[Program]) -> bool {
     let debugs = |p: &Program| p.blocks.iter().any(|b| matches!(b.end, End::Debug { .. }));
-    std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p))
+    std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p) || p.ebcdic)
 }
 
 /// An item which holds a number that the code can read and write: its description, if it is

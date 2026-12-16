@@ -153,13 +153,23 @@ impl Parser for GrammarParser {
 
         // Grab the remaining data, noting whether there was more program
         // text (`CobolParser.grabRemainingProgramText`).
+        // The error is put where the text starts which could not be parsed: the
+        // first program text after the last token which was matched, which can be
+        // lines after that token, where Koopa puts it.
         let behavior = grammars.behavior(self.cobol);
+        let final_position = parse.final_position().clone();
         let mut tail = TokenTracker::default();
         let mut saw_more_program_text = false;
+        let mut unparsed: Option<TokenRef> = None;
         while let Some(d) = parse.source_mut().next() {
-            if let Data::Token(_) = &d {
-                if !saw_more_program_text && behavior.is_program_text(&d) && !behavior.can_be_skipped(&d, None) {
+            if let Data::Token(t) = &d {
+                if unparsed.is_none() && behavior.is_program_text(&d) && !behavior.can_be_skipped(&d, None) {
                     saw_more_program_text = true;
+                    if final_position.position_in_file == 0
+                        || t.start().position_in_file > final_position.position_in_file
+                    {
+                        unparsed = Some(t.clone());
+                    }
                 }
             }
             tail.push(d);
@@ -174,11 +184,12 @@ impl Parser for GrammarParser {
                 format!(" Last successful match: {}.", stack.join(" > "))
             }
         };
-        let final_position = parse.final_position().clone();
 
         if accepted && saw_more_program_text {
             accepted = false;
-            let token = token_at(&tail.tokens, &final_position);
+            // With no program text after the last token which was matched, that
+            // token itself is what is left.
+            let token = unparsed.or_else(|| token_at(&tail.tokens, &final_position));
             parse.messages().error(token, format!("Incomplete parse.{trace}"));
         }
 

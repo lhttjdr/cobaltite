@@ -91,6 +91,10 @@ impl Memory for Machine<'_> {
         Ok(())
     }
 
+    fn marks_unknown(&self) -> bool {
+        true
+    }
+
     fn hexadecimal(&self, p: &Place) -> Result<Decimal, Wrong> {
         self.unknown.check(self.range(p).map_err(to_wrong)?, &p.name).map_err(Wrong::Text)?;
         self.evaluate(&Expression::Item(p.clone())).map_err(to_wrong)

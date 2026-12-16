@@ -29,9 +29,11 @@ impl Named for ProgramMeta {
     }
 }
 
-/// The name of a program, as the interpreter takes it from an item.
+/// The name of a program, as the interpreter takes it from an item: with EBCDIC it is converted
+/// to ASCII (prnals 8.11 of Server Express 2.0).
 pub(crate) unsafe fn name_in(ptr: *const u8, len: u64) -> String {
-    String::from_utf8_lossy(bytes(ptr, len)).trim_matches([' ', '\0']).to_string()
+    let name = statements::written(bytes(ptr, len));
+    String::from_utf8_lossy(&name).trim_matches([' ', '\0']).to_string()
 }
 
 impl Ctx {

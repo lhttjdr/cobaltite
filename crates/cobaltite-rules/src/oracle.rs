@@ -67,6 +67,9 @@ pub struct OracleOptions {
     /// THREADS=YES (14-29, 12-5): a program can have ENABLE THREADS, and each executable
     /// statement must be after a CONTEXT USE of a runtime context of its own.
     pub threads: bool,
+    /// ORACA=YES (14-24, 8-17 to 8-21): the ORACA is filled after the statements. Inline it holds
+    /// for the statements after it in the source (14-6).
+    pub oraca: bool,
 }
 
 impl Default for OracleOptions {
@@ -87,6 +90,7 @@ impl Default for OracleOptions {
             common_parser: false,
             nested: true,
             threads: false,
+            oraca: false,
         }
     }
 }
@@ -107,7 +111,7 @@ pub fn define_symbols(levels: &[&[String]]) -> Vec<String> {
 }
 
 /// The options which only tell how the precompiler works: for the listing, for messages, or
-/// for how fast a program runs. Of those which can be inline (Table 14-2) ORACA=NO is one too.
+/// for how fast a program runs.
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
 
 /// The micro options which [`OracleOptions`] has.
@@ -162,18 +166,18 @@ fn mode_of(value: &str) -> Option<Mode> {
 impl OracleOptions {
     /// The options at each level, `NAME=VALUE`, the lowest level first: those of the
     /// configuration, then those of the command line. Of the others only those of
-    /// [`ONLY_HOW`] and ORACA=NO can be there, and they do nothing.
+    /// [`ONLY_HOW`] can be there, and they do nothing.
     pub fn of(levels: &[&[String]]) -> Result<OracleOptions, String> {
         // The last one of each name, with its level.
         let mut given: Vec<(String, String, usize)> = Vec::new();
-        const EXTRA: [&str; 7] = ["ASSUME_SQLCODE", "DBMS", "PICX", "SELECT_ERROR", "DEFINE", "COMMON_PARSER", "NESTED"];
+        const EXTRA: [&str; 8] = ["ASSUME_SQLCODE", "DBMS", "PICX", "SELECT_ERROR", "DEFINE", "COMMON_PARSER", "NESTED", "ORACA"];
         for (level, options) in levels.iter().enumerate() {
             for option in options.iter() {
                 let Some((name, value)) = option.split_once('=') else {
                     return Err(format!("the option {option:?} of Pro*COBOL needs NAME=VALUE"));
                 };
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
-                if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") {
+                if ONLY_HOW.contains(&name.as_str()) {
                     continue;
                 }
                 // DEFINE is for the conditional precompilation, see [`define_symbols`].
@@ -257,6 +261,7 @@ impl OracleOptions {
             common_parser: plain_yes_no("COMMON_PARSER", false)?,
             nested: plain_yes_no("NESTED", true)?,
             threads: yes_no("THREADS")?,
+            oraca: plain_yes_no("ORACA", false)?,
         };
         if out.unsafe_null && mode != Mode::Oracle {
             return Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into());
@@ -305,6 +310,8 @@ mod tests {
         assert_eq!(of(&["VARCHAR=MAYBE"], &[]), Err("VARCHAR=MAYBE is neither YES nor NO".into()));
         assert_eq!(of(&["END_OF_FETCH=0"], &[]), Err("END_OF_FETCH=0 is neither 100 nor 1403 (14-14)".into()));
         assert!(of(&["MAXOPENCURSORS=20", "ORACA=NO"], &[]).is_ok());
+        assert!(of(&["ORACA=NO"], &["ORACA=YES"]).unwrap().oraca);
+        assert_eq!(of(&["ORACA=MAYBE"], &[]), Err("ORACA=MAYBE is neither YES nor NO".into()));
         assert!(!of(&[], &[]).unwrap().varchar);
         assert!(!of(&["MODE=ANSI"], &[]).unwrap().varchar);
         assert!(of(&["VARCHAR=YES"], &[]).unwrap().varchar);

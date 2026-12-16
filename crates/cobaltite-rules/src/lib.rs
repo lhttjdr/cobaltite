@@ -166,6 +166,10 @@ pub struct Storage {
     /// How the sign is in the first or the last digit of a zoned item, and in the last half byte
     /// of a packed one: the conventions of `SIGN` of Micro Focus, see [`EmbeddedSign`].
     pub embedded_sign: Option<EmbeddedSign>,
+    /// The characters of data and literals are EBCDIC, of CCSID 37 (Micro Focus with
+    /// `CHARSET"EBCDIC"`, HRCDRHCDIR1T); they are converted to ASCII only for DISPLAY, from it for
+    /// ACCEPT, and for names which go to the system (prnals 8.11 of Server Express 2.0).
+    pub ebcdic: Option<bool>,
     /// Where the sign of a zoned item is if neither it nor a group which it is in has a SIGN
     /// clause, and there is no NUMERIC SIGN clause (`SIGN"LEADING"` of Micro Focus). Otherwise
     /// in its last digit.

@@ -4,7 +4,6 @@
 
 use cobaltite_ir as ir;
 use cobaltite_ir::{Operation, Precision};
-use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::{Kind, Repr};
 
 use crate::nest::Program;
@@ -63,14 +62,6 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
         if matches!(&*place.kind, Kind::Floating(_)) && !has_floats(rules) && !has_hexadecimal_floats(rules) {
             let value = if rules.has_binary_floats { "binary" } else { "hexadecimal" };
             add(&start, &place.name, "floating-point", value);
-        }
-    }
-    for f in &p.files {
-        if f.organization == Organization::Headed {
-            add(&start, &format!("the file {}", f.name), "files.length-of-record", "micro-focus");
-        }
-        if f.organization == Organization::Lines && rules.lines_of_micro_focus {
-            add(&start, &format!("the file {}", f.name), "files.line-sequential", "micro-focus");
         }
     }
     for (o, at) in p.blocks.iter().flat_map(|b| &b.operations) {

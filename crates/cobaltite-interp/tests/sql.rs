@@ -993,9 +993,9 @@ fn oracle_options() {
     let (out, result, _) = outcome_for("", &source(&ok), true);
     assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
     refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as Pro*COBOL takes CLOSE_ON_COMMIT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-11)");
-    let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("ORACA=YES")));
+    let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("SELECT_ERROR=NO")));
     let errors = lowered(&data).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (ORACA=YES)")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");
 }
 
 /// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
@@ -2647,4 +2647,79 @@ fn dynamic_plsql_of_pro_cobol() {
     let procedure = "SQL{ALLOCATE :C}. SQL{PREPARE S1 FROM 'BEGIN GET_DOC(:D); END;'}. SQL{EXECUTE S1 USING :C}.
         MOVE 5 TO AMT. SQL{LOB READ :AMT FROM :C INTO :BUF}. DISPLAY BUF AMT.";
     assert_eq!(run(toml, decl, procedure), ("HELLO+000000005\n".to_string(), Ok(0)));
+}
+
+/// Pro*COBOL with ORACA=YES: the ORACA is filled after the statements, as ORASTXTF tells, and
+/// COMMIT and ROLLBACK leave its statistics of the cursor cache not known (G 8-17 to 8-21). Inline
+/// the option holds for the statements after it in the source (G 14-6).
+#[test]
+fn oraca_of_pro_cobol() {
+    const ORACA: &str = "01 ORACA. 05 ORACAID PIC X(8). 05 ORACABC PIC S9(9) COMP. 05 ORACCHF PIC S9(9) COMP.
+        05 ORADBGF PIC S9(9) COMP. 05 ORAHCHF PIC S9(9) COMP. 05 ORASTXTF PIC S9(9) COMP.
+        05 ORASTXT. 49 ORASTXTL PIC S9(4) COMP. 49 ORASTXTC PIC X(70).
+        05 ORASFNM. 49 ORASFNML PIC S9(4) COMP. 49 ORASFNMC PIC X(70). 05 ORASLNR PIC S9(9) COMP.
+        05 ORAHOC PIC S9(9) COMP. 05 ORAMOC PIC S9(9) COMP. 05 ORACOC PIC S9(9) COMP.
+        05 ORANOR PIC S9(9) COMP. 05 ORANPR PIC S9(9) COMP. 05 ORANEX PIC S9(9) COMP.";
+    let program = |oraca: &str, option: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{oraca}\n{option}\n\
+            01 N PIC 9.\nPROCEDURE DIVISION.\nMOVE SPACES TO ORASTXTC. MOVE 0 TO ORASTXTL ORASLNR.\n{procedure}\n")
+    };
+    let inline = "EXEC ORACLE OPTION (ORACA=YES) END-EXEC.";
+    let run = |toml: &str, source: &str, options: OracleOptions| {
+        let (out, result, _) = outcome_with(toml, source, Some(options));
+        (out, result)
+    };
+    let line_of = |source: &str, text: &str| source.lines().position(|l| l.contains(text)).unwrap() + 1;
+    let shown = "DISPLAY ORASTXTL '[' ORASTXTC(1:21) ']' ORASLNR.";
+    let error = "other-sql = { sqlcode = -942 }\n";
+    let ok = "other-sql = { sqlcode = 0 }\n";
+    let default = OracleOptions::default();
+
+    // On SQLERROR only: the text as it is written, its length, and the line of EXEC SQL.
+    let source = program(ORACA, inline, &format!("MOVE 1 TO ORASTXTF.\nSQL{{DELETE FROM T}}\n{shown}"));
+    let line = line_of(&source, "DELETE FROM T");
+    assert_eq!(run(error, &source, default), (format!("+0013[DELETE FROM T        ]+{line:09}\n"), Ok(0)));
+    assert_eq!(run(ok, &source, default), ("+0000[                     ]+000000000\n".to_string(), Ok(0)));
+    // Always: the text which PREPARE has Oracle parse. CONNECT is not saved (8-20).
+    let procedure = format!("MOVE 3 TO ORASTXTF.\nSQL{{PREPARE S FROM 'SELECT NAME FROM CUST'}}\nSQL{{CONNECT :N}}\n{shown}");
+    let source = program(ORACA, inline, &procedure);
+    let line = line_of(&source, "PREPARE S");
+    assert_eq!(run(ok, &source, default), (format!("+0021[SELECT NAME FROM CUST]+{line:09}\n"), Ok(0)));
+    // An error of EXECUTE saves the text of the prepared statement (9-11).
+    let failing = format!("{ok}{}", answer("DELETE FROM T", "sqlcode = -942"));
+    let source = program(ORACA, inline, &format!("MOVE 1 TO ORASTXTF.\nSQL{{PREPARE S FROM 'DELETE FROM T'}}\nSQL{{EXECUTE S}}\n{shown}"));
+    let line = line_of(&source, "EXECUTE S");
+    assert_eq!(run(&failing, &source, default), (format!("+0013[DELETE FROM T        ]+{line:09}\n"), Ok(0)));
+    // The same with ORACA=YES of the command line.
+    let source = program(ORACA, "", &procedure);
+    let line = line_of(&source, "PREPARE S");
+    assert_eq!(run(ok, &source, OracleOptions { oraca: true, ..default }).0, format!("+0021[SELECT NAME FROM CUST]+{line:09}\n"));
+    // Only after the option in the source, and up to ORACA=NO.
+    let procedure = format!("MOVE 3 TO ORASTXTF.\nSQL{{DELETE FROM A}}\n{shown}\n{inline}\nSQL{{DELETE FROM B}}\n{shown}\n\
+        EXEC ORACLE OPTION (ORACA=NO) END-EXEC.\nSQL{{DELETE FROM C}}\n{shown}");
+    let source = program(ORACA, "", &procedure);
+    let line = line_of(&source, "DELETE FROM B");
+    let b = format!("+0013[DELETE FROM B        ]+{line:09}\n");
+    assert_eq!(run(ok, &source, default), (format!("+0000[                     ]+000000000\n{b}{b}"), Ok(0)));
+
+    // What the statistics of the cursor cache are after COMMIT is not known.
+    let source = program(ORACA, inline, "SQL{COMMIT}\nDISPLAY ORAHOC.");
+    let why = run(ok, &source, default).1.unwrap_err();
+    assert!(why.contains("the statistics of the cursor cache in the ORACA, which COMMIT and ROLLBACK set"), "{why}");
+    // Whether Oracle parses CLOSE, the Guide does not say.
+    let rows = format!("{ok}{}", answer("SELECT A FROM T", "rows = []"));
+    let procedure = "MOVE 3 TO ORASTXTF.\nSQL{DECLARE K CURSOR FOR SELECT A FROM T}\nSQL{OPEN K}\nSQL{CLOSE K}\nDISPLAY ORASTXTC.";
+    let why = run(&rows, &program(ORACA, inline, procedure), default).1.unwrap_err();
+    assert!(why.contains("the ORACA after CLOSE K, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it"), "{why}");
+    // OPEN of a declared cursor saves the text of the query, and CLOSE leaves the length.
+    let procedure = "MOVE 3 TO ORASTXTF.\nSQL{DECLARE K CURSOR FOR SELECT A FROM T}\nSQL{OPEN K}\nDISPLAY ORASTXTC(1:15).";
+    assert_eq!(run(&rows, &program(ORACA, inline, procedure), default), ("SELECT A FROM T\n".to_string(), Ok(0)));
+    let why = run(ok, &program(ORACA, inline, "MOVE 4 TO ORASTXTF.\nSQL{DELETE FROM T}"), default).1.unwrap_err();
+    assert_eq!(why, "ORASTXTF is 4, and the Pro*COBOL Programmer's Guide 10.2 only tells what 0 to 3 do (8-19)");
+
+    // ORACA=YES needs the ORACA (14-24).
+    let source = program("01 ORASTXTF PIC 9. 01 ORASTXTC PIC X. 01 ORASTXTL PIC 9. 01 ORASLNR PIC 9.", inline, "SQL{DELETE FROM T}");
+    let errors = lowered_with(&source, Some(default)).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("ORACA=YES needs the ORACA in the scope of the SQL statements")), "{errors:?}");
 }

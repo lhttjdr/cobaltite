@@ -23,7 +23,8 @@ fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
         return None;
     }
     let usual = if n.digits <= 4 { 2 } else if n.digits <= 9 { 4 } else { 8 };
-    let is_other = matches!(n.repr, Repr::Binary | Repr::Native { .. } | Repr::Integer { .. }) && size != usual;
+    // COMP-5 and COMP-X of Micro Focus have the bytes which their digits need.
+    let is_other = matches!(n.repr, Repr::Binary | Repr::Native { .. } | Repr::Integer { .. }) && size != usual || matches!(n.repr, Repr::Wrapped { .. });
     // The picture has the digits of the PICTURE clause, not those which fit.
     let picture = shown(&Number { repr: Repr::Packed, ..*n }, 0);
     let (kind, picture) = match n.repr {
@@ -37,6 +38,9 @@ fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
         // An integer which takes all its bytes, such as an index: they are the same.
         Repr::Native { is_little: true } | Repr::Integer { is_little: true } => ("NativeBinary", picture),
         Repr::Native { is_little: false } | Repr::Integer { is_little: false } => ("BigNativeBinary", picture),
+        // Their bytes are those of COMP-5, as what is stored is wrapped before.
+        Repr::Wrapped { is_little: true } => ("NativeBinary", picture),
+        Repr::Wrapped { is_little: false } => ("BigNativeBinary", picture),
         _ => return None,
     };
     let more = if is_other { format!(", {size}") } else { String::new() };

@@ -310,7 +310,7 @@ impl Lowerer<'_> {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
                     let text = match self.operand(n)? {
                         // As it is written.
-                        Operand::Number(..) => Operand::Text(text_of(n).into_bytes()),
+                        Operand::Number(..) => Operand::Text(text_of(n).bytes().map(cobaltite_runtime::charset::local).collect()),
                         Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {
                             return unsupported(&s);
                         }
@@ -515,6 +515,10 @@ impl Lowerer<'_> {
                 "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
                 "to" => {
                     let value = only(&n)?;
+                    // Refused with its reason.
+                    if value.is_node_named("concatenation") {
+                        self.value(&value)?;
+                    }
                     let targets = self.set_objects(std::mem::take(&mut targets), &value, s)?;
                     for t in self.set_pointers(targets, &value, s)? {
                         self.set_to(&t, &value, s)?;
@@ -670,7 +674,7 @@ impl Lowerer<'_> {
         match operand {
             // The length of something.
             Operand::Number(n, digits) => {
-                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
+                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
@@ -697,7 +701,7 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match n.name().unwrap_or_default() {
-                "identifier" => items.push(self.displayed(&n)?),
+                "identifier" | "concatenation" => items.push(self.displayed(&n)?),
                 "literal" => match self.shown_varying_length(&n, s)? {
                     Some(shown) => items.push(shown),
                     None => items.push(self.shown_literal(&n)?),

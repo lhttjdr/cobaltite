@@ -113,6 +113,9 @@ impl Lowerer<'_> {
         if let Err(e) = self.needs_national(&format!("{text}, and other national literals"), node) {
             return Some(Err(e));
         }
+        if self.is_ebcdic() {
+            return Some(error(node, crate::ebcdic::not_yet("national literals")));
+        }
         let Some(content) = unquoted(quoted).flatten().filter(|t| !t.is_empty()) else {
             return Some(error(node, format!("not supported: the literal {text}")));
         };

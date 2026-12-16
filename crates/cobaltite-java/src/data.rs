@@ -114,6 +114,32 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
         return Some(Number { repr: native, digits, scale: 0, signed, signs: Signs::Ascii });
     }
+    // As the intermediate representation has them: COMP-5 and COMP-X which keep the last bytes, and
+    // BINARY (n) of Micro Focus with n bytes.
+    let wrapped = |is_little| Repr::Wrapped { is_little: is_little && p.is_little_endian };
+    if let (Some(_), Usage::Other(text)) = (i.usage.given_bytes(), &i.usage) {
+        let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
+        let is_native = matches!(text.split('(').next().unwrap_or_default().trim(), "COMP-5" | "COMPUTATIONAL-5");
+        let repr = match (is_native, p.cuts_binaries, p.wraps_binaries) {
+            (true, _, true) => wrapped(true),
+            (true, _, false) => native,
+            (false, true, _) => Repr::Binary,
+            (false, false, _) => Repr::WholeBinary,
+        };
+        return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii });
+    }
+    if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
+        let repr = wrapped(i.usage == Usage::NativeBinary);
+        let picture = i.picture.as_ref().filter(|_| !i.blank_when_zero)?;
+        // PIC X(2) COMP-X is a number with 2 bytes.
+        return match picture.category {
+            Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }),
+            Category::Alphanumeric if (1..=8).contains(&picture.positions) => {
+                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
+            }
+            _ => None,
+        };
+    }
     let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
     let repr = match i.usage {
         Usage::Display => Repr::Zoned(match i.sign.map(|s| (s.leading, s.separate)) {
@@ -635,6 +661,12 @@ impl<'a> Translator<'a> {
         }
         if self.uses_return_code && self.program.parent.is_none() {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
+        }
+        if crate::calls::gives(self.ir) {
+            let code = if self.uses_return_code { "returnCode" } else { "0" };
+            fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
+            fields.push("    private long givenArea;\n    private boolean isGiven;".into());
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        isGiven = false;\n        return area;\n    }}"));
         }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));
