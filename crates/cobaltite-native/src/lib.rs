@@ -18,6 +18,7 @@ mod described;
 pub mod dli;
 mod levels;
 mod meta;
+pub mod markup;
 pub mod outside;
 mod pointers;
 mod programs;
@@ -180,6 +181,8 @@ pub struct Ctx {
     /// The terminal, when the program has one, as `cobaltite run` has it: only once the screen
     /// is used is it changed, and it is as before when this is dropped.
     console: Option<cobaltite_console::Console>,
+    /// The documents which XML PARSE is at.
+    documents: Vec<markup::Document>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -266,6 +269,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         dli: Default::default(),
         masks: Vec::new(),
         on_screen: Default::default(),
+        documents: Vec::new(),
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);

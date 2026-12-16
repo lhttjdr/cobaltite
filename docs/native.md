@@ -250,6 +250,19 @@ writes LLVM IR as text. What the generated code does itself:
   the interpreter, so `cbl_display_end` and `cbl_pause` take the program. The terminal is
   `cobaltite_console::Console`, which `cobaltite run` uses too; it is as before again when the
   run ends, before what the run says at its end.
+- **XML and JSON.** `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` are executed by the
+  runtime (`cbl_markup`) with `cobaltite_description::markup`, which the interpreter uses too,
+  through its `Executes` trait. The statement is `cobaltite_runtime::markup`, as the
+  interpreter has it, and its places are found by a function `@mk<n>` of the code, as those of
+  `EXEC CICS`, which also gets the numbers of occurrences: an item of a group is found by the
+  numbers of the occurrences of the tables around it, which the runtime gives, and the first
+  subscripts of its place are those numbers (`cbl_given_occurrence` checks each as a
+  subscript). The runtime gets the other subscripts of the group from the code too. Of `XML
+  PARSE`, `cbl_xml_start` starts the document, and at the end of the block which looks for the
+  next event `cbl_xml_event` tells whether there is one: then the code performs the processing
+  procedure, which comes back to that block, as `PERFORM` does; else the statement ended. The
+  runtime keeps the documents as the interpreter does, by the depth of calls and the stack of
+  `PERFORM` of the call.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program
@@ -324,6 +337,7 @@ too).
 | `cbl_print`, `cbl_print_page` | The lines and pages of a report. |
 | `cbl_pause` | `STOP` with a literal, after the `DISPLAY` of it; it waits for a line only if there is an operator, as the interpreter does, and on the screen while it is used. |
 | `cbl_screen`, `cbl_accept_escape_key` | `DISPLAY` and `ACCEPT` on the screen and `CALL X"AF"`: statement `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`. And `ACCEPT … FROM ESCAPE KEY` of GnuCOBOL. |
+| `cbl_markup`, `cbl_xml_start`, `cbl_xml_event`, `cbl_given_occurrence` | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` and `XML PARSE`: statement `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`, which also gets the numbers of occurrences (`cobaltite_native::markup::MarkupLocate`); `cbl_xml_event` gives whether the processing procedure is performed for another event. |
 | `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
 | `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
 | `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |
