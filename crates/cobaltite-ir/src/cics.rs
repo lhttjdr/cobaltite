@@ -756,7 +756,7 @@ impl Lowerer<'_> {
             return Some(place(0, EIB_SIZE, Kind::Text));
         }
         let &(_, address, size, kind) = EIB_FIELDS.iter().find(|f| f.0 == name)?;
-        let number = |repr, digits| Kind::Number(Number { repr, digits, scale: 0, signed: true });
+        let number = |repr, digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, ebcdic_sign: false });
         let kind = match kind {
             EibKind::Text => Kind::Text,
             EibKind::Packed => number(Repr::Packed, 7),

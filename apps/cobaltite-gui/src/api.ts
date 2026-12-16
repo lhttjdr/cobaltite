@@ -334,6 +334,22 @@ export interface BackendInfo {
   mock: boolean;
 }
 
+/** For which compiler a file was written, by what is in it. */
+export interface DetectedDialect {
+  /** The dialect the project has for the file, with the overrides. */
+  configured: Dialect;
+  verdict: "certain" | "probable" | "open" | "common" | "unknown";
+  /** The name of the syntax, such as MF, for "certain" and "probable". */
+  syntax: string | null;
+  title: string | null;
+  /** Those left, for "open". */
+  candidates: string[];
+  /** The dialects of the settings which fit; empty when nothing tells. */
+  fits: Dialect[];
+  why: string | null;
+  line: number | null;
+}
+
 export interface GrammarText {
   name: string;
   text: string;
@@ -546,6 +562,7 @@ export const api = {
   updateConfig: (text: string, config: Config) => invoke<string>("update_config", { text, config }),
   saveConfig: (text: string) => invoke<void>("save_config", { text }),
   parseFile: (path: string) => invoke<ParseResult>("parse_file", { path }),
+  detectDialect: (path: string) => invoke<DetectedDialect>("detect_dialect", { path }),
   queryXPath: (parseId: ParseId, xpath: string) => invoke<QueryResult>("query_xpath", { parseId, xpath }),
   semantics: (parseId: ParseId, path: string) => invoke<Semantics>("semantics", { parseId, path }),
   releaseParse: (parseId: ParseId) => invoke<void>("release_parse", { parseId }),

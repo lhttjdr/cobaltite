@@ -61,6 +61,15 @@ export const ja: Messages = {
     exported: (path) => `${path} にエクスポートしました`,
     parsing: (name) => `${name} を解析中`,
     missingFolders: (names) => `フォルダーが見つかりません: ${names}`,
+    dialectHint: "設定の方言です。クリックすると別の方言を選べます。",
+    dialectMenu: "プロジェクトの方言です。cobaltite.toml に書き込まれ、ファイルはこの方言で解析し直されます。",
+    detected: (name) => `検出結果: ${name}`,
+    detectedMark: "検出結果",
+    why: (what, line) => `${what}、${line} 行目`,
+    verdicts: { certain: "確実", probable: "おそらく", open: "はっきりしない", common: "どのコンパイラーか判断できない", unknown: "解析できない" },
+    differs: "このファイルの内容は設定の方言のものではありません。",
+    overridden: (name) => `このファイルには cobaltite.toml の [[override]] で独自の方言 ${name} が指定されているため、ここでの変更は適用されません。`,
+    switched: (name) => `方言を ${name} に変更し、cobaltite.toml に書き込みました。`,
   },
 
   overview: {

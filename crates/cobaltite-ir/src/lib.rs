@@ -38,6 +38,7 @@ mod reports;
 mod rules;
 mod screens;
 mod searching;
+mod sections;
 mod sorting;
 mod show;
 mod sql;
@@ -135,6 +136,9 @@ pub struct Program {
     /// its own: LOCAL-STORAGE, the item after RETURNING, the parameters of a method, and the
     /// copies for programs which a RECURSIVE program calls.
     pub local: Vec<Range<usize>>,
+    /// What [`Operation::SaveFrame`] keeps: the locals of parameterized sections, and what
+    /// their statements use.
+    pub frames: Vec<Vec<Range<usize>>>,
     pub blocks: Vec<Block>,
     pub entry: BlockId,
     /// The names of the sections and paragraphs.
@@ -361,6 +365,11 @@ pub enum Operation {
     PrintPage { file: FileId, starts: bool },
     /// Ends the program with an error.
     Fail(String),
+    /// Before a PERFORM of a parameterized section: keeps what this one of
+    /// [`Program::frames`] has, as the section can perform itself.
+    SaveFrame(usize),
+    /// After it: gives back what the last SaveFrame of the same frame kept.
+    RestoreFrame(usize),
     Rewrite { file: FileId, record: Place, handled: bool },
     Delete { file: FileId, handled: bool },
     /// Compares the first `length` bytes of a key.
@@ -458,7 +467,9 @@ pub enum End {
     /// GO TO ... DEPENDING ON: to the first target for 1.
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
-    Perform { first: BlockId, last: ProcedureId, then: BlockId },
+    /// `again`: it can be executed within itself, as a parameterized section can perform
+    /// itself; so what is active is not left by it.
+    Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
     /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
     /// `first`, and to `then` from the end of the section `last`. After that the
     /// conditions about the last operation are what they were.

@@ -7,20 +7,13 @@ Still open:
 
 - The picture in the desktop application shows the text of each statement on the line to its
   tables (see input.md), but it was not tried in the window, only type-checked.
-- It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as subset pointers of DL/I.
-
-## From a comparison with another tool for Pro*COBOL
-
-A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
-cobaltite was found not to have, checked here as noted:
-
-- For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
-  `@` with the name of a database link, for each item over all its assignments, without the flow of control.
-  `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
-  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
-  are not known stop the program.
+- It was tried on programs written for the tests, one of them a batch program of Pro*COBOL as one
+  from practice would be, and on the samples of the Pro*COBOL Guide for dynamic SQL methods 1 to 3
+  (see input.md), on none from practice. Those samples need `EXEC ORACLE OPTION (ORACA=YES)`, which
+  is refused: the ORACA would have to be filled after each statement (G 8-17 to 8-21). The text and
+  the line of the statement could be; how the cursor cache was used could only be unknown bytes.
+  Programs from practice often need something else which the interpreter refuses, such as subset
+  pointers of DL/I.
 
 ## Pro*COBOL
 
@@ -103,6 +96,8 @@ Open:
 5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
    looked up.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+7. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
+   (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
 
 ## Record layouts of GnuCOBOL
 
@@ -366,8 +361,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 Parsed, but not executed, and partly not checked:
 
-- Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
-  open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
   is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
   (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
@@ -408,29 +401,21 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-  Other dialects of FLAG as errors are refused, as what they lack is not known.
-- In functions and subscripts these are left (HRLHLHCLANU045F002,
-  HRLHLHRWRI0G of Enterprise Developer 11.0):
-  - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
-    `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
-    the function, and a subscripted table otherwise (HRLHLHCLANU045F004); which it is needs a symbol table.
-    `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it. No rule by the
-    form of what is in the parentheses is told: the manual says so in all 18 versions of HRLHLHCLANU045F004.
-    With `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` no function can be defined (the REPOSITORY paragraph, the
-    prototypes and the definitions are flagged for them), so there the parentheses are those of a subscript.
-  - The functions `NUMVAL-F`, `TEST-NUMVAL` and `TEST-NUMVAL-C` are flagged for `OSVS`, `DOSVS` and `VSC2`,
-    but their syntax diagrams have no box (GUID-966A7D65, GUID-C1E6F5C5, GUID-2F3635EB of Enterprise Developer
-    11.0, the same in the 12 versions which have them), as little as that of `TEST-NUMVAL-F`, which is not
-    flagged. Whether they are to be flagged is not told.
-  Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
-  Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
-  for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
-  Visual COBOL and Enterprise Developer here; no other manual here has that diagram.
-- What is left out is reported at the word before it, as a missing period, or at the first word of the source.
-  A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
-  before a `COPY` is not reported: the copybook may hold it.
+  Other dialects of FLAG as errors are refused. The manual tells what they have (HRLHLHNOTN of Enterprise
+  Developer 11.0): ANS85 adds to ANS'74, VSC2 to ANS85, COB370 to VS COBOL II, OS390 to COBOL/370 and ENT to
+  OS/390, XOPEN and ISO2002 to ANS85; MF has all but NET and JVM. So `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`,
+  `"ENTCOBOL"`, `"XOPEN"`, `"ISO2002"` and `"MF"` could be done, but the 357 marks in `Cobol.kg` only say which of
+  OSVS, DOSVS and VSC2 lack a box, not its icons (a box of `MF`, of `ISO2002`, of `MF XOPEN` and of `NET` have the
+  same mark). Each mark would need the icons of its box, which `reference/micro-focus/boxes/marked.tsv` has for
+  its 586 boxes but without the place in the grammar, so they are to be matched by hand; then a term for each
+  dialect follows from the icons. `SAA` and `MVS` have no icon in that legend and would stay refused.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
-  diagrams and the icons of whole formats.
+  diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
+  sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the
+  categories of operands, what a statement does, where a clause can be), and an icon on a sentence which allows
+  something makes that an extension, but one on a sentence which forbids something makes the restriction that
+  of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
+  own.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
   how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
   `COMPUTE` (HRLHLHPDF809); the icons of `GOBACK` (HRLHLHPDF908); the second alternative of `GO TO` format 1
@@ -443,19 +428,9 @@ no longer reserved is reported. Left out:
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
-- `DIALECT` with dialects other than `MF`, `ANS85`,
-  `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
-  `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
-  `ISO2002`.
-- A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
-  whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
-  function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
-  COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
-  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005). Looked up
-  in Visual COBOL 11.0, Server Express 5.0 and Object COBOL 4.1 without more: there `PRINTER` is a function
-  name (HRLHLHPDF205, which lets a function name be used where a mnemonic name can, which is not defining
-  one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
-  `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
+- The words of `XOPEN` are not kept: its levels are 3 and 4 (HRCDRHCDIR7E), but the column `XO` of the table of
+  reserved words (HRLHLHARES01U005) has 1 and 2, and no page tells which is which. Those of `MS` and `DG` are not
+  kept either.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -553,12 +528,17 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and
-  others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the page of its dialect
-  which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
-  does not tell enough about, and for the file statuses which ISO 2002 adds. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`
-  or `SIGN"EBCDIC"`, for which the manuals we have do not tell what the compiler does. `DIALECT"RM"` is refused, as its page
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
+  `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
+  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L) tell only that they are for Microsoft COBOL V1 and V2
+  or IBM COBOL 1.00, not what they change, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
+  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
+  does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
+  statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
+  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
+  which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

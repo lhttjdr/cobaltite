@@ -612,7 +612,7 @@ impl Lowerer<'_> {
             let yes = self.block();
             self.end(End::Branch { condition, yes, no: next }, exec, yes);
             let end = match (action, label) {
-                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next },
+                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next, again: false },
                 (WheneverAction::Call(call), _) => self.whenever_call(&call, next)?,
                 _ => End::Stop,
             };
@@ -2226,7 +2226,7 @@ fn host_names(node: &Rc<Tree>, out: &mut Vec<String>) {
 /// The SQLCA which the preprocessor of HiRDB adds to a program: its size, and its parts.
 /// Appendix A.2 of the HiRDB Version 10 UAP Development Guide.
 pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
-    let number = |digits| Kind::Number(Number { repr, digits, scale: 0, signed: true });
+    let number = |digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, ebcdic_sign: false });
     let mut all = vec![
         ("SQLCAIDC".to_string(), 5, Kind::Text),
         ("SQLCAIDS".to_string(), 2, Kind::Text),

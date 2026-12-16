@@ -520,7 +520,7 @@ impl Lowerer<'_> {
         }
         // More than the picture has, so that nothing is lost in a higher group.
         let digits = self.rules.max_digits.min(31);
-        let kind = Rc::new(Kind::Number(Number { repr: Repr::Packed, digits, scale: picture.scale.max(0), signed: true }));
+        let kind = Rc::new(Kind::Number(Number { repr: Repr::Packed, digits, scale: picture.scale.max(0), signed: true, ebcdic_sign: false }));
         let name = name.map_or_else(|| "(sum)".to_string(), |n| upper(&n));
         let counter = Place { kind, ..self.temporary(&name, digits as usize / 2 + 1) };
         let (items, counters) = (Vec::new(), Vec::new());
@@ -1035,7 +1035,7 @@ impl Lowerer<'_> {
     /// Performs it.
     fn run(&mut self, r: Routine, node: &Tree) {
         let then = self.block();
-        self.end(End::Perform { first: r.first, last: r.last, then }, node, then);
+        self.end(End::Perform { first: r.first, last: r.last, then, again: false }, node, then);
     }
 
     fn define(&mut self, r: Routine, node: &Tree, body: impl FnOnce(&mut Self)) {

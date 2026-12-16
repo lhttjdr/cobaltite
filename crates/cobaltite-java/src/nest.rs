@@ -273,7 +273,7 @@ fn operation(o: &mut Operation, f: Change) {
             expression(lines, f);
             text.iter_mut().for_each(|t| place(t, f));
         }
-        Operation::PrintPage { .. } | Operation::Fail(_) => {}
+        Operation::PrintPage { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) => {}
         Operation::Accept { to, .. } | Operation::Fill { to, .. } => place(to, f),
         Operation::Display { items, .. } | Operation::Cancel { programs: items } => {
             items.iter_mut().for_each(|i| operand(i, f));
