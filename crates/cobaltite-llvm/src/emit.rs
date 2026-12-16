@@ -17,6 +17,7 @@ use crate::{Error, Tables};
 
 mod cics;
 mod dli;
+mod inline;
 mod markup;
 mod screens;
 mod sql;
@@ -277,6 +278,10 @@ pub(crate) struct Gen<'a> {
     /// The place whose first subscripts are the numbers of occurrences which the function of a
     /// statement of JSON or XML gets.
     given_numbers: Option<*const Place>,
+    /// Whether arithmetic of binary integers is in the code: see `inline`.
+    inlines: bool,
+    /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
+    in_arithmetic: bool,
 }
 
 /// The label of a way into the block `to`, in an independent segment, from `from`.
@@ -352,6 +357,8 @@ impl<'a> Gen<'a> {
             markup_locators: Vec::new(),
             xml_statements: HashMap::new(),
             given_numbers: None,
+            inlines: inline::inlines(programs),
+            in_arithmetic: false,
         }
     }
 
@@ -935,6 +942,16 @@ impl<'a> Gen<'a> {
         self.within_with(p, &base, known, last)
     }
 
+    /// The occurrence, from 0, which a subscript with the value of `e` stands for in a table of
+    /// `max`.
+    fn occurrence(&mut self, e: &Expression, max: u64, name: u32) -> String {
+        if let Some(n) = self.inline_occurrence(e, max, name) {
+            return n;
+        }
+        let h = self.evaluate(e);
+        self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}"))
+    }
+
     /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
     /// are from there, if that is checked.
     fn within(&mut self, p: &Place, base: &str, known: Option<String>) -> Address {
@@ -967,8 +984,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&own);
-                    let h = self.evaluate(&s.value);
-                    let n = self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max));
+                    let n = self.occurrence(&s.value, s.max, name);
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&after);
@@ -976,10 +992,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("{n} = load i64, ptr {slot}"));
                     n
                 }
-                _ => {
-                    let h = self.evaluate(&s.value);
-                    self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max))
-                }
+                _ => self.occurrence(&s.value, s.max, name),
             };
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
@@ -1385,6 +1398,10 @@ impl<'a> Gen<'a> {
                 return self.condition(b, yes, no);
             }
             Condition::Numbers(a, relation, b) => {
+                if let Some(holds) = self.inline_comparison(a, *relation, b) {
+                    self.line(format!("br i1 {holds}, label %{yes}, label %{no}"));
+                    return;
+                }
                 let order = match arithmetic::ordered_with(self.rules(), a, b) {
                     Ordered::Floating => {
                         let exact = cobaltite_native::EXACT;
@@ -1485,8 +1502,15 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {rounded}, i1 {checked})", a.ptr, a.len));
     }
 
+    /// A statement starts to compute something in the runtime, with ON SIZE ERROR if `checked`.
+    fn arithmetic(&mut self, checked: bool) {
+        self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+        self.in_arithmetic = true;
+    }
+
     /// Computes, and goes on at `then` only if there was no size error.
     fn computed(&mut self, checked: bool) -> String {
+        self.in_arithmetic = false;
         let program = self.program;
         let ok = self.call("i32", "cbl_computed", &format!("ptr %ctx, i32 {program}, i1 {checked}"));
         let (go, skip) = (self.label(), self.label());
@@ -1509,17 +1533,18 @@ impl<'a> Gen<'a> {
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 }
             }
+            Operation::Compute { value, stores, checked, continues } if self.inline_compute(value, stores, *checked, *continues) => {}
             Operation::Compute { value, stores, checked, continues } => {
                 let failed = self.call("i1", "cbl_compute_start", &format!("ptr %ctx, i1 {continues}"));
                 let ty = numbers(arithmetic::computed_with(self.rules(), value, stores));
-                self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                self.arithmetic(*checked);
                 let v = self.expression(value, ty, None);
                 let end = self.computed(*checked);
                 for s in stores {
                     match &s.with {
                         None => self.store(&v, &s.to, s.rounded, *checked),
                         Some(e) => {
-                            self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                            self.arithmetic(*checked);
                             let n = self.expression(e, ty, Some(&v));
                             let next = self.computed(*checked);
                             self.store(&n, &s.to, s.rounded, *checked);
@@ -1538,7 +1563,7 @@ impl<'a> Gen<'a> {
                 match arithmetic::divided_with(self.rules()) {
                     Some(n) => {
                         let ty = numbers(n);
-                        self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                        self.arithmetic(*checked);
                         let a = self.expression(dividend, ty, None);
                         let b = self.expression(divisor, ty, None);
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
@@ -1554,7 +1579,7 @@ impl<'a> Gen<'a> {
                         self.start(&end);
                     }
                     None => {
-                        self.line(format!("call void @cbl_arithmetic(ptr %ctx, i1 {checked})"));
+                        self.arithmetic(*checked);
                         let a = self.evaluate(dividend);
                         let b = self.evaluate(divisor);
                         let end = self.computed(*checked);
@@ -2589,7 +2614,7 @@ impl<'a> Gen<'a> {
                 for (to, n) in subscripts {
                     let store = Store { to: to.clone(), rounded: false, with: None };
                     let ty = numbers(arithmetic::computed_with(self.rules(), n, std::slice::from_ref(&store)));
-                    self.line("call void @cbl_arithmetic(ptr %ctx, i1 false)");
+                    self.arithmetic(false);
                     let v = self.expression(n, ty, None);
                     let skip = self.computed(false);
                     self.store(&v, &store.to, false, false);
@@ -3180,6 +3205,7 @@ impl<'a> Gen<'a> {
         out.push_str(dli::DECLARATIONS);
         out.push_str(screens::DECLARATIONS);
         out.push_str(markup::DECLARATIONS);
+        out.push_str(inline::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
         out.push_str(&self.globals);

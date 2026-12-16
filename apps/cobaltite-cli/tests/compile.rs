@@ -109,6 +109,71 @@ fn compiled_programs_do_what_run_does() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The arithmetic which compiled programs do in their code instead of calling the runtime is
+/// the same: each program in `tests/inline` does the same with `run`, compiled, and compiled
+/// with `COBALTITE_NO_INLINE`, with each of the rules in `tests/inline/rules` which
+/// `<name>.rules` names; and its code is not the same with and without that.
+#[test]
+fn numbers_in_the_code_are_what_run_has() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/inline");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("inline-{}", std::process::id()));
+    let mut names: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
+    names.sort();
+    let without_assumed = |o: &Output| {
+        let errors = String::from_utf8_lossy(&o.stderr).lines().filter(|l| !l.contains("only assumed")).map(|l| format!("{l}\n")).collect::<String>();
+        shown(&Output { stderr: errors.into_bytes(), ..o.clone() })
+    };
+    let mut wrong = Vec::new();
+    let mut count = 0;
+    for name in &names {
+        let source = folder.join(format!("{name}.cbl"));
+        let all = fs::read_to_string(folder.join(format!("{name}.rules"))).unwrap();
+        for rules in all.split_whitespace() {
+            count += 1;
+            let rules_file = folder.join("rules").join(format!("{rules}.toml"));
+            let here = work.join(name).join(rules);
+            fs::create_dir_all(&here).unwrap();
+            let with_rules = |command: &str| {
+                let mut c = cobaltite();
+                c.arg(command).arg("--rules").arg(&rules_file).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_NO_INLINE");
+                c
+            };
+            let ran = with_rules("run").arg(&source).output().unwrap();
+            let mut code = Vec::new();
+            for inline in [true, false] {
+                let program = here.join(if inline { "inline" } else { "calls" });
+                let compile = |c: &mut Command| {
+                    if !inline {
+                        c.env("COBALTITE_NO_INLINE", "1");
+                    }
+                    c.args(options).arg(&source).arg("-o").arg(&program).output().unwrap()
+                };
+                let compiled = compile(with_rules("compile").arg("--emit-llvm"));
+                code.push(fs::read_to_string(program.with_extension("ll")).unwrap_or_default());
+                let compiled = if compiled.status.success() { compile(&mut with_rules("compile")) } else { compiled };
+                if !compiled.status.success() {
+                    wrong.push(format!("{name} with {rules}: not compiled\n{}", shown(&compiled)));
+                    continue;
+                }
+                let executed = Command::new(&program).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+                let (ran, executed) = (without_assumed(&ran), shown(&executed));
+                if ran != executed {
+                    wrong.push(format!("{name} with {rules}, {}: run\n{ran}\ncompiled\n{executed}", if inline { "in the code" } else { "with calls" }));
+                }
+            }
+            if code[0] == code[1] {
+                wrong.push(format!("{name} with {rules}: nothing is in the code"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {count} differ:\n{}", wrong.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A link level of CICS cannot have the storage of a program which a level before it uses while
 /// something still uses it, as the programs in `tests/compile/refused` do: the run ends there,
 /// and does not go on with what would be wrong.
