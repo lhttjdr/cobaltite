@@ -117,16 +117,20 @@ pub struct WordDirectives {
 }
 
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
-/// Visual COBOL 11.0 for COBOL370, ENTCOBOL, ISO2002 and OS390).
-const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"];
+/// Visual COBOL 11.0 for COBOL370, ENTCOBOL, ISO2002 and OS390; HRCDRHCDIR39 of Visual COBOL 8.0
+/// and 11.0, which adds BS2000 and MVS, and says that DG, RM and MS are not taken).
+const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "BS2000", "MVS"];
 
 /// The icons on the boxes of the Language Reference which each dialect of FLAG has (HRLHLHNOTN
 /// of Enterprise Developer 11.0): what is not in a box is of the standard of 1974, which all
 /// have; ANS85 is in all of them; COBOL/370, OS/390 and Enterprise COBOL have all of VS COBOL
 /// II, each the one before it, and what has its own icon. "Developing solely for your COBOL
 /// environment you can use any feature" (lrfrnt of Net Express 4.0, HRLHLHNOTN), so MF has all.
-/// OSVS, DOSVS and VSC2 are not here: their marks say what they lack.
+/// OSVS, DOSVS and VSC2 are not here: their marks say what they lack. ANS74 has no icon, as
+/// what is not in a box is of its standard, so all that is boxed is flagged. SAA, BS2000 and MVS
+/// have no icons and are not here: what FLAG flags for them, the Language Reference does not tell.
 const ICON_DIALECTS: &[(&str, &[&str])] = &[
+    ("ANS74", &[]),
     ("ANS85", &["ANS85"]),
     ("COBOL370", &["ANS85", "VSC2", "COB370"]),
     ("OS390", &["ANS85", "VSC2", "COB370", "OS390"]),
