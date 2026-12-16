@@ -289,6 +289,35 @@ fn names_like_the_start_of_a_literal() {
     }
 }
 
+/// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
+/// and has only COLUMN NUMBER (HRLHLHRWRI0S), but a word which an integer follows after a level
+/// number is no name, so the clause is parsed and strict mode reports it. As a name, which it is
+/// for the dialect (`ParserConfig::dialect`, as the command line and the backend parse), it is no
+/// clause; strict mode alone, without the dialect, does not know the names of the dialect.
+#[test]
+fn columns_in_a_report_of_micro_focus() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+                  SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R.\nWORKING-STORAGE SECTION.\n\
+                  01 A PIC X.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n\
+                  05 COLUMNS 1 PIC X SOURCE A.\nPROCEDURE DIVISION.\nMAIN.\nGENERATE D.\n";
+    let as_the_dialect = |source: &str| {
+        let strict = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
+    };
+    for objections in [objections(source, "MF"), as_the_dialect(source)] {
+        assert_eq!(objections, ["COLUMNS"]);
+    }
+    assert_eq!(objections(&source.replace("COLUMNS", "COLUMN"), "MF"), [""; 0]);
+    for name in ["COLUMNS", "COLS"] {
+        let source = source.replace("05 COLUMNS 1 PIC X", &format!("05 {name} COLUMN 1 PIC X"));
+        assert_eq!(as_the_dialect(&source), [""; 0], "{name}");
+        assert_eq!(as_the_dialect(&source.replace("COLUMN 1 PIC X", "PIC X COLUMN 1")), [""; 0], "{name}");
+    }
+}
+
 /// Checked with cobc 3.2, see the example compare_cobc of cobaltite-semantics.
 #[test]
 fn usages_and_types() {
@@ -941,6 +970,28 @@ fn micro_focus_with_the_words_of_other_dialects() {
     assert_eq!(name("$SET MVS DIALECT\"ENTCOBOL\" NOENTCOBOL", "INSERT"), [""; 0]);
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "ALLOW"), ["ALLOW"]);
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "CHECKING"), ["CHECKING"]);
+    // Micro Focus reserves the words of X/Open itself; without MF, XOPEN reserves them at both
+    // its levels, as each word of the column XO has both. The pages of DIALECT have NOXOPEN.
+    assert_eq!(name("$SET NOMF", "CRT"), [""; 0]);
+    assert_eq!(name("$SET NOMF XOPEN\"3\"", "CRT"), ["CRT"]);
+    assert_eq!(name("$SET NOMF XOPEN", "CRT"), ["CRT"]);
+    assert_eq!(name("$SET XOPEN DIALECT\"ANS85\"", "CRT"), [""; 0]);
+    // MS without a level is MS"2", and IBM-MS and PC1 are MS"1": ZERO-FILL is of level 2 alone,
+    // PROMPT of both. DG reserves XML beyond the words of the standards. The pages of DIALECT
+    // have NOMS and NODG.
+    for word in ["ZERO-FILL", "PROMPT", "XML"] {
+        assert_eq!(name("$SET NOMF", word), [""; 0], "{word}");
+    }
+    assert_eq!(name("$SET NOMF MS", "ZERO-FILL"), ["ZERO-FILL"]);
+    assert_eq!(name("$SET NOMF MS\"2\"", "PROMPT"), ["PROMPT"]);
+    for set in ["MS\"1\"", "IBM-MS", "PC1"] {
+        assert_eq!(name(&format!("$SET NOMF {set}"), "ZERO-FILL"), [""; 0], "{set}");
+        assert_eq!(name(&format!("$SET NOMF {set}"), "PROMPT"), ["PROMPT"], "{set}");
+    }
+    assert_eq!(name("$SET NOMF MS NOPC1", "PROMPT"), [""; 0]);
+    assert_eq!(name("$SET NOMF DG", "XML"), ["XML"]);
+    assert_eq!(name("$SET NOMF DG NODG", "XML"), [""; 0]);
+    assert_eq!(name("$SET MS DG DIALECT\"ANS85\"", "ZERO-FILL"), [""; 0]);
     let r = parse(
         &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
         "MF",
@@ -1053,6 +1104,29 @@ fn reserved_words_as_special_names_and_screen_names() {
     }
     assert_eq!(with("CONSOLE IS CRT.", "SCREEN SECTION. 01 S. 05 NOTE LINE 1 COL 1 PIC X FROM 'A'."), ["NOTE"]);
     assert_eq!(with("CONSOLE IS CRT.", "WORKING-STORAGE SECTION. 01 NOTE PIC X."), ["NOTE"]);
+}
+
+/// A mnemonic name which is the name of a device is a name, and so no reserved word: PRINTER is
+/// one from MF"3", CONSOLE from MF"1", and with DIALECT"OSVS" CONSOLE is, PRINTER not
+/// (HRLHLHPDF205, HRLHLHCLANU005, HRLHLHARES01U005).
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices() {
+    let with = |set: &str, special: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("", "SYSOUT IS PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("", "SYSOUT PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSLIST PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSOUT IS LISTING CONSOLE IS CRT."), [""; 0]);
+    assert_eq!(with("$SET MF\"2\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS CONSOLE."), ["CONSOLE"]);
 }
 
 /// FLAG with FLAGAS"S" or "E" makes what OS/VS COBOL, DOS/VS COBOL or VS COBOL II lacks an error, as
@@ -1464,25 +1538,6 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
     assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
 }
 
-
-/// A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and HRLHLHCLANU005
-/// of Enterprise Developer 11.0), also the name of a device after another device. `CONSOLE IS CRT` is
-/// a clause of its own.
-#[test]
-fn reserved_words_as_mnemonic_names() {
-    let with = |names: &str, dialect: &str| {
-        let source = format!(
-            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
-             SPECIAL-NAMES. {names}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
-        );
-        objections(&source, dialect)
-    };
-    assert_eq!(with("SYSOUT IS PRINTER", "MF"), ["PRINTER"]);
-    assert_eq!(with("SYSLIST PRINTER", "MF"), ["PRINTER"]);
-    assert_eq!(with("SYSOUT IS LISTING", "MF"), [""; 0]);
-    assert_eq!(with("CONSOLE IS CRT", "MF"), [""; 0]);
-}
-
 /// A header which is left out before a `COPY` is reported if the copybook does not have it either:
 /// what is checked is the source with the copybooks in it. Only a copybook which is not found
 /// could have it.
@@ -1850,6 +1905,66 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert!(!fixed("            MAIN.").valid);
 }
 
+
+/// The phrases of INITIALIZE: NonStop has only REPLACING (its manual of 2018), ACUCOBOL-GT
+/// also WITH FILLER, but not VALUE or DEFAULT (Reference Manual 8.1.3, 6-232).
+#[test]
+fn phrases_of_initialize() {
+    let data = "01 G PIC X.";
+    let phrases = |dialect: &str| -> Vec<bool> {
+        ["WITH FILLER", "ALL TO VALUE", "TO DEFAULT", "REPLACING ALPHANUMERIC DATA BY 'A'"]
+            .iter()
+            .map(|p| !objections(&program(data, &format!("INITIALIZE G {p}.")), dialect).is_empty())
+            .collect()
+    };
+    assert_eq!(phrases("TANDEM"), [true, true, true, false]);
+    assert_eq!(phrases("ACU"), [false, true, true, false]);
+}
+
+/// The standards have no OCCURS at level 01 or 77 (5.8.3 of ANSI X3.23-1985, 13.16.36.2 of the
+/// FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); other dialects are not checked for it.
+#[test]
+fn occurs_at_level_01() {
+    for dialect in ["ISO:1985", "ISO:2002", "ISO:2014"] {
+        assert_eq!(directive_words("       01 T PIC X OCCURS 3.", dialect), ["OCCURS"], "{dialect}");
+        assert_eq!(directive_words("       77 T PIC X OCCURS 3.", dialect), ["OCCURS"], "{dialect}");
+        assert_eq!(directive_warnings("       01 G.\n         05 T PIC X OCCURS 3.", dialect), 0, "{dialect}");
+    }
+    assert_eq!(directive_warnings("       01 T PIC X OCCURS 3.", "MF"), 0);
+}
+
+/// Debugging lines: `D` since 1985, `>>D` since 2002, neither since 2014, which removed them
+/// (Annex D.2 of the CD 1.2 of 2009).
+#[test]
+fn debugging_lines_of_the_standards() {
+    let fixed = "      D01 X PIC X.";
+    let floating = "       >>D 01 X PIC X.";
+    let warnings = |dialect| [directive_warnings(fixed, dialect), directive_warnings(floating, dialect)];
+    assert_eq!(warnings("ISO:1985"), [0, 1]);
+    assert_eq!(warnings("ISO:2002"), [0, 0]);
+    assert_eq!(warnings("ISO:2014"), [1, 1]);
+    assert_eq!(warnings("ISO:2023"), [1, 1]);
+    assert_eq!(warnings("IBM"), [0, 0]);
+}
+
+/// So in the other dialects: cobc 3.2 refuses `SYSOUT IS COMMAND-LINE` and, with the words of
+/// Micro Focus, `SYSOUT IS PRINTER`, and takes `SYSIN IS CONSOLE`; ILE COBOL reserves CONSOLE.
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices_elsewhere() {
+    let with = |dialect: &str, special: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    assert_eq!(with("GC", "SYSOUT IS COMMAND-LINE."), ["COMMAND-LINE"]);
+    assert_eq!(with("GC", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("GC", "SYSIN IS CONSOLE."), [""; 0]);
+    assert_eq!(with("ILE", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("IBM", "SYSIN IS CONSOLE."), [""; 0]);
+}
 
 /// NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F have no box on their diagrams, but the
 /// line of icons ISO2002, ENT and MF at the top of their pages, as ABS (GUID-5166B535, BDDC067E,

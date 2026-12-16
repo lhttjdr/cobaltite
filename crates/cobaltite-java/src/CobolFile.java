@@ -35,8 +35,16 @@ class CobolFile {
         /** The same as GnuCOBOL has it: they only count the record. */
         COUNTED,
         /** Lines and pages for a printer. */
-        PRINT
+        PRINT,
+        /**
+         * As Micro Focus has them: a header of 128 bytes, and before each record one of 2 bytes, or of 4 if there can be
+         * records of 4095 bytes or more. Each record ends at a multiple of 4 bytes, and takes at least 8.
+         */
+        HEADED
     }
+
+    /** The size of the header of a file which is {@link Kind#HEADED}. */
+    private static final int FILE_HEADER = 128;
 
     static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
@@ -116,6 +124,15 @@ class CobolFile {
     private boolean isAtEndOfPage;
     /** What {@link #over} says, or null. */
     private String area;
+    /** For {@link Kind#HEADED}: the length of the shortest record, for the header of a new file. */
+    private int shortest;
+    /** For {@link Kind#HEADED}: the headers before the records have 4 bytes, not 2. */
+    private boolean isWide;
+    /** What {@link #ofMicroFocus} says. */
+    private boolean hasMicroFocusLines;
+    /** For those: where the line which was read last starts, and its length on disk without its end; or -1. */
+    private long lineAt = -1;
+    private int lineOnDisk;
 
     private CobolFile(Kind kind, String name, String assigned, int size) {
         this.kind = kind;
@@ -144,6 +161,23 @@ class CobolFile {
 
     static CobolFile counted(String name, String assigned, int size) {
         return new CobolFile(Kind.COUNTED, name, assigned, size);
+    }
+
+    /** Records of different lengths as Micro Focus has them: `shortest` is the length of the shortest one. */
+    static CobolFile headed(String name, String assigned, int size, int shortest) {
+        CobolFile file = new CobolFile(Kind.HEADED, name, assigned, size);
+        file.shortest = shortest;
+        return file;
+    }
+
+    /**
+     * LINE SEQUENTIAL as Micro Focus has it with its default run-time switches: a NUL is written before each control
+     * character, and taken away when read; tabs which are read become spaces up to the next column after a multiple of
+     * 8; it can be opened I-O, and REWRITE replaces a line by one which is as long on disk.
+     */
+    CobolFile ofMicroFocus() {
+        hasMicroFocusLines = true;
+        return this;
     }
 
     static CobolFile print(String name, String assigned, int size) {
@@ -567,7 +601,7 @@ class CobolFile {
             } else if (!Files.exists(path)) {
                 throw new NoSuchFileException(path.toString());
             }
-            if ((kind == Kind.LINES && !hasOnlyText) || kind == Kind.PRINT) {
+            if ((kind == Kind.LINES && !hasOnlyText && !hasMicroFocusLines) || kind == Kind.PRINT) {
                 throw new AccessDeniedException(path.toString());
             }
             both = new RandomAccessFile(path.toFile(), "rw");
@@ -634,6 +668,12 @@ class CobolFile {
                 done("opening", "39");
                 return;
             }
+            String wrong = kind == Kind.HEADED ? withFileHeader(path, isNew) : null;
+            if (wrong != null) {
+                abandon();
+                done("opening", wrong);
+                return;
+            }
             isAtEnd = false;
             lastRead = -1;
             position = 0;
@@ -651,6 +691,202 @@ class CobolFile {
             result = "30";
         }
         done("opening", result);
+    }
+
+    /**
+     * For {@link Kind#HEADED}: writes the header of a new file, or reads the one of a file which is there. Gives the
+     * status if that is of another kind, or its longest record is longer than the record, or for EXTEND not as long.
+     */
+    private String withFileHeader(Path path, boolean isNew) throws IOException {
+        if (isNew || wasMissing) {
+            isWide = size >= 4095;
+            byte[] header = fileHeader(isWide, size, shortest);
+            if (both != null) {
+                both.write(header);
+            } else {
+                output.write(header);
+            }
+            return null;
+        }
+        boolean isExtend = output != null;
+        byte[] header;
+        if (isExtend) {
+            try (InputStream content = Files.newInputStream(path)) {
+                header = content.readNBytes(FILE_HEADER);
+            }
+        } else {
+            header = readBytes(FILE_HEADER);
+        }
+        if (header.length < FILE_HEADER) {
+            return "39";
+        }
+        long longest = (header[54] & 255L) << 24 | (header[55] & 255L) << 16 | (header[56] & 255L) << 8 | header[57] & 255L;
+        boolean wide = longest >= 4095;
+        byte[] expected = fileHeader(wide, longest, 0);
+        boolean isSame = java.util.Arrays.equals(header, 0, 4, expected, 0, 4)
+                && header[39] == expected[39] && header[41] == expected[41] && header[48] == expected[48];
+        boolean fits = isExtend ? longest == size : longest <= size;
+        if (!isSame || !fits) {
+            return "39";
+        }
+        isWide = wide;
+        return null;
+    }
+
+    /** It is sequential, not compressed, and its records can have different lengths. */
+    private static byte[] fileHeader(boolean wide, long longest, long shortest) {
+        byte[] out = new byte[FILE_HEADER];
+        byte[] start = recordHeader(wide, 3, FILE_HEADER - (wide ? 4 : 2));
+        System.arraycopy(start, 0, out, 0, start.length);
+        out[39] = 1;
+        out[48] = 1;
+        for (int i = 0; i < 4; i++) {
+            out[54 + i] = (byte) (longest >> (24 - 8 * i));
+            out[58 + i] = (byte) (shortest >> (24 - 8 * i));
+        }
+        return out;
+    }
+
+    /** The first four bits tell what follows: 3 for the header of the file, 4 for a record. Then its length. */
+    private static byte[] recordHeader(boolean wide, int what, int length) {
+        if (wide) {
+            int all = what << 28 | length;
+            return new byte[] {(byte) (all >> 24), (byte) (all >> 16), (byte) (all >> 8), (byte) all};
+        }
+        int all = what << 12 | length;
+        return new byte[] {(byte) (all >> 8), (byte) all};
+    }
+
+    private int headerSize() {
+        return isWide ? 4 : 2;
+    }
+
+    /** The length of the record after this header, or -1 if it is not one. */
+    private static int recordLength(byte[] header) {
+        int bits = header.length * 8 - 4;
+        long all = 0;
+        for (byte b : header) {
+            all = all << 8 | (b & 255);
+        }
+        return all >>> bits == 4 ? (int) (all & ((1L << bits) - 1)) : -1;
+    }
+
+    /**
+     * How many spaces are after a record of {@link Kind#HEADED}: the next one starts at a multiple of four bytes, and
+     * none takes less than eight, with its header.
+     */
+    private int padding(int length) {
+        int all = headerSize() + length;
+        return Math.max((all + 3) / 4 * 4, 8) - all;
+    }
+
+    /**
+     * How Micro Focus writes a line with its run-time switches N on and T off: with a NUL before each control
+     * character. The spaces at the end are left out before.
+     */
+    private static byte[] onDisk(byte[] text) {
+        java.io.ByteArrayOutputStream line = new java.io.ByteArrayOutputStream();
+        for (byte b : text) {
+            if ((b & 255) < ' ') {
+                line.write(0);
+            }
+            line.write(b);
+        }
+        return line.toByteArray();
+    }
+
+    /** How Micro Focus ends lines: as the system does. */
+    private static final byte[] LINE_END = System.lineSeparator().getBytes(StandardCharsets.ISO_8859_1);
+
+    /** What it is not known what Micro Focus does with. */
+    private IllegalStateException notKnown(String what, String with) {
+        return new IllegalStateException("not supported: " + what + " " + name + ", as it is not known what Micro Focus does with " + with);
+    }
+
+    /**
+     * How Micro Focus reads a line with its run-time switch N on: the NUL before a control character is taken away, and
+     * a tab without one becomes spaces up to the next column after a multiple of 8. A line which is longer than the
+     * record, and another control character without a NUL, are not known.
+     */
+    private String readMicroFocusLine() throws IOException {
+        long start = position;
+        StringBuilder line = new StringBuilder();
+        int onDisk = 0;
+        int c = nextByte();
+        if (c < 0) {
+            return atEnd();
+        }
+        boolean endsWithReturn = LINE_END.length == 2;
+        while (c != '\n') {
+            if (c == '\r' && endsWithReturn && peek() == '\n') {
+                // The end of the line comes next.
+            } else if (c == 0) {
+                int control = nextByte();
+                if (control < 0 || control >= ' ') {
+                    throw notKnown("reading", "a control character without a NUL before it");
+                }
+                onDisk += 2;
+                putIn(line, control);
+            } else if (c == '\t') {
+                onDisk++;
+                do {
+                    putIn(line, ' ');
+                } while (line.length() % 8 != 0);
+            } else if (c < ' ') {
+                throw notKnown("reading", "a control character without a NUL before it");
+            } else {
+                onDisk++;
+                putIn(line, c);
+            }
+            c = nextByte();
+            if (c < 0) {
+                break;
+            }
+        }
+        lengthRead = line.length();
+        lineAt = start;
+        lineOnDisk = onDisk;
+        status = "00";
+        return Cobol.strip(line.toString());
+    }
+
+    private void putIn(StringBuilder line, int c) {
+        if (line.length() == size) {
+            throw notKnown("reading", "a line which is longer than the record");
+        }
+        line.append((char) c);
+    }
+
+    private int peek() throws IOException {
+        mark(1);
+        int c = nextByte();
+        reset();
+        return c;
+    }
+
+    /** As Micro Focus does it: the record replaces the line which was read last, if it is as long on disk. */
+    private void rewriteMicroFocusLine(String text) {
+        long start = lineAt;
+        lineAt = -1;
+        byte[] line = onDisk(bytes(text));
+        String result;
+        if (start < 0) {
+            result = "43";
+        } else if (line.length > lineOnDisk) {
+            result = "44";
+        } else if (line.length < lineOnDisk) {
+            throw notKnown("rewriting", "REWRITE of a line by one which is shorter on disk");
+        } else {
+            try {
+                both.seek(start);
+                both.write(line);
+                readFrom(position);
+                result = "00";
+            } catch (IOException e) {
+                result = "30";
+            }
+        }
+        done("rewriting", result);
     }
 
     /** Only the length of the first record tells it. */
@@ -788,6 +1024,7 @@ class CobolFile {
     /** Sets the status. */
     private String readRecord() throws IOException {
         lastRead = -1;
+        lineAt = -1;
         if (input == null && both == null && !isMissing && !isUncreated) {
             status = "47";
             return null;
@@ -799,6 +1036,9 @@ class CobolFile {
         if (isMissing || isUncreated) {
             return atEnd();
         }
+        if (kind == Kind.LINES && hasMicroFocusLines) {
+            return readMicroFocusLine();
+        }
         if (kind == Kind.LINES || kind == Kind.PRINT) {
             long before = position;
             String line = readLine();
@@ -806,6 +1046,9 @@ class CobolFile {
                 lastRead = (int) (position - before);
             }
             return line;
+        }
+        if (kind == Kind.HEADED) {
+            return readHeaded();
         }
         int length = size;
         if (hasLengths()) {
@@ -839,6 +1082,27 @@ class CobolFile {
         if (hasLengths()) {
             status = isWrongLength(bytes.length) ? "04" : "00";
         }
+        return inArea(new String(bytes, StandardCharsets.ISO_8859_1));
+    }
+
+    /** A record of {@link Kind#HEADED}, with the spaces after it. */
+    private String readHeaded() throws IOException {
+        byte[] header = readBytes(headerSize());
+        if (header.length == 0) {
+            return atEnd();
+        }
+        int length = header.length < headerSize() ? -1 : recordLength(header);
+        if (length < 0 || length > size) {
+            throw new IOException("there is no record");
+        }
+        byte[] bytes = readBytes(length);
+        byte[] after = readBytes(padding(length));
+        if (bytes.length < length || after.length < padding(length)) {
+            throw new IOException("the record is not complete");
+        }
+        lastRead = length;
+        lengthRead = length;
+        status = "00";
         return inArea(new String(bytes, StandardCharsets.ISO_8859_1));
     }
 
@@ -1009,6 +1273,17 @@ class CobolFile {
             return;
         }
         write(record, bytes -> {
+            if (kind == Kind.HEADED) {
+                output.write(recordHeader(isWide, 4, bytes.length));
+                output.write(bytes);
+                output.write(" ".repeat(padding(bytes.length)).getBytes(StandardCharsets.ISO_8859_1));
+                return;
+            }
+            if (kind == Kind.LINES && hasMicroFocusLines) {
+                output.write(onDisk(bytes));
+                output.write(LINE_END);
+                return;
+            }
             if (hasLengths()) {
                 int length = bytes.length + ownLength();
                 output.write(new byte[] {(byte) (length >> 8), (byte) length, 0, 0});
@@ -1098,6 +1373,10 @@ class CobolFile {
             return;
         }
         String text = exact(record);
+        if (kind == Kind.LINES && both != null && text != null && hasMicroFocusLines) {
+            rewriteMicroFocusLine(text);
+            return;
+        }
         if (kind == Kind.LINES && both != null && text != null) {
             rewriteLine(text);
             return;
@@ -1112,8 +1391,10 @@ class CobolFile {
         String result = length < 0 ? "43" : length != bytes.length ? "44" : "00";
         if (result.equals("00")) {
             try {
-                both.seek(both.getFilePointer() - length);
+                int after = kind == Kind.HEADED ? padding(length) : 0;
+                both.seek(both.getFilePointer() - length - after);
                 both.write(bytes);
+                both.seek(both.getFilePointer() + after);
             } catch (IOException e) {
                 result = "30";
             }
@@ -1173,6 +1454,10 @@ class CobolFile {
         }
         if (kind == Kind.PRINT && hasControlByte && !text.isEmpty()) {
             text = text.substring(1);
+        }
+        if (kind == Kind.HEADED && text.length() > size) {
+            done("writing", "44");
+            return;
         }
         if (hasLengths() && text.length() + ownLength() > 0xFFFF) {
             done("writing", "44");
@@ -1329,7 +1614,7 @@ class CobolFile {
         String text = switch (kind) {
             case LINES -> Cobol.strip(record);
             case FIXED -> Cobol.pad(record, size);
-            case VARYING, COUNTED, PRINT -> record;
+            case VARYING, COUNTED, PRINT, HEADED -> record;
         };
         return text.getBytes(StandardCharsets.ISO_8859_1);
     }

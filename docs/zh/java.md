@@ -46,10 +46,11 @@
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
+- **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。只有 `COMP-5` 的整数可以给出和接收它，因为它们的字节就是该区的字节；其他的被拒绝。
 - **文件：** `read()` 在结束时返回 null。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。
-- **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()` 或 `varying()` 表示记录前的长度（`files.length-of-record`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
+- **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。
 - **`PROGRAM COLLATING SEQUENCE`** 是字段 `collation`，一个 `Cobol.Order`，记着每个字符的位置以及每个位置上的第一个字符。字符的比较用它（`collation.compare(a, b)`），字符的 `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` 也用它；`run.ord-and-char` 为 `by-sequence` 时，`ORD` 和 `CHAR` 也用它。`SORT` 或 `MERGE` 的键取语句的顺序，没有则取程序的顺序。
@@ -68,7 +69,7 @@
 - **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。在第一个数据项之后还从其目标中取内容的，被拒绝（报错）。
 - **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
-- 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 保留数字最后几个字节，连同符号（`stored_as`）；`ON SIZE ERROR` 按其图像判断。
+- 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 保留数字最后几个字节，连同符号（`stored_as`）；`ON SIZE ERROR` 按其图像判断。`BINARY(n)`、`COMP-5(n)` 和 `COMP-X` 按 IR 存放它们的方式声明（`number_of_item`）。乘方先精确计算，再截断为 40 位，指数为负时再用 1 除以它（`Functions.fortyPower`）；0 的不大于零的乘方是 `Functions.NoPower`，作为长度溢出错误被捕获。
 - **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 仍自己读图像。
 - **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。

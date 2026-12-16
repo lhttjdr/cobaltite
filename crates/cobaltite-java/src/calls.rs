@@ -12,15 +12,15 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{End, Operand, Operation, Passing, Place, Returning};
-use cobaltite_runtime::{move_to, Kind, Source};
+use cobaltite_ir::{ByValue, End, Operand, Operation, Passing, Place, Returning};
+use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
 use crate::data::size_of;
 use crate::nest::Program;
-use crate::numbers::{Num, Type, PRIMARY};
-use crate::places::floating_of;
+use crate::numbers::{Num, Type, PRIMARY, UNARY};
+use crate::places::{floating_of, number_of};
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::Reach;
 use crate::stored::Format;
@@ -307,6 +307,53 @@ impl<'a> Translator<'a> {
         Ok(self.phrase(body(s, "notOnException").as_ref()))
     }
 
+    /// GIVING of GOBACK or EXIT PROGRAM, for Micro Focus: the system area gets a number, which
+    /// the program which called gets after GIVING of its CALL or in its RETURN-CODE, and the
+    /// system if this program runs first (HRLHLHPDF804, HRLHLHPDF907). EXIT PROGRAM goes on
+    /// in a program which was not called.
+    pub fn give_back(&mut self, s: &Rc<Tree>, is_goback: bool) -> Result<Reach> {
+        let ends = self.ends.get(&key(&position(s)));
+        let given = ends.into_iter().flatten().find_map(|e| match e {
+            End::Leave { given: Some(g), .. } => Some(g.clone()),
+            _ => None,
+        });
+        let Some(given) = given else { return unsupported(s) };
+        if !is_goback && !self.is_called() {
+            return Ok(Reach::Yes);
+        }
+        let from = self.operations(s).into_iter().find_map(|o| match o {
+            Operation::Move { from, .. } => Some(from.clone()),
+            _ => None,
+        });
+        let value = match from {
+            Some(Operand::Number(n, _)) => match n.to_integer() {
+                Some(n) => format!("{n}L"),
+                None => return unsupported(s),
+            },
+            Some(Operand::Item(p)) => {
+                // The item has the bytes of the area.
+                let item = Place { kind: given.kind.clone(), ..p };
+                if !is_comp_5(&item, self.ir.rules.is_little_endian) {
+                    return self.no(format!("GIVING of {}, which is not an integer in COMP-5", item.name));
+                }
+                let v = self.number(&ir::Expression::Item(item.clone()))?;
+                match (v.kind, item.size) {
+                    // An int becomes a long as it is.
+                    (Type::Int, _) | (Type::Long, 8) => v.code,
+                    (Type::Long, 4) => format!("(int) {}", v.at(UNARY)),
+                    _ => return self.no(format!("GIVING of {}", item.name)),
+                }
+            }
+            _ => return self.no("GIVING of an address"),
+        };
+        self.method.line(format!("givenArea = {value};"));
+        self.method.line("isGiven = true;");
+        if self.is_called() {
+            return Ok(self.go_back());
+        }
+        Ok(self.end_run())
+    }
+
     pub fn is_call_by_item(&self, s: &Rc<Tree>) -> bool {
         let ends = self.ends.get(&key(&position(s)));
         ends.into_iter().flatten().any(|e| matches!(e, End::Call { program: Operand::Item(_), .. }))
@@ -329,6 +376,12 @@ impl<'a> Translator<'a> {
     fn is_as_in_header(&self, id: usize, call: &Call) -> bool {
         let there = self.interfaces[id].ir;
         let mut by_value = call.arguments.iter().zip(&there.by_value);
+        // For Micro Focus the item after GIVING gets the system area, as COMP-5 of its size.
+        let area = area_of(there).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
+        if let (Some(size), Some(Returning::Item(to))) = (area, call.returning) {
+            let fits = to.size == size && is_comp_5(to, self.ir.rules.is_little_endian);
+            return fits && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some());
+        }
         let returns_the_same = match (call.returning, &there.returning) {
             (Some(Returning::Item(to)), Some(from)) => to.size == from.size && to.kind == from.kind,
             (Some(Returning::Nothing), _) => true,
@@ -475,7 +528,43 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
         }
         self.method.line(format!("{object}.run();"));
-        if self.world.uses_return_code && is_outer && call.returning.is_none() {
+        // For Micro Focus: the system area, which GIVING of GOBACK or EXIT PROGRAM, or else
+        // the RETURN-CODE of the program, put there (HRLHLHPDF804, HRLHLHPDF907).
+        let area = area_of(to.ir).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
+        let gives = gives(to.ir);
+        if let Some(size) = area.filter(|_| gives || matches!(call.returning, Some(Returning::Item(_)))) {
+            let given = if gives {
+                format!("{object}.systemArea()")
+            } else if self.world.uses_return_code {
+                self.uses_return_code = true;
+                if is_outer { format!("(long) {object}.returnCode") } else { "(long) returnCode".into() }
+            } else {
+                "0L".into()
+            };
+            let area = self.method.names.add("area");
+            self.method.line(format!("long {area} = {given};"));
+            let half = 1u128 << (8 * size - 1);
+            let value = match call.returning {
+                // Its bytes, which are COMP-5 of the same size there.
+                Some(Returning::Item(a)) => match number_of(a).map(|n| (n.signed, size)) {
+                    Some((true, 4)) => Some((a.clone(), Num::new(format!("(int) {area}"), UNARY, Type::Int, half, 0, true))),
+                    Some((true, _)) => Some((a.clone(), Num::new(area, PRIMARY, Type::Long, half, 0, true))),
+                    Some((false, 4)) => Some((a.clone(), Num::new(format!("({area} & 0xFFFFFFFFL)"), PRIMARY, Type::Long, 2 * half - 1, 0, false))),
+                    _ => return self.no(format!("CALL with GIVING {}, which has no sign", a.name)),
+                },
+                // A MOVE of COMP-5 of its size.
+                None if self.world.uses_return_code => {
+                    self.uses_return_code = true;
+                    Some((self.ir.return_code.clone(), Num::new(area, PRIMARY, Type::Long, half, 0, true)))
+                }
+                _ => None,
+            };
+            if let Some((to, value)) = value {
+                let code = assigned(&self.path(&to)?, &self.stored_any(value, &to, false)?);
+                self.method.line(code + ";");
+            }
+        }
+        if self.world.uses_return_code && is_outer && call.returning.is_none() && !gives {
             self.uses_return_code = true;
             self.method.line(format!("returnCode = {object}.returnCode;"));
         }
@@ -492,7 +581,7 @@ impl<'a> Translator<'a> {
             let code = self.take_back(id, p, a, &object)?;
             self.method.line(code + ";");
         }
-        if let (Some(Returning::Item(a)), None) = (call.returning, &to.returning) {
+        if let (Some(Returning::Item(a)), None, None) = (call.returning, &to.returning, area) {
             if !is_outer {
                 return self.no(format!("CALL with RETURNING of {name}, which is contained in another program"));
             }
@@ -776,4 +865,25 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
 fn is_ibm(p: &ir::Program) -> bool {
     use ir::ProgramNames::*;
     matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
+}
+
+/// For Micro Focus a program without RETURNING in its header gives back the system area,
+/// which has the size of an address (HRLHLHPDF804): this size.
+pub(crate) fn area_of(p: &ir::Program) -> Option<usize> {
+    p.system_area.filter(|_| p.rules.by_value == ByValue::SystemArea && p.returning.is_none())
+}
+
+/// Whether GIVING of GOBACK or EXIT PROGRAM puts something into the system area of a
+/// program, so that its class keeps that.
+pub(crate) fn gives(p: &ir::Program) -> bool {
+    area_of(p).is_some() && p.blocks.iter().any(|b| matches!(b.end, End::Leave { given: Some(_), .. }))
+}
+
+/// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the
+/// system area as they are. Only these get it here, and are given back with GIVING.
+fn is_comp_5(p: &Place, is_little_endian: bool) -> bool {
+    number_of(p).is_some_and(|n| {
+        n.scale == 0
+            && matches!(n.repr, Repr::Native { is_little } | Repr::Integer { is_little } | Repr::Wrapped { is_little } if is_little == is_little_endian)
+    })
 }

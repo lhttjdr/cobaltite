@@ -76,6 +76,10 @@ pub struct Settings {
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
     /// COBOL 8.0). False for others.
     pub fast_init: bool,
+    /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
+    /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
+    /// order that of its bytes; otherwise it is not supported.
+    pub native_ebcdic: bool,
     /// MS of Micro Focus: the special registers LIN and COL are declared, each `PIC S9(4) COMP`
     /// (HRLHLHDMSO01U902 in Visual COBOL 8.0). Programs with it are not executed.
     pub ms: bool,
@@ -142,6 +146,7 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    NativeEbcdic(bool),
     /// FDCLEAR or NOFDCLEAR.
     ClearAfterWrite(bool),
     /// MS or NOMS: what is declared. Refused when it is on.
@@ -230,6 +235,7 @@ impl Settings {
             no_mf: false,
             folds_call_names: false,
             clears_after_write: false,
+            native_ebcdic: false,
         }
     }
 
@@ -311,7 +317,14 @@ impl Settings {
         let before = self.clone();
         match effect {
             Effect::None => {}
-            Effect::Rules(changes, evidence) => self.change(&changes, evidence, &s.text),
+            Effect::Rules(changes, evidence) => {
+                // CHARSET"ASCII" sets NATIVE"ASCII" at once (the page NATIVE, HRCDRHCDIR4I); with
+                // CHARSET"EBCDIC" the order is that of the bytes in any case.
+                if changes.iter().any(|(key, _)| *key == "storage.charset") {
+                    self.native_ebcdic = false;
+                }
+                self.change(&changes, evidence, &s.text)
+            }
             Effect::Initial(is_initial) => self.is_initial = is_initial,
             Effect::CompleteQualifiers(completes) => self.completes_qualifiers = completes,
             Effect::Dynamic(is_dynamic) => self.is_dynamic = is_dynamic,
@@ -321,6 +334,7 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
             Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
             // Its registers are known, though such programs are not executed.
             Effect::Ms(true) => {
@@ -769,7 +783,9 @@ const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
     ("VSC24", EBCDIC_DIALECT),
 ];
 
-const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\"";
+/// These pages set CHARSET"EBCDIC", whose support is not yet enough for them: of the data, only
+/// alphanumeric and zoned items, and no files, editing or intrinsic functions.
+const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\", which is supported only in part, and its directives are not taken yet";
 
 /// What NORM sets (HRCDRHCDIR5R).
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
@@ -784,8 +800,9 @@ const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 
-/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H, 3L).
-const MS: &str = "as the manual tells only that it is for Microsoft COBOL V1 and V2, not what it changes";
+/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52): strict mode takes their words, see
+/// `WordDirectives` of cobaltite-grammars.
+const MS: &str = "as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00";
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].
@@ -837,7 +854,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
     ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""), ("NOSYNC", ""),
-    ("NOMVS", ""), ("NATIVE", "ASCII"), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
+    ("NOMVS", ""), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
     ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("PRESERVECASE", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
     ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
     ("TERMPAGE", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
@@ -881,10 +898,15 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
-        // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T). CHARSET"EBCDIC"
-        // makes literals, data and the order of characters EBCDIC, which is not supported.
-        ("CHARSET", Some("ASCII")) => rules(&[("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
-        ("CHARSET", Some("EBCDIC")) => Refused("as literals, data and the order of characters are ASCII here"),
+        // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
+        // CHARSET"EBCDIC" makes literals and data EBCDIC (prnals 8.11 of Server Express 2.0).
+        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
+        // It sets SIGN"EBCDIC" and NATIVE"EBCDIC" at the end, so that nothing after it changes them
+        // (HRCDRHCDIR1T, and "Dependencies" in cyadir of Server Express 2.0): with EBCDIC data the
+        // signs are those of EBCDIC and the order that of the bytes in any case, see cobaltite-ir.
+        ("CHARSET", Some("EBCDIC")) => rules(&[("storage.charset", "\"ebcdic\""), ("run.data-without-value", "\"low-values\"")]),
+        ("NATIVE", Some("ASCII")) => Effect::NativeEbcdic(false),
+        ("NATIVE", Some("EBCDIC")) => Effect::NativeEbcdic(true),
         // HRCDRHCDIR61 and the table of DISPLAY items (HRLHLHCLANU933). The characters of the
         // conventions acu, mbp and realia are not told there; ncr and vax change COMP-3 as well.
         ("SIGN", Some("ASCII" | "MF" | "ROCKET")) => rule("storage.embedded-sign", "\"ascii\""),
@@ -1086,11 +1108,11 @@ mod tests {
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
-        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "NATIVE\"EBCDIC\"", "OLDBLANKLINE"] {
+        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "OLDBLANKLINE"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -1102,6 +1124,10 @@ mod tests {
         assert_eq!(storage("SIGN\"IBM\" SIGN\"separate\"").default_sign, Some(DefaultSign { leading: false, separate: true }));
         // CHARSET"ASCII" sets SIGN"ASCII" again.
         assert_eq!(storage("SIGN\"EBCDIC\" CHARSET\"ASCII\"").ebcdic_signs, Some(false));
+        // CHARSET"EBCDIC" is taken; NATIVE"EBCDIC" too, which the IR refuses without it, and CHARSET"ASCII"
+        // sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
+        assert_eq!((storage("CHARSET\"EBCDIC\"").ebcdic, storage("CHARSET\"ASCII\"").ebcdic), (Some(true), Some(false)));
+        assert!(set("NATIVE\"EBCDIC\"").native_ebcdic && !set("NATIVE\"EBCDIC\" CHARSET\"ASCII\"").native_ebcdic);
     }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what

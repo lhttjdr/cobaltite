@@ -257,14 +257,10 @@ impl<'a> Translator<'a> {
             "acceptStatement" => self.accept(s)?,
             "callStatement" => return self.call_program(s),
             "cancelStatement" => self.cancel(s)?,
-            "gobackStatement" if upper(s) != "GOBACK" => return self.no("GOBACK with GIVING"),
+            "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s, true),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
             "stopStatement" if matches!(self.operations(s).first(), Some(Operation::Pause { .. })) => return self.no("STOP with a literal"),
-            "stopStatement" | "gobackStatement" => {
-                let is_last = self.units[self.method.unit].is_last && !self.is_called();
-                self.method.line(if is_last { "return;" } else { "throw new Cobol.StopRun();" });
-                return Ok(Reach::No);
-            }
+            "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
             _ => return unsupported(s),
         }
         Ok(Reach::Yes)
@@ -527,7 +523,7 @@ impl<'a> Translator<'a> {
         write: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<()> {
         // A negative number to a power with decimals is the same as division by zero.
-        let has_powers = self.ir.rules.is_exact() && values.iter().any(|e| has_power(e));
+        let has_powers = self.keeps_digits() && values.iter().any(|e| has_power(e));
         if !self.ir.rules.ignores_division_by_zero || (divisors.is_empty() && !has_powers) {
             return write(self);
         }
@@ -1239,8 +1235,15 @@ impl<'a> Translator<'a> {
         Reach::No
     }
 
+    /// The end of the run.
+    pub(crate) fn end_run(&mut self) -> Reach {
+        let is_last = self.units[self.method.unit].is_last && !self.is_called();
+        self.method.line(if is_last { "return;" } else { "throw new Cobol.StopRun();" });
+        Reach::No
+    }
+
     /// Back to the program which called this one.
-    fn go_back(&mut self) -> Reach {
+    pub(crate) fn go_back(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last;
         self.method.line(if is_last { "return;" } else { "throw new Cobol.GoBack();" });
         Reach::No
@@ -1248,7 +1251,7 @@ impl<'a> Translator<'a> {
 
     fn exit(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         if s.has_child("returningPhrase") {
-            return self.no("EXIT PROGRAM with GIVING");
+            return self.give_back(s, false);
         }
         let what = upper(s);
         match what.as_str() {

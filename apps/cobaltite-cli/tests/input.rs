@@ -408,10 +408,10 @@ MAIN SECTION.
     }
 }
 
-/// Pro*COBOL, as a batch program of practice would have it: fixed format, the ORACA, WHENEVER,
-/// and the statement put together with STRING from what the operator gives, with methods 1, 2
-/// and 3 of dynamic SQL (G 9-6 to 9-17). The samples of the Guide for these (G 9-7 to 9-17) run
-/// the same way, but for EXEC ORACLE OPTION (ORACA=YES).
+/// Pro*COBOL, as a batch program of practice would have it: fixed format, the ORACA with ORACA=YES,
+/// WHENEVER, and the statement put together with STRING from what the operator gives, with methods
+/// 1, 2 and 3 of dynamic SQL (G 9-6 to 9-17). The samples of the Guide for these (G 9-7 to 9-17)
+/// run the same way.
 #[test]
 fn pro_cobol_dynamic_sql_of_a_batch_program() {
     let p = Place::new("sql-batch");
@@ -423,6 +423,7 @@ fn pro_cobol_dynamic_sql_of_a_batch_program() {
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
            EXEC SQL INCLUDE ORACA END-EXEC.
+           EXEC ORACLE OPTION (ORACA=YES) END-EXEC.
            EXEC SQL BEGIN DECLARE SECTION END-EXEC.
        01 USERID      PIC X(20) VALUE "BATCH/BATCH".
        01 STMT        PIC X(200) VARYING.
@@ -434,9 +435,11 @@ fn pro_cobol_dynamic_sql_of_a_batch_program() {
        01 DAYS-IN     PIC 9(4).
        01 PTR         PIC 9(4) COMP.
        01 COUNTER     PIC 9(6) VALUE 0.
+       01 LINE-NO     PIC 9(4).
        PROCEDURE DIVISION.
        MAIN-LINE.
            EXEC SQL WHENEVER SQLERROR GO TO DB-ERROR END-EXEC.
+           MOVE 1 TO ORASTXTF.
            EXEC SQL CONNECT :USERID END-EXEC.
            ACCEPT REGION.
            ACCEPT DAYS-IN.
@@ -483,6 +486,8 @@ fn pro_cobol_dynamic_sql_of_a_batch_program() {
        DB-ERROR.
            DISPLAY SQLERRMC.
            DISPLAY "IN " ORASTXTC.
+           MOVE ORASLNR TO LINE-NO.
+           DISPLAY "ON LINE " LINE-NO " OF " ORASFNMC.
            EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
            EXEC SQL ROLLBACK WORK RELEASE END-EXEC.
            STOP RUN.
@@ -497,21 +502,21 @@ fn pro_cobol_dynamic_sql_of_a_batch_program() {
     let out = out.replace(&format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR), "");
     // The rows are fetched until there are none, which MODE=ORACLE tells with 1403.
     let eu = out.split("\nus.toml\n").next().unwrap();
-    assert!(eu.contains("  ORDPURGE.cbl:43:12: EXECUTE UPD USING :DAYS\n      is UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D\n      :DAYS = '30'\n"), "{eu}");
+    assert!(eu.contains("  ORDPURGE.cbl:46:12: EXECUTE UPD USING :DAYS\n      is UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D\n      :DAYS = '30'\n"), "{eu}");
     assert_eq!(eu.matches("FETCH LEFTOVER INTO").count(), 3, "{eu}");
-    assert!(eu.contains("      SQLCODE 1403\n  ORDPURGE.cbl:62:12: CLOSE LEFTOVER\n"), "{eu}");
+    assert!(eu.contains("      SQLCODE 1403\n  ORDPURGE.cbl:65:12: CLOSE LEFTOVER\n"), "{eu}");
     let found = "PROGRAM ORDPURGE
-  ORDPURGE.cbl:34:12: EXECUTE IMMEDIATE :STMT
+  ORDPURGE.cbl:37:12: EXECUTE IMMEDIATE :STMT
       DELETE FROM ORDERS_EU WHERE STATUS = 'X'
           with eu.toml
       DELETE FROM ORDERS_US WHERE STATUS = 'X'
           with us.toml
-  ORDPURGE.cbl:42:12: PREPARE UPD FROM :STMT
+  ORDPURGE.cbl:45:12: PREPARE UPD FROM :STMT
       UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D
           with eu.toml
       UPDATE ORDERS_US SET STATUS = 'A' WHERE AGE > :D
           with us.toml
-  ORDPURGE.cbl:52:12: PREPARE SEL FROM :STMT
+  ORDPURGE.cbl:55:12: PREPARE SEL FROM :STMT
       SELECT ORDER_NO, CUSTOMER FROM ORDERS_EU WHERE STATUS = 'A'
           with eu.toml
       SELECT ORDER_NO, CUSTOMER FROM ORDERS_US WHERE STATUS = 'A'
@@ -528,4 +533,11 @@ fn pro_cobol_dynamic_sql_of_a_batch_program() {
 Other inputs can lead to other SQL.
 ";
     assert!(out.ends_with(found), "{out}");
+    // With an error of EXECUTE, the ORACA has the text of the statement, its line and the file.
+    p.write("error.toml", "format = 1\naccept = ['EU', '0030']\nother-sql = { sqlcode = 0 }\n[[sql]]\n\
+        statement = \"UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D\"\nsqlcode = -942\nmessage = 'ORA-00942: table or view does not exist'\n");
+    let (code, out, messages) = p.run(&["run", "--format", "FIXED", "--preprocess", "--sql", "oracle", "--input", "error.toml", "ORDPURGE.cbl"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    let lines: Vec<&str> = out.lines().map(str::trim_end).collect();
+    assert_eq!(lines, ["ORA-00942: table or view does not exist", "IN UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D", "ON LINE 0046 OF ORDPURGE.cbl"]);
 }

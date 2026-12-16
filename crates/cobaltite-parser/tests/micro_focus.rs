@@ -292,3 +292,33 @@ fn usages_of_screen_items() {
     assert_eq!(count(&tree, "usageClause"), 5);
     assert_eq!(count(&tree, "screenEntryPhrase"), 3);
 }
+
+/// Words which Micro Focus does not reserve (`MF.txt`, from HRLHLHARES01U005), though other
+/// dialects start statements with them, are names of paragraphs and sections as well.
+#[test]
+fn verbs_of_others_as_procedure_names() {
+    for word in ["ERASE", "EXAMINE", "NOTE", "SERVICE", "TRANSFORM", "INITIALISE"] {
+        let paragraph = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN.\nPERFORM {word}.\nSTOP RUN.\n{word}.\nDISPLAY 'A'.\n");
+        let r = parse(&paragraph, config("MF", SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{word}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "paragraphName"), 2, "{word}");
+        let section = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN SECTION.\nGO TO {word}.\n{word} SECTION.\nSTOP RUN.\n");
+        assert_eq!(complaints(&parse(&section, config("MF", SourceFormat::FREE))), Vec::<String>::new(), "{word}");
+    }
+}
+
+/// `INITIALIZE ... TO DEFAULT` came with Net Express 4.0, level 12: the INITIALIZE of Net Express
+/// 3.0 and 3.1, Object COBOL 4.1 and Server Express 2.0 (lrpdf9.htm) has no DEFAULT. Below level
+/// 11, which reserves it, DEFAULT can be the name of an item.
+#[test]
+fn default_in_initialize() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G.\n 05 DEFAULT PIC X.\n\
+                  PROCEDURE DIVISION.\nINITIALIZE DEFAULT OF G.\nSTOP RUN.\n";
+    let r = parse(source, config("MF:10", SourceFormat::FREE));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(count(r.tree.as_ref().unwrap(), "toDefault"), 0);
+    let phrase = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G PIC X.\n\
+                  PROCEDURE DIVISION.\nINITIALIZE G TO DEFAULT.\nSTOP RUN.\n";
+    assert_eq!(complaints(&parse(phrase, config("MF:12", SourceFormat::FREE))), Vec::<String>::new());
+    assert!(complaints(&parse(phrase, config("MF:11", SourceFormat::FREE)))[0].contains("which came with 12"));
+}

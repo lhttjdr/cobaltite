@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use crate::{display_as, functions, move_to, Arithmetic, Decimal, Exact, Fault, Form, Kind, Source, Style};
+use crate::{charset, display_as, functions, move_to, Arithmetic, Decimal, Exact, Fault, Form, Kind, Source, Style};
 
 /// The text for an item which should have a number, but has something else.
 pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
@@ -80,7 +80,8 @@ pub fn displayed_item(style: Style, kind: &Kind, bytes: &[u8], comma_is_point: b
     let mut shown = display_as(style, kind, bytes)?;
     // The point is the only one there.
     if style == Style::Readable && matches!(kind, Kind::Number(_)) && comma_is_point {
-        shown.iter_mut().filter(|b| **b == b'.').for_each(|b| *b = b',');
+        let (point, comma) = (charset::local(b'.'), charset::local(b','));
+        shown.iter_mut().filter(|b| **b == point).for_each(|b| *b = comma);
     }
     Ok(shown)
 }
@@ -142,9 +143,16 @@ pub fn accept_line(kind: &Kind, target: &mut [u8], line: &[u8], converts: bool, 
     if converts && !matches!(kind, Kind::Text) {
         return put_converted(kind, target, line_for(kind, &line[..end], target.len()), name);
     }
-    target.fill(b' ');
-    target[..n].copy_from_slice(&line[..n]);
+    let line = charset::from_ascii_bytes(&line[..n]);
+    target.fill(charset::local(b' '));
+    target[..n].copy_from_slice(&line);
     Ok(())
+}
+
+/// What DISPLAY or STOP with a literal writes of what was shown, without the end of the line:
+/// with EBCDIC it is converted to ASCII (prnals 8.11 of Server Express 2.0).
+pub fn written(shown: &[u8]) -> Vec<u8> {
+    charset::to_ascii_bytes(shown)
 }
 
 /// A zoned number gets only as many characters as it has.
@@ -162,7 +170,8 @@ pub fn put_converted(kind: &Kind, target: &mut [u8], line: &[u8], name: &str) ->
         };
         move_to(kind, target, Source::Literal(number, 1)).map_err(NotAccepted::Fault)
     } else {
-        move_to(kind, target, Source::Text(line)).map_err(NotAccepted::Fault)
+        let line = charset::from_ascii_bytes(line);
+        move_to(kind, target, Source::Text(&line)).map_err(NotAccepted::Fault)
     }
 }
 
