@@ -1133,11 +1133,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
   elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
-- OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0) with its defaults +F, by which the names of
-  methods have no case, -G, -P and +W, by which the WORKING-STORAGE of a factory or object is its
-  object storage, one copy for each; A, L and Q change nothing here. -F, +G (class data global to
-  instances, "not recommended"), +P (the types of parameters for COM) and -W, whose WORKING-STORAGE
-  the page does not tell, are refused.
+- OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
+  case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
+  with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
+  each ("the Working-Storage Section is treated as the Object-Storage Section", lrooxt of Server
+  Express 2.0, HRLHLHOOXT01), and with -W that of a method keeps its values between calls
+  (HRLHLHOOXT07). Which one is the default, the manuals do not agree: +W on the page of the
+  directive of Visual COBOL, -W in its reference of native OO COBOL (HRLHLHOOXT01), in lrooxt of
+  Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, and in the directives of
+  Server Express 1.0, 2.0 and 2.2 (cyadir). So the WORKING-STORAGE of an object or class object
+  needs OOCTRL(+W), and that of a method OOCTRL(-W).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
@@ -1148,8 +1153,13 @@ These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
   files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), OOCTRL(+G),
-  OOCTRL(+P) and OOCTRL(-W), see above.
+  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
+  the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
+  from Object COBOL 4.1 on calls "not recommended" and tells no more of; OOCTRL(+P), the types of
+  parameters for OLE, SOM and COM; the WORKING-STORAGE of an object or class object with -W or
+  without OOCTRL(+W), which no manual tells of with -W; and that of a method with +W, which the
+  directives of Server Express 1.0 to 2.2 make LOCAL-STORAGE and those of Visual COBOL do not tell
+  of, or without OOCTRL(-W).
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the
   images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0
   (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt)

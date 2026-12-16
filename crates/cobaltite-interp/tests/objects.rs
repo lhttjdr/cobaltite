@@ -664,8 +664,8 @@ fn micro_focus_bag() {
 
 #[test]
 fn micro_focus_working_storage_of_objects() {
-    // OOCTRL(+W), the default: "the WORKING-STORAGE is the object storage of instances and
-    // factory (class) objects" (HRCDRHCDIR4U), each its own copy.
+    // OOCTRL(+W): "the Working-Storage Section is treated as the Object-Storage Section" (lrooxt
+    // of Server Express 2.0, HRLHLHOOXT01, HRCDRHCDIR4U), each object with its own copy.
     let object = [
         "WORKING-STORAGE SECTION.\n01 Hits PIC 9 VALUE 0.\n".to_string(),
         mf_method("hit", "", "", "ADD 1 TO Hits"),
@@ -678,5 +678,19 @@ fn micro_focus_working_storage_of_objects() {
                       INVOKE A \"hit\"\nINVOKE A \"hit\"\nINVOKE B \"hit\"\n\
                       INVOKE A \"hits\" RETURNING H\nDISPLAY H\nINVOKE B \"hits\" RETURNING H\nDISPLAY H\n\
                       INVOKE Account \"made\" RETURNING H\nINVOKE Account \"made\" RETURNING H\nDISPLAY H";
-    assert_eq!(mf_run(data, statements, &class), "2\n1\n2\n");
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(+W)\n{class}")), "2\n1\n2\n");
+    // Which one is the default, the manuals do not agree: +W on the page of the directive of
+    // Visual COBOL, -W in the references of native OO COBOL and the directives of Server Express.
+    let client = mf_client(data, "");
+    let mf = Dialect::MicroFocus;
+    refused(&[&client, &class], mf, "not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W)");
+    refused(&[&client, &format!("$SET OOCTRL(-W)\n{class}")], mf, "not supported: the WORKING-STORAGE of an object or class object with OOCTRL(-W)");
+    // That of a method keeps its values with -W (HRLHLHOOXT07); with +W the directives of Server
+    // Express make it LOCAL-STORAGE.
+    let counting = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
+    let counter = mf_class("Account INHERITS FROM Base", "", "", &counting);
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"count\" RETURNING H\nINVOKE A \"count\" RETURNING H\nDISPLAY H";
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{counter}")), "2\n");
+    refused(&[&client, &counter], mf, "not supported: the WORKING-STORAGE of a method without OOCTRL(-W)");
+    refused(&[&client, &format!("$SET OOCTRL(+W)\n{counter}")], mf, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W)");
 }

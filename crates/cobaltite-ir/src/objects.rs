@@ -633,6 +633,32 @@ impl<'a> Lowerer<'a> {
         Ok(Some(self.class_names(node)?.1))
     }
 
+    /// [MF] The WORKING-STORAGE of an object, class object or method, which OOCTRL W decides
+    /// (see `Settings::object_working_storage`): with +W it is the object storage of the object
+    /// or class object ("the Working-Storage Section is treated as the Object-Storage Section",
+    /// lrooxt of Server Express 2.0, HRLHLHOOXT01, HRCDRHCDIR4U), and in a method the
+    /// directives of Server Express 1.0 to 2.2 (cyadir) make it LOCAL-STORAGE, of which those of
+    /// Visual COBOL do not tell; with -W that of a method keeps its values between calls
+    /// (HRLHLHOOXT07), and no manual tells what that of an object or class object is. Which one
+    /// is the default, the manuals do not agree.
+    pub(crate) fn object_working_storage(&self, unit: &Unit) -> Result<()> {
+        let is_method = matches!(unit, Unit::Method(_));
+        if !self.is_micro_focus_objects() || !(is_method || matches!(unit, Unit::Object | Unit::Factory)) {
+            return Ok(());
+        }
+        let node = &self.program.node;
+        let in_data = node.child_named("dataDivision").and_then(|d| d.child_named("workingStorageSection"));
+        let Some(section) = in_data.or_else(|| node.child_named("workingStorageSection")) else { return Ok(()) };
+        let default = "which the page of the directive of Visual COBOL gives as the default, but its reference of native OO COBOL and those before give -W";
+        match (self.program.settings.object_working_storage, is_method) {
+            (Some(true), false) | (Some(false), true) => Ok(()),
+            (Some(false), false) => error(&section, "not supported: the WORKING-STORAGE of an object or class object with OOCTRL(-W), which no manual tells of"),
+            (None, false) => error(&section, format!("not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W), with which it is the object storage, {default}")),
+            (Some(true), true) => error(&section, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W), which the directives of Server Express 1.0 to 2.2 make its LOCAL-STORAGE and those of Visual COBOL do not tell of"),
+            (None, true) => error(&section, format!("not supported: the WORKING-STORAGE of a method without OOCTRL(-W), as with +W it is different, {default}")),
+        }
+    }
+
     /// [MF] An object reference made for the class object of a class.
     fn class_object_of(&mut self, class: String, s: &Rc<Tree>) -> Place {
         let size = self.address_size().unwrap_or(8);
