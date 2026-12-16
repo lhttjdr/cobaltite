@@ -288,6 +288,10 @@ export interface DataTransfer {
   reached: boolean;
   /** Only seen when the program was executed with these. Empty if its text tells it. */
   inputs: string[];
+  /** Only found from the part of the text of dynamic SQL which is known. */
+  partial: boolean;
+  /** The texts of dynamic SQL it was found from, with U+FFFC for a part which is not known. */
+  texts: string[];
 }
 
 export interface ProgramFlow {

@@ -654,11 +654,14 @@ fn executed_sql() {
     let tables = |w: &Workspace| {
         let flow = b.semantics_with(id, &settings, &w.executed(&file)).unwrap().flows.remove(0);
         let found = flow.transfers.iter().filter(|t| !t.inputs.is_empty());
-        found.map(|t| (flow.stores[t.store].name.clone(), t.inputs.join(" "), t.writes)).collect::<Vec<_>>()
+        found.map(|t| (flow.stores[t.store].name.clone(), t.inputs.join(" "), t.writes, t.texts.join("|"), t.partial)).collect::<Vec<_>>()
     };
     assert!(tables(&w).is_empty());
-    w.set_executed(std::slice::from_ref(&file), vec![seen(1, 0, "ONE"), seen(1, 1, "TWO")]);
-    assert_eq!(tables(&w), [("ONE".into(), "a.toml".into(), true), ("TWO".into(), "a.toml".into(), true)]);
+    // With the text of each statement, and whether the table is only found from part of it.
+    let two = "TWO WHERE \u{FFFC}";
+    w.set_executed(std::slice::from_ref(&file), vec![seen(1, 0, "ONE"), seen(1, 1, two)]);
+    let found = |table: &str, text: &str, partial: bool| (table.to_string(), "a.toml".to_string(), true, format!("DELETE FROM {text}"), partial);
+    assert_eq!(tables(&w), [found("ONE", "ONE", false), found("TWO", two, true)]);
     // It is for this text only.
     for wrong in [seen(2, 0, "ONE"), seen(1, 2, "ONE")] {
         let e = b.semantics_with(id, &settings, &[wrong]).unwrap_err();

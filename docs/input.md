@@ -96,9 +96,14 @@ Without that it is an error. Parameters at the end can be left out; then the pro
 without them, except for `cobaltite sql` (see below).
 
 What is `"unknown"` can only be moved on as characters, by a MOVE of characters to characters
-which are not JUSTIFIED; what it is moved to is then not known either. Any other use of it ends
-the program with an error which names the parameter: a comparison, arithmetic, DISPLAY, STRING,
-INSPECT, a call of a program which is not in the run, or a statement for files. It can be put into
+which are not JUSTIFIED, or by STRING of characters into characters; what it is moved to is then
+not known either. STRING keeps what is not known of its target where it puts nothing. With
+`DELIMITED BY` an item which is not all known is only taken if the delimiter is found before its
+first byte which is not known; otherwise where it is is not known, and the program ends. Any other
+use of it ends the program with an error which names the parameter: a comparison, arithmetic,
+DISPLAY, STRING of or into national characters or numbers, or with a delimiter or POINTER which is
+not known, UNSTRING, INSPECT, functions such as TRIM, a call of a program which is not in the run,
+or a statement for files. It can be put into
 the text of a dynamic SQL statement, which is then known only in part (see below). Compiled
 programs do not have it.
 
@@ -483,6 +488,32 @@ NULL values), `octet-length`, `internal-length`, `character-set`, `national-char
 for a character column, 0 otherwise). A column has either `type` and `length` of Db2 or these, not both.
 `DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
 
+The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) have it: TYPE_CODE=ORACLE takes
+those codes, TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. For a host variable of
+`PIC X(n)`, VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data, LONG VARCHAR (94) and LONG
+VARRAW (95) one of four, and RAW (23) and LONG RAW (24) are the bytes as they are (4-6 to 4-8), as `EXEC SQL VAR`
+gives them. With value semantics TYPE has to be set before DATA. What is refused, as the manuals do not tell it:
+
+- NUMBER (2), VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
+  and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING, as the manual does not
+  say which COBOL datatypes they are for;
+- LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
+  anything but VARCHAR2 (1) and LONG (8), as it is "undefined for fixed-length character types" (10-12, 10-19);
+  RETURNED_LENGTH in `PIC S9(9) COMP`, which 10-4 does not allow and the example on 10-6 has;
+- what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not (10-10,
+  10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number of the bind
+  variables, OPEN without USING for a statement which has them (10-18), and an item number which is not above 0
+  (10-11). Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
+  statements give them. Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
+  Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
+  Guide 1.8, and the SQL Language Reference 19, 23 and 26;
+- INTO DESCRIPTOR of EXECUTE and OPEN, which is for the returning clause of DML (10-17, 10-18): no manual says which
+  descriptor the host variables of RETURNING belong to, nor has an example (the Programmer's Guide 8.0.5 to 26, the
+  SQL Language Reference 19, 23 and 26, the Pro\*C/C++ Programmer's Guide 19).
+
+`FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
+INTO.
+
 The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or
 quotes: `DESCRIBE [SELECT LIST FOR] statement INTO group`, `DESCRIBE BIND VARIABLES FOR statement INTO group`,
 and `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2,
@@ -566,6 +597,33 @@ With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB 
 same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
 depend on the operating system.
 
+### The SQLCA and the answers of Pro*COBOL
+
+With MODE=ORACLE and ANSI13 the status is in the SQLCA, which has to be in the scope of the SQL
+statements (G 2-7, 2-20, in the Programmer's Guide of 8.0.5 to 26); a program with an `SQLCODE` of its
+own and no SQLCA is refused. Only 8-9 hints otherwise ("if you have explicitly declared SQLCODE and
+not included SQLCA"), and it is about SQLGLM. With NESTED=YES, the default, the SQLCA, ORACA and SQLDA
+of `EXEC SQL INCLUDE` are GLOBAL, so a nested program without its own has them (2-17, 14-23); one
+which the program declares itself is as it is written, and with NESTED=NO none is GLOBAL.
+`EXEC SQL INCLUDE SQLCA.ANX` gives an SQLCA which is EXTERNAL (2-20); a file of that name is found
+before `SQLCA.cpy`. The ORACA is not filled: it is only with ORACA=YES (8-17, 14-24), which is refused.
+
+An answer can set the flags SQLWARN2 to SQLWARN4 of the SQLCA (8-8, 8-9), which then set SQLWARN0:
+
+```toml
+[[sql]]
+statement = "SELECT AVG(SAL) ..."
+rows = [[1500]]
+sqlwarn = [2]          # NULLs were left out of a group function
+```
+
+SQLWARN1 is set when a text is cut, and SQLWARN5 to 7 are not in use. `WHENEVER SQLWARNING` is for
+SQLWARN0 too, also with `sqlcode = 0` (8-11). A text longer than its host variable is cut, with its
+length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30). A number too
+large for its host variable is an error of Oracle, SQLSTATE 22003 with ORA-01438 or ORA-01455 (4-31,
+Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give it as `sqlcode` and
+`sqlstate`, and a row with such a number is refused. What `PIC N` sends are its characters.
+
 ### Options of Pro*COBOL
 
 The options of Pro*COBOL which change what a program does are given as on its command line:
@@ -584,6 +642,13 @@ any, they are those of MODE=ORACLE.
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
 | `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
 | `VARCHAR` | YES: a group of two items at level 49 is a VARCHAR; NO is the default, and it is then two host variables (4-21, 14-31). |
+| `ASSUME_SQLCODE` | YES: with MODE=ANSI or ANSI14, `SQLCODE` is a status variable also outside the Declare Section, and has to be declared (Table 8-6 on 8-29). Not with DECLARE_SECTION=NO (8-28). |
+| `DBMS` | V7 or V8: a text cut without an indicator is no error (7-4). For a host table without an indicator table it is refused, as the Guide of 8.0.5 says that this stops with ORA-01406 (10-6). |
+| `PICX` | VARCHAR2: `EXEC SQL VAR ... IS CHAR` is VARCHAR2 (1), which strips trailing blanks, and the type code of a PIC X in ANSI dynamic SQL is 1 (4-23, 4-37, 14-25). The answers are matched without trailing blanks either way. |
+| `SELECT_ERROR` | NO: a `SELECT ... INTO` which finds more rows than it can hold gives no error; with ORDER BY it takes the first ones, without it the rows are not known, so the answer has to give those which it gets (14-27). |
+| `COMMON_PARSER` | YES: a host variable without its colon is refused (Programmer's Guide 11.2, 14-33). Its other restrictions there are of the precompiler with a database, which is not here. |
+| `DEFINE` | A symbol of `EXEC ORACLE IFDEF` (2-18, 14-14), as `--define` is. |
+| `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 
 Options which only change the listing, the messages or how fast the program runs, such as
@@ -597,7 +662,10 @@ description.
 ## Finding dynamic SQL
 
 The desktop application does the same with **Execute to find SQL…** under **Data**, and
-shows the tables in its picture. On the command line,
+shows the tables in its picture. The line to a table found so tells, when the pointer is on it,
+the inputs, the text of each statement it was found from, with `…` for a part which is not known,
+and whether it was only found from such a part. The API has these as `inputs`, `texts` and
+`partial` of a `DataTransfer`. On the command line,
 `cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
 description, and prints the statements which it has put together, and their tables:
 

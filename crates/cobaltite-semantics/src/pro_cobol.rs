@@ -125,3 +125,26 @@ pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bo
     walk(tree, &mut HashMap::new(), &mut out);
     out
 }
+
+/// With NESTED=YES, the default, the SQLCA which EXEC SQL INCLUDE gives is GLOBAL, so that the
+/// programs in the one which includes it have it too; "This also applies to SQLDA and ORACA"
+/// (Pro*COBOL Programmer's Guide 10.2, 2-17, 14-23). Such a record is one which comes from a file
+/// other than the source of its program, whose name starts with its own: SQLCA, ORACA, SQLDA.
+/// One which the program declares itself is as it is written.
+pub(crate) fn included_areas(model: &mut Model, options: &OracleOptions) {
+    if !options.nested {
+        return;
+    }
+    let file = |node: &Tree| node.start_position().and_then(|p| p.resource().cloned());
+    for p in &mut model.programs {
+        let own = file(&p.node);
+        for item in p.items.iter_mut().filter(|i| i.parent.is_none()) {
+            let Some(name) = item.name.as_deref().filter(|n| ["SQLCA", "ORACA", "SQLDA"].contains(n)) else { continue };
+            let Some(from) = file(&item.node).filter(|f| Some(f) != own.as_ref()) else { continue };
+            let stem = std::path::Path::new(&*from).file_name().map(|f| f.to_string_lossy().to_uppercase()).unwrap_or_default();
+            if stem.starts_with(name) {
+                item.global = true;
+            }
+        }
+    }
+}

@@ -100,6 +100,13 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         // Without strict mode it does not have to be known.
         dialect: syntax_of(settings).ok(),
         executing: false,
+        defines: match settings.sql {
+            SqlPrecompiler::Oracle => {
+                let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
+                cobaltite_rules::oracle::define_symbols(&levels)
+            }
+            _ => Vec::new(),
+        },
     })
 }
 

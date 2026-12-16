@@ -67,18 +67,36 @@ pub fn locate_sql_include_file(
     source_file: Option<&Path>,
     copybook_paths: Option<&[PathBuf]>,
 ) -> Option<PathBuf> {
-    let filter = util::and(vec![util::exclude(source_file), Box::new(IsSqlIncludeNamed::new(text_name))]);
+    // A file with just this name comes first: `SQLCA.ANX` of Pro*COBOL is another file than
+    // `SQLCA.cpy` (Pro*COBOL Programmer's Guide 10.2, 2-20).
+    let exact = util::and(vec![util::exclude(source_file), Box::new(IsExactlyNamed(text_name.to_string()))]);
+    let named = util::and(vec![util::exclude(source_file), Box::new(IsSqlIncludeNamed::new(text_name))]);
 
-    let mut found = None;
+    // The folders keep their order; within one the exact name comes first.
+    let mut folders = Vec::new();
     if let Some(source) = source_file {
-        found = util::find(&util::offset_path(None, source.parent()), &*filter, &util::first);
+        folders.push(util::offset_path(None, source.parent()));
     }
-    if found.is_none() {
-        if let Some(paths) = copybook_paths {
-            found = util::find(&util::offset_paths(None, paths), &*filter, &util::first);
+    if let Some(paths) = copybook_paths {
+        folders.extend(util::offset_paths(None, paths).into_iter().map(|p| vec![p]));
+    }
+    for folder in &folders {
+        for filter in [&exact, &named] {
+            if let Some(found) = util::find(folder, &**filter, &util::first) {
+                return Some(found);
+            }
         }
     }
-    found
+    None
+}
+
+/// A file with this name, but for the case.
+struct IsExactlyNamed(String);
+
+impl FilenameFilter for IsExactlyNamed {
+    fn accept(&self, _dir: &Path, name: &str) -> bool {
+        eq_ignore_case(&self.0, name)
+    }
 }
 
 #[cfg(test)]

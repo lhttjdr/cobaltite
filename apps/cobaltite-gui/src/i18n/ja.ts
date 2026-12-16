@@ -174,6 +174,7 @@ export const ja: Messages = {
     none: "ファイル、表、画面、ほかのプログラムは使われていません。",
     seen: "実行時にのみ確認",
     seenWith: (inputs) => `次の入力で実行したときにのみ確認: ${inputs.join("、")}`,
+    partial: "テキストの既知の部分からのみ検出",
     execute: "実行して SQL を検出…",
     executeHint: "入力の定義を使ってプログラムを実行し、組み立てられた SQL の表を図に表示します",
     executeCommand: "実行して動的 SQL を検出…",

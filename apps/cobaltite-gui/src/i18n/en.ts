@@ -159,6 +159,7 @@ export const en = {
     none: "No files, tables, screens or other programs are used.",
     seen: "Only seen when executed",
     seenWith: (inputs: string[]) => `Only seen when executed with ${inputs.join(", ")}`,
+    partial: "Only found from the part of the text which is known",
     execute: "Execute to find SQL…",
     executeHint: "Executes the program with descriptions of its input, and shows the tables of the SQL which it puts together",
     executeCommand: "Execute to find dynamic SQL…",
