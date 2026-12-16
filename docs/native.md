@@ -137,7 +137,7 @@ writes LLVM IR as text. What the generated code does itself:
   `cbl_store` and the like), with the numbers which the interpreter computes with. Where that
   can be found to be the same when compiling, the code does it itself, with integers of 128
   bits (`cobaltite-llvm`'s `emit/inline.rs`): `COMPUTE`, `ADD`, `SUBTRACT` and `MULTIPLY`
-  without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
+  with or without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
   items are binary (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`), zoned (`DISPLAY`) or
   packed (`COMP-3`) numbers, and the
   operators are `+`, `-` and `*`. Division is in the code only by a constant which is not
@@ -150,7 +150,13 @@ writes LLVM IR as text. What the generated code does itself:
   the operand which has more of them, a product those of both, a quotient those of its form;
   where an item has fewer
   decimals than the value, they are cut off, and where it has more they are filled with zeros.
-  That is done as
+  `ROUNDED` shifts half of the last decimal to be cut off away from zero before cutting, as
+  `Number::put` rounds. `ON SIZE ERROR` asks of the value, before it is stored, whether the item
+  holds it, by the same digits or bytes as below, a signed item of whole bytes having a range
+  which is not the same either way of zero. A value which fits is stored
+  in the code; one which does not goes back to the runtime as a literal (`cbl_n_literal`), and
+  `cbl_store` then takes the path the size error always took, so that the code does not have the
+  runtime's rules twice. What is stored is done as
   `cobaltite_runtime::Number::put` does: without a sign the absolute value, the digits of the
   picture for `BINARY` under `TRUNC(STD)` and the like, and else what fits the bytes. Zoned
   and packed items are read and written as `Number::get` and `Number::put` do it, with the
