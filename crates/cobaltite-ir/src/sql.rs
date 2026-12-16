@@ -7,7 +7,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
-use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
 
@@ -2299,7 +2299,7 @@ fn host_names(node: &Rc<Tree>, out: &mut Vec<String>) {
 /// The SQLCA which the preprocessor of HiRDB adds to a program: its size, and its parts.
 /// Appendix A.2 of the HiRDB Version 10 UAP Development Guide.
 pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
-    let number = |digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, ebcdic_sign: false });
+    let number = |digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, signs: Signs::Ascii });
     let mut all = vec![
         ("SQLCAIDC".to_string(), 5, Kind::Text),
         ("SQLCAIDS".to_string(), 2, Kind::Text),

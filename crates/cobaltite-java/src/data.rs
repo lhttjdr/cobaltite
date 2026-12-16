@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Area, Condition, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
-use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
@@ -112,7 +112,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         return Some(Number { repr: native, ..Number::counter(9) });
     }
     if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
-        return Some(Number { repr: native, digits, scale: 0, signed, ebcdic_sign: false });
+        return Some(Number { repr: native, digits, scale: 0, signed, signs: Signs::Ascii });
     }
     // As the intermediate representation has them: COMP-5 and COMP-X which keep the last bytes, and
     // BINARY (n) of Micro Focus with n bytes.
@@ -126,16 +126,16 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
             (false, true, _) => Repr::Binary,
             (false, false, _) => Repr::WholeBinary,
         };
-        return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false });
+        return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii });
     }
     if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
         let repr = wrapped(i.usage == Usage::NativeBinary);
         let picture = i.picture.as_ref().filter(|_| !i.blank_when_zero)?;
         // PIC X(2) COMP-X is a number with 2 bytes.
         return match picture.category {
-            Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false }),
+            Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }),
             Category::Alphanumeric if (1..=8).contains(&picture.positions) => {
-                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false, ebcdic_sign: false })
+                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
             }
             _ => None,
         };
@@ -153,7 +153,7 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         Usage::NativeBinary => native,
         _ => return None,
     };
-    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false })
+    Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii })
 }
 
 pub(crate) fn is_text(i: &DataItem) -> bool {

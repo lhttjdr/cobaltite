@@ -163,11 +163,9 @@ pub struct Storage {
     /// `BINARY (2)` and the like, with the number of bytes of each binary item,
     /// take just these bytes (Micro Focus without IBMCOMP).
     pub given_binary_bytes: Option<bool>,
-    /// The characters of a sign in the first or the last digit of a zoned item: `{`, `A` to `I`
-    /// for positive numbers and `}`, `J` to `R` for negative ones, as for IBM (Micro Focus with
-    /// `SIGN"EBCDIC"`). Otherwise the digit is as it is for positive numbers, and has the bit
-    /// 0x40 for negative ones.
-    pub ebcdic_signs: Option<bool>,
+    /// How the sign is in the first or the last digit of a zoned item, and in the last half byte
+    /// of a packed one: the conventions of `SIGN` of Micro Focus, see [`EmbeddedSign`].
+    pub embedded_sign: Option<EmbeddedSign>,
     /// The characters of data and literals are EBCDIC, of CCSID 37 (Micro Focus with
     /// `CHARSET"EBCDIC"`, HRCDRHCDIR1T); they are converted to ASCII only for DISPLAY, from it for
     /// ACCEPT, and for names which go to the system (prnals 8.11 of Server Express 2.0).
@@ -213,6 +211,20 @@ pub enum Placing {
     /// Always directly before the item. The last item of a table moves to the
     /// end of the occurrence. As GnuCOBOL does.
     SlackInGroup,
+}
+
+/// The conventions of `SIGN` of Micro Focus (HRCDRHCDIR61). `Ascii`: the digit for positive
+/// numbers, the digit with the bit 0x40 for negative ones. `Ebcdic`: `{`, `A` to `I` and `}`, `J`
+/// to `R`, as for IBM. The others are those of other compilers, see `Signs` in cobaltite-runtime.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EmbeddedSign {
+    Ascii,
+    Ebcdic,
+    Acu,
+    Mbp,
+    Realia,
+    Ncr,
+    Vax,
 }
 
 /// Where the sign of a zoned item is, as by a SIGN clause.

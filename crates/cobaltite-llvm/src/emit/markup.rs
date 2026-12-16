@@ -111,11 +111,12 @@ impl Entries {
             count: g.count.as_ref().map(|c| self.item(c)),
             code: self.item(&g.code),
             from: self.shape(&g.from),
+            micro_focus: g.micro_focus,
         }
     }
 
     fn parse_json(&mut self, p: &ParseJson<InProgram>) -> ParseJson<Located> {
-        ParseJson { text: self.item(&p.text), into: self.shape(&p.into), code: self.item(&p.code), status: self.item(&p.status) }
+        ParseJson { text: self.item(&p.text), into: self.shape(&p.into), code: self.item(&p.code), status: self.item(&p.status), micro_focus: p.micro_focus }
     }
 
     fn parse_xml(&mut self, p: &XmlItems<InProgram>) -> XmlItems<Located> {
@@ -128,6 +129,7 @@ impl Entries {
             information: item(&p.information),
             texts: [0, 1, 2].map(|i| (item(&p.texts[i].0), item(&p.texts[i].1))),
             empty: [0, 1, 2].map(|i| item(&p.empty[i])),
+            micro_focus: p.micro_focus,
         }
     }
 }

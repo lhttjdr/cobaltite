@@ -1,6 +1,6 @@
 //! Where data are in Java.
 
-use cobaltite_ir::{Every, Expression, Operator, Place};
+use cobaltite_ir::{Area, Every, Expression, Operator, Place};
 use cobaltite_runtime::{Floating, Kind, Number};
 
 use crate::functions::is_random;
@@ -29,6 +29,9 @@ impl Translator<'_> {
             }
             if p.name == "LINAGE-COUNTER" {
                 return self.linage_counter(p);
+            }
+            if let Some(name) = self.temporaries.get(&p.address).filter(|_| p.area == Area::Own) {
+                return Ok(name.clone());
             }
             let owner = self.world.owner(self.id, p.area);
             return match self.fields.indexes.get(&(owner, p.name.clone())) {

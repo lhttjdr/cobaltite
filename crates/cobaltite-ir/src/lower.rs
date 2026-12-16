@@ -9,7 +9,7 @@ use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
@@ -61,6 +61,7 @@ pub(crate) struct Lowerer<'a> {
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     pub uses_pointers: Cell<bool>,
+    pub uses_other_pointers: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -279,6 +280,7 @@ fn program<'a>(
         extents: HashMap::new(),
         based: Vec::new(),
         uses_pointers: Cell::new(false),
+        uses_other_pointers: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -463,6 +465,7 @@ fn program<'a>(
         records,
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
+        uses_other_pointers: l.uses_other_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         local: std::mem::take(&mut l.local),
@@ -878,7 +881,7 @@ impl<'a> Lowerer<'a> {
         match self.kind_of(id).ok()? {
             Kind::Text | Kind::RightText => Some(charset::local(b' ')),
             // Zero has a sign in a digit with the signs of IBM.
-            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(charset::local(b'0')),
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.signs.in_positive_digits()) => Some(charset::local(b'0')),
             _ => None,
         }
     }
@@ -1300,7 +1303,7 @@ impl<'a> Lowerer<'a> {
                     digits: 9,
                     scale: 0,
                     signed: true,
-                    ebcdic_sign: false,
+                    signs: Signs::Ascii,
                 }),
                 // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
                 // value which COBOL moves, as pointer items of the length of an address.
@@ -1315,7 +1318,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
-            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, ebcdic_sign: false }));
+            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
@@ -1394,22 +1397,37 @@ impl<'a> Lowerer<'a> {
         // PIC X(2) COMP-X is a number with 2 bytes.
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
             return match picture.positions {
-                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, ebcdic_sign: false })),
+                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }
         self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
     }
 
-    /// Whether a zoned item has the signs of IBM in its digits: see `storage.embedded-sign` in
-    /// cobaltite-rules.
     /// Whether its data and literals are EBCDIC (`CHARSET"EBCDIC"`).
     pub(crate) fn is_ebcdic(&self) -> bool {
         self.program.settings.rules.storage.ebcdic == Some(true)
     }
 
-    fn ebcdic_sign(&self, repr: Repr) -> bool {
-        matches!(repr, Repr::Zoned(_)) && (self.program.settings.rules.storage.ebcdic_signs == Some(true) || self.is_ebcdic())
+    /// How a zoned or a packed item has its sign: see `storage.embedded-sign` in cobaltite-rules.
+    /// With EBCDIC data they are those of EBCDIC, which `CHARSET"EBCDIC"` sets at the end.
+    fn signs(&self, repr: Repr) -> Signs {
+        use cobaltite_rules::EmbeddedSign as E;
+        if !matches!(repr, Repr::Zoned(_) | Repr::Packed) {
+            return Signs::Ascii;
+        }
+        if self.is_ebcdic() {
+            return Signs::Ebcdic;
+        }
+        match self.program.settings.rules.storage.embedded_sign {
+            None | Some(E::Ascii) => Signs::Ascii,
+            Some(E::Ebcdic) => Signs::Ebcdic,
+            Some(E::Acu) => Signs::Acu,
+            Some(E::Mbp) => Signs::Mbp,
+            Some(E::Realia) => Signs::Realia,
+            Some(E::Ncr) => Signs::Ncr,
+            Some(E::Vax) => Signs::Vax,
+        }
     }
 
     /// What an item with a picture holds, or why that is not supported.
@@ -1430,7 +1448,7 @@ impl<'a> Lowerer<'a> {
             // The clause makes it numeric-edited.
             Category::Numeric if blank_when_zero => numeric()?,
             Category::Numeric => {
-                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: self.ebcdic_sign(repr) })
+                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: self.signs(repr) })
             }
             Category::NumericEdited => numeric()?,
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,
@@ -1488,6 +1506,10 @@ impl<'a> Lowerer<'a> {
                 return error(name, "not supported: JNIENVPTR, which points to the services of JNI, as Java is not executed");
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
+            // National items are refused for Micro Focus, but XML PARSE has these.
+            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+                return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
+            }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {

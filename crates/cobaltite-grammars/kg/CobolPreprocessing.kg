@@ -31,8 +31,9 @@ def copyStatement =
 end
 
 private def copyStatementBody =
-    COPY textName [ (OF | IN) libraryName ]
-    [SUPPRESS [%except(MF) PRINTING]]
+    COPY (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) textName | textName)
+    [ (OF | IN) (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) libraryName | libraryName) ]
+    [%except(ICONOSVS ICONVSC2 ICONMF) SUPPRESS [%except(MF) PRINTING]]
     [ replacing
     | %only(FUJITSU MF) joining                          # * Fujitsu
     | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2

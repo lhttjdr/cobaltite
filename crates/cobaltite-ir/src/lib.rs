@@ -112,6 +112,9 @@ pub struct Program {
     pub based: Vec<Based>,
     /// It has pointers, and uses them.
     pub uses_pointers: bool,
+    /// It uses pointers for more than the parameters BY REFERENCE of its parameterized sections,
+    /// which are records where a pointer says.
+    pub uses_other_pointers: bool,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
     /// Its data and literals are EBCDIC (`CHARSET"EBCDIC"` of Micro Focus); see
