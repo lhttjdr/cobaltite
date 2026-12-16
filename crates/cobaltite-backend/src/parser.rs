@@ -103,6 +103,10 @@ impl GrammarParser {
             opts.format,
             cobaltite_grammars::tokens::directive_parser(self.grammars.clone()),
         );
+        let directives = match opts.dialect {
+            Some(d) => d.with_formats(directives),
+            None => directives,
+        };
         let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
         let area = match opts.dialect {
             Some(d) => d.with_comments(area),

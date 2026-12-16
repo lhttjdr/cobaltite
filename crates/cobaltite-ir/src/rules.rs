@@ -1,6 +1,6 @@
 //! Where compilers differ in what programs do: see [`Rules`].
 
-use cobaltite_rules::ReturnCode;
+use cobaltite_rules::{ReturnCode, Surroundings};
 use cobaltite_runtime::{Number, Repr};
 
 pub use cobaltite_rules::{FirstValue, MissingForUpdate, Precision, RestOfArea, RunRules as Rules};
@@ -8,6 +8,9 @@ pub use cobaltite_rules::{FirstValue, MissingForUpdate, Precision, RestOfArea, R
 /// How RETURN-CODE is kept.
 pub(crate) fn return_code(rules: &Rules) -> Number {
     let (repr, digits) = match rules.return_code {
+        // For Micro Focus it is S9(4) COMP with RTNCODE-SIZE"2" (HRCDRHCDIR5S), which holds what its
+        // bytes do without TRUNC.
+        ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && !rules.cuts_binaries => (Repr::WholeBinary, 4),
         ReturnCode::Binary4 => (Repr::Binary, 4),
         ReturnCode::Integer9 => (Repr::Integer { is_little: rules.is_little_endian }, 9),
     };

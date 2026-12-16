@@ -39,7 +39,9 @@ pub enum Unit {
     /// no statements, and the programs in it are its factory and object definitions. For Micro
     /// Focus the names are those of the files which CLASS-CONTROL gives, in lower case.
     /// `word` is the name in CLASS-ID, in upper case.
-    Class { name: String, parent: String, word: String },
+    /// For a class extension of Micro Focus, `extends` is the file of the class it extends, and
+    /// `parent` is empty.
+    Class { name: String, parent: String, word: String, extends: Option<String> },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -294,25 +296,33 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
     /// (HRLHLHOOXT02). DATA IS PROTECTED, PRIVATE and RESTRICTED only tell whether a class which
-    /// inherits WITH DATA can use its data by name.
+    /// inherits WITH DATA can use its data by name. A class extension, with EXTEND, adds its
+    /// methods to the class it extends, and so to all classes which inherit from it (17.3).
     fn class_of_micro_focus(&self, heading: &Rc<Tree>) -> Result<Unit> {
         let (mut name, mut parents, mut is_inherits, mut is_data) = (None, Vec::new(), false, false);
+        let (mut is_extend, mut extended) = (false, None);
         for p in parts(heading) {
             match p {
                 Part::Word(w) if w == "CLASS-ID" && name.is_none() => {}
-                Part::Word(w) if w == "DATA" && name.is_some() && !is_inherits => is_data = true,
+                Part::Word(w) if w == "DATA" && name.is_some() && !is_inherits && !is_extend => is_data = true,
                 Part::Word(w) if w == "IS" && is_data => {}
                 Part::Word(w) if is_data && ["PROTECTED", "PRIVATE", "RESTRICTED"].contains(&w.as_str()) => is_data = false,
-                Part::Word(w) if w == "INHERITS" && name.is_some() && !is_inherits => is_inherits = true,
+                Part::Word(w) if w == "INHERITS" && name.is_some() && !is_inherits && !is_extend => is_inherits = true,
                 Part::Word(w) if w == "FROM" && is_inherits && parents.is_empty() => {}
+                Part::Word(w) if w == "EXTEND" && name.is_some() && !is_inherits && !is_extend => is_extend = true,
+                Part::Node(n) if is_extend && extended.is_none() => extended = Some(n),
                 // The Checker would copy the data of the class it inherits from into the source,
-                // from files it made (11.3.2.1). The grammar has WITH DATA only after EXTEND, so
-                // WITH comes as the name of another class.
+                // from files it made (11.3.2.1).
+                Part::Word(w) if w == "WITH" && extended.is_some() => {
+                    return error(heading, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
+                }
+                // The grammar has WITH DATA only after EXTEND, so after INHERITS WITH comes as
+                // the name of another class.
                 Part::Node(n) if !parents.is_empty() && upper(&n) == "WITH" => {
                     return error(heading, "not supported: WITH DATA, by which a class uses the data of the class it inherits from by name");
                 }
@@ -322,6 +332,9 @@ impl<'a> Lowerer<'a> {
             }
         }
         let Some(name) = name else { return unsupported(heading) };
+        if is_extend && extended.is_none() {
+            return unsupported(heading);
+        }
         // Executed once, when the class gets its first message (11.4.2).
         let mut divisions = Vec::new();
         crate::environment::all_below(&self.program.node, "procedureDivision", &mut divisions);
@@ -334,7 +347,14 @@ impl<'a> Lowerer<'a> {
             None => String::new(),
         };
         let word = upper(&name).trim().to_string();
-        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word })
+        let extends = match &extended {
+            Some(e) if upper(e).trim() == word => {
+                return error(e, format!("the class extension {word} has a name of its own, not that of the class it extends (17.3)"));
+            }
+            Some(e) => Some(self.file_of_class(upper(e).trim(), e)?),
+            None => None,
+        };
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends })
     }
 
     /// A method, after its header and its data.
@@ -519,9 +539,16 @@ impl<'a> Lowerer<'a> {
         if let Some(o) = others.first() {
             return error(o, format!("{} is not an object reference, so it cannot be set together with one", upper(o)));
         }
+        let class_value = self.class_value(value)?;
         let from = match value.name().unwrap_or_default() {
             "null" => None,
             _ if self.is_nil(value) => None,
+            _ if class_value.is_some() => {
+                if let Some((_, t)) = to.iter().find(|(p, t)| matches!(self.java_of(p, t), Ok(Some(_)))) {
+                    return error(t, format!("not supported: the class object of {} in {}, which is for objects of a class", upper(value), upper(t)));
+                }
+                Some((self.class_object_of(class_value.clone().expect("it is a class"), s), None))
+            }
             _ if special(value).as_deref() == Some("SELF") => Some((self.myself(value)?, Some(None))),
             _ if special(value).as_deref() == Some("SELFCLASS") => Some((self.selfclass(value)?, Some(None))),
             _ => match self.object_target(value)? {
@@ -608,6 +635,62 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn nil(&mut self) -> Place {
         let size = self.address_size().unwrap_or(8);
         Place { kind: Rc::new(Kind::Object), ..self.temporary("NIL", size) }
+    }
+
+    /// [MF] The file of the class whose data item of CLASS-CONTROL this names, if it does: "It
+    /// creates a data item for each class named. At run-time, these data items hold an object
+    /// handle to the class object" (5.1.2 of "OO Programming with Object COBOL").
+    pub(crate) fn class_value(&self, node: &Rc<Tree>) -> Result<Option<String>> {
+        if !self.is_micro_focus_objects() || special(node).is_some() {
+            return Ok(None);
+        }
+        let Ok(name) = self.name(node) else { return Ok(None) };
+        let Ok(Some(Target { program, definition: Definition::Other(i) })) = self.resolved(&name.node) else { return Ok(None) };
+        let Some((_, there)) = self.around(program) else { return Ok(None) };
+        if there.program.others[i].kind != "class" {
+            return Ok(None);
+        }
+        Ok(Some(self.class_names(node)?.1))
+    }
+
+    /// [MF] The WORKING-STORAGE of an object, class object or method, which OOCTRL W decides
+    /// (see `Settings::object_working_storage`): with +W it is the object storage of the object
+    /// or class object ("the Working-Storage Section is treated as the Object-Storage Section",
+    /// lrooxt of Server Express 2.0, HRLHLHOOXT01, HRCDRHCDIR4U), and in a method the
+    /// directives of Server Express 1.0 to 2.2 (cyadir) make it LOCAL-STORAGE, of which those of
+    /// Visual COBOL do not tell; with -W that of a method keeps its values between calls
+    /// (HRLHLHOOXT07), and no manual tells what that of an object or class object is. Which one
+    /// is the default, the manuals do not agree.
+    pub(crate) fn object_working_storage(&self, unit: &Unit) -> Result<()> {
+        let is_method = matches!(unit, Unit::Method(_));
+        if !self.is_micro_focus_objects() || !(is_method || matches!(unit, Unit::Object | Unit::Factory)) {
+            return Ok(());
+        }
+        let node = &self.program.node;
+        let in_data = node.child_named("dataDivision").and_then(|d| d.child_named("workingStorageSection"));
+        let Some(section) = in_data.or_else(|| node.child_named("workingStorageSection")) else { return Ok(()) };
+        // "A class extension adds methods to an object class" (17.3), whose objects get no data
+        // from it.
+        let is_extended = self.outer.as_deref().and_then(|o| crate::syntax::below(&o.program.node, "classIdParagraph"));
+        if !is_method && is_extended.is_some_and(|h| parts(&h).iter().any(|p| matches!(p, Part::Word(w) if w == "EXTEND"))) {
+            return error(&section, "not supported: the WORKING-STORAGE of an object or class object of a class extension, which adds methods and, as its Object-Storage Section is empty, no data (17.3)");
+        }
+        let default = "which the page of the directive of Visual COBOL gives as the default, but its reference of native OO COBOL and those before give -W";
+        match (self.program.settings.object_working_storage, is_method) {
+            (Some(true), false) | (Some(false), true) => Ok(()),
+            (Some(false), false) => error(&section, "not supported: the WORKING-STORAGE of an object or class object with OOCTRL(-W), which no manual tells of"),
+            (None, false) => error(&section, format!("not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W), with which it is the object storage, {default}")),
+            (Some(true), true) => error(&section, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W), which the directives of Server Express 1.0 to 2.2 make its LOCAL-STORAGE and those of Visual COBOL do not tell of"),
+            (None, true) => error(&section, format!("not supported: the WORKING-STORAGE of a method without OOCTRL(-W), as with +W it is different, {default}")),
+        }
+    }
+
+    /// [MF] An object reference made for the class object of a class.
+    fn class_object_of(&mut self, class: String, s: &Rc<Tree>) -> Place {
+        let size = self.address_size().unwrap_or(8);
+        let place = Place { kind: Rc::new(Kind::Object), ..self.temporary("class", size) };
+        self.add(Operation::SetClass { to: place.clone(), class }, s);
+        place
     }
 
     /// SELF as an operand.
@@ -787,6 +870,14 @@ impl<'a> Lowerer<'a> {
                     arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true });
                 }
                 Part::Node(n) if using && ["identifier", "literal", "arithmeticExpression", "integer"].iter().any(|k| n.is_node_named(k)) => {
+                    // The data item of a class in CLASS-CONTROL "holds an object handle to the
+                    // class object" (5.1.2).
+                    if let Some(class) = self.class_value(&n)? {
+                        let place = self.class_object_of(class, s);
+                        let passing = if by == By::Value { crate::Passing::Value(Operand::Item(place.clone())) } else { crate::Passing::Reference };
+                        arguments.push(Argument { end: None, place, passing, is_copy: true });
+                        continue;
+                    }
                     arguments.push(self.argument_of(&n, by, None, s)?);
                 }
                 _ => return error(s, format!("not supported: {}", text_of(s))),

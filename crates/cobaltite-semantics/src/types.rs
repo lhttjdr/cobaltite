@@ -1235,6 +1235,7 @@ impl Checker<'_> {
         let form = match &o.kind {
             Kind::Numeric(Numeric { form: Form::Binary, .. }) => "binary",
             Kind::Numeric(Numeric { form: Form::Packed, .. }) => "packed decimal",
+            Kind::Numeric(Numeric { form: Form::Decimal, .. }) => "decimal",
             Kind::Float => o.kind.name(),
             Kind::Index | Kind::Pointer => {
                 let text = format!("{} is {}, so it cannot be used in STRING", o.text, o.kind.name());
@@ -1331,6 +1332,7 @@ fn compared(kind: &Kind) -> &'static str {
     match kind {
         Kind::Numeric(Numeric { form: Form::Binary, .. }) => "binary",
         Kind::Numeric(Numeric { form: Form::Packed, .. }) => "packed decimal",
+        Kind::Numeric(Numeric { form: Form::Decimal, .. }) => "decimal",
         k => described(k),
     }
 }
@@ -1411,6 +1413,7 @@ fn kind(item: &DataItem) -> Option<Kind> {
         Usage::Display | Usage::National => Form::Display,
         Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,
         Usage::Packed => Form::Packed,
+        Usage::Decimal => Form::Decimal,
         Usage::Float | Usage::Double => return Some(Kind::Float),
         Usage::Pointer => return Some(Kind::Pointer),
         Usage::Index => return Some(Kind::Index),

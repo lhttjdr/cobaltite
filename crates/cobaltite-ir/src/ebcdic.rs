@@ -88,7 +88,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         Operation::Outside(_) => "ACCEPT and DISPLAY other than those of the standard",
         Operation::Markup(_) => "XML and JSON",
         Operation::Sql(_) => "EXEC SQL",
-        Operation::SetObject { .. } => "objects",
+        Operation::SetObject { .. } | Operation::SetClass { .. } => "objects",
     })
 }
 

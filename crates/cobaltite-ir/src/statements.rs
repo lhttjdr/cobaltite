@@ -235,11 +235,18 @@ impl Lowerer<'_> {
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),
-            "addStatement" => self.add_statement(&s, context),
-            "subtractStatement" => self.subtract(&s, context),
-            "multiplyStatement" => self.multiply(&s, context),
-            "divideStatement" => self.divide(&s, context),
-            "computeStatement" => self.compute(&s, context),
+            "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
+                self.rounds_all.set(self.program.settings.rounds_after_floating && has_floating_literal(&s));
+                let lowered = match s.name().unwrap_or_default() {
+                    "addStatement" => self.add_statement(&s, context),
+                    "subtractStatement" => self.subtract(&s, context),
+                    "multiplyStatement" => self.multiply(&s, context),
+                    "divideStatement" => self.divide(&s, context),
+                    _ => self.compute(&s, context),
+                };
+                self.rounds_all.set(false);
+                lowered
+            }
             "ifStatement" => self.if_statement(&s, context),
             "evaluateStatement" => self.evaluate(&s, context),
             "performStatement" => self.perform(&s, context),
@@ -660,6 +667,7 @@ impl Lowerer<'_> {
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
+                Repr::Decimal => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
                 Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
                 Repr::Wrapped { is_little: false } => Some("COMP-X"),
                 Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
@@ -781,6 +789,9 @@ impl Lowerer<'_> {
                     }
                     crate::operands::can_compute_with(&self.rules, &place, &n)?;
                     out.push(Target { place, rounded: false });
+                    if self.rounds_all.get() {
+                        self.round(out.last_mut().expect("it was pushed"), node)?;
+                    }
                 }
                 Part::Word(w) if w == "ROUNDED" => match out.last_mut() {
                     Some(last) => self.round(last, node)?,
@@ -937,6 +948,9 @@ impl Lowerer<'_> {
         };
         if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
             return error(s, "not supported: REMAINDER in floating point");
+        }
+        if self.rounds_all.get() {
+            return error(s, "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded");
         }
         // The remainder is computed with the quotient as its item has it, which can have more
         // digits than its picture in these.
@@ -1578,4 +1592,10 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
         }
         Operand::Figurative(_) => Ok(()),
     }
+}
+
+/// Whether a sending item of an arithmetic statement is a floating-point literal, as `+7.6E0`;
+/// not in the statements of ON SIZE ERROR.
+fn has_floating_literal(n: &Rc<Tree>) -> bool {
+    !n.is_node_named("nestedStatements") && (n.is_node_named("floatingPoint") || n.children().iter().any(has_floating_literal))
 }

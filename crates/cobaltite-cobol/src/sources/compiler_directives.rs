@@ -57,6 +57,10 @@ pub struct CompilerDirectives {
     conditions: ConditionalCompilation,
     /// The copybooks we are in, each with the format outside of it.
     copybooks: Vec<(Rc<Replaced>, SourceFormat)>,
+    /// Whether a format set in a copybook ends with it, see [`CompilerDirectives::with_local_formats`].
+    local_formats: bool,
+    /// See [`CompilerDirectives::with_local_format_directives`].
+    local_format_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
 }
 
 impl CompilerDirectives {
@@ -71,7 +75,22 @@ impl CompilerDirectives {
             dialect_uses: Vec::new(),
             conditions: ConditionalCompilation::default(),
             copybooks: Vec::new(),
+            local_formats: true,
+            local_format_directives: None,
         }
+    }
+
+    /// Whether the format which a copybook sets ends with it, as the standard has it, which is
+    /// the default. With Micro Focus only with LOCALSOURCEFORMAT (GUID-7E443122, Visual COBOL
+    /// 8.0), whose default is NOLOCALSOURCEFORMAT: without it the format stays after the copybook.
+    pub fn with_local_formats(self, yes: bool) -> CompilerDirectives {
+        CompilerDirectives { local_formats: yes, ..self }
+    }
+
+    /// Whether a format which a copybook sets ends with it after each directive, when it did or
+    /// did not before: LOCALSOURCEFORMAT and NOLOCALSOURCEFORMAT in `$SET` of Micro Focus.
+    pub fn with_local_format_directives(self, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
+        CompilerDirectives { local_format_directives: Some(Box::new(after)), ..self }
     }
 
     /// "If a SOURCE FORMAT directive is specified in library text, the
@@ -81,14 +100,18 @@ impl CompilerDirectives {
         let Some(t) = line.iter().find_map(|d| d.as_token()) else { return };
         let Some(current) = t.replaced() else {
             if let Some((_, outside)) = self.copybooks.drain(..).next() {
-                self.format = outside;
+                if self.local_formats {
+                    self.format = outside;
+                }
             }
             return;
         };
         match self.copybooks.iter().position(|(c, _)| Rc::ptr_eq(c, current)) {
             Some(i) => {
                 if let Some((_, outside)) = self.copybooks.drain(i + 1..).next() {
-                    self.format = outside;
+                    if self.local_formats {
+                        self.format = outside;
+                    }
                 }
             }
             None => {
@@ -98,7 +121,9 @@ impl CompilerDirectives {
                 };
                 let kept = self.copybooks.iter().take_while(|(c, _)| holds(c)).count();
                 if let Some((_, outside)) = self.copybooks.drain(kept..).next() {
-                    self.format = outside;
+                    if self.local_formats {
+                        self.format = outside;
+                    }
                 }
                 self.copybooks.push((current.clone(), self.format));
             }
@@ -215,6 +240,9 @@ impl CompilerDirectives {
 
     fn handle_compiler_directive(&mut self, directive: Rc<Tree>, line: Vec<Data>) -> Vec<Data> {
         self.handled.push(directive.clone());
+        if let Some(after) = &self.local_format_directives {
+            self.local_formats = after(&directive, self.local_formats);
+        }
 
         let by_set = || directive.descendant(&["iso", "instruction", "set", "source", "format"]);
         if let Some(iso_source_format) = directive.descendant(&["iso", "instruction", "source", "format"]).or_else(by_set) {

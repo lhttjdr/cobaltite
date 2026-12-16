@@ -37,7 +37,7 @@ use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, figurative_bytes, move_to, nearest_to_zero, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
+    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
     Forty, Kind, Source,
 };
 
@@ -98,6 +98,10 @@ pub struct Ctx {
     /// The source of a MOVE, copied, and its description and name.
     moved: Vec<u8>,
     moved_from: (u32, u32, u32),
+    /// Where the source of the MOVE is, for `Program::byte_moves` of cobaltite-ir.
+    moved_at: usize,
+    /// Whether a target of the MOVE started within its source, see `cobaltite_runtime::moved_over`.
+    moved_over: bool,
     /// What a DISPLAY has so far.
     shown: Vec<u8>,
     files: Vec<Connector>,
@@ -230,6 +234,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         position: u32::MAX,
         moved: Vec::new(),
         moved_from: (0, 0, 0),
+        moved_at: 0,
+        moved_over: false,
         shown: Vec::new(),
         files,
         declared: None,
@@ -946,6 +952,30 @@ pub unsafe extern "C" fn cbl_move_from(ctx: *mut Ctx, tag: u32, id: u32, ptr: *c
     let ctx = &mut *ctx;
     ctx.moved = bytes(ptr, len).to_vec();
     ctx.moved_from = (tag, id, name);
+    ctx.moved_at = ptr as usize;
+    ctx.moved_over = false;
+}
+
+/// [`cbl_move_to`] for Micro Focus, which moves to an item which starts within the source as
+/// `Program::byte_moves` of cobaltite-ir tells.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, by_bytes: bool) {
+    let c = &mut *ctx;
+    let (tag, id, name) = c.moved_from;
+    let (at, size) = (c.moved_at, c.moved.len());
+    if c.moved_over && tag == ITEM {
+        let text = cobaltite_runtime::moved_over(c.text(name));
+        c.fail(&text)
+    }
+    let overlap = if tag == ITEM { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
+    let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len) };
+    c.undefined.defines(ptr, len);
+    // What is there now: an earlier target can have changed it.
+    let now = bytes(at as *const u8, size as u64).to_vec();
+    c.moved_over = true;
+    if let Err(text) = move_overlapping(by_bytes, &now, distance, c.kind(kind), bytes_mut(ptr, len), c.text(name)) {
+        c.fail(&text)
+    }
 }
 
 /// Moves the source of [`cbl_move_from`] to an item.

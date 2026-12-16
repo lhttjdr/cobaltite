@@ -107,6 +107,8 @@ pub enum Form {
     Display,
     Binary,
     Packed,
+    /// A digit in each byte: COMP-2 with COMP2"DECIMAL".
+    Decimal,
     Float,
 }
 
@@ -116,6 +118,7 @@ impl Form {
             Form::Display => "DISPLAY",
             Form::Binary => "binary",
             Form::Packed => "packed decimal",
+            Form::Decimal => "decimal",
             Form::Float => "floating point",
         }
     }
@@ -768,6 +771,7 @@ fn number(item: &DataItem) -> Option<Number> {
         Usage::Display => Form::Display,
         Usage::Binary | Usage::NativeBinary | Usage::CompX => Form::Binary,
         Usage::Packed => Form::Packed,
+        Usage::Decimal => Form::Decimal,
         Usage::Float | Usage::Double => Form::Float,
         _ => return None,
     };

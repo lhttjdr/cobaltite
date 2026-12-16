@@ -23,6 +23,9 @@ pub enum Usage {
     Float,
     /// COMP-2.
     Double,
+    /// COMP-2 with COMP2"DECIMAL" of Micro Focus, as ACUCOBOL-GT has it: a digit in each byte,
+    /// and a byte after them for the sign of a signed item (GUID-01D331BD).
+    Decimal,
     Index,
     /// Also Hitachi's ADDRESS.
     Pointer,
@@ -250,6 +253,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Usage::Display1 => 2 * positions,
         Usage::National => 2 * with_sign(),
         Usage::Packed => needs_numeric("COMP-3")? / 2 + 1,
+        Usage::Decimal => needs_numeric("COMP-2")? + p.signed as u64,
         Usage::NativeBinary if p.category == Category::Alphanumeric && s.native_characters != Some(Sizes::None) => {
             let sizes = s.native_characters.as_ref().ok_or_else(|| unknown("COMP-5 with characters"))?;
             // Those between the sizes of the table take the next one.
@@ -279,7 +283,9 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
 pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
     let s = &rules.storage.sync;
     let alignment: Option<&Alignment> = match usage {
-        Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Bit => return Some(1),
+        // ACUCOBOL-GT: "Only data items whose underlying representation is binary are affected by
+        // the SYNCHRONIZED clause" (5.7.1.11 of its Reference Manual of 8.1.3), so not Decimal.
+        Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Decimal | Usage::Bit => return Some(1),
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
         Usage::CompX => s.comp_x.as_ref(),
         Usage::Float => s.float.as_ref(),
