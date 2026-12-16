@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
-use cobaltite_semantics::{ItemId, Section};
+use cobaltite_semantics::{ItemId, Section, Usage};
 
 use crate::calls::changed_places;
 use crate::data::{is_text, number_of_item, size_of};
@@ -194,6 +194,25 @@ impl Translator<'_> {
                     }
                 }
             }
+        }
+        // What a pointer can point into, or where one says, has the bytes of an area.
+        let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();
+        pointed.sort_unstable();
+        for r in pointed {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
+        // FASTINIT copies the bytes of FILLER items in the first element of a table to the others.
+        let mut fast: Vec<ItemId> = Vec::new();
+        for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+            let Some((from, _)) = fast_copy(o) else { continue };
+            let size = |r: &ItemId| p.items[*r].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
+            let found = bases.iter().find(|(r, b)| b.is_some_and(|b| b <= from.address && from.address < b + size(r)));
+            fast.extend(found.map(|(r, _)| *r));
+        }
+        fast.sort_unstable();
+        fast.dedup();
+        for r in fast {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // All which is in a view is one as well.
         let chain = |i: ItemId| self.fields.chain(p, i);
@@ -433,6 +452,9 @@ impl Translator<'_> {
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
+        if self.based_records().contains(&record) {
+            return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.Area.unset({size});"));
+        }
         let places = self.places_of(first, self.fields.base_of(record));
         let end = self.program.items[first].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
         let mut all = Vec::new();
@@ -549,6 +571,11 @@ impl Translator<'_> {
         classes: &mut Vec<String>,
     ) {
         let i = &self.program.items[item];
+        if i.usage == Usage::Pointer {
+            let name = i.name.clone().unwrap_or_default();
+            let node = i.node.clone();
+            return self.fail(crate::Error { position: crate::syntax::position(&node), text: format!("not supported in Java: the pointer {name} in storage which has other descriptions, or is where a pointer says, as Java has no bytes for an address") });
+        }
         let Some(l) = i.layout else { return };
         let name = self.fields.names[&item].clone();
         let (position, size) = (l.offset - start + 1, l.size);
@@ -654,7 +681,7 @@ impl Translator<'_> {
 
 /// A text for these characters, without the spaces at the end. What is in it
 /// several times, as in a table, is written once.
-fn characters(bytes: &[u8]) -> String {
+pub(crate) fn characters(bytes: &[u8]) -> String {
     let bytes = &bytes[..bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1)];
     let (mut parts, mut start, mut at) = (Vec::new(), 0, 0);
     while at < bytes.len() {
@@ -749,4 +776,14 @@ mod tests {
 /// Whether an item is one of the records of a file.
 fn is_record_of_file(p: &Program, item: ItemId) -> bool {
     p.files.iter().any(|f| f.records.contains(&item))
+}
+
+/// A MOVE which FASTINIT of Micro Focus adds to INITIALIZE: the bytes of a FILLER item of the
+/// first element of a table to the same item of another element, as places in the group without
+/// an item of their own.
+pub(crate) fn fast_copy(o: &Operation) -> Option<(&Place, &Place)> {
+    let Operation::Move { from: Operand::Item(from), to } = o else { return None };
+    let [to] = &to[..] else { return None };
+    let is_filler = |p: &Place| p.item.is_none() && p.name == "FILLER" && p.area == cobaltite_ir::Area::Own;
+    (is_filler(from) && is_filler(to)).then_some((from, to))
 }

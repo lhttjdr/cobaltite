@@ -147,6 +147,7 @@ impl ReplacingPhraseOperand {
             Some("pseudoLiteral") => Some(OperandType::Pseudo),
             Some("literal") => Some(OperandType::Literal),
             Some("cobolWord") => Some(OperandType::Word),
+            Some("replacementIdentifier") => Some(OperandType::Word),
             _ => None,
         });
         let mut tokens = operand.tokens();

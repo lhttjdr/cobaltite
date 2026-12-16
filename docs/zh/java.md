@@ -43,7 +43,9 @@
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
+- **递归程序**同样只有一个对象。调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 把数据项复制到参数里，调用后再复制回去；`BY CONTENT` 只复制进去。控制落入这样的节时抛出 `IllegalStateException`。
+- **指针**是 `Cobol.Pointer`：一个记录的 `Cobol.Area` 加上其中的位置（`pointers.rs`）。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 给它指针的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。`SET UP BY` 和 `DOWN BY` 移动位置，Micro Focus 只能在记录之内。指针最初的字节（空格或 `NULL`）是 `Cobol.Pointer.number`，即不指向任何东西的地址。指针只能比较是否相等；`MOVE`、`INITIALIZE` 和 `CALL` 传递对象本身。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 把程序给出过地址的区域标记为已不存在，使用这样的地址就会结束程序。指针没有数值，所以不能显示、放进字节或比较大小：这些都会被拒绝，以字节存放的记录中的指针也会被拒绝。参数的地址同样被拒绝：Java 里它是实参的副本，或只在调用期间共享存储。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
@@ -73,7 +75,8 @@
 - 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。对 Micro Focus，每个结果都截断为 40 位，商也是如此（`Cobol.forty`、`Cobol.fortyQuotient`）；它的 `COMP-5` 和 `COMP-X` 保留数字最后几个字节，连同符号（`stored_as`）；`ON SIZE ERROR` 按其图像判断。`BINARY(n)`、`COMP-5(n)` 和 `COMP-X` 按 IR 存放它们的方式声明（`number_of_item`）。乘方先精确计算，再截断为 40 位，指数为负时再用 1 除以它（`Functions.fortyPower`）；0 的不大于零的乘方是 `Functions.NoPower`，作为长度溢出错误被捕获。
 - **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 仍自己读图像。
-- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- **带 REPLACING 的 INITIALIZE**（`BY` 之后为字面量），以及编辑项的 INITIALIZE，把 IR 给出的字节放进它们所覆盖的每个数据项（`initialize_replacing`）。以字节存放的组项则直接放进它的区域。`BY` 之后为数据项时，是 IR 的各个 `MOVE`。
+- Micro Focus 的 **FASTINIT**：IR 在 `INITIALIZE` 之前把表的第一个元素中的 `FILLER` 数据项复制到其他元素。这时记录是 `Cobol.Area`，这些复制就是复制它的字符（`fast_copy`）。
 - **带 AFTER 的 PERFORM WITH TEST AFTER VARYING** 是一个 `while (true)`，在末尾先测试最内层的数据项，用 `continue` 继续（`perform_varying_after`）。
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字的 `REPLACING` 和 `CONVERTING` 被拒绝，因为对 IBM，负数即使变成零也保留符号，而 Java 的数字表示不了。
 - **WHEN-COMPILED** 为程序启动的时间，与 `cobaltite run` 相同：`Cobol.STARTED`，在加载 `Cobol` 时取时间。属性 `cobaltite.clock` 为测试把这个时钟设为固定的。

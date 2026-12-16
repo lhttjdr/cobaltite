@@ -83,3 +83,31 @@ fn preprocessing_samples() {
     }
     assert!(failures.is_empty(), "{} of {} samples failed", failures.len(), files.len());
 }
+
+/// COPY REPLACING with identifiers: a qualified or subscripted name is matched as the words it
+/// is made of (identifier-1 of HRLHLHCOMP02IMG of Enterprise Developer 11.0, and the standard).
+#[test]
+fn copy_replacing_identifiers() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-replacing-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("QUAL.cpy"), "MOVE A OF B TO T (1).\nMOVE A TO C.\n").unwrap();
+    let main = dir.join("MAIN.cbl");
+    let input = "COPY QUAL REPLACING A OF B BY X IN Y T (1) BY Z.\n";
+    std::fs::write(&main, input).unwrap();
+
+    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let mut project = StandardCobolProject::new();
+    project.set_default_format(SourceFormat::FREE);
+    project.set_default_preprocessing(true);
+    let project: Rc<dyn CobolProject> = Rc::new(project);
+    let mut source = cobaltite_parser::tokens::cobol_tokens(Some(&main), input, &project, &grammars, None, false);
+    let mut actual = String::new();
+    while let Some(d) = source.next() {
+        if let Data::Token(t) = d {
+            actual.push_str(t.text());
+        }
+    }
+    std::fs::remove_dir_all(&dir).ok();
+    let words: Vec<&str> = actual.split_whitespace().collect();
+    assert_eq!(words, ["MOVE", "X", "IN", "Y", "TO", "Z.", "MOVE", "A", "TO", "C."], "{actual}");
+}
