@@ -486,7 +486,7 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`CASE` とともに指定された場合は拒否されます。
 - Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。
 
-- **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧にあります。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `SIGN"ASCII"` もそこにあります。
+- **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧にあります。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `SIGN"ASCII"` もそこにあります。Micro Focus では、これらは `DIALECT"MF"` の設定（HRCDRHCDIRB7）と、Visual COBOL 11.0 のマニュアルにおけるほかの各指令のページに書かれた既定値（`TERMPAGE` や `LITVAL-SIZE"4"` など）です。ただし、それが別の設定に依存しない場合に限ります。
 - **その他のものはすべて** `run` と `java` で**拒否されます**。サポートしていないのか、わかっていないのかにかかわらず、その位置が示されます。`check` はそれらについて不確かであるというメッセージを出します。
 - IBM では、オプションはファイル内の次のプログラムに適用され、その次のプログラムは改めて開始します。Micro Focus と GnuCOBOL では、その後に続くすべてのプログラムに適用されたままになります。本来適用されるべきものに対してファイル内で遅すぎる位置にあるオプション、たとえば二つのプログラムの間の `$SET NOTRUNC` は拒否されます。
 - 一回の実行の中のプログラムが異なるオプションを持つことができます。それぞれが自分のオプションに従います。

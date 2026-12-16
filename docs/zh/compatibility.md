@@ -486,7 +486,7 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 - Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。与 `CASE` 同时使用时会被拒绝。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。
 
-- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。
+- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `LITVAL-SIZE"4"`，只要它不依赖别的设置。
 - **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息。
 - 对 IBM，选项作用于文件中的下一个程序，再下一个程序重新开始。对 Micro Focus 和 GnuCOBOL，选项对其后的所有程序都保持有效。在文件中出现得太晚、无法对其应作用的内容生效的选项，例如两个程序之间的 `$SET NOTRUNC`，会被拒绝。
 - 一次运行中的各程序可以有不同的选项。每个程序按自己的选项行事。
