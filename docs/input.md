@@ -187,6 +187,7 @@ the file, and with `repeat = true` for all from then on.
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
 | `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."` |
+| `CALL ... INTO` of Pro*COBOL | the same as `CALL`, and `rows` with one row for the value which is returned, or with none |
 | `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
 

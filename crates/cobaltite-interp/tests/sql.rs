@@ -1200,3 +1200,42 @@ fn for_of_open() {
     refused(&format!("{declare} SQL{{FOR :N OPEN C1 USING :Q}}."), "not supported: FOR :N OPEN C1 USING :Q, as it has no tables");
     refused(&format!("{two} SQL{{FOR :N OPEN C2 USING :NAMES, :Q}}."), "as only some of its host variables are tables");
 }
+
+/// Pro*COBOL: CALL ... INTO receives the value which the function returns, with its indicator
+/// (G E-9, 6-16). What happens when there is none is not told, so the SQLCODE is the one of the
+/// answer.
+#[test]
+fn call_into_of_pro_cobol() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        ((out, result), d)
+    };
+    let call = "MOVE 5 TO N MOVE 1 TO PRICE. SQL{CALL MATHPKG.FACT(:N) INTO :PRICE:I}. DISPLAY N PRICE I SQLCODE.";
+    let of = |rest: &str| answer("CALL MATHPKG.FACT ... INTO ...", rest);
+    let (shown, d) = run(&of("rows = [[120]]"), call);
+    assert_eq!(shown, ("+0005+00120.00+0000+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("5".to_string()))]);
+    let (shown, _) = run(&of("rows = [[{ null = true }]]"), call);
+    assert_eq!(shown, ("+0005+00001.00-0001+0000000000\n".to_string(), Ok(0)));
+    // What it sets as well.
+    let (shown, _) = run(&of("rows = [[6]]\n[sql.sets]\nN = 7"), call);
+    assert_eq!(shown, ("+0007+00006.00+0000+0000000000\n".to_string(), Ok(0)));
+    let (shown, _) = run(&of("rows = []"), call);
+    assert_eq!(shown, ("+0005+00001.00+0000+0000000000\n".to_string(), Ok(0)));
+    let (shown, _) = run(&of("sqlcode = -1403"), call);
+    assert_eq!(shown, ("+0005+00001.00+0000-0000001403\n".to_string(), Ok(0)));
+    assert_eq!(run(&of("sqlcode = 0"), call).0.1.unwrap_err(), "the answer in line 2 of the description of the input needs `rows`, as this statement gets a row");
+    assert_eq!(run(&of("rows = [[1], [2]]"), call).0.1.unwrap_err(), "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
+        CALL MATHPKG.FACT(:N) INTO :PRICE:I");
+    // Without host variables in its arguments.
+    assert_eq!(run(&answer("CALL P INTO :N", "rows = [[7]]"), "SQL{CALL P INTO :N}. DISPLAY N.").0, ("+0007\n".to_string(), Ok(0)));
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("SQL{CALL P(:N) INTO :NAMES}.", "not supported: CALL P(:N) INTO :NAMES, as it has tables");
+    refused("SQL{CALL P(:N) INTO :N, :C}.", "not understood");
+    let errors = lowered(&source("SQL{CALL P(:N) INTO :C}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: CALL P(:N) INTO :C, as INTO of CALL is of Pro*COBOL")), "{errors:?}");
+}

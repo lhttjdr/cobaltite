@@ -765,11 +765,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
                 }
             }
-            // It can set something, which has to be told.
-            SqlAction::Call if !s.uses.is_empty() => {
+            // It can set something, which has to be told. With INTO it receives the value which the
+            // function returns as well (G E-9, 6-16).
+            SqlAction::Call if !s.uses.is_empty() || !s.into.is_empty() => {
                 let a = answer?;
-                self.set_by_call(s, a)?;
-                only(&a.ending)
+                if a.rows.is_some() && s.into.is_empty() {
+                    return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
+                }
+                if !a.sets.is_empty() {
+                    self.set_by_call(s, a)?;
+                }
+                if s.into.is_empty() {
+                    return only(&a.ending);
+                }
+                returned(s, a, description)
             }
             _ if s.into.iter().any(|h| h.occurs.is_some()) => {
                 let (a, n) = (answer?, self.row_count(s, None)? as usize);
@@ -1188,9 +1197,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What a stored procedure sets.
     fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
-        if a.rows.is_some() {
-            return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
-        }
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));
             let Some(h) = s.uses.iter().find(is_it) else {
@@ -1312,6 +1318,19 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
         None if ending.code < 0 || ending.code == not_found(description, s) => Ok(Result2 { ending, ..Result2::default() }),
         None => lacks(a, "rows", "this statement gets a row"),
         Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
+        Some(all) => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
+    }
+}
+
+/// For a CALL ... INTO: the value which the function returns (G E-9, 6-16). What happens when
+/// there is none is not told, so the SQLCODE is the one of the answer.
+fn returned<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Result2> {
+    let ending = a.ending.clone();
+    match a.rows.as_deref() {
+        Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
+        Some([]) => Ok(Result2 { ending, ..Result2::default() }),
+        None if ending.code < 0 || ending.code == not_found(description, s) => Ok(Result2 { ending, ..Result2::default() }),
+        None => lacks(a, "rows", "this statement gets a row"),
         Some(all) => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
     }
 }

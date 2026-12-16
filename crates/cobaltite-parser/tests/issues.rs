@@ -956,3 +956,16 @@ fn for_of_open() {
     assert_eq!(nodes(&r, "arrayRows"), ["FOR :N", "FOR :LIMIT"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: CALL ... INTO, the host variable which receives the returned value of a function,
+/// with its indicator (G E-9, 6-16).
+#[test]
+fn call_into_of_pro_cobol() {
+    let r = free(&code("EXEC SQL CALL mathpkge.fact(:N) INTO :FACT END-EXEC.
+        EXEC SQL CALL mypkge.getsal(:EMP-NUMBER, :D-EMP-NUMBER, :EMP-NAME) INTO :SALARY INDICATOR :SAL-IND END-EXEC.
+        EXEC SQL CALL raise_salary(:EMP-ID, :INCREASE) END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "callStatement").len(), 3);
+    assert_eq!(nodes(&r, "callInto"), ["INTO :FACT", "INTO :SALARY INDICATOR :SAL-IND"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
