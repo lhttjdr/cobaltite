@@ -616,7 +616,22 @@ impl Dialect {
             let say = || format!("{text} is no reserved word of {} with {}, so it cannot be used as one.", self.title, this.word_directives);
             is_dropped.then(|| (word, say()))
         });
-        syntax.chain(names).chain(freed).chain(dropped).collect()
+        // A relative subscript of OS/VS COBOL has an index name, one of the standard of 1985 a data
+        // name too (HRLHLHCLANU045F002 of Enterprise Developer 11.0): the grammar does not know
+        // which a name is.
+        let flag = this.word_directives.flags_errors().filter(|f| self.name == "MF" && matches!(*f, "OSVS" | "DOSVS"));
+        let relative = tree.filter(|_| flag.is_some()).map(relative_by_data_names).unwrap_or_default().into_iter().filter_map(|s| {
+            let word = all_words.starting_with(&s.start_token()?);
+            let flag = flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this relative subscript of a data name, as {flag} only has index names there.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1066,6 +1081,29 @@ fn pieces(source: &[Data]) -> Vec<String> {
         goes_on = is_word;
     }
     pieces
+}
+
+/// The relative subscripts whose name is not that of an index, which INDEXED BY defines.
+fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let indexes: BTreeSet<String> = defined_names(tree)
+        .iter()
+        .filter(|n| n.is_node_named("indexName"))
+        .map(|n| n.program_text().trim().to_uppercase())
+        .collect();
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children().into_iter().rev().filter(|c| c.is_node()) {
+            if c.is_node_named("relativeSubscript") {
+                let name = c.children().into_iter().find(|n| n.is_node_named("identifier"));
+                if name.is_some_and(|n| !indexes.contains(&n.program_text().trim().to_uppercase())) {
+                    found.push(c.clone());
+                }
+            }
+            todo.push(c);
+        }
+    }
+    found
 }
 
 /// The names which the program itself defines: of data, also in the screen section,

@@ -1161,3 +1161,30 @@ fn flags_of_micro_focus_on_what_is_left_out() {
     assert_eq!(with(second, "ENVIRONMENT DIVISION.\n", class), ["CLASS"]);
     assert_eq!(with(third, "ENVIRONMENT DIVISION.\n", class), [""; 0]);
 }
+
+/// FLAG on LEADING in REPLACE (HRLHLHCOMP03), relative subscripts (HRLHLHCLANU045F002) and the names
+/// of function prototypes (HRLHLHCLANU045F004 of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_in_replace_subscripts_and_prototypes() {
+    let with = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 T. 05 E PIC 9 OCCURS 3 INDEXED BY X.\n01 N PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"E\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    // OS/VS COBOL has only index names in relative subscripts, the standard of 1985 data names too.
+    assert_eq!(with(osvs, "MOVE E (X + 1) TO N."), [""; 0]);
+    assert_eq!(with(osvs, "MOVE E (N + 1) TO N."), ["N"]);
+    assert_eq!(with(dosvs, "MOVE E (N - 1) TO N."), ["N"]);
+    assert_eq!(with(vsc2, "MOVE E (N + 1) TO N."), [""; 0]);
+    // LEADING and TRAILING are Micro Focus and of the standard of 2002.
+    assert_eq!(with(vsc2, "REPLACE ==Z== BY ==N==.\nMOVE 1 TO Z."), [""; 0]);
+    assert_eq!(with(vsc2, "REPLACE LEADING ==Z== BY ==N==.\nMOVE 1 TO Z."), ["LEADING"]);
+    // A function which is no intrinsic one is a prototype.
+    assert_eq!(with(vsc2, "MOVE FUNCTION UPPER-CASE (N) TO N."), [""; 0]);
+    assert_eq!(with(vsc2, "MOVE FUNCTION MY-FN (N) TO N."), ["MY-FN"]);
+}

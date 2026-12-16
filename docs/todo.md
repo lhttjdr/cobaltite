@@ -318,8 +318,9 @@ no longer reserved is reported. Left out:
   what the manual boxes for other dialects (HRLHLHNOTN) through the terms `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2`
   of the marks: in the identification division, the environment division, the data division with the screen
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
-  modification. Compiler directives have no such marks: `LEADING` and `TRAILING` in `COPY ... REPLACING` and
-  `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03) are parsed outside the grammar. In the procedure division these are left: the phrases
+  modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
+  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them. In the
+  procedure division these are left: the phrases
   of the screen section in `DISPLAY`, as the rule they are in only takes marks in its lists; `NEXT SENTENCE` as a statement of
   its own (Micro Focus, HRLHLHPDFA04), as the dispatch of verbs cannot have a mark and `IF` reaches `NEXT
   SENTENCE` through it too; `ADDRESS OF` before `UP` or `DOWN` in `SET`; a split key in `READ` and `START`; a
@@ -331,12 +332,14 @@ no longer reserved is reported. Left out:
   HRLHLHPDF401 of Enterprise Developer 11.0): what only the files of a format have, as line sequential files and
   their file description (Micro Focus), `RECORDING MODE` of these and of indexed files, `EXTERNAL` or `DYNAMIC` and
   `FILE STATUS` of sort files, as the grammar does not tell the formats apart.
-- In the identification division, functions, subscripts and the report writer these are left: relative
-  subscripts, of `ANS74` with index names but of `ANS85` with data names, which the grammar does not tell apart
-  (HRLHLHCLANU045F002); omitted arguments of functions and the names of function prototypes; the class condition
-  `JAPANESE`; `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0; `RECORDING MODE` and
-  `DATA RECORDS` on the file description of reports for `OSVS`, and data names in its `LABEL` clause for `VSC2`, as
-  it is the same rule as that of other files (HRLHLHRWRI0G).
+- In the identification division, functions, subscripts and the report writer these are left, as they are not
+  parsed: an arithmetic expression as a subscript and a data name after `+` or `-` of an index name (Micro Focus,
+  HRLHLHCLANU045F002), `OMITTED` as an argument of a function (HRLHLHCLANU045F004), the class condition `JAPANESE`,
+  which is taken for the name of a class (HRLHLHDBCS0ZU903); and these: `TEST-NUMVAL-F`, which has no page of its
+  own in Enterprise Developer 11.0; `RECORDING MODE` and `DATA RECORDS` on the file description of reports for
+  `OSVS`, and data names in its `LABEL` clause for `VSC2`, as it is the same rule as that of other files
+  (HRLHLHRWRI0G). A relative subscript of a data name is found by the names of indexes in the program, not by the
+  grammar.
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
   A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
   before a `COPY` is not reported: the copybook may hold it.
