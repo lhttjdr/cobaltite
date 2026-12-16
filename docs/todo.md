@@ -404,7 +404,10 @@ no longer reserved is reported. Left out:
   categories of operands, what a statement does, where a clause can be), and an icon on a sentence which allows
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
-  own.
+  own. `sh tools/mf-manuals/texticon-candidates.sh > reference/micro-focus/boxes/candidates.tsv` sorts them: of the
+  2351 sentences with icons, 2141 lack OS/VS COBOL or VS COBOL II (ANS85 counting for it), and of these 250 allow
+  and 119 forbid something; the rest are categories, what is done when the program runs and explanations. These
+  369 are to be read against their pages, next the allowing sentences which only lack the other dialects of `FLAG`.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
