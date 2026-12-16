@@ -898,8 +898,22 @@ impl<'g> Parse<'g> {
     }
 
     /// `Stream.insert(marker)`.
+    /// The end of a mark around nothing waits with its start, so that it does
+    /// not put the starts which were delayed before what is skipped next.
     pub fn insert(&mut self, marker: Data) {
-        if matches!(marker, Data::Start(_) | Data::StartMark(_)) {
+        let around_nothing = |m: &Rc<Mark>, delayed: &Delayed| {
+            let mut d = &delayed.0;
+            while let Some(last) = d {
+                if matches!(&last.marker, Data::StartMark(s) if Rc::ptr_eq(s, m)) {
+                    return true;
+                }
+                d = &last.before.0;
+            }
+            false
+        };
+        if matches!(marker, Data::Start(_) | Data::StartMark(_))
+            || matches!(&marker, Data::EndMark(m) if around_nothing(m, &self.delayed))
+        {
             self.delayed.push(marker);
         } else {
             self.insert_delayed_markers();
