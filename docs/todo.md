@@ -498,15 +498,13 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ADV` | COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | in progress | mf-rules |
-   | `AREACHECK` | the 12 of IBM | in progress | mf-rules |
    | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
    | `ARITHMETIC"OS390"` | OS390 | not started |  |
    | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
    | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
    | `BS2000` | BS2000 | not started |  |
-   | `BYTEMODEMOVE` | the 12 of IBM | not started |  |
-   | `COBFSTATCONV` | the 12 of IBM | not started |  |
+   | `BYTEMODEMOVE` | the 12 of IBM | in progress | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | in progress | mf-rules |
    | `COBOL370"1"` | COBOL371 | not started |  |
    | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
    | `DBCS"2"` | VSC21 to VSC24 | not started |  |
@@ -518,44 +516,35 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `FPROUNDING"OS390"` | OS390 | in progress | cf |
    | `FPROUNDING"OSVS"` | OSVS, DOSVS | in progress | cf |
    | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | in progress | cf |
-   | `HOSTCONTZERO` | the 12 of IBM | not started |  |
-   | `HOSTFD` | the 12 of IBM | not started |  |
-   | `HOSTNUMCOMPARE` | the 12 of IBM | in progress | mf-rules |
-   | `HOSTNUMMOVE` | the 12 of IBM | in progress | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | not started |  |
+   | `HOSTCONTZERO` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTFD` | the 12 of IBM | in progress | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | in progress | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MAPNAME` | the 12 of IBM | not started |  |
+   | `MAPNAME` | the 12 of IBM | in progress | mf-rules |
    | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NODYNAM` | the 12 of IBM | not started |  |
+   | `NODYNAM` | the 12 of IBM | in progress | mf-rules |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
    | `ODOOSVS` | OSVS, DOSVS | in progress | cf |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | not started |  |
-   | `PERFORMTYPE"COBOL370"` | COBOL370 to COBOL372 | in progress | mf-rules |
-   | `PERFORMTYPE"ENTCOBOL"` | ENTCOBOL | in progress | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | in progress | mf-rules |
-   | `PERFORMTYPE"OS390"` | OS390 | in progress | mf-rules |
-   | `PERFORMTYPE"OSVS"` | OSVS, DOSVS | in progress | mf-rules |
-   | `PERFORMTYPE"VSC2"` | VSC21 to VSC24 | in progress | mf-rules |
-   | `RDW` | the 12 of IBM | not started |  |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | in progress | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
+   | `RDW` | the 12 of IBM | in progress | mf-rules |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `REMAINDER"2"` | the 12 of IBM | in progress | cf |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
    | `RTNCODESIZE"2"` | the 12 of IBM | in progress | cf |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
-   | `STICKYLINKAGE"1"` | the 12 of IBM | in progress | mf-rules |
-   | `STICKYPERFORM` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `SYSPUNCH"80"` | the 12 of IBM | not started |  |
+   | `SYSPUNCH"80"` | the 12 of IBM | in progress | mf-rules |
    | `TRACE` | OSVS, DOSVS | not started |  |
    | `TRUNCCOPY"8"` | the 12 of IBM | in progress | cf |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
    | `VSC2"4"` | VSC24 | not started |  |
-   | `ZWB` | the 12 of IBM | not started |  |
+   | `ZWB` | the 12 of IBM | in progress | mf-rules |
 
 
 
@@ -633,7 +622,8 @@ size of files: it can write to its temporary file without end.
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
-  enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
+  enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
+  as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),

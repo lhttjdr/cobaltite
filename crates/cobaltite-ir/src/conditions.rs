@@ -403,8 +403,49 @@ fn with_sign(operand: Operand, node: &Rc<Tree>) -> Result<Operand> {
     }
 }
 
-/// Numbers are compared by their value, anything else by its characters.
+/// Numbers are compared by their value, anything else by its characters. With HOST-NUMCOMPARE of
+/// Micro Focus a numeric item of USAGE DISPLAY in the comparison stops the program if its
+/// characters are not a valid number, as the page tells only that it is like the mainframe for "a
+/// subset" of such comparisons (HRCDRHCDIR8T): what they give is not known.
 fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
+    let mut checked = Vec::new();
+    if lowerer.program.settings.host_num_compare {
+        zoned_items(&a, &mut checked);
+        zoned_items(&b, &mut checked);
+    }
+    let mut c = compared_as_is(lowerer, a, relation, b, node)?;
+    for p in checked.into_iter().rev() {
+        let text = format!("not supported: comparing {} with HOST-NUMCOMPARE, as its characters are not a valid number", p.name);
+        c = and(or(Condition::Class(p, Class::Numeric), Condition::Fail(text)), c);
+    }
+    Ok(c)
+}
+
+/// The numeric items of USAGE DISPLAY in a value, but not those in the arguments of functions.
+fn zoned_items(value: &Value, out: &mut Vec<Place>) {
+    fn walk(e: &Expression, out: &mut Vec<Place>) {
+        match e {
+            Expression::Item(p) if is_zoned(p) => out.push(p.clone()),
+            Expression::Negate(e) => walk(e, out),
+            Expression::Binary { left, right, .. } => {
+                walk(left, out);
+                walk(right, out);
+            }
+            _ => {}
+        }
+    }
+    match value {
+        Value::Operand(Operand::Item(p)) if is_zoned(p) => out.push(p.clone()),
+        Value::Expression(e) => walk(e, out),
+        _ => {}
+    }
+}
+
+pub(crate) fn is_zoned(p: &Place) -> bool {
+    matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)))
+}
+
+fn compared_as_is(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
     let rules = &lowerer.rules;
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,

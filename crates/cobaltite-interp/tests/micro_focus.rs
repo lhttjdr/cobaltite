@@ -1219,6 +1219,135 @@ fn xml_of_micro_focus() {
     assert!(!set("NOPRESERVECASE"));
 }
 
+/// HOST-NUMMOVE (HRCDRHCDIR8U) and HOST-NUMCOMPARE (HRCDRHCDIR8T) are like the mainframe for "a
+/// subset" of the moves and comparisons of numeric items of USAGE DISPLAY whose characters are
+/// not valid: such an item stops the program there. Valid ones are as without them.
+#[test]
+fn host_numbers() {
+    let data = "01 X PIC X(3) VALUE \"{x}\".\n01 N REDEFINES X PIC 9(3).\n01 T PIC X(3).\n01 M PIC 9(3).";
+    let run = |set: &str, x: &str, procedure: &str| shown(Ok(lowered_as(&fixed(set, &data.replace("{x}", x), procedure), SourceFormat::FIXED, None).unwrap()));
+    let moves = "    MOVE N TO T\n    MOVE N TO M\n    DISPLAY T \" \" M";
+    let moved = "not supported: moving N with HOST-NUMMOVE, as its characters are not a valid number";
+    assert_eq!(run("", "A1B", moves), "A1B 112\n");
+    assert_eq!(run("HOSTNUMMOVE", "123", moves), "123 123\n");
+    assert_eq!(run("HOST-NUMMOVE", "A1B", moves), moved);
+    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), "A1B 112\n");
+    assert_eq!(run("HOSTNUMMOVE", "A1B", "    MOVE X TO T\n    DISPLAY T"), "A1B\n");
+    let compares = "    IF N = \"A1B\" DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF\n    IF N > 5 DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF";
+    let compared = "not supported: comparing N with HOST-NUMCOMPARE, as its characters are not a valid number";
+    assert_eq!(run("HOSTNUMCOMPARE", "012", compares), "N\nY\n");
+    assert_eq!(run("HOST-NUMCOMPARE", "A1B", compares), compared);
+    assert_eq!(run("HOSTNUMCOMPARE", "A1B", "    IF 1 < N + 1 DISPLAY \"Y\" END-IF"), compared);
+    assert_eq!(run("HOSTNUMMOVE", "A1B", "    IF N = \"A1B\" DISPLAY \"Y\" END-IF"), "Y\n");
+    assert_eq!(run("", "A1B", "    IF N = \"A1B\" DISPLAY \"Y\" END-IF"), "Y\n");
+    // Only where the comparison is made.
+    assert_eq!(run("HOSTNUMCOMPARE", "A1B", "    IF N IS NUMERIC AND N > 5 DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF"), "N\n");
+}
+
+/// PERFORM-TYPE (HRCDRHCDIR53): with "OSVS" and those like it, and "RM", the end of a procedure
+/// comes back from any PERFORM which ends there, the last one first; with "MF", the default, only
+/// from the innermost one. Where the manuals do not tell what happens the program stops.
+#[test]
+fn perform_types() {
+    let run = |set: &str, data: &str, procedure: &str| shown(Ok(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap()));
+    // A GO TO out of an inner PERFORM to the end of the outer one.
+    let out = "    PERFORM A THRU A-EXIT\n    DISPLAY \"BACK\"\n    STOP RUN.\nA.\n    PERFORM B THRU B-EXIT.\n    DISPLAY \"AFTER B\".\n\
+               A-EXIT.\n    DISPLAY \"A-EXIT\".\nB.\n    ADD 1 TO N\n    IF N = 1 GO TO A-EXIT.\n    DISPLAY \"B \" N.\nB-EXIT.\n    DISPLAY \"B-EXIT\".\nZ.";
+    let n = "01 N PIC 9 VALUE 0.";
+    let mf = "A-EXIT\nB 2\nB-EXIT\nAFTER B\nA-EXIT\nBACK\n";
+    assert_eq!(run("", n, out), mf);
+    assert_eq!(run("PERFORM-TYPE\"MF\"", n, out), mf);
+    for dialect in ["OSVS", "VSC2", "COBOL370", "ENTCOBOL", "OS390", "RM"] {
+        assert_eq!(run(&format!("PERFORM-TYPE\"{dialect}\""), n, out), "A-EXIT\nBACK\n", "{dialect}");
+    }
+    // Two which end at the same place, but not three, or two with "RM".
+    let same = "    PERFORM A THRU C\n    STOP RUN.\nA.\n    PERFORM B THRU C.\nB.\n    ADD 1 TO N\n    IF N < 3 PERFORM C.\nC.\n    DISPLAY \"C \" N.\nZ.";
+    assert_eq!(run("", n, same), "C 1\nC 1\nC 2\nC 2\n");
+    let deeper = "not supported: more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back";
+    assert_eq!(run("PERFORM-TYPE\"OSVS\"", n, same), deeper);
+    let two = "    PERFORM A THRU C\n    STOP RUN.\nA.\n    PERFORM B THRU C\n    DISPLAY \"BACK\".\nB.\n    DISPLAY \"B\".\nC.\n    DISPLAY \"C\".\nZ.";
+    assert_eq!(run("PERFORM-TYPE\"OSVS\"", n, two), "B\nC\nBACK\nB\nC\n");
+    assert_eq!(run("PERFORM-TYPE\"RM\"", n, two), deeper.replace("the 2", "the 1"));
+    // Executed again before it came back.
+    let again = "X.\n    PERFORM P\n    STOP RUN.\nP.\n    ADD 1 TO N\n    IF N < 2 GO TO X.\n    DISPLAY \"P \" N.\nZ.";
+    assert_eq!(run("", n, again), "P 2\n");
+    assert!(run("PERFORM-TYPE\"VSC2\"", n, again).starts_with("not supported: a PERFORM which is executed again before it came back"));
+    // A section and its last paragraph, whose ends are the same place or not.
+    let section = "M SECTION.\n    PERFORM S\n    STOP RUN.\nS SECTION.\nS1.\n    PERFORM S2.\nS2.\n    DISPLAY \"S2\".\nZ SECTION.\nZ1.";
+    assert_eq!(run("", n, section), "S2\nS2\n");
+    assert!(run("PERFORM-TYPE\"OSVS\"", n, section).starts_with("not supported: PERFORMs of a section and of its last paragraph at once"));
+    assert_eq!(run("PERFORM-TYPE\"RM\"", n, section), "S2\nS2\n");
+    let e = lowered_as(&fixed("PERFORM-TYPE\"MVS\"", n, "    DISPLAY N"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: the option PERFORM-TYPE\"MVS\", as no page tells what it does")), "{e:?}");
+}
+
+/// STICKY-PERFORM (HRCDRHCDIR6T): with PERFORM-TYPE"OSVS" or "RM", what a program had not come
+/// back to when it came back is there in the next call, until CANCEL.
+#[test]
+fn sticky_perform() {
+    let source = |set: &str, cancel: bool| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let cancel = if cancel { "    CANCEL \"S\"\n" } else { "" };
+        format!("      $SET {set}\n")
+            + &lines(&format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL \"S\"\n{cancel}    CALL \"S\"\n    STOP RUN.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n\
+                 \x20   ADD 1 TO K\n    IF K = 1\n        PERFORM P\n        DISPLAY \"AFTER P\"\n        GOBACK\n    END-IF.\nP.\n    DISPLAY \"P \" K\n    IF K = 1 GOBACK.\n\
+                 Q.\n    DISPLAY \"Q\"\n    GOBACK.\nEND PROGRAM S.\nEND PROGRAM T."
+            ))
+    };
+    let run = |set: &str, cancel: bool| shown(Ok(lowered_as(&source(set, cancel), SourceFormat::FIXED, None).unwrap()));
+    assert_eq!(run("PERFORM-TYPE\"OSVS\" STICKY-PERFORM", false), "P 1\nP 2\nAFTER P\n");
+    assert_eq!(run("PERFORM-TYPE\"OSVS\"", false), "P 1\nP 2\nQ\n");
+    assert_eq!(run("STICKY-PERFORM", false), "P 1\nP 2\nQ\n");
+    // CANCEL clears them, and the next call starts it anew.
+    assert_eq!(run("PERFORM-TYPE\"OSVS\" STICKY-PERFORM", true), "P 1\nP 1\n");
+}
+
+/// AREACHECK (HRCDRHCDIR8F): a word of the procedure division in area A is taken for the name of a
+/// paragraph or section, whatever is before it. Without it sentences can start there as well.
+#[test]
+fn area_check() {
+    let run = |set: &str, procedure: &str| lowered_as(&fixed(set, "01 N PIC 9 VALUE 1.", procedure), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    let fine = "    PERFORM P\n    STOP RUN.\nP.\n    DISPLAY N.\nS SECTION.\nQ.\n    DISPLAY N.";
+    assert_eq!(run("AREACHECK", fine).unwrap(), "1\n");
+    let in_area_a = "    PERFORM P\n    STOP RUN.\nP.\nDISPLAY N.";
+    assert_eq!(run("", in_area_a).unwrap(), "1\n");
+    assert_eq!(run("NOAREACHECK", in_area_a).unwrap(), "1\n");
+    let e = run("AREACHECK", in_area_a).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: DISPLAY in area A with AREACHECK, which takes it for the name of a paragraph or section")), "{e:?}");
+    // Without the period before it the grammar takes it for a word of the sentence.
+    let e = run("AREACHECK", "    PERFORM P\n    STOP RUN\nP.\n    DISPLAY N.").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: P in area A with AREACHECK, which takes it for the name of a paragraph or section")), "{e:?}");
+}
+
+/// STICKY-LINKAGE (HRCDRHCDIR6S): without it each call unlinks all records of the LINKAGE SECTION
+/// before it links the parameters; with STICKY-LINKAGE"1" only the parameters of the entry point
+/// which is called, so that the others keep what SET ADDRESS gave them.
+#[test]
+fn sticky_linkage() {
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PARAM PIC X VALUE \"a\".\n\
+             PROCEDURE DIVISION.\n    CALL \"S\" USING PARAM\n    CALL \"S\" USING PARAM\n    STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\n\
+             LINKAGE SECTION.\n01 LINK-1 PIC X.\n01 LINK-2 PIC X.\nPROCEDURE DIVISION USING LINK-1.\n    ADD 1 TO K\n\
+             \x20   IF K = 1 SET ADDRESS OF LINK-2 TO ADDRESS OF LINK-1 END-IF\n    DISPLAY LINK-1 LINK-2\n    EXIT PROGRAM.\n\
+             END PROGRAM S.\nEND PROGRAM T.",
+        )
+    };
+    let run = |set: &str| shown(Ok(lowered_as(&source(set), SourceFormat::FIXED, None).unwrap()));
+    assert_eq!(run("STICKY-LINKAGE\"1\""), "aa\naa\n");
+    for set in ["", "NOSTICKY-LINKAGE", "STICKY-LINKAGE\"1\" NOSTICKY-LINKAGE"] {
+        let out = run(set);
+        assert!(out.starts_with("aa\n") && out != "aa\naa\n" && out.contains("LINK-2"), "{set}: {out}");
+    }
+    let e = lowered_as(&source("STICKY-LINKAGE\"2\""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: the option STICKY-LINKAGE\"2\", as parameters which a call does not pass are not kept from the call before")), "{e:?}");
+}
+
 /// IDENTIFIERLEN (GUID-E0DE015B): only so much of a name counts, 128 bytes by default, so longer
 /// names are refused.
 #[test]

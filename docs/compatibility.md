@@ -1153,7 +1153,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `SAA`, `SIGN`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `PERFORM-TYPE`, `QUOTE`, `RECMODE`, `SAA`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1237,7 +1237,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
-    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `ADV` for `DIALECT"MVS"`.
+    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `ARITHMETIC"VSC2"` for `DIALECT"MVS"`.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
@@ -1316,6 +1316,38 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   which sets `NOANS85`.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
+- `ADV` of Micro Focus "has no effect unless FILETYPE"11" is set" (HRCDRHCDIR7J of Visual COBOL 8.0 and 11.0; cyadir of
+  Object COBOL 4.1 and Server Express 1.0 and 2.0), and `FILETYPE"11"` is refused, so it is taken without effect.
+- `AREACHECK` of Micro Focus (HRCDRHCDIR8F; cyadir of Server Express 2.0): a word of the procedure division which starts a
+  line in area A is taken for the name of a paragraph or section, whatever is before it. Any other word there is refused,
+  and so is such a name after a sentence without its period, for which the page only tells that the message is less
+  severe. Without it sentences can start in area A as well.
+- `HOST-NUMMOVE` and `HOST-NUMCOMPARE` of Micro Focus (HRCDRHCDIR8U, 8T): a `MOVE` from a numeric item of
+  `USAGE DISPLAY`, and a comparison with one, stop the program when its characters are not a valid number. The pages
+  only tell that they are like the mainframe for "a subset" of such moves and comparisons, not "100%", and in the same
+  words both that they avoid run-time error 163 and that they give it where the mainframe has S0C7; Server Express 1.0
+  and 2.0 give the values `"1"` and `"2"` without telling what they do. Valid numbers are moved and compared as without
+  them. An item in an arithmetic expression of the comparison counts too, one in the arguments of a function does not.
+  Java refuses such comparisons.
+- `PERFORM-TYPE` of Micro Focus (HRCDRHCDIR53; cyadir of Object COBOL 4.1 and Server Express 1.0 and 2.0): with `"OSVS"`,
+  `"VSC2"`, `"COBOL370"`, `"ENTCOBOL"` and `"OS390"`, and with `"RM"`, the end of a procedure comes back from any
+  `PERFORM` which ends there and has not come back, the last one first: each such end has a bucket which a `PERFORM`
+  fills and the end takes and clears (HRCDRHCDIR6T). So a `GO TO` out of an inner `PERFORM` to the end of an outer one
+  comes back from the outer one, where `"MF"`, the default, goes on. The program stops where the manuals do not tell
+  what happens: with more `PERFORM`s which end at the same place than two, one for `"RM"`; when a `PERFORM` is executed
+  again before it came back, as after a `GO TO` out of its range and back; and, but for `"RM"`, with `PERFORM`s of a
+  section and of its last paragraph at once, whose ends Server Express 2.0 calls the same point and Visual COBOL 11.0
+  different ones. `PERFORM-TYPE"MVS"`, which only the page of `DIALECT"MVS"` names (HRCDRHCDIRB8), is refused. Java
+  refuses all but `"MF"`.
+- `STICKY-PERFORM` of Micro Focus (HRCDRHCDIR6T): with `PERFORM-TYPE"OSVS"` or one like it, or `"RM"`, `EXIT PROGRAM`
+  and `GOBACK` do not clear the buckets, so that what a program had not come back to is there in its next call; `CANCEL`
+  clears them. With `PERFORM-TYPE"MF"` it has no effect.
+- `STICKY-LINKAGE` of Micro Focus (HRCDRHCDIR6S): without it each call unlinks the records of the linkage section which
+  are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
+  parameters of the entry point which is called, and the others keep their address; as `ENTRY` is not supported, those
+  are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  not pass either, is refused, as those are not kept from one call to the next here. Java refuses records which are
+  unlinked in a program which is called.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
   item, is cut to `n` characters. The manual does not tell whether the names of the programs in the same source are
   cut as well: a call is refused when such a program has the name which another is cut to, or when the name is in an
@@ -1394,8 +1426,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   the object of `OCCURS DEPENDING ON`, as an argument of `CALL` ("Restriction" there names only `ZON` and `PAC` for
   `BY REFERENCE`), or in `PERFORM … TIMES` and `VARYING`, `SET`, `SEARCH` and `GO TO … DEPENDING ON`. Checking in
   some of these where the mainframe does not, or the other way round, would end a program where it goes on, or the
-  other way round. `NUMCHECK` with `MSG`, and with `ABD` for zoned and packed numbers only, has no effect: an invalid
-  number is an error here in any case.
+  other way round. Refused as well is `NUMCHECK` with `ABD` for zoned or packed numbers, by the same
+  rules for the types of data: a number which is not valid does not stop the program here. `NUMCHECK` with `MSG` has no
+  effect, as it only adds a message.
 - Refused is floating point with `ARITH(EXTEND)`, which is computed in hexadecimal floating point of 128 bits
   ("Intermediate results and arithmetic precision" and "Floating-point data and intermediate results" in the
   Programming Guide of 6.4). For that the manuals do not tell: how many hexadecimal digits the result of each operation has,

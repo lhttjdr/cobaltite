@@ -705,7 +705,7 @@ impl Translator<'_> {
                 Test::simple(code, negated)
             }
             Condition::Same(..) => return self.no("object references"),
-            Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
+            Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => return self.no("this condition"),
         })
     }
 
