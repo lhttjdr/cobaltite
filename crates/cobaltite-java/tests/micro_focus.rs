@@ -364,3 +364,18 @@ fn parameterized_section_with_its_argument_by_name() {
     let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("which also uses it by its name")), "{errors:?}");
 }
+
+/// A parameterized section of a program inside another, whose items come after those of the
+/// outer program: BY REFERENCE has to be of its own items.
+#[test]
+fn parameterized_section_of_a_nested_program() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PSOUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 o1 binary-long value 7.\n01 o2 pic x(3) value 'abc'.\nPROCEDURE DIVISION.\n\
+                   call 'PSINNER' display o1 goback.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. PSINNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 n1 binary-long value 2.\n01 n2 binary-long value 5.\nPROCEDURE DIVISION.\n\
+                   perform a(reference n2) display n1 \" \" n2 goback.\n\
+                   a section(reference i1 as binary-long).\nadd 10 to i1.\n\
+                   END PROGRAM PSINNER.\nEND PROGRAM PSOUTER.\n";
+    check_groups_by("mf-sections-nested", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

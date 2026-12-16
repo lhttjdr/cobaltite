@@ -1330,9 +1330,9 @@ program with anything which is not supported. It follows the rules of
 `--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
 `COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign, and its files: records of different lengths
-with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE` and parameterized sections are translated too; a section which
+with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE`, parameterized sections and pointers are translated too; a section which
 also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Still refused for Micro Focus:
-pointers and `ADDRESS OF`, recursion, `COMP-1` and `COMP-2`, `INITIALIZE` of a table whose elements have a `FILLER`,
+recursion, `COMP-1` and `COMP-2`, `INITIALIZE` of a table whose elements have a `FILLER`,
 and items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
 is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).
@@ -1348,6 +1348,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Data without a `VALUE` | ✔ starts with the bytes it has with `cobaltite run`, such as `LOW-VALUES` for IBM. A `DISPLAY` or `COMP-3` number whose bytes are not a number is in a `Cobol.Area` only where it may be used before it is set |
 | Groups used as a whole | ✔ numbers keep the characters which are put into their group, as with `cobaltite run`. Not yet for a record which a nested program reads, and for groups which `CALL` sets: there spaces in a number become zeros, and anything else which is not a number ends the program |
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together, and without recursion |
+| Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is the area of a record and a place in it: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), `=` and `<>`, `MOVE` of a pointer, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, and records of the `LINKAGE SECTION` and of files. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. A pointer has no number in Java, so `DISPLAY` of it, a group with one used as a whole, a record with one whose address is taken, and which address is lower are refused; so are the address of a parameter of the program, which Java has as a copy of the argument or shares only during the call, and of a parameter of a parameterized section, `ALLOCATE`, `FREE` and pointers to programs |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | Classes, methods, `INVOKE`, object references, `RECURSIVE` | ✘ |

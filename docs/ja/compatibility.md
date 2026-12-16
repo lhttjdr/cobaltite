@@ -702,7 +702,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）、そしてそのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）も含みます。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節も変換します。`BY REFERENCE` で受け取ったものをその名前でも使う節は拒否します。Java では節がその写しを持つためです。Micro Focus でまだ拒否されるのは、ポインタと `ADDRESS OF`、再帰、`COMP-1` と `COMP-2`、要素に `FILLER` を持つ表の `INITIALIZE`、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目です。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X`（`BINARY(n)` と `COMP-5(n)` も）、そしてそのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）も含みます。別の規則を必要とするプログラムは、`run.arithmetic = "limited-31"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。`BY REFERENCE` で受け取ったものをその名前でも使う節は拒否します。Java では節がその写しを持つためです。Micro Focus でまだ拒否されるのは、再帰、`COMP-1` と `COMP-2`、要素に `FILLER` を持つ表の `INITIALIZE`、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目です。
 
 | | 状態 |
 | --- | --- |
@@ -715,6 +715,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `VALUE` のないデータ | ✔ 初期値は `cobaltite run` と同じバイト（IBM では `LOW-VALUES` など）。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、設定される前に使われうる場合だけ `Cobol.Area` になる |
 | 全体として使われる集団項目 | ✔ 数値は、`cobaltite run` と同じく、その集団項目に入れられた文字を保つ。入れ子プログラムが読むレコード、および `CALL` が設定する集団項目についてはまだ不可：そこでは数値の中の空白はゼロになり、その他の数値でないものはプログラムを終了させる |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 一緒に与えられたプログラムについて、再帰なしで |
+| ポインタ、`ADDRESS OF`、`SET ADDRESS OF` | ◐ ポインタはレコードの領域とその中の位置です：`SET`、`SET UP BY` と `DOWN BY`（Micro Focus ではレコードの中で）、`=` と `<>`、ポインタの `MOVE`、`INITIALIZE`（`REPLACING DATA-POINTER` も）、ポインタを渡す `CALL`、`LINKAGE SECTION` とファイルのレコード。`CANCEL` の後の記憶域、および呼び出しの後の `LOCAL-STORAGE` は、そのアドレスが使われた場所でインタプリタと同じくプログラムを終わらせます。Java ではポインタは数値を持たないので、ポインタの `DISPLAY`、ポインタを含む集団項目の全体としての使用、アドレスを取られるレコードの中のポインタ、どちらのアドレスが小さいかの比較は拒否します。プログラムのパラメータのアドレス（Java では引数の写しか、呼び出しの間だけ記憶域を共有するもの）、パラメータ付きの節のパラメータのアドレス、`ALLOCATE`、`FREE`、プログラムへのポインタも拒否します |
 | `BY VALUE`、`RETURNING` | ◐ 項目はパラメータと同じ記述が必要。GnuCOBOL では項目付きの `RETURNING` は不可。`OMITTED` ✘ |
 | `COMMON` と `GLOBAL` を伴う入れ子プログラム | ✔ |
 | クラス、メソッド、`INVOKE`、オブジェクト参照、`RECURSIVE` | ✘ |

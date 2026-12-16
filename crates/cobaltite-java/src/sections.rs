@@ -297,13 +297,6 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    fn record_of(&self, mut item: ItemId) -> ItemId {
-        while let Some(p) = self.program.items[item].parent {
-            item = p;
-        }
-        item
-    }
-
     /// The units which a PERFORM of a section can execute: its own, those which they perform,
     /// also as functions, and so on.
     fn units_of_section(&self, section: usize) -> BTreeSet<usize> {

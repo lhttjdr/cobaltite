@@ -113,6 +113,17 @@ interpreter decides what is right, and the tests compare with it.
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
   had, so a section can perform itself (`sections.rs`). `BY REFERENCE` copies the item into the parameter and back after
   the call; `BY CONTENT` only into it. Control which goes on into such a section throws an `IllegalStateException`.
+- **Pointers** are `Cobol.Pointer`: the `Cobol.Area` of a record and a place in it (`pointers.rs`). A record whose
+  address the program takes, or which is where a pointer says, is a `Cobol.Area`. One of the `LINKAGE SECTION` starts as
+  `Cobol.Area.unset`, and `pointTo` gives it the storage of the pointer. It need not fit there, as in the interpreter: only
+  what is used has to be in it, so a part by reference modification is read and written alone. `SET UP BY` and `DOWN BY`
+  move the place, for Micro Focus only within the record. The bytes of a pointer at first, spaces or `NULL`, are
+  `Cobol.Pointer.number`, the address of nothing. Pointers are only equal or not; `MOVE`, `INITIALIZE` and `CALL` hand
+  on the object. After `CANCEL`, and for `LOCAL-STORAGE` after the call, `forgetStorage()` and `forgetLocalStorage()`
+  mark the areas whose addresses the program gave as gone, so that using such an address ends the program. A pointer
+  has no number, so it cannot be shown, put into bytes or ordered: these are refused, and so is a pointer in a record
+  which is in bytes. The address of a parameter is refused as well: Java has a copy of the argument, or shares its
+  storage only during the call.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.

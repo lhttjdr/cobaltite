@@ -28,6 +28,7 @@ mod names;
 mod nest;
 mod numbers;
 mod places;
+mod pointers;
 mod procedures;
 mod rules;
 mod sharing;
@@ -123,10 +124,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     for m in models {
         match ir::lower(m, ir::Options { utf8: options.utf8 }) {
             Ok(programs) => {
-                // The data of Java has no addresses.
-                for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_other_pointers) {
-                    errors.extend(syntax::error::<()>(&program.node, "not supported in Java: pointers and ADDRESS OF").err());
-                }
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
                     let what = match () {

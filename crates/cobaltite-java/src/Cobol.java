@@ -2007,6 +2007,8 @@ final class Cobol {
         private int start;
         /** Only if it is not a part of another one. */
         private final char[] all;
+        /** The program which has it was cancelled, or its LOCAL-STORAGE is gone after a call. */
+        private boolean gone;
         private final int size;
 
         Area(int size) {
@@ -2022,6 +2024,23 @@ final class Cobol {
         /** The same storage. */
         Area(Area other) {
             this(other, 1, other.size);
+        }
+
+        /** Storage which a pointer gives it: none until then. */
+        private Area(int size, boolean none) {
+            this.all = null;
+            this.size = size;
+        }
+
+        /** A record where a pointer says, which has no address until SET ADDRESS OF gives it one. */
+        static Area unset(int size) {
+            return new Area(size, true);
+        }
+
+        /** SET ADDRESS OF: from now on it is where the pointer says. It need not fit there. */
+        final void pointTo(Pointer p) {
+            of = p.storage;
+            start = p.offset;
         }
 
         private Area(Area other, int position, int size) {
@@ -2052,7 +2071,7 @@ final class Cobol {
             while (a.of != null) {
                 a = a.of;
             }
-            return a.all;
+            return storage(a).all;
         }
 
         /** Where it starts in that. */
@@ -2071,7 +2090,7 @@ final class Cobol {
             for (; a.of != null; a = a.of) {
                 at += a.start;
             }
-            return new String(a.all, at, size);
+            return new String(storage(a).all, at, size);
         }
 
         final void set(String text) {
@@ -2083,6 +2102,22 @@ final class Cobol {
             return strip(part(position, size).text());
         }
 
+        /** The storage itself, which a record has only if it has an address. */
+        /** Its addresses are not good any more. */
+        final void forget() {
+            gone = true;
+        }
+
+        private static Area storage(Area root) {
+            if (root.gone) {
+                throw new IllegalStateException("a record is used, but its address is that of storage which is gone");
+            }
+            if (root.all == null) {
+                throw new IllegalStateException("a record is used, but it has no address");
+            }
+            return root;
+        }
+
         final void put(int position, int size, String text) {
             checkPart(this.size, position, size);
             int at = position - 1;
@@ -2090,8 +2125,64 @@ final class Cobol {
             for (; a.of != null; a = a.of) {
                 at += a.start;
             }
-            pad(text, size).getChars(0, size, a.all, at);
+            pad(text, size).getChars(0, size, storage(a).all, at);
             defines(a.all, at, at + size);
+        }
+    }
+
+    /**
+     * A USAGE POINTER: where something is in the storage of a record, or a number which is the
+     * address of nothing that the program has, such as the spaces of a pointer without a VALUE.
+     * Java has no addresses, so it can only tell whether two of them are the same.
+     */
+    static final class Pointer {
+        static final Pointer NULL = new Pointer(null, 0, 0);
+        /** The storage of a record, and where in it. */
+        private final Area storage;
+        private final int offset;
+        private final long number;
+
+        private Pointer(Area storage, int offset, long number) {
+            this.storage = storage;
+            this.offset = offset;
+            this.number = number;
+        }
+
+        /** ADDRESS OF: NULL for a record which has no address. */
+        static Pointer of(Area area) {
+            int at = 0;
+            Area a = area;
+            for (; a.of != null; a = a.of) {
+                at += a.start;
+            }
+            return a.all == null ? NULL : new Pointer(a, at, 0);
+        }
+
+        /** What the bytes of a pointer are at first. */
+        static Pointer number(long number) {
+            return number == 0 ? NULL : new Pointer(null, 0, number);
+        }
+
+        /**
+         * SET UP BY or DOWN BY. With `within` it has to stay in its record, or be just after its
+         * end; otherwise only using it then fails.
+         */
+        Pointer up(long by, String name, boolean within) {
+            if (storage == null) {
+                if (within) {
+                    throw new IllegalStateException(name + " would point outside the record which it points into");
+                }
+                return number(number + by);
+            }
+            long at = offset + by;
+            if (within ? at < 0 || at > storage.size : at < Integer.MIN_VALUE || at > Integer.MAX_VALUE) {
+                throw new IllegalStateException(name + " would point outside the record which it points into");
+            }
+            return new Pointer(storage, (int) at, 0);
+        }
+
+        static boolean same(Pointer a, Pointer b) {
+            return a.storage == b.storage && a.offset == b.offset && a.number == b.number;
         }
     }
 

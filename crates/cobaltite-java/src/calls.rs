@@ -32,6 +32,8 @@ use crate::{key, names, Error, Translator};
 struct Call<'a> {
     /// What BY CONTENT copies.
     copies: Vec<(&'a Place, &'a Operand)>,
+    /// What BY CONTENT copies of a pointer, or of an address.
+    addresses: Vec<(&'a Place, &'a ir::Address)>,
     arguments: &'a [ir::Argument],
     returning: Option<&'a Returning>,
 }
@@ -39,6 +41,10 @@ struct Call<'a> {
 impl<'a> Call<'a> {
     fn copy_of(&self, p: &Place) -> Option<&'a Operand> {
         self.copies.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
+    }
+
+    fn address_of(&self, p: &Place) -> Option<&'a ir::Address> {
+        self.addresses.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
     }
 }
 
@@ -274,7 +280,11 @@ impl<'a> Translator<'a> {
             Operation::Move { from, to } => Some((&to[0], from)),
             _ => None,
         });
-        let call = Call { copies: copies.collect(), arguments, returning: returning.as_ref() };
+        let addresses = self.operations(s).into_iter().filter_map(|o| match o {
+            Operation::Point { to, at } if to.len() == 1 => Some((&to[0], at)),
+            _ => None,
+        });
+        let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning: returning.as_ref() };
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
             return self.no("CALL with OMITTED");
         }
@@ -508,6 +518,12 @@ impl<'a> Translator<'a> {
             if a.part.is_some() && call.arguments.iter().any(|x| x.place.cut.is_some() && x.place.name == a.name) {
                 return self.no(format!("CALL with a part of {}, whose length depends on an item", a.name));
             }
+            if let Some(at) = call.address_of(a).filter(|_| is_same_pointer(&self.interfaces[id], p, a)) {
+                let value = self.pointer_value(at)?;
+                let name = p.name.as_ref().expect("a parameter which is used");
+                self.method.line(format!("{object}.{name} = {value};"));
+                continue;
+            }
             let code = match copy_of(a) {
                 Some(Operand::Number(..)) => self.give_number(id, p, a, copy_of(a), &object)?,
                 Some(_) if matches!(passing, Passing::Value(_)) => self.give_value(id, p, a, passing, &object)?,
@@ -524,6 +540,9 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
         }
         self.method.line(format!("{object}.run();"));
+        if self.world.forgets(id).0 {
+            self.method.line(format!("{object}.forgetLocalStorage();"));
+        }
         // For Micro Focus: the system area, which GIVING of GOBACK or EXIT PROGRAM, or else
         // the RETURN-CODE of the program, put there (HRLHLHPDF804, HRLHLHPDF907).
         let area = area_of(to.ir).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
@@ -565,7 +584,7 @@ impl<'a> Translator<'a> {
             self.method.line(format!("returnCode = {object}.returnCode;"));
         }
         for (a, _, p) in &passed {
-            if p.changes && copy_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+            if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
                 let code = self.take_back(id, p, a, &object)?;
                 self.method.line(code + ";");
             }
@@ -602,6 +621,9 @@ impl<'a> Translator<'a> {
     /// The next call of a program starts with its data as they were at first.
     fn start_anew(&mut self, id: usize) {
         let object = self.object_of(id);
+        if self.world.forgets(id).1 {
+            self.method.line(format!("{object}.forgetStorage();"));
+        }
         if self.files_of(id) {
             self.closed.push(id);
             self.method.line(format!("{object}.closeFiles();"));
@@ -632,7 +654,7 @@ impl<'a> Translator<'a> {
             Some(n) => Place { kind: Rc::new(n.kind()), ..a.clone() },
             None => a.clone(),
         };
-        if is_same_number(&self.interfaces[id], p, a) {
+        if is_same_number(&self.interfaces[id], p, a) || is_same_pointer(&self.interfaces[id], p, a) {
             let name = p.name.as_ref().expect("a parameter which is used");
             return Ok(assigned(&format!("{object}.{name}"), &self.path(a)?));
         }
@@ -644,6 +666,7 @@ impl<'a> Translator<'a> {
     fn give_value(&mut self, id: usize, p: &Parameter, a: &Place, passing: &Passing, object: &str) -> Result<String> {
         let there = Format::of_item(&self.interfaces[id].ir.rules, self.interfaces[id].program, p.item);
         match passing {
+            Passing::Value(Operand::Item(from)) if is_same_pointer(&self.interfaces[id], p, from) => self.pass(id, p, from, object),
             Passing::Value(Operand::Item(from)) if there.is_some() && there == Format::of(from) && p.size == from.size => {
                 self.pass(id, p, from, object)
             }
@@ -720,7 +743,7 @@ impl<'a> Translator<'a> {
         let i = &there.items[p.item];
         let size = p.size;
         let source = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
-        if is_same_number(&interfaces[id], p, a) {
+        if is_same_number(&interfaces[id], p, a) || is_same_pointer(&interfaces[id], p, a) {
             return Ok(assigned(&self.path(a)?, &source));
         }
         if a.part.is_some() {
@@ -815,6 +838,11 @@ impl<'a> Translator<'a> {
 }
 
 /// Whether both are stored in the same way, so that the value is enough.
+/// Whether both are pointers, which Java passes as they are.
+fn is_same_pointer(to: &Interface, p: &Parameter, a: &Place) -> bool {
+    matches!(&*a.kind, Kind::Pointer(_)) && !p.is_area && to.program.items[p.item].usage == cobaltite_semantics::Usage::Pointer
+}
+
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
     let there = Format::of_item(&to.ir.rules, to.program, p.item);
     a.part.is_none() && !p.is_area && there.is_some() && there == Format::of(a) && p.size == a.size
@@ -853,6 +881,8 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         }
         Operation::Tally { phrases, .. } => phrases.iter().map(|p| &p.1).collect(),
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
+        Operation::Point { to, .. } => to.iter().collect(),
+        Operation::PointBy { pointer, .. } => vec![pointer],
         _ => Vec::new(),
     }
 }

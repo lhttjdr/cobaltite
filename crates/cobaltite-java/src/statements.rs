@@ -287,6 +287,8 @@ impl<'a> Translator<'a> {
                 self.switches.insert(*number);
                 self.method.line(format!("CobolSwitches.on[{number}] = {on};"));
             }
+            Operation::Point { to, at } => self.point(to, at)?,
+            Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             _ => return unsupported(s),
         }
         Ok(())
@@ -331,6 +333,11 @@ impl<'a> Translator<'a> {
         for o in self.operations(s) {
             // REPLACING by an item is a MOVE to each item of the category.
             if let (true, Operation::Move { .. }) = (replaces, o) {
+                self.operation(o, s)?;
+                continue;
+            }
+            // A pointer gets NULL, or with REPLACING what it says.
+            if let Operation::Point { .. } = o {
                 self.operation(o, s)?;
                 continue;
             }

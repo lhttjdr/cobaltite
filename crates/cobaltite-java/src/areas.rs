@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 
 use cobaltite_ir::{Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
-use cobaltite_semantics::{ItemId, Section};
+use cobaltite_semantics::{ItemId, Section, Usage};
 
 use crate::calls::changed_places;
 use crate::data::{is_text, number_of_item, size_of};
@@ -194,6 +194,12 @@ impl Translator<'_> {
                     }
                 }
             }
+        }
+        // What a pointer can point into, or where one says, has the bytes of an area.
+        let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();
+        pointed.sort_unstable();
+        for r in pointed {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // All which is in a view is one as well.
         let chain = |i: ItemId| self.fields.chain(p, i);
@@ -433,6 +439,9 @@ impl Translator<'_> {
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
+        if self.based_records().contains(&record) {
+            return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.Area.unset({size});"));
+        }
         let places = self.places_of(first, self.fields.base_of(record));
         let end = self.program.items[first].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
         let mut all = Vec::new();
@@ -549,6 +558,11 @@ impl Translator<'_> {
         classes: &mut Vec<String>,
     ) {
         let i = &self.program.items[item];
+        if i.usage == Usage::Pointer {
+            let name = i.name.clone().unwrap_or_default();
+            let node = i.node.clone();
+            return self.fail(crate::Error { position: crate::syntax::position(&node), text: format!("not supported in Java: the pointer {name} in storage which has other descriptions, or is where a pointer says, as Java has no bytes for an address") });
+        }
         let Some(l) = i.layout else { return };
         let name = self.fields.names[&item].clone();
         let (position, size) = (l.offset - start + 1, l.size);
