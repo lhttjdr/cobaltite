@@ -109,7 +109,7 @@ fn lin_and_col_of_ms() {
     let statements = "MOVE 3 TO LIN. ADD 1 TO COL. DISPLAY A AT LINE LIN COLUMN COL.";
     let with = |directive: &str| format!("{directive}\n{}", source("", data, statements));
     // Such programs are not executed.
-    let ms = "not supported: the option MS";
+    let ms = "not supported: the option MS, as the manual tells only that it is for Microsoft COBOL V1 and V2, not what it changes";
     assert_eq!(issues_of(&with("$SET MS"), Dialect::MicroFocus), [ms]);
     let missing = ["LIN is not defined", "COL is not defined"];
     assert_eq!(issues_of(&with("$SET MS NOMS"), Dialect::MicroFocus), [&missing[..], &[ms]].concat());

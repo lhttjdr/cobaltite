@@ -7,20 +7,13 @@ Still open:
 
 - The picture in the desktop application shows the text of each statement on the line to its
   tables (see input.md), but it was not tried in the window, only type-checked.
-- It was only tried on programs written for the tests, on none from practice. These
-  often need something which the interpreter refuses, such as subset pointers of DL/I.
-
-## From a comparison with another tool for Pro*COBOL
-
-A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
-cobaltite was found not to have, checked here as noted:
-
-- For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
-  `@` with the name of a database link, for each item over all its assignments, without the flow of control.
-  `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
-  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
-  are not known stop the program.
+- It was tried on programs written for the tests, one of them a batch program of Pro*COBOL as one
+  from practice would be, and on the samples of the Pro*COBOL Guide for dynamic SQL methods 1 to 3
+  (see input.md), on none from practice. Those samples need `EXEC ORACLE OPTION (ORACA=YES)`, which
+  is refused: the ORACA would have to be filled after each statement (G 8-17 to 8-21). The text and
+  the line of the statement could be; how the cursor cache was used could only be unknown bytes.
+  Programs from practice often need something else which the interpreter refuses, such as subset
+  pointers of DL/I.
 
 ## Pro*COBOL
 
@@ -48,30 +41,6 @@ Declarations and host variables:
 
 Statements:
 
-12. Refused though parsed (see "Handles and runtime contexts of Pro*COBOL" in input.md): `FETCH` and `CLOSE` of a
-    cursor variable `:cv`, whose query is opened in PL/SQL, which gives no rows (6-22 to 6-26). **run**
-    - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
-      itself is not parsed. **parse**
-    - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
-      **find**
-    - `WHENEVER ... DO CALL` of a name without quotes is refused. The manual says only that the name "may have to be
-      in double quotes" (8-13), and its example has them. Looked for more in the Programmer's Guide of 8.1.5 to 26
-      (the same sentence in each), in the Release Notes of 12.1 to 23 and the Getting Started guides (not mentioned),
-      in the Precompilers 1.8 Programmer's Guide (where DO CALL is for FORTRAN) and in the Pro*COBOL 1.8 Supplement
-      (not mentioned): none says what a name without quotes is. **run**
-    - Tables of host variables in `RETURNING ... INTO` are refused. The manual of Pro*COBOL does not tell how they
-      are used (5-7, E-23, E-40, E-64); the same in its versions of 8.1.5 to 26 and in the FOR clause (7-12). The
-      SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
-      **run**
-    - `FOR :n OPEN` is refused without tables in `USING`, and with both tables and scalars there. The manual tells
-      only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
-      says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
-      10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
-    - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
-      table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
-      analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
-      its list of columns, or a join, to be changed unless it has INSTEAD OF triggers; a join can also be updatable
-      where a table is key-preserved, which is not known here (SQL Language Reference 23, CREATE VIEW). **run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, ANALYZE,
@@ -127,6 +96,8 @@ Open:
 5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
    looked up.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
+7. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
+   (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
 
 ## Record layouts of GnuCOBOL
 
@@ -305,6 +276,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
   RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
   (`crates/cobaltite-java/src/calls.rs`). The system area of Micro Focus could be a field of each program.
+- Files by the rules of Micro Focus are refused: `run.files.length-of-record = "micro-focus"`
+  and `run.files.line-sequential = "micro-focus"` (`crates/cobaltite-java/src/rules.rs`).
 
 ## Before publishing
 
@@ -385,8 +358,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 Parsed, but not executed, and partly not checked:
 
-- Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
-  open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
   is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
   (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
@@ -455,10 +426,9 @@ no longer reserved is reported. Left out:
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
-- `DIALECT` with dialects other than `MF`, `ANS85`,
-  `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
-  `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
-  `ISO2002`.
+- The words of `XOPEN` are not kept: its levels are 3 and 4 (HRCDRHCDIR7E), but the column `XO` of the table of
+  reserved words (HRLHLHARES01U005) has 1 and 2, and no page tells which is which. Those of `MS` and `DG` are not
+  kept either.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -556,12 +526,17 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and
-  others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the page of its dialect
-  which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
-  does not tell enough about, and for the file statuses which ISO 2002 adds. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`
-  or `SIGN"EBCDIC"`, for which the manuals we have do not tell what the compiler does. `DIALECT"RM"` is refused, as its page
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
+  `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
+  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L) tell only that they are for Microsoft COBOL V1 and V2
+  or IBM COBOL 1.00, not what they change, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
+  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
+  does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
+  statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
+  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
+  which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

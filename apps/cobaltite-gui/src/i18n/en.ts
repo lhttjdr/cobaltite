@@ -46,6 +46,15 @@ export const en = {
     exported: (path: string) => `Exported ${path}`,
     parsing: (name: string) => `Parsing ${name}`,
     missingFolders: (names: string) => `Folder not found: ${names}`,
+    dialectHint: "The dialect of the settings. Click to choose another one.",
+    dialectMenu: "The dialect of the project, written into cobaltite.toml. Files are parsed again with it.",
+    detected: (name: string) => `detected: ${name}`,
+    detectedMark: "detected",
+    why: (what: string, line: number) => `${what}, line ${line}`,
+    verdicts: { certain: "certain", probable: "probable", open: "not clear", common: "nothing tells which compiler", unknown: "could not be parsed" },
+    differs: "What is in this file is not for the dialect of the settings.",
+    overridden: (name: string) => `This file has a dialect of its own, ${name}, by an [[override]] in cobaltite.toml: a change here does not apply to it.`,
+    switched: (name: string) => `The dialect is now ${name}, in cobaltite.toml.`,
   },
 
   overview: {

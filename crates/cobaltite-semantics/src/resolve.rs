@@ -50,7 +50,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, entries, in_type: None, in_depending: false, provided: None, locals: HashSet::new(), references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, entries, in_type: None, in_depending: false, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -98,6 +98,8 @@ struct Resolver<'a> {
     /// The parameters and the returned item of the parameterized section we are in, which its
     /// header declares (GUID-5F718DAC of Visual COBOL 9.0). Their types are not known here.
     locals: HashSet<String>,
+    /// The items of these which the current blocks declare: their records, see [`BlockLocal`].
+    visible: HashSet<ItemId>,
     references: Vec<Reference>,
     issues: Vec<Issue>,
     /// Undefined names are reported once.
@@ -176,9 +178,13 @@ impl Resolver<'_> {
                     place.section = self.program().procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));
                     let header = c.child_named("sectionParameters");
                     let own = header.iter().flat_map(|h| all_below(h, "dataName")).map(|n| name_of(&n)).collect();
+                    let p = &self.model.programs[self.id];
+                    let header_items = p.locals.iter().filter(|l| l.block.is_some() && l.block == place.section);
+                    let header_items = header_items.filter(|l| !matches!(l.role, LocalRole::Declared { .. })).map(|l| l.item).collect();
                     let outer = std::mem::replace(&mut self.locals, own);
+                    let outer_visible = std::mem::replace(&mut self.visible, header_items);
                     self.walk(&c, place);
-                    self.locals = outer;
+                    (self.locals, self.visible) = (outer, outer_visible);
                     continue;
                 }
                 // What it declares; the types are not looked at.
@@ -186,14 +192,17 @@ impl Resolver<'_> {
                 // [MF] A paragraph is a block, which ends what DECLARE declares in it
                 // (GUID-E7356F19 of Enterprise Developer 9.0).
                 "paragraph" => {
-                    let outer = self.locals.clone();
+                    let outer = (self.locals.clone(), self.visible.clone());
                     self.walk(&c, place);
-                    self.locals = outer;
+                    (self.locals, self.visible) = outer;
                     continue;
                 }
                 // The names it declares are known from here on in the block.
                 "declareStatement" => {
                     self.locals.extend(c.children_named("dataName").iter().map(|d| name_of(d)));
+                    let p = &self.model.programs[self.id];
+                    let declared = p.locals.iter().filter(|l| matches!(&l.role, LocalRole::Declared { statement, .. } if Rc::ptr_eq(statement, &c)));
+                    self.visible.extend(declared.map(|l| l.item).collect::<Vec<_>>());
                     self.walk(&c, place);
                     continue;
                 }
@@ -305,7 +314,9 @@ impl Resolver<'_> {
             return; // A literal.
         }
         let wanted: Vec<String> = qualifiers.iter().map(|q| name_of(q)).collect();
-        if wanted.is_empty() && self.locals.contains(&name) {
+        // Those without a type have no item.
+        let is_item = |t: &Target| self.item_of(*t).is_some_and(|i| self.program().items[self.program().record_of(i)].section == Section::Block);
+        if wanted.is_empty() && self.locals.contains(&name) && !self.candidates(&name, &[]).iter().any(is_item) {
             self.add(name, wanted, node, Outcome::BuiltIn, false);
             return;
         }
@@ -513,6 +524,13 @@ impl Resolver<'_> {
                 .filter(|t| id == self.id || p.is_global(t.definition))
                 .filter(|t| qualifies(&self.chain(*t), qualifiers))
                 .collect();
+            // [MF] What a block declares is only known in it, and goes before others there.
+            let record = |t: &Target| self.item_of(*t).map(|i| p.record_of(i)).filter(|&r| p.items[r].section == Section::Block);
+            let (local, found): (Vec<Target>, Vec<Target>) = found.into_iter().partition(|t| record(t).is_some());
+            let local: Vec<Target> = local.into_iter().filter(|t| id == self.id && record(t).is_some_and(|r| self.visible.contains(&r))).collect();
+            if !local.is_empty() {
+                return local;
+            }
             // Within a type, its own names go before others. Elsewhere there
             // are only those of their copies.
             let (hidden, found): (Vec<Target>, Vec<Target>) =

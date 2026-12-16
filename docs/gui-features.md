@@ -97,6 +97,15 @@ Not in Java's menus: the compiler whose rules hold, checking the syntax for it, 
 SQL precompiler, the mode of Dialog System, the encoding, a folder with other grammars, and XPath as in
 Java (otherwise it is standard XPath 1.0).
 
+The dialect is also at the bottom of the window. For the file which is shown it is
+the one of its settings, with those of `[[override]]`, and the file is looked through
+for what tells the compiler, as `cobaltite detect` does; where the two differ, both are
+shown, marked, and the tooltip tells what was found and on which line. A click gives
+the list of dialects. One chosen there is written into `cobaltite.toml` as `dialect`
+of `[source]`, as **Project settings** would do it: it holds for the whole project and
+stays, and the project is indexed again and the file parsed again with it. A file with
+a dialect of its own in `[[override]]` keeps it; the list says so.
+
 ## Navigation and syntax tree menus
 
 | Swing feature | | In Cobaltite |

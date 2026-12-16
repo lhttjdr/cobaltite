@@ -1,5 +1,7 @@
 //! How numbers are stored.
 
+use std::borrow::Cow;
+
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 
@@ -47,6 +49,12 @@ pub struct Number {
     pub digits: u32,
     pub scale: i32,
     pub signed: bool,
+    /// A zoned item with its sign in the first or last digit has it as IBM does: `{` and `A` to
+    /// `I` for positive numbers, `}` and `J` to `R` for negative ones (`SIGN"EBCDIC"` of Micro
+    /// Focus, HRLHLHCLANU933). Otherwise positive numbers have the digit itself, and negative ones
+    /// the digit with the bit [`MINUS`].
+    #[serde(default)]
+    pub ebcdic_sign: bool,
 }
 
 pub(crate) const MINUS: u8 = 0x40; // 'p' is '0' with this bit.
@@ -54,7 +62,7 @@ pub(crate) const MINUS: u8 = 0x40; // 'p' is '0' with this bit.
 impl Number {
     /// A signed integer for the program's own use: an index or a counter.
     pub const fn counter(digits: u32) -> Number {
-        Number { repr: Repr::Native { is_little: true }, digits, scale: 0, signed: true }
+        Number { repr: Repr::Native { is_little: true }, digits, scale: 0, signed: true, ebcdic_sign: false }
     }
 
     /// Whether it can have all numbers which fit its bytes, whatever the picture.
@@ -103,7 +111,7 @@ impl Number {
             Repr::Zoned(_) => {
                 let (digits, negative) = self.zoned(bytes);
                 let mut value = 0i128;
-                for d in digits {
+                for d in digits.iter() {
                     let d = d & 0x0F;
                     if d > 9 {
                         return Err(Fault::NotNumeric);
@@ -164,19 +172,51 @@ impl Number {
         Ok(if value < 0 { format!("-{digits}") } else { digits })
     }
 
-    /// The bytes with the digits of a zoned number, and whether it is
-    /// negative.
-    fn zoned<'a>(&self, bytes: &'a [u8]) -> (&'a [u8], bool) {
+    /// The digits of a zoned number, the one with the sign in it without the sign, and whether
+    /// it is negative.
+    fn zoned<'a>(&self, bytes: &'a [u8]) -> (Cow<'a, [u8]>, bool) {
         let Repr::Zoned(place) = self.repr else { unreachable!("only for zoned numbers") };
         let n = bytes.len();
         if !self.signed || n == 0 {
-            return (bytes, false);
+            return (bytes.into(), false);
         }
-        match place {
-            SignPlace::First => (bytes, bytes[0] & 0xF0 == 0x70),
-            SignPlace::Last => (bytes, bytes[n - 1] & 0xF0 == 0x70),
-            SignPlace::Leading => (&bytes[1..], bytes[0] == b'-'),
-            SignPlace::Trailing => (&bytes[..n - 1], bytes[n - 1] == b'-'),
+        let at = match place {
+            SignPlace::First => 0,
+            SignPlace::Last => n - 1,
+            SignPlace::Leading => return (bytes[1..].into(), bytes[0] == b'-'),
+            SignPlace::Trailing => return (bytes[..n - 1].into(), bytes[n - 1] == b'-'),
+        };
+        let (digit, negative) = self.without_sign(bytes[at]);
+        let mut digits = Cow::from(bytes);
+        if digit != bytes[at] {
+            digits.to_mut()[at] = digit;
+        }
+        (digits, negative)
+    }
+
+    /// A character with a sign in it as the digit without the sign, and whether the sign is
+    /// negative. Other characters are as they are. With the signs of IBM those of Micro Focus
+    /// are read as well, which its runtime does (HRCDRHCDIR61).
+    pub(crate) fn without_sign(&self, b: u8) -> (u8, bool) {
+        match b {
+            b'{' if self.ebcdic_sign => (b'0', false),
+            b'A'..=b'I' if self.ebcdic_sign => (b - b'A' + b'1', false),
+            b'}' if self.ebcdic_sign => (b'0', true),
+            b'J'..=b'R' if self.ebcdic_sign => (b - b'J' + b'1', true),
+            b'p'..=b'y' if self.ebcdic_sign => (b & !MINUS, true),
+            _ if self.ebcdic_sign => (b, false),
+            _ if b & 0xF0 == 0x70 => (b & !MINUS, true),
+            _ => (b, false),
+        }
+    }
+
+    /// A digit with the sign in it.
+    fn with_sign(&self, digit: u8, negative: bool) -> u8 {
+        match (self.ebcdic_sign, negative) {
+            (true, false) => b"{ABCDEFGHI"[(digit - b'0') as usize],
+            (true, true) => b"}JKLMNOPQR"[(digit - b'0') as usize],
+            (false, false) => digit,
+            (false, true) => digit | MINUS,
         }
     }
 
@@ -186,17 +226,8 @@ impl Number {
         if let Some(n) = self.narrow() {
             return n.characters(&narrow(bytes));
         }
-        if let Repr::Zoned(place) = self.repr {
-            let mut out = self.zoned(bytes).0.to_vec();
-            let signed = match place {
-                SignPlace::First => out.first_mut(),
-                SignPlace::Last => out.last_mut(),
-                _ => None,
-            };
-            if let Some(b) = signed.filter(|b| self.signed && **b & 0xF0 == 0x70) {
-                *b &= !MINUS;
-            }
-            return Ok(out);
+        if let Repr::Zoned(_) = self.repr {
+            return Ok(self.zoned(bytes).0.into_owned());
         }
         let value = self.get(bytes)?.value.unsigned_abs() % power(self.digits) as u128;
         Ok(format!("{value:0width$}", width = self.digits as usize).into_bytes())
@@ -224,8 +255,7 @@ impl Number {
         };
         for i in changed() {
             let b = &mut bytes[first + i];
-            let is_negative = with_sign == Some(i) && *b & 0xF0 == 0x70;
-            *b = new[i] | if is_negative { MINUS } else { 0 };
+            *b = if with_sign == Some(i) { self.with_sign(new[i], self.without_sign(*b).1) } else { new[i] };
         }
         Ok(())
     }
@@ -239,13 +269,20 @@ impl Number {
             Repr::Zoned(place) => {
                 let n = bytes.len();
                 let sign = |b: u8| matches!(b, b'+' | b'-');
+                // With the signs of IBM a digit without one is not valid where the sign is: the
+                // NUMERIC test needs a valid sign (HRLHLHPDF60H), and HRLHLHCLANU933 has none.
                 let digit = |(i, b): (usize, &u8)| {
-                    let with_sign = match place {
-                        SignPlace::First => i == 0,
-                        SignPlace::Last => i == n - 1,
-                        _ => false,
-                    };
-                    b.is_ascii_digit() || (self.signed && with_sign && (b'p'..=b'y').contains(b))
+                    let with_sign = self.signed
+                        && match place {
+                            SignPlace::First => i == 0,
+                            SignPlace::Last => i == n - 1,
+                            _ => false,
+                        };
+                    match (with_sign, self.ebcdic_sign) {
+                        (false, _) => b.is_ascii_digit(),
+                        (true, false) => b.is_ascii_digit() || (b'p'..=b'y').contains(b),
+                        (true, true) => matches!(b, b'{' | b'}' | b'A'..=b'R'),
+                    }
                 };
                 let sign_ok = !self.signed
                     || match place {
@@ -253,7 +290,12 @@ impl Number {
                         SignPlace::Trailing => bytes.last().is_some_and(|b| sign(*b)),
                         _ => true,
                     };
-                sign_ok && self.zoned(bytes).0.iter().enumerate().all(digit)
+                let digits = match place {
+                    SignPlace::Leading if self.signed && n > 0 => &bytes[1..],
+                    SignPlace::Trailing if self.signed && n > 0 => &bytes[..n - 1],
+                    _ => bytes,
+                };
+                sign_ok && digits.iter().enumerate().all(digit)
             }
             Repr::Packed => {
                 let sign = bytes.last().map_or(0, |b| b & 15);
@@ -356,9 +398,10 @@ impl Number {
                     *b = b'0' + (rest % 10) as u8;
                     rest /= 10;
                 }
-                if value < 0 && !separate {
+                // Positive numbers have a sign in the digit too with the signs of IBM.
+                if (value < 0 || self.signed && self.ebcdic_sign) && !separate && !digits.is_empty() {
                     let at = if place == SignPlace::First { 0 } else { digits.len() - 1 };
-                    digits[at] |= MINUS;
+                    digits[at] = self.with_sign(digits[at], value < 0);
                 }
             }
         }
@@ -386,7 +429,7 @@ mod tests {
 
     #[test]
     fn bytes() {
-        let n = |repr| Number { repr, digits: 3, scale: 1, signed: true };
+        let n = |repr| Number { repr, digits: 3, scale: 1, signed: true, ebcdic_sign: false };
         let expected: [&[u8]; 6] = [b"q23", b"12s", b"-123", b"123-", &[0x12, 0x3D], &[0xFF, 0x85]];
         for (repr, bytes) in ALL.into_iter().zip(expected) {
             assert_eq!(stored(n(repr), bytes.len(), "-12.34"), bytes, "{repr:?}");
@@ -405,7 +448,7 @@ mod tests {
 
     #[test]
     fn digits_lost() {
-        let mut n = Number { repr: Repr::Binary, digits: 3, scale: 0, signed: false };
+        let mut n = Number { repr: Repr::Binary, digits: 3, scale: 0, signed: false, ebcdic_sign: false };
         assert_eq!(stored(n, 2, "-1234"), [0, 234]);
         assert!(!n.put(&mut [0; 2], Decimal::new(1000, 0), false, true));
         n.repr = Repr::Native { is_little: true };
@@ -421,7 +464,7 @@ mod tests {
 
     #[test]
     fn not_numeric() {
-        let z = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: false };
+        let z = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: false, ebcdic_sign: false };
         // The zones do not matter, as on the mainframe.
         assert_eq!(z.get(b"  5").unwrap().value, 5);
         assert!(!z.is_valid(b"  5"));
@@ -429,5 +472,32 @@ mod tests {
         let p = Number { repr: Repr::Packed, ..z };
         assert_eq!(p.get(&[0, 0]).unwrap_err(), Fault::NotNumeric);
         assert_eq!(p.get(b"  ").unwrap_err(), Fault::NotNumeric);
+    }
+
+    #[test]
+    fn signs_of_ibm() {
+        let last = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, ebcdic_sign: true };
+        let first = Number { repr: Repr::Zoned(SignPlace::First), ..last };
+        // The table of HRLHLHCLANU933.
+        for (text, bytes) in [("120", b"12{"), ("-120", b"12}"), ("5", b"00E"), ("-9", b"00R"), ("-1", b"00J")] {
+            assert_eq!(stored(last, 3, text), bytes, "{text}");
+            assert_eq!(last.get(bytes).unwrap().value.to_string(), text);
+            assert!(last.is_valid(bytes));
+        }
+        assert_eq!(stored(first, 3, "-120"), b"J20");
+        assert_eq!(stored(first, 3, "220"), b"B20");
+        assert_eq!(first.get(b"J20").unwrap().value, -120);
+        // Those of Micro Focus are read as well, but a digit without a sign is not valid.
+        assert_eq!(last.get(b"12p").unwrap().value, -120);
+        assert_eq!(last.get(b"125").unwrap().value, 125);
+        assert!(!last.is_valid(b"125") && !last.is_valid(b"12p"));
+        assert_eq!(last.characters(b"12}").unwrap(), b"120");
+        let mut bytes = *b"12}";
+        last.put_characters(&mut bytes, b"347").unwrap();
+        assert_eq!(&bytes, b"34P");
+        let separate = Number { repr: Repr::Zoned(SignPlace::Trailing), ..last };
+        assert_eq!(stored(separate, 4, "-12"), b"012-");
+        let unsigned = Number { signed: false, ..last };
+        assert_eq!(stored(unsigned, 3, "-12"), b"012");
     }
 }

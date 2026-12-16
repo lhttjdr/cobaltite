@@ -915,6 +915,40 @@ fn micro_focus_without_its_own_words() {
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", "", "EXEC SQL UPDATE T SET C = 1 END-EXEC."), [""; 0]);
 }
 
+/// The words which COBOL370, ENTCOBOL, MVS, OS390, SAA, ISO2002 and BS2000 reserve, by the columns
+/// C370, ENT, MVS, OS390, SAA, I2 and BS of the table of reserved words (HRLHLHARES01U005), and
+/// what DIALECT sets of them (HRCDRHCDIRB0 to BC).
+#[test]
+fn micro_focus_with_the_words_of_other_dialects() {
+    let name = |set: &str, word: &str| {
+        let source = program(&format!("01 {word} PIC X."), "STOP RUN.").replace("IDENTIFICATION", &format!("{set}\nIDENTIFICATION"));
+        objections(&source.replace("DATA DIVISION", "ENVIRONMENT DIVISION.\nDATA DIVISION"), "MF")
+    };
+    for set in ["$SET ENTCOBOL", "$SET MVS", "$SET OS390", "$SET COBOL370", "$SET COBOL370\"1\""] {
+        assert_eq!(name("", "INSERT"), [""; 0]);
+        assert_eq!(name(set, "INSERT"), ["INSERT"], "{set}");
+        assert_eq!(name(&format!("{set} NO{}", &set[5..].split('"').next().unwrap()), "INSERT"), [""; 0], "{set}");
+    }
+    assert_eq!(name("$SET SAA", "FORMAT"), ["FORMAT"]);
+    assert_eq!(name("$SET ISO2002", "ALLOW"), ["ALLOW"]);
+    assert_eq!(name("$SET BS2000", "CHECKING"), ["CHECKING"]);
+    assert_eq!(name("", "CHECKING"), [""; 0]);
+    // DIALECT sets them as its page lists: that of MF does not have NOMVS, that of ENTCOBOL has.
+    assert_eq!(name("$SET DIALECT\"ENTCOBOL\"", "INSERT"), ["INSERT"]);
+    assert_eq!(name("$SET DIALECT\"COBOL371\"", "INSERT"), ["INSERT"]);
+    assert_eq!(name("$SET ENTCOBOL DIALECT\"MF\"", "INSERT"), [""; 0]);
+    assert_eq!(name("$SET MVS DIALECT\"MF\"", "INSERT"), ["INSERT"]);
+    assert_eq!(name("$SET MVS DIALECT\"ENTCOBOL\" NOENTCOBOL", "INSERT"), [""; 0]);
+    assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "ALLOW"), ["ALLOW"]);
+    assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "CHECKING"), ["CHECKING"]);
+    let r = parse(
+        &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
+        "MF",
+    );
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["ALLOW is a reserved word of Micro Focus MFLEVEL 22 with NOMF, NOANS85 and ISO2002."]);
+}
+
 /// MF"n" reserves the words of Micro Focus up to that level: the table gives JSON the level 19
 /// and DECLARE 21 (HRLHLHARES01U005). Those of the standards stay.
 #[test]
@@ -940,6 +974,33 @@ fn levels_of_micro_focus() {
     let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
+}
+
+/// SAA reserves the words of the column SAA of the table (HRLHLHARES01U005): FORMAT and
+/// TRANSACTION, which Micro Focus does not reserve otherwise, at both levels, and RETURN-CODE,
+/// which comes with MF"5", at level 2 only. SAA without a level is SAA"2" (HRCDRHCDIR97).
+#[test]
+fn words_of_saa() {
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8).\n{data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let format = "01 FORMAT PIC X.";
+    assert_eq!(with("", format), [""; 0]);
+    assert_eq!(with("$SET SAA\"1\"\n", format), ["FORMAT"]);
+    assert_eq!(with("$SET SAA\n", "01 TRANSACTION PIC X."), ["TRANSACTION"]);
+    assert_eq!(with("$SET SAA NOSAA\n", format), [""; 0]);
+    assert_eq!(with("$SET SAA DIALECT\"MF\"\n", format), [""; 0]);
+    let return_code = "01 RETURN-CODE PIC X.";
+    assert_eq!(with("$SET MF\"4\"\n", return_code), [""; 0]);
+    assert_eq!(with("$SET MF\"4\" SAA\"1\"\n", return_code), [""; 0]);
+    assert_eq!(with("$SET MF\"4\" SAA\n", return_code), ["RETURN-CODE"]);
+    let r = parse(&program(format, "STOP RUN.").replace("IDENTIFICATION", "$SET SAA\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus MFLEVEL 22 with SAA\"2\"."]);
 }
 
 /// Directives from outside the source come before its `$SET`, and a file which `USE` names in

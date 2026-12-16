@@ -1579,6 +1579,8 @@ pub struct Performs {
     ctx: *mut Ctx,
     program: u32,
     declarative: Option<u32>,
+    /// What cbl_save_frame kept: the frame, and its bytes.
+    frames: Vec<(u32, Vec<u8>)>,
 }
 
 /// A PERFORM: the block at the end of which it is, the last procedure, and where it goes on.
@@ -1606,7 +1608,7 @@ impl Performs {
 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Performs {
-    let p = Box::into_raw(Box::new(Performs { all: Vec::new(), ctx, program, declarative: None }));
+    let p = Box::into_raw(Box::new(Performs { all: Vec::new(), ctx, program, declarative: None, frames: Vec::new() }));
     let ctx = &mut *ctx;
     ctx.stacks.push(p);
     p
@@ -1620,6 +1622,39 @@ pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
     }
     let mut p = Box::from_raw(p);
     p.cut(0);
+}
+
+/// [MF] Before a PERFORM of a parameterized section: keeps frame `frame` of the program's memory
+/// `memory`, as `cobaltite_ir::Operation::SaveFrame`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, frame: u32) {
+    let p = &mut *p;
+    let ctx = &*p.ctx;
+    let mut kept = Vec::new();
+    for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
+        kept.extend_from_slice(std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
+    }
+    p.frames.push((frame, kept));
+}
+
+/// After it: gives back what the last cbl_save_frame of the frame kept. What a PERFORM which
+/// did not come back kept is left.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_restore_frame(p: *mut Performs, memory: *mut u8, frame: u32) {
+    let p = &mut *p;
+    let ctx = &*p.ctx;
+    while let Some((f, kept)) = p.frames.pop() {
+        if f != frame {
+            continue;
+        }
+        let mut at = 0;
+        for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
+            let len = (end - start) as usize;
+            std::ptr::copy_nonoverlapping(kept[at..].as_ptr(), memory.add(start as usize), len);
+            at += len;
+        }
+        break;
+    }
 }
 
 /// The call is for the declarative whose last procedure is `last`, for a program in this one.
@@ -1665,6 +1700,13 @@ pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then:
         p.cut(i);
     }
     p.push(by, last, then);
+}
+
+/// [MF] PERFORM of a parameterized section, which can perform itself: what is active is not
+/// left by it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_perform_again(p: *mut Performs, by: u32, last: u32, then: u32) {
+    (*p).push(by, last, then);
 }
 
 /// A declarative, after the block `by`. It is not one which is performed already.

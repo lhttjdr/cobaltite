@@ -100,6 +100,10 @@ pub struct Settings {
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
     /// CASE it is refused.
     pub folds_call_names: bool,
+    /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
+    /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
+    /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
+    pub clears_after_write: bool,
 }
 
 /// The compilers whose options are known here.
@@ -138,6 +142,8 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    /// FDCLEAR or NOFDCLEAR.
+    ClearAfterWrite(bool),
     /// MS or NOMS: what is declared. Refused when it is on.
     Ms(bool),
     /// FLAG with its dialect, or NOFLAG.
@@ -223,6 +229,7 @@ impl Settings {
             comma_in_subscripts: false,
             no_mf: false,
             folds_call_names: false,
+            clears_after_write: false,
         }
     }
 
@@ -314,10 +321,11 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
             // Its registers are known, though such programs are not executed.
             Effect::Ms(true) => {
                 self.ms = true;
-                return Err(refused(&format!("the option {}", s.text), ""));
+                return Err(refused(&format!("the option {}", s.text), MS));
             }
             Effect::Ms(false) => self.ms = false,
             Effect::Flag(flag) => {
@@ -335,10 +343,16 @@ impl Settings {
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::NoMf(no) => self.no_mf = no,
             Effect::FoldCallNames(folds) => self.folds_call_names = folds,
-            // Each as if it were by itself; where DIALECT can be is checked below.
+            // Each as if it were by itself; where DIALECT can be is checked below. What a directive
+            // in the page of a dialect sets in turn does not count, as the page gives what is set in
+            // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
             Effect::Dialect(directives) => {
-                for each in settings(directives).expect("the lists of DIALECT are directives") {
-                    if let Err(why) = self.take(&each, by_set(family)(&each, &self.rules), family, Place::BeforeAll) {
+                for each in settings(directives).expect("the lists of DIALECT and NORM are directives") {
+                    let effect = match by_set(family)(&each, &self.rules) {
+                        Effect::Dialect(_) => Effect::None,
+                        effect => effect,
+                    };
+                    if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
                         *self = before;
                         return Err(refused(&format!("the option {}", s.text), &format!("as it sets {}: {why}", each.text)));
                     }
@@ -682,7 +696,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "SAA", "NOSAA"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -755,7 +769,23 @@ const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
     ("VSC24", EBCDIC_DIALECT),
 ];
 
-const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\" or SIGN\"EBCDIC\"";
+const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\"";
+
+/// What NORM sets (HRCDRHCDIR5R).
+const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
+
+/// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
+/// 2.0), but for the conditions which have others in ANSI'85 the manuals give these only for a missing
+/// file, 9/013 (fhmisc), and 00 for 04, 05 and 07 (emfsta of Server Express 2.0); HRLHLHASTA02 and the
+/// column of emfsta leave out 14 and 35 to 49.
+const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85";
+
+/// ISO2002 with any level (HRCDRHCDIR3V).
+const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
+    and the values which it adds to the file statuses";
+
+/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H, 3L).
+const MS: &str = "as the manual tells only that it is for Microsoft COBOL V1 and V2, not what it changes";
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].
@@ -783,14 +813,14 @@ const MF_WITHOUT_EFFECT: &[&str] = &[
 /// nothing.
 const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
-    ("CANCELLBR", ""), ("CHARSET", "ASCII"), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("NOCOMS85", ""), ("CURRENTDATE", "MMDDYY"),
+    ("CANCELLBR", ""), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("CURRENTDATE", "MMDDYY"),
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
-    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFDCLEAR", ""), ("NOFPROUNDING", ""),
+    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFPROUNDING", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REMAINDER", "1"), ("REPORTLINE", "256"),
-    ("NORM", ""), ("RTNCODESIZE", "4"), ("NOSAA", ""), ("SEQUENTIAL", "RECORD"), ("SIGN", "ASCII"), ("SIGN", "MF"), ("SIGN", "ROCKET"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("RTNCODESIZE", "4"), ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -851,6 +881,18 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
+        // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T). CHARSET"EBCDIC"
+        // makes literals, data and the order of characters EBCDIC, which is not supported.
+        ("CHARSET", Some("ASCII")) => rules(&[("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
+        ("CHARSET", Some("EBCDIC")) => Refused("as literals, data and the order of characters are ASCII here"),
+        // HRCDRHCDIR61 and the table of DISPLAY items (HRLHLHCLANU933). The characters of the
+        // conventions acu, mbp and realia are not told there; ncr and vax change COMP-3 as well.
+        ("SIGN", Some("ASCII" | "MF" | "ROCKET")) => rule("storage.embedded-sign", "\"ascii\""),
+        ("SIGN", Some("EBCDIC" | "IBM")) => rule("storage.embedded-sign", "\"ebcdic\""),
+        ("SIGN", Some("INCLUDED" | "TRAILING")) => rule("storage.default-sign", "\"trailing\""),
+        ("SIGN", Some("LEADING")) => rule("storage.default-sign", "\"leading\""),
+        ("SIGN", Some("SEPARATE" | "TRAILING-SEPARATE" | "TRAILINGSEPARATE")) => rule("storage.default-sign", "\"trailing-separate\""),
+        ("SIGN", Some("LEADING-SEPARATE" | "LEADINGSEPARATE")) => rule("storage.default-sign", "\"leading-separate\""),
         ("RECMODE", Some("F")) => rule("run.files.record-contains", "\"fixed\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
         ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
@@ -880,7 +922,25 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
         ("FASTINIT", _) if is_plain => Effect::FastInit(true),
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
-        ("MS", _) if is_plain => Effect::Ms(true),
+        ("FDCLEAR", _) if is_plain => Effect::ClearAfterWrite(true),
+        ("FDCLEAR", Some("1")) => Effect::ClearAfterWrite(true),
+        ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run"),
+        ("FDCLEAR", Some("3")) => Refused("as the manual does not tell which files are print files"),
+        ("NOFDCLEAR", _) if is_plain => Effect::ClearAfterWrite(false),
+        ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module (COBCH1895)"),
+        ("NOCOMS85", _) if is_plain => Effect::None,
+        ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
+        // NORM sets what RM changes back (HRCDRHCDIR5R).
+        ("NORM", _) if is_plain => Effect::Dialect(NORM),
+        ("RM", _) => Refused("as it sets COMP-6\"1\", OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
+        ("NOANS85", _) if is_plain => Refused(ANS74),
+        ("ANS85", Some("SYNTAX")) => Refused(ANS74),
+        ("ISO2002", _) => Refused(ISO2002),
+        // It sets DBSPACE and DBCS"2" (HRCDRHCDIR97), which count only for DBCS items, refused for
+        // Micro Focus in any case, and SAA"2" sets ANS85 at the end, which is on as NOANS85 is
+        // refused. The grammars reserve its words, see `WordDirectives` in cobaltite-grammars.
+        ("SAA", None | Some("1" | "2")) => Effect::None,
+        ("NOSAA", _) if is_plain => Effect::None,
         ("NOMS", _) if is_plain => Effect::Ms(false),
         ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => Effect::Flag(Some("MF".into())),
         ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
@@ -922,7 +982,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AfterTable, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
+    use crate::{AfterTable, DefaultSign, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
 
     fn refusals(dialect: Dialect, line: Line, place: Place) -> Vec<String> {
         Settings::new(Rules::of(dialect)).apply(&line, place)
@@ -1030,10 +1090,18 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+        let storage = |text: &str| set(text).rules.storage.clone();
+        let plain = storage("SIGN\"ASCII\"");
+        assert_eq!((plain.ebcdic_signs, plain.default_sign), (Some(false), Some(DefaultSign { leading: false, separate: false })));
+        let ibm = storage("SIGN\"EBCDIC\" SIGN\"LEADING-SEPARATE\"");
+        assert_eq!((ibm.ebcdic_signs, ibm.default_sign), (Some(true), Some(DefaultSign { leading: true, separate: true })));
+        assert_eq!(storage("SIGN\"IBM\" SIGN\"separate\"").default_sign, Some(DefaultSign { leading: false, separate: true }));
+        // CHARSET"ASCII" sets SIGN"ASCII" again.
+        assert_eq!(storage("SIGN\"EBCDIC\" CHARSET\"ASCII\"").ebcdic_signs, Some(false));
     }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
@@ -1091,7 +1159,17 @@ mod tests {
         assert_eq!(set("DIALECT\"ANS85\" TRUNCCALLNAME\"10\"").call_names_cut, Some(10));
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
         let iso = refused("DIALECT\"ISO2002\"");
-        assert_eq!(iso, ["not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85"]);
+        assert_eq!(iso, [format!("not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
+        assert_eq!(refused("ANS85\"SYNTAX\""), [format!("not supported: the option ANS85\"SYNTAX\", {ANS74}")]);
+        assert_eq!(refused("RM\"ANSI\"").len(), 1);
+        assert_eq!(refused("ISO2002\"1\"").len(), 1);
+        // NORM sets TRUNC"ANSI" and OPTIONAL-FILE again (HRCDRHCDIR5R), but not in the list of
+        // DIALECT"ANS85", which has NOOPTIONAL-FILE before it.
+        let norm = set("NOTRUNC NOOPTIONAL-FILE NORM");
+        assert_eq!(norm.rules.run.cuts_binaries, plain.rules.run.cuts_binaries);
+        assert_eq!(norm.rules.run.missing_for_update, Some(MissingForUpdate::Created));
+        assert!(set("NORM").does_same(&plain));
+        assert!(set("SAA").does_same(&plain) && set("SAA\"1\" NOSAA").does_same(&plain));
         assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", {EBCDIC_DIALECT}")]);
         assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
