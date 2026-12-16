@@ -89,6 +89,8 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative
 
 Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。`TRANSACTION` 自 3.0 起已不存在。
 
+保留字不能作为助记名，在设备名之后也不能，例如 `SYSOUT IS PRINTER` 中的 `PRINTER`：会被报告。助记名是用户定义字（Enterprise Developer 11.0 的 HRLHLHPDF205、Server Express 5.0 的 lhpdf205、Net Express 4.0 和 Object COBOL 4.1 的 lrpdf2），而保留字与用户定义字、系统名以及函数名互不重叠（HRLHLHCLANU005、lrclan）。函数名可以用在使用助记名的地方，但这并不让它定义助记名。从 Object COBOL 4.1 起，`PRINTER`、`CONSOLE` 和 `SYSOUT` 都在保留字表中（lrares；HRLHLHARES01U005 中分别为 MF3、MF1 和 `OSVS`），所以在它们是保留字的地方，它们不是助记名。`CONSOLE IS CRT` 是一个独立的子句。其他方言不报告，因为没有查过它们在这方面的规则。
+
 手册的位置（2026-12）：
 
 - Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`，包括 `HRLHLHARES01U005.html`（保留字）、`HRLHLHARES04.html`（上下文相关词）和 `HRCDRHCDIR4E.html`（级别）；产品为 `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` 等。所有版本的变更在 docs-be.rocketsoftware.com 的 "Cumulative Changes from Server Express to Visual COBOL" 中。这些可以由程序读取。

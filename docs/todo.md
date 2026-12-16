@@ -414,29 +414,21 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-  Other dialects of FLAG as errors are refused, as what they lack is not known.
-- In functions and subscripts these are left (HRLHLHCLANU045F002,
-  HRLHLHRWRI0G of Enterprise Developer 11.0):
-  - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
-    `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
-    the function, and a subscripted table otherwise (HRLHLHCLANU045F004); which it is needs a symbol table.
-    `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it. No rule by the
-    form of what is in the parentheses is told: the manual says so in all 18 versions of HRLHLHCLANU045F004.
-    With `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` no function can be defined (the REPOSITORY paragraph, the
-    prototypes and the definitions are flagged for them), so there the parentheses are those of a subscript.
-  - The functions `NUMVAL-F`, `TEST-NUMVAL` and `TEST-NUMVAL-C` are flagged for `OSVS`, `DOSVS` and `VSC2`,
-    but their syntax diagrams have no box (GUID-966A7D65, GUID-C1E6F5C5, GUID-2F3635EB of Enterprise Developer
-    11.0, the same in the 12 versions which have them), as little as that of `TEST-NUMVAL-F`, which is not
-    flagged. Whether they are to be flagged is not told.
-  Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
-  Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
-  for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
-  Visual COBOL and Enterprise Developer here; no other manual here has that diagram.
-- What is left out is reported at the word before it, as a missing period, or at the first word of the source.
-  A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
-  before a `COPY` is not reported: the copybook may hold it.
+  Other dialects of FLAG as errors are refused. The manual tells what they have (HRLHLHNOTN of Enterprise
+  Developer 11.0): ANS85 adds to ANS'74, VSC2 to ANS85, COB370 to VS COBOL II, OS390 to COBOL/370 and ENT to
+  OS/390, XOPEN and ISO2002 to ANS85; MF has all but NET and JVM. So `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`,
+  `"ENTCOBOL"`, `"XOPEN"`, `"ISO2002"` and `"MF"` could be done, but the 357 marks in `Cobol.kg` only say which of
+  OSVS, DOSVS and VSC2 lack a box, not its icons (a box of `MF`, of `ISO2002`, of `MF XOPEN` and of `NET` have the
+  same mark). Each mark would need the icons of its box, which `reference/micro-focus/boxes/marked.tsv` has for
+  its 586 boxes but without the place in the grammar, so they are to be matched by hand; then a term for each
+  dialect follows from the icons. `SAA` and `MVS` have no icon in that legend and would stay refused.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
-  diagrams and the icons of whole formats.
+  diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
+  sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the
+  categories of operands, what a statement does, where a clause can be), and an icon on a sentence which allows
+  something makes that an extension, but one on a sentence which forbids something makes the restriction that
+  of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
+  own.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
   how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
   `COMPUTE` (HRLHLHPDF809); the icons of `GOBACK` (HRLHLHPDF908); the second alternative of `GO TO` format 1
@@ -452,15 +444,6 @@ no longer reserved is reported. Left out:
 - The words of `XOPEN` are not kept: its levels are 3 and 4 (HRCDRHCDIR7E), but the column `XO` of the table of
   reserved words (HRLHLHARES01U005) has 1 and 2, and no page tells which is which. Those of `MS` and `DG` are not
   kept either.
-- A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
-  whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
-  function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
-  COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
-  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005). Looked up
-  in Visual COBOL 11.0, Server Express 5.0 and Object COBOL 4.1 without more: there `PRINTER` is a function
-  name (HRLHLHPDF205, which lets a function name be used where a mnemonic name can, which is not defining
-  one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
-  `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

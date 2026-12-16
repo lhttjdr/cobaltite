@@ -1396,6 +1396,48 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
     assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
 }
 
+
+/// A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and HRLHLHCLANU005
+/// of Enterprise Developer 11.0), also the name of a device after another device. `CONSOLE IS CRT` is
+/// a clause of its own.
+#[test]
+fn reserved_words_as_mnemonic_names() {
+    let with = |names: &str, dialect: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. {names}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    assert_eq!(with("SYSOUT IS PRINTER", "MF"), ["PRINTER"]);
+    assert_eq!(with("SYSLIST PRINTER", "MF"), ["PRINTER"]);
+    assert_eq!(with("SYSOUT IS LISTING", "MF"), [""; 0]);
+    assert_eq!(with("CONSOLE IS CRT", "MF"), [""; 0]);
+}
+
+/// A header which is left out before a `COPY` is reported if the copybook does not have it either:
+/// what is checked is the source with the copybooks in it. Only a copybook which is not found
+/// could have it.
+#[test]
+fn headers_left_out_before_copy() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let with = |copy: &str| {
+        let source = format!(
+            "      $SET FLAG\"VSC2\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+             \x20      COPY {copy}.\n       PROCEDURE DIVISION.\n       MAIN.\n           STOP RUN.\n"
+        );
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?}", r.errors);
+        let words: Vec<String> = r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect();
+        (words, r.preprocessing_problems.len())
+    };
+    assert_eq!(with("DATAHEAD"), (vec![], 0));
+    assert_eq!(with("WSONLY"), (vec![".".to_string()], 0));
+    assert_eq!(with("NOTTHERE"), (vec![], 1));
+}
+
 /// FLAG on a comment entry after the program name (HRLHLHPDFX05IMG of Enterprise Developer
 /// 11.0).
 #[test]
@@ -1585,3 +1627,19 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert!(!fixed("            MAIN.").valid);
 }
 
+
+/// NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F have no box on their diagrams, but the
+/// line of icons ISO2002, ENT and MF at the top of their pages, as ABS (GUID-5166B535, BDDC067E,
+/// 3BEA678D and 65449310 of Enterprise Developer 6.0 to 11.0).
+#[test]
+fn flags_of_micro_focus_on_numval_functions() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    for f in ["NUMVAL-F", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F"] {
+        let source = program("01 A PIC X(5) VALUE '1'. 01 N PIC 9.", &format!("MOVE FUNCTION {f}(A) TO N.\nSTOP RUN."));
+        assert_eq!(objections(&source, "MF"), [""; 0], "{f}");
+        // OS/VS COBOL has no functions at all, nor a program without its environment division.
+        assert_eq!(objections(&format!("{osvs}{source}"), "MF"), [".", "FUNCTION"], "{f}");
+        assert_eq!(objections(&format!("{vsc2}{source}"), "MF"), [f], "{f}");
+    }
+}

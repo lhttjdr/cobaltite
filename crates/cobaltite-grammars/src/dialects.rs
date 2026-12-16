@@ -774,7 +774,11 @@ impl Dialect {
             let text = this.explain(u, &word);
             (word, text)
         });
-        let names = tree.map(defined_names).unwrap_or_default().into_iter().filter_map(|name| {
+        // A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and
+        // HRLHLHCLANU005 of Enterprise Developer 11.0, lhpdf205 of Server Express 5.0, lrpdf2 and lrclan
+        // of Net Express 4.0 and Object COBOL 4.1), also where it is the name of a device.
+        let devices = tree.filter(|_| self.name == "MF").map(device_mnemonic_names).unwrap_or_default();
+        let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
             // GnuCOBOL takes any word for the name of a program.
@@ -1883,10 +1887,29 @@ fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)>
     found
 }
 
+/// The mnemonic names which are the names of devices, as `PRINTER` in `SYSOUT IS PRINTER`, which
+/// [`defined_names`] leaves out.
+fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children() {
+            let is_device = || c.children().iter().any(|d| d.is_node_named("cobolDevice"));
+            let named = matches!(t.name(), Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"));
+            if named && c.name() == Some("mnemonicName") && is_device() {
+                found.push(c);
+            } else if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    found
+}
+
 /// The names which the program itself defines: of data, also in the screen section,
 /// paragraphs, sections, files, indexes, programs, and those of SPECIAL-NAMES. Not a
-/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: whether that is a
-/// name is not known.
+/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: for Micro Focus the
+/// check takes these as well ([`device_mnemonic_names`]); for others it is not known.
 pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
