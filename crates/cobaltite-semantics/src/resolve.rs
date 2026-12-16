@@ -181,6 +181,20 @@ impl Resolver<'_> {
                 }
                 // What it declares; the types are not looked at.
                 "sectionParameters" => continue,
+                // [MF] A paragraph is a block, which ends what DECLARE declares in it
+                // (GUID-E7356F19 of Enterprise Developer 9.0).
+                "paragraph" => {
+                    let outer = self.locals.clone();
+                    self.walk(&c, place);
+                    self.locals = outer;
+                    continue;
+                }
+                // The names it declares are known from here on in the block.
+                "declareStatement" => {
+                    self.locals.extend(c.children_named("dataName").iter().map(|d| name_of(d)));
+                    self.walk(&c, place);
+                    continue;
+                }
                 "dataDescriptionEntry" => {
                     place.item = self.entries.get(&Rc::as_ptr(&c)).copied();
                     let p = self.program();
@@ -286,6 +300,15 @@ impl Resolver<'_> {
         if wanted.is_empty() && self.locals.contains(&name) {
             self.add(name, wanted, node, Outcome::BuiltIn, false);
             return;
+        }
+        // [MF] A section which gives back a value can be used as a function
+        // (GUID-5F718DAC and GUID-7241BE36 of Enterprise Developer 9.0).
+        if wanted.is_empty() && self.candidates(&name, &[]).is_empty() {
+            if let Some(i) = self.returning_section(&name) {
+                let target = Target { program: self.id, definition: Definition::Procedure(i) };
+                self.add(name, wanted, node, Outcome::Resolved(target), true);
+                return;
+            }
         }
         // The function, even if an item has the name, as cobc 3.2 does with -fintrinsics.
         let is_function = wanted.is_empty() && self.rules.provided.is_intrinsic_without_function(&name);
@@ -562,6 +585,17 @@ impl Resolver<'_> {
     }
 
     // -- procedure names -----------------------------------------------------
+
+    /// The section of this name which gives back a value, if there is one.
+    fn returning_section(&self, name: &str) -> Option<usize> {
+        let p = self.program();
+        let returns = |i: &usize| {
+            let header = p.procedures[*i].node.child_named("sectionParameters");
+            header.is_some_and(|h| h.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RETURNING")))
+        };
+        let mut found = (0..p.procedures.len()).filter(|&i| p.procedures[i].is_section && p.procedures[i].name == name);
+        found.find(returns)
+    }
 
     fn procedure(&mut self, name_node: &Rc<Tree>, section: Option<Rc<Tree>>, place: Place) {
         let name = name_of(name_node);

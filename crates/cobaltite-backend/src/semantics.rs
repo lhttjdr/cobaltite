@@ -23,7 +23,7 @@ use crate::convert::Retained;
 pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
-    let options = Options { rules, hirdb, pro_cobol, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone() };
+    let options = Options { rules, hirdb, pro_cobol, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone() };
     retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 
@@ -151,7 +151,7 @@ pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> R
 
     let passed: Vec<Vec<Passed>> = passed(&model, outside.programs);
     let executed = steps(retained, &model, outside.executed)?;
-    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &executed[p] };
+    let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &executed[p], oracle: model.pro_cobol };
     let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
     Ok(Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 })
@@ -213,6 +213,7 @@ fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context)
         },
         name: s.name.clone(),
         detail: s.detail.clone(),
+        database: s.database.clone(),
         place: s.node.as_ref().map(|n| place(retained, n)),
     });
     let transfers = data.transfers.iter().filter_map(|t| {

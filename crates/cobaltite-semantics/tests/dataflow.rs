@@ -68,23 +68,29 @@ fn check(procedure: &str, expected: &str) {
 /// executed, and the name of the input: `A>F{one}`.
 #[track_caller]
 fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &str) {
+    check_for(procedure, executed, expected, false);
+}
+
+/// For Pro*COBOL, if `pro_cobol`.
+#[track_caller]
+fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, pro_cobol: bool) {
     let source = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO 'IN.DAT'. SELECT G ASSIGN TO OUTDD. SELECT S ASSIGN TO SORTWK. SELECT H ASSIGN TO PRT.\n\
          DATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC.\n  05 F-KEY PIC X.\nFD G.\n01 G-REC PIC X.\nFD H REPORT IS R1.\nSD S.\n01 S-REC PIC X.\n\
-         WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 PGM PIC X(8).\n01 X PIC X.\n01 Q PIC X(80).\n01 V.\n  49 V-LEN PIC S9(4) COMP.\n  49 V-TEXT PIC X(80).\n\
+         WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 PGM PIC X(8).\n01 X PIC X.\n01 Q PIC X(80).\n01 VT PIC X(20) VARYING.\n01 V.\n  49 V-LEN PIC S9(4) COMP.\n  49 V-TEXT PIC X(80).\n\
          01 W.\n  05 FILLER PIC X(14) VALUE 'DELETE FROM S.'.\n  05 W-NAME PIC X(8).\n  05 FILLER PIC X(12) VALUE ' WHERE C = 1'.\n\
          REPORT SECTION.\nRD R1.\n01 LINE-1 TYPE DETAIL LINE PLUS 1.\n  05 COLUMN 1 PIC X SOURCE X.\n\
          PROCEDURE DIVISION.\n{procedure}\n"
     );
-    let m = analyze(&parse(&source), Options::default());
+    let m = analyze(&parse(&source), Options { pro_cobol, ..Options::default() });
     let p = &m.programs[0];
     let passed = calls::passed(&m, others());
     let is_sql = |k: &flow::StepKind| matches!(k, flow::StepKind::Statement(s) if s.has_child("execSQLStatement"));
     let steps: Vec<usize> = (0..p.flow.steps.len()).filter(|&i| is_sql(&p.flow.steps[i].kind)).collect();
     let executed: Vec<Executed> =
         executed.iter().map(|&(n, text, input)| Executed { step: steps[n], text: text.into(), input: input.into() }).collect();
-    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed });
+    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed, oracle: m.pro_cobol });
     let found: Vec<String> = d
         .transfers
         .iter()
@@ -101,13 +107,16 @@ fn check_executed(procedure: &str, executed: &[(usize, &str, &str)], expected: &
                 StoreKind::DynamicSql => "sql".to_string(),
                 StoreKind::Container if !s.detail.is_empty() => format!("{}/{}", s.detail, s.name),
                 StoreKind::File if !s.detail.is_empty() => format!("{}[{}]", s.name, s.detail),
+                StoreKind::Table | StoreKind::SqlProcedure if !s.detail.is_empty() => format!("{:?}:{} via {}", s.kind, s.name, s.detail),
                 StoreKind::File | StoreKind::Table | StoreKind::Program => s.name.clone(),
                 kind => format!("{kind:?}:{}", s.name),
             };
+            let name = if s.database.is_empty() { name } else { format!("{name} at {}", s.database) };
             let from = t.procedure.map_or("", |i| p.procedures[i].name.as_str());
             assert!(!t.statements.is_empty());
             let inputs = if t.inputs.is_empty() { String::new() } else { format!("{{{}}}", t.inputs.join(",")) };
-            format!("{from}{way}{name}{}{}{inputs}", if t.unsure { "*" } else { "" }, if t.reached { "" } else { "?" })
+            let partial = if t.partial { "~" } else { "" };
+            format!("{from}{way}{name}{partial}{}{}{inputs}", if t.unsure { "*" } else { "" }, if t.reached { "" } else { "?" })
         })
         .collect();
     assert_eq!(found.join(" "), expected, "{procedure}");
@@ -192,7 +201,12 @@ fn executed_sql() {
     check_executed(known, &[(1, "SELECT C FROM T1", "one")], "A>T1 A<T1{one} A-sql");
     // A part was known.
     let part = "A. STRING 'DELETE FROM CUST' X DELIMITED BY SIZE INTO Q. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
-    check_executed(part, &[(0, "DELETE FROM CUST7", "one")], "A>CUST? A>CUST7{one}");
+    check_executed(part, &[(0, "DELETE FROM CUST7", "one")], "A>CUST?~ A>CUST7{one}");
+    // What was executed was known in part, with UNKNOWN_PART for the rest; or not at all.
+    let hole = |text: &str| text.replace('_', &dataflow::UNKNOWN_PART.to_string());
+    check_executed(run, &[(0, &hole("DELETE FROM T1 WHERE C = _"), "one")], "A<terminal A-sql A>T1~{one}");
+    check_executed(run, &[(0, &hole("DELETE FROM T1 WHERE C = _"), "one"), (0, "DELETE FROM T1", "two")], "A<terminal A-sql A>T1{one,two}");
+    check_executed(run, &[(0, &hole("_"), "one")], "A<terminal A-sql");
     // In the paragraph of FETCH.
     let cursor = "A. EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC. EXEC SQL PREPARE S2 FROM :Q END-EXEC.\nB. EXEC SQL FETCH C2 INTO :X END-EXEC.";
     check_executed(cursor, &[(2, "SELECT C FROM T1", "one")], "B<Cursor:C2 B<T1{one}");
@@ -250,11 +264,11 @@ fn check_sql(before: &str, expected: &str) {
 
 #[test]
 fn sql_put_together() {
-    check_sql("STRING 'DELETE FROM T1 WHERE C = ' N DELIMITED BY SIZE INTO Q.", "E>T1");
-    check_sql("ACCEPT X. STRING 'DELETE FROM T_' X ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>T_?");
+    check_sql("STRING 'DELETE FROM T1 WHERE C = ' N DELIMITED BY SIZE INTO Q.", "E>T1~");
+    check_sql("ACCEPT X. STRING 'DELETE FROM T_' X ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>T_?~");
     // Of the first one only DELETE is taken.
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E-sql");
-    check_sql("ACCEPT PGM. STRING 'DELETE FROM ' DELIMITED BY SIZE PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>sql");
+    check_sql("ACCEPT PGM. STRING 'DELETE FROM ' DELIMITED BY SIZE PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>sql~");
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' DELIMITED BY SIZE PGM DELIMITED BY ' ' ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E>S.T7");
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' FUNCTION TRIM(PGM) '_OLD' DELIMITED BY SIZE INTO Q.", "E>S.T7_OLD");
     // The name is one of two.
@@ -307,5 +321,79 @@ fn sql_put_together_elsewhere() {
 fn sql_in_a_group() {
     let run = "EXEC SQL EXECUTE IMMEDIATE :W END-EXEC.";
     check(&format!("A. MOVE 'T1' TO W-NAME. {run}"), "A>S.T1");
-    check(&format!("A. ACCEPT W-NAME. {run}"), "A<terminal A>S.?");
+    check(&format!("A. ACCEPT W-NAME. {run}"), "A<terminal A>S.?~");
+}
+
+/// Oracle: `@` and the name of a database link after that of a table or a procedure, which is
+/// told apart. For Db2 `@` can be in a name.
+#[test]
+fn database_links() {
+    let sql = |s: &str| format!("A. EXEC SQL {s} END-EXEC.");
+    let oracle = |procedure: &str, expected: &str| check_for(procedure, &[], expected, true);
+    oracle(&sql("DELETE FROM EMP@REMOTE"), "A>Table:EMP via REMOTE");
+    oracle(&sql("SELECT C INTO :X FROM SCOTT.EMP@REMOTE"), "A<Table:SCOTT.EMP via REMOTE");
+    oracle(&sql("SELECT C INTO :X FROM EMP@REMOTE.EXAMPLE.COM"), "A<Table:EMP via REMOTE.EXAMPLE.COM");
+    oracle(&sql("SELECT C INTO :X FROM SCOTT.EMP@REMOTE.EXAMPLE.COM"), "A<Table:SCOTT.EMP via REMOTE.EXAMPLE.COM");
+    oracle(&sql("INSERT INTO T SELECT C FROM EMP@REMOTE"), "A>T A<Table:EMP via REMOTE");
+    oracle(&sql("CALL RAISE_SALARY@DALLAS(:N)"), "A<>SqlProcedure:RAISE_SALARY via DALLAS");
+    check(&sql("DELETE FROM EMP@REMOTE"), "A>EMP@REMOTE");
+    let run = "A. EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC.";
+    check_for(run, &[(0, "DELETE FROM EMP@REMOTE", "one")], "A-sql A>Table:EMP via REMOTE{one}", true);
+}
+
+/// The text of `PIC X(n) VARYING` of Pro*COBOL is in NAME-ARR.
+#[test]
+fn varying_text() {
+    let procedure = "A. MOVE 'DELETE FROM T1' TO VT-ARR. MOVE 14 TO VT-LEN. EXEC SQL EXECUTE IMMEDIATE :VT END-EXEC.";
+    check_for(procedure, &[], "A>T1", true);
+}
+
+/// Pro*COBOL: the database of AT, by its name or a host variable, is told apart from the table;
+/// a cursor is at that of its DECLARE, a prepared statement at that of its DECLARE STATEMENT.
+#[test]
+fn databases_of_at() {
+    let sql = |s: &str| format!("EXEC SQL {s} END-EXEC.");
+    let oracle = |procedure: &str, expected: &str| check_for(procedure, &[], expected, true);
+    oracle(&format!("A. {}", sql("AT REMOTE DELETE FROM EMP")), "A>EMP at REMOTE");
+    oracle(&format!("A. {}", sql("AT REMOTE DELETE FROM EMP@LINK")), "A>Table:EMP via LINK at REMOTE");
+    oracle(&format!("A. MOVE 'oracle1' TO PGM. {}", sql("AT :PGM SELECT C INTO :X FROM EMP")), "A<EMP at ORACLE1");
+    oracle(&format!("A. {}", sql("AT REMOTE CALL RAISE_SALARY(:N)")), "A<>SqlProcedure:RAISE_SALARY at REMOTE");
+    let cursor = sql("AT REMOTE DECLARE C1 CURSOR FOR SELECT C FROM EMP");
+    oracle(&format!("A. {cursor} {} {}", sql("OPEN C1"), sql("FETCH C1 INTO :X")), "A<EMP at REMOTE");
+    let declared = sql("AT REMOTE DECLARE S1 STATEMENT");
+    let run = format!("A. {declared} MOVE 'DELETE FROM EMP' TO Q. {} {}", sql("PREPARE S1 FROM :Q"), sql("EXECUTE S1"));
+    oracle(&run, "A>EMP at REMOTE");
+    oracle(&format!("A. {} {}", sql("DECLARE REMOTE DATABASE"), sql("DELETE FROM EMP")), "A>EMP");
+}
+
+/// Pro*COBOL: the tables of the statements of SQL in a block of PL/SQL (G E-28, chapter 6). A
+/// name without a colon there is a variable of PL/SQL.
+#[test]
+fn blocks_of_pl_sql() {
+    let block = "EXECUTE DECLARE N NUMBER; BEGIN SELECT A INTO N FROM DEPT WHERE B = :X; \
+        IF N > 0 THEN UPDATE EMP SET SAL = :N WHERE C = N; ELSE INSERT INTO LOG VALUES (N); END IF; \
+        DELETE FROM OLD; END;";
+    check_for(&format!("A. EXEC SQL {block} END-EXEC."), &[], "A<DEPT A>EMP A>LOG A>OLD", true);
+    let exec = parse_sql(block).unwrap();
+    let found = dataflow::sql_tables(&exec);
+    let expected = [("DEPT", "SELECT"), ("EMP", "UPDATE"), ("LOG", "INSERT"), ("OLD", "DELETE")];
+    assert_eq!(found, expected.map(|(t, v)| (t.to_string(), v.to_string())));
+}
+
+/// MINUS, START WITH and CONNECT BY of Oracle (G E-60), and LOCK TABLE of more than one (G 3-17).
+#[test]
+fn sql_of_oracle() {
+    let sql = |s: &str| format!("A. EXEC SQL {s} END-EXEC.");
+    check(&sql("SELECT C INTO :X FROM T MINUS SELECT C FROM U"), "A<T A<U");
+    check(&sql("SELECT C INTO :X FROM T WHERE A = 1 START WITH B = :N CONNECT BY PRIOR C = D"), "A<T");
+    check(&sql("SELECT C INTO :X FROM T CONNECT BY PRIOR C = D START WITH B IN (SELECT B FROM U)"), "A<T A<U");
+    check(&sql("LOCK TABLE T, U IN ROW SHARE MODE NOWAIT"), "A-T A-U");
+}
+
+/// Pro*COBOL: EXECUTE IMMEDIATE with its text without quotes (G E-32), and with a host
+/// variable without its colon (G 10-17).
+#[test]
+fn execute_immediate_of_pro_cobol() {
+    check_for("A. EXEC SQL EXECUTE IMMEDIATE DELETE FROM T1 WHERE C = 1 END-EXEC.", &[], "A>T1", true);
+    check_for("A. MOVE 'DELETE FROM T2' TO Q. EXEC SQL EXECUTE IMMEDIATE Q END-EXEC.", &[], "A>T2", true);
 }

@@ -840,6 +840,9 @@ fn concatenation_of_micro_focus() {
     // Literals, of which all but the first can be constants, stay literals; a name first is not one.
     assert_eq!(count("DISPLAY \"A\" & \"B\" \"D\" & K"), 0);
     assert_eq!(count("DISPLAY K & \"C\""), 1);
+    // A number too, which is not a string (GUID-03C3FE69).
+    assert_eq!(count("SET A TO 23 & \" is a number\""), 0);
+    assert_eq!(count("DISPLAY 23 & \" is a number\" & A"), 0);
 }
 
 /// It can be on several lines, with comments between them and numbers around them.
@@ -892,4 +895,33 @@ fn copybooks_which_are_not_in_their_library() {
     // Not found anywhere.
     let r = parse(&data("COPY OTHER IN SUB."), config(Some("GC")));
     assert_eq!(r.preprocessing_problems, ["Missing copybook OTHER in SUB"]);
+}
+
+/// OMITTED leaves out an argument of a function which has a prototype, and JAPANESE is a class
+/// as DBCS and KANJI are (HRLHLHCLANU045F004, HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
+#[test]
+fn omitted_arguments_and_japanese() {
+    let r = free(&code("MOVE FUNCTION F(A OMITTED B) TO A"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(r.to_xml(false).matches("<omitted>").count(), 1);
+    let r = free(&code("IF A IS NOT JAPANESE DISPLAY A END-IF"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    let x = r.to_xml(false);
+    let class = &x[x.find("<classType>").unwrap()..x.find("</classType>").unwrap()];
+    assert!(class.contains("JAPANESE") && !class.contains("<name>"), "{class}");
+}
+
+/// Pro*COBOL: WHENEVER with NOTFOUND, STOP, DO PERFORM and DO CALL (G E-68, 8-11 to 8-13).
+#[test]
+fn whenever_of_pro_cobol() {
+    let r = free(&code("EXEC SQL WHENEVER NOTFOUND DO PERFORM NO-MORE END-EXEC.
+        EXEC SQL WHENEVER SQLERROR STOP END-EXEC.
+        EXEC SQL WHENEVER SQLWARNING DO CALL \"SQL-ERROR\" USING WS-A WS-B.C END-EXEC.
+        EXEC SQL WHENEVER NOT FOUND DO CALL 'NONE' END-EXEC"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "wheneverStatement").len(), 4);
+    assert_eq!(nodes(&r, "hostLabel"), ["NO-MORE"]);
+    assert_eq!(nodes(&r, "subprogramName"), ["\"SQL-ERROR\"", "'NONE'"]);
+    assert_eq!(nodes(&r, "bareHostParameterName"), ["WS-A", "WS-B.C"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }

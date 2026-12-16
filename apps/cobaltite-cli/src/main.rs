@@ -152,6 +152,10 @@ Options for all commands:
                                    default), oracle, db2 or hirdb, as `sql` in a
                                    cobaltite.toml. Its SQLCA and the like are
                                    then built in as well.
+  --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
+                                   MODE=ANSI, END_OF_FETCH=100. Only with --sql
+                                   oracle. Repeatable; with --project these come
+                                   after its precompiler-options.
   --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
                                    none: graphical, character, or by-names (the
                                    default), which is by the names in the program.
@@ -288,6 +292,10 @@ struct Options {
     directives: Arc<cobaltite_semantics::Directives>,
     strict: bool,
     sql: Option<Precompiler>,
+    /// Those given with --precompiler-option.
+    precompiler_options: Vec<String>,
+    /// What they and the defaults of Pro*COBOL say.
+    oracle: cobaltite_rules::oracle::OracleOptions,
     dialog_system: DialogSystem,
     transactions: HashMap<String, String>,
     /// Descriptions of what a program gets.
@@ -339,6 +347,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         directives: Arc::default(),
         strict: false,
         sql: None,
+        precompiler_options: Vec::new(),
+        oracle: Default::default(),
         dialog_system: DialogSystem::ByNames,
         transactions: HashMap::new(),
         inputs: Vec::new(),
@@ -391,6 +401,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
                 };
             }
+            "--precompiler-option" => o.precompiler_options.push(value(&mut i, a)?),
             "--dialog-system" => {
                 o.dialog_system = match value(&mut i, a)?.to_lowercase().as_str() {
                     "by-names" => DialogSystem::ByNames,
@@ -500,6 +511,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.storage_known = true;
     }
     o.syntax = o.syntax.with_rules(&o.rules)?;
+    if o.project.is_none() {
+        if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
+            return Err("--precompiler-option is only for --sql oracle.".into());
+        }
+        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+    }
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
@@ -852,7 +869,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), transactions: transactions.clone(), directives: o.directives.clone() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone() });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),

@@ -52,12 +52,12 @@ reported, as it can be a mistake.
 | `files` | opening a file which is not in it is an error | the paths |
 | `other-files` | | `"environment"`: files which are not in `files` are found as without a description |
 | `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |
-| `parameters` | using a parameter is an error | see below; not together with `parm` |
+| `parameters` | using a parameter is an error; for `cobaltite sql` what is in it is not known | see below; not together with `parm` |
 | `calls` | calling a program which is not there is an error, also with `ON EXCEPTION` | see below |
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
-| `not-found` | 100 | the `SQLCODE` if there is no row (left), such as 1403 for Oracle |
+| `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
@@ -90,9 +90,16 @@ gives the bytes as they are for any item, and needs exactly as many as that has.
 
 Each has the name of a parameter, and either `value` for all of it, or `values` for the items
 in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
-`"low-values"`, or `"initialized"` for zeros in numbers and spaces in all others. Without
-that it is an error. Parameters at the end can be left out; then the program is called
-without them.
+`"low-values"`, `"initialized"` for zeros in numbers and spaces in all others, or `"unknown"`.
+Without that it is an error. Parameters at the end can be left out; then the program is called
+without them, except for `cobaltite sql` (see below).
+
+What is `"unknown"` can only be moved on as characters, by a MOVE of characters to characters
+which are not JUSTIFIED; what it is moved to is then not known either. Any other use of it ends
+the program with an error which names the parameter: a comparison, arithmetic, DISPLAY, STRING,
+INSPECT, a call of a program which is not in the run, or a statement for files. It can be put into
+the text of a dynamic SQL statement, which is then known only in part (see below). Compiled
+programs do not have it.
 
 A `COMMAREA` is described in the same way, if the program has it after `USING`.
 For a program with `EXEC CICS` it is in `cics.commarea` instead.
@@ -179,6 +186,7 @@ the file, and with `repeat = true` for all from then on.
 | `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."` |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
 
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
@@ -276,6 +284,32 @@ With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB 
 same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
 depend on the operating system.
 
+### Options of Pro*COBOL
+
+The options of Pro*COBOL which change what a program does are given as on its command line:
+`--precompiler-option MODE=ANSI`, which can be repeated, or `precompiler-options = ["MODE=ANSI"]` in
+`[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`. Those
+of the command line come after those of the project. MODE sets the options of its Table 14-1, unless
+they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
+any, they are those of MODE=ORACLE.
+
+| Option | What it changes |
+|---|---|
+| `MODE` | ORACLE, ANSI, ANSI14 or ANSI13 (also ISO, ISO14, ISO13) sets the others (Table 14-1). With ANSI and ANSI14 the status variables are `SQLCODE`, `SQLSTATE` or the SQLCA, by which of them are declared, and where, as Table 8-5 says (8-28); what it does not support is refused. With ANSI an open cursor is not opened again (5-11), and a text cut without an indicator is no error (5-5). |
+| `CLOSE_ON_COMMIT` | YES: COMMIT and ROLLBACK close all cursors without WITH HOLD (5-11, 14-11). |
+| `DECLARE_SECTION` | YES: only items in a Declare Section are host variables (2-15, 14-13). |
+| `END_OF_FETCH` | 100 or 1403: the `SQLCODE` when there is no row (14-14). `not-found` of the description wins. |
+| `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
+| `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
+
+Options which only change the listing, the messages or how fast the program runs, such as
+HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
+together. `EXEC ORACLE OPTION` in the source can only have those which do nothing, as the manual
+takes the ones above only from the command line or a configuration file. With MODE=ANSI14 the
+manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
+CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
+description.
+
 ## Finding dynamic SQL
 
 The desktop application does the same with **Execute to find SQL…** under **Data**, and
@@ -308,3 +342,23 @@ If a description lacks something, the program ends there with an error. What was
 that is still printed, and the exit status is 3. Often that is the way to write a description: the
 error tells what it needs next. With `--all` every SQL statement is printed as well, in the
 order in which they were executed, with the values of its host variables.
+
+A parameter which the description does not have is there for `cobaltite sql`, as if it had
+`rest = "unknown"` for all of it. A dynamic statement whose text is partly from such bytes is
+printed with `…` for each part which is not known, and its tables are found from the rest, as
+`CLEAR writes CUST2023, from part of the text, with a.toml`. Nothing is guessed for the rest: what
+the statement does is not known, so neither is what it puts into the SQLCA or into host variables,
+and using that, as WHENEVER does, ends the program. A cursor for such a statement cannot be opened,
+nor can it be described. A statement which is all from such bytes is SQL which is not known.
+
+For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
+`SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link
+REMOTE.EXAMPLE.COM`. For other databases `@` is part of the name.
+
+For Pro*COBOL, `AT` and the database go before the statement which an answer is for: `AT REMOTE
+DELETE FROM T1` needs `statement = "AT REMOTE DELETE ..."`, as an answer for `DELETE ...` is for
+the default database. With `AT :DB-NAME` it is `"AT :DB-NAME DELETE ..."`, and `with = { DB-NAME =
+"ORACLE1" }` tells the databases apart. `OPEN` of a cursor has the `AT` of its `DECLARE`, and
+`PREPARE`, `EXECUTE` and `DESCRIBE` that of the `DECLARE STATEMENT` of their statement. `COMMIT` and
+`ROLLBACK` close only the cursors at their own database. A table is shown as `EMP at the database
+REMOTE`.

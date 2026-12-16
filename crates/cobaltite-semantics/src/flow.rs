@@ -348,8 +348,8 @@ struct Builder<'a> {
     names: HashMap<*const Tree, Vec<usize>>,
     /// The paragraphs of which ALTER changes the GO TO, with its new targets.
     altered: HashMap<usize, Vec<usize>>,
-    /// Where WHENEVER makes an SQL statement go.
-    on_sql: HashMap<*const Tree, Vec<usize>>,
+    /// Where WHENEVER makes an SQL statement go, and whether it performs it (DO PERFORM).
+    on_sql: HashMap<*const Tree, Vec<(usize, bool)>>,
 }
 
 impl Builder<'_> {
@@ -389,7 +389,7 @@ impl Builder<'_> {
     }
 
     /// Finds what statements do to others, in source order.
-    fn look_ahead(&mut self, node: &Rc<Tree>, whenever: &mut HashMap<String, Vec<usize>>) {
+    fn look_ahead(&mut self, node: &Rc<Tree>, whenever: &mut HashMap<String, Vec<(usize, bool)>>) {
         for c in node.children() {
             match c.name().unwrap_or_default() {
                 _ if is_unit(&c) => continue,
@@ -414,17 +414,22 @@ impl Builder<'_> {
                     match words.get(2..).unwrap_or_default() {
                         ["INCLUDE", name, ..] if !matches!(*name, "SQLCA" | "SQLDA") => self.flow.complete = false,
                         ["WHENEVER", rest @ ..] => {
-                            let condition = rest.iter().take_while(|w| !matches!(**w, "GO" | "GOTO" | "CONTINUE"));
-                            let condition = condition.copied().collect::<Vec<_>>().join(" ");
+                            let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO");
+                            let condition = rest.iter().take_while(|w| !is_action(w)).copied().collect::<Vec<_>>().join(" ");
+                            // NOTFOUND of Pro*COBOL (G E-68).
+                            let condition = if condition == "NOTFOUND" { "NOT FOUND".to_string() } else { condition };
+                            let action = rest.iter().find(is_action).copied();
+                            let performs = action == Some("DO") && rest.contains(&"PERFORM");
                             let mut targets = Vec::new();
-                            if !rest.contains(&"CONTINUE") {
-                                targets = self.labels(&c);
+                            // STOP and DO CALL go to no paragraph.
+                            if matches!(action, Some("GO" | "GOTO")) || performs {
+                                targets = self.labels(&c).into_iter().map(|t| (t, performs)).collect();
                                 self.flow.complete &= !targets.is_empty();
                             }
                             whenever.insert(condition, targets);
                         }
                         _ => {
-                            let targets: BTreeSet<usize> = whenever.values().flatten().copied().collect();
+                            let targets: BTreeSet<(usize, bool)> = whenever.values().flatten().copied().collect();
                             self.on_sql.insert(Rc::as_ptr(&c), targets.into_iter().collect());
                         }
                     }
@@ -638,8 +643,14 @@ impl Builder<'_> {
                 self.link(step, after);
             }
             "execSQLStatement" => {
-                for t in self.on_sql.get(&Rc::as_ptr(&s)).cloned().unwrap_or_default() {
-                    self.link(step, self.start_of(t));
+                for (t, performs) in self.on_sql.get(&Rc::as_ptr(&s)).cloned().unwrap_or_default() {
+                    if performs {
+                        let perform = self.add(StepKind::Perform { first: t, last: t }, context.procedure);
+                        self.link(step, perform);
+                        self.link(perform, after);
+                    } else {
+                        self.link(step, self.start_of(t));
+                    }
                 }
                 self.link(step, after);
             }

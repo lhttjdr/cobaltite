@@ -136,7 +136,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 50 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 52 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
@@ -230,6 +230,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Fixed, free, variable, TANDEM format | ✔ |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
+| Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive; one over more lines refuses the program, as does any of them where the precompiler is not that of Oracle (`--sql oracle`). A symbol is defined by `EXEC ORACLE DEFINE` or by `-D`, as by `DEFINE=` of the precompiler. Pro\*COBOL defines some symbols itself where it is installed, of which its manual names CMS, MVS, UNIX and VMS: unless defined, these refuse the program. Any other symbol counts as not defined, and a remark names those which did (G 2-18) |
 | `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; `--` is not. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it; cobaltite does not know the options of the precompiler, so it takes the default, `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
 | `EXEC DLI` | ✔ |
@@ -566,7 +567,7 @@ suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
 `gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. The order of
-their bytes is that of `COMP-5` (see below).
+their bytes is that of `COMP-5` (see above).
 
 | | IBM | GnuCOBOL | Micro Focus |
 | --- | --- | --- | --- |
@@ -1050,10 +1051,9 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` of an edited item to a number, nor `INITIALIZE REPLACING`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent |
+| `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P` | ✔ not `ROUNDED` into an edited item with `P` |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR` |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
@@ -1075,7 +1075,7 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |
 | `JSON` and `XML` statements | ✘ |
-| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not with numbers which have a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
+| `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ✔ `INSPECT` not `REPLACING` or `CONVERTING` in a number which has a sign; for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE` |
 | `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `CHAR`, `CONCATENATE`, `CURRENT-DATE`, `DATE-OF-INTEGER`, `DATE-TO-YYYYMMDD`, `DAY-OF-INTEGER`, `DAY-TO-YYYYDDD`, `FACTORIAL`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `INTEGER`, `INTEGER-OF-DATE`, `INTEGER-OF-DAY`, `INTEGER-PART`, `LENGTH`, `LOWER-CASE`, `MAX`, `MIN`, `MOD`, `NUMVAL`, `NUMVAL-C`, `ORD`, `ORD-MAX`, `ORD-MIN`, `RANGE`, `REM`, `REVERSE`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `SUM`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TRIM`, `UPPER-CASE`, `YEAR-TO-YYYY` | ◐ `ORD` only of a single character, no reference modification of the result of `TRIM` and `SUBSTITUTE`, and not with national characters or the subscript `ALL` for those of characters |
 | `ACOS`, `ANNUITY`, `ASIN`, `ATAN`, `COS`, `EXP`, `EXP10`, `LOG`, `LOG10`, `MEAN`, `MEDIAN`, `MIDRANGE`, `PI`, `PRESENT-VALUE`, `SIN`, `SQRT`, `STANDARD-DEVIATION`, `TAN`, `VARIANCE`, `RANDOM`, `NUMVAL-F` | ◐ only for IBM and GnuCOBOL |
 | The subscript `ALL` | ✔ in `SUM`, `MAX`, `MIN`, `RANGE`, `ORD-MAX`, `ORD-MIN`, `MEAN`, `MEDIAN`, `MIDRANGE`, `VARIANCE` and `STANDARD-DEVIATION`, and for GnuCOBOL also in `PRESENT-VALUE`, for IBM also in floating point and with arguments which are computed |

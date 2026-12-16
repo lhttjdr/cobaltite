@@ -135,6 +135,12 @@ impl Memory for Storage<'_> {
         Ok(unsafe { bytes_mut(ptr, size as u64) })
     }
 
+    fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
+        // A compiled program keeps no mark of what is not known, so that it could not tell the
+        // program which looks at the place.
+        Err(Wrong::Text(format!("not supported in a compiled program: {} would not be known, as it comes from {why}", self.name(p))))
+    }
+
     fn hexadecimal(&self, p: &Spot) -> Result<Decimal, Wrong> {
         if let Spot::Given { index, occurrence } = p {
             let (_, h) = self.located(*index, *occurrence, true);

@@ -42,6 +42,9 @@ pub(crate) struct Areas {
     pub tested: HashSet<ItemId>,
     /// Numbers which are in an area as their bytes are not a number at the start.
     pub unset: HashMap<ItemId, crate::assigned::Unset>,
+    /// Numbers whose bytes are not a number at the start, but which are only used by their
+    /// values: a field has what `Number::get` reads from them (`assigned.rs`).
+    pub by_value: HashSet<ItemId>,
     /// Groups with INITIALIZE.
     pub initialized: HashSet<ItemId>,
     /// The same for those with an OCCURS DEPENDING ON which is not all used.
@@ -169,7 +172,9 @@ impl Translator<'_> {
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
         }
         // Numbers whose bytes are not a number until they are set.
-        for (item, why) in self.unset_numbers(bases) {
+        let (unset, by_value) = self.unset_numbers(bases);
+        self.fields.areas.by_value.extend(by_value);
+        for (item, why) in unset {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
             if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_))) {
@@ -299,6 +304,8 @@ impl Translator<'_> {
             let mut bytes = vec![b' '; size];
             if let Some(n) = self.format(item) {
                 n.clear(&mut bytes);
+            } else if let Some(edited) = self.edited_initial(item) {
+                bytes = edited;
             } else if self.initialized(item).is_none() {
                 return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
             }

@@ -18,6 +18,7 @@ strict = false         # true: そのコンパイラーにない構文を警告�
 syntax = ""            # strict の対象が上の dialect と異なる場合: ISO:1985、IBM:6.2、MF:12、ACU など
 directives = []        # dialect = "mf" のときのみ: そのコマンド行と同じ指令。例: ["IBMCOMP", "USE\"proj\""]
 sql = "none"           # SQL プリコンパイラー: none、oracle、db2 または hirdb
+precompiler-options = []  # sql = "oracle" のときだけ：そのコマンド行と同じオプション。例 ["MODE=ANSI"]
 encoding = "UTF-8"     # または GBK、Shift_JIS など
 
 [copybooks]

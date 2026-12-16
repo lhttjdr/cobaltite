@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use cobaltite_core::data::{Data, NodeName};
 use cobaltite_core::trees::Tree;
 
 /// A compilation variable: defined without a value, or with one.
@@ -53,6 +54,9 @@ impl ConditionalCompilation {
     /// Takes note of a directive. Tells whether it is one which splits the
     /// text into branches; these always count.
     pub fn saw(&mut self, directive: &Rc<Tree>) -> bool {
+        if let Some(oracle) = directive.child_named("oracle") {
+            return self.saw_oracle(&oracle);
+        }
         if let Some(options) = directive.descendant(&["ibm", "process", "optionsList"]).filter(|_| self.is_active()) {
             self.define_options(&options);
             return false;
@@ -92,6 +96,53 @@ impl ConditionalCompilation {
             _ => return false,
         }
         !matches!(kind.name(), Some("define" | "set"))
+    }
+
+    /// `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` and `ENDIF` of Pro*COBOL (G 2-18).
+    fn saw_oracle(&mut self, oracle: &Rc<Tree>) -> bool {
+        let Some(kind) = oracle.children().into_iter().find(|c| c.is_node() && !c.is_node_named("sequenceNumber")) else {
+            return false;
+        };
+        let symbol = || kind.child_named("symbol").map(|s| s.all_text().trim().to_string()).unwrap_or_default();
+        match kind.name().unwrap_or_default() {
+            "defines" => {
+                if self.is_active() {
+                    self.define(&symbol(), None);
+                }
+                false
+            }
+            "ifdef" | "ifndef" => {
+                let holds = if self.is_active() { self.is_defined(&kind, &symbol()) } else { Some(false) };
+                self.open(holds.map(|defined| defined == kind.is_node_named("ifdef")), None);
+                true
+            }
+            "otherwise" => {
+                self.next_branch(Some(true));
+                true
+            }
+            "endif" => {
+                self.blocks.pop();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Whether a symbol of Pro*COBOL is defined, in the program or on the command line. Pro*COBOL
+    /// defines some itself where it is installed, "predefined operating system symbols include CMS,
+    /// MVS, UNIX, and VMS" (G 2-18); whether it has those is not known, unless they are defined
+    /// here. Any other symbol is taken as not defined. The condition is marked with which it is,
+    /// so that the semantics can refuse the program, or tell what was taken as not defined.
+    fn is_defined(&self, condition: &Rc<Tree>, symbol: &str) -> Option<bool> {
+        const PREDEFINED: [&str; 4] = ["CMS", "MVS", "UNIX", "VMS"];
+        let symbol = symbol.to_uppercase();
+        if self.variables.contains_key(&symbol) {
+            return Some(true);
+        }
+        let unclear = PREDEFINED.contains(&symbol.as_str());
+        let mark = NodeName::new(condition.namespace().unwrap_or_default(), if unclear { "unclear" } else { "undefined" });
+        condition.add_child(Tree::new(Data::Start(mark)));
+        (!unclear).then_some(false)
     }
 
     fn open(&mut self, holds: Option<bool>, subject: Option<String>) {

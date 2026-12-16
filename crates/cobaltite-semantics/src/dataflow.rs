@@ -47,8 +47,12 @@ pub struct Store {
     /// Upper case; as it is written if that is the name of an item, of which
     /// the value is not known. With `?` for a part which is not known.
     pub name: String,
-    /// What a file is assigned to, or the channel of a container.
+    /// What a file is assigned to, or the channel of a container, or the database link
+    /// of a table or a procedure of Oracle.
     pub detail: String,
+    /// The database of Pro*COBOL at which a table or a procedure is used, as AT names it, if
+    /// it is not the default one: its name, or those which a host variable can have, with "or".
+    pub database: String,
     /// Where it is declared: the name in the FD, SD or SELECT entry.
     pub node: Option<Rc<Tree>>,
 }
@@ -74,6 +78,8 @@ pub struct Transfer {
     /// It was only seen when the program was executed with these inputs, see
     /// [`Context::executed`]. Empty if the text of the program tells it.
     pub inputs: Vec<String>,
+    /// It is only found from part of the text of dynamic SQL, as the rest of it is not known.
+    pub partial: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -81,6 +87,9 @@ pub struct DataFlow {
     pub stores: Vec<Store>,
     pub transfers: Vec<Transfer>,
 }
+
+/// In the text of an [`Executed`] statement: a part which is not known.
+pub const UNKNOWN_PART: char = HOLE;
 
 /// A name for what is not known in the text of an SQL statement.
 const UNKNOWN: &str = "COBALTITE9UNKNOWN9";
@@ -99,6 +108,7 @@ enum Way {
 pub struct Executed {
     /// The EXECUTE, EXECUTE IMMEDIATE or FETCH.
     pub step: StepId,
+    /// With [`UNKNOWN_PART`] for each part which is not known.
     pub text: String,
     /// The name of the input which led to it.
     pub input: String,
@@ -114,6 +124,10 @@ pub struct Context<'a> {
     /// What was seen when this program was executed. It is not all there can
     /// be, so it only comes in addition to what its text tells.
     pub executed: &'a [Executed],
+    /// The SQL is that of Oracle, where `@` after the name of a table or a procedure is followed
+    /// by the name of a database link, as `[schema.]table[@dblink]` (the Pro*COBOL Programmer's
+    /// Guide, DELETE in appendix E, and CALL of stored subprograms). See [`crate::Model::pro_cobol`].
+    pub oracle: bool,
 }
 
 /// Finds it for a program of `programs`.
@@ -134,9 +148,14 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         order: 0,
         unsure: false,
         input: None,
+        partial: false,
+        oracle: context.oracle,
+        database: String::new(),
+        statements_at: HashMap::new(),
     };
     // The other programs of the source can use them as well.
     programs.iter().for_each(|other| f.declared_cursors(&other.node));
+    programs.iter().for_each(|other| f.declared_statements(&other.node));
     f.declared_cursors(&p.node);
     f.prepared_statements();
     for (id, step) in p.flow.steps.iter().enumerate() {
@@ -145,7 +164,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         f.statement(statement);
         for e in context.executed.iter().filter(|e| e.step == id) {
             f.input = Some(e.input.clone());
-            f.dynamic(vec![f.parsed(&e.text)]);
+            f.dynamic(vec![f.text(&e.text)]);
             f.input = None;
         }
         for (number, call) in p.calls.iter().enumerate().filter(|(_, c)| c.step == id && !c.by_cics) {
@@ -166,7 +185,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
     // can have another way.
     type Key = (Option<usize>, usize, Option<(bool, bool)>);
     let mut transfers: BTreeMap<Key, Transfer> = BTreeMap::new();
-    for ((step, _), Found { store, way, unsure, input }) in f.found {
+    for ((step, _), Found { store, way, unsure, input, partial }) in f.found {
         let StepKind::Statement(statement) = &p.flow.steps[step].kind else { continue };
         let procedure = p.flow.steps[step].procedure;
         let (reads, writes) = (matches!(way, Way::In | Way::Both), matches!(way, Way::Out | Way::Both));
@@ -179,8 +198,10 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
             statements: Vec::new(),
             reached: false,
             inputs: Vec::new(),
+            partial: true,
         });
         t.reads |= reads;
+        t.partial &= partial;
         t.writes |= writes;
         t.unsure |= unsure;
         t.reached |= !p.flow.complete || reach.steps[step] || input.is_some();
@@ -233,6 +254,15 @@ struct Found {
     unsure: bool,
     /// What it is known from, if not from the text of the program.
     input: Option<String>,
+    partial: bool,
+}
+
+/// A statement which a text of dynamic SQL is.
+#[derive(Clone)]
+struct Given {
+    exec: Rc<Tree>,
+    /// It is only part of the text: the rest is not known.
+    partial: bool,
 }
 
 struct Finder<'a> {
@@ -245,11 +275,11 @@ struct Finder<'a> {
     cursors: HashMap<String, Rc<Tree>>,
     /// What PREPARE makes an SQL statement of, by its name. `None` for what is
     /// not known.
-    prepared: HashMap<String, Vec<Option<Rc<Tree>>>>,
+    prepared: HashMap<String, Vec<Option<Given>>>,
     stores: Vec<Store>,
     /// Of the stores, by what they are. Files are told apart by where they
     /// are declared, containers by their channels.
-    numbers: HashMap<(StoreKind, String, String, Option<*const Tree>), usize>,
+    numbers: HashMap<(StoreKind, String, String, String, Option<*const Tree>), usize>,
     /// In the order in which it was found.
     found: BTreeMap<(StepId, usize), Found>,
     step: StepId,
@@ -257,22 +287,45 @@ struct Finder<'a> {
     unsure: bool,
     /// See [`Found::input`].
     input: Option<String>,
+    /// See [`Given::partial`].
+    partial: bool,
+    /// See [`Context::oracle`].
+    oracle: bool,
+    /// See [`Store::database`]: that of the statement.
+    database: String,
+    /// AT of DECLARE STATEMENT, by the name of the statement, in all programs of the source.
+    statements_at: HashMap<String, Rc<Tree>>,
 }
 
 impl Finder<'_> {
     fn put(&mut self, store: Store, way: Way) {
-        let key = (store.kind, store.name.clone(), store.detail.clone(), store.node.as_ref().map(Rc::as_ptr));
+        let key = (store.kind, store.name.clone(), store.detail.clone(), store.database.clone(), store.node.as_ref().map(Rc::as_ptr));
         let number = *self.numbers.entry(key).or_insert_with(|| {
             self.stores.push(store);
             self.stores.len() - 1
         });
         self.order += 1;
-        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone() };
+        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone(), partial: self.partial };
         self.found.insert((self.step, self.order), found);
     }
 
     fn add(&mut self, kind: StoreKind, name: String, way: Way) {
-        self.put(Store { kind, name, detail: String::new(), node: None }, way);
+        self.put(Store { kind, name, detail: String::new(), database: self.database.clone(), node: None }, way);
+    }
+
+    fn declared_statements(&mut self, node: &Rc<Tree>) {
+        for c in node.children() {
+            if is_unit(&c) {
+                continue;
+            }
+            match first_below(&c, "declareStatementStatement").filter(|_| c.is_node_named("execSQLStatement")) {
+                Some(d) => {
+                    let (Some(name), Some(at)) = (d.child_named("statementName"), first_below(&c, "atDatabase")) else { continue };
+                    self.statements_at.insert(name_of(&name), at);
+                }
+                None => self.declared_statements(&c),
+            }
+        }
     }
 
     fn declared_cursors(&mut self, node: &Rc<Tree>) {
@@ -314,7 +367,7 @@ impl Finder<'_> {
         let assigned = f.select.as_ref().and_then(|s| first_below(s, "assignClause")).map(|a| text_of(&a)).unwrap_or_default();
         let words = assigned.split_whitespace().skip_while(|w| w.eq_ignore_ascii_case("ASSIGN") || w.eq_ignore_ascii_case("TO"));
         let detail = words.collect::<Vec<_>>().join(" ");
-        self.put(Store { kind, name: f.name.clone(), detail, node: Some(f.name_node.clone()) }, way);
+        self.put(Store { kind, name: f.name.clone(), detail, database: String::new(), node: Some(f.name_node.clone()) }, way);
     }
 
     /// Only what it does itself, not the statements in it.
@@ -408,34 +461,83 @@ impl Finder<'_> {
         if name.chars().all(|c| matches!(c, '?' | '.')) {
             self.add(StoreKind::DynamicSql, String::new(), way);
         } else {
-            self.add(StoreKind::Table, name, way);
+            let (name, link) = self.linked(name);
+            self.put(Store { kind: StoreKind::Table, name, detail: link, database: self.database.clone(), node: None }, way);
+        }
+    }
+
+    /// The name of a table or a procedure, and that of the database link after it, if any.
+    fn linked(&self, name: String) -> (String, String) {
+        match name.split_once('@').filter(|_| self.oracle) {
+            Some((name, link)) => (name.to_string(), link.to_string()),
+            None => (name, String::new()),
         }
     }
 
     // -- SQL -----------------------------------------------------------------
 
+    /// The statement in it is at the database of its AT, if it has one; SQL in a text which it
+    /// executes as well.
     fn sql(&mut self, exec: &Rc<Tree>) {
         let Some(s) = first_below(exec, "sqlStatement") else { return };
-        let Some(s) = s.children().into_iter().find(|c| c.is_node()) else { return };
+        let Some(statement) = s.children().into_iter().find(|c| c.is_node() && !c.is_node_named("atDatabase")) else { return };
+        let outer = self.database.clone();
+        if let Some(at) = s.child_named("atDatabase") {
+            self.database = self.database_of(&at);
+        }
+        self.sql_statement(exec, &statement);
+        self.database = outer;
+    }
+
+    /// The name of the database of AT, or the names which the host variable can have.
+    fn database_of(&self, at: &Rc<Tree>) -> String {
+        if let Some(name) = at.child_named("databaseName") {
+            return name_of(&name);
+        }
+        match first_below(at, "hostParameterName") {
+            Some(item) => self.names(&item, &text_of(&item)).join(" or "),
+            None => String::new(),
+        }
+    }
+
+    /// That of the DECLARE of a cursor, or of the DECLARE STATEMENT of a prepared statement.
+    fn declared_database(&self, declared: Option<&Rc<Tree>>, statement: Option<&str>) -> Option<String> {
+        let at = declared.and_then(|d| first_below(d, "atDatabase"));
+        let at = at.or_else(|| statement.and_then(|n| self.statements_at.get(n).cloned()));
+        at.map(|at| self.database_of(&at))
+    }
+
+    fn sql_statement(&mut self, exec: &Rc<Tree>, s: &Rc<Tree>) {
         match s.name().unwrap_or_default() {
             "declareCursorStatement" => {}
             "fetchStatement" => {
                 let Some(cursor) = s.child_named("cursorName").map(|c| name_of(&c)) else { return };
                 let declared = self.cursors.get(&cursor).cloned();
+                let statement = declared.as_ref().and_then(|d| first_below(d, "statementName")).map(|n| name_of(&n));
+                if let Some(database) = self.declared_database(declared.as_ref(), statement.as_deref()) {
+                    self.database = database;
+                }
                 let queries = match declared.as_ref().and_then(|d| first_below(d, "statementName")) {
                     Some(name) => self.prepared.get(&name_of(&name)).cloned().unwrap_or_default(),
-                    None => vec![declared],
+                    None => vec![declared.map(|exec| Given { exec, partial: false })],
                 };
-                let read: Vec<_> = queries.iter().map(|q| q.as_ref().map(tables).unwrap_or_default()).collect();
-                if read.is_empty() || read.iter().any(|t| t.is_empty()) {
+                let read: Vec<_> = queries.iter().map(|q| q.as_ref().map(|g| (tables(&g.exec), g.partial)).unwrap_or_default()).collect();
+                if read.is_empty() || read.iter().any(|(t, _)| t.is_empty()) {
                     self.add(StoreKind::Cursor, cursor, Way::In);
                 }
-                for (name, _) in read.into_iter().flatten() {
-                    self.table(name, Way::In);
+                for (tables, partial) in read {
+                    self.partial = partial;
+                    for (name, _) in tables {
+                        self.table(name, Way::In);
+                    }
+                    self.partial = false;
                 }
             }
             "executeStatement" => {
                 let name = s.child_named("identifier").map(|n| name_of(&n)).unwrap_or_default();
+                if let Some(database) = self.declared_database(None, Some(&name)) {
+                    self.database = database;
+                }
                 let statements = self.prepared.get(&name).cloned().unwrap_or_else(|| vec![None]);
                 self.dynamic(statements);
             }
@@ -447,7 +549,10 @@ impl Finder<'_> {
                 let has_arguments = !all_below(&s, "functionArgument").is_empty();
                 let name = s.child_named("procedureName").or_else(|| s.child_named("hostParameterSpecification"));
                 let way = if has_arguments { Way::Both } else { Way::None };
-                name.iter().for_each(|n| self.add(StoreKind::SqlProcedure, joined(n), way));
+                if let Some(n) = name {
+                    let (name, link) = self.linked(joined(&n));
+                    self.put(Store { kind: StoreKind::SqlProcedure, name, detail: link, database: self.database.clone(), node: None }, way);
+                }
             }
             _ => {
                 for (name, way) in tables(exec) {
@@ -458,29 +563,42 @@ impl Finder<'_> {
     }
 
     /// SQL which is only put into the program as text.
-    fn dynamic(&mut self, statements: Vec<Option<Rc<Tree>>>) {
-        for exec in statements {
-            match exec {
-                Some(exec) => self.sql(&exec),
+    fn dynamic(&mut self, statements: Vec<Option<Given>>) {
+        for given in statements {
+            match given {
+                Some(Given { exec, partial }) => {
+                    self.partial = partial;
+                    self.sql(&exec);
+                    self.partial = false;
+                }
                 None => self.add(StoreKind::DynamicSql, String::new(), Way::None),
             }
         }
     }
 
     /// The statements which the text in a PREPARE or EXECUTE IMMEDIATE can be.
-    fn given(&self, s: &Rc<Tree>, step: StepId) -> Vec<Option<Rc<Tree>>> {
+    fn given(&self, s: &Rc<Tree>, step: StepId) -> Vec<Option<Given>> {
         let mut from = s.children().into_iter().filter(|c| !c.is_node() || !["identifier", "prepareInto"].iter().any(|n| c.is_node_named(n)));
         // After FROM or IMMEDIATE; an expression has more than that one part.
         from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));
         let parts: Vec<_> = from.filter(has_text_in).collect();
         let [part] = &parts[..] else { return vec![None] };
-        let texts = match first_below(part, "hostParameterName").or_else(|| part.is_node_named("hostParameterName").then(|| part.clone())) {
+        let name = ["hostParameterName", "bareHostParameterName"].iter().find_map(|n| first_below(part, n).or_else(|| part.is_node_named(n).then(|| part.clone())));
+        let texts = match name {
             Some(name) => self.texts.at(&name, step),
+            // Pro*COBOL: without its quotes (G E-32).
+            None if part.is_node_named("unquotedText") => vec![Some(text_of(part))],
             None => vec![calls::text_in(&text_of(part))],
         };
-        // A part which is not known can be a name, or a number.
-        let parse = |t: Option<String>| t.and_then(|t| self.parsed(&t.replace(HOLE, UNKNOWN)).or_else(|| self.parsed(&t.replace(HOLE, "0"))));
-        texts.into_iter().map(parse).collect()
+        texts.into_iter().map(|t| t.and_then(|t| self.text(&t))).collect()
+    }
+
+    /// The statement in a text of dynamic SQL, with [`HOLE`] for each part which is not known.
+    /// That can be a name, or a number. A text which is not known at all is not understood.
+    fn text(&self, text: &str) -> Option<Given> {
+        let partial = text.contains(HOLE);
+        let exec = self.parsed(&text.replace(HOLE, UNKNOWN)).or_else(|| partial.then(|| self.parsed(&text.replace(HOLE, "0"))).flatten())?;
+        Some(Given { exec, partial })
     }
 
     /// The statement in a text. `None` if it is not understood.
@@ -488,7 +606,7 @@ impl Finder<'_> {
         let exec = (self.parse_sql)(text.trim().trim_end_matches(';'))?;
         let statement = first_below(&exec, "sqlStatement")?.children().into_iter().find(|c| c.is_node())?;
         // One of these in another one is an error.
-        let is_known = !["unknown", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
+        let is_known = !["unknown", "atDatabase", "executeStatement", "executeImmediateStatement", "fetchStatement"].iter().any(|n| statement.is_node_named(n));
         is_known.then_some(exec)
     }
 
@@ -541,7 +659,7 @@ impl Finder<'_> {
             };
             for (names, way) in found {
                 for (name, detail) in names {
-                    self.put(Store { kind: Container, name, detail, node: None }, way);
+                    self.put(Store { kind: Container, name, detail, database: String::new(), node: None }, way);
                 }
             }
             return;
@@ -631,22 +749,30 @@ fn joined(name: &Rc<Tree>) -> String {
 /// The tables which an EXEC SQL statement names in its text, each with what is done
 /// with it: the kind of the statement, as `INSERT`, for the table which it changes, and
 /// `SELECT` for those which it reads from. A cursor is declared with a `SELECT`. Not the
-/// tables of SQL which is put together at run time.
+/// tables of SQL which is put together at run time. Those of a block of PL/SQL are those of
+/// the statements of SQL in it.
 pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
-    let Some(s) = first_below(exec, "sqlStatement").and_then(|s| s.children().into_iter().find(|c| c.is_node())) else {
+    let Some(s) = first_below(exec, "sqlStatement").and_then(|s| s.children().into_iter().find(|c| c.is_node() && !c.is_node_named("atDatabase"))) else {
         return Vec::new();
     };
+    let statements = match s.is_node_named("plsqlBlockStatement") {
+        true => s.children_named("plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
+        false => vec![s],
+    };
+    let mut out: Vec<(String, String)> = statements.iter().flat_map(statement_tables).collect();
+    out.dedup();
+    out
+}
+
+fn statement_tables(s: &Rc<Tree>) -> Vec<(String, String)> {
     let kind = s.name().unwrap_or_default().trim_end_matches("Statement");
     let verb = match kind {
         "declareCursor" => "SELECT".to_string(),
         _ => kind.chars().flat_map(|c| if c.is_uppercase() { vec![' ', c] } else { vec![c.to_ascii_uppercase()] }).collect(),
     };
-    let mut out: Vec<(String, String)> = tables(exec)
-        .into_iter()
-        .map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() }))
-        .collect();
-    out.dedup();
-    out
+    // The node of INSERT is the one with the table which it changes.
+    let around = s.parent().unwrap_or_else(|| s.clone());
+    tables(&around).into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect()
 }
 
 /// The tables in an SQL statement. Those which WITH defines are not any.
@@ -663,10 +789,12 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
         let way = match c.name().unwrap_or_default() {
             "tableReference" | "mergeSourceTable" => Some(Way::In),
             "targetTable" | "insertStatement" | "mergeStatement" | "truncateStatement" => Some(Way::Out),
+            // Neither: it only locks them.
+            "lockTableStatement" => Some(Way::None),
             _ => None,
         };
-        if let (Some(way), Some(name)) = (way, c.child_named("tableName")) {
-            out.push((joined(&name), way));
+        if let Some(way) = way {
+            out.extend(c.children_named("tableName").iter().map(|name| (joined(name), way)));
         }
         collect_tables(&c, out);
     }

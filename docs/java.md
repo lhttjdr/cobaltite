@@ -102,7 +102,8 @@ interpreter decides what is right, and the tests compare with it.
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in
   another program by the name of its module, from `Cobol.calledName`. If the two are the same,
-  `Cobol.calledApart` puts a `/` before the name of the module, and so do the cases.
+  `Cobol.calledApart` puts a `/` before the name of the module, and so do the labels of the
+  `case`s of the `switch` for the programs which are not in another one.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
@@ -111,7 +112,9 @@ interpreter decides what is right, and the tests compare with it.
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
 - **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
-  on after each call if any of the programs uses it.
+  on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a
+  program without `RETURNING` in its header moves its field to the item, and the one which calls
+  keeps its own.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
@@ -181,10 +184,16 @@ interpreter decides what is right, and the tests compare with it.
   `LOW-VALUES`, for GnuCOBOL what the rule `initialized` puts there. Text is those characters, such as
   `"\000".repeat(8)`. A `DISPLAY` or `COMP-3` number whose bytes are not a number is still a field if
   the program always sets it before it uses it, as Java finds whether a variable is definitely
-  assigned (`assigned.rs`). Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
-  used before it is set on some path, or that is not known. That is so for a number in a table, with
+  assigned (`assigned.rs`). After a `PERFORM` it may be unset only if it may be unset before the
+  `PERFORM` and at the end of the procedure, so a paragraph which is performed at the start does not
+  count for later ones. A number which is only used by its value (in arithmetic, comparisons of
+  numbers and `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
+  reads from those bytes with `Number::get`, also when the program starts anew. Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
+  used before it is set on some path, or that is not known. Each occurrence of a table with at most 64
+  is followed alone where its subscripts are numbers. It is not known for a number in a larger table, with
   `REDEFINES`, `GLOBAL` or `EXTERNAL`, given to a `CALL`, changed by `ACCEPT` of a line, `STRING`,
-  `UNSTRING`, `INSPECT REPLACING` or a file, and in programs with pointers or `ALTER`. `BINARY`,
+  `UNSTRING`, `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
+  number stored into all of it, and in programs with pointers or `ALTER`. `BINARY`,
   `COMP-5` and floating point are a number with any bytes, and stay fields.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
   cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
@@ -213,6 +222,18 @@ interpreter decides what is right, and the tests compare with it.
   after a size error of the quotient only GnuCOBOL still stores the remainder (`divide_by_store`). For a
   picture with `P` only its digits are tested and stored, and for a numeric-edited item the digits of its
   picture before the point (`checked_value`).
+- **MOVE of a numeric-edited item to a number** is `Cobol.deEdit`, a port of `Editing::number` of
+  the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
+  read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
+- **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
+  item which they cover (`initialize_replacing`). With an item after `BY` it is the `MOVE`s of the IR.
+- **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
+  item first, and goes on with `continue` (`perform_varying_after`).
+- **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
+  (`inspected`). `REPLACING` and `CONVERTING` in such a number are refused, as for IBM a negative number keeps
+  its sign there also when it becomes zero, which a Java number cannot have.
+- **WHEN-COMPILED** is when the program started, as with `cobaltite run`: `Cobol.STARTED`, which takes the
+  time when `Cobol` is loaded. The property `cobaltite.clock` makes that clock a fixed one for tests.
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
   as it was, for which each `READ` would have to look at it.

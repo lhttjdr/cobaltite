@@ -13,6 +13,7 @@
 pub mod arithmetic;
 pub mod programs;
 pub mod undefined;
+pub mod unknown;
 mod calls;
 mod cics;
 mod dli;

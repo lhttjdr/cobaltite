@@ -88,6 +88,8 @@ pub struct Source {
     /// with the dialect `mf`. Files of directives are looked for in the folder of the project.
     pub directives: Vec<String>,
     pub sql: SqlPrecompiler,
+    /// Options of Pro*COBOL, as on its command line: `["MODE=ANSI"]`. Only with `sql` oracle.
+    pub precompiler_options: Vec<String>,
     pub dialog_system: DialogSystem,
     /// UTF-8 if empty.
     pub encoding: String,
@@ -108,6 +110,7 @@ impl Default for Source {
             syntax: s.syntax,
             directives: s.directives,
             sql: s.sql,
+            precompiler_options: Vec::new(),
             dialog_system: s.dialog_system,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
@@ -195,6 +198,8 @@ pub struct Override {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sql: Option<SqlPrecompiler>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub precompiler_options: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub dialog_system: Option<DialogSystem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
@@ -244,6 +249,12 @@ impl Config {
         };
         if not_mf(None, Some(&self.source.directives)) || self.overrides.iter().any(|o| not_mf(o.dialect, o.directives.as_ref())) {
             return Err(ConfigError::new("directives are only for the dialect mf"));
+        }
+        let not_oracle = |sql: Option<SqlPrecompiler>, options: Option<&Vec<String>>| {
+            sql.unwrap_or(self.source.sql) != SqlPrecompiler::Oracle && options.is_some_and(|o| !o.is_empty())
+        };
+        if not_oracle(None, Some(&self.source.precompiler_options)) || self.overrides.iter().any(|o| not_oracle(o.sql, o.precompiler_options.as_ref())) {
+            return Err(ConfigError::new("precompiler-options are only for sql = \"oracle\""));
         }
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));

@@ -1,6 +1,8 @@
 # Cobaltite
 
-本文是英文版 [`README.md`](../../README.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+[English](../../README.md) · 简体中文 · [日本語](../ja/README.md)
+
+本文是英文版 [`README.md`](../../README.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
 在命令行和桌面应用程序中读取、分析、执行和翻译 COBOL 程序。解析器最初是 [Koopa](https://sourceforge.net/projects/koopa/) 的 Rust 移植版，其余部分都构建于其上。
 
@@ -11,7 +13,7 @@
 ### 解析
 
 - 固定、自由、可变和 TANDEM（HP NonStop）格式，可生成语法树、XML，并支持 XPath 1.0 查询。
-- 一套文法覆盖 IBM Enterprise COBOL、ILE、Micro Focus（包括托管代码）、GnuCOBOL、 ACUCOBOL-GT、RM/COBOL、Fujitsu NetCOBOL、Hitachi COBOL2002、HP NonStop 和 ISO COBOL。
+- 一套文法覆盖 IBM Enterprise COBOL、ILE、Micro Focus（包括托管代码）、GnuCOBOL、ACUCOBOL-GT、RM/COBOL、Fujitsu NetCOBOL、Hitachi COBOL2002、HP NonStop 和 ISO COBOL。
 - 按要求展开 `COPY`（包括 `REPLACING`）、`REPLACE` 和 `EXEC SQL INCLUDE`，并遵循条件编译。
 - 指出因文法不认识而不得不跳过的文本。
 - 严格模式：对所选方言没有的语法发出警告。参见[方言](#方言)。
@@ -25,13 +27,14 @@
 - 数据使用：数据项在哪里被赋值和使用，从未被使用的值，以及未赋值就被使用的数据项。
 - 类型：按各编译器所接受的规则，找出类型或长度与其用法不符的数据项和常量。
 - 程序间调用：`CALL` 的实参是否与被调程序的 `USING` 相符，`EXEC CICS LINK` 和 `XCTL` 的 `COMMAREA` 是否与其 `DFHCOMMAREA` 相符，以及被调程序如何使用它们。
-- 执行程序（`cobaltite run`），按 IBM、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、 `ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行。输入可以[在文件中描述](input.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
-- 执行 COBOL 85 的[通信模块](communication.md)（不适用于 IBM）：`RECEIVE`、 `SEND` 和队列，也可以在同时运行的程序之间进行（`cobaltite mcs`）。
+- 执行程序（`cobaltite run`），按 IBM、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行。输入可以[在文件中描述](input.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
+- 执行 COBOL 85 的[通信模块](communication.md)（不适用于 IBM）：`RECEIVE`、`SEND` 和队列，也可以在同时运行的程序之间进行（`cobaltite mcs`）。
 - 通过以这类输入[执行程序](input.md#查找动态-sql)来找出动态 SQL（`cobaltite sql`），并将其与程序本身给出的内容区分开来。
-- 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT` 和 `CALL`，按 IBM 或 GnuCOBOL 的规则； [支持的内容](compatibility.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
-- 用 LLVM 将程序编译为本机程序（`cobaltite compile`），其行为与 `cobaltite run` 相同。此项工作已经开始：计算、条件、循环、段落、`CALL` 和顺序文件，其余的会被拒绝（报错）； [支持的内容](compatibility.md#编译程序)和[工作原理](native.md)。
+- 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT` 和 `CALL`，按 IBM 或 GnuCOBOL 的规则；[支持的内容](compatibility.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
+- 用 LLVM 将程序编译为本机程序（`cobaltite compile`），其行为与 `cobaltite run` 相同。此项工作已经开始：计算、条件、循环、段落、`CALL` 和顺序文件，其余的会被拒绝（报错）；[支持的内容](compatibility.md#编译程序)和[工作原理](native.md)。
+- 把项目的调用、外部程序、缺失的拷贝簿和拷贝簿的使用者导出为 CSV（`cobaltite export`），并借助桌面应用程序的索引查找调用者、被调用者、两个程序之间的路径、使用某个表的程序，以及谁复制了某个拷贝簿（`cobaltite find`）；[各列的说明](compatibility.md#导出项目以及在其中查找)。
 
-- 内置拷贝簿，涵盖 CICS、Db2、Pro\*COBOL、HiRDB、IBM MQ、OpenTP1、 Micro Focus 的 Dialog System 和 Language Environment，供手头没有厂商拷贝簿时使用。项目自身的拷贝簿始终优先。SQL 预编译器需要选择：在 `cobaltite.toml` 中用 `sql`，或者用 `--sql`。
+- 内置拷贝簿，涵盖 CICS、Db2、Pro\*COBOL、HiRDB、IBM MQ、OpenTP1、Micro Focus 的 Dialog System 和 Language Environment，供手头没有厂商拷贝簿时使用。项目自身的拷贝簿始终优先。SQL 预编译器需要选择：在 `cobaltite.toml` 中用 `sql`，或者用 `--sql`。
 
 ### 桌面应用程序
 
@@ -50,7 +53,7 @@
 
 尚未完成，你手上的版本可能还没有：
 
-- 执行程序：部分 `EXEC CICS` 和 DL/I、Micro Focus 和 GnuCOBOL 以外的屏幕、IBM 以外的国家字符数据项、 Micro Focus 的指针，以及部分内部函数尚不支持。全部内容见 [compatibility.md](compatibility.md#执行程序)。
+- 执行程序：部分 `EXEC CICS` 和 DL/I、Micro Focus 和 GnuCOBOL 以外的屏幕、IBM 以外的国家字符数据项、Micro Focus 的指针，以及部分内部函数尚不支持。全部内容见 [compatibility.md](compatibility.md#执行程序)。
 - 翻译为 Java 支持的更少，例如没有 `COMP-1` 和 `COMP-2`，也没有报表。
 
 ### 与 Java 版本的比较
@@ -144,9 +147,9 @@
 | Micro Focus | `MF:1` 至 `MF:22` | 这些是指令 `MFLEVEL` 的级别：12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为 Visual COBOL 3.0，22 为 Visual COBOL 8.0。保留字来自其手册和发行说明。缺少级别 23 和 24 |
 | Fujitsu NetCOBOL | `FUJITSU:10.2`、`10.4`、`11`、`11.1`、`12`、`13` | V10.2 至 V12.2 的保留字和发行说明；V13 新增的内容未经核对 |
 
-其他方言只有一套语法，根据其手册整理而成。记录布局不依赖于版本。手册对应哪些版本、哪些内容与编译器做过比较、各功能支持哪些内容，列于 [compatibility.md](compatibility.md)。各版本的发布时间见 [docs/dialect-history.md](../dialect-history.md)。
+其他方言只有一套语法，根据其手册整理而成。记录布局不依赖于版本。手册对应哪些版本、哪些内容与编译器做过比较、各功能支持哪些内容，列于 [compatibility.md](compatibility.md)。各版本的发布时间见 [dialect-history.md](dialect-history.md)。
 
-GnuCOBOL 的布局是 3.2 版在默认配置下的布局； `-std=ibm`、`-std=mf` 等选项会以其他大小存储二进制数据项。
+GnuCOBOL 的布局是 3.2 版在默认配置下的布局；`-std=ibm`、`-std=mf` 等选项会以其他大小存储二进制数据项。
 
 ## 命令行
 
@@ -183,7 +186,7 @@ npm run tauri dev      # run it
 npm run bundle         # make installers, in target/release/bundle
 ```
 
-`cobaltite-gui PROG.CBL` 打开一个文件及其项目，`cobaltite-gui <folder>` 打开一个文件夹。 **Run**（F9）在窗口内的终端中执行当前显示的程序；这由 `cobaltite` 完成，安装程序会一并安装它。应用程序中的帮助按钮会解释其功能。这些功能与 Java 应用程序功能的对比列于 [docs/gui-features.md](../gui-features.md)。
+`cobaltite-gui PROG.CBL` 打开一个文件及其项目，`cobaltite-gui <folder>` 打开一个文件夹。**Run**（F9）在窗口内的终端中执行当前显示的程序；这由 `cobaltite` 完成，安装程序会一并安装它。应用程序中的帮助按钮会解释其功能。这些功能与 Java 应用程序功能的对比列于 [gui-features.md](gui-features.md)。
 
 ## 语言服务器
 
@@ -213,13 +216,13 @@ vim.lsp.enable("cobaltite")
 
 ## 编译器规则
 
-数据项占用多少存储，以及其他一些因编译器而异的规则，也记录在文件中。对于未内置的编译器或选项，编写一个 `.toml` 文件写明不同之处，并通过 `--rules <file>` 传入，或在 `cobaltite.toml` 中指定。命令 `probe` 会编写一些程序来探明你的编译器的规则，并根据这些程序显示的结果生成这样的文件。命令 `rules` 列出某方言的规则，以及每条规则是用编译器测得的、来自其手册的、仅仅是假定的，还是标准未作规定的。参见 [docs/semantic-rules.md](../semantic-rules.md)。
+数据项占用多少存储，以及其他一些因编译器而异的规则，也记录在文件中。对于未内置的编译器或选项，编写一个 `.toml` 文件写明不同之处，并通过 `--rules <file>` 传入，或在 `cobaltite.toml` 中指定。命令 `probe` 会编写一些程序来探明你的编译器的规则，并根据这些程序显示的结果生成这样的文件。命令 `rules` 列出某方言的规则，以及每条规则是用编译器测得的、来自其手册的、仅仅是假定的，还是标准未作规定的。参见 [semantic-rules.md](semantic-rules.md)。
 
 ## 文法
 
-文法是 `.kg` 文件，来自 Koopa，位于 [crates/cobaltite-grammars/kg](../../crates/cobaltite-grammars/kg)。它们在运行时读取：要修改文法，复制该文件夹并用 `--grammars <folder>` 传入，或在应用程序中将其设为文法文件夹。无需编译。要添加一条语句或修改一条规则，只需一个扩展内置文法的小文件即可，参见 [docs/semantic-rules.md](../semantic-rules.md#changing-only-a-part-of-the-grammar)。
+文法是 `.kg` 文件，来自 Koopa，位于 [crates/cobaltite-grammars/kg](../../crates/cobaltite-grammars/kg)。它们在运行时读取：要修改文法，复制该文件夹并用 `--grammars <folder>` 传入，或在应用程序中将其设为文法文件夹。无需编译。要添加一条语句或修改一条规则，只需一个扩展内置文法的小文件即可，参见 [semantic-rules.md](semantic-rules.md#只修改文法的一部分)。
 
-它们与 Koopa 自身截至 2026 年 10 月 31 日的文法保持同步（[4fa7939](https://github.com/krisds/koopa/commit/4fa7939)），另外修正了 [issue 8](https://github.com/krisds/koopa/issues/8)（`PROCEDURE DIVISION USING` 一条 `COPY` 语句）和 [issue 15](https://github.com/krisds/koopa/issues/15) （`XML GENERATE` 的短语，以及函数实参中的下标），以及 `crates/cobaltite-parser/tests/issues.rs` 中的问题。还添加了大量 Koopa 作为“水”跳过的语法； `crates/cobaltite-semantics/tests/understood` 中有其示例。各方言的语法取自其手册。只有 GnuCOBOL 的语法与编译器所接受的内容做过比较。
+它们与 Koopa 自身截至 2026 年 10 月 31 日的文法保持同步（[4fa7939](https://github.com/krisds/koopa/commit/4fa7939)），另外修正了 [issue 8](https://github.com/krisds/koopa/issues/8)（`PROCEDURE DIVISION USING` 一条 `COPY` 语句）和 [issue 15](https://github.com/krisds/koopa/issues/15)（`XML GENERATE` 的短语，以及函数实参中的下标），以及 `crates/cobaltite-parser/tests/issues.rs` 中的问题。还添加了大量 Koopa 作为“水”跳过的语法；`crates/cobaltite-semantics/tests/understood` 中有其示例。各方言的语法取自其手册。只有 GnuCOBOL 的语法与编译器所接受的内容做过比较。
 
 所有方言共用这套文法，无论哪种方言，所有内容都会被解析。文法标出并非所有方言都有的部分：在规则的某部分之前写 `%only(MF GC)` 或 `%except(IBM)`。`%except(ISO<2002)` 用于 2002 年标准引入的内容，`%except(ISO>=2002)` 用于该标准删除的内容。使用 `--strict` 时，所选方言没有的语法会被报告，属于其保留字的名称也会被报告（除 ACUCOBOL-GT、RM/COBOL、Hitachi 和 2023 年标准外，其余方言的保留字均已知）。这并不完整：没有标记的语法也可能在某些方言中缺失。
 
@@ -227,7 +230,7 @@ vim.lsp.enable("cobaltite")
 
 ## 源代码编码
 
-源程序按 UTF-8 读取。其他编码请传入 `--encoding`（`GBK`、`Shift_JIS`、 `windows-1252` 等），或在应用程序的设置中选择编码。
+源程序按 UTF-8 读取。其他编码请传入 `--encoding`（`GBK`、`Shift_JIS`、`windows-1252` 等），或在应用程序的设置中选择编码。
 
 ## Crate
 
@@ -243,12 +246,13 @@ vim.lsp.enable("cobaltite")
 | `cobaltite-parser` | 带预处理的 COBOL 解析器：作为库使用时从这里开始 |
 | `cobaltite-xpath` | 语法树上的 XPath 1.0 |
 | `cobaltite-mcs` | [通信模块](communication.md)的消息队列，在单个进程中或作为服务 |
-| `cobaltite-rules` | 编译器之间的不同之处，作为[规则文件](../semantic-rules.md) |
+| `cobaltite-rules` | 编译器之间的不同之处，作为[规则文件](semantic-rules.md) |
 | `cobaltite-semantics` | 数据项、记录布局、名称解析 |
 | `cobaltite-project` | 项目：`cobaltite.toml`，以及其程序的索引 |
 | `cobaltite-ir`、`cobaltite-interp`、`cobaltite-runtime` | 执行程序：中间表示、解释器、算术运算和 `MOVE` |
 | `cobaltite-java` | 将程序翻译为 Java |
 | `cobaltite-llvm`、`cobaltite-native` | 用 LLVM 编译程序，以及编译后程序的运行时 |
+| `cobaltite-console` | 作为 `ACCEPT` 和 `DISPLAY` 屏幕的终端，用于 `cobaltite run` 和编译后的程序 |
 | `cobaltite-stage` | 运行文法测试（`.stage` 文件） |
 | `cobaltite-api`、`cobaltite-backend` | 桌面应用程序和语言服务器与之通信的部分 |
 | `cobaltite-cli` | `cobaltite` 命令 |
@@ -266,7 +270,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 该测试套件中的程序也会被执行，其测试结果与表格做比较：参见 [nist.rs](../../apps/cobaltite-cli/tests/nist.rs)，以及[尚未通过的部分](../todo.md#the-cobol-85-test-suite)。
 
-许多测试将结果与 Java 版本做比较，需要其源代码：放在与本仓库相邻的 `koopa` 文件夹中，或放在 `KOOPA_JAVA` 指定的文件夹中。凡 Java 的结果属于缺陷之处，期望结果已作更正。 Koopa 的文法测试在 `testdata/koopa` 中。
+许多测试将结果与 Java 版本做比较，需要其源代码：放在与本仓库相邻的 `koopa` 文件夹中，或放在 `KOOPA_JAVA` 指定的文件夹中。凡 Java 的结果属于缺陷之处，期望结果已作更正。Koopa 的文法测试在 `testdata/koopa` 中。
 
 ## 许可证
 

@@ -23,7 +23,7 @@ fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
         return None;
     }
     let usual = if n.digits <= 4 { 2 } else if n.digits <= 9 { 4 } else { 8 };
-    let is_other = matches!(n.repr, Repr::Binary | Repr::Native { .. }) && size != usual;
+    let is_other = matches!(n.repr, Repr::Binary | Repr::Native { .. } | Repr::Integer { .. }) && size != usual;
     // The picture has the digits of the PICTURE clause, not those which fit.
     let picture = shown(&Number { repr: Repr::Packed, ..*n }, 0);
     let (kind, picture) = match n.repr {
@@ -34,8 +34,9 @@ fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
         Repr::Zoned(SignPlace::First) => ("Zoned", picture + " LEADING"),
         Repr::Packed => ("Packed", picture),
         Repr::Binary => ("Binary", picture),
-        Repr::Native { is_little: true } => ("NativeBinary", picture),
-        Repr::Native { is_little: false } => ("BigNativeBinary", picture),
+        // An integer which takes all its bytes, such as an index: they are the same.
+        Repr::Native { is_little: true } | Repr::Integer { is_little: true } => ("NativeBinary", picture),
+        Repr::Native { is_little: false } | Repr::Integer { is_little: false } => ("BigNativeBinary", picture),
         _ => return None,
     };
     let more = if is_other { format!(", {size}") } else { String::new() };
@@ -221,7 +222,8 @@ impl Translator<'_> {
     /// Whether IS NUMERIC is true for such a number, which is not binary.
     pub fn is_valid(&mut self, n: &Number, p: &Place) -> Result<String> {
         let path = self.path(p)?;
-        let Some((text, (kind, picture))) = text_of_number(&path).zip(form(n, p.size)) else {
+        // With P in its PICTURE only its digits are stored.
+        let Some((text, (kind, picture))) = text_of_number(&path).zip(form(&crate::numbers::storage(*n), p.size)) else {
             return self.no(format!("whether {} is NUMERIC", p.name));
         };
         Ok(if n.signed || n.repr == Repr::Packed {

@@ -9,6 +9,7 @@ def directive =
     | listing
     | nonstop
     | fujitsu
+    | oracle
     )
     # A directive never includes the identification area or an inline comment.
     %upto { ( (@FIXED (<73.._> _)) | inlineCommentIndicator | eof ) }
@@ -552,6 +553,29 @@ private def cdfNumber = @NUMBER _ [++ ('.' ++ (@NUMBER _))]  end
 ## #############################################################################
 ## Source Listing Control Statements.
 ## -----------------------------------------------------------------------------
+
+## #############################################################################
+## Conditional precompilation of Pro*COBOL.
+## -----------------------------------------------------------------------------
+
+# EXEC ORACLE DEFINE, IFDEF, IFNDEF, ELSE and ENDIF (Pro*COBOL Programmer's Guide 10.2,
+# 2-18). Each must end with END-EXEC. Only those which are written on one line are
+# directives here; the semantics refuse the others, and refuse all of them where the
+# precompiler is not that of Oracle.
+def oracle =
+    [ sequenceNumber: (%not @FREE) (<1..6> _)+ ]
+    EXEC ORACLE
+    ( defines:   DEFINE symbol
+    | ifdef:     IFDEF symbol
+    | ifndef:    IFNDEF symbol
+    | otherwise: ELSE
+    | endif:     ENDIF
+    )
+    END-EXEC [.]
+
+  # "symbol is not case-sensitive"
+  where def symbol =  anything  end
+end
 
 def listing =
     [ sequenceNumber: (@FIXED | @VARIABLE) (<1..6> _)+ ]

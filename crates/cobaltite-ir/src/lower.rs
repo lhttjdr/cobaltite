@@ -41,6 +41,8 @@ const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
+    /// The options of the precompiler, if the SQL is for Pro*COBOL.
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
     pub programs_named: Vec<&'a str>,
@@ -114,6 +116,9 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The statements which DECLARE STATEMENT puts at a database: the name, AT, and whether
+    /// it is in this program.
+    pub statements_at: Vec<(String, Rc<Tree>, bool)>,
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
@@ -224,6 +229,7 @@ fn program<'a>(
     let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
     let l = lowerer.insert(Lowerer {
         program: p,
+        oracle: model.pro_cobol.then_some(model.oracle),
         id,
         programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
@@ -270,6 +276,7 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        statements_at: Vec::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
         cics_area: None,
@@ -344,6 +351,7 @@ fn program<'a>(
     }));
     values.extend(l.describe_screens());
     l.describe_outer_files();
+    l.statements_at(model);
     l.declared_cursors(&p.node);
     l.foreign_cursors(model);
     match &division {

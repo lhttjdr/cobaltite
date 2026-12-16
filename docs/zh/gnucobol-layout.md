@@ -1,6 +1,6 @@
 # GnuCOBOL 的记录布局
 
-本文是英文版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+本文是英文版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
 cobc 3.2 在其默认配置（`-std=default`）、64 位下如何布局记录。这就是 `--dialect GC` 所遵循的：大小在 [GC.toml](../../crates/cobaltite-rules/rules/GC.toml) 中，偏移在 [layout.rs](../../crates/cobaltite-semantics/src/layout.rs) 中。
 
@@ -42,3 +42,24 @@ cobc 3.2 在其默认配置（`-std=default`）、64 位下如何布局记录。
 另一个差异是，使用 `-std=ibm` 时，含有该数字的组项在有内容传送给它时，其长度也只按该数字计算。IBM 的手册说，除非记录中在它之后还有内容，否则它得到其所能容纳的全部内容。
 
 除此之外，使用 `-std=ibm` 时，表之后的数据项随出现次数移动，与 IBM 的编译器相同。使用 `-std=mf` 时，它们保持在为全部出现预留的空间之后，这是 Micro Focus 的默认行为，但在含有这种表的组项之后，它们会移动。使用 `-std=default` 时，表之后不能有任何内容。
+
+## 其他配置
+
+cobc 3.2 的其他 `-std` 也以同样方式测量过：64 位，种子 77 和 4242，各 25 个程序，还有它们的 `-strict` 形式。使用以下规则时没有差异：
+
+| `-std` | `--rules` | 与 `-std=default` 的不同 |
+| --- | --- | --- |
+| `default`、`cobol2002`、`cobol2014`、`xopen` | `GC` | |
+| `ibm` | `GC,GC+IBM` | `BINARY` 和 `COMP` 占 2、4 或 8 个字节 |
+| `mf` | `GC,GC+MF` | 二进制数据项占能容纳其数字位的最少字节数，也可以是 3、5、6 或 7；带 `PIC X(n)` 的 `COMP-5` 占 n 个字节；`SYNCHRONIZED` 不在任何数据项之前放松弛字节 |
+| `cobol85` | `GC,GC+COBOL85` | `SYNCHRONIZED` 不在任何数据项之前放松弛字节 |
+| `mvs`、`bs2000`、`realia` | `GC,GC+MVS` | `BINARY` 和 `COMP` 占 2、4 或 8 个字节 |
+| `acu` | `GC,GC+ACU` | `COMP-1` 是 2 个字节的二进制数据项 |
+| `rm` | `GC,GC+RM` | 上面两项都有 |
+| `gcos` | `GC,GC+GCOS` | 2、4 或 8 个字节，以及它自己的用法词：`COMP` 是 `COMP-3`，`COMP-1` 是 `BINARY-SHORT`，`COMP-2` 是 `BINARY-LONG`，`COMP-5` 和 `COMP-8` 是 `PACKED-DECIMAL`，`COMP-9` 是 `FLOAT`，`COMP-10` 是 `FLOAT-LONG`，`COMP-15` 是 `FLOAT-EXTENDED` |
+
+为了测量布局，该工具接受 `--std`，并在它自己的一个配置中把它传给 cobc：该配置包含那个 `-std` 的配置，并写到控制台，因为 `acu` 和 `realia` 否则会在屏幕上显示 `DISPLAY`。它用 `BINARY-DOUBLE UNSIGNED` 和 `ADDRESS OF` 找出数据项的位置，对某些配置不保留的词使用 `-freserved`，并略去 cobc 在该 `-std` 下不能编译的用法。`cobol85` 和 `xopen` 没有 `ADDRESS OF`，所以对它们用 `--words default` 把 `default` 的保留字交给 cobc；它们自己的保留字只有标准的别名。对 `gcos` 这做不到，因为它的词改变了用法的含义。解析器得到的是规则的词。
+
+没有测量 32 位，因为没有 32 位的 cobc。
+
+程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错），见 [todo.md](../todo.md#record-layouts-of-gnucobol)。

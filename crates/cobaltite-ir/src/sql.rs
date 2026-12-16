@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_runtime::{Decimal, Number, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
@@ -64,11 +65,27 @@ pub fn declared_uses(programs: &[Program], id: usize, cursor: usize) -> Option<&
     })
 }
 
-const OUTCOMES: [(&str, SqlOutcome); 3] =
-    [("NOT FOUND", SqlOutcome::NotFound), ("SQLERROR", SqlOutcome::Error), ("SQLWARNING", SqlOutcome::Warning)];
+const OUTCOMES: [(&str, SqlOutcome); 4] = [
+    ("NOT FOUND", SqlOutcome::NotFound),
+    ("NOTFOUND", SqlOutcome::NotFound),
+    ("SQLERROR", SqlOutcome::Error),
+    ("SQLWARNING", SqlOutcome::Warning),
+];
 
-/// Where WHENEVER goes to after a statement.
-pub(crate) type Whenever = Vec<(SqlOutcome, Rc<Tree>)>;
+/// What WHENEVER does after a statement (G E-68, 8-12). After DO PERFORM and DO CALL control
+/// goes on after the statement.
+#[derive(Clone)]
+pub(crate) enum WheneverAction {
+    /// GO TO a section or paragraph.
+    GoTo(Rc<Tree>),
+    Perform(Rc<Tree>),
+    /// The `doCall` node.
+    Call(Rc<Tree>),
+    Stop,
+}
+
+/// What WHENEVER does after a statement, for each outcome.
+pub(crate) type Whenever = Vec<(SqlOutcome, WheneverAction)>;
 
 /// Those for each statement: WHENEVER is for all which are after it in the
 /// source, up to the next one for the same outcome.
@@ -82,7 +99,15 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
                     let condition = text.trim_start_matches("WHENEVER").trim_start();
                     let Some((_, outcome)) = OUTCOMES.iter().find(|(name, _)| condition.starts_with(name)) else { continue };
                     now.retain(|(o, _)| o != outcome);
-                    now.extend(w.child_named("hostLabel").map(|label| (*outcome, label)));
+                    let words = text.split_whitespace().collect::<Vec<_>>();
+                    let action = match (w.child_named("hostLabel"), w.child_named("doCall")) {
+                        (Some(label), _) if words.contains(&"PERFORM") => Some(WheneverAction::Perform(label)),
+                        (Some(label), _) => Some(WheneverAction::GoTo(label)),
+                        (None, Some(call)) => Some(WheneverAction::Call(call)),
+                        (None, None) if words.last() == Some(&"STOP") => Some(WheneverAction::Stop),
+                        (None, None) => None,
+                    };
+                    now.extend(action.map(|a| (*outcome, a)));
                 }
                 None => {
                     out.insert(Rc::as_ptr(&c), now.clone());
@@ -104,7 +129,29 @@ pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
 
 /// The statement in EXEC SQL, with its kind.
 fn statement(exec: &Rc<Tree>) -> Result<Rc<Tree>> {
-    exec.child_named("sqlStatement").and_then(|s| nodes(&s).into_iter().next()).map_or_else(|| unsupported(exec), Ok)
+    let s = exec.child_named("sqlStatement");
+    s.and_then(|s| nodes(&s).into_iter().find(|n| !n.is_node_named("atDatabase"))).map_or_else(|| unsupported(exec), Ok)
+}
+
+/// The AT of Pro*COBOL before a statement, which is the node of the statement.
+fn at_of(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
+    statement.parent().and_then(|s| s.child_named("atDatabase"))
+}
+
+/// The declarations of statements of Pro*COBOL at a database, by their names.
+fn declared_statements(node: &Rc<Tree>, out: &mut Vec<(String, Rc<Tree>)>) {
+    for c in node.children() {
+        match c.name().unwrap_or_default() {
+            "sourceUnit" => {}
+            "execSQLStatement" => {
+                let Some(d) = c.descendant(&["sqlStatement", "declareStatementStatement"]) else { continue };
+                if let (Some(name), Some(at)) = (d.child_named("statementName"), at_of(&d)) {
+                    out.push((upper(&name), at));
+                }
+            }
+            _ => declared_statements(&c, out),
+        }
+    }
 }
 
 fn has_below(node: &Rc<Tree>, name: &str) -> bool {
@@ -115,7 +162,21 @@ impl Lowerer<'_> {
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
         // These only tell something to the precompiler.
-        let is_declaration = ["wheneverStatement", "declareCursorStatement", "declareTableStatement", "declareSectionStatement"];
+        let is_declaration = [
+            "wheneverStatement",
+            "declareCursorStatement",
+            "declareTableStatement",
+            "declareSectionStatement",
+            "declareDatabaseStatement",
+            "declareStatementStatement",
+        ];
+        let words = upper(&s);
+        let words = words.split_whitespace().collect::<Vec<_>>();
+        let action = words.get(if words.get(1) == Some(&"NOT") { 3 } else { 2 });
+        let is_of_oracle = words.get(1) == Some(&"NOTFOUND") || matches!(action, Some(&"STOP" | &"DO"));
+        if s.is_node_named("wheneverStatement") && is_of_oracle && self.oracle.is_none() {
+            return error(&s, format!("not supported: {}, as NOTFOUND, STOP and DO are of Pro*COBOL", text_of(&s)));
+        }
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
         }
@@ -131,7 +192,11 @@ impl Lowerer<'_> {
         }
         let describes = described.map(|d| self.descriptor(&d).map(Box::new)).transpose()?;
         let (mut uses, mut into) = (Vec::new(), Vec::new());
-        self.hosts(&s, false, &mut uses, &mut into)?;
+        if s.is_node_named("plsqlBlockStatement") {
+            self.block_hosts(&s, &mut uses)?;
+        } else {
+            self.hosts(&s, false, &mut uses, &mut into)?;
+        }
         let rows = self.sql_rows(&s, &uses, &into)?;
         let action = match s.name().unwrap_or_default() {
             "describeStatement" => {
@@ -145,7 +210,8 @@ impl Lowerer<'_> {
                 SqlAction::Describe { name: name.unwrap_or_default().replace(' ', "") }
             }
             "associateLocatorsStatement" | "allocateCursorStatement" | "includeStatement" => return unsupported(&s),
-            "callStatement" => SqlAction::Call,
+            // A block of PL/SQL can set its host variables as well, as a procedure can.
+            "callStatement" | "plsqlBlockStatement" => SqlAction::Call,
             "prepareStatement" => SqlAction::Prepare { name: upper(&*part(&s, "identifier")?), from: self.dynamic(&s, "FROM")? },
             "executeStatement" => SqlAction::ExecutePrepared { name: upper(&*part(&s, "identifier")?) },
             "executeImmediateStatement" => SqlAction::ExecuteImmediate { from: self.dynamic(&s, "IMMEDIATE")? },
@@ -166,6 +232,10 @@ impl Lowerer<'_> {
                         return error(&s, format!("not supported: {}, as USING has {m} host variables, but the query of {} has {n}", text_of(&s), c.name));
                     }
                 }
+                if c.is_foreign && matches!(c.at, Some(SqlText::Host(_))) {
+                    let why = "as the cursor is declared in another program, at the database which a host variable of that program names";
+                    return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+                }
                 SqlAction::Open { cursor }
             }
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
@@ -182,20 +252,60 @@ impl Lowerer<'_> {
         if let SqlAction::Prepare { from: SqlText::Host(h), .. } | SqlAction::ExecuteImmediate { from: SqlText::Host(h) } = &action {
             uses.retain(|u| u.name != h.name);
         }
+        let at = self.statement_at(&s, &action)?;
         let is_this = |k: &StepKind| matches!(k, StepKind::Statement(s) if s.child_named("execSQLStatement").is_some_and(|e| Rc::ptr_eq(&e, exec)));
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step })), exec);
-        for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
-            let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
-            if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
-                return error(exec, "not supported: WHENEVER which goes into a section of the DECLARATIVES, or out of it");
-            }
+        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at, oracle: self.oracle })), exec);
+        for (outcome, action) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let next = self.block();
-            self.end(End::Branch { condition: Condition::Sql(outcome), yes: self.starts[to], no: next }, exec, next);
+            let condition = Condition::Sql(outcome);
+            let label = match &action {
+                WheneverAction::GoTo(label) | WheneverAction::Perform(label) => {
+                    let Some(Definition::Procedure(to)) = self.definition(label)? else { return unsupported(label) };
+                    Some(to)
+                }
+                WheneverAction::Call(_) | WheneverAction::Stop => None,
+            };
+            if let (WheneverAction::GoTo(_), Some(to)) = (&action, label) {
+                if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
+                    return error(exec, "not supported: WHENEVER which goes into a section of the DECLARATIVES, or out of it");
+                }
+                self.end(End::Branch { condition, yes: self.starts[to], no: next }, exec, next);
+                continue;
+            }
+            let yes = self.block();
+            self.end(End::Branch { condition, yes, no: next }, exec, yes);
+            let end = match (action, label) {
+                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next },
+                (WheneverAction::Call(call), _) => self.whenever_call(&call, next)?,
+                _ => End::Stop,
+            };
+            self.end(end, exec, next);
         }
         Ok(())
+    }
+
+    /// The CALL of WHENEVER ... DO CALL, BY REFERENCE (G E-68, 8-13), which then goes on with
+    /// the block after it.
+    fn whenever_call(&mut self, call: &Rc<Tree>, then: BlockId) -> Result<End> {
+        let name = part(call, "subprogramName")?;
+        let program = match unquoted(&text_of(&name)) {
+            Some(Some(text)) if !text.is_empty() => Operand::Text(text.into_bytes()),
+            Some(_) => return unsupported(&name),
+            None => {
+                let why = "as the manual tells only that the name may have to be in quotes (G 8-13), and not what it is without them";
+                return error(&name, format!("not supported: DO CALL {}, {why}", text_of(&name)));
+            }
+        };
+        let mut arguments = Vec::new();
+        for a in call.children_named("bareHostParameterName") {
+            let (node, target) = self.host_item(&a)?;
+            let place = self.place_in(Some(target), &node, Vec::new())?;
+            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false });
+        }
+        Ok(End::Call { program, arguments, returning: None, then, otherwise: None })
     }
 
     /// Where a FETCH gets its rows from.
@@ -384,8 +494,9 @@ impl Lowerer<'_> {
         let from = all.iter().skip_while(|p| !matches!(p, Part::Word(w) if w == after)).skip(1).collect::<Vec<_>>();
         let [Part::Node(n)] = from.as_slice() else { return unsupported(s) };
         match n.name().unwrap_or_default() {
-            "hostParameterSpecification" => {
-                let (name, item) = self.host_item(&part(n, "hostParameterName")?)?;
+            "hostParameterSpecification" | "bareHostParameterSpecification" => {
+                let name = n.child_named("hostParameterName").or_else(|| n.child_named("bareHostParameterName"));
+                let (name, item) = self.host_item(&name.map_or_else(|| unsupported(n), Ok)?)?;
                 let value = match self.varchar(&name, item, false)? {
                     Some(v) => v,
                     None => {
@@ -398,6 +509,8 @@ impl Lowerer<'_> {
                 };
                 Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None }))
             }
+            // The quotes can be left out (G E-32).
+            "unquotedText" => Ok(SqlText::Literal(text_of(n))),
             "stringLiteral" => unquoted(&text_of(n)).flatten().map_or_else(|| unsupported(n), |t| Ok(SqlText::Literal(t))),
             _ => unsupported(n),
         }
@@ -432,6 +545,10 @@ impl Lowerer<'_> {
     /// Pro*COBOL by "DECLARE CURSOR" in the Programmer's Guide, and for HiRDB by the
     /// notes of DECLARE CURSOR in the SQL Reference.
     pub fn foreign_cursors(&mut self, model: &cobaltite_semantics::Model) {
+        let mut current_of = Vec::new();
+        for p in model.programs.iter().filter(|p| p.parent.is_none()) {
+            names_of_current_of(&p.node, &mut current_of);
+        }
         let own: Vec<String> = self.cursors.iter().map(|c| c.name.clone()).collect();
         let this = self.id;
         for (id, p) in model.programs.iter().enumerate().filter(|(id, _)| *id != this) {
@@ -450,6 +567,9 @@ impl Lowerer<'_> {
                 }
             }
         }
+        for c in &mut self.cursors {
+            c.current_of = current_of.contains(&c.name);
+        }
     }
 
     /// What its query uses is only there to tell that it uses something.
@@ -462,7 +582,70 @@ impl Lowerer<'_> {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
         };
-        Ok(Cursor { is_foreign: true, ..cursor_of(d, query)? })
+        // A host variable of the other program cannot be used here: OPEN refuses it.
+        let at = match (at_of(d), &query) {
+            (Some(at), _) if at.has_child("databaseName") => Some(self.database(&at)?),
+            (Some(at), _) => Some(SqlText::Host(one(text_of(&at)))),
+            (None, Query::Prepared(name)) => self.prepared_at(name, d).unwrap_or_else(|_| Some(SqlText::Host(one(name.clone())))),
+            (None, Query::Text { .. }) => None,
+        };
+        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query)? })
+    }
+
+    /// The database of AT, by its name or a host variable which has it.
+    fn database(&self, at: &Rc<Tree>) -> Result<SqlText> {
+        if let Some(name) = at.child_named("databaseName") {
+            return Ok(SqlText::Literal(upper(&name)));
+        }
+        match self.host(&part(at, "hostParameterSpecification")?)?.as_slice() {
+            [h] if h.occurs.is_none() => Ok(SqlText::Host(h.clone())),
+            _ => error(at, format!("not supported: {}, as its host variable is not one item", text_of(at))),
+        }
+    }
+
+    /// The database of the DECLARE STATEMENT of a prepared statement, which can be in any
+    /// program of the source.
+    fn prepared_at(&self, name: &str, used: &Rc<Tree>) -> Result<Option<SqlText>> {
+        let Some((_, at, is_own)) = self.statements_at.iter().find(|(n, ..)| n == name) else { return Ok(None) };
+        if !is_own && !at.has_child("databaseName") {
+            let why = format!("as the statement {name} is declared in another program, at the database which a host variable of that program names");
+            return error(used, format!("not supported: {}, {why}", text_of(used)));
+        }
+        self.database(at).map(Some)
+    }
+
+    /// The database at which a statement is executed.
+    fn statement_at(&self, s: &Rc<Tree>, action: &SqlAction) -> Result<Option<SqlText>> {
+        let own = at_of(s);
+        if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
+            return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
+        }
+        let declared = match action {
+            SqlAction::Prepare { name, .. } | SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => self.prepared_at(name, s)?,
+            _ => None,
+        };
+        match (own, declared) {
+            (Some(at), Some(_)) => error(&at, format!("not supported: {}, as the statement is declared at a database as well", text_of(&at))),
+            (Some(at), None) => self.database(&at).map(Some),
+            (None, declared) => Ok(declared),
+        }
+    }
+
+    /// The statements which DECLARE STATEMENT puts at a database, in all programs of the source.
+    pub fn statements_at(&mut self, model: &cobaltite_semantics::Model) {
+        for (id, p) in model.programs.iter().enumerate() {
+            let mut all = Vec::new();
+            declared_statements(&p.node, &mut all);
+            for (name, at) in all {
+                if self.statements_at.iter().any(|(n, ..)| *n == name) {
+                    if id == self.id {
+                        self.fail(Error { position: crate::syntax::position(&at), text: format!("the statement {name} is declared at a database twice") });
+                    }
+                    continue;
+                }
+                self.statements_at.push((name, at, id == self.id));
+            }
+        }
     }
 
     fn declared_cursor(&self, d: &Rc<Tree>) -> Result<Cursor> {
@@ -482,10 +665,38 @@ impl Lowerer<'_> {
                 Query::Text { text: text_of(&query), uses }
             }
         };
-        cursor_of(d, query)
+        let at = match (at_of(d), &query) {
+            (Some(at), Query::Prepared(statement)) if self.prepared_at(statement, d)?.is_some() => {
+                return error(&at, format!("not supported: {}, as the statement {statement} is declared at a database as well", text_of(&at)));
+            }
+            (Some(at), _) => Some(self.database(&at)?),
+            (None, Query::Prepared(statement)) => self.prepared_at(statement, d)?,
+            (None, Query::Text { .. }) => None,
+        };
+        Ok(Cursor { at, ..cursor_of(d, query)? })
     }
 
     // -- host variables ------------------------------------------------------
+
+    /// Those of a block of PL/SQL, each once. All have a colon: a name without one is of PL/SQL.
+    /// Which of them the block sets is only told by the description, as for CALL.
+    fn block_hosts(&self, node: &Rc<Tree>, uses: &mut Vec<Host>) -> Result<()> {
+        for c in node.children().into_iter().filter(|c| c.is_node()) {
+            if !c.is_node_named("hostParameterSpecification") {
+                self.block_hosts(&c, uses)?;
+                continue;
+            }
+            for h in self.host(&c)? {
+                if h.occurs.is_some() {
+                    return error(&c, format!("not supported: {}, as a table in a block of PL/SQL", text_of(&c)));
+                }
+                if !uses.iter().any(|u| u.name == h.name) {
+                    uses.push(h);
+                }
+            }
+        }
+        Ok(())
+    }
 
     /// `is_target`: those in the node get a value.
     fn hosts(&self, node: &Rc<Tree>, is_target: bool, uses: &mut Vec<Host>, into: &mut Vec<Host>) -> Result<()> {
@@ -494,7 +705,8 @@ impl Lowerer<'_> {
                 // The semantics resolve it only for Pro*COBOL.
                 "bareHostParameterSpecification" if !self.is_resolved_bare(&c) => {
                     let why = "as a host variable without its colon is one only for Pro*COBOL";
-                    return error(&c, format!("not supported: INTO {}, {why}", text_of(&c)));
+                    let what = if node.is_node_named("executeImmediateStatement") { text_of(&c) } else { format!("INTO {}", text_of(&c)) };
+                    return error(&c, format!("not supported: {what}, {why}"));
                 }
                 "hostParameterSpecification" | "bareHostParameterSpecification" | "hostParameterName" => {
                     let all = self.host(&c)?;
@@ -534,7 +746,9 @@ impl Lowerer<'_> {
         let Some((_, l)) = self.around(item.program) else { return Ok(None) };
         let items = &l.program.items;
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
-        if items[length].level != 49 || items[text].level != 49 {
+        // PIC X(n) VARYING of Pro*COBOL makes them at level 05 under an item of level 01 or 77 (G 4-21).
+        let is_varchar = |i: ItemId| items[i].level == 49 || items[i].is_varying_part();
+        if !is_varchar(length) || !is_varchar(text) {
             return Ok(None);
         }
         let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
@@ -643,12 +857,16 @@ impl Lowerer<'_> {
         let nothing = SqlArea {
             uses_state: uses("SQLSTATE"),
             uses_count: uses("SQLERRD"),
+            uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC", "SQLCA"].iter().any(|n| uses(n)),
             reads_total: subscripts.iter().any(|s| *s != Some(3)),
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
             ..SqlArea::default()
         };
         if !self.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))) {
             return Ok(nothing);
+        }
+        if let Some(o) = self.oracle.filter(|o| matches!(o.mode, Mode::Ansi | Mode::Ansi14)) {
+            return self.ansi_area(o, nothing);
         }
         let Some((l, code)) = self.outwards().find_map(|l| l.status_item(std::ptr::eq(l, self)).map(|c| (l, c))) else {
             let named = |name: &str| self.sqlca.iter().find(|p| p.name == name).cloned();
@@ -680,6 +898,79 @@ impl Lowerer<'_> {
             total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
+            ..nothing
+        })
+    }
+
+    /// The status variables of Pro*COBOL with MODE=ANSI or ANSI14: they depend on which of
+    /// SQLCODE, SQLSTATE and the SQLCA the program declares, and on whether that is in a
+    /// Declare Section (Pro*COBOL Programmer's Guide 10.2, Table 8-5 on 8-28). With
+    /// DECLARE_SECTION=NO each counts as declared in one.
+    fn ansi_area(&self, o: OracleOptions, nothing: SqlArea) -> Result<SqlArea> {
+        #[derive(Clone, Copy, PartialEq)]
+        enum Declared {
+            No,
+            Outside,
+            Inside,
+        }
+        use Declared::*;
+        let table = "(Pro*COBOL Programmer's Guide 10.2, Table 8-5 on 8-28)";
+        // The first program, from this one outwards, which declares any of them: GLOBAL in those
+        // around this one.
+        let found = self.outwards().find_map(|l| {
+            let items = &l.program.items;
+            let own = std::ptr::eq(l, self);
+            let find = |name: &str| {
+                (0..items.len()).find(|&i| {
+                    items[i].parent.is_none() && items[i].name.as_deref() == Some(name) && (own || items[i].global) && !l.program.is_in_type(i)
+                })
+            };
+            let all = [find("SQLCODE"), find("SQLSTATE"), find("SQLCA")];
+            all.iter().any(Option::is_some).then_some((l, all))
+        });
+        let Some((l, [code, state, area])) = found else {
+            let text = format!("not supported: SQL statements in a program which declares none of SQLCODE, SQLSTATE and SQLCA, with MODE=ANSI {table}");
+            return error(&self.program.node, text);
+        };
+        let items = &l.program.items;
+        let inside = cobaltite_semantics::pro_cobol::in_declare_section(l.program);
+        let declared = |i: Option<ItemId>| match i {
+            None => No,
+            Some(_) if !o.declare_section => Inside,
+            Some(i) if inside.contains(&i) => Inside,
+            Some(_) => Outside,
+        };
+        let (c, s, a) = (declared(code), declared(state), declared(area));
+        if let (Some(i), true) = (code, a != No) {
+            return error(&items[i].node, format!("not supported: both SQLCODE and the SQLCA, which Pro*COBOL does not support {table}"));
+        }
+        if let (Some(i), No, Outside, No) = (state, c, s, a) {
+            let text = format!("not supported: SQLSTATE outside a Declare Section, without SQLCODE or the SQLCA, which Pro*COBOL does not support {table}");
+            return error(&items[i].node, text);
+        }
+        // Each declared, but not recognized as a status variable.
+        let code_is = c != No && !(c == Outside && s == Inside);
+        let state_is = s == Inside;
+        if let (Some(i), true, Mode::Ansi14) = (state, state_is, o.mode) {
+            let text = "not supported: SQLSTATE with MODE=ANSI14, which Pro*COBOL Programmer's Guide 10.2 says on page 8-2 is not supported, \
+                        while its Table 8-5 on 8-28 takes it as a status variable";
+            return error(&items[i].node, text);
+        }
+        let place = |id: ItemId, subscripts: Vec<Expression>| {
+            let target = Target { program: l.id, definition: Definition::Item(id) };
+            let place = self.place_in(Some(target), &items[id].node, subscripts)?;
+            Ok(Place { name: items[id].name.clone().unwrap_or_default(), ..place })
+        };
+        let in_area = |name: &str| area.and_then(|a| (0..items.len()).find(|&i| items[i].name.as_deref() == Some(name) && l.program.record_of(i) == a));
+        let plain = |i: Option<ItemId>| i.map(|i| place(i, Vec::new())).transpose();
+        let third = in_area("SQLERRD").filter(|&i| items[i].occurs.is_some());
+        Ok(SqlArea {
+            code: plain(if code_is { code } else { in_area("SQLCODE") })?,
+            state: plain(state.filter(|_| state_is))?,
+            count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
+            message: plain(in_area("SQLERRML"))?.zip(plain(in_area("SQLERRMC"))?),
+            warnings: plain(in_area("SQLWARN"))?,
             ..nothing
         })
     }
@@ -725,6 +1016,8 @@ fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
         counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,
+        at: None,
+        current_of: false,
     })
 }
 
@@ -803,4 +1096,15 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
         out.push(place(group, start, end - start, Kind::Text));
     }
     (address, out)
+}
+
+/// The cursors of `CURRENT OF` in `node`, in upper case.
+fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>) {
+    for c in node.children() {
+        if c.is_node_named("cursorName") && node.is_node_named("where") {
+            out.push(upper(&c));
+        } else {
+            names_of_current_of(&c, out);
+        }
+    }
 }

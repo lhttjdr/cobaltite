@@ -125,7 +125,6 @@ A wrong rule does more harm than a missing one, so a file can say how its rules 
 - Evidence for something which has no value is an error.
 - What is not mentioned is shown as `-` by `cobaltite rules`, and is used as if it was
   known. So are some rules of the built-in files of which we have not noted the source.
-
 - `"open"` is for a standard which leaves something to compilers, or a manual which tells that the result
   cannot be foretold: the value is one which is possible. For `layout` and `check` this is the same as `assumed`. `run` does not name these.
 
@@ -247,7 +246,7 @@ All seven dialects are rule files now. Sizes and alignment were compared with th
 code before, for 144,648 combinations of dialect, usage, picture and sign: no
 differences.
 
-The real test were `-std=ibm` and `-std=mf` of GnuCOBOL, which we did not have
+The real test was `-std=ibm` and `-std=mf` of GnuCOBOL, which we did not have
 before. They are options of a compiler we can run, so they stand for the options
 of those we cannot. They are `GC+IBM` and `GC+MF`, and
 [compare_layouts.rs](../crates/cobaltite-semantics/examples/compare_layouts.rs) compares
@@ -373,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 55 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 57 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -397,8 +396,8 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 48 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 8 are not known, and the file
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 52 of them, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 5 are not known, and the file
 says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
@@ -424,12 +423,6 @@ Eleven rules have values which are only for Micro Focus:
   as `OPTIONAL`, and make it with the status 05 if it is not there, as the default directive `OPTIONAL-FILE` has it.
   `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35, and `EXTEND` of such a file is refused, as the manual
   makes the file in `OPEN` but the directive tells otherwise. The others have `"error"`, 35 for both.
-
-`screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
-[tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and
-`GC+MF` have `screens = "not-supported"`, as cobc shows other things with `-std=ibm` and `-std=mf` and these were not
-looked into.
-
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
   a sign in front if they can have one, also a `+`, and those of USAGE `DISPLAY` have it at the end: `12345-`. `COMP` has the digits of its picture, and `COMP-5` one more:
   512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
@@ -449,6 +442,11 @@ display-comp-5 = "as-described"
 ```
 
 With a program compiled with the directive `COMS85`, add `communication = "standard"`.
+
+`screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
+[tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and
+`GC+MF` have `screens = "not-supported"`, as cobc shows other things with `-std=ibm` and `-std=mf` and these were not
+looked into.
 
 - Programs are only executed if all rules are known which they depend on, and the message names
   those which are missing. For 12 of the rules it is found out whether a program does, see
@@ -481,7 +479,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 45 of the 51 rules in `run` (not `by-value`, `communication`, `pointers`, `environment`, and the two for Micro Focus, `comp-5` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 46 of the 57 rules in `run`, `run.files` and `run.sort` (not `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the two for Micro Focus, `comp-5` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

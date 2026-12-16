@@ -449,6 +449,16 @@ final class Cobol {
         return (negative ? "}JKLMNOPQR" : "{ABCDEFGHI").charAt(digit - '0');
     }
 
+    /** Whether all characters are among those of a CLASS in SPECIAL-NAMES. */
+    static boolean inClass(String field, String characters) {
+        for (char c : field.toCharArray()) {
+            if (characters.indexOf(c) < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static boolean isAlphabetic(String field) {
         return field.chars().allMatch(c -> c == ' ' || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
     }
@@ -800,12 +810,31 @@ final class Cobol {
 
     // -- ACCEPT, and the date and time --------------------------------------
 
-    /** What the date and time come from. A test can set another one. */
-    static Clock clock = Clock.systemDefaultZone();
+    /**
+     * The clock of CURRENT-DATE and ACCEPT FROM DATE. The property cobaltite.clock, such as
+     * {@code 2024-02-29T06:34:05.060Z,-03:30}, makes it a fixed one, already for STARTED.
+     */
+    static Clock clock = clockOf(System.getProperty("cobaltite.clock"));
+
+    private static Clock clockOf(String fixed) {
+        if (fixed == null) {
+            return Clock.systemDefaultZone();
+        }
+        String[] parts = fixed.split(",");
+        return Clock.fixed(java.time.Instant.parse(parts[0]), java.time.ZoneOffset.of(parts[1]));
+    }
 
     /** The date or time as digits, such as {@code now("yyyyMMdd")}. */
     static String now(String pattern) {
         return ZonedDateTime.now(clock).format(DateTimeFormatter.ofPattern(pattern));
+    }
+
+    /** When the program started, which FUNCTION WHEN-COMPILED gives, as the interpreter does. */
+    static final ZonedDateTime STARTED = ZonedDateTime.now(clock);
+
+    /** The same as {@code now}, for when the program started. */
+    static String started(String pattern) {
+        return STARTED.format(DateTimeFormatter.ofPattern(pattern));
     }
 
     /** The next line which is typed, as much as fits into a field. */
@@ -1088,6 +1117,11 @@ final class Cobol {
     }
 
     /** The digits of an integer, without its sign. */
+    static String digits(BigDecimal value, int count) {
+        String all = value.toBigInteger().abs().toString();
+        return all.length() >= count ? all.substring(all.length() - count) : "0".repeat(count - all.length()) + all;
+    }
+
     static String digits(long value, int count) {
         String all = Long.toString(value).replace("-", "");
         return all.length() >= count ? all.substring(all.length() - count) : "0".repeat(count - all.length()) + all;
@@ -1551,6 +1585,123 @@ final class Cobol {
 
     static String edit(long value, String picture, boolean commaIsPoint, boolean blankWhenZero) {
         return edit(BigDecimal.valueOf(value), picture, commaIsPoint, blankWhenZero);
+    }
+
+    /**
+     * The number which a numeric-edited item shows, as the interpreter has it (Editing::number).
+     * The codes are those of Editing::symbol_codes. Every character has to be one which its
+     * symbol can give.
+     */
+    static BigDecimal deEdit(String text, String codes, int scale) {
+        int count = 0;
+        char[] tags = new char[codes.length()];
+        char[] marks = new char[codes.length()];
+        for (int i = 0; i < codes.length(); count++) {
+            tags[count] = codes.charAt(i++);
+            if ("ZFLI.".indexOf(tags[count]) >= 0) {
+                marks[count] = codes.charAt(i++);
+            }
+        }
+        char fill = ' ';
+        boolean hasPlace = false;
+        StringBuilder points = new StringBuilder();
+        Character sign = null;
+        for (int k = 0; k < count; k++) {
+            if (tags[k] == 'Z' && marks[k] == '*') {
+                fill = '*';
+            }
+            hasPlace |= tags[k] == '9';
+            if (tags[k] == '.') {
+                points.append(marks[k]);
+            }
+            if (tags[k] == 'L' && sign == null) {
+                sign = marks[k];
+            }
+        }
+        boolean allSpaces = true;
+        boolean allZero = true;
+        for (char c : text.toCharArray()) {
+            allSpaces &= c == ' ';
+            allZero &= c == fill || (fill == '*' && points.indexOf(String.valueOf(c)) >= 0);
+        }
+        if (allSpaces || (!hasPlace && allZero)) {
+            return BigDecimal.valueOf(0, scale);
+        }
+        BigInteger value = BigInteger.ZERO;
+        boolean negative = false;
+        boolean started = false;
+        boolean inString = false;
+        int at = 0;
+        for (int k = 0; k < count; k++) {
+            char tag = tags[k];
+            int width = tag == 'V' ? 0 : tag == 'C' || tag == 'D' ? 2 : 1;
+            if (at + width > text.length()) {
+                throw new NumberFormatException("'" + text + "' is not what its picture shows");
+            }
+            String part = text.substring(at, at + width);
+            at += width;
+            char c = part.isEmpty() ? 0 : part.charAt(0);
+            boolean isSign = sign != null && (c == sign || (sign == '+' && c == '-'));
+            boolean isDigit = c >= '0' && c <= '9';
+            boolean isRight;
+            switch (tag) {
+                case '9' -> {
+                    isRight = isDigit;
+                }
+                case 'L', 'Z' -> {
+                    // The first of several signs has no digit itself.
+                    boolean isFirst = tag == 'L' && !inString;
+                    inString = true;
+                    negative |= c == '-';
+                    isRight = isFirst ? c == fill || isSign : isDigit || (!started && (c == fill || isSign));
+                    if (isFirst) {
+                        isDigit = false;
+                    } else if (!isDigit) {
+                        value = value.multiply(BigInteger.TEN);
+                    }
+                }
+                case 'I' -> {
+                    negative |= c == '-';
+                    isRight = c == marks[k] || (!started && (c == fill || isSign));
+                    isDigit = false;
+                }
+                case '.' -> {
+                    started = true;
+                    isRight = c == marks[k];
+                    isDigit = false;
+                }
+                case 'V' -> {
+                    started = true;
+                    isRight = true;
+                    isDigit = false;
+                }
+                case 'F' -> {
+                    char f = marks[k];
+                    if (f == '+' || f == '-') {
+                        negative |= c == '-';
+                        isRight = c == '-' || c == (f == '+' ? '+' : ' ');
+                    } else {
+                        isRight = c == f;
+                    }
+                    isDigit = false;
+                }
+                default -> {
+                    boolean isNegative = part.equals(tag == 'C' ? "CR" : "DB");
+                    negative |= isNegative;
+                    isRight = isNegative || part.equals("  ");
+                    isDigit = false;
+                }
+            }
+            // Only places for digits take them.
+            if (isDigit) {
+                started = true;
+                value = value.multiply(BigInteger.TEN).add(BigInteger.valueOf(c - '0'));
+            }
+            if (!isRight) {
+                throw new NumberFormatException("'" + text + "' is not what its picture shows");
+            }
+        }
+        return new BigDecimal(negative ? value.negate() : value, scale);
     }
 
     /** A number in a picture such as ZZ,ZZ9.99-. */

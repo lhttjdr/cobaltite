@@ -15,6 +15,8 @@ import java.io.*;
 
 public class Runner {
     public static void main(String[] names) throws Exception {
+        // Before Cobol is loaded, which takes the time when the program started from it.
+        System.setProperty("cobaltite.clock", "2024-02-29T06:34:05.060Z,-03:30");
         PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), false, "ISO-8859-1");
         for (String name : names) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();

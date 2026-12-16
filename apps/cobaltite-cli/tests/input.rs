@@ -203,6 +203,44 @@ PROGRAM Q
     assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/input.md.\n"));
 }
 
+/// A parameter which the description does not have is not known, but it can be part of the
+/// text of a statement: the tables are found from the rest.
+#[test]
+fn sql_known_in_part() {
+    let p = Place::new("sql-part");
+    p.write("r.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 TABNAME PIC X(8).
+01 TXT PIC X(60) VALUE SPACES.
+LINKAGE SECTION.
+01 COND PIC X(20).
+PROCEDURE DIVISION USING COND.
+MAIN SECTION.
+    EXEC SQL SELECT NAME INTO :TABNAME FROM CONFIG END-EXEC.
+    MOVE 'DELETE FROM ' TO TXT(1:12).
+    MOVE TABNAME TO TXT(13:8).
+    MOVE ' WHERE ' TO TXT(21:7).
+    MOVE COND TO TXT(28:20).
+    PERFORM CLEAR.
+    GOBACK.
+CLEAR SECTION.
+    EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+");
+    p.write("a.toml", "format = 1\n[[sql]]\nstatement = 'SELECT ... FROM CONFIG'\nrows = [['T24']]\n");
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "db2", "--input", "a.toml", "--all", "r.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""));
+    let out = out.replace(&format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR), "");
+    let expected = "  r.cob:20:5: EXECUTE IMMEDIATE :TXT
+      is DELETE FROM T24      WHERE …
+      only part of its text is known, so what it does is not
+";
+    assert!(out.contains(expected), "{out}");
+    assert!(out.contains("CLEAR writes T24, from part of the text, with a.toml"), "{out}");
+}
+
 /// The program of a transaction which START starts comes after the task, by
 /// `--transaction` or by the description.
 #[test]
@@ -232,4 +270,60 @@ fn started_tasks_of_a_project() {
     p.write("in.toml", "format = 1\n[cics]\n");
     let (code, out, messages) = p.run(&["run", "--project", ".", "--input", "in.toml", "p.cob", "q.cob"]);
     assert_eq!((code, out.as_str()), (0, "EXEC CICS START TRANSID('CU09')\nfirst\nsecond\n"), "{messages}");
+}
+
+/// END_OF_FETCH of Pro*COBOL from the command line, and from a project, where the command line
+/// comes after it.
+#[test]
+fn precompiler_options() {
+    let p = Place::new("precompiler-options");
+    p.write(
+        "p.cob",
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
+         01 NAME PIC X(5).\n01 C PIC -(9)9.\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :NAME FROM CUST END-EXEC.\n\
+         MOVE SQLCODE TO C.\n    DISPLAY C.\n",
+    );
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = []\n");
+    let run = |more: &[&str]| p.run(&[&["run", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "in.toml"], more, &["p.cob"]].concat());
+    assert_eq!(run(&[]), (0, "      1403\n".into(), String::new()));
+    assert_eq!(run(&["--precompiler-option", "END_OF_FETCH=100"]), (0, "       100\n".into(), String::new()));
+    let (code, _, messages) = run(&["--precompiler-option", "END_OF_FETCH=99"]);
+    assert!(code == 2 && messages.contains("END_OF_FETCH=99 is neither 100 nor 1403"), "{messages}");
+    let (code, _, messages) = p.run(&["run", "--precompiler-option", "MODE=ANSI", "p.cob"]);
+    assert!(code == 2 && messages.contains("--precompiler-option is only for --sql oracle"), "{messages}");
+
+    p.write("cobaltite.toml", "[source]\nformat = \"free\"\nsql = \"oracle\"\nprecompiler-options = [\"END_OF_FETCH=100\"]\n[copybooks]\nexpand = true\n");
+    let project = |more: &[&str]| p.run(&[&["run", "--project", ".", "--input", "in.toml"], more, &["p.cob"]].concat());
+    assert_eq!(project(&[]), (0, "       100\n".into(), String::new()));
+    assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
+}
+
+/// Pro*COBOL: the database of AT, by its name or what a host variable has, is shown after the
+/// table, apart from its name.
+#[test]
+fn sql_at_a_database() {
+    let p = Place::new("sql-at");
+    p.write("t.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 DB PIC X(8) VALUE 'SALES'.
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL DECLARE REMOTE DATABASE END-EXEC.
+    EXEC SQL AT REMOTE DELETE FROM EMP@LINK END-EXEC.
+    EXEC SQL AT :DB UPDATE DEPT SET N = 1 END-EXEC.
+    EXEC SQL INSERT INTO LOG VALUES (1) END-EXEC.
+    GOBACK.
+");
+    let answers = "[[sql]]\nstatement = 'AT REMOTE DELETE ...'\nsqlcode = 0\n\
+        [[sql]]\nstatement = 'AT :DB UPDATE ...'\nwith = { DB = 'SALES' }\nsqlcode = 0\n\
+        [[sql]]\nstatement = 'INSERT ...'\nsqlcode = 0\n";
+    p.write("a.toml", &format!("format = 1\n{answers}"));
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    assert!(out.contains("MAIN writes EMP through the database link LINK at the database REMOTE\n"), "{out}");
+    assert!(out.contains("MAIN writes DEPT at the database SALES\n"), "{out}");
+    assert!(out.contains("MAIN writes LOG\n"), "{out}");
 }

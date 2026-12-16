@@ -46,8 +46,9 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
     for c in node.children() {
         match c.name().unwrap_or_default() {
             "" => {}
-            // For another precompiler it is not a name.
-            "bareHostParameterSpecification" if !pro_cobol => {}
+            // For another precompiler it is not a name, nor in a block of PL/SQL, which has its
+            // own variables.
+            "bareHostParameterSpecification" if !pro_cobol || within.iter().any(|w| w == "plsqlBlockStatement") => {}
             "hostLabel" => out.push(HostName {
                 node: c.clone(),
                 qualifiers: Vec::new(),
@@ -78,8 +79,9 @@ fn sql_access(within: &[String]) -> Access {
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
         _ if is("executeInto") => Access::Write,
-        // Only the procedure knows which of its parameters it sets.
-        _ if is("callStatement") || is("descriptorName") => Access::Any,
+        // Only the procedure knows which of its parameters it sets, the block of PL/SQL which of
+        // its host variables, and the program of WHENEVER ... DO CALL which of its own.
+        _ if is("callStatement") || is("plsqlBlockStatement") || is("descriptorName") || is("doCall") => Access::Any,
         _ => Access::Read,
     }
 }
@@ -106,12 +108,14 @@ fn cursor(exec: &Rc<Tree>, statement: &str) -> Option<String> {
 /// Whether the statement sets SQLCODE and the like; not if it is only for the
 /// precompiler.
 pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
-    const DECLARATIONS: [&str; 5] = [
+    const DECLARATIONS: [&str; 7] = [
         "includeStatement",
         "wheneverStatement",
         "declareCursorStatement",
         "declareTableStatement",
         "declareSectionStatement",
+        "declareDatabaseStatement",
+        "declareStatementStatement",
     ];
     exec.is_node_named("execSQLStatement")
         && first_below(exec, "sqlStatement").is_some_and(|s| !DECLARATIONS.iter().any(|d| s.has_child(d)))

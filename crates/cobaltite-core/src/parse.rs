@@ -168,6 +168,15 @@ struct Balancer {
     open: Vec<usize>,
 }
 
+/// What a balancer finding nothing came to (see `Parse::balancer_detect`).
+struct NoPair {
+    limiters: u64,
+    limits_cleared: u64,
+    seen: usize,
+    asked_stack: bool,
+    asked_balance: bool,
+}
+
 struct Limiter {
     id: u64,
     parser: P,
@@ -406,7 +415,28 @@ pub struct Parse<'g> {
     words: Recent<(Place, Word)>,
     outcomes: FastMap<(usize, P), Outcome>,
     limits: FastMap<Limit, bool>,
+    /// How often `limits` was cleared, and how often a limiter was tried.
+    limits_cleared: u64,
+    limits_tried: u64,
+    /// Where none of these limiters is, as found in `limits` before it was
+    /// cleared this often: by the place, the balance number and the limiters.
+    no_limits: FastMap<(usize, usize, bool, u64), (u64, u64)>,
+    /// Counts what trying something may do besides reading: stopping at a
+    /// limiter, and taking note of a rule which matched.
+    effects: u64,
+    /// Where a balancer found nothing to open or close, as in `no_limits`
+    /// and by the balancer, with how far it read and what it asked; by
+    /// `usize::MAX` for where none of the balancers did.
+    no_pairs: FastMap<(usize, usize, bool, bool, u64, usize), NoPair>,
     numbers: Numbers,
+    /// The last [`Parse::balance_number`], after the numbers it was made of,
+    /// and the `balancers_changed` it was made at.
+    balance: (Vec<u64>, u64, u64),
+    /// Counts the changes to what the balancers remember, to which there are,
+    /// and to whether they are being told about a token.
+    balancers_changed: u64,
+    /// A number for the limiters there are, in their order.
+    limiters_number: u64,
     /// Set when a parser looked at the stack or at what was accepted before,
     /// and when it looked at the pairs which are open. What it finds may then
     /// be different the next time.
@@ -506,7 +536,15 @@ impl<'g> Parse<'g> {
             words: Recent::new(1024),
             outcomes: FastMap::default(),
             limits: FastMap::default(),
+            limits_cleared: 0,
+            limits_tried: 0,
+            no_limits: FastMap::default(),
+            effects: 0,
+            no_pairs: FastMap::default(),
             numbers: Numbers::default(),
+            balance: (Vec::new(), 0, u64::MAX),
+            balancers_changed: 0,
+            limiters_number: 0,
             asked_stack: Cell::new(false),
             asked_balance: false,
             units: Vec::new(),
@@ -1083,10 +1121,10 @@ impl<'g> Parse<'g> {
         if let Some(token) = token {
             if !self.notifications_in_progress && !self.observers.is_empty() {
                 self.notifications_in_progress = true;
-                for i in 0..self.observers.len() {
-                    self.balancer_pushed(self.observers[i], &token);
-                }
+                self.balancers_changed += 1;
+                self.notify_pushed(&token);
                 self.notifications_in_progress = false;
+                self.balancers_changed += 1;
             }
         }
     }
@@ -1098,10 +1136,12 @@ impl<'g> Parse<'g> {
                 if !t.is_skipped() {
                     let t = t.clone();
                     self.notifications_in_progress = true;
+                    self.balancers_changed += 1;
                     for i in 0..self.observers.len() {
                         self.balancer_popping(self.observers[i], &t);
                     }
                     self.notifications_in_progress = false;
+                    self.balancers_changed += 1;
                 }
             }
         }
@@ -1125,35 +1165,59 @@ impl<'g> Parse<'g> {
         self.limits_enabled = false;
         let mut at_limit = false;
         // Trying one may add others, but these are gone again afterwards.
+        // What the balancers remember only changes when a limiter is tried.
+        let mut balance = self.balance_number();
+        let place = (self.generation, self.position, self.is_set(Opt::NoSkip), balance);
+        if let Some(&(known, cleared)) = self.no_limits.get(&place) {
+            if cleared == self.limits_cleared && known == self.limiters_number {
+                self.limits_enabled = true;
+                return false;
+            }
+        }
+        let tried = self.limits_tried;
         for idx in 0..self.limiters.len() {
-            if self.is_at_limiter(idx) {
+            if self.is_at_limiter(idx, &mut balance) {
                 at_limit = true;
+                self.effects += 1;
                 let l = self.limiters.remove(idx);
                 self.limiters.insert(0, l);
+                self.renumber_limiters();
                 break;
             }
         }
         self.limits_enabled = true;
+        // When all of them were known, they all are the next time.
+        if !at_limit && tried == self.limits_tried {
+            if self.no_limits.len() > MOST_FINDINGS {
+                self.no_limits.clear();
+            }
+            self.no_limits.insert(place, (self.limiters_number, self.limits_cleared));
+        }
         at_limit
     }
 
-    fn is_at_limiter(&mut self, idx: usize) -> bool {
+    /// Is the stream at this limiter? `balance` is the [`Parse::balance_number`]
+    /// as it is, and afterwards.
+    fn is_at_limiter(&mut self, idx: usize, balance: &mut u64) -> bool {
         let Limiter { id: limiter, parser, ref head } = self.limiters[idx];
         let head = head.clone();
-        let balance = self.balance_number();
+        let before = *balance;
         let (generation, position, no_skip) = (self.generation, self.position, self.is_set(Opt::NoSkip));
-        let limit = Limit { generation, position, no_skip, limiter, balance };
+        let limit = Limit { generation, position, no_skip, limiter, balance: before };
         if let Some(&hit) = self.limits.get(&limit) {
             return hit;
         }
+        self.limits_tried += 1;
         self.bookmark();
         let hit = self.accepts_closure(parser, head);
         self.rewind();
         // Balancers may have noticed something. They should do so again the
         // next time, even if that gives the same answer.
-        if self.balance_number() == balance {
+        *balance = self.balance_number();
+        if *balance == before {
             if self.limits.len() > MOST_FINDINGS {
                 self.limits.clear();
+                self.limits_cleared += 1;
             }
             self.limits.insert(limit, hit);
         }
@@ -1169,12 +1233,28 @@ impl<'g> Parse<'g> {
         if self.observers.is_empty() {
             return 0;
         }
-        let mut number = self.notifications_in_progress as u64;
-        for &b in &self.observers {
-            let balancer = self.balancers[b].as_ref().unwrap();
-            number = self.numbers.of(number, balancer.pushed.number());
-            number = self.numbers.of(number, balancer.popped.number());
+        // Most of the time, it is the same as the last time.
+        let parts = || {
+            let numbers = self.observers.iter().map(|&b| self.balancers[b].as_ref().unwrap());
+            std::iter::once(self.notifications_in_progress as u64)
+                .chain(numbers.flat_map(|b| [b.pushed.number(), b.popped.number()]))
+        };
+        if self.balance.2 == self.balancers_changed {
+            debug_assert!(parts().eq(self.balance.0.iter().copied()), "a change to the balancers went unnoticed");
+            return self.balance.1;
         }
+        if parts().eq(self.balance.0.iter().copied()) {
+            self.balance.2 = self.balancers_changed;
+            return self.balance.1;
+        }
+        let mut parts: Vec<u64> = parts().collect();
+        let mut number = parts[0];
+        for &part in &parts[1..] {
+            number = self.numbers.of(number, part);
+        }
+        std::mem::swap(&mut self.balance.0, &mut parts);
+        self.balance.1 = number;
+        self.balance.2 = self.balancers_changed;
         number
     }
 
@@ -1324,12 +1404,22 @@ impl<'g> Parse<'g> {
         let id = self.next_limiter_id;
         self.next_limiter_id += 1;
         self.limiters.insert(0, Limiter { id, parser, head: self.head.clone() });
+        self.renumber_limiters();
         id
+    }
+
+    fn renumber_limiters(&mut self) {
+        let mut number = 0;
+        for i in 0..self.limiters.len() {
+            number = self.numbers.of(number, self.limiters[i].id);
+        }
+        self.limiters_number = number;
     }
 
     fn remove_limiter(&mut self, id: u64) {
         if let Some(idx) = self.limiters.iter().position(|l| l.id == id) {
             self.limiters.remove(idx);
+            self.renumber_limiters();
         }
     }
 
@@ -1390,6 +1480,7 @@ impl<'g> Parse<'g> {
     /// `pending`. It is in the rules on the stack, and in others `inside` of
     /// these.
     fn reach(&mut self, i: usize, inside: Option<&Inside>) {
+        self.effects += 1;
         let around = || Around { head: self.head.clone(), inside: inside.cloned() };
         if i < self.reached.from {
             if self.reached.before.is_none() {
@@ -2106,11 +2197,14 @@ impl<'g> Parse<'g> {
         );
         // HoldingTarget.addObserver
         self.observers.push(b);
+        self.balancers_changed += 1;
         if !self.notifications_in_progress {
             self.notifications_in_progress = true;
+            self.balancers_changed += 1;
             let last = self.last_pushed_token().cloned().map(Data::Token);
             self.balancer_start(b, last);
             self.notifications_in_progress = false;
+            self.balancers_changed += 1;
         }
         // Balancer.accepts
         self.push_frame(FrameItem::Balancer(b));
@@ -2121,6 +2215,7 @@ impl<'g> Parse<'g> {
         }
         if let Some(i) = self.observers.iter().position(|&o| o == b) {
             self.observers.remove(i);
+            self.balancers_changed += 1;
         }
         self.balancers[b] = None;
         accepted
@@ -2149,18 +2244,101 @@ impl<'g> Parse<'g> {
         could_open
     }
 
+    /// Looks for what opens or closes a pair here. Where nothing did, the
+    /// same comes of it as long as all it depends on is the same: the tokens,
+    /// the limiters and the balancers. Then it does what it did again, without
+    /// trying, if it did nothing more than reading and asking.
     fn balancer_detect(&mut self, b: usize, data: Option<Data>) {
-        if self.balancer_try_closing(b) {
-            let pair = *self.bal(b).open.last().unwrap();
-            self.balancer_push(b, data, Kind::Close, pair);
-        } else {
-            for pair in 0..self.bal(b).pairs.len() {
-                if self.balancer_try_opening(b, pair) {
-                    self.balancer_push(b, data, Kind::Open, pair);
-                    break;
-                }
+        let balance = self.balance_number();
+        let no_skip = self.is_set(Opt::NoSkip);
+        let place = (self.generation, self.position, no_skip, self.limits_enabled, balance, b);
+        if let Some(known) = self.no_pairs.get(&place) {
+            if known.limits_cleared == self.limits_cleared && known.limiters == self.limiters_number {
+                self.seen = self.seen.max(known.seen);
+                self.asked_stack.set(self.asked_stack.get() || known.asked_stack);
+                self.asked_balance |= known.asked_balance;
+                return;
             }
         }
+        let (effects, tried, messages) = (self.effects, self.limits_tried, self.message_count());
+        let seen = std::mem::take(&mut self.seen);
+        let asked_stack = self.asked_stack.replace(false);
+        let asked_balance = std::mem::take(&mut self.asked_balance);
+        let found = if self.balancer_try_closing(b) {
+            let pair = *self.bal(b).open.last().unwrap();
+            self.balancer_push(b, data, Kind::Close, pair);
+            true
+        } else {
+            let opened = (0..self.bal(b).pairs.len()).find(|&pair| self.balancer_try_opening(b, pair));
+            if let Some(pair) = opened {
+                self.balancer_push(b, data, Kind::Open, pair);
+            }
+            opened.is_some()
+        };
+        let known = NoPair {
+            limiters: self.limiters_number,
+            limits_cleared: self.limits_cleared,
+            seen: self.seen,
+            asked_stack: self.asked_stack.get(),
+            asked_balance: self.asked_balance,
+        };
+        self.seen = self.seen.max(seen);
+        self.asked_stack.set(known.asked_stack || asked_stack);
+        self.asked_balance |= asked_balance;
+        let alike = (self.generation, self.effects, self.limits_tried, self.message_count()) == (place.0, effects, tried, messages);
+        if !found && alike {
+            if self.no_pairs.len() > MOST_FINDINGS {
+                self.no_pairs.clear();
+            }
+            self.no_pairs.insert(place, known);
+        }
+    }
+
+    /// Tells the balancers about a token which was read. Where none of them
+    /// found anything, the same comes of it as long as all it depends on is
+    /// the same, as in [`Parse::balancer_detect`]: then telling them only
+    /// does again what it did besides reading.
+    fn notify_pushed(&mut self, token: &TokenRef) {
+        let balance = self.balance_number();
+        let no_skip = self.is_set(Opt::NoSkip);
+        let place = (self.generation, self.position, no_skip, self.limits_enabled, balance, usize::MAX);
+        if let Some(known) = self.no_pairs.get(&place) {
+            if known.limits_cleared == self.limits_cleared && known.limiters == self.limiters_number {
+                self.seen = self.seen.max(known.seen);
+                self.asked_stack.set(self.asked_stack.get() || known.asked_stack);
+                self.asked_balance |= known.asked_balance;
+                return;
+            }
+        }
+        let before = (self.balancers_changed, self.effects, self.limits_tried, self.message_count());
+        let seen = std::mem::take(&mut self.seen);
+        let asked_stack = self.asked_stack.replace(false);
+        let asked_balance = std::mem::take(&mut self.asked_balance);
+        for i in 0..self.observers.len() {
+            self.balancer_pushed(self.observers[i], token);
+        }
+        let known = NoPair {
+            limiters: self.limiters_number,
+            limits_cleared: self.limits_cleared,
+            seen: self.seen,
+            asked_stack: self.asked_stack.get(),
+            asked_balance: self.asked_balance,
+        };
+        self.seen = self.seen.max(seen);
+        self.asked_stack.set(known.asked_stack || asked_stack);
+        self.asked_balance |= asked_balance;
+        let after = (self.balancers_changed, self.effects, self.limits_tried, self.message_count());
+        if self.generation == place.0 && before == after {
+            if self.no_pairs.len() > MOST_FINDINGS {
+                self.no_pairs.clear();
+            }
+            self.no_pairs.insert(place, known);
+        }
+    }
+
+    fn message_count(&self) -> usize {
+        let messages = self.messages.borrow();
+        messages.warnings.len() + messages.errors.len()
     }
 
     fn balancer_start(&mut self, b: usize, last: Option<Data>) {
@@ -2204,6 +2382,7 @@ impl<'g> Parse<'g> {
                 Kind::Close => bal.open.push(m.pair),
             }
             bal.popped.push(m, &mut self.numbers);
+            self.balancers_changed += 1;
         }
     }
 
@@ -2218,6 +2397,7 @@ impl<'g> Parse<'g> {
                 }
             }
             bal.pushed.push(m, &mut self.numbers);
+            self.balancers_changed += 1;
         }
     }
 
@@ -2232,6 +2412,7 @@ impl<'g> Parse<'g> {
             }
         }
         bal.pushed.push(Match { data, kind, pair, number }, &mut self.numbers);
+        self.balancers_changed += 1;
     }
 
     fn was_just_closed(&self, b: usize) -> bool {

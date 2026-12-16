@@ -128,13 +128,15 @@ impl WordDirectives {
                 _ => None,
             };
             match (name.as_str(), text) {
-                ("MF" | "MFLEVEL", Some(level)) => {
+                // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
+                // (HRCDRHCDIR4E).
+                ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
                     self.no_mf = false;
                     // Levels of which the words are known; another changes nothing.
                     self.mf_level = level.parse().ok().filter(|l| (1..=22).contains(l)).or(self.mf_level);
                 }
-                ("MF" | "MFLEVEL", None) => self.no_mf = false,
-                ("NOMF" | "NOMFLEVEL", _) => self.no_mf = true,
+                ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
+                ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
                 ("ANS85", _) | ("COBOL370" | "ENTCOBOL" | "MVS" | "OS390", _) | ("SAA", Some("2")) => self.no_ans85 = false,
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
@@ -652,7 +654,21 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).collect()
+        // What only the files of a format have (HRLHLHPDF209, HRLHLHPDF401 and HRLHLHRWRI0G of
+        // Enterprise Developer 11.0): the grammar does not know which format a file has.
+        let flag = this.word_directives.flags_errors().filter(|f| self.name == "MF" && matches!(*f, "OSVS" | "DOSVS" | "VSC2"));
+        let formats = tree.filter(|_| flag.is_some()).map(|t| by_file_formats(t, flag.unwrap_or_default())).unwrap_or_default().into_iter().filter_map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let flag = flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1155,6 +1171,94 @@ fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
             }
             todo.push(c);
         }
+    }
+    found
+}
+
+/// What only the files of a format have, which the grammar does not know: where it is, and what
+/// is flagged there. A file is of the format which its SELECT names, a sort file if an SD
+/// describes it, and a report file if its FD has a REPORT clause.
+fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)> {
+    let find = |t: &Rc<Tree>, name: &str| {
+        let mut todo = vec![t.clone()];
+        while let Some(n) = todo.pop() {
+            for c in n.children().into_iter().rev() {
+                if c.is_node_named(name) {
+                    return Some(c);
+                }
+                todo.push(c);
+            }
+        }
+        None
+    };
+    let file_name = |t: &Rc<Tree>| find(t, "fileName").map(|n| n.program_text().trim().to_ascii_uppercase());
+    let word = |t: &Rc<Tree>, words: &[&str]| {
+        t.tokens().into_iter().find(|k| words.iter().any(|w| k.text().eq_ignore_ascii_case(w)))
+    };
+    let mut found = Vec::new();
+    let mut organizations: BTreeMap<String, String> = BTreeMap::new();
+    let mut sorts: BTreeSet<String> = BTreeSet::new();
+    let mut selects: Vec<(Rc<Tree>, String)> = Vec::new();
+    let mut descriptions: Vec<(Rc<Tree>, String)> = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children() {
+            match c.name() {
+                Some("selectStatement") => {
+                    if let Some(name) = file_name(&c) {
+                        let organization = find(&c, "organizationClause").and_then(|o| word(&o, &["LINE", "RELATIVE", "INDEXED"]));
+                        if let Some(o) = organization {
+                            organizations.insert(name.clone(), o.text().to_ascii_uppercase());
+                        }
+                        selects.push((c.clone(), name));
+                    }
+                }
+                Some("fdFileDescriptionEntry" | "sdFileDescriptionEntry") => {
+                    if let Some(name) = file_name(&c) {
+                        if c.is_node_named("sdFileDescriptionEntry") {
+                            sorts.insert(name.clone());
+                        }
+                        descriptions.push((c.clone(), name));
+                    }
+                }
+                _ => {}
+            }
+            if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    for (entry, name) in &descriptions {
+        let is_fd = entry.is_node_named("fdFileDescriptionEntry");
+        if is_fd && flag == "VSC2" && find(entry, "reportClause").is_some() {
+            // Of a report file (HRLHLHRWRI0G): what OS/VS COBOL has, which VS COBOL II lacks.
+            found.extend(find(entry, "recordingMode").and_then(|m| m.start_token()).map(|t| (t, "recording mode of a report file")));
+            found.extend(find(entry, "dataRecords").and_then(|m| m.start_token()).map(|t| (t, "DATA RECORDS of a report file")));
+        }
+        if !is_fd {
+            continue;
+        }
+        let Some(organization) = organizations.get(name) else { continue };
+        if organization == "LINE" {
+            found.extend(entry.start_token().map(|t| (t, "line sequential file description entry")));
+        }
+        // Only FIXED and VARIABLE are in the format of relative and indexed files, none at all
+        // in that of line sequential files (HRLHLHPDF401).
+        let what = match organization.as_str() {
+            "LINE" => "recording mode of a line sequential file",
+            "RELATIVE" => "recording mode of a relative file",
+            _ => "recording mode of an indexed file",
+        };
+        found.extend(find(entry, "recordingMode").and_then(|m| word(&m, &["F", "V", "U", "S"])).map(|t| (t, what)));
+    }
+    for (select, name) in &selects {
+        if !sorts.contains(name) {
+            continue;
+        }
+        // Of a sort file (HRLHLHPDF209, format 5).
+        found.extend(find(select, "assignClause").and_then(|a| word(&a, &["EXTERNAL", "DYNAMIC"])).map(|t| (t, "EXTERNAL or DYNAMIC after ASSIGN TO of a sort file")));
+        // SORT STATUS is flagged wherever it is.
+        found.extend(find(select, "fileStatusClause").and_then(|s| word(&s, &["FILE"])).map(|t| (t, "FILE STATUS of a sort file")));
     }
     found
 }

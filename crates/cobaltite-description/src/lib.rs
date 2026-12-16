@@ -74,8 +74,8 @@ pub struct Description {
     pub sql: Vec<Answer>,
     /// For SQL statements without an answer, if they do not get anything.
     pub other_sql: Option<Ending>,
-    /// The SQLCODE if there are no more rows.
-    pub not_found: i32,
+    /// The SQLCODE if there are no more rows, if the description says it.
+    pub not_found: Option<i32>,
 }
 
 #[derive(Clone, Debug)]
@@ -130,6 +130,9 @@ pub enum Rest {
     LowValues,
     /// Zeros in numbers, and spaces in others.
     Initialized,
+    /// Not known: the bytes which `values` do not give can only be moved on as characters, as
+    /// into the text of a dynamic SQL statement, which is then known only in part.
+    Unknown,
 }
 
 /// What a program does which is not there.
@@ -336,7 +339,7 @@ impl Description {
             calls: Vec::new(),
             sql: Vec::new(),
             other_sql: None,
-            not_found: 100,
+            not_found: None,
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -496,8 +499,9 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "not-found" => {
-                self.not_found = integer(key, item)?;
-                if self.not_found <= 0 {
+                let code = integer(key, item)?;
+                self.not_found = Some(code);
+                if code <= 0 {
                     return Err(("not-found must be more than zero".into(), item.span()));
                 }
             }
@@ -585,7 +589,7 @@ fn parameter((table, span): Entry) -> Read<Parameter> {
             "value" => value = Some(value_of(key, item)?),
             "values" => values = items(key, item)?,
             "rest" => {
-                let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized)];
+                let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized), ("unknown", Rest::Unknown)];
                 rest = Some(choice(key, item, &all, "")?);
             }
             _ => return Err(unknown(key, "a parameter", item)),

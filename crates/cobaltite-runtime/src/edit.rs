@@ -88,6 +88,41 @@ impl Editing {
         Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false })
     }
 
+    /// The symbols, for code which checks or makes edited characters as this
+    /// module does, such as the Java of a program. One or two characters each,
+    /// in the order of the picture, without `P`:
+    ///
+    /// | Symbol | Code |
+    /// | --- | --- |
+    /// | `9`, or a position of an alphanumeric-edited item | `9` |
+    /// | `Z` or `*`, which put this character for leading zeros | `Z` and ` ` or `*` |
+    /// | a single `+`, `-` or currency sign | `F` and that character |
+    /// | one of several, which go in front of the first digit | `L` and that character |
+    /// | `,`, `0`, `/`, and a space for `B` | `I` and that character |
+    /// | the decimal point | `.` and that character |
+    /// | `V` | `V` |
+    /// | `CR` | `C` |
+    /// | `DB` | `D` |
+    pub fn symbol_codes(&self) -> String {
+        let mut out = String::new();
+        for s in &self.symbols {
+            let (code, c) = match *s {
+                Symbol::Place => ('9', None),
+                Symbol::Suppress(c) => ('Z', Some(c)),
+                Symbol::Fixed(c) => ('F', Some(c)),
+                Symbol::Floating(c) => ('L', Some(c)),
+                Symbol::Insert(c) => ('I', Some(c)),
+                Symbol::Point(c) => ('.', Some(c)),
+                Symbol::AssumedPoint => ('V', None),
+                Symbol::Credit => ('C', None),
+                Symbol::Debit => ('D', None),
+            };
+            out.push(code);
+            out.extend(c.map(char::from));
+        }
+        out
+    }
+
     /// How many digits it has, and how many of them are decimals.
     pub(crate) fn size(&self) -> (usize, usize) {
         (self.digits as usize, self.scale.max(0) as usize)
@@ -398,6 +433,19 @@ mod tests {
         for picture in ["ZPPZ", "ZZPP.", "PPZZ", "PP--", "PP$$", "VPP99-", "Z9VPP", "99PPBV", "PP"] {
             assert!(!is_valid(picture), "{picture}");
         }
+    }
+
+    #[test]
+    fn symbol_codes() {
+        let codes = |picture: &str, comma_is_point| Editing::numeric(picture, 4, 2, comma_is_point, false).unwrap().symbol_codes();
+        assert_eq!(codes("Z9V99", false), "Z 9V99");
+        assert_eq!(codes("**9.99CR", false), "Z*Z*9..99C");
+        assert_eq!(codes("$$,$$9.99DB", false), "L$L$I,L$L$9..99D");
+        assert_eq!(codes("+9B0/9-", false), "F+9I I0I/9F-");
+        assert_eq!(codes("--99", false), "L-L-99");
+        assert_eq!(codes("ZZ.Z9,99", true), "Z Z I.Z 9.,99");
+        assert_eq!(codes("99PP", false), "99");
+        assert_eq!(Editing::text("XXBXX/X").unwrap().symbol_codes(), "99I 99I/9");
     }
 
     #[test]

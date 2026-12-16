@@ -72,7 +72,8 @@ pub fn from_here(file: &str) -> String {
 /// The sources are read as the options say, or as a project does.
 pub enum Reader<'a> {
     Options(&'a Options, CobolParser),
-    Project(Project, Session),
+    /// With the options of Pro*COBOL from the command line.
+    Project(Project, Session, &'a [String]),
 }
 
 /// A source without mistakes.
@@ -85,6 +86,8 @@ pub struct Source {
     pub hirdb: bool,
     /// Whether the SQL is for Pro*COBOL.
     pub pro_cobol: bool,
+    /// Its options, where it is.
+    pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// The directives of Micro Focus from outside the source.
     pub directives: Arc<cobaltite_semantics::Directives>,
 }
@@ -106,7 +109,7 @@ impl Reader<'_> {
         }
         let project = Project::open(folder);
         let project = project.map_err(|e| wrong(format!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display())))?;
-        Ok(Reader::Project(project, Session::default()))
+        Ok(Reader::Project(project, Session::default(), &o.precompiler_options))
     }
 
     /// Reports the mistakes.
@@ -126,17 +129,22 @@ impl Reader<'_> {
                     return Ok(None);
                 }
                 let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
-                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), directives: o.directives.clone() }))
+                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), oracle: o.oracle, directives: o.directives.clone() }))
             }
-            Reader::Project(project, session) => {
+            Reader::Project(project, session, options) => {
                 let full = full_name(file);
-                let settings = project.settings_for(Path::new(&*full));
+                let mut settings = project.settings_for(Path::new(&*full));
+                // Those of the command line come after those of the project.
+                if !options.is_empty() {
+                    settings.precompiler_options.push(options.to_vec());
+                }
                 let failed = |e: cobaltite_api::ApiError| {
                     complain(&e.message);
                     ExitCode::from(3)
                 };
                 let rules = session::rules(&settings).map_err(failed)?;
                 let directives = session::directives(&settings).map_err(failed)?;
+                let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings).map_err(failed)?;
                 let told = |(token, text): &(Option<TokenRef>, String)| match token.as_ref().map(|t| t.start()) {
                     Some(p) => {
@@ -151,7 +159,7 @@ impl Reader<'_> {
                     complain(&format!("Could not parse {}", file.display()));
                     return Ok(None);
                 };
-                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, directives }))
+                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, oracle, directives }))
             }
         }
     }
@@ -185,11 +193,11 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     let (mut lowered, mut sources, mut models) = (Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
-        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, directives }) = reader.read(file)? else {
+        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, oracle, directives }) = reader.read(file)? else {
             code = 1;
             continue;
         };
-        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, directives, ..Default::default() });
+        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, oracle, directives, ..Default::default() });
         match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8 }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));

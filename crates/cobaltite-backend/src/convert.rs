@@ -35,6 +35,8 @@ pub struct Retained {
     pub mode: Mode,
     /// Brings names of its own.
     pub sql: SqlPrecompiler,
+    /// The options of Pro*COBOL from outside the sources.
+    pub oracle: cobaltite_rules::oracle::OracleOptions,
     pub transactions: Arc<HashMap<String, String>>,
     /// Those of Micro Focus from outside the source.
     pub directives: Arc<cobaltite_grammars::dialects::Directives>,
@@ -475,7 +477,7 @@ fn message(severity: Severity, token: Option<&TokenRef>, text: &str, b: &Builder
 /// Converts a parse outcome. `resource` is the file's path, as given to the
 /// parser. Without `is_shown`, the tree and the categories and tags of the
 /// tokens are left out.
-pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &ParserSettings, directives: Arc<cobaltite_grammars::dialects::Directives>, is_shown: bool) -> Converted {
+pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &ParserSettings, directives: Arc<cobaltite_grammars::dialects::Directives>, oracle: cobaltite_rules::oracle::OracleOptions, is_shown: bool) -> Converted {
     let upper = |(id, program): (&String, &String)| (id.trim().to_uppercase(), program.trim().to_uppercase());
     let transactions = Arc::new(settings.transactions.iter().map(upper).collect());
     let mut b = Builder {
@@ -533,7 +535,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, transactions, directives, file, node_ids, spans },
+        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, file, node_ids, spans },
     }
 }
 

@@ -54,3 +54,106 @@ fn only_numbers_used_before_they_are_set_are_areas() {
     assert!(!java.contains("binaryOneArea"), "{java}");
     assert!(java.contains("\"\\000\\000\\000\\000\""), "{java}");
 }
+
+/// A paragraph which is performed at the start, before anything is set, and again later.
+const PERFORMED: &str = "01 AFTER-SHOW PIC 9(3).
+01 READ-IN-SHOW PIC 9(3).
+01 GROUPED.
+ 05 G-NUMBER PIC 9(2).
+ 05 G-TEXT PIC X.
+01 MINUS PIC S9 VALUE -2.";
+
+const PERFORMING: &str = "PERFORM SHOW. MOVE 1 TO AFTER-SHOW. MOVE 2 TO READ-IN-SHOW. PERFORM SHOW.
+    DISPLAY AFTER-SHOW. ADD 1 TO AFTER-SHOW. PERFORM SHOW. DISPLAY AFTER-SHOW.
+    MOVE 5 TO G-NUMBER. MOVE MINUS TO GROUPED. DISPLAY G-NUMBER '|' G-TEXT. STOP RUN.
+SHOW.
+    DISPLAY 'SHOWN ' READ-IN-SHOW.";
+
+#[test]
+fn after_a_perform_only_what_may_be_unset_before_it() {
+    check_groups("performed", &[vec![source("PERFORMED", PERFORMED, PERFORMING)]], &[]);
+    let java = &translated_together(&[source("PERFORMED", PERFORMED, PERFORMING)], Dialect::Ibm).unwrap()[0].source;
+    // SHOW does not use it, so the PERFORM at the start does not matter after it is set.
+    assert!(java.contains("int afterShow") && !java.contains("afterShowArea"), "{java}");
+    // SHOW uses it before it is set.
+    assert!(java.contains("readInShowArea"), "{java}");
+}
+
+/// Numbers which are only used by their values: what the interpreter reads from their bytes
+/// at the start, low-values for IBM, is 0, so they are fields with it.
+const BY_VALUE: &str = "01 COUNTED PIC 9(3).
+01 TABLE-ONE.
+ 05 ELEMENT PIC 9(2) OCCURS 3.
+01 COMPARED PIC 9(3).
+01 SHOWN PIC 9(3) VALUE 0.
+01 I PIC 9 VALUE 1.";
+
+const BY_VALUE_USED: &str = "ADD 1 TO COUNTED. IF COUNTED > 0 MOVE COUNTED TO SHOWN END-IF. DISPLAY SHOWN.
+    ADD 5 TO ELEMENT (2). COMPUTE SHOWN = ELEMENT (I) + ELEMENT (2) + COUNTED. DISPLAY SHOWN.
+    IF COMPARED = SPACES DISPLAY 'SPACES' ELSE DISPLAY 'NOT SPACES' END-IF. STOP RUN.";
+
+#[test]
+fn numbers_used_by_their_values_are_fields() {
+    let packed = source("PACKED", "01 P PIC S9(3) COMP-3.\n01 SHOWN PIC S9(3) VALUE 0.", "COMPUTE SHOWN = P + 1. DISPLAY SHOWN. STOP RUN.");
+    check_groups("by-value", &[vec![source("BYVALUE", BY_VALUE, BY_VALUE_USED)], vec![packed.clone()]], &[]);
+    let java = &translated_together(&[source("BYVALUE", BY_VALUE, BY_VALUE_USED)], Dialect::Ibm).unwrap()[0].source;
+    assert!(java.contains("int counted") && !java.contains("countedArea"), "{java}");
+    assert!(!java.contains("elementArea") && !java.contains("tableOneArea"), "{java}");
+    // A comparison with SPACES looks at its characters.
+    assert!(java.contains("comparedArea"), "{java}");
+    // All zeros are not a packed number: it stays in an area, and the program fails where it
+    // is read, as in the interpreter.
+    let java = &translated_together(&[packed], Dialect::Ibm).unwrap()[0].source;
+    assert!(java.contains("pArea"), "{java}");
+}
+
+/// A program which starts anew has the same values again: after CANCEL, and when it is INITIAL.
+#[test]
+fn by_value_again_after_cancel() {
+    let sub = |name: &str, initial: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}{initial}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 COUNTED PIC 9(3).\n01 SHOWN PIC 9(3) VALUE 0.\nPROCEDURE DIVISION.\n\
+             ADD 1 TO COUNTED. MOVE COUNTED TO SHOWN. DISPLAY '{name} ' SHOWN. GOBACK.\n"
+        )
+    };
+    let main = source("AGAIN", "01 W PIC X.", "CALL 'COUNTER'. CALL 'COUNTER'. CANCEL 'COUNTER'. CALL 'COUNTER'.
+        CALL 'FRESH'. CALL 'FRESH'. STOP RUN.");
+    let all = vec![main, sub("COUNTER", ""), sub("FRESH", " IS INITIAL")];
+    check_groups("by-value-again", &[all.clone()], &[]);
+    let java = translated_together(&all, Dialect::Ibm).unwrap();
+    for class in java.iter().filter(|c| c.source.contains("counted")) {
+        assert!(class.source.contains("int counted") && !class.source.contains("countedArea"), "{}", class.source);
+    }
+}
+
+/// Each occurrence of a small table is followed alone, if its subscripts are numbers.
+const TABLES: &str = "01 FULL-TABLE.
+ 05 FULL-ELEMENT PIC 9(2) OCCURS 2.
+01 HALF-TABLE.
+ 05 HALF-ELEMENT PIC 9(2) OCCURS 2.
+01 VARIED-TABLE.
+ 05 VARIED-ELEMENT PIC 9(2) OCCURS 2.
+01 LOOP-TABLE.
+ 05 LOOP-ELEMENT PIC 9(2) OCCURS 2.
+01 I PIC 9 VALUE 2.";
+
+const TABLES_USED: &str = "MOVE 1 TO FULL-ELEMENT (1). MOVE 2 TO FULL-ELEMENT (2). DISPLAY FULL-ELEMENT (2) FULL-ELEMENT (1).
+    MOVE 3 TO HALF-ELEMENT (1). DISPLAY HALF-ELEMENT (1) '|' HALF-ELEMENT (2).
+    MOVE 4 TO VARIED-ELEMENT (1). DISPLAY VARIED-ELEMENT (I).
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 MOVE I TO LOOP-ELEMENT (I) END-PERFORM. DISPLAY LOOP-ELEMENT (1).
+    STOP RUN.";
+
+#[test]
+fn occurrences_of_small_tables() {
+    check_groups("tables", &[vec![source("TABLES", TABLES, TABLES_USED)]], &[]);
+    let java = &translated_together(&[source("TABLES", TABLES, TABLES_USED)], Dialect::Ibm).unwrap()[0].source;
+    // Both are set by subscripts which are numbers before they are used.
+    assert!(!java.contains("fullTableArea") && !java.contains("fullElementArea"), "{java}");
+    // The second one is used before it is set.
+    assert!(java.contains("halfTableArea") || java.contains("halfElementArea"), "{java}");
+    // A subscript which is not a number uses both, and one is not set.
+    assert!(java.contains("variedTableArea") || java.contains("variedElementArea"), "{java}");
+    // A loop sets none of them as far as the analysis knows (docs/todo.md).
+    assert!(java.contains("loopTableArea") || java.contains("loopElementArea"), "{java}");
+}

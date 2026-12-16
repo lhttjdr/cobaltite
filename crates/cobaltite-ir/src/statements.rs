@@ -285,6 +285,8 @@ impl Lowerer<'_> {
             "execDLIStatement" => self.dli(&s),
             "entryStatement" => self.entry_statement(&s),
             "execSQLStatement" => self.sql(&s, context),
+            // It only tells how the precompiler works, or the semantics refuse it.
+            "execTextDataStatement" if sem::oracle_option(&s).is_some() => Ok(()),
             "jsonGenerateStatement" | "xmlGenerateStatement" => self.generate_markup(&s, context),
             "jsonParseStatement" => self.parse_json(&s, context),
             "xmlParseStatement" => self.parse_xml(&s, context),

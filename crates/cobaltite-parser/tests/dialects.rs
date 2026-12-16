@@ -809,6 +809,35 @@ fn notes_of_os_vs_cobol() {
     assert_eq!(count(&tree, "moveStatement"), 0);
 }
 
+/// What NOTE comments out has no literals: a quote in it, as in `DON'T`, starts none, so the
+/// note ends at its period all the same (HRLHLHPDFA05), in fixed and free format.
+#[test]
+fn notes_with_quotes() {
+    let fixed = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+                 \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
+                 \x20          NOTE IT'S A COMMENT, WITHOUT A PERIOD AT THE END\n\
+                 \x20      SECOND-ONE.\n\
+                 \x20          DISPLAY 'X Y'. NOTE DON'T. DISPLAY \"IT'S\".\n\
+                 \x20          NOTE \"HALF. DISPLAY 'Z'.\n\
+                 \x20          STOP RUN.\n";
+    let free = "$SET OSVS\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nFIRST-ONE.\n\
+                NOTE IT'S A COMMENT.\nDISPLAY 'X Y'. NOTE DON'T. DISPLAY \"IT'S\".\nNOTE \"HALF. DISPLAY 'Z'.\nSTOP RUN.\n";
+    for (source, format) in [(fixed, SourceFormat::FIXED), (free, SourceFormat::FREE)] {
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { format, strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?}", r.errors);
+        assert_eq!(r.warnings.len(), 0, "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
+        let tree = r.tree.unwrap();
+        // In free format there is no area A: NOTE as the first sentence only comments up to the
+        // period, and DISPLAY 'X Y' is code.
+        assert_eq!(count(&tree, "notedParagraph"), 1, "{source}");
+        assert_eq!(count(&tree, "noteStatement"), 2, "{source}");
+        assert_eq!(count(&tree, "displayStatement"), 3, "{source}");
+        assert_eq!(count(&tree, "stopStatement"), 1, "{source}");
+    }
+}
+
 
 /// What DIALECT, MF and ANS85 do to the reserved words of Micro Focus: DIALECT"OSVS" sets NOMF,
 /// NOANS85 and OSVS (HRCDRHCDIRBA), DIALECT"DOSVS" NOMF, NOANS85 and DOSVS
@@ -830,6 +859,8 @@ fn micro_focus_without_its_own_words() {
     assert_eq!(with("$SET NOMF\n", evaluate, ""), ["EVALUATE"]);
     assert_eq!(with("$SET NOANS85\n", evaluate, ""), ["EVALUATE"]);
     assert_eq!(with("$SET NOMF NOANS85\n", evaluate, ""), [""; 0]);
+    // NOMF is NOLANGLEVEL since Visual COBOL 11.0 (HRCDRHCDIR4E).
+    assert_eq!(with("$SET NOLANGLEVEL NOANS85\n", evaluate, ""), [""; 0]);
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", evaluate, ""), [""; 0]);
     assert_eq!(with("$SET DIALECT\"VSC22\"\n", evaluate, ""), ["EVALUATE"]);
     assert_eq!(with("$SET DIALECT\"VSC23\"\n", evaluate, ""), ["EVALUATE"]);
@@ -880,6 +911,7 @@ fn levels_of_micro_focus() {
     assert_eq!(with("$SET MF\"19\"\n", json, ""), ["JSON"]);
     assert_eq!(with("$SET MF\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MFLEVEL(18)\n", json, ""), [""; 0]);
+    assert_eq!(with("$SET LANGLEVEL\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MF\"18\" MF\"22\"\n", json, ""), ["JSON"]);
     // Of levels after 22 the words are not known.
     assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), [""; 0]);
@@ -1034,7 +1066,7 @@ fn flags_of_micro_focus_in_the_environment() {
     assert_eq!(with(osvs, names, " RESERVE NO ALTERNATE AREAS", ""), [""; 0]);
     assert_eq!(with(osvs, names, " SEQUENTIAL", ""), ["SEQUENTIAL"]);
     assert_eq!(with(vsc2, names, " SEQUENTIAL", ""), [""; 0]);
-    assert_eq!(with(vsc2, names, " LINE SEQUENTIAL", ""), ["LINE"]);
+    assert_eq!(with(vsc2, names, " LINE SEQUENTIAL", ""), ["LINE", "FD"]);
     assert_eq!(with(vsc2, names, " LOCK MODE IS MANUAL", ""), ["LOCK"]);
     assert_eq!(with(osvs, names, " PADDING CHARACTER IS \"*\"", ""), ["PADDING"]);
     // FD: EXTERNAL is of 1985, VALUE OF FILE-ID Micro Focus.
@@ -1107,6 +1139,59 @@ fn flags_of_micro_focus_in_the_rest() {
     assert_eq!(with(vsc2, id, "ACCEPT A FROM LINE NUMBER."), ["A"]);
     assert_eq!(with(osvs, id, "DISPLAY A WITH NO ADVANCING."), ["WITH"]);
     assert_eq!(with(vsc2, id, "DISPLAY A WITH NO ADVANCING."), [""; 0]);
+    // JAPANESE is Micro Focus, as DBCS and KANJI are (HRLHLHDBCS0ZU903).
+    assert_eq!(with("", id, "IF A IS JAPANESE MOVE A TO A."), [""; 0]);
+    assert_eq!(with(osvs, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);
+    assert_eq!(with(vsc2, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);
+}
+
+/// FLAG on what only the files of a format have, which the grammar does not know
+/// (HRLHLHPDF209, HRLHLHPDF401 and HRLHLHRWRI0G of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_by_file_formats() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with = |set: &str, select: &str, file: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION. FILE-CONTROL. {select}\n\
+             DATA DIVISION. FILE SECTION. {file}\n\
+             WORKING-STORAGE SECTION. 01 A PIC X.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let seq = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS SEQUENTIAL.";
+    let line = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS LINE SEQUENTIAL.";
+    let rel = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS RELATIVE.";
+    let idx = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS INDEXED.";
+    let fd = |clauses: &str| format!("FD F LABEL RECORDS ARE STANDARD{clauses}. 01 R PIC X.");
+    // A line sequential file is Micro Focus: its SELECT is flagged at LINE, its FD as a whole.
+    assert_eq!(with(osvs, line, &fd("")), ["LINE", "FD"]);
+    assert_eq!(with(vsc2, line, &fd("")), ["LINE", "FD"]);
+    assert_eq!(with("", line, &fd("")), [""; 0]);
+    assert_eq!(with(osvs, seq, &fd("")), [""; 0]);
+    // RECORDING MODE: only FIXED and VARIABLE are of relative and indexed files, none of line
+    // sequential files.
+    assert_eq!(with(osvs, seq, &fd(" RECORDING MODE IS F")), [""; 0]);
+    assert_eq!(with(osvs, seq, &fd(" RECORDING MODE IS V")), [""; 0]);
+    assert_eq!(with(osvs, line, &fd(" RECORDING MODE IS V")), ["LINE", "FD", "V"]);
+    assert_eq!(with(vsc2, rel, &fd(" RECORDING MODE IS U")), ["U"]);
+    assert_eq!(with(osvs, idx, &fd(" RECORDING MODE IS S")), ["S"]);
+    assert_eq!(with(osvs, rel, &fd(" RECORDING MODE IS FIXED")), ["FIXED"]);
+    // A report file: what OS/VS COBOL has and VS COBOL II lacks.
+    assert_eq!(with(vsc2, seq, &fd(" REPORT R")), [""; 0]);
+    assert_eq!(with(vsc2, seq, &fd(" REPORT R RECORDING MODE IS F")), ["RECORDING"]);
+    assert_eq!(with(osvs, seq, &fd(" REPORT R RECORDING MODE IS F")), [""; 0]);
+    assert_eq!(with(vsc2, seq, &fd(" REPORT R DATA RECORDS ARE R")), ["DATA"]);
+    assert_eq!(with(osvs, seq, &fd(" REPORT R DATA RECORDS ARE R")), [""; 0]);
+    // A sort file: EXTERNAL or DYNAMIC after ASSIGN TO, and FILE STATUS or SORT STATUS.
+    let sd = "SD F. 01 R PIC X.";
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO EXTERNAL \"F\".", sd), ["EXTERNAL"]);
+    assert_eq!(with(vsc2, "SELECT F ASSIGN TO DYNAMIC \"F\".", sd), ["DYNAMIC"]);
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO \"F\" FILE STATUS IS A.", sd), ["FILE"]);
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO \"F\" SORT STATUS IS A.", sd), ["SORT"]);
+    assert_eq!(with("", "SELECT F ASSIGN TO EXTERNAL \"F\" FILE STATUS IS A.", sd), [""; 0]);
+    assert_eq!(with(osvs, "SELECT F ASSIGN TO EXTERNAL \"F\" FILE STATUS IS A.", &fd("")), [""; 0]);
 }
 
 /// FLAG on what is left out (HRLHLHPDF101, HRLHLHPDF208, HRLHLHPDF301, HRLHLHPDF401, HRLHLHPDF402 and

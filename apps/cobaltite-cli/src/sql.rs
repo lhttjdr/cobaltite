@@ -126,9 +126,14 @@ fn of_program(runs: &[Run], program: usize) -> Vec<(&str, &Statement)> {
     runs.iter().flat_map(|r| r.statements.iter().filter(move |s| s.program == program).map(|s| (r.name.as_str(), s))).collect()
 }
 
-/// Characters which cannot be seen would be a riddle.
+/// Characters which cannot be seen would be a riddle. A part which is not known is `…`.
 fn shown(text: &str) -> String {
-    text.chars().map(|c| if c.is_control() { c.escape_unicode().to_string() } else { c.to_string() }).collect()
+    let one = |c: char| match c {
+        dataflow::UNKNOWN_PART => "…".to_string(),
+        c if c.is_control() => c.escape_unicode().to_string(),
+        c => c.to_string(),
+    };
+    text.chars().map(one).collect()
 }
 
 fn print_all(all: &Lowered, run: &Run) {
@@ -143,6 +148,7 @@ fn print_all(all: &Lowered, run: &Run) {
         }
         match s.code {
             Some(code) => println!("      SQLCODE {code}"),
+            None if s.partial => println!("      only part of its text is known, so what it does is not"),
             None => println!("      ended with an error"),
         }
     }
@@ -189,7 +195,7 @@ fn print_program(file: &Path, model: &Model, id: usize, p: &Program, executed: &
     let parse_sql = |sql: &str| parse(parser, sql);
     // What calls do with their arguments is not shown here.
     let passed = vec![Vec::new(); p.calls.len()];
-    let data = dataflow::analyze(&model.programs, id, &Context { passed: &passed, parse_sql: &parse_sql, executed: &seen });
+    let data = dataflow::analyze(&model.programs, id, &Context { passed: &passed, parse_sql: &parse_sql, executed: &seen, oracle: model.pro_cobol });
     let of_sql = |t: &&Transfer| {
         use StoreKind::*;
         matches!(data.stores[t.store].kind, Table | Cursor | DynamicSql | SqlProcedure)
@@ -223,10 +229,14 @@ fn transfer(p: &Program, data: &DataFlow, t: &Transfer) -> String {
         StoreKind::SqlProcedure => format!("the procedure {}", store.name),
         _ => store.name.clone(),
     };
+    // Of Oracle.
+    let name = if store.detail.is_empty() { name } else { format!("{name} through the database link {}", store.detail) };
+    let name = if store.database.is_empty() { name } else { format!("{name} at the database {}", store.database) };
     let from = t.procedure.map_or("(start)", |i| p.procedures[i].name.as_str());
     let never = if t.reached { "" } else { "  (never executed)" };
     let with = if t.inputs.is_empty() { String::new() } else { format!(", with {}", t.inputs.join(", ")) };
-    format!("{from} {what} {name}{with}{never}")
+    let part = if t.partial && store.kind != StoreKind::DynamicSql { ", from part of the text" } else { "" };
+    format!("{from} {what} {name}{part}{with}{never}")
 }
 
 /// The `execSQLStatement` for the text of an SQL statement.

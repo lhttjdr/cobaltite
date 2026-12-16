@@ -24,6 +24,7 @@ strict = false         # true: warn about syntax which that compiler does not ha
 syntax = ""            # for strict, if not the dialect above: ISO:1985, IBM:6.2, MF:12, ACU, ...
 directives = []        # only with dialect = "mf": its directives, as on its command line, e.g. ["IBMCOMP", "USE\"proj\""]
 sql = "none"           # the SQL precompiler: none, oracle, db2 or hirdb
+precompiler-options = []  # only with sql = "oracle": its options, as on its command line, e.g. ["MODE=ANSI"]
 encoding = "UTF-8"     # or GBK, Shift_JIS, ...
 
 [copybooks]

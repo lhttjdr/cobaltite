@@ -2,6 +2,9 @@
 //!
 //! - `parse_speed generate LINES` writes a made up program of about that many
 //!   lines to stdout;
+//! - `parse_speed generate-sql LINES` does so for a program full of SQL;
+//! - `parse_speed time sql` parses made up programs with SQL: more statements,
+//!   more conditions in one `WHERE`, and subqueries nested deeper;
 //! - `parse_speed time [FILE]..` parses these files, or else made up programs
 //!   of several sizes, and prints how long it took, also after a small change;
 //! - `parse_speed digest PATH..` prints a digest of everything which comes out
@@ -25,9 +28,12 @@ use cobaltite_parser::{CobolParser, KeptParse, ParseResults, ParserConfig};
 mod dump;
 #[path = "../tests/common/made_up.rs"]
 mod made_up;
+#[path = "../tests/common/made_up_sql.rs"]
+mod made_up_sql;
 
 use dump::dump;
 use made_up::generate;
+use made_up_sql::{generate_long_where, generate_nested, generate_sql, generate_sql_paragraph};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -38,6 +44,22 @@ fn main() {
             let grammars = grammars();
             for lines in [1_000, 2_000, 4_000, 8_000, 15_000, 30_000] {
                 time(&grammars, &format!("{lines} lines"), &generate(lines));
+            }
+        }
+        ["generate-sql", lines] => print!("{}", generate_sql(lines.parse().expect("a number of lines"))),
+        ["time", "sql"] => {
+            let grammars = grammars();
+            for n in 0..4 {
+                time(&grammars, &format!("paragraph {n} of SQL"), &generate_sql_paragraph(n));
+            }
+            for lines in [250, 500, 1_000, 2_000] {
+                time(&grammars, &format!("{lines} lines of SQL"), &generate_sql(lines));
+            }
+            for conditions in [10, 20, 40, 80, 160] {
+                time(&grammars, &format!("{conditions} conditions in a WHERE"), &generate_long_where(conditions));
+            }
+            for depth in [1, 2, 3, 4, 5, 6] {
+                time(&grammars, &format!("{depth} nested subqueries"), &generate_nested(depth));
             }
         }
         ["time", files @ ..] => {
@@ -55,7 +77,7 @@ fn main() {
                 print!("{}", dump(&parse(&grammars, config, Some(Path::new(file)), &text)));
             }
         }
-        _ => eprintln!("usage: parse_speed generate LINES | time [FILE].. | digest PATH.. | dump FILE"),
+        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | time sql | time [FILE].. | digest PATH.. | dump FILE"),
     }
 }
 
@@ -105,7 +127,7 @@ fn time(grammars: &Rc<Grammars>, name: &str, text: &str) {
 /// Adds a statement, after a line with a period in the last third.
 fn with_line(text: &str, n: usize) -> String {
     let mut lines: Vec<&str> = text.lines().collect();
-    let from = lines.len() * 2 / 3 + n;
+    let from = (lines.len() * 2 / 3 + n).min(lines.len());
     if let Some(i) = lines[from..].iter().position(|l| l.ends_with('.')) {
         lines.insert(from + i + 1, "           CONTINUE.");
     }

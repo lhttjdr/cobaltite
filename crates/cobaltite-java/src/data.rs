@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Area, Condition, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
-use cobaltite_runtime::{Number, Repr, SignPlace};
+use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
@@ -867,8 +867,10 @@ impl<'a> Translator<'a> {
                 .map(|n| {
                     let bytes = &self.ir.memory[start + n * size..][..size];
                     // A number whose bytes are not one is in an area if it can be used before it
-                    // is set (`assigned.rs`). Else what it has at first is never seen.
-                    let is_never_seen = i.value.is_none() && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
+                    // is set (`assigned.rs`). Else what it has at first is never seen, unless
+                    // it is only used by its value: then it has what they are read as.
+                    let is_by_value = self.fields.areas.by_value.contains(&item);
+                    let is_never_seen = i.value.is_none() && !is_by_value && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
                     match number {
                         _ if is_never_seen => Ok(none.clone()),
                         Some(n) => match n.constant(bytes) {
@@ -1016,7 +1018,28 @@ impl<'a> Translator<'a> {
         let picture = i.picture.as_ref()?;
         // An edited zero, or spaces with slashes in them.
         let is_plain = matches!(picture.category, Category::Alphabetic | Category::Alphanumeric) && is_text(i);
-        is_plain.then(|| "\"\"".into())
+        if is_plain {
+            return Some("\"\"".into());
+        }
+        self.edited_initial(item).map(|bytes| quoted(&bytes))
+    }
+
+    /// The bytes which INITIALIZE puts into an edited item: an edited zero, or
+    /// spaces with the characters which its picture inserts, as in the IR.
+    pub fn edited_initial(&self, item: ItemId) -> Option<Vec<u8>> {
+        let i = &self.program.items[item];
+        let picture = i.picture.as_ref()?;
+        let comma = self.program.pictures.decimal_point_is_comma;
+        let numeric = || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok();
+        let (editing, source) = match picture.category {
+            Category::NumericEdited => (numeric()?, Figurative::Zero),
+            Category::Numeric if i.blank_when_zero => (numeric()?, Figurative::Zero),
+            Category::AlphanumericEdited => (Editing::text(&picture.text).ok()?, Figurative::Space),
+            _ => return None,
+        };
+        let mut bytes = vec![0; size_of(i)];
+        move_to(&Kind::Edited(editing), &mut bytes, Source::Figurative(&source)).ok()?;
+        Some(bytes)
     }
 }
 
