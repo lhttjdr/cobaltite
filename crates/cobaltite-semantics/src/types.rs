@@ -13,9 +13,9 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::ItemKind;
+use cobaltite_rules::{ItemKind, UsageSize};
 
-use crate::calls::{varies, Form};
+use crate::calls::{varies, Form, Passing};
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::uses::keywords_before;
@@ -99,7 +99,9 @@ pub(crate) fn check(model: &mut Model) {
             _ => None,
         };
         let targets = p.references.iter().filter_map(resolved).collect();
-        let mut c = Checker { model, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, rules: &p.settings.rules };
+        let mut c =
+            Checker { model, id, targets, issues: Vec::new(), seen: HashSet::new(), comma: p.pictures.decimal_point_is_comma, rules: &p.settings.rules, locals: HashMap::new() };
+        c.section_headers(p);
         c.values(p);
         c.procedures(&p.node);
         let issues = c.issues;
@@ -107,14 +109,57 @@ pub(crate) fn check(model: &mut Model) {
     }
 }
 
+/// A type of a parameter, of a returning item, or of a DECLARE local.
+#[derive(Clone)]
+struct TypedKind {
+    kind: Kind,
+    length: Option<u64>,
+    /// The TYPEDEF, if the type is one.
+    typedef_of: Option<(ProgramId, ItemId)>,
+}
+
+/// A parameter of a parameterized section (GUID-5F718DAC of Visual COBOL 9.0) or its RETURNING
+/// item.
+#[derive(Clone)]
+struct SectionParameter {
+    name: String,
+    name_node: Rc<Tree>,
+    passing: Passing,
+    default: Option<Rc<Tree>>,
+    ty: Option<TypedKind>,
+}
+
+#[derive(Clone)]
+struct SectionSignature {
+    params: Vec<SectionParameter>,
+    returning: Option<SectionParameter>,
+}
+
+/// A local of the current block: a parameter, RETURNING item or DECLARE.
+#[derive(Clone)]
+struct Local {
+    name: String,
+    ty: TypedKind,
+}
+
+/// One argument of a call of a parameterized section.
+struct SectionArgument {
+    node: Rc<Tree>,
+    value: Rc<Tree>,
+    passing: Passing,
+}
+
 struct Checker<'a> {
     model: &'a Model,
+    id: ProgramId,
     targets: HashMap<*const Tree, Target>,
     issues: Vec<Issue>,
     seen: HashSet<(*const Tree, String)>,
     /// DECIMAL-POINT IS COMMA
     comma: bool,
     rules: &'a Rules,
+    /// Those of the block we are in: parameters of the section, its RETURNING item, and DECLARE.
+    locals: HashMap<String, Local>,
 }
 
 impl Kind {
@@ -229,6 +274,182 @@ impl Checker<'_> {
         }
     }
 
+    // -- parameterized sections ----------------------------------------------
+
+    /// A TYPEDEF with this name, before this point in the same source file.
+    fn typedef_called(&self, name: &str) -> Option<(ProgramId, ItemId)> {
+        let is_type = |p: &Program, i: ItemId| p.items[i].is_type() && p.items[i].name.as_deref() == Some(name);
+        let mut found = Vec::new();
+        let p = &self.model.programs[self.id];
+        for i in 0..p.items.len() {
+            if is_type(p, i) {
+                found.push((self.id, i));
+            }
+        }
+        for program in 0..self.id {
+            let p = &self.model.programs[program];
+            for i in 0..p.items.len() {
+                if is_type(p, i) {
+                    found.push((program, i));
+                }
+            }
+        }
+        match found.as_slice() {
+            [one] => Some(*one),
+            _ => None,
+        }
+    }
+
+    /// The kind and length of the type of a parameter, of a RETURNING item or of a DECLARE
+    /// (HRLHLHPDF601 of Visual COBOL 9.0, GUID-E7356F19).
+    fn typed_kind(&self, node: &Rc<Tree>) -> Option<TypedKind> {
+        let name = name_of(node);
+        let first = name.split_whitespace().next()?;
+        if matches!(first, "FLOAT" | "FLOAT-SHORT" | "FLOAT-LONG" | "DOUBLE") {
+            return Some(TypedKind { kind: Kind::Float, length: None, typedef_of: None });
+        }
+        if matches!(first, "POINTER" | "PROCEDURE-POINTER") {
+            return Some(TypedKind { kind: Kind::Pointer, length: None, typedef_of: None });
+        }
+        if let Some(UsageSize::Bytes(bytes)) = self.rules.storage.usage(first) {
+            let usage = Usage::Other(name.clone());
+            if let Some((digits, signed)) = usage.as_native(*bytes) {
+                return Some(TypedKind {
+                    kind: Kind::Numeric(Numeric { form: Form::Binary, scale: 0, signed, digits: digits as i32, bytes: Some(*bytes), native: true }),
+                    length: None,
+                    typedef_of: None,
+                });
+            }
+        }
+        let (program, item) = self.typedef_called(&name)?;
+        let p = &self.model.programs[program];
+        let kind = kind(&p.items[item])?;
+        let length = length(p, item, &kind);
+        Some(TypedKind { kind, length, typedef_of: Some((program, item)) })
+    }
+
+    /// What the header of a parameterized section declares (GUID-5F718DAC and HRLHLHPDF601 of
+    /// Visual COBOL 9.0).
+    fn section_signature(&self, section: &Rc<Tree>) -> Option<SectionSignature> {
+        let header = section.child_named("sectionParameters")?;
+        let mut params = Vec::new();
+        let mut returning: Option<SectionParameter> = None;
+        let mut after_returning = false;
+        let mut ret_name: Option<Rc<Tree>> = None;
+        let mut ret_type: Option<Rc<Tree>> = None;
+        for c in header.children() {
+            if c.is_token() {
+                if let Some(t) = c.token() {
+                    if t.text().trim().eq_ignore_ascii_case("RETURNING") {
+                        after_returning = true;
+                    }
+                }
+                continue;
+            }
+            if c.is_node_named("sectionParameter") {
+                let mut name_node = None;
+                let mut type_node = None;
+                let mut default = None;
+                let mut passing = Passing::Value;
+                for ch in c.children() {
+                    if ch.is_token() {
+                        if let Some(t) = ch.token() {
+                            let word = t.text().trim();
+                            if word.eq_ignore_ascii_case("REFERENCE") {
+                                passing = Passing::Reference;
+                            } else if word.eq_ignore_ascii_case("VALUE") {
+                                passing = Passing::Value;
+                            }
+                        }
+                    } else if ch.is_node_named("dataName") {
+                        if name_node.is_none() {
+                            name_node = Some(ch);
+                        }
+                    } else if ch.is_node_named("typeName") {
+                        if type_node.is_none() {
+                            type_node = Some(ch);
+                        }
+                    } else {
+                        default = Some(ch);
+                    }
+                }
+                if let Some(n) = name_node {
+                    params.push(SectionParameter {
+                        name: name_of(&n),
+                        name_node: n,
+                        passing,
+                        default,
+                        ty: type_node.as_ref().and_then(|t| self.typed_kind(t)),
+                    });
+                }
+            } else if after_returning {
+                if c.is_node_named("dataName") && ret_name.is_none() {
+                    ret_name = Some(c);
+                } else if c.is_node_named("typeName") && ret_type.is_none() {
+                    ret_type = Some(c);
+                }
+            }
+        }
+        if let Some(n) = ret_name {
+            returning = Some(SectionParameter {
+                name: name_of(&n),
+                name_node: n,
+                passing: Passing::Value,
+                default: None,
+                ty: ret_type.as_ref().and_then(|t| self.typed_kind(t)),
+            });
+        }
+        Some(SectionSignature { params, returning })
+    }
+
+    /// Those of the parameters and RETURNING item which are known in the section.
+    fn locals_of_section(&self, sig: &SectionSignature) -> HashMap<String, Local> {
+        let mut out = HashMap::new();
+        for p in &sig.params {
+            if let Some(ty) = &p.ty {
+                out.insert(p.name.clone(), Local { name: p.name.clone(), ty: ty.clone() });
+            }
+        }
+        if let Some(r) = &sig.returning {
+            if let Some(ty) = &r.ty {
+                out.insert(r.name.clone(), Local { name: r.name.clone(), ty: ty.clone() });
+            }
+        }
+        out
+    }
+
+    /// What the header of each parameterized section says about its parameters.
+    fn section_headers(&mut self, p: &Program) {
+        for proc in &p.procedures {
+            if !proc.is_section {
+                continue;
+            }
+            let Some(sig) = self.section_signature(&proc.node) else { continue };
+            let mut optional: Option<&SectionParameter> = None;
+            for param in &sig.params {
+                if param.default.is_some() {
+                    if optional.is_none() {
+                        optional = Some(param);
+                    }
+                    if param.passing != Passing::Value {
+                        let text = format!("{} has a default value, so it must be BY VALUE", param.name);
+                        self.report(Certainty::Sure, &param.name_node, text);
+                    }
+                } else if let Some(prev) = optional {
+                    let text = format!("{} has no default value, so it cannot come after {}, which has one", param.name, prev.name);
+                    self.report(Certainty::Sure, &param.name_node, text);
+                }
+            }
+            for param in &sig.params {
+                let (Some(default), Some(ty)) = (&param.default, &param.ty) else { continue };
+                if let Sole::Literal(l) = self.sole(default) {
+                    let to = Operand { text: param.name.clone(), kind: ty.kind.clone(), length: ty.length, justified: false };
+                    self.move_literal(default, &text_of(default), &l, &to);
+                }
+            }
+        }
+    }
+
     // -- operands ------------------------------------------------------------
 
     /// The definition a node names, and the node of the name.
@@ -247,13 +468,36 @@ impl Checker<'_> {
         }
     }
 
+    /// The local of the current block which the node names, if it is not qualified or subscripted.
+    fn local_of(&self, node: &Rc<Tree>) -> Option<&Local> {
+        if first_below(node, "qualifier").is_some()
+            || first_below(node, "subscript").is_some()
+            || first_below(node, "referenceModifier").is_some()
+        {
+            return None;
+        }
+        let name_node = if node.is_node_named("dataName") { node.clone() } else { first_below(node, "dataName")? };
+        self.locals.get(&name_of(&name_node))
+    }
+
     fn operand(&self, node: &Rc<Tree>) -> Option<Operand> {
+        if let Some(local) = self.local_of(node) {
+            return Some(Operand { text: local.name.clone(), kind: local.ty.kind.clone(), length: local.ty.length, justified: false });
+        }
         let (target, _) = self.target(node)?;
         let text = text_of(node);
         let p = &self.model.programs[target.program];
         let i = match target.definition {
             Definition::Item(i) => i,
             Definition::Index(_) => return Some(Operand { text, kind: Kind::Index, length: None, justified: false }),
+            Definition::Procedure(i) => {
+                if target.program == self.id {
+                    let sig = self.section_signature(&p.procedures[i].node)?;
+                    let ty = sig.returning?.ty?;
+                    return Some(Operand { text, kind: ty.kind, length: ty.length, justified: false });
+                }
+                return None;
+            }
             _ => return None,
         };
         let kind = kind(&p.items[i])?;
@@ -387,6 +631,48 @@ impl Checker<'_> {
     fn walk(&mut self, node: &Rc<Tree>) {
         for c in node.children().iter().filter(|c| c.is_node() && !is_unit(c)) {
             match c.name().unwrap_or_default() {
+                // Parameters and the RETURNING item are known in their section
+                // (GUID-5F718DAC of Visual COBOL 9.0).
+                "section" | "declarativeSection" => {
+                    let own = match self.section_signature(c) {
+                        Some(sig) => self.locals_of_section(&sig),
+                        None => HashMap::new(),
+                    };
+                    let outer = std::mem::replace(&mut self.locals, own);
+                    self.walk(c);
+                    self.locals = outer;
+                    continue;
+                }
+                // A paragraph is a block, which ends what DECLARE declares in it
+                // (GUID-E7356F19 of Enterprise Developer 9.0).
+                "paragraph" => {
+                    let outer = self.locals.clone();
+                    self.walk(c);
+                    self.locals = outer;
+                    continue;
+                }
+                // What DECLARE declares is known from there on in the block.
+                "declareStatement" => {
+                    if let Some(type_node) = c.child_named("typeName") {
+                        if let Some(ty) = self.typed_kind(&type_node) {
+                            if let Some((program, item)) = ty.typedef_of {
+                                if self.model.programs[program].items[item].is_group() {
+                                    let typedef = self.typedef_name((program, item));
+                                    let text = format!("{typedef} is a group TYPEDEF, so it cannot be the type of a local item");
+                                    self.report(Certainty::Sure, &type_node, text);
+                                }
+                            }
+                            for d in c.children_named("dataName") {
+                                let name = name_of(&d);
+                                if !name.is_empty() {
+                                    self.locals.insert(name.clone(), Local { name, ty: ty.clone() });
+                                }
+                            }
+                        }
+                    }
+                    self.walk(c);
+                    continue;
+                }
                 "moveStatement" => self.move_statement(c),
                 "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => self.arithmetic(c),
                 "computeStatement" => c.children_named("qualifiedDataName").iter().for_each(|to| self.result(to, true)),
@@ -572,6 +858,7 @@ impl Checker<'_> {
     }
 
     fn perform(&mut self, s: &Rc<Tree>) {
+        self.perform_call(s);
         for n in s.child_named("times").iter().flat_map(|t| t.children_named("identifier")) {
             self.integer(&n);
         }
@@ -586,8 +873,215 @@ impl Checker<'_> {
         }
     }
 
+    /// The arguments of a PERFORM of a parameterized section (GUID-FF194F09 of Visual COBOL
+    /// 9.0), also when it gives none.
+    fn perform_call(&mut self, s: &Rc<Tree>) {
+        let Some(name_node) = s.child_named("procedureName").and_then(|p| p.child_named("name")) else { return };
+        let Some((target, _)) = self.target(&name_node) else { return };
+        let Definition::Procedure(i) = target.definition else { return };
+        if target.program != self.id {
+            return;
+        }
+        let (is_section, section_of, section_node) = {
+            let p = &self.model.programs[self.id];
+            let proc = &p.procedures[i];
+            (proc.is_section, proc.section, proc.node.clone())
+        };
+        let name = name_of(&name_node);
+        if !is_section {
+            if let Some(sec) = section_of {
+                let p = &self.model.programs[self.id];
+                if p.procedures[sec].node.has_child("sectionParameters") {
+                    let text = format!("{name} cannot be PERFORMed, as it is a paragraph in the parameterized section {}", p.procedures[sec].name);
+                    self.report(Certainty::Sure, &name_node, text);
+                }
+            }
+            return;
+        }
+        let Some(sig) = self.section_signature(&section_node) else { return };
+        if let Some(args) = s.child_named("sectionArguments") {
+            let given: Vec<SectionArgument> = args
+                .children_named("sectionArgument")
+                .into_iter()
+                .map(|node| {
+                    let mut passing = Passing::Value;
+                    for t in node.child_tokens() {
+                        let word = t.text().trim();
+                        if word.eq_ignore_ascii_case("REFERENCE") {
+                            passing = Passing::Reference;
+                        } else if word.eq_ignore_ascii_case("CONTENT") {
+                            passing = Passing::Content;
+                        } else if word.eq_ignore_ascii_case("VALUE") {
+                            passing = Passing::Value;
+                        }
+                    }
+                    let value = node.child_named("argument").unwrap_or_else(|| node.clone());
+                    SectionArgument { node, value, passing }
+                })
+                .collect();
+            let returning = args.child_named("identifier");
+            self.check_section_call(&name_node, &name, &sig, &given, returning);
+        } else {
+            self.check_section_call(&name_node, &name, &sig, &[], None);
+        }
+    }
+
+    /// Whether the type of a parameter matches the definition of an argument BY REFERENCE
+    /// (GUID-7241BE36 of Visual COBOL 9.0).
+    fn check_by_reference(&mut self, node: &Rc<Tree>, op: &Operand, param: &SectionParameter, ty: &TypedKind, section_name: &str) {
+        let given: Option<(Option<(ProgramId, ItemId)>, Kind, Option<u64>)> = if let Some(local) = self.local_of(node) {
+            Some((local.ty.typedef_of, local.ty.kind.clone(), local.ty.length))
+        } else if let Some((target, _)) = self.target(node) {
+            match target.definition {
+                Definition::Item(i) => {
+                    let p = &self.model.programs[target.program];
+                    match kind(&p.items[i]) {
+                        Some(k) => Some((p.items[i].type_of, k.clone(), length(p, i, &k))),
+                        None => None,
+                    }
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let Some((given_typedef, given_kind, given_length)) = given else { return };
+        if let (Some(td), Some(given)) = (ty.typedef_of, given_typedef) {
+            if td == given {
+                return;
+            }
+            let (need, has) = (self.typedef_name(td), self.typedef_name(given));
+            let text = format!("{} is of the TYPEDEF {has}, but {} of {section_name} is of the TYPEDEF {need} and is passed BY REFERENCE", op.text, param.name);
+            self.report(Certainty::Sure, node, text);
+            return;
+        }
+        let is_one_byte_x = ty.kind == Kind::Alphanumeric && ty.length == Some(1) && op.kind == Kind::Alphanumeric && op.length == Some(1);
+        let lengths_same = match (given_length, ty.length) {
+            (Some(a), Some(b)) => a == b,
+            _ => true,
+        };
+        let same = if ty.typedef_of.is_some() && given_typedef.is_none() {
+            // The TYPEDEF has one byte of PIC X: a PIC X not of a TYPEDEF can also be passed.
+            is_one_byte_x || given_kind == ty.kind && lengths_same
+        } else {
+            given_typedef.is_none() && given_kind == ty.kind && lengths_same
+        };
+        if !same {
+            let text = format!("{} does not have the same definition as {}, which is passed BY REFERENCE by {section_name}", op.text, param.name);
+            self.report(Certainty::Sure, node, text);
+        }
+    }
+
+    fn ident_of(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+        match node.name() {
+            Some("identifier") | Some("qualifiedDataName") | Some("dataName") => Some(node.clone()),
+            _ => first_below(node, "identifier").or_else(|| first_below(node, "qualifiedDataName")),
+        }
+    }
+
+    fn typedef_name(&self, (program, item): (ProgramId, ItemId)) -> String {
+        self.model.programs[program].items[item].name.clone().unwrap_or_default()
+    }
+
+    fn check_section_argument(&mut self, arg: &SectionArgument, param: &SectionParameter, ty: &TypedKind, section_name: &str) {
+        let what = text_of(&arg.value);
+        match self.sole(&arg.value) {
+            Sole::Item(op) => {
+                let is_pointer = ty.kind == Kind::Pointer;
+                let from = if is_pointer { op.kind.name() } else { described(&op.kind) };
+                match self.can_move(&op.kind, &ty.kind) {
+                    Some(true) => {}
+                    Some(false) => {
+                        let text = format!("{} is {from}, so it cannot be moved to {}, which is {}", op.text, param.name, ty.kind.name());
+                        self.report(Certainty::Sure, &arg.value, text);
+                    }
+                    None => {
+                        let text = format!("{} is {from}, which not all compilers can move to {}, which is {}", op.text, param.name, ty.kind.name());
+                        self.report(Certainty::Remark, &arg.value, text);
+                    }
+                }
+                if param.passing == Passing::Reference {
+                    if let Some(ident) = Self::ident_of(&arg.value) {
+                        self.check_by_reference(&ident, &op, param, ty, section_name);
+                    }
+                }
+            }
+            Sole::Literal(l) => {
+                let to = Operand { text: param.name.clone(), kind: ty.kind.clone(), length: ty.length, justified: false };
+                self.move_literal(&arg.value, &what, &l, &to);
+            }
+            Sole::Other => {
+                if let Some(c) = Constant::parse(&what, if self.comma { ',' } else { '.' }) {
+                    let to = Operand { text: param.name.clone(), kind: ty.kind.clone(), length: ty.length, justified: false };
+                    self.move_literal(&arg.value, &what, &Literal::Number(c), &to);
+                }
+            }
+        }
+    }
+
+    fn check_section_call(
+        &mut self,
+        call_node: &Rc<Tree>,
+        section_name: &str,
+        sig: &SectionSignature,
+        args: &[SectionArgument],
+        returning: Option<Rc<Tree>>,
+    ) {
+        if args.len() > sig.params.len() {
+            let text = format!("{section_name} has {} parameters, but {} arguments are given", sig.params.len(), args.len());
+            self.report(Certainty::Sure, call_node, text);
+        }
+        for param in sig.params.iter().skip(args.len()) {
+            if param.default.is_none() {
+                let text = format!("{section_name} needs an argument for {}", param.name);
+                self.report(Certainty::Sure, call_node, text);
+            }
+        }
+        for (arg, param) in args.iter().zip(&sig.params) {
+            if arg.passing == Passing::Content && param.passing != Passing::Reference {
+                let text = format!("{} is passed BY CONTENT, but {} of {section_name} is not BY REFERENCE", text_of(&arg.value), param.name);
+                self.report(Certainty::Sure, &arg.node, text);
+            }
+            if let Some(ty) = &param.ty {
+                self.check_section_argument(arg, param, ty, section_name);
+            }
+        }
+        if let (Some(ret_node), Some(ret)) = (returning, &sig.returning) {
+            let Some(ty) = &ret.ty else { return };
+            let Sole::Item(to) = self.sole(&ret_node) else { return };
+            let from = if ty.kind == Kind::Pointer { ty.kind.name() } else { described(&ty.kind) };
+            match self.can_move(&ty.kind, &to.kind) {
+                Some(true) => {}
+                Some(false) => {
+                    let text = format!("{} of {} is {from}, so it cannot be moved to {}, which is {}", ret.name, section_name, to.text, to.kind.name());
+                    self.report(Certainty::Sure, &ret_node, text);
+                }
+                None => {
+                    let text = format!("{} of {} is {from}, which not all compilers can move to {}, which is {}", ret.name, section_name, to.text, to.kind.name());
+                    self.report(Certainty::Remark, &ret_node, text);
+                }
+            }
+        }
+    }
+
     fn subscripts(&mut self, name: &Rc<Tree>) {
         let Some((target, _)) = self.target(name) else { return };
+        if let Definition::Procedure(i) = target.definition {
+            if target.program == self.id {
+                let section_node = self.model.programs[self.id].procedures[i].node.clone();
+                if let Some(sig) = self.section_signature(&section_node) {
+                    let call_node = name.child_named("dataName").unwrap_or_else(|| name.clone());
+                    let section_name = name_of(&call_node);
+                    let args: Vec<SectionArgument> = name
+                        .children_named("subscript")
+                        .into_iter()
+                        .map(|node| SectionArgument { value: node.clone(), node, passing: Passing::Value })
+                        .collect();
+                    self.check_section_call(&call_node, &section_name, &sig, &args, None);
+                }
+            }
+            return;
+        }
         let p = &self.model.programs[target.program];
         let item = match target.definition {
             Definition::Item(i) => i,
