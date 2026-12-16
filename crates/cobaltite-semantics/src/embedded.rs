@@ -131,6 +131,14 @@ pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
         && first_below(exec, "sqlStatement").is_some_and(|s| !DECLARATIONS.iter().any(|d| s.has_child(d)) && !is_directive(&s))
 }
 
+/// Whether a statement changes its host variables, if it does, only while it runs: a stored
+/// procedure or a block of PL/SQL gets their values and gives them back, but does not keep
+/// where they are.
+pub(crate) fn changes_only_then(statement: &Rc<Tree>) -> bool {
+    statement.is_node_named("execSQLStatement")
+        && first_below(statement, "sqlStatement").is_some_and(|s| s.has_child("plsqlBlockStatement") || s.has_child("callStatement"))
+}
+
 // -- HTML --------------------------------------------------------------------
 
 fn html(exec: &Rc<Tree>, out: &mut Vec<HostName>) {

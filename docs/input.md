@@ -655,6 +655,15 @@ the statement does is not known, so neither is what it puts into the SQLCA or in
 and using that, as WHENEVER does, ends the program. A cursor for such a statement cannot be opened,
 nor can it be described. A statement which is all from such bytes is SQL which is not known.
 
+In a block of PL/SQL of Pro*COBOL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`), the tables of
+its `EXECUTE IMMEDIATE` are among those which the program itself tells, when the text is one of
+these: a literal; a host variable, with the texts which the program can have put into it, as for
+`EXEC SQL EXECUTE IMMEDIATE :TXT`; or a variable of the block which is given only literals, in its
+declaration or with `:=`, and is named nowhere else, as after `INTO` or as an argument. Any other
+text, as one put together with `||`, is SQL which is not known. After a block or a stored
+procedure, a host variable which it was given is not known, as it may have changed it, until the
+program puts something else into it.
+
 For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
 `SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link
 REMOTE.EXAMPLE.COM`. For other databases `@` is part of the name.

@@ -263,8 +263,9 @@ impl<'a> Texts<'a> {
     fn writes(&self, item: ItemId) -> Writes<'a> {
         let mut out = Writes { at: BTreeMap::new(), elsewhere: false };
         for u in uses::of_storage(self.p, item).filter(|u| !matches!(u.access, Access::Read | Access::Length)) {
-            // Its address may be used anywhere.
-            out.elsewhere |= u.access == Access::Any && u.argument.is_none();
+            // Its address may be used anywhere; not by a procedure or block of PL/SQL.
+            let is_then = u.step.filter(|_| u.program == self.id).and_then(|s| self.statement(s)).is_some_and(|s| crate::embedded::changes_only_then(&s));
+            out.elsewhere |= u.access == Access::Any && u.argument.is_none() && !is_then;
             match u.step {
                 Some(s) if u.program == self.id => out.at.entry(s).or_default().push(u),
                 _ => out.elsewhere = true,

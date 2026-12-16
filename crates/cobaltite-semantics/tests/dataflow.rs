@@ -390,6 +390,30 @@ fn blocks_of_pl_sql() {
     assert_eq!(found, expected.map(|(t, v)| (t.to_string(), v.to_string())));
 }
 
+/// Pro*COBOL: EXECUTE IMMEDIATE of PL/SQL in a block, of a literal, of a host variable whose
+/// texts are known, or of a variable of the block to which only literals are assigned; else
+/// the SQL is not known.
+#[test]
+fn execute_immediate_in_blocks_of_pl_sql() {
+    let block = |b: &str| format!("EXEC SQL EXECUTE {b} END-EXEC.");
+    let check = |procedure: String, expected: &str| check_for(&procedure, &[], expected, true);
+    check(format!("A. {}", block("BEGIN EXECUTE IMMEDIATE 'DELETE FROM T1'; END;")), "A>T1");
+    check(format!("A. {}", block("BEGIN EXECUTE IMMEDIATE 'DELETE FROM T4 WHERE C = :1' USING :X; END;")), "A>T4");
+    check(format!("A. MOVE 'DELETE FROM T2' TO Q. {}", block("BEGIN EXECUTE IMMEDIATE :Q; END;")), "A>T2");
+    // The block may change what it is given, but only while it runs: after it, Q is unknown.
+    let after = block("BEGIN :Q := 'X'; END;");
+    check(format!("A. MOVE 'DELETE FROM T2' TO Q. {after} EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC."), "A-sql");
+    check(format!("A. MOVE 'DELETE FROM T2' TO Q. {after} MOVE 'DELETE FROM T6' TO Q. {}", block("BEGIN EXECUTE IMMEDIATE :Q; END;")), "A>T6");
+    check(format!("A. {}", block("DECLARE S VARCHAR2(100) := 'DELETE FROM T3'; BEGIN EXECUTE IMMEDIATE S; END;")), "A>T3");
+    check(format!("A. {}", block("DECLARE S VARCHAR2(100); BEGIN S := 'DELETE FROM T5'; EXECUTE IMMEDIATE S; END;")), "A>T5");
+    // Given another value by SQL, or by a procedure.
+    check(format!("A. {}", block("DECLARE S VARCHAR2(100) := 'DELETE FROM T5'; BEGIN SELECT C INTO S FROM U; EXECUTE IMMEDIATE S; END;")), "A<U A>T5 A-sql");
+    check(format!("A. {}", block("DECLARE S VARCHAR2(100) := 'DELETE FROM T5'; BEGIN P(S); EXECUTE IMMEDIATE S; END;")), "A>T5 A-sql");
+    check(format!("A. {}", block("DECLARE S VARCHAR2(100); BEGIN S := 'DELETE FROM ' || T; EXECUTE IMMEDIATE S; END;")), "A-sql");
+    check(format!("A. {}", block("BEGIN EXECUTE IMMEDIATE 'DELETE FROM ' || :Q; END;")), "A-sql");
+    check(format!("A. {}", block("BEGIN UPDATE EMP SET C = 1; EXECUTE IMMEDIATE 'INSERT INTO LOG VALUES (1)'; END;")), "A>EMP A>LOG");
+}
+
 /// MINUS, START WITH and CONNECT BY of Oracle (G E-60), and LOCK TABLE of more than one (G 3-17).
 #[test]
 fn sql_of_oracle() {

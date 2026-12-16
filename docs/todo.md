@@ -73,8 +73,6 @@ Statements:
 12. Other points of the statements of Pro*COBOL:
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
-    - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
-      **find**
     - `WHENEVER ... DO CALL` of a name without quotes is refused. The manual says only that the name "may have to be
       in double quotes" (8-13), and its example has them. Looked for more in the Programmer's Guide of 8.1.5 to 26
       (the same sentence in each), in the Release Notes of 12.1 to 23 and the Getting Started guides (not mentioned),
