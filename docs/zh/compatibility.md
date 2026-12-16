@@ -593,7 +593,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`、`ARGUMENT-VALUE`、`COMMAND-LINE`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ `ACCEPT` 的格式 6（Enterprise Developer 4.0 到 11.0 的 HRLHLHPDF801），名称须放在字母数字数据项中，不能是文字，接收项也须是字母数字项；`DISPLAY ... UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE` 设定的值优先。变量不存在时执行 `ON EXCEPTION`，接收项的值不定（Visual COBOL 和 Enterprise Developer 4.0 到 11.0；3.0、Net Express、Server Express 和 Object COBOL 没有这个格式）：这里不改变它，`ON EXCEPTION` 中读取它的语句会被拒绝。`ACCEPT` 之后的语句，以及 `ON EXCEPTION` 中的语句所执行（PERFORM）的部分，不做检查 |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ `ACCEPT` 的格式 6（Enterprise Developer 4.0 到 11.0 的 HRLHLHPDF801），名称须放在字母数字数据项中，不能是文字，接收项也须是字母数字项；`DISPLAY ... UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE` 设定的值优先。变量不存在时执行 `ON EXCEPTION`，接收项的值不定（Visual COBOL 和 Enterprise Developer 4.0 到 11.0；3.0、Net Express、Server Express 和 Object COBOL 没有这个格式）：这里不改变它，`ON EXCEPTION` 中读取它的语句会被拒绝；之后在放入新值之前使用它，程序会终止，规则与 `READ` 留下的未定义字节相同（`cobaltite run` 和编译后的程序都是如此；Java 不执行这个语句） |
 | `SET ENVIRONMENT` | ✔ | ✘ 其手册中没有 |
 | 变量所设值末尾的空格 | 被截去 | 是值的一部分 |
 | 对不存在的实参编号 `DISPLAY ... UPON ARGUMENT-NUMBER` | 异常 | 手册未定义，因此程序出错终止 |

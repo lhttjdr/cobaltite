@@ -103,6 +103,9 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
             let keeps = what == VARIABLE && ctx.rules(program).surroundings == Surroundings::MicroFocus;
             if value.is_some() || !keeps {
                 ctx.put_outside(kind, ptr, len, name, value.as_deref().unwrap_or_default());
+            } else {
+                // It is undefined: a use of it ends the program, see cobaltite_ir::undefined.
+                ctx.undefined.mark_accepted(ptr, len);
             }
             value.is_some()
         }

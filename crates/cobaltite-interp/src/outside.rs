@@ -110,6 +110,10 @@ impl Machine<'_> {
             .map_err(Problem::Text)?;
         if value.is_some() || !keeps {
             self.put_outside(to, value.as_deref().unwrap_or_default())?;
+        } else {
+            // It is undefined: a use of it ends the program, see cobaltite_ir::undefined.
+            let range = self.range(to)?;
+            self.undefined.mark_accepted(range);
         }
         Ok(value.is_some())
     }

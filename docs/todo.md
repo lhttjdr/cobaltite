@@ -538,12 +538,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
-The receiver of `ACCEPT ... FROM ENVIRONMENT` of Micro Focus is undefined when the variable does not exist
-(HRLHLHPDF801). Only the statements of its `ON EXCEPTION` are checked for reading it, when the program is lowered;
-those after the statement, and what is performed, are not. Following it at run time, as the bytes which READ leaves
-undefined are (`crates/cobaltite-ir/src/undefined.rs`, which only watches record areas now), would find them in the
-interpreter, Java and compiled programs alike.
-
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
 with other types than those in [compatibility.md](compatibility.md#what-can-be-executed): graphic ones (464, 468, 472) need
 DBCS, binary ones (908, 912) bytes in a description, and LOBs, locators, file references, `ROWID` and the XML flags
