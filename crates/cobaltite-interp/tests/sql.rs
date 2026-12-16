@@ -2123,7 +2123,8 @@ fn pseudotypes_of_pro_cobol_are_host_variables() {
     };
     let decl = "01 CUR-VAR SQL-CURSOR. 01 MY-CTX SQL-CONTEXT. 01 MY-ROWID SQL-ROWID.
         01 A-BLOB SQL-BLOB. 01 A-CLOB SQL-CLOB. 01 MY-NCLOB SQL-NCLOB. 01 A-BFILE SQL-BFILE.";
-    let procedure = "MOVE 5 TO MY-CTX. DISPLAY MY-CTX.
+    let procedure = "MOVE 5 TO MY-CTX. DISPLAY MY-CTX. SQL{ALLOCATE :MY-ROWID}. SQL{ALLOCATE :A-BLOB}. SQL{ALLOCATE :A-CLOB}.
+        SQL{ALLOCATE :MY-NCLOB}. SQL{ALLOCATE :A-BFILE}.
         SQL{INSERT INTO T VALUES (:CUR-VAR, :MY-ROWID, :A-BLOB, :A-CLOB, :MY-NCLOB, :A-BFILE)}. DISPLAY SQLCODE.";
     let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &program(decl, procedure), true);
     assert_eq!((out.as_str(), result), ("+000000005\n+0000000000\n", Ok(0)));
@@ -2136,7 +2137,8 @@ fn pseudotypes_of_pro_cobol_are_host_variables() {
 fn handles_of_pro_cobol() {
     let program = |procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
-        let decl = "01 CUR-VAR SQL-CURSOR. 01 CTX1 SQL-CONTEXT. 01 CTX2 SQL-CONTEXT. 01 A-BLOB SQL-BLOB. 01 NAME PIC X(5). 01 N PIC S9(9) COMP.";
+        let decl = "01 CUR-VAR SQL-CURSOR. 01 CTX1 SQL-CONTEXT. 01 CTX2 SQL-CONTEXT. 01 A-BLOB SQL-BLOB. 01 NAME PIC X(5). 01 N PIC S9(9) COMP.
+            01 LOCS. 05 BLOBS SQL-BLOB OCCURS 3.";
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
     };
     let options = |given: &[&str]| {
@@ -2171,6 +2173,9 @@ fn handles_of_pro_cobol() {
     let handles = "SQL{ALLOCATE :CUR-VAR}. SQL{ALLOCATE :A-BLOB}. SQL{FREE :A-BLOB}. SQL{FREE :CUR-VAR}. DISPLAY SQLCODE.";
     assert_eq!(run(&[], "", handles), ok("+0000000000\n"));
     assert!(run(&[], "", "SQL{ALLOCATE :CUR-VAR}. SQL{FREE :CUR-VAR}. SQL{FREE :CUR-VAR}.").1.unwrap_err().contains("as :CUR-VAR is not allocated"));
+    // A table of locators, as far as FOR says, or all of it.
+    assert_eq!(run(&[], "", "MOVE 2 TO N. SQL{FOR :N ALLOCATE :BLOBS}. SQL{FOR :N FREE :BLOBS}. DISPLAY SQLCODE."), ok("+0000000000\n"));
+    assert!(run(&[], "", "MOVE 2 TO N. SQL{FOR :N ALLOCATE :BLOBS}. SQL{FREE :BLOBS}.").1.unwrap_err().contains("as :BLOBS(3) is not allocated"));
     assert!(why(&[], "SQL{ALLOCATE :N}.").contains("ALLOCATE :N needs a host variable of type SQL-CURSOR, SQL-ROWID"));
     assert!(why(&[], "SQL{CONTEXT ALLOCATE :CUR-VAR}.").contains("needs a host variable of type SQL-CONTEXT"));
     assert!(why(&[], "SQL{CONTEXT USE :N}.").contains("needs a host variable of type SQL-CONTEXT"));
@@ -2189,7 +2194,80 @@ fn handles_of_pro_cobol() {
     // Cursor variables are opened in PL/SQL, and LOBs are not in the description.
     assert!(why(&[], "SQL{FETCH :CUR-VAR INTO :NAME}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
     assert!(why(&[], "SQL{CLOSE :CUR-VAR}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
-    assert!(why(&[], "SQL{LOB TRIM :A-BLOB TO :N}.").contains("as the description of the input does not have LOBs"));
+    assert!(run(&[], "", "SQL{ALLOCATE :A-BLOB}. SQL{LOB TRIM :A-BLOB TO :N}.").1.unwrap_err().contains("the empty one which ALLOCATE gave"));
+}
+
+#[test]
+fn lobs_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 A-CLOB SQL-CLOB. 01 B-CLOB SQL-CLOB. 01 A-BLOB SQL-BLOB. 01 A-BFILE SQL-BFILE.
+            01 BUF PIC X(5). 01 VBUF PIC X(12) VARYING. 01 DIR PIC X(10) VARYING. 01 FNAME PIC X(20) VARYING. 01 D3 PIC X(3) VARYING.
+            01 AMT PIC S9(9) COMP. 01 OFF PIC S9(9) COMP. 01 LEN PIC S9(9) COMP. 01 ISO PIC S9(9) COMP. 01 TMP PIC S9(9) COMP. 01 D-IND PIC S9(4) COMP.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options());
+        (out, result)
+    };
+    let why = |procedure: &str| lowered_with(&program(procedure), options()).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let clob = answer("SELECT C INTO ...", "rows = [['HELLO WORLD']]\nrepeat = true");
+    let select = "SQL{ALLOCATE :A-CLOB}. SQL{SELECT C INTO :A-CLOB FROM T FOR UPDATE}.";
+    // READ by polling: the piece which reaches the end gives NOT FOUND, with its length.
+    let polling = format!("{select} MOVE 0 TO AMT. PERFORM UNTIL SQLCODE NOT = 0 SQL{{LOB READ :AMT FROM :A-CLOB INTO :BUF}} DISPLAY BUF AMT SQLCODE END-PERFORM.");
+    assert_eq!(run(&clob, &polling), ok("HELLO+000000005+0000000000\n WORL+000000005+0000000000\nD    +000000001+0000001403\n"));
+    // WRITE at an offset, TRIM, DESCRIBE, and READ in one piece into a VARCHAR.
+    let changes = format!(
+        "{select} MOVE 'ABC' TO BUF. MOVE 3 TO AMT. MOVE 2 TO OFF. SQL{{LOB WRITE :AMT FROM :BUF INTO :A-CLOB AT :OFF}}.
+        MOVE 4 TO LEN. SQL{{LOB TRIM :A-CLOB TO :LEN}}. SQL{{LOB DESCRIBE :A-CLOB GET LENGTH, ISOPEN INTO :LEN, :ISO}}. DISPLAY LEN ISO SQLERRD(3).
+        MOVE 12 TO AMT. SQL{{LOB READ :AMT FROM :A-CLOB INTO :VBUF}}. DISPLAY VBUF-ARR(1:VBUF-LEN) AMT SQLCODE."
+    );
+    assert_eq!(run(&clob, &changes), ok("+000000004+000000000+0000000002\nHABC+000000004+0000000000\n"));
+    // A temporary LOB: APPEND, ERASE, COPY after its end, and WRITE by polling.
+    let temporary = format!(
+        "{select} SQL{{ALLOCATE :B-CLOB}}. SQL{{LOB CREATE TEMPORARY :B-CLOB}}. SQL{{LOB APPEND :A-CLOB TO :B-CLOB}}.
+        MOVE 2 TO AMT. MOVE 3 TO OFF. SQL{{LOB ERASE :AMT FROM :B-CLOB AT :OFF}}. DISPLAY AMT.
+        MOVE 3 TO AMT. MOVE 14 TO OFF. SQL{{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB AT :OFF}}.
+        MOVE 12 TO AMT. MOVE 5 TO OFF. SQL{{LOB READ :AMT FROM :B-CLOB AT :OFF INTO :VBUF}}. DISPLAY '[' VBUF-ARR(1:VBUF-LEN) ']'.
+        SQL{{LOB DESCRIBE :B-CLOB GET ISTEMPORARY INTO :ISO}}. DISPLAY ISO.
+        MOVE 0 TO TMP. SQL{{LOB TRIM :B-CLOB TO :TMP}}. MOVE 7 TO AMT. MOVE 3 TO LEN. MOVE 'ABC' TO BUF. SQL{{LOB WRITE FIRST :AMT FROM :BUF WITH LENGTH :LEN INTO :B-CLOB}}.
+        MOVE 'DEF' TO BUF. SQL{{LOB WRITE NEXT :AMT FROM :BUF WITH LENGTH :LEN INTO :B-CLOB}}.
+        MOVE 'G' TO BUF. MOVE 1 TO LEN. SQL{{LOB WRITE LAST :AMT FROM :BUF WITH LENGTH :LEN INTO :B-CLOB}}. DISPLAY AMT.
+        MOVE 12 TO AMT. SQL{{LOB READ :AMT FROM :B-CLOB INTO :VBUF}}. DISPLAY VBUF-ARR(1:VBUF-LEN).
+        SQL{{LOB FREE TEMPORARY :B-CLOB}}. SQL{{FREE :B-CLOB}}. DISPLAY SQLCODE."
+    );
+    assert_eq!(run(&clob, &temporary), ok("+000000002\n[O WORLD  HEL]\n+000000001\n+000000007\nABCDEFG\n+0000000000\n"));
+    // A BFILE of the description: FILE SET, OPEN, DESCRIBE with a text which is cut, and LOAD
+    // into a BLOB after its end, which INSERT then gives to the database in hexadecimal.
+    let files = "[[bfiles]]\ndirectory = 'LOB_DIR'\nfilename = 'a.txt'\ncontent = 'FILE DATA'\n";
+    let blob = answer("SELECT B INTO ...", "rows = [[{ hex = '0102' }]]");
+    let insert = answer("INSERT INTO T2 VALUES (:A-BLOB)", "with = { \":A-BLOB\" = '01020044415441' }\nsqlcode = 0");
+    let bfile = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
+        SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}. SQL{LOB OPEN :A-BFILE READ ONLY}.
+        SQL{LOB DESCRIBE :A-BFILE GET DIRECTORY, FILEEXISTS, ISOPEN, LENGTH INTO :D3:D-IND, :TMP, :ISO, :LEN}. DISPLAY D3-ARR D-IND TMP ISO LEN.
+        SQL{ALLOCATE :A-BLOB}. SQL{SELECT B INTO :A-BLOB FROM T FOR UPDATE}. MOVE 4 TO AMT. MOVE 6 TO OFF. MOVE 4 TO LEN.
+        SQL{LOB LOAD :AMT FROM FILE :A-BFILE AT :OFF INTO :A-BLOB AT :LEN}. SQL{INSERT INTO T2 VALUES (:A-BLOB)}.
+        SQL{LOB CLOSE :A-BFILE}. SQL{LOB DESCRIBE :A-BFILE GET ISOPEN INTO :ISO}. DISPLAY ISO SQLCODE.";
+    assert_eq!(run(&format!("{files}{blob}{insert}"), bfile), ok("LOB+0007+000000001+000000001+000000009\n+000000000+0000000000\n"));
+    let closed = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN. MOVE 4 TO AMT.
+        SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}. SQL{LOB READ :AMT FROM :A-BFILE INTO :BUF}.";
+    assert!(run(files, closed).1.unwrap_err().contains("as :A-BFILE did not open its BFILE"));
+    // What the manual calls an error, without telling which.
+    let unlocked = "SQL{ALLOCATE :A-CLOB}. SQL{SELECT C INTO :A-CLOB FROM T}. MOVE 1 TO LEN. SQL{LOB TRIM :A-CLOB TO :LEN}.";
+    assert!(run(&clob, unlocked).1.unwrap_err().contains("is not locked"));
+    let committed = format!("{select} SQL{{COMMIT}}. MOVE 1 TO AMT. SQL{{LOB READ :AMT FROM :A-CLOB INTO :BUF}}.");
+    assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &committed).1.unwrap_err().contains("the transaction in which it was got ended"));
+    let open = format!("{select} SQL{{LOB OPEN :A-CLOB READ WRITE}}. SQL{{COMMIT}}.");
+    assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open).1.unwrap_err().contains("as a LOB is open"));
+    let read_only = format!("{select} SQL{{LOB OPEN :A-CLOB}}. MOVE 1 TO AMT. SQL{{LOB WRITE :AMT FROM :BUF INTO :A-CLOB}}.");
+    assert!(run(&clob, &read_only).1.unwrap_err().contains("is open READ ONLY"));
+    let chunk = format!("{select} SQL{{LOB DESCRIBE :A-CLOB GET CHUNKSIZE INTO :LEN}}.");
+    assert!(run(&clob, &chunk).1.unwrap_err().contains("CHUNKSIZE is what the database chooses"));
+    // What the precompiler finds.
+    assert!(why("SQL{LOB READ :AMT FROM :A-CLOB INTO :LEN}.").contains(":LEN is not a text"));
+    assert!(why("SQL{LOB WRITE APPEND :AMT FROM :BUF INTO :A-CLOB AT :OFF}.").contains("has an offset with APPEND"));
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and

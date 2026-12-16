@@ -109,7 +109,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 ¹³ そのキーワード（付録 B）は名前として使っても拒否しません。マニュアルが矛盾していて、自身のプログラムがその一部をホスト変数に使っているからです。todo.md を参照してください。
 
-¹⁴ どのバージョンも同じです。実行するもの：問合せ、カーソル（スクロール可能なものと `WITH HOLD` も）、`INSERT`、`UPDATE`、`DELETE` と `RETURNING`、ホスト表と `FOR`、`VARCHAR` と `EXEC SQL VAR`、標識変数、方法 1 から 4 の動的 SQL と ANSI 動的 SQL、`COMMIT`、`ROLLBACK` とセーブポイント、`WHENEVER`、`CONNECT` と `AT`、ホスト変数としての疑似型、`ALLOCATE` と `FREE`、実行時コンテキスト、`ENABLE THREADS`、そして [Pro\*COBOL のオプション](input.md#procobol-のオプション)にあるオプション。理由を示して拒否するもの：LOB の文、カーソル変数の `FETCH` と `CLOSE`、`FOR :n ALLOCATE`。PL/SQL ブロックは `CALL` と同じくその答えで実行し、中の PL/SQL 自体は実行しません。ほかに残っているものは todo.md にあります。
+¹⁴ どのバージョンも同じです。実行するもの：問合せ、カーソル（スクロール可能なものと `WITH HOLD` も）、`INSERT`、`UPDATE`、`DELETE` と `RETURNING`、ホスト表と `FOR`、`VARCHAR` と `EXEC SQL VAR`、標識変数、方法 1 から 4 の動的 SQL と ANSI 動的 SQL、`COMMIT`、`ROLLBACK` とセーブポイント、`WHENEVER`、`CONNECT` と `AT`、ホスト変数としての疑似型、`ALLOCATE` と `FREE`（表のものも）、実行時コンテキスト、`ENABLE THREADS`、LOB の文（BFILE は入力の記述から）、そして [Pro\*COBOL のオプション](input.md#procobol-のオプション)にあるオプション。理由を示して拒否するもの：カーソル変数の `FETCH` と `CLOSE`、およびマニュアルがエラーとしながらどのエラーかを述べていない LOB の操作。PL/SQL ブロックは `CALL` と同じくその答えで実行し、中の PL/SQL 自体は実行しません。ほかに残っているものは todo.md にあります。
 
 ¹⁵ 各バージョンにあるものはマニュアルによって異なります：8.0.5 にはカーソル変数がありますが、LOB、`SQL-CONTEXT`、`SQL-ROWID`、ANSI 動的 SQL はありません。8.1.5 にはそれらと実行時コンテキストがありますが、「Multithreaded applications are not supported in Pro\*COBOL」と述べています。8.1.6 で `ENABLE THREADS` と THREADS=YES が加わりました。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を受け付けません。ここではその既定値 `NO` で扱います。
 

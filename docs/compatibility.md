@@ -142,10 +142,10 @@ programs use some of them as host variables. See todo.md.
 ¹⁴ The same for each version. Executed: queries, cursors (also scrollable ones, and `WITH HOLD`),
 `INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
 indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
-`WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE`, runtime
-contexts, `ENABLE THREADS`, and the options in [Options of Pro\*COBOL](input.md#options-of-procobol).
-Refused, with the reason: the statements of LOBs, `FETCH` and `CLOSE` of a cursor variable, and
-`FOR :n ALLOCATE`. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
+`WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
+runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, and the options
+in [Options of Pro\*COBOL](input.md#options-of-procobol). Refused, with the reason: `FETCH` and `CLOSE` of a
+cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
 What else is open is in todo.md.
 
 ¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,
