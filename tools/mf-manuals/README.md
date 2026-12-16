@@ -28,3 +28,15 @@ time. A book of 400 pages takes hours.
 
 Not to be had: the CHM files of Visual COBOL 2.0 to 2.3 and Enterprise Developer 2.x to 5.0 are only
 captured cut off at 1 MiB or 5 MiB. Of Visual COBOL 2.x in HTML only `index.html` was captured.
+
+`jobs-guides.sh` fetches the File Handling books, and where the Wayback Machine has them the
+Programmer's Guides to Writing Programs and the Error Messages, into the same folders: `book.js` takes
+the books whose pages start with `$MF_BOOKS` (`fh`, `pr` and `em` here; `lr|lh` by default).
+`cdx-guides.txt` is what the CDX server listed on 2026-12-16 for those editions, without a filter on
+the names of the files.
+`guarded.sh` runs a download (`jobs-guides.sh`, or the script given after the log) and stops it when the
+disk has less than 3G free; it stops only what it started itself:
+
+```sh
+sh tools/mf-manuals/guarded.sh /tmp/mf-guides.log
+```

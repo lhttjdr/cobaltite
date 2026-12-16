@@ -8,7 +8,9 @@ const [folder, cdxfile, ...prefixes] = process.argv.slice(2);
 const out = ROOT + folder + '/';
 fs.mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const want = n => !/indx|cn\.htm$/i.test(n) && (/^(lr|lh)[a-z0-9_-]*\.(htm|html|gif|jpg|png)$/i.test(n) || /^cyadir\.htm$/i.test(n));
+// The books are those whose pages start so: by default the Language Reference (lr, lh).
+const BOOKS = new RegExp(`^(${process.env.MF_BOOKS || "lr|lh"})[a-z0-9_-]*\\.(htm|html|gif|jpg|png)$`, "i");
+const want = n => !/indx|cn\.htm$/i.test(n) && (BOOKS.test(n) || /^cyadir\.htm$/i.test(n));
 const map = new Map(); // lname -> {url, ts, pi}
 for (const line of fs.readFileSync(cdxfile, 'utf8').split(/\r?\n/)) {
   const [url, ts, mime] = line.split(' ');
