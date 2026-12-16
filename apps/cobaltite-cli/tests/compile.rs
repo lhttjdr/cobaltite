@@ -4,7 +4,8 @@
 //! `rules/<name>.toml`, if there is one, is given to both with `--rules`.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
-//! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`.
+//! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
+//! names more sources, in this folder, which both get after `<name>.cbl`, in that order.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -69,6 +70,7 @@ fn compiled_programs_do_what_run_does() {
         let rules = Path::new(PROGRAMS).join("rules").join(format!("{name}.toml"));
         let rules = rules.exists().then_some(rules);
         let rules_option = || rules.iter().flat_map(|r| [std::ffi::OsStr::new("--rules"), r.as_os_str()]);
+        let more: Vec<PathBuf> = words(name, "sources").iter().map(|s| Path::new(PROGRAMS).join(s)).collect();
         let ran = cobaltite()
             .arg("run")
             .args(input_option)
@@ -77,6 +79,7 @@ fn compiled_programs_do_what_run_does() {
             .args(args(name))
             .args(&debugging)
             .arg(&source)
+            .args(&more)
             .arg("--")
             .args(&arguments)
             .current_dir(&folders[0])
@@ -84,7 +87,7 @@ fn compiled_programs_do_what_run_does() {
             .output()
             .unwrap();
         let program = work.join(name).join("program");
-        let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;
@@ -278,4 +281,39 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     let mut given_frameworks = cobaltite_cli::link::FRAMEWORKS.to_vec();
     given_frameworks.sort_unstable();
     assert_eq!((given, given_frameworks, others), (needed, frameworks, Vec::new()), "cobaltite_cli::link::LIBRARIES and FRAMEWORKS are not what rustc tells: {told}");
+}
+
+/// [MF] What a compiled program cannot do yet of native OO COBOL, and which can be seen when it
+/// is compiled, is refused then: a message to a class of the class library.
+#[test]
+fn objects_which_are_not_compiled_yet_are_refused() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-objects-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("objects.cbl");
+    let lines = [
+        "       IDENTIFICATION DIVISION.",
+        "       PROGRAM-ID. OBJECTS.",
+        "       ENVIRONMENT DIVISION.",
+        "       OBJECT SECTION.",
+        "       CLASS-CONTROL.",
+        "           CharacterArray IS CLASS \"chararry\".",
+        "       DATA DIVISION.",
+        "       WORKING-STORAGE SECTION.",
+        "       01 A OBJECT REFERENCE.",
+        "       PROCEDURE DIVISION.",
+        "           INVOKE CharacterArray \"new\" RETURNING A",
+        "           STOP RUN.",
+    ];
+    fs::write(&source, lines.join("\n") + "\n").unwrap();
+    let program = work.join("objects");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("objects.cbl:11:12: not supported when compiling: INVOKE of chararry, a class of the class library"), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
 }

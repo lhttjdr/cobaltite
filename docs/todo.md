@@ -242,8 +242,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 370, 367 and 369 are translated, and all of them
-  have the same report (before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  programs for `GC`, `IBM` and `ISO:1985`, 378, 375 and 377 are translated, and all of them
+  have the same report (before `SAME RECORD AREA` of `SORT` files: 376, 373 and 375; before `ALTER`: 370, 367 and 369; before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
@@ -252,11 +252,7 @@ refused with an error. Still missing, with what is probably needed most first:
     `CONVERTING` in a signed number, and `INITIALIZE ... REPLACING` of a group with `OCCURS` or `REDEFINES`.
     `Cobol.edit` could use the codes of `Editing::symbol_codes` too, as `Cobol.deEdit` does, instead of
     reading the picture once more.
-  - `ALTER` (6). Five of them test segments (SG): an altered `GO TO` in an independent segment goes where it went
-    at first again when control comes into the segment from another one (`run.independent-segments`), and Java
-    has no segments. It would need to know in which segment control is, also after a `PERFORM` comes back.
-  - Reports (4), the record of a
-    `SORT` file which is also that of another file (2),
+  - Reports (4),
     `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
   - `USE FOR DEBUGGING` (DB102A).
@@ -411,6 +407,16 @@ no longer reserved is reported. Left out:
   has the line of each in `candidates.tsv` which is kept, and of each which is dropped for another reason than
   that it names no syntax the parser sees (a category, a context, what is done when the program runs or an
   explanation). 40 are kept; their marks in `Cobol.kg` are still to be made or checked.
+- The JVM COBOL reference of 11.0 (84 diagrams, found in the fifth batch of the diagrams, see
+  [compatibility](compatibility.md)) has syntax the grammar refuses: `INDEXER-ID` ... `END INDEXER`, `ATTRIBUTE-ID`
+  ... `END ATTRIBUTE`, `YIELDING` in a signature, `CONSTRAINTS` without `IS`, the expressions `RUN`, `NAME OF`,
+  `CONTAINS`, `AWAIT`, more forms of `TABLE OF`, `PROP` in `NEW`, the `PROCEDURE DIVISION` of a property, level 78
+  with a type, `COMPUTE` of a condition (format 2 of HRLHLHPDF809). Enterprise Developer 9.0 has forms of
+  `PERFORM` of JVM COBOL (`AUTO`, `THROUGH` a literal, `VARYING` ... `UNTIL EXIT`, `USING` with more declarations)
+  and `BY` phrases in a section called as a function, which 10.0 left out; they are to be taken as well.
+- The other books of Micro Focus with syntax diagrams (the windowing syntax of ACUCOBOL-GT, `DISPLAY WINDOW`,
+  `LINE` and `BOX` of BKUIUIWNSYS003F003 among them, the XML extensions and the like) are to be listed with their
+  pages and diagrams, fetched and compared.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -508,7 +514,7 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, Dictionary, Bag, Array and OrderedCollection, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
 - The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
@@ -520,10 +526,10 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array and an OrderedCollection "ofReferences" are executed (see compatibility.md); SortedCollection, ValueSet and IdentitySet wait, and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary "ofValues" with Association itself as the template, of objects, is executed (see compatibility.md). Clones of Association with intrinsic keys or data (7.3) need classes made at run time; "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences" are executed (see compatibility.md); SortedCollection waits, and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary and an IdentityDictionary "ofValues" with Association itself as the template, of objects, are executed (see compatibility.md); `includes` and `occurrencesOf` of an IdentityDictionary wait for a page which tells how it compares the data. Clones of Association with intrinsic keys or data (7.3) need classes made at run time; "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | The intrinsic classes are templates cloned for each size of `PIC X`, `COMP-X` and `COMP-5` data (opcolu); classes made at run time are not executed. |
-| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray, `withValue`, `withLengthValue`, `display`, `getValue`, `setValue`, `sizeInBytes`, `equal` of the same length, `finalize` and `isClass` are executed (see compatibility.md); its other methods wait, among them `new` and `withLength`, whose "contents are undefined", `hash`, "calculated from its contents" in a way the page does not tell, `description`, whose text it does not tell, and the comparisons with code pages and DBCS. ByteArray and DBCSCharacterArray: not read. |
+| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, `withValue`, `new`, `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are missing in the copies of Server Express 2.0 and 1.0, the comparisons by order, as no page tells how characters are ordered (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
 | Callback, entryCallback, ThreadedCallback | A message or an entry point which is invoked later; ThreadedCallback needs threads. |
 | Exceptionmanager, MessageFileHandler, event | Exceptions of the class library are raised with texts from message files, which are not here, and handled by registered methods. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
@@ -547,14 +553,17 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
-  `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
-  messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
+  `COMS85`, as the compiler does not support the communication module (COBCH1895, whose title is in the
+  messages of Visual COBOL and Enterprise Developer 5.0 to 11.0, though no copy here has the page; Object COBOL 4.1 and
+  Server Express 1.0 to 2.2 SP1, cyadir, only tell that it allows the syntax of the module, and Net Express 3.0, lrpdf1,
+  that Communication is supported and told in the Language Reference - Additional Topics, which is not here), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
   `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
-  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
+  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2`, from the lists of Server Express, set
+  `COMS85` and `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,

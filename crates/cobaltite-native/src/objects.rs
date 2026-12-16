@@ -22,9 +22,11 @@ const BASE: &str = "base";
 struct Instance {
     /// The program of its class.
     class: Option<usize>,
-    /// Its copy of the data of each OBJECT paragraph, by the program of that; for a class
-    /// object that of each CLASS-OBJECT paragraph.
-    data: Vec<(usize, Box<[u8]>)>,
+    /// Its copies of the data of OBJECT paragraphs, for a class object of CLASS-OBJECT ones,
+    /// and which of them each paragraph has, by its program: a class which inherits WITH DATA
+    /// has the same one as that which it inherits from.
+    areas: Vec<Box<[u8]>>,
+    data: Vec<(usize, usize)>,
     is_class: bool,
     /// "finalize" destroyed it.
     is_gone: bool,
@@ -37,6 +39,10 @@ pub(crate) struct Objects {
     class_objects: HashMap<usize, usize>,
     /// The object of each method which has not come back, the last last.
     current: Vec<usize>,
+    /// The class extensions which a CALL registered.
+    extensions: Vec<usize>,
+    /// The classes whose PROCEDURE DIVISION was executed, or is.
+    initialized: Vec<usize>,
 }
 
 /// An argument of INVOKE, as the program gives it: where the item is, its name, and whether it
@@ -96,6 +102,8 @@ const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// The methods of the NilObject, as `OF_NIL` of the interpreter.
+const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
 const OF_BEHAVIOR: &[&str] = &[
     "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
     "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
@@ -168,24 +176,53 @@ impl Ctx {
         unsafe { bytes(self.memories[id], self.meta.programs[id].size).into() }
     }
 
-    /// The data of the paragraphs of a class and those it inherits from which are `unit`.
-    fn data_of(&mut self, class: usize, unit: &UnitMeta) -> Vec<(usize, Box<[u8]>)> {
-        let mut data = Vec::new();
+    /// The data of the paragraphs of a class and those it inherits from which are `unit`, as
+    /// `data_of_hierarchy` of the interpreter: that of a class which inherits WITH DATA begins
+    /// with the definitions of that of the class it inherits from, which so has the same place.
+    fn data_of(&mut self, class: usize, unit: &UnitMeta) -> (Vec<Box<[u8]>>, Vec<(usize, usize)>) {
+        let (mut areas, mut data) = (Vec::new(), Vec::new());
+        // The area of the class before, and its size, if it inherits WITH DATA.
+        let mut shared: Option<(usize, u64)> = None;
         for k in self.hierarchy(class) {
             if *unit == UnitMeta::Factory {
                 self.load(k);
             }
             let is_it = |p: &crate::ProgramMeta| p.parent == Some(k as u32) && p.unit == *unit;
-            if let Some(o) = self.meta.programs.iter().position(is_it) {
-                data.push((o, self.first_memory(o)));
-            }
+            let Some(u) = self.meta.programs.iter().position(is_it) else {
+                shared = None;
+                continue;
+            };
+            let size = self.meta.programs[u].size;
+            let area = match shared {
+                Some((area, room)) if size <= room => area,
+                Some(_) => {
+                    let text = format!("the data of the class {} is larger than the copy which a class has which inherits WITH DATA from it", self.class_name(k));
+                    self.fail(&text);
+                }
+                None => {
+                    areas.push(self.first_memory(u));
+                    areas.len() - 1
+                }
+            };
+            data.push((u, area));
+            shared = matches!(self.unit(k), UnitMeta::Class { with_data: true, .. }).then_some((area, size));
         }
-        data
+        (areas, data)
+    }
+
+    /// For the OBJECT or CLASS-OBJECT paragraph of a class extension WITH DATA, that of the
+    /// class it extends, whose data it is, as `extended_data` of the interpreter.
+    fn extended_data(&self, unit: usize) -> Option<usize> {
+        let class = self.meta.programs[unit].parent? as usize;
+        let UnitMeta::Class { extends: Some(e), with_data: true, .. } = self.unit(class) else { return None };
+        let extended = self.class(e)?;
+        let kind = self.unit(unit);
+        self.meta.programs.iter().position(|p| p.parent == Some(extended as u32) && p.unit == *kind)
     }
 
     fn new_object(&mut self, class: usize) -> usize {
-        let data = self.data_of(class, &UnitMeta::Object);
-        self.objects.all.push(Instance { class: Some(class), data, is_class: false, is_gone: false });
+        let (areas, data) = self.data_of(class, &UnitMeta::Object);
+        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false });
         self.objects.all.len() - 1
     }
 
@@ -195,8 +232,8 @@ impl Ctx {
         if let Some(&o) = self.objects.class_objects.get(&class) {
             return o;
         }
-        let data = self.data_of(class, &UnitMeta::Factory);
-        self.objects.all.push(Instance { class: Some(class), data, is_class: true, is_gone: false });
+        let (areas, data) = self.data_of(class, &UnitMeta::Factory);
+        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: true, is_gone: false });
         let object = self.objects.all.len() - 1;
         self.objects.class_objects.insert(class, object);
         object
@@ -212,14 +249,51 @@ impl Ctx {
         self.meta.programs[unit as usize].parent.expect("which is in a class") as usize
     }
 
-    /// The method of this name, in any case, of the first of these classes which has one.
-    fn method_by_name(&self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
-        classes.iter().find_map(|&k| {
-            (0..self.meta.programs.len()).find(|&id| match self.unit(id) {
-                UnitMeta::Method { name: n, is_factory, .. } => self.class_of_method(id) == k && *is_factory == is_class && n.eq_ignore_ascii_case(name),
-                _ => false,
-            })
-        })
+    /// The method of this name, in any case, of the first of these classes which has one,
+    /// itself or in a class extension of it which a CALL registered, as `method_by_name` of the
+    /// interpreter.
+    fn method_by_name(&mut self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
+        for &k in classes {
+            let found: Vec<usize> = (0..self.meta.programs.len())
+                .filter(|&id| match self.unit(id) {
+                    UnitMeta::Method { name: n, is_factory, .. } => {
+                        let class = self.class_of_method(id);
+                        (class == k || self.objects.extensions.contains(&class) && self.extended(class) == Some(k)) && *is_factory == is_class && n.eq_ignore_ascii_case(name)
+                    }
+                    _ => false,
+                })
+                .collect();
+            match found.as_slice() {
+                [] => {}
+                [one] => return Some(*one),
+                [..] => {
+                    let text = format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k));
+                    self.fail(&text);
+                }
+            }
+        }
+        None
+    }
+
+    /// The class which a class extension extends, if it is one and the class is in the run.
+    fn extended(&self, class: usize) -> Option<usize> {
+        match self.unit(class) {
+            UnitMeta::Class { extends: Some(e), .. } => self.class(e),
+            _ => None,
+        }
+    }
+
+    /// The class for SUPER in a method: that which a class extension extends, as
+    /// `class_for_super` of the interpreter.
+    fn class_for_super(&mut self, program: usize) -> usize {
+        let class = self.class_of_method(program);
+        match self.unit(class).clone() {
+            UnitMeta::Class { extends: Some(e), name, .. } => match self.class(&e) {
+                Some(c) => c,
+                None => self.fail(&format!("the class extension {name} extends {e}, which is not a class of this run")),
+            },
+            _ => class,
+        }
     }
 
     /// INVOKE, as `invoke_by_name` of the interpreter. Gives the method to call, or [`DONE`].
@@ -230,11 +304,16 @@ impl Ctx {
                 let Some(class) = self.class(&c) else {
                     self.fail(&format!("not supported in a compiled program yet: {name:?} to {c}, a class of the class library"));
                 };
+                if let UnitMeta::Class { extends: Some(e), .. } = self.unit(class).clone() {
+                    self.fail(&format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
+                }
                 (self.class_object(class), self.hierarchy(class))
             }
             (TO_OBJECT, ptr, len, place) => {
+                // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(ptr, len, place) else {
-                    self.fail(&format!("not supported in a compiled program yet: {name:?} to the NilObject, which a null object reference refers to"));
+                    self.to_nil(arguments, given, name);
+                    return DONE;
                 };
                 if self.objects.all[object].is_gone {
                     let text = format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", self.text(place));
@@ -244,14 +323,36 @@ impl Ctx {
                 (object, self.hierarchy(class))
             }
             _ => {
-                let mut classes = self.hierarchy(self.class_of_method(program));
+                let class = self.class_for_super(program);
+                let mut classes = self.hierarchy(class);
                 classes.remove(0);
                 (*self.objects.current.last().expect("a method of Micro Focus has SELF"), classes)
             }
         };
+        // "A class is guaranteed to be loaded and initialized by the time it receives its first
+        // message" (11.4.2), the classes it inherits from first; then the INVOKE is executed
+        // again, as in the interpreter's `invoke_by_name`.
+        let uninitialized = classes.iter().rev().find(|&&k| !self.objects.initialized.contains(&k) && matches!(self.unit(k), UnitMeta::Class { initializes: true, .. }));
+        if let Some(&class) = uninitialized {
+            self.objects.initialized.push(class);
+            self.load(class);
+            return (2 * self.meta.programs.len() + class) as i32;
+        }
         let is_class = self.objects.all[object].is_class;
         if let Some(method) = self.method_by_name(&classes, is_class, name) {
             return self.enter_method(method, object, given) as i32;
+        }
+        // A method of a class extension which no CALL registered (17.3).
+        let unregistered = (0..self.meta.programs.len()).find(|&id| match self.unit(id) {
+            UnitMeta::Method { name: n, is_factory, .. } if *is_factory == is_class && n.eq_ignore_ascii_case(name) => {
+                let class = self.class_of_method(id);
+                !self.objects.extensions.contains(&class) && self.extended(class).is_some_and(|k| classes.contains(&k))
+            }
+            _ => false,
+        });
+        if let Some(id) = unregistered {
+            let extension = self.class_name(self.class_of_method(id));
+            self.fail(&format!("{name:?} is a method of the class extension {extension}, which no CALL registered before it was invoked (17.3)"));
         }
         let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
         let what = if is_class { "the class object of" } else { "an object of" };
@@ -280,6 +381,34 @@ impl Ctx {
         }
         // Without the arguments.
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
+    }
+
+    /// A message to the NilObject, as `to_nil` of the interpreter.
+    unsafe fn to_nil(&mut self, arguments: &[Arg], given: &Given, name: &str) {
+        let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        match method {
+            Some("equal") => {
+                let [other] = arguments else { self.fail("the method \"equal\" has one parameter") };
+                if other.is_object == 0 {
+                    let text = format!("the method \"equal\" compares with an object, but {} is not an object reference", self.text(other.name));
+                    self.fail(&text);
+                }
+                let is_null = self.object_in(other.ptr, other.len, other.name).is_none();
+                self.give_boolean("equal", given, is_null, "PIC 99 COMP-5");
+            }
+            Some("shallowCopy") => {
+                if !arguments.is_empty() {
+                    self.fail("the method \"shallowCopy\" has no parameters, but INVOKE has USING");
+                }
+                self.give_object("shallowCopy", given, None);
+            }
+            Some("storingObjects") => self.fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back"),
+            Some(m) => self.fail(&format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
+            None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => self.fail(&format!(
+                "not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"
+            )),
+            None => self.fail(&format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
+        }
     }
 
     /// Before a method is called, as `enter_by_name` of the interpreter: it is the method of
@@ -326,8 +455,8 @@ impl Ctx {
             }
             "copy" | "basicCopy" if !is_class => {
                 no_arguments(self, method);
-                let data = self.objects.all[object].data.clone();
-                self.objects.all.push(Instance { class: Some(class), data, is_class: false, is_gone: false });
+                let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
+                self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false });
                 let made = self.objects.all.len() - 1;
                 self.give_object(method, given, Some(made));
             }
@@ -450,9 +579,13 @@ impl Ctx {
 /// program `unit`.
 #[no_mangle]
 pub extern "C" fn cbl_object_data(ctx: &mut Ctx, unit: u32) -> *mut u8 {
-    let found = ctx.objects.current.last().and_then(|&o| ctx.objects.all[o].data.iter_mut().find(|d| d.0 == unit as usize));
+    let unit = ctx.extended_data(unit as usize).unwrap_or(unit as usize);
+    let found = ctx.objects.current.last().and_then(|&o| {
+        let object = &mut ctx.objects.all[o];
+        object.data.iter().find(|d| d.0 == unit).map(|&(_, area)| object.areas[area].as_mut_ptr())
+    });
     match found {
-        Some((_, data)) => data.as_mut_ptr(),
+        Some(data) => data,
         None => ctx.fail("the data of an object is used outside of its methods"),
     }
 }
@@ -496,7 +629,8 @@ pub unsafe extern "C" fn cbl_same(ctx: &mut Ctx, a: *const u8, a_len: u64, a_nam
 /// SUPER for [`TO_SUPER`]. The name of the method is at `method`. `given` is what is after
 /// RETURNING, with its shape, `GIVES_` and the like. Gives the method which the program
 /// calls with the arguments; that number and the number of programs to call it without them;
-/// or -1 if it was all done here.
+/// a class and twice that number, whose PROCEDURE DIVISION the program executes and then the
+/// INVOKE again; or -1 if it was all done here.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_invoke(
     ctx: &mut Ctx,
@@ -543,4 +677,30 @@ pub unsafe extern "C" fn cbl_self(ctx: &mut Ctx, myself: *mut u8, len: u64, self
 #[no_mangle]
 pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
     ctx.objects.current.pop();
+}
+
+/// CALL of a program whose name is not that of one: of a class extension, by the file which
+/// CLASS-CONTROL gives it, it registers its methods "with the OO runtime system" (17.3), as
+/// `register_extension` of the interpreter. Gives whether it was one. `is_given` tells that the
+/// CALL has USING or RETURNING.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_extension(ctx: &mut Ctx, name: *const u8, len: u64, is_item: bool, is_given: bool) -> bool {
+    let name = match is_item {
+        true => crate::programs::name_in(name, len),
+        false => String::from_utf8_lossy(bytes(name, len)).trim_matches([' ', '\0']).to_string(),
+    };
+    let lower = name.to_lowercase();
+    let is_it = |p: &crate::ProgramMeta| matches!(&p.unit, UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower);
+    let Some(id) = ctx.meta.programs.iter().position(is_it) else { return false };
+    let UnitMeta::Class { name, extends: Some(e), .. } = ctx.unit(id).clone() else { unreachable!("it is a class extension") };
+    if is_given {
+        ctx.fail(&format!("not supported: CALL of the class extension {name} with USING or RETURNING, as the manual tells only that the CALL registers its methods"));
+    }
+    if ctx.class(&e).is_none() {
+        ctx.fail(&format!("the class extension {name} extends {e}, which is not a class of this run"));
+    }
+    if !ctx.objects.extensions.contains(&id) {
+        ctx.objects.extensions.push(id);
+    }
+    true
 }

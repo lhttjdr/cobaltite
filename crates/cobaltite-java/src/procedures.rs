@@ -67,6 +67,17 @@ impl Translator<'_> {
             let id = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &d));
             self.add_unit(id, &d);
         }
+        // ALTER: a field for each paragraph whose GO TO it changes.
+        let mut altered: Vec<usize> = self.alterations().into_iter().map(|(p, _)| p).collect();
+        altered.sort_unstable();
+        altered.dedup();
+        for p in altered {
+            let name = self.fields.top.add(&camel(&format!("{}-GOES-TO", self.program.procedures[p].name)));
+            self.altered.insert(p, name);
+        }
+        if self.altered.keys().any(|&p| self.segment_of(p).is_some()) {
+            self.segment_field = Some(self.fields.top.add("segment"));
+        }
         let mut names = Scope::default();
         for i in 0..self.units.len() {
             let name = match self.units[i].procedure {
@@ -166,6 +177,41 @@ impl Translator<'_> {
         units.any(|u| self.performed.iter().any(|r| r.1 == u))
     }
 
+    /// The paragraphs which ALTER changes, and the units to which it sends them.
+    fn alterations(&self) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        for s in self.units.iter().flat_map(|u| &u.sentences).flat_map(|s| all_named(s, &["alterStatement"])) {
+            for a in nodes(&s) {
+                if let [from, to] = a.children_named("procedureName").as_slice() {
+                    if let (Ok(p), Ok(t)) = (self.procedure(from), self.procedure(to)) {
+                        out.push((p, self.span(t).0));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The number of the independent segment which a procedure is in, if control which comes
+    /// into it from elsewhere renews it, as in the interpreter.
+    fn segment_of(&self, procedure: usize) -> Option<u8> {
+        let section = self.program.procedures[procedure].section.unwrap_or(procedure);
+        let number = self.program.procedures[section].node.child_named("segmentNumber")?;
+        upper(&number).parse().ok().filter(|n| *n >= 50 && self.ir.rules.renews_segments)
+    }
+
+    /// ALTER: from now on the GO TO of the paragraph goes elsewhere.
+    pub(crate) fn alter(&mut self, s: &Rc<Tree>) -> Result<()> {
+        for a in nodes(s) {
+            let names = a.children_named("procedureName");
+            let [from, to] = names.as_slice() else { return unsupported(s) };
+            let Some(field) = self.altered.get(&self.procedure(from)?).cloned() else { return unsupported(s) };
+            let to = self.span(self.procedure(to)?).0;
+            self.method.line(format!("{field} = Paragraph.{};", self.units[to].constant));
+        }
+        Ok(())
+    }
+
     pub fn jump(&self, from: usize, name: &Rc<Tree>) -> Result<Jump> {
         let to = self.span(self.procedure(name)?).0;
         let is_next = to > from && self.units[from + 1..to].iter().all(|u| u.is_empty);
@@ -201,7 +247,10 @@ impl Translator<'_> {
                 Flow { returns: true, ..stops }
             }
             "goToStatement" => {
-                let mut out = Flow { stops: !s.has_child("dependingOn"), ..Flow::default() };
+                // One which ALTER changes goes where the field says.
+                let is_altered = self.units[unit].procedure.is_some_and(|p| self.altered.contains_key(&p)) && !s.has_child("dependingOn");
+                let is_nothing = is_altered && s.children_named("procedureName").is_empty();
+                let mut out = Flow { stops: !s.has_child("dependingOn") && !is_nothing, jumps: is_altered, ..Flow::default() };
                 for n in s.children_named("procedureName") {
                     match self.jump(unit, &n) {
                         Ok(Jump::Return) => out.returns = true,
@@ -314,6 +363,7 @@ impl Translator<'_> {
                 }
             }
         }
+        out.extend(self.alterations().into_iter().map(|(_, t)| t));
         out
     }
 
@@ -329,6 +379,13 @@ impl Translator<'_> {
                 let mut found: Vec<usize> = Vec::new();
                 if let Ok(Some((first, last))) = self.performed_by(&s) {
                     found.extend(first.min(last)..=last.max(first));
+                }
+                // Where ALTER can send it.
+                if s.is_node_named("goToStatement") && self.units[from].procedure.is_some_and(|p| self.altered.contains_key(&p)) {
+                    let p = self.units[from].procedure;
+                    for (_, t) in self.alterations().into_iter().filter(|a| Some(a.0) == p) {
+                        found.extend(t..self.units.len());
+                    }
                 }
                 for n in s.children_named("procedureName").iter().filter(|_| s.is_node_named("goToStatement")) {
                     match self.jump(from, n) {
@@ -355,13 +412,22 @@ impl Translator<'_> {
     pub fn call(&self, (first, last): (usize, usize)) -> Option<String> {
         if self.is_range_with_jumps(first, last) {
             let (a, b) = (&self.units[first].constant, &self.units[last].constant);
-            return Some(format!("perform(Paragraph.{a}, Paragraph.{b});"));
+            return Some(self.coming_back(format!("perform(Paragraph.{a}, Paragraph.{b});")));
         }
         if let Some((name, _)) = self.ranges.iter().find(|r| r.1 == (first, last)) {
-            return Some(format!("{name}();"));
+            return Some(self.coming_back(format!("{name}();")));
         }
         let only = self.units[first..=last].iter().find(|u| !u.is_empty)?;
-        Some(format!("{}();", only.method))
+        Some(self.coming_back(format!("{}();", only.method)))
+    }
+
+    /// Control which comes back from what was performed is in its segment again, which that
+    /// does not renew, as in the interpreter.
+    fn coming_back(&self, call: String) -> String {
+        match &self.segment_field {
+            Some(f) => format!("{{ int segmentBefore = {f}; {call} {f} = segmentBefore; }}"),
+            None => call,
+        }
     }
 
     pub fn procedures(&mut self) -> Vec<String> {
@@ -458,6 +524,16 @@ impl Translator<'_> {
     /// The fields for the sections of the DECLARATIVES which are performed
     /// after errors.
     pub fn declarative_fields(&self, out: &mut Vec<String>) {
+        let mut altered: Vec<(&usize, &String)> = self.altered.iter().collect();
+        altered.sort_unstable();
+        for (p, field) in altered {
+            out.push(format!("    /** Where ALTER sends the GO TO of {}: null where it went at first. */", self.program.procedures[*p].name));
+            out.push(format!("    private Paragraph {field};"));
+        }
+        if let Some(f) = &self.segment_field {
+            out.push("    /** The independent segment which control is in, 0 if none: control which comes in from elsewhere renews it. */".into());
+            out.push(format!("    private int {f};"));
+        }
         let mut all: Vec<(&usize, &String)> = self.declaratives.iter().collect();
         all.sort_unstable();
         let own = self.own_declaratives();
@@ -477,12 +553,32 @@ impl Translator<'_> {
 
     fn unit_body(&mut self, unit: usize) -> Vec<String> {
         self.method = Method::new(unit, self.fields.top.clone());
+        self.enter_segment(unit);
         for s in self.units[unit].sentences.clone() {
             if !self.sentence(&s) {
                 break;
             }
         }
         self.finish_method()
+    }
+
+    /// Control which comes into an independent segment from elsewhere finds its GO TOs as they
+    /// were at first.
+    fn enter_segment(&mut self, unit: usize) {
+        let Some(f) = self.segment_field.clone() else { return };
+        let Some(n) = self.units[unit].procedure.and_then(|p| self.segment_of(p)) else {
+            self.method.line(format!("{f} = 0;"));
+            return;
+        };
+        let mut renewed: Vec<(usize, String)> =
+            self.altered.iter().filter(|(&p, _)| self.segment_of(p) == Some(n)).map(|(&p, f)| (p, f.clone())).collect();
+        renewed.sort_unstable();
+        self.method.open(&format!("if ({f} != {n})"));
+        for (_, field) in renewed {
+            self.method.line(format!("{field} = null;"));
+        }
+        self.method.line(format!("{f} = {n};"));
+        self.method.close("");
     }
 
     /// The paragraphs as constants, and methods which go from one to another.

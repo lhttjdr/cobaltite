@@ -536,12 +536,12 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
          01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
-         01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 R PIC 99 COMP-5.\n\
+         01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 C PIC X.\n01 R PIC 99 COMP-5.\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
     );
     outcome_in(&[&client, &mf_account()], Dialect::MicroFocus)
@@ -662,6 +662,105 @@ fn micro_focus_bag() {
     assert_eq!(
         mf_characters("INVOKE Bag \"ofValues\" USING A I RETURNING D"),
         "not supported: the method \"ofValues\" of the class Bag of the class library"
+    );
+}
+
+#[test]
+fn micro_focus_sets_and_identity_dictionary() {
+    // A ValueSet compares its elements by "equal", an IdentitySet by object reference
+    // (clvalu00, cliset00): "occurrencesOf" is one or zero (clvalu0b); "copy" is shallow
+    // (clvalu05); "minus" keeps the elements which are not in the other (clvalu0a).
+    let statements = "INVOKE ValueSet \"ofReferences\" USING I RETURNING D\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                      INVOKE D \"add\" USING S\nINVOKE D \"occurrencesOf\" USING T RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"includes\" USING T RETURNING R\nDISPLAY R\nINVOKE D \"capacity\" RETURNING L\nDISPLAY L\n\
+                      INVOKE IdentitySet \"ofReferences\" USING I RETURNING U\nINVOKE U \"add\" USING S\nINVOKE U \"add\" USING T\n\
+                      INVOKE U \"size\" RETURNING L\nDISPLAY L\nINVOKE U \"copy\" RETURNING A\nINVOKE A \"remove\" USING S\n\
+                      INVOKE A \"size\" RETURNING L\nDISPLAY L\nINVOKE U \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE U \"minus\" USING A RETURNING A\nINVOKE A \"includes\" USING S RETURNING R\nDISPLAY R\n\
+                      INVOKE A \"includes\" USING T RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"remove\" USING T\nINVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE D \"remove\" USING T";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000001\n001\n+0000000006\n+0000000002\n+0000000001\n+0000000002\n001\n000\n001\n\
+         a ValueSet does not have T for \"remove\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let two = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n";
+    // "If you attempt to add a duplicate element, it is ignored" (clvalu01 of Server Express
+    // 1.0), as by "concat" of an IdentitySet with two elements which are equal by value.
+    let statements = "INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING S\nINVOKE D \"add\" USING T\n\
+                      INVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE IdentitySet \"ofReferences\" USING I RETURNING U\n\
+                      INVOKE U \"add\" USING S\nINVOKE U \"add\" USING T\nINVOKE D \"concat\" USING U RETURNING A\n\
+                      INVOKE A \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(mf_characters(&format!("{two}{statements}")), "+0000000001\n+0000000001\n");
+    assert_eq!(
+        mf_characters("INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"grow\"\nINVOKE D \"capacity\" RETURNING L"),
+        "not supported: \"capacity\" of a ValueSet which has grown, as the class library reference does not tell by how much"
+    );
+    // An IdentityDictionary finds a key "only if the dictionary contained the same object
+    // reference" (clidic00).
+    let statements = "INVOKE IdentityDictionary \"ofValues\" USING Association I RETURNING D\n\
+                      INVOKE D \"atPut\" USING S T\nINVOKE D \"atPut\" USING T S\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"at\" USING T RETURNING U\nINVOKE U \"equal\" USING S RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"includesKey\" USING S RETURNING R\nDISPLAY R\nINVOKE D \"removeKey\" USING S\n\
+                      INVOKE D \"includesKey\" USING S RETURNING R\nDISPLAY R\nINVOKE D \"at\" USING S RETURNING U";
+    assert_eq!(
+        mf_characters(&format!("{two}{statements}")),
+        "+0000000002\n001\n001\n000\n\
+         the IdentityDictionary has no key S for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    assert_eq!(
+        mf_characters(&format!("{two}INVOKE IdentityDictionary \"ofValues\" USING Association I RETURNING D\nINVOKE D \"includes\" USING S RETURNING R")),
+        "not supported: \"includes\" of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference"
+    );
+}
+
+#[test]
+fn micro_focus_byte_array_and_strings() {
+    // ByteArray (clbyar00) and CharacterArray have the same methods of strings: "trimBlanks"
+    // (clbyar1b), "asUppercase" (clbyar0a), "asArrayOfSubStrings" (clbyar1a), "concat"
+    // (clbyar0e), "indexOfSubCollection" (clbyar12), "copyFromTo" (clbyar0h), "atPut" (clbyar0b),
+    // "at" (clarry01), "getValue" (clbyar0o), "reverse" (clseqn0x) and "asCOMP5" (clbyar02).
+    let statements = "MOVE \" a bc d\" TO X\nMOVE 10 TO L\nINVOKE ByteArray \"withLengthValue\" USING L X RETURNING S\n\
+                      INVOKE S \"trimBlanks\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE T \"asUppercase\" RETURNING U\nINVOKE U \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE S \"asArrayOfSubStrings\" RETURNING A\nINVOKE A \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE T \"concat\" USING U RETURNING D\nINVOKE D \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE D \"indexOfSubCollection\" USING U I RETURNING L\nDISPLAY L\n\
+                      MOVE 2 TO L\nMOVE 4 TO I\nINVOKE D \"copyFromTo\" USING L I RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      MOVE 1 TO L\nMOVE \"z\" TO C\nINVOKE U \"atPut\" USING L C\nMOVE SPACE TO C\nINVOKE U \"at\" USING L RETURNING C\nDISPLAY C\n\
+                      INVOKE U \"getValue\" RETURNING G\nDISPLAY G\nINVOKE U \"reverse\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      MOVE \"0042\" TO X\nMOVE 4 TO L\nINVOKE ByteArray \"withLengthValue\" USING L X RETURNING S\n\
+                      INVOKE S \"asCOMP5\" RETURNING L\nDISPLAY L\nINVOKE ByteArray \"ofReferences\" USING I RETURNING D";
+    assert_eq!(
+        mf_characters(statements),
+        "a bc d|\nA BC D|\n+0000000003\na bc dA BC D|\n+0000000007\n bc|\nz\nz BC D****\nD CB z|\n+0000000042\n\
+         \"ofReferences\" is not a valid message for ByteArray, so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    // "fromBuffer" to the last character which is not a space or a null (clchar0n),
+    // "withSpaceOrNullTerminator" (clchar1i), "withAll" (clchar1d), "equalsIgnoreCase"
+    // (clchar0m), "moveValue" with spaces or cut (clchar12), "resetValue" (clchar18), "growTo"
+    // to fewer characters (clchar0u) and "asInternalFilename" (clchar05).
+    let statements = "MOVE 10 TO L\nINVOKE CharacterArray \"fromBuffer\" USING L X RETURNING S\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
+                      INVOKE CharacterArray \"withSpaceOrNullTerminator\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE CharacterArray \"withAll\" USING T RETURNING U\nINVOKE U \"equalsIgnoreCase\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"APPLE\" TO X\nMOVE 5 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING D\n\
+                      INVOKE D \"equalsIgnoreCase\" USING T RETURNING R\nDISPLAY R\nINVOKE D \"equal\" USING T RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"moveValue\" USING S\nINVOKE D \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE D \"resetValue\" USING S\nINVOKE D \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
+                      MOVE 3 TO L\nINVOKE S \"growTo\" USING L\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                      MOVE '\"a.b\"' TO X\nMOVE 5 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING S\n\
+                      INVOKE S \"asInternalFilename\" RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE ByteArray \"withLengthValue\" USING L X RETURNING U\nINVOKE T \"equal\" USING U RETURNING R";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000006\napple|\n001\n001\n000\nbanan|\n+0000000006\nban|\na.b|\n\
+         not supported: \"equal\" with U, which does not refer to a CharacterArray"
+    );
+    assert_eq!(
+        mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R"),
+        "not supported: the method \"lessThan\" of a CharacterArray of the class library"
     );
 }
 

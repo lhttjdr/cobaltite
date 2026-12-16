@@ -236,6 +236,7 @@ impl<'a> Translator<'a> {
             "evaluateStatement" => return self.evaluate(s),
             "performStatement" => return self.perform(s),
             "goToStatement" => return self.go_to(s),
+            "alterStatement" => self.alter(s)?,
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
@@ -1252,6 +1253,16 @@ impl<'a> Translator<'a> {
 
     fn go_to(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let names = s.children_named("procedureName");
+        // Where ALTER said, if it did. Without a name it does nothing until then.
+        let altered = self.units[self.method.unit].procedure.and_then(|p| self.altered.get(&p)).cloned();
+        if let Some(field) = altered.filter(|_| !s.has_child("dependingOn")) {
+            self.method.open(&format!("if ({field} != null)"));
+            self.method.line(format!("return {field};"));
+            self.method.close("");
+            if names.is_empty() {
+                return Ok(Reach::Yes);
+            }
+        }
         if !s.has_child("dependingOn") {
             return names.first().map_or_else(|| unsupported(s), |n| self.jump_to(n));
         }
