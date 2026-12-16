@@ -1122,11 +1122,30 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
   Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0.
-- Of CharacterArray, `CharacterArray is class "chararry"` (clchar00): `withValue`, from a string
-  which ends with a null (clchar1g); `withLengthValue`, from as many bytes of an item (clchar1f);
-  `display`, its characters (clchar0k); `getValue`, into an item at least as long (clchar0p);
-  `setValue`, "the same number of bytes ... as the current size" (clchar19); `sizeInBytes`
-  (clchar1a); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not equal unless the longer one only has spaces after the shorter one; and `finalize` and
+- Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
+  class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
+  their pages say the same of these methods. To make one: `withLengthValue` and
+  `withByteLengthValue`, from as many bytes of an item (clchar1f, clchar1h, clbyar1e, clbyar1g);
+  `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and of
+  CharacterArray `withValue`, from a string which ends with a null (clchar1g),
+  `withSpaceOrNullTerminator` (clchar1i) and `fromBuffer`, to the last character which is not a
+  space or a null (clchar0n). `ofReferences` raises an exception (clchar15, clbyar14). Of an
+  instance: `display`, its characters (clchar0k); `getValue`, into an item at least as long
+  (clchar0p); `getValueZ` and `asParameter`, with a null after them (clchar0r, clchar07);
+  `getValueWithSize`, of at most its size (clchar0q); `setValue`, "the same number of bytes ... as
+  the current size" (clchar19); `moveValue`, cut or filled with spaces to its size (clchar12);
+  `resetValue`, which "also resets the size" (clchar18); `atPut` of a character in `PIC X` and `at`
+  into one, which raise an exception outside 1 to the size (clchar0b, clarry01); `sizeInBytes` and
+  `size` (clchar1a, clseqn11); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not
+  equal unless the longer one only has spaces after the shorter one, and `equalsIgnoreCase`
+  (clchar0m), of ASCII letters; `containsCharacters` (clchar0h); `asCOMP5` of digits only
+  (clchar02); `indexOfSubCollection` from a position in it (clchar13); new ones by `concat` with
+  another of the class (clchar0f), `concatZ` (clchar0g), `copyFromTo` within it (clchar0i),
+  `asLowercase` and `asUppercase` of ASCII (clchar06, clchar0a), `asInternalFilename`, without
+  quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
+  `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
+  split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
+  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
@@ -1261,11 +1280,21 @@ These are refused:
   gives it, as the manual does not tell which of the two names the class at run time (11.2);
   `implements`, as the reference does not tell whether the methods which an instance inherits
   count; and all others.
-- The other methods of CharacterArray: among them `new` and `withLength`, whose "contents are
-  undefined" (clchar14, clchar1e); `hash`, "calculated from its contents" in a way the page does
-  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` of
-  strings which differ only by spaces at their end, as the page does not tell whether they are equal; and reading or writing
-  past the end of an item. A class which inherits from CharacterArray.
+- The other methods of CharacterArray and ByteArray: among them `new` and `withLength`, whose
+  "contents are undefined" (clchar14, clchar1e); `withSpaceTerminator`, whose name tells of a space
+  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i); `withValue`, `new`,
+  `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are in neither the copy of
+  Server Express 2.0 nor that of 1.0; `compareTo`, `greaterThan`, `lessThan` and the other
+  comparisons by order, as no page tells how characters are ordered; `hash`, "calculated from its
+  contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
+  not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
+  counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
+  `isCompatible`, `getAddress`, `charLengthInBytes`, and `asPicX`, `asCOMP5Object` and `asHEX`,
+  which give intrinsic objects or unsigned numbers; growing by `growTo`, as no page tells what is
+  after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
+  of strings which differ only by spaces at their end, as the page does not tell whether they are
+  equal; one of the two classes with the other, as an argument or in a collection; and reading or
+  writing past the end of an item. A class which inherits from CharacterArray.
 - Of Dictionary: clones of Association, made by "newClass", whose keys or data are intrinsic data
   (7.3); "ofAssociations", which stores instances of Association; the methods which depend on the
   order of the entries, which the reference does not tell, as `keys`, `do` and `display`; keys or
@@ -1868,7 +1897,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
