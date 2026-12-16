@@ -531,7 +531,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `PERFORMTYPE"VSC2"` | VSC21 to VSC24 | in progress | mf-rules |
    | `RDW` | the 12 of IBM | not started |  |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
-   | `REMAINDER"2"` | the 12 of IBM | in progress | cf |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
    | `RTNCODESIZE"2"` | the 12 of IBM | in progress | cf |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |

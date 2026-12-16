@@ -15,6 +15,9 @@ extends = ["GC"]
 [run]
 # (IV-10)
 max-digits = 18
+# The quotient is identifier-3, or a field with its digits, its point and its sign or none if it is
+# edited or ROUNDED (VI-81).
+remainder = "stored-quotient"
 # When control comes from another segment, but not when a PERFORM or CALL in this one is
 # done (XVI-2). cobc -std=cobol85 does this, too.
 independent-segments = "initial"
@@ -101,6 +104,7 @@ run = "open"
 "run.comp-5" = "open"
 "run.comp-5-moves" = "open"
 "run.max-digits" = "manual"
+"run.remainder" = "manual"
 "run.independent-segments" = "manual"
 "run.accept" = "manual"
 "run.screens" = "manual"

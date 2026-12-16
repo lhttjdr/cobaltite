@@ -41,6 +41,9 @@ arithmetic = "40-digits"
 # The program goes on, with a result which cannot be foretold: the directive CHECKDIV"ANSI"
 # (HRCDRHCDIR1U).
 division-by-zero = "ignored"
+# REMAINDER"1" (HRCDRHCDIR96), the algorithm of ANSI 85: the quotient is that of identifier-3
+# (HRLHLHPDF80E).
+remainder = "stored-quotient"
 # DEFAULTBYTE"32" (HRCDRHCDIR2L, and INIT-BY-TYPE). It is for WORKING-STORAGE. Nothing is
 # told of EXTERNAL records.
 data-without-value = "spaces"
@@ -240,6 +243,7 @@ tables = "by-sequence"
 [evidence]
 "run.arithmetic" = "manual"
 "run.division-by-zero" = "open"
+"run.remainder" = "manual"
 "run.data-without-value" = "manual"
 "run.separate-signs-without-value" = "manual"
 "run.max-digits" = "manual"

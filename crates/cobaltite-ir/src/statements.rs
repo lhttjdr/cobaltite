@@ -923,6 +923,13 @@ impl Lowerer<'_> {
         if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
             return error(s, "not supported: REMAINDER in floating point");
         }
+        // The remainder is computed with the quotient as its item has it, which can have more
+        // digits than its picture in these.
+        let holds_more = |n: &Number| matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. });
+        if self.rules.remainder_of_stored_quotient && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
+            let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
+            return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
+        }
         let checked = has_size_error(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);

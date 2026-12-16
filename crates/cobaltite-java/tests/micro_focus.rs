@@ -413,3 +413,13 @@ fn recursion_by_local_storage() {
          MULTIPLY L BY V\nEND-IF\nDISPLAY K ' ' L\nGOBACK.\nEND PROGRAM RECF.\n";
     check_groups_by("mf-recursion", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
+
+/// REMAINDER"1": the remainder is computed with the quotient as its item has it
+/// (run.remainder = "stored-quotient"), also where the quotient is edited or ROUNDED.
+#[test]
+fn remainders() {
+    let data = "01 Q PIC 9.\n01 QS PIC S9.\n01 QE PIC Z.\n01 R PIC S999.\n01 A PIC S9(3) VALUE -7.\n01 B PIC 9 VALUE 2.";
+    check("mf-remainders", data, "DIVIDE A BY B GIVING Q REMAINDER R. DISPLAY Q ' ' R. DIVIDE 100 BY 3 GIVING Q REMAINDER R. DISPLAY Q ' ' R. \
+                                  DIVIDE -100 BY 3 GIVING QS REMAINDER R. DISPLAY QS ' ' R. DIVIDE 100 BY 3 GIVING QE REMAINDER R. DISPLAY QE ' ' R. \
+                                  DIVIDE 20 BY 3 GIVING Q ROUNDED REMAINDER R. DISPLAY Q ' ' R. STOP RUN.");
+}

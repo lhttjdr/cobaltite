@@ -877,6 +877,7 @@ impl<'a> Translator<'a> {
         } else {
             all.clone()
         };
+        let exact = self.quotient_for_remainder(&exact, &quotient.to);
         self.method.line(format!("BigDecimal {rest_name} = {big_x}.subtract({exact}.multiply({big_y}));"));
         let negative = x.can_be_negative || y.can_be_negative;
         let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
@@ -919,6 +920,18 @@ impl<'a> Translator<'a> {
         let Some(decimals) = self.edited_decimals(to) else { return self.no(format!("the PICTURE of {}", to.name)) };
         let value = if rounded { value.with_scale(decimals, true) } else { value };
         Ok(self.edited(value, to))
+    }
+
+    /// The quotient with which the remainder is computed: as its item has it, with its digits and
+    /// its sign or none, where `run.remainder` says so.
+    fn quotient_for_remainder(&self, exact: &str, quotient: &Place) -> String {
+        if !self.ir.rules.remainder_of_stored_quotient {
+            return exact.to_string();
+        }
+        let (digits, signed) = cobaltite_runtime::statements::stored_quotient(&quotient.kind);
+        let before_point = (digits as i32 - cobaltite_runtime::statements::quotient_scale(&quotient.kind)).max(0);
+        let value = if signed { exact.to_string() } else { format!("{exact}.abs()") };
+        format!("{value}.remainder(BigDecimal.TEN.pow({before_point}))")
     }
 
     /// The decimals of a quotient, which may be numeric-edited.
@@ -983,7 +996,8 @@ impl<'a> Translator<'a> {
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_overlap(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
-        if a.kind < Type::Big && b.kind < Type::Big && number_of(quotient).is_some_and(|q| q.scale == 0) {
+        let stored = self.ir.rules.remainder_of_stored_quotient;
+        if a.kind < Type::Big && b.kind < Type::Big && number_of(quotient).is_some_and(|q| q.scale == 0) && !stored {
             let kind = a.kind.max(b.kind);
             let code = |sign| format!("{} {sign} {}", a.at(1), b.at(2));
             let quotient_value = Num::new(code('/'), 1, kind, a.max, 0, negative);
@@ -1008,7 +1022,8 @@ impl<'a> Translator<'a> {
         let names = ["quotient", "remainder"].map(|n| self.method.names.add(n));
         let max = without(a.max.saturating_mul(crate::numbers::power(b.scale + scale)), a.scale);
         self.method.line(format!("BigDecimal {} = {}.divide({}, {scale}, RoundingMode.DOWN);", names[0], a.big(), b.big()));
-        self.method.line(format!("BigDecimal {} = {}.subtract({}.multiply({}));", names[1], a.big(), names[0], b.big()));
+        let exact = self.quotient_for_remainder(&names[0], quotient);
+        self.method.line(format!("BigDecimal {} = {}.subtract({exact}.multiply({}));", names[1], a.big(), b.big()));
         let quotient_value = Num::new(names[0].clone(), PRIMARY, Type::Big, max, scale, negative);
         // It is less than the divisor in the last place of the quotient.
         let rest_scale = a.scale.max(b.scale + scale);
