@@ -1176,13 +1176,20 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   Object-Storage Section is empty; `CALL` of it with `USING` or `RETURNING`; messages to the
   extension itself; and a method which a class has more than once with its extensions, as the
   manual does not tell which one is executed.
+- The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in sentences
+  before the methods (11.4.1): "it is only ever executed once during an application run", and "a
+  class is guaranteed to be loaded and initialized by the time it receives its first message"
+  (11.4.2). It is executed just before the first message to the class, to an object of it or of a
+  class which inherits from it; those of the classes it inherits from first, as each has a copy of
+  their data. When exactly a class is loaded the manual says "you can't predict", so a program
+  whose output depends on it is not one which the manual tells the outcome of. Refused for a class
+  extension, as the manual does not tell when it is executed.
 
 These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
-  files it makes (11.3.2.1), and for a class extension the data of the class it extends; the
-  `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
+  files it makes (11.3.2.1), and for a class extension the data of the class it extends;
+  `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
   the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
   from Object COBOL 4.1 on calls "not recommended" and tells no more of; OOCTRL(+P), the types of
   parameters for OLE, SOM and COM; the WORKING-STORAGE of an object or class object with -W or

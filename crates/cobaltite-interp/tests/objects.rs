@@ -808,3 +808,37 @@ fn micro_focus_array_and_ordered_collection() {
     let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE Bag \"ofReferences\" USING I RETURNING A\nINVOKE D \"add\" USING A\nINVOKE D \"includes\" USING A RETURNING R");
     assert_eq!(mf_characters(&statements), "not supported: \"includes\" of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
 }
+
+#[test]
+fn micro_focus_class_initialization() {
+    // "Class initialization code is executed when the class is loaded by the RTS; it is only
+    // ever executed once", by the time "it receives its first message" (11.4.2): that of the
+    // class it inherits from first.
+    let started = mf_method("started", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "MOVE Started TO L");
+    let shared = "01 Started PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n    ADD 1 TO Started\n    DISPLAY \"account\"\n    EXIT PROGRAM.";
+    let account = mf_class("Account INHERITS FROM Base", shared, &started, "");
+    let all = [("Account", "account"), ("Savings", "savings"), ("Base", "base")];
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let savings = format!(
+        "CLASS-ID. Savings INHERITS FROM Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+         PROCEDURE DIVISION.\n    DISPLAY \"savings\"\n    EXIT PROGRAM.\n\
+         CLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Savings.\n"
+    );
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 H PIC 9.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let statements = "DISPLAY \"go\"\nINVOKE Account \"started\" RETURNING H\nDISPLAY H\n\
+                      INVOKE Account \"new\" RETURNING A\nINVOKE Account \"started\" RETURNING H\nDISPLAY H";
+    assert_eq!(outcome_in(&[&client(statements), &account], mf), "go\naccount\n1\n1\n");
+    let statements = "INVOKE Savings \"new\" RETURNING A\nINVOKE Savings \"started\" RETURNING H\nDISPLAY H\nINVOKE Account \"started\" RETURNING H\nDISPLAY H";
+    assert_eq!(outcome_in(&[&client(statements), &account, &savings], mf), "account\nsavings\n1\n1\n");
+    let extension = format!(
+        "CLASS-ID. Extra EXTEND Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}\n    Extra IS CLASS \"extra\".\n\
+         PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
+    );
+    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
+}

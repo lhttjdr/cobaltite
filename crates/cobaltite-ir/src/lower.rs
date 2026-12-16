@@ -254,9 +254,10 @@ fn program<'a>(
     if unit.is_none() && rules.program_names == cobaltite_rules::ProgramNames::IbmLongMixed && !is_literal() {
         return Err(wrong(format!("{} is not a literal, which PROGRAM-ID needs with PGMNAME(LONGMIXED)", p.name)));
     }
-    // A class, and its factory and object definitions, only have data.
+    // A class, and its factory and object definitions, only have data; for Micro Focus a class
+    // may have a PROCEDURE DIVISION, which initializes it (11.4.2).
     let is_data = matches!(unit, Some("class" | "factory" | "object"));
-    let division = below(&p.node, "procedureDivision").filter(|_| !is_data);
+    let division = below(&p.node, "procedureDivision").filter(|_| !is_data || unit == Some("class") && rules.objects == cobaltite_rules::Objects::MicroFocus);
     if division.is_none() && !is_data {
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
     }

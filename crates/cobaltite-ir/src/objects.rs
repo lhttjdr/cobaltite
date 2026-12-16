@@ -41,7 +41,9 @@ pub enum Unit {
     /// `word` is the name in CLASS-ID, in upper case.
     /// For a class extension of Micro Focus, `extends` is the file of the class it extends, and
     /// `parent` is empty.
-    Class { name: String, parent: String, word: String, extends: Option<String> },
+    /// `initializes` tells that it has a PROCEDURE DIVISION, which is executed once, before the
+    /// first message to the class or a class which inherits from it (11.4.2).
+    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -296,7 +298,7 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
@@ -335,12 +337,14 @@ impl<'a> Lowerer<'a> {
         if is_extend && extended.is_none() {
             return unsupported(heading);
         }
-        // Executed once, when the class gets its first message (11.4.2).
+        // "Class initialization code is executed when the class is loaded", by the time "it
+        // receives its first message" (11.4.2).
         let mut divisions = Vec::new();
         crate::environment::all_below(&self.program.node, "procedureDivision", &mut divisions);
         let class = self.program.node.child_named("classDefinition");
-        if divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c)))) {
-            return error(heading, "not supported: the PROCEDURE DIVISION of a class, which initializes it");
+        let initializes = divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c))));
+        if initializes && extended.is_some() {
+            return error(heading, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
         }
         let parent = match parents.first() {
             Some(p) => self.file_of_class(&upper(p), p)?,
@@ -354,7 +358,7 @@ impl<'a> Lowerer<'a> {
             Some(e) => Some(self.file_of_class(upper(e).trim(), e)?),
             None => None,
         };
-        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends })
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes })
     }
 
     /// A method, after its header and its data.

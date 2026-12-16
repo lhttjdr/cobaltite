@@ -331,6 +331,7 @@ impl<'a> Machine<'a> {
             object,
             local,
             saved: Vec::new(),
+            again: None,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -435,6 +436,14 @@ impl<'a> Machine<'a> {
                 (self.current.object.expect("a method of Micro Focus has SELF"), classes)
             }
         };
+        // "A class is guaranteed to be loaded and initialized by the time it receives its first
+        // message": its PROCEDURE DIVISION, "only ever executed once" (11.4.2). Those of the
+        // classes it inherits from come first, as it has a copy of their data (11.4.1). Then the
+        // INVOKE is executed again.
+        let uninitialized = classes.iter().rev().find(|&&k| !self.initialized.contains(&k) && matches!(self.programs[k].unit, Unit::Class { initializes: true, .. }));
+        if let Some(&class) = uninitialized {
+            return self.initialize(class, invoke);
+        }
         let is_class = self.objects[object].is_class;
         if let Some(method) = self.method_by_name(&classes, is_class, name)? {
             return self.enter_by_name(method, object, invoke, arguments);
@@ -486,6 +495,31 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name));
         }
         self.enter_by_name(own, object, invoke, &[])
+    }
+
+    /// [MF] Executes the PROCEDURE DIVISION of a class, after which the INVOKE is executed again.
+    /// It gives nothing back.
+    fn initialize(&mut self, class: usize, invoke: &'a Invoke) -> Result1<BlockId> {
+        const NOTHING: &Returning = &Returning::Nothing;
+        self.initialized.push(class);
+        let base = self.load(class)?;
+        let frame = Frame {
+            program: class,
+            base,
+            parameters: Vec::new(),
+            returning: Some(NOTHING),
+            performs: Vec::new(),
+            then: invoke.then,
+            declarative: None,
+            copies: Vec::new(),
+            object: None,
+            local: base,
+            saved: Vec::new(),
+            again: Some(invoke),
+        };
+        self.callers.push(std::mem::replace(&mut self.current, frame));
+        self.tell_addresses()?;
+        Ok(self.programs[class].entry)
     }
 
     /// [MF] The method of this name, in any case, of the first of these classes which has one,
@@ -593,6 +627,7 @@ impl<'a> Machine<'a> {
             object: Some(object),
             local,
             saved: Vec::new(),
+            again: None,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
