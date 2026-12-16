@@ -99,6 +99,8 @@ fn compiled_programs_do_what_run_does() {
         }
     }
     assert!(wrong.is_empty(), "{} of {} programs differ:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+    // Kept when something differs, to look at.
+    fs::remove_dir_all(&work).unwrap();
 }
 
 /// A link level of CICS cannot have the storage of a program which a level before it uses while
@@ -126,6 +128,7 @@ fn storage_which_a_link_level_still_uses_is_not_supported() {
         assert_eq!(String::from_utf8_lossy(&executed.stdout), out, "{name}: {}", shown(&executed));
         assert!(String::from_utf8_lossy(&executed.stderr).contains(text), "{name}: {}", shown(&executed));
     }
+    fs::remove_dir_all(&work).unwrap();
 }
 
 #[test]
@@ -144,4 +147,5 @@ fn what_is_not_supported_is_reported() {
     let errors = String::from_utf8_lossy(&o.stderr);
     assert!(errors.contains("refused.cbl:8:12: not supported when compiling: ACCEPT FROM ESCAPE KEY"), "{errors}");
     assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
 }
