@@ -704,6 +704,6 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells
   what is known.
 - The COBOL 85 test suite compiled on Windows (`COBALTITE_NIST_COMPILE=1` of `tests/nist.rs`).
-- Speed: binary, `DISPLAY` and packed integers are computed in the code
-  ([native.md](native.md#how-it-is-made), "Numbers in the code"). Numbers with decimals,
-  `DIVIDE`, `ROUNDED` and `ON SIZE ERROR` still go through the runtime, as does `PERFORM`.
+- Speed: binary, `DISPLAY` and packed numbers are computed in the code
+  ([native.md](native.md#how-it-is-made), "Numbers in the code"). `DIVIDE`, `ROUNDED` and
+  `ON SIZE ERROR` still go through the runtime, as does `PERFORM`.
