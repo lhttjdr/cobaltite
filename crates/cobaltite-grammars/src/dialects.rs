@@ -31,6 +31,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
+use cobaltite_cobol::sources::ProgramArea;
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -282,9 +283,29 @@ impl Dialect {
     }
 
     /// Whether a line with `*` in the first column of fixed or variable format is a comment
-    /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F).
+    /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F), unless
+    /// the directives from outside the source turn it off.
     pub fn has_comments_by_sequence_numbers(&self) -> bool {
-        self.name == "MF"
+        self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is)))
+    }
+
+    /// The program areas of a source, with MFCOMMENT as this dialect has it, and as `$SET`
+    /// changes it.
+    pub fn with_comments(self, area: ProgramArea) -> ProgramArea {
+        area.with_comments_by_sequence_numbers(self.has_comments_by_sequence_numbers())
+            .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
+    }
+
+    /// Whether a line with `*` in the first column is a comment line after this directive,
+    /// when it was or was not before: `$SET` with MFCOMMENT or NOMFCOMMENT, which can be
+    /// anywhere (HRCDRHCDIR4F), or with DIALECT.
+    pub fn comments_by_sequence_numbers_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        mf_comment(&text, before)
     }
 
     pub fn allows(&self, mark: &DialectMark) -> bool {
@@ -762,6 +783,38 @@ pub fn set_text(directive: &Rc<Tree>) -> Option<String> {
     let text = text.strip_prefix('$').or_else(|| text.strip_prefix(">>")).unwrap_or(text).trim_start();
     let rest = text.get(3..).filter(|_| text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET")))?;
     rest.starts_with(|c: char| c.is_whitespace() || c == '"' || c == '\'').then(|| rest.trim().to_string())
+}
+
+/// Whether MFCOMMENT holds after directives with this text after `SET`, when it did or did not
+/// before. SOURCEFORMAT"FREE" sets NOMFCOMMENT at the end (HRCDRHCDIR4F).
+fn mf_comment(text: &str, before: bool) -> bool {
+    let (mut is, mut is_free) = (before, false);
+    mf_comment_within(text, &mut is, &mut is_free);
+    is && !is_free
+}
+
+/// What a line of directives does to MFCOMMENT, and whether the last SOURCEFORMAT in it is FREE.
+fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
+    let parts = set_parts(text);
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("MFCOMMENT", _) => *is = true,
+            ("NOMFCOMMENT", _) => *is = false,
+            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f == "FREE",
+            // A dialect which is not known is refused by the semantic analysis.
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    mf_comment_within(directives, is, is_free);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]

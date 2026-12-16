@@ -10,7 +10,7 @@ use std::sync::Arc;
 use toml_edit::Value;
 
 use crate::file;
-use crate::{Evidence, Known, Rules};
+use crate::{Evidence, Known, ProgramNames, Rules};
 
 /// A directive which can have options.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,6 +84,22 @@ pub struct Settings {
     /// are refused, as what fails to compile is not known.
     pub flag: Option<String>,
     pub flag_as: Option<char>,
+    /// ZEROLENGTHFALSE of Micro Focus: two groups of length 0, or one and a figurative
+    /// constant, are not equal (HRCDRHCDIR7G). Otherwise they are.
+    pub zero_length_false: bool,
+    /// TRUNCCALLNAME of Micro Focus: the names which CALL and CANCEL call are cut to so many
+    /// characters (HRCDRHCDIR99).
+    pub call_names_cut: Option<usize>,
+    /// DPC-IN-SUBSCRIPT of Micro Focus: with DECIMAL-POINT IS COMMA, a comma in a subscript is a
+    /// decimal point (HRCDRHCDIRCG).
+    pub comma_in_subscripts: bool,
+    /// NOMF of Micro Focus, or NOLANGLEVEL: none of its own reserved words, which the grammars
+    /// do (HRCDRHCDIR4E).
+    pub no_mf: bool,
+    /// FOLD-CALL-NAME"UPPER" of Micro Focus: the names of CALL, CANCEL and PROGRAM-ID are in upper
+    /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
+    /// CASE it is refused.
+    pub folds_call_names: bool,
 }
 
 /// The compilers whose options are known here.
@@ -130,6 +146,13 @@ enum Effect {
     FlagAs(Option<char>),
     Currency(Option<char>),
     DbcsForN(bool),
+    ZeroLengthFalse(bool),
+    CallNamesCut(Option<usize>),
+    CommaInSubscripts(bool),
+    NoMf(bool),
+    FoldCallNames(bool),
+    /// DIALECT of Micro Focus: these directives, as after `$SET`.
+    Dialect(&'static str),
 
     /// Why it is not supported, if there is more to say.
     Refused(&'static str),
@@ -195,6 +218,11 @@ impl Settings {
             ms: false,
             flag: None,
             flag_as: None,
+            zero_length_false: false,
+            call_names_cut: None,
+            comma_in_subscripts: false,
+            no_mf: false,
+            folds_call_names: false,
         }
     }
 
@@ -298,13 +326,31 @@ impl Settings {
             }
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
+            Effect::ZeroLengthFalse(is_false) => self.zero_length_false = is_false,
+            Effect::CallNamesCut(length) => self.call_names_cut = length,
+            Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
+            Effect::NoMf(no) => self.no_mf = no,
+            Effect::FoldCallNames(folds) => self.folds_call_names = folds,
+            // Each as if it were by itself; where DIALECT can be is checked below.
+            Effect::Dialect(directives) => {
+                for each in settings(directives).expect("the lists of DIALECT are directives") {
+                    if let Err(why) = self.take(&each, by_set(family)(&each, &self.rules), family, Place::BeforeAll) {
+                        *self = before;
+                        return Err(refused(&format!("the option {}", s.text), &format!("as it sets {}: {why}", each.text)));
+                    }
+                }
+            }
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
         }
+        if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
+            *self = before;
+            return Err(refused(&format!("the option {}", s.text), "as FOLD-CALL-NAME is not known with CASE"));
+        }
         let is_for_all = match family {
             Family::Ibm => s.is_definition(),
-            Family::MicroFocus => !ANYWHERE.contains(&s.name.as_str()),
+            Family::MicroFocus => !ANYWHERE.contains(&s.name.replace('-', "").as_str()),
             _ => false,
         };
         let is_late = place == Place::InProgram || is_for_all && place != Place::BeforeAll;
@@ -632,7 +678,86 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT"];
+
+/// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
+/// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
+/// QUOTE, the later one, counts, as with the rule run.quote in rules/MF-run.toml.
+const MF_DIALECTS: &[(&str, &str)] = &[
+    // HRCDRHCDIRB0
+    ("ANS85", r#"NOADV ALIGN"8 OPT" ALPHASTART"1" ALTER ANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+        CHARSET"ASCII" CHECKDIV"ANSI" COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYY" NODBCHECK NODBCS NODBCSSOSI
+        NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DPCINSUBSCRIPT DYNAM ECHO NOENTCOBOL NOFASTINIT NOFDCLEAR NOFLAG
+        NOFLAGAS NOFLAGMIG FLAGSTD"H C2 D2 S2 R O" FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE
+        NOHOSTNUMMOVE NOIBMMS INFORETURN"U" IOCONV NOISO2002 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS NOODOSLIDE
+        NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT
+        NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM NOSEQCHK SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" TRUNC"ANSI" TRUNCCALLNAME"8" NOTRUNCCOPY WARNING"3"
+        NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // HRCDRHCDIRB2
+    ("BS2000-OFFLOAD", r#"ALIGN"8 OPT" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" ASSIGN"EXTERNAL" BS2000 CALLFH CALLSORT"EXTSM"
+        CANCELLBR CHARSET"ASCII" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR CURRENTDATE"MMDDYY" NODBCHECK
+        NODBCS NODBCSSOSI NODBSPACE DEEDIT"2" DEFAULTBYTE"00" DPCINSUBSCRIPT NODG DYNAM ECHO NOENTCOBOL NOFASTINIT
+        NOFDCLEAR FLAG"BS2000" FLAGAS"S" NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE
+        NOHOSTNUMMOVE NOIBMMS INFORETURN"0" IOCONV ISO2002 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS ODOSLIDE
+        NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT
+        NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM RTNCODETYPE"COMP5"
+        RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SWITCHTYPE"2"
+        SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // HRCDRHCDIRB6
+    ("ISO2002", r#"ALIGN"8 OPT" ALPHASTART"1" ALTER NOANS85 ARITHMETIC"MF" NOBS2000 CALLFH CALLSORT"EXTSM" CANCELLBR
+        CHARSET"ASCII" CHECKDIV"ANSI" NOCOMS85 COPYEXT"cbl,CPY," COPYLBR CURRENTDATE"MMDDYY" NODBCHECK NODBCS
+        NODBCSSOSI NODBSPACE DEEDIT"2" DEFAULTBYTE"32" NODG DPCINSUBSCRIPT DYNAM ECHO NOENTCOBOL NOFASTINIT NOFDCLEAR
+        FLAG"ISO2002" NOFLAGAS NOFLAGMIG NOFLAGSTD FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" NOHOSTNUMCOMPARE
+        NOHOSTNUMMOVE NOIBMMS INFORETURN"U" IOCONV ISO2002 NOLIBRARIAN NOMAPNAME NOMF NOMFCOMMENT NOMS NOODOSLIDE
+        NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO NOOPTIONALFILE NOPC1 PERFORMTYPE"MF" NOPROGIDCOMMENT
+        NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM NOSEQCHK SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" TRUNC"ANSI" NOTRUNCCOPY WARNING"3" NOXOPEN
+        ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // HRCDRHCDIRB7, which has NOCOBSTATCONV for NOCOBFSTATCONV (HRCDRHCDIR1W)
+    ("MF", r#"NOADV ALIGN"8 OPT" ALPHASTART"1" ALTER ANS85 APOST NOAREACHECK ARITHMETIC"MF" ASSIGN"DYNAMIC" BOUND
+        NOBYTEMODEMOVE CALLFH CALLSORT"EXTSM" CANCELLBR CHARSET"ASCII" CHECKDIV"ANSI" NOCOBOL370 NOCOBFSTATCONV
+        NOCOMS85 COPYEXT"cbl,CPY," NOCOPYLBR COPYLIST CURRENTDATE"MMDDYY" DATE DBCHECK DBCS"3" NODBCSSOSI DBSPACE
+        DEEDIT"2" DEFAULTBYTE"32" NODG NODOSVS DYNAM ECHO NOENTCOBOL FASTINIT NOFDCLEAR NOFLAG NOFLAGAS NOFLAGSTD
+        NOFLAGMIG NOFOLDCALLNAME NOFOLDCOPYNAME FORM"60" NOFPROUNDING NOHOSTNUMCOMPARE NOHOSTNUMMOVE NOIBMMS
+        NOIBMCOMP NOINDD INFORETURN"0" NOLIBRARIAN LISTWIDTH"80" NOMAPNAME MF MFCOMMENT NOMS NOODOOSVS NOODOSLIDE
+        NOOLDCOPY NOOLDINDEX NOOLDNEXTSENTENCE NOOLDREADINTO OPTIONALFILE NOOS390 NOOSVS NOOUTDD NOPANVALET NOPC1
+        PERFORMTYPE"MF" NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1"
+        REPORTLINE"256" RESEQ NORM RTNCODESIZE"4" NOSAA NOSEQCHK SEQUENTIAL"RECORD" SETTINGS SOURCEFORMAT"FIXED"
+        NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM SYMBSTART"1" NOTRACE TRUNC"ANSI" NOTRUNCCOPY NOVSC2 WARNING"1"
+        NOXOPEN NOXREF NOZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // GUID-04C1CFF2-F851-4315-8425-CD03165272E6
+    ("ACU", r#"ACU ACUCOMMENT ACUSYNC ACUUNDERSCORE ALIGN"8 OPT" COMP1"BINARY" COMP2"DECIMAL" COMP5"1" COMP6"3" DISPLAY"CRT"
+        NOFASTINIT IDENTIFIERLEN"62" LOCALSOURCEFORMAT NOMFCOMMENT MFSYNC"8" NORESEQ SIGN"ACU" TRUNC"ACU""#),
+];
+
+/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P). SAA1 and SAA2 have no page.
+const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
+    // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E
+    ("RM", "as it does more than its directives, such as LOCK MODE IS AUTOMATIC for all files"),
+    // HRCDRHCDIRB1, B3, B5, B8, B9, BA, BB, BC, GUID-890698BF-7D91-41D2-AFF6-356B10298198
+    ("BS2000", EBCDIC_DIALECT),
+    ("COBOL370", EBCDIC_DIALECT),
+    ("COBOL371", EBCDIC_DIALECT),
+    ("COBOL372", EBCDIC_DIALECT),
+    ("DOSVS", EBCDIC_DIALECT),
+    ("ENTCOBOL", EBCDIC_DIALECT),
+    ("MVS", EBCDIC_DIALECT),
+    ("OS390", EBCDIC_DIALECT),
+    ("OSVS", EBCDIC_DIALECT),
+    ("VSC21", EBCDIC_DIALECT),
+    ("VSC22", EBCDIC_DIALECT),
+    ("VSC23", EBCDIC_DIALECT),
+    ("VSC24", EBCDIC_DIALECT),
+];
+
+const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\" or SIGN\"EBCDIC\"";
+
+/// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
+/// known; see [`MF_DIALECTS`].
+pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
+    MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map(|(_, directives)| *directives)
+}
 
 /// What is for the listing, the messages, the object code, finding copybooks, or for errors which
 /// programs end with here in any case. From the alphabetical list of the directives of Visual COBOL
@@ -652,15 +777,15 @@ const MF_WITHOUT_EFFECT: &[&str] = &[
 const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
     ("CANCELLBR", ""), ("CHARSET", "ASCII"), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("NOCOMS85", ""), ("CURRENTDATE", "MMDDYY"),
-    ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("DIALECT", "MF"), ("NODG", ""), ("NODOSVS", ""),
-    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFDCLEAR", ""), ("NOFOLDCALLNAME", ""), ("NOFPROUNDING", ""),
-    ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""), ("MF", ""),
-    ("MFCOMMENT", ""), ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
+    ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
+    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFDCLEAR", ""), ("NOFPROUNDING", ""),
+    ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
+    ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REMAINDER", "1"), ("REPORTLINE", "256"),
     ("NORM", ""), ("RTNCODESIZE", "4"), ("NOSAA", ""), ("SEQUENTIAL", "RECORD"), ("SIGN", "ASCII"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
-    ("NOZEROLENGTHFALSE", ""), ("NOZWB", ""),
+    ("NOZWB", ""),
 ];
 
 /// The defaults of other directives, from "Default" on the page of each in the manual of Visual
@@ -671,14 +796,14 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
     ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
     ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
-    ("NODIRECTIVESINCOMMENTS", ""), ("NODPCINSUBSCRIPT", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
+    ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
     ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""),
     ("NOMVS", ""), ("NATIVE", "ASCII"), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
     ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("PRESERVECASE", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
     ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
-    ("TERMPAGE", ""), ("NOTRUNCCALLNAME", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
+    ("TERMPAGE", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
 ];
 
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
@@ -748,6 +873,31 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
         ("FLAGAS", Some(severity)) => Effect::FlagAs(severity.chars().next().map(|c| c.to_ascii_uppercase())),
         ("NOFLAGAS", _) if is_plain => Effect::FlagAs(None),
+        ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
+        ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
+        ("TRUNCCALLNAME", Some(length)) => match length.parse::<usize>() {
+            Ok(length @ 1..) => Effect::CallNamesCut(Some(length)),
+            _ => Refused(""),
+        },
+        ("NOTRUNCCALLNAME", _) if is_plain => Effect::CallNamesCut(None),
+        ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
+        ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
+        // The grammars take its words away, see WordDirectives in cobaltite-grammars.
+        ("MF" | "MFLEVEL", _) if is_plain => Effect::NoMf(false),
+        ("NOMF" | "NOMFLEVEL", _) if is_plain => Effect::NoMf(true),
+        ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
+        ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
+        ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
+            (Some(directives), _) => Effect::Dialect(directives),
+            (None, Some((_, why))) => Refused(why),
+            (None, None) => Refused(""),
+        },
+        // The grammars do it, see `Dialect::comments_by_sequence_numbers_after` in
+        // cobaltite-grammars.
+        ("MFCOMMENT" | "NOMFCOMMENT", _) if is_plain => Effect::None,
+        // As DBCS items and literals are refused for Micro Focus in any case, see
+        // `needs_national` and the DBCS literals in cobaltite-ir, and its tests.
+        ("NODBCS" | "NODBCHECK" | "NODBSPACE", _) if is_plain => Effect::None,
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -756,7 +906,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AfterTable, Dialect, Precision, ProgramNames, Shown};
+    use crate::{AfterTable, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
 
     fn refusals(dialect: Dialect, line: Line, place: Place) -> Vec<String> {
         Settings::new(Rules::of(dialect)).apply(&line, place)
@@ -868,6 +1018,64 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+    }
+
+    #[test]
+    fn micro_focus_dialects() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        let ans85 = set("DIALECT\"ANS85\"");
+        assert!(ans85.zero_length_false && ans85.comma_in_subscripts && ans85.no_mf && ans85.folds_call_names && !ans85.fast_init);
+        assert_eq!(ans85.call_names_cut, Some(8));
+        assert_eq!(ans85.rules.run.missing_for_update, Some(MissingForUpdate::ErrorForInputOutput));
+        // DIALECT"MF" sets the defaults again (HRCDRHCDIR2P), but its page has neither
+        // NOTRUNCCALLNAME nor NODPCINSUBSCRIPT.
+        let back = set("DIALECT\"ANS85\" DIALECT\"MF\"");
+        assert_eq!((back.call_names_cut, back.comma_in_subscripts), (Some(8), true));
+        assert!(Settings { call_names_cut: None, comma_in_subscripts: false, ..back }.does_same(&plain));
+        assert!(set("DIALECT\"mf\"").does_same(&plain));
+        // What is set after it counts.
+        assert_eq!(set("DIALECT\"ANS85\" TRUNCCALLNAME\"10\"").call_names_cut, Some(10));
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        let iso = refused("DIALECT\"ISO2002\"");
+        assert_eq!(iso, ["not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85"]);
+        assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
+        assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", {EBCDIC_DIALECT}")]);
+        assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
+        // A dialect which is refused changes nothing.
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        s.apply(&Line::Set("DIALECT\"BS2000-OFFLOAD\"".into()), Place::BeforeAll);
+        assert_eq!(s, plain);
+        let late = refusals(Dialect::MicroFocus, Line::Set("DIALECT\"ANS85\"".into()), Place::BetweenPrograms);
+        assert_eq!(late, ["not supported: the option DIALECT\"ANS85\", which is not before the first program"]);
+        // Each list is directives, and each dialect is known once.
+        for (i, (dialect, directives)) in MF_DIALECTS.iter().enumerate() {
+            assert!(settings(directives).is_ok_and(|all| !all.is_empty()), "{dialect}");
+            assert!(MF_DIALECTS[..i].iter().chain(MF_DIALECTS_REFUSED).all(|(d, _)| d != dialect), "{dialect}");
+        }
+    }
+
+    #[test]
+    fn micro_focus_ans85_directives() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        assert!(set("ZEROLENGTHFALSE").zero_length_false && !set("ZERO-LENGTH-FALSE NOZEROLENGTHFALSE").zero_length_false);
+        assert_eq!(set("TRUNCCALLNAME\"8\"").call_names_cut, Some(8));
+        assert_eq!(set("TRUNCCALLNAME\"8\" NOTRUNCCALLNAME").call_names_cut, None);
+        assert_eq!(refused("TRUNCCALLNAME\"0\""), ["not supported: the option TRUNCCALLNAME\"0\""]);
+        assert!(set("DPC-IN-SUBSCRIPT").comma_in_subscripts && !set("DPCINSUBSCRIPT NODPCINSUBSCRIPT").comma_in_subscripts);
+        assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
+        assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
+        assert_eq!(refused("FOLDCALLNAME\"LOWER\""), ["not supported: the option FOLDCALLNAME\"LOWER\""]);
+        // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
+        let both = "not supported: the option CASE, as FOLD-CALL-NAME is not known with CASE";
+        assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both]);
+        assert_eq!(refused("CASE FOLDCALLNAME\"UPPER\""), [both.replace("option CASE", "option FOLDCALLNAME\"UPPER\"")]);
+        // These can be between programs (their pages: "$SET" is "任意").
+        let anywhere = refusals(Dialect::MicroFocus, Line::Set("ZERO-LENGTH-FALSE NOMFCOMMENT MFCOMMENT".into()), Place::BetweenPrograms);
+        assert_eq!(anywhere, [""; 0]);
+        let late = refusals(Dialect::MicroFocus, Line::Set("TRUNCCALLNAME\"8\"".into()), Place::BetweenPrograms);
+        assert_eq!(late, ["not supported: the option TRUNCCALLNAME\"8\", which is not before the first program"]);
     }
 
     #[test]

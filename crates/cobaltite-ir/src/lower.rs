@@ -454,6 +454,18 @@ impl<'a> Lowerer<'a> {
         for (node, why) in &self.program.refused {
             self.fail(Error { position: position(node), text: why.clone() });
         }
+        if self.program.settings.no_mf {
+            // LANGLEVEL"10" and below cut data names to 30 characters (HRCDRHCDIR4E), but its page
+            // does not say which level NOLANGLEVEL is.
+            let p = &self.program;
+            let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
+            let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
+            let long = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).filter(|(name, _)| name.chars().count() > 30);
+            let all = long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }).collect::<Vec<_>>();
+            for e in all {
+                self.fail(e);
+            }
+        }
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
