@@ -2040,3 +2040,66 @@ fn pseudotypes_of_pro_cobol_are_host_variables() {
     let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &program(decl, procedure), true);
     assert_eq!((out.as_str(), result), ("+000000005\n+0000000000\n", Ok(0)));
 }
+
+/// The handles of Pro*COBOL: ALLOCATE and FREE of cursor variables and locators, the runtime
+/// contexts of CONTEXT ALLOCATE, USE and FREE, each with its own cursors, and ENABLE THREADS
+/// (G 12-5 to 12-7, 14-29, E-7, E-14, E-15, E-27, E-37).
+#[test]
+fn handles_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 CUR-VAR SQL-CURSOR. 01 CTX1 SQL-CONTEXT. 01 CTX2 SQL-CONTEXT. 01 A-BLOB SQL-BLOB. 01 NAME PIC X(5). 01 N PIC S9(9) COMP.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |given: &[&str], toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options(given));
+        (out, result)
+    };
+    let why = |given: &[&str], procedure: &str| lowered_with(&program(procedure), options(given)).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    // CONTEXT FREE puts a null pointer into it.
+    let contexts = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT ALLOCATE :CTX2}. DISPLAY CTX1. DISPLAY CTX2.
+        SQL{CONTEXT FREE :CTX1}. DISPLAY CTX1. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], "", contexts), ok("+000000001\n+000000002\n+000000000\n+0000000000\n"));
+    // Each context has its own cursors: C1 is opened in both, and not in the default one.
+    let toml = answer("SELECT NAME FROM CUST", "rows = [['A']]\nrepeat = true");
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}.";
+    let both = format!(
+        "{declare} SQL{{CONTEXT ALLOCATE :CTX1}}. SQL{{CONTEXT ALLOCATE :CTX2}}.
+        SQL{{CONTEXT USE :CTX1}}. SQL{{OPEN C1}}. SQL{{CONTEXT USE :CTX2}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.
+        SQL{{CONTEXT USE DEFAULT}}. SQL{{FETCH C1 INTO :NAME}}."
+    );
+    let (out, result) = run(&[], &toml, &both);
+    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :NAME".to_string()));
+    // A context which is not allocated, or no more.
+    let freed = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT FREE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}.";
+    assert!(run(&[], "other-sql = { sqlcode = 0 }", freed).1.unwrap_err().contains("the runtime context in :CTX1 of CONTEXT USE is not allocated"));
+    assert!(run(&[], "", "SQL{CONTEXT FREE :CTX1}.").1.unwrap_err().contains("as :CTX1 is not allocated"));
+    // ALLOCATE and FREE of a cursor variable and a locator; FREE once more is not known.
+    let handles = "SQL{ALLOCATE :CUR-VAR}. SQL{ALLOCATE :A-BLOB}. SQL{FREE :A-BLOB}. SQL{FREE :CUR-VAR}. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], "", handles), ok("+0000000000\n"));
+    assert!(run(&[], "", "SQL{ALLOCATE :CUR-VAR}. SQL{FREE :CUR-VAR}. SQL{FREE :CUR-VAR}.").1.unwrap_err().contains("as :CUR-VAR is not allocated"));
+    assert!(why(&[], "SQL{ALLOCATE :N}.").contains("ALLOCATE :N needs a host variable of type SQL-CURSOR, SQL-ROWID"));
+    assert!(why(&[], "SQL{CONTEXT ALLOCATE :CUR-VAR}.").contains("needs a host variable of type SQL-CONTEXT"));
+    assert!(why(&[], "SQL{CONTEXT USE :N}.").contains("needs a host variable of type SQL-CONTEXT"));
+    // ENABLE THREADS needs THREADS=YES, and then each statement a context of its own.
+    assert!(why(&[], "SQL{ENABLE THREADS}.").contains("ENABLE THREADS needs the precompiler option THREADS=YES"));
+    let threads = "SQL{ENABLE THREADS}. SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}. DISPLAY SQLCODE.";
+    assert_eq!(run(&["THREADS=YES"], "other-sql = { sqlcode = 0 }", threads), ok("+0000000000\n"));
+    let outside = "SQL{ENABLE THREADS}. SQL{DELETE FROM T}.";
+    assert!(why(&["THREADS=YES"], outside).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
+    let default = "SQL{ENABLE THREADS}. SQL{CONTEXT USE DEFAULT}. SQL{DELETE FROM T}.";
+    assert!(why(&["THREADS=YES"], default).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
+    let twice = "SQL{ENABLE THREADS}. SQL{ENABLE THREADS}.";
+    assert!(run(&["THREADS=YES"], "", twice).1.unwrap_err().contains("for the second time"));
+    let late = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{ENABLE THREADS}.";
+    assert!(run(&["THREADS=YES"], "", late).1.unwrap_err().contains("after another executable SQL statement"));
+    // Cursor variables are opened in PL/SQL, and LOBs are not in the description.
+    assert!(why(&[], "SQL{FETCH :CUR-VAR INTO :NAME}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    assert!(why(&[], "SQL{CLOSE :CUR-VAR}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    assert!(why(&[], "SQL{LOB TRIM :A-BLOB TO :N}.").contains("as the description of the input does not have LOBs"));
+}

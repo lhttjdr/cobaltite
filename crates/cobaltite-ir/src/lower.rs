@@ -135,6 +135,8 @@ pub(crate) struct Lowerer<'a> {
     pub starts_at_entry: bool,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
+    /// For each SQL statement: the CONTEXT USE before it.
+    pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
     pub errors: Vec<Error>,
 }
 
@@ -291,6 +293,7 @@ fn program<'a>(
         dib: None,
         starts_at_entry: false,
         whenever: HashMap::new(),
+        contexts: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -366,6 +369,7 @@ fn program<'a>(
     match &division {
         Some(division) => {
             crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever);
+            crate::sql::context_use(division, &mut None, &mut l.contexts);
             l.entry_and_procedures(division);
         }
         None => {

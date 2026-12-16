@@ -85,9 +85,10 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
-    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
-    statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Refused though parsed (see "Handles and runtime contexts of Pro*COBOL" in input.md): `FETCH` and `CLOSE` of a
+    cursor variable `:cv`, whose query is opened in PL/SQL, which gives no rows (6-22 to 6-26); all `LOB`
+    statements, as the description of the input has no LOBs (E-42 to E-50, 13-8 to 13-18); `FOR :n ALLOCATE` of
+    tables of locators (13-6). **run**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -105,11 +106,6 @@ Statements:
       only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
       says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
       10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
-    - Cursor variables (`ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv`), `CONTEXT ALLOCATE`, `USE` and `FREE`, and
-      the `LOB` statements stay refused because they are not parsed. Their host variables of a pseudotype
-      (SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB, SQL-BFILE) are now accepted (see
-      "Pseudotypes of Pro*COBOL" in input.md). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the
-      options. **parse, run**
     - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
       table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
