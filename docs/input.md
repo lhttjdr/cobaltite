@@ -57,7 +57,7 @@ reported, as it can be a mistake.
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
-| `not-found` | 100 | the `SQLCODE` if there is no row (left), such as 1403 for Oracle |
+| `not-found` | 100, and 1403 with `--sql oracle` | the `SQLCODE` if there is no row (left); 1403 is the default of Pro\*COBOL, its option END_OF_FETCH (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 

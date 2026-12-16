@@ -54,7 +54,7 @@ WS-RATE = 1.0825
 | `communication` | 带 `CD` 的程序需要 `--mcs` | 见下文 |
 | `sql` | 执行 SQL 是错误 | 见下文 |
 | `other-sql` | 在 `sql` 中没有答复的 SQL 是错误 | 见下文 |
-| `not-found` | 100 | 没有行（剩余）时的 `SQLCODE`，例如 Oracle 的 1403 |
+| `not-found` | 100；`--sql oracle` 时为 1403 | 没有行（剩余）时的 `SQLCODE`；1403 是 Pro\*COBOL 选项 END_OF_FETCH 的默认值（Pro\*COBOL Programmer's Guide 10.2，14-14） |
 
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
 
