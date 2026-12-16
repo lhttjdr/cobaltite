@@ -144,6 +144,7 @@ declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
 declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr, i64, ptr, i64, i32, i32)
 declare void @cbl_self(ptr, ptr, i64, ptr, i64)
 declare void @cbl_method_back(ptr)
+declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
 @cbl_gone = external global i8
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
@@ -686,10 +687,9 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 6] = [
+        let checks: [(bool, &str); 5] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program) && p.rules.objects != Objects::MicroFocus, "object-oriented COBOL of IBM"),
-            (matches!(p.unit, Unit::Class { extends: Some(_), .. }), "class extensions"),
             (matches!(p.unit, Unit::Class { initializes: true, .. }), "the procedure division of a class"),
             (matches!(p.unit, Unit::Class { with_data: true, .. }), "WITH DATA"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
@@ -2844,6 +2844,8 @@ impl<'a> Gen<'a> {
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
                     Ok(None) => {
+                        let literal = self.bytes_global(name.as_bytes());
+                        self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
                         let g = self.name_global(name.as_bytes());
                         self.described(&g, &name.len().to_string(), Some(&name), arguments, returning, then);
                         match otherwise {
@@ -2871,6 +2873,7 @@ impl<'a> Gen<'a> {
                     self.call_found(i, true, true, arguments, returning, then);
                 }
                 self.start(&none);
+                self.extension(&name.ptr, &name.len, true, arguments, returning, then);
                 self.described(&name.ptr, &name.len, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -2902,6 +2905,7 @@ impl<'a> Gen<'a> {
                 let (name, length) = (self.value(), self.value());
                 self.line(format!("{name} = load ptr, ptr {called}"));
                 self.line(format!("{length} = load i64, ptr {called_len}"));
+                self.extension(&name, &length, false, arguments, returning, then);
                 self.described(&name, &length, None, arguments, returning, then);
                 match otherwise {
                     Some(o) => {
@@ -2916,6 +2920,20 @@ impl<'a> Gen<'a> {
             }
             _ => self.unsupported("CALL of a program whose name is in an item which is not alphanumeric"),
         }
+    }
+
+    /// [MF] Before a CALL of a program which is not there looks further: a CALL of a class
+    /// extension registers its methods, as in the interpreter's `call`, and goes on at `then`.
+    /// Only for a run with class extensions.
+    fn extension(&mut self, name: &str, len: &str, is_item: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        if !self.programs.iter().any(|p| matches!(p.unit, Unit::Class { extends: Some(_), .. })) {
+            return;
+        }
+        let is_given = !arguments.is_empty() || returning.is_some();
+        let is_it = self.call("i1", "cbl_extension", &format!("ptr %ctx, ptr {name}, i64 {len}, i1 {is_item}, i1 {is_given}"));
+        let other = self.label();
+        self.line(format!("br i1 {is_it}, label %b{then}, label %{other}"));
+        self.start(&other);
     }
 
     /// CANCEL of the program which a name stands for, if there is one.

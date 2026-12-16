@@ -310,7 +310,8 @@ writes LLVM IR as text. What the generated code does itself:
   methods which can have the name. A method starts with `cbl_self`, which puts the object into
   `SELF` and its class object into `SELFCLASS`, and `cbl_method_back` ends it. `ProgramMeta::unit`
   tells the runtime the classes and methods. Not yet compiled: the other classes of the class
-  library, class extensions, and the object-oriented COBOL of IBM.
+  library and the object-oriented COBOL of IBM. A `CALL` of a program which is not there
+  asks `cbl_extension` first whether it is a class extension, whose methods it registers.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program

@@ -25,7 +25,7 @@ impl Named for ProgramMeta {
     }
 
     fn is_program(&self) -> bool {
-        true
+        self.unit == crate::UnitMeta::Program
     }
 }
 

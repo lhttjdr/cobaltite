@@ -37,6 +37,8 @@ pub(crate) struct Objects {
     class_objects: HashMap<usize, usize>,
     /// The object of each method which has not come back, the last last.
     current: Vec<usize>,
+    /// The class extensions which a CALL registered.
+    extensions: Vec<usize>,
 }
 
 /// An argument of INVOKE, as the program gives it: where the item is, its name, and whether it
@@ -214,14 +216,51 @@ impl Ctx {
         self.meta.programs[unit as usize].parent.expect("which is in a class") as usize
     }
 
-    /// The method of this name, in any case, of the first of these classes which has one.
-    fn method_by_name(&self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
-        classes.iter().find_map(|&k| {
-            (0..self.meta.programs.len()).find(|&id| match self.unit(id) {
-                UnitMeta::Method { name: n, is_factory, .. } => self.class_of_method(id) == k && *is_factory == is_class && n.eq_ignore_ascii_case(name),
-                _ => false,
-            })
-        })
+    /// The method of this name, in any case, of the first of these classes which has one,
+    /// itself or in a class extension of it which a CALL registered, as `method_by_name` of the
+    /// interpreter.
+    fn method_by_name(&mut self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
+        for &k in classes {
+            let found: Vec<usize> = (0..self.meta.programs.len())
+                .filter(|&id| match self.unit(id) {
+                    UnitMeta::Method { name: n, is_factory, .. } => {
+                        let class = self.class_of_method(id);
+                        (class == k || self.objects.extensions.contains(&class) && self.extended(class) == Some(k)) && *is_factory == is_class && n.eq_ignore_ascii_case(name)
+                    }
+                    _ => false,
+                })
+                .collect();
+            match found.as_slice() {
+                [] => {}
+                [one] => return Some(*one),
+                [..] => {
+                    let text = format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k));
+                    self.fail(&text);
+                }
+            }
+        }
+        None
+    }
+
+    /// The class which a class extension extends, if it is one and the class is in the run.
+    fn extended(&self, class: usize) -> Option<usize> {
+        match self.unit(class) {
+            UnitMeta::Class { extends: Some(e), .. } => self.class(e),
+            _ => None,
+        }
+    }
+
+    /// The class for SUPER in a method: that which a class extension extends, as
+    /// `class_for_super` of the interpreter.
+    fn class_for_super(&mut self, program: usize) -> usize {
+        let class = self.class_of_method(program);
+        match self.unit(class).clone() {
+            UnitMeta::Class { extends: Some(e), name, .. } => match self.class(&e) {
+                Some(c) => c,
+                None => self.fail(&format!("the class extension {name} extends {e}, which is not a class of this run")),
+            },
+            _ => class,
+        }
     }
 
     /// INVOKE, as `invoke_by_name` of the interpreter. Gives the method to call, or [`DONE`].
@@ -232,6 +271,9 @@ impl Ctx {
                 let Some(class) = self.class(&c) else {
                     self.fail(&format!("not supported in a compiled program yet: {name:?} to {c}, a class of the class library"));
                 };
+                if let UnitMeta::Class { extends: Some(e), .. } = self.unit(class).clone() {
+                    self.fail(&format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
+                }
                 (self.class_object(class), self.hierarchy(class))
             }
             (TO_OBJECT, ptr, len, place) => {
@@ -248,7 +290,8 @@ impl Ctx {
                 (object, self.hierarchy(class))
             }
             _ => {
-                let mut classes = self.hierarchy(self.class_of_method(program));
+                let class = self.class_for_super(program);
+                let mut classes = self.hierarchy(class);
                 classes.remove(0);
                 (*self.objects.current.last().expect("a method of Micro Focus has SELF"), classes)
             }
@@ -256,6 +299,18 @@ impl Ctx {
         let is_class = self.objects.all[object].is_class;
         if let Some(method) = self.method_by_name(&classes, is_class, name) {
             return self.enter_method(method, object, given) as i32;
+        }
+        // A method of a class extension which no CALL registered (17.3).
+        let unregistered = (0..self.meta.programs.len()).find(|&id| match self.unit(id) {
+            UnitMeta::Method { name: n, is_factory, .. } if *is_factory == is_class && n.eq_ignore_ascii_case(name) => {
+                let class = self.class_of_method(id);
+                !self.objects.extensions.contains(&class) && self.extended(class).is_some_and(|k| classes.contains(&k))
+            }
+            _ => false,
+        });
+        if let Some(id) = unregistered {
+            let extension = self.class_name(self.class_of_method(id));
+            self.fail(&format!("{name:?} is a method of the class extension {extension}, which no CALL registered before it was invoked (17.3)"));
         }
         let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
         let what = if is_class { "the class object of" } else { "an object of" };
@@ -575,4 +630,30 @@ pub unsafe extern "C" fn cbl_self(ctx: &mut Ctx, myself: *mut u8, len: u64, self
 #[no_mangle]
 pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
     ctx.objects.current.pop();
+}
+
+/// CALL of a program whose name is not that of one: of a class extension, by the file which
+/// CLASS-CONTROL gives it, it registers its methods "with the OO runtime system" (17.3), as
+/// `register_extension` of the interpreter. Gives whether it was one. `is_given` tells that the
+/// CALL has USING or RETURNING.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_extension(ctx: &mut Ctx, name: *const u8, len: u64, is_item: bool, is_given: bool) -> bool {
+    let name = match is_item {
+        true => crate::programs::name_in(name, len),
+        false => String::from_utf8_lossy(bytes(name, len)).trim_matches([' ', '\0']).to_string(),
+    };
+    let lower = name.to_lowercase();
+    let is_it = |p: &crate::ProgramMeta| matches!(&p.unit, UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower);
+    let Some(id) = ctx.meta.programs.iter().position(is_it) else { return false };
+    let UnitMeta::Class { name, extends: Some(e), .. } = ctx.unit(id).clone() else { unreachable!("it is a class extension") };
+    if is_given {
+        ctx.fail(&format!("not supported: CALL of the class extension {name} with USING or RETURNING, as the manual tells only that the CALL registers its methods"));
+    }
+    if ctx.class(&e).is_none() {
+        ctx.fail(&format!("the class extension {name} extends {e}, which is not a class of this run"));
+    }
+    if !ctx.objects.extensions.contains(&id) {
+        ctx.objects.extensions.push(id);
+    }
+    true
 }
