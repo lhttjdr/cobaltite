@@ -1573,3 +1573,22 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert!(!fixed("            MAIN.").valid);
 }
 
+
+/// So in the other dialects: cobc 3.2 refuses `SYSOUT IS COMMAND-LINE` and, with the words of
+/// Micro Focus, `SYSOUT IS PRINTER`, and takes `SYSIN IS CONSOLE`; ILE COBOL reserves CONSOLE.
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices_elsewhere() {
+    let with = |dialect: &str, special: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    assert_eq!(with("GC", "SYSOUT IS COMMAND-LINE."), ["COMMAND-LINE"]);
+    assert_eq!(with("GC", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("GC", "SYSIN IS CONSOLE."), [""; 0]);
+    assert_eq!(with("ILE", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("IBM", "SYSIN IS CONSOLE."), [""; 0]);
+}

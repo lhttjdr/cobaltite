@@ -684,7 +684,7 @@ impl Dialect {
             let text = this.explain(u, &word);
             (word, text)
         });
-        let devices = tree.filter(|_| self.name == "MF").map(device_mnemonic_names).unwrap_or_default();
+        let devices = tree.map(device_mnemonic_names).unwrap_or_default();
         let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
@@ -1818,11 +1818,14 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
 }
 
 /// The mnemonic names of SPECIAL-NAMES which are also the names of devices, as `PRINTER` in
-/// `SYSOUT IS PRINTER`. For Micro Focus they are names, and so cannot be reserved words: a
-/// mnemonic name is a user-defined word (HRLHLHPDF205; lrpdf2 of Net Express 3.0 and 3.1,
-/// Server Express 2.0 and Object COBOL 4.1), and reserved words are apart from user-defined
-/// words (HRLHLHCLANU005; lrclan of the same). That `PRINTER` may stand where a mnemonic name
-/// can (HRLHLHPDF205) is for using a function name, not for defining one.
+/// `SYSOUT IS PRINTER`. They are names, and so cannot be reserved words: a mnemonic name is a
+/// user-defined word, and reserved words are apart from user-defined words, in all the manuals:
+/// Micro Focus (HRLHLHPDF205, HRLHLHCLANU005; lrpdf2 and lrclan of Net Express 3.0 to 4.0,
+/// Server Express 2.0 and Object COBOL 4.1), Enterprise COBOL 6.4 and ILE COBOL 7.3 (COBOL
+/// words, SPECIAL-NAMES), NetCOBOL 11.1 (1.2.2.3), ACUCOBOL-GT 8.1.3, RM/COBOL 12, HPE COBOL for
+/// NonStop and the standard of 1985; cobc 3.2 refuses those of its reserved words, as
+/// `COMMAND-LINE`, and takes the others. That `PRINTER` may stand where a mnemonic name can
+/// (HRLHLHPDF205) is for using a function name of Micro Focus, not for defining one.
 pub fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];

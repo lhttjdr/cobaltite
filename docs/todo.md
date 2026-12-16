@@ -387,10 +387,6 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
   open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
-- Concatenation expressions with literals only (`"A" & "B"`, HRLHLHCLANU014F006) are refused when programs are
-  lowered, though the manual tells what they give: the literals joined, of the class of the operands, a figurative
-  constant being one character. Those with other operands are of managed COBOL and refused with the reason (see
-  compatibility.md).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to

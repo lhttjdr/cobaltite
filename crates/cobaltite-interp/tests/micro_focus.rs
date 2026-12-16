@@ -926,3 +926,29 @@ fn concatenation_of_managed_cobol() {
     refused(data, "DISPLAY C(I) & \": \".", &format!("not supported: C(I) & \": \", {why}"));
     refused(data, "SET S TO C(1) & C(2).", why);
 }
+
+/// A concatenation expression of literals and constants is one literal with their values one
+/// after the other; a figurative constant is one character of the class of the others, and none
+/// is a number or has ALL; at most 160 characters (HRLHLHCLANU014F006).
+#[test]
+fn concatenation_of_literals() {
+    let data = "78 K VALUE \"KL\".\n78 NUM VALUE 5.\n01 A PIC X(6).";
+    check(data, "DISPLAY \"AB\" & \"CD\".", "ABCD\n");
+    check(data, "MOVE \"X\" & SPACE & \"Y\" TO A DISPLAY A \"|\".", "X Y   |\n");
+    check(data, "DISPLAY \"A\" & K & \"B\".", "AKLB\n");
+    check(data, "DISPLAY K & \"M\".", "KLM\n");
+    check(data, "DISPLAY QUOTE & \"Q\" & QUOTE.", "\"Q\"\n");
+    check(data, "DISPLAY ZERO & ZERO.", "00\n");
+    check(data, "IF \"AB\" & \"C\" = \"ABC\" DISPLAY \"YES\".", "YES\n");
+    refused(data, "DISPLAY \"A\" & ALL \"B\".", "a figurative constant with ALL");
+    refused(data, "DISPLAY \"A\" & NUM.", "is a number");
+    let long = format!("\"{}\"", "A".repeat(80));
+    refused(data, &format!("DISPLAY {long} &\n {long} & \"A\"."), "it can have 160 at most");
+}
+
+/// In VALUE, also of a constant of level 78 (HRLHLHCLANU014F006: wherever a literal of its class can be).
+#[test]
+fn concatenation_of_literals_in_value() {
+    check("01 A PIC X(6) VALUE \"AB\" & \"CD\".", "DISPLAY A \"|\".", "ABCD  |\n");
+    check("78 K VALUE \"A\" & \"B\".\n01 A PIC X(4).", "MOVE K TO A DISPLAY A \"|\" K.", "AB  |AB\n");
+}
