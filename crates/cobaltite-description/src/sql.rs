@@ -499,7 +499,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Some(n) => Some(self.sql_number(n)?),
             None => None,
         };
-        let (inputs, outputs, strange) = binds(other.as_deref().unwrap_or_default());
+        let (inputs, _, _) = binds(other.as_deref().unwrap_or_default());
         let is_dynamic = matches!(s.action, SqlAction::ExecutePrepared { .. })
             || matches!(&s.action, SqlAction::Open { .. }) && matches!(self.cursor().query, Query::Prepared(_));
         if let Some(d) = &s.using_ansi {
@@ -511,15 +511,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         } else if s.oracle.is_some() && is_dynamic && !inputs.is_empty() && s.uses.is_empty() {
             return wrong(format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
         }
-        // The INTO descriptor of EXECUTE and OPEN gets what RETURNING ... INTO returns (10-17, 10-18).
-        if let (Some(d), true) = (&s.into_ansi, is_dynamic) {
-            if outputs.is_empty() || strange {
-                return wrong(format!("not supported: {}, as INTO DESCRIPTOR is for a statement with RETURNING ... INTO, which this one does not have (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text)));
-            }
-            let count = self.ansi_count(d)?;
-            if outputs.len() as i64 != count {
-                return wrong(format!("not supported: {}, as it has {} bind variables after RETURNING ... INTO, but the descriptor has COUNT {count}", short(&s.text), outputs.len()));
-            }
+        // The manual does not say which descriptor the host variables of RETURNING belong to.
+        if let (Some(_), true) = (&s.into_ansi, is_dynamic) {
+            return wrong(format!("not supported: {}, as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text)));
         }
         let executes = match &s.action {
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
@@ -550,7 +544,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // Or into the items of a descriptor of ANSI dynamic SQL.
         if let (Some(d), Some(o)) = (&s.into_ansi, s.oracle) {
-            if !self.ansi_put_rows(s, o, d, &result.rows, for_rows, is_dynamic)? {
+            if !self.ansi_put_rows(s, o, d, &result.rows, for_rows)? {
                 result = self.null_without_indicator(s)?;
             }
         }
@@ -704,26 +698,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.ending.code < 0 {
                     return only(&a.ending);
                 }
-                // With an INTO descriptor the rows are what RETURNING gives, and the cursor has none.
-                let is_returning = s.into_ansi.is_some();
-                let rows: Rc<[Vec<Cell>]> = match (&a.rows, is_returning) {
-                    (Some(rows), _) => rows.clone(),
-                    (None, true) => Rc::from(Vec::new()),
-                    (None, false) => return lacks(a, "rows", "a cursor is opened"),
-                };
+                let Some(rows) = &a.rows else { return lacks(a, "rows", "a cursor is opened") };
                 let c = self.cursor();
                 let text = other.filter(|_| matches!(c.query, Query::Prepared(_))).map(str::to_string);
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16).
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
-                let open = Open { text, rows: if is_returning { Rc::from(Vec::new()) } else { rows.clone() }, at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
                 self.session.open.insert(key, open);
-                if is_returning {
-                    Ok(Result2 { rows: rows.to_vec(), ending: a.ending.clone(), ..Result2::default() })
-                } else {
-                    only(&a.ending)
-                }
+                only(&a.ending)
             }
             SqlAction::Fetch { ref from, is_rowset, .. } => {
                 let key = self.cursor_key();
@@ -871,7 +855,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Result2 { count: r.count.or(count), ..r }
             }),
             _ => match answer {
-                Ok(a) if s.into_ansi.is_some() => Ok(Result2 { rows: a.rows.as_deref().map(<[Vec<Cell>]>::to_vec).unwrap_or_default(), ending: a.ending.clone(), ..Result2::default() }),
                 Ok(Answer { rows: Some(_), line, .. }) => {
                     wrong(format!("the answer in line {line} of the description of the input has rows, but this statement does not get any: {}", short(&s.text)))
                 }
@@ -1753,12 +1736,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.session.descriptors.remove(key).map_or_else(|| wrong(format!("the descriptor {} is not allocated", key.1)), Ok)
     }
 
-    /// COUNT of a descriptor.
-    fn ansi_count(&self, d: &AnsiDescriptor<M::Place>) -> Done<i64> {
-        let key = self.ansi_key(d)?;
-        self.session.descriptors.get(&key).map(|a| a.count).ok_or_else(|| Wrong::Text(format!("the descriptor {} is not allocated", key.1)))
-    }
-
     /// Whether the descriptor was allocated for that many elements (10-7).
     fn ansi_array(&self, area: &AnsiArea<M::Place>, a: i64, what: &str) -> Done<()> {
         match area.array {
@@ -2134,9 +2111,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// Puts rows into the items of a descriptor. `false` if a NULL has no indicator, as for a
-    /// host variable. `array`: FOR n of the statement. `returning`: it is the INTO descriptor of a statement
-    /// with RETURNING, whose DATA must have REF (10-14).
-    fn ansi_put_rows(&mut self, s: &Sql<M::Place>, o: OracleOptions, d: &AnsiDescriptor<M::Place>, rows: &[Vec<Cell>], array: Option<i64>, returning: bool) -> Done<bool> {
+    /// host variable. `array`: FOR n of the statement.
+    fn ansi_put_rows(&mut self, s: &Sql<M::Place>, o: OracleOptions, d: &AnsiDescriptor<M::Place>, rows: &[Vec<Cell>], array: Option<i64>) -> Done<bool> {
         let key = self.ansi_key(d)?;
         let mut area = self.ansi_area(&key)?;
         let r = (|| -> Done<bool> {
@@ -2155,9 +2131,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }) else {
                     return Err(ansi_not_set(&what));
                 };
-                if returning && matches!(entry.data, Some(AnsiData::Value(..))) {
-                    return wrong(format!("not supported: {what}, as a DML returning clause requires the REF form of SET DESCRIPTOR (Pro*COBOL Programmer's Guide 10.2, 10-14)"));
-                }
                 kinds.push(self.ansi_external(o, &what, &host.occurrence(1), entry)?);
                 match array {
                     Some(a) => entry.fits(a, &what)?,

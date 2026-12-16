@@ -274,7 +274,7 @@ of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`
 
 With `--precompiler-option DYNAMIC=ANSI`, or `MODE=ANSI`, Pro*COBOL keeps the descriptors of ANSI dynamic SQL:
 `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and
-`USING` or `INTO [SQL] DESCRIPTOR` of `EXECUTE`, `OPEN` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2, chapter 10).
+`USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH` (Pro\*COBOL Programmer's Guide 10.2, chapter 10). `INTO DESCRIPTOR` of `EXECUTE` and `OPEN` is refused: the manual does not say which descriptor the host variables of `RETURNING` belong to.
 Without the option they are refused. The descriptors live as long as the program runs; `GLOBAL` ones are known to all
 files, `LOCAL` ones (the default) only to the file which allocated them.
 

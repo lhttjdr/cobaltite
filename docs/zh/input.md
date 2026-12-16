@@ -210,7 +210,7 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 ### Pro*COBOL 的描述符
 
 使用 `--precompiler-option DYNAMIC=ANSI`（或 `MODE=ANSI`）时，Pro*COBOL 自行保存 ANSI 动态 SQL 的描述符：
-`ALLOCATE`、 `DEALLOCATE`、 `SET` 和 `GET DESCRIPTOR`， `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE`、 `OPEN` 和 `FETCH` 的 `USING` 或 `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。没有该选项时它们会被拒绝。描述符在程序运行期间一直存在； `GLOBAL` 的对所有文件可见， `LOCAL` 的（默认）只对分配它的文件可见。
+`ALLOCATE`、 `DEALLOCATE`、 `SET` 和 `GET DESCRIPTOR`， `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE` 和 `OPEN` 的 `USING [SQL] DESCRIPTOR`，以及 `FETCH` 的 `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。`EXECUTE` 和 `OPEN` 的 `INTO DESCRIPTOR` 会被拒绝：手册没有说明 `RETURNING` 的宿主变量属于哪个描述符。没有该选项时它们会被拒绝。描述符在程序运行期间一直存在； `GLOBAL` 的对所有文件可见， `LOCAL` 的（默认）只对分配它的文件可见。
 
 `DESCRIBE OUTPUT` 需要带 `columns` 的回答，每一列写明数据库对该列的说明：
 
