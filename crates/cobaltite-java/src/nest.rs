@@ -354,8 +354,14 @@ fn operation(o: &mut Operation, f: Change) {
             place(pointer, f);
             expression(by, f);
         }
+        Operation::Allocate { size, first, to, .. } => {
+            expression(size, f);
+            first.iter_mut().for_each(|o| operand(o, f));
+            to.iter_mut().for_each(|p| place(p, f));
+        }
+        Operation::Free { pointer } => place(pointer, f),
         // Nor does one with these.
-        Operation::Allocate { .. } | Operation::Free { .. } | Operation::SetObject { .. } | Operation::SetClass { .. } => {}
+        Operation::SetObject { .. } | Operation::SetClass { .. } => {}
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
@@ -451,7 +457,7 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Same(..) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Same(..) | Condition::Fail(_) => {}
         Condition::Addresses(a, _, b) => {
             address(a, f);
             address(b, f);

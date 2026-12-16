@@ -235,3 +235,28 @@ fn underscores_as_hyphens() {
     let source = program("$SET ACU-UNDERSCORE", "", "STOP RUN.").replace("WORKING-STORAGE", "WORKING_STORAGE");
     assert!(parse(&source, mf).valid);
 }
+
+/// ACUCOMMENT of Micro Focus (GUID-200F1867): a line with `|` in its indicator area is a comment
+/// line, in free format one with `|` in the first column. `$SET` can turn it on and off anywhere.
+#[test]
+fn pipe_comments() {
+    let mf = Dialect::from_name("MF").unwrap();
+    // `|` in the indicator area, column 7, for each line which is only `|...`.
+    let with = |before: &str, statements: &str| {
+        let source = program(before, "", statements).replace("           |", "      |");
+        parse(&source, mf).valid
+    };
+    assert!(with("$SET ACUCOMMENT", "DISPLAY 'A'\n|NOT COBOL"));
+    assert!(!with("", "DISPLAY 'A'\n|NOT COBOL"));
+    assert!(with("$SET DIALECT\"ACU\"", "DISPLAY 'A'\n|NOT COBOL"));
+    assert!(!with("$SET ACUCOMMENT", "DISPLAY 'A'\n$SET NOACUCOMMENT\n|NOT COBOL"));
+    // Only in the indicator area.
+    assert!(!with("$SET ACUCOMMENT", "DISPLAY 'A'\nCONTINUE | NOT COBOL"));
+    let free = |source: &str| {
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(mf), ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(source).valid
+    };
+    let source = "$SET ACUCOMMENT\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n|NOT COBOL\nPROCEDURE DIVISION.\n  STOP RUN.\n";
+    assert!(free(source));
+    assert!(!free(&source.replace("$SET ACUCOMMENT\n", "")));
+}

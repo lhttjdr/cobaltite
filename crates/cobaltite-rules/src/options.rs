@@ -115,6 +115,26 @@ pub struct Settings {
     /// DISPLAY"CRT" of Micro Focus, which DIALECT"ACU" and DIALECT"RM" set: a DISPLAY without UPON is
     /// as with UPON CRT (GUID-4A9B6F3D). DISPLAY"CONSOLE", its default, sets it back.
     pub displays_on_crt: bool,
+    /// HOST-NUMMOVE of Micro Focus: a MOVE from a numeric item of USAGE DISPLAY whose
+    /// characters are not valid stops the program, as the page tells only that it is like the
+    /// mainframe for "a subset" of such moves (HRCDRHCDIR8U). Valid numbers are moved as without it.
+    pub host_num_move: bool,
+    /// HOST-NUMCOMPARE of Micro Focus: the same for comparisons of such items (HRCDRHCDIR8T).
+    pub host_num_compare: bool,
+    /// PERFORM-TYPE of Micro Focus other than "MF": how many PERFORMs which end at the same place
+    /// can be active at once, 2 for "OSVS" and those like it, 1 for "RM" (HRCDRHCDIR53). `None`
+    /// with "MF", the default.
+    pub perform_depth: Option<usize>,
+    /// STICKY-PERFORM of Micro Focus, which counts only with PERFORM-TYPE"OSVS" and "RM"
+    /// (HRCDRHCDIR6T).
+    pub sticky_perform: bool,
+    /// AREACHECK of Micro Focus: a word of the procedure division in area A is the name of a
+    /// paragraph or section (HRCDRHCDIR8F), see cobaltite-ir.
+    pub area_check: bool,
+    /// STICKY-LINKAGE of Micro Focus: `Some(true)` with STICKY-LINKAGE"1", when a call unlinks only
+    /// the parameters of the records of the LINKAGE SECTION, `Some(false)` without it, when it
+    /// unlinks all (HRCDRHCDIR6S). `None` for others.
+    pub keeps_links: Option<bool>,
     /// IDENTIFIERLEN of Micro Focus: how much of a name counts, 30 or 31 characters, or 62 or 128
     /// bytes, its default (GUID-E0DE015B). `None` for others.
     pub identifier_length: Option<usize>,
@@ -175,6 +195,12 @@ enum Effect {
     CommaInSubscripts(bool),
     NoMf(bool),
     FoldCallNames(bool),
+    HostNumMove(bool),
+    HostNumCompare(bool),
+    PerformDepth(Option<usize>),
+    StickyPerform(bool),
+    AreaCheck(bool),
+    KeepLinks(bool),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
 
@@ -226,6 +252,7 @@ impl Settings {
         // VLR(STANDARD) is its default.
         let checks_varying = (Family::of(&rules) == Some(Family::Ibm)).then_some(false);
         let fast_init = Family::of(&rules) == Some(Family::MicroFocus);
+        let keeps_links = fast_init.then_some(false);
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
         let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
         Settings {
@@ -252,6 +279,12 @@ impl Settings {
             folds_call_names: false,
             clears_after_write: false,
             displays_on_crt: false,
+            host_num_move: false,
+            host_num_compare: false,
+            perform_depth: None,
+            sticky_perform: false,
+            area_check: false,
+            keeps_links,
             identifier_length,
             native_ebcdic: false,
         }
@@ -378,6 +411,12 @@ impl Settings {
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::NoMf(no) => self.no_mf = no,
             Effect::FoldCallNames(folds) => self.folds_call_names = folds,
+            Effect::HostNumMove(checks) => self.host_num_move = checks,
+            Effect::HostNumCompare(checks) => self.host_num_compare = checks,
+            Effect::PerformDepth(depth) => self.perform_depth = depth,
+            Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
+            Effect::AreaCheck(checks) => self.area_check = checks,
+            Effect::KeepLinks(keeps) => self.keeps_links = Some(keeps),
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
@@ -634,7 +673,8 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         // check fails, and that is an error here in any case.
         ("SSRANGE" | "SSR", _) => Effect::EmptyParts(s.arguments.iter().rev().find_map(|a| zero_lengths(a)).unwrap_or(false)),
         ("NOSSRANGE" | "NOSSR", None) => Effect::EmptyParts(false),
-        ("NUMCHECK" | "NC", _) if checks_binaries(&s.arguments) => Refused("as the manual does not tell which uses of binary items it checks"),
+        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).1 => Refused("as the manual does not tell which uses of binary items it checks"),
+        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).0 => Refused("as zoned and packed numbers which are not valid do not stop the program here"),
         ("ADV", None) => Effect::ControlByte(false),
         ("NOADV", None) => Effect::ControlByte(true),
         ("ZWB", None) => Effect::RemoveSigns(true),
@@ -658,13 +698,14 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
     }
 }
 
-/// Whether NUMCHECK can end the program for a binary item whose number has more digits than
-/// its picture ("NUMCHECK" in the Programming Guide of 6.4): with ABD, the last of ABD and MSG,
-/// if BIN is given, or no type of data, as then all are checked. With one other type alone
-/// it is NOBIN. With more than one and no BIN or NOBIN the manual does not tell, so it can.
-/// What NUMCHECK does with zoned and packed numbers which are not valid is an error here in
-/// any case, and MSG only adds a message.
-fn checks_binaries(arguments: &[String]) -> bool {
+/// Whether NUMCHECK can end the program for a zoned or packed number which is not valid, and
+/// for a binary item whose number has more digits than its picture ("NUMCHECK" in the
+/// Programming Guide of 6.4): with ABD, the last of ABD and MSG, if the type is given, or no
+/// type of data, as then all are checked. With one other type alone it is not checked. With
+/// more than one and neither the type nor its NO the manual does not tell, so it can. Neither
+/// is done here: such numbers do not stop the program, and MSG, which only adds a message,
+/// does nothing.
+fn numcheck_ends(arguments: &[String]) -> (bool, bool) {
     let name = |a: &String| a.split('(').next().unwrap_or_default().to_string();
     let ends = arguments.iter().rev().find_map(|a| match a.as_str() {
         "ABD" => Some(true),
@@ -672,11 +713,12 @@ fn checks_binaries(arguments: &[String]) -> bool {
         _ => None,
     });
     let types: Vec<String> = arguments.iter().map(name).filter(|n| ["ZON", "NOZON", "PAC", "NOPAC", "BIN", "NOBIN"].contains(&n.as_str())).collect();
-    let binary = match types.iter().rev().find(|n| *n == "BIN" || *n == "NOBIN") {
-        Some(n) => n == "BIN",
+    let checks = |kind: &str| match types.iter().rev().find(|n| *n == kind || n.strip_prefix("NO") == Some(kind)) {
+        Some(n) => n == kind,
         None => types.len() != 1,
     };
-    ends == Some(true) && binary
+    let ends = ends == Some(true);
+    (ends && (checks("ZON") || checks("PAC")), ends && checks("BIN"))
 }
 
 /// Whether a suboption of SSRANGE lets reference modification have the length 0.
@@ -731,7 +773,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "SAA", "NOSAA"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -1009,7 +1051,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
-    ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REMAINDER", "1"), ("REPORTLINE", "256"),
+    ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REPORTLINE", "256"),
     ("RTNCODESIZE", "4"), ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
@@ -1070,6 +1112,10 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend 9.2.5), as TRUNC"ANSI". Both are open: the
         // MOVE was not cut before 12.0, which has the level of 11.0, and no page of Micro Focus tells the rest.
         ("TRUNC", Some("ACU")) => Effect::Rules(vec![("run.binary", "\"picture\""), ("run.comp-5-moves", "\"picture\"")], Evidence::Open),
+        // HRCDRHCDIR96: "1" is the algorithm of ANSI 85, with the quotient of the item (HRLHLHPDF80E);
+        // "2" one with a sign and digits enough.
+        ("REMAINDER", Some("1")) => rule("run.remainder", "\"stored-quotient\""),
+        ("REMAINDER", Some("2")) => rule("run.remainder", "\"whole-quotient\""),
         ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
@@ -1175,6 +1221,28 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
+        ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
+        ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
+        ("HOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(true),
+        ("NOHOSTNUMCOMPARE", _) if is_plain => Effect::HostNumCompare(false),
+        ("PERFORMTYPE", Some("MF")) => Effect::PerformDepth(None),
+        ("PERFORMTYPE", Some("OSVS" | "VSC2" | "COBOL370" | "ENTCOBOL" | "OS390")) => Effect::PerformDepth(Some(2)),
+        ("PERFORMTYPE", Some("RM")) => Effect::PerformDepth(Some(1)),
+        // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of
+        // PERFORM-TYPE in 11.0 and those of Server Express 1.0 and 2.0 and Object COBOL 4.1 do not.
+        ("PERFORMTYPE", Some("MVS")) => Refused("as no page tells what it does"),
+        ("STICKYPERFORM", _) if is_plain => Effect::StickyPerform(true),
+        ("NOSTICKYPERFORM", _) if is_plain => Effect::StickyPerform(false),
+        ("AREACHECK", _) if is_plain => Effect::AreaCheck(true),
+        ("NOAREACHECK", _) if is_plain => Effect::AreaCheck(false),
+        ("STICKYLINKAGE", Some("1")) => Effect::KeepLinks(true),
+        // With "2" a call does not unlink the parameters which it does not pass either.
+        ("STICKYLINKAGE", Some("2")) => Refused("as parameters which a call does not pass are not kept from the call before"),
+        ("NOSTICKYLINKAGE", _) if is_plain => Effect::KeepLinks(false),
+        // ADV "has no effect unless FILETYPE"11" is set" (HRCDRHCDIR7J of Visual COBOL 8.0 and
+        // 11.0, cyadir of Object COBOL 4.1 and Server Express 1.0 and 2.0), and FILETYPE"11" is
+        // refused: to be looked at again when it is supported.
+        ("ADV" | "NOADV", _) if is_plain => Effect::None,
         ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
             (Some(directives), _) => Effect::Dialect(directives),
             (None, Some((_, why))) => Refused(why),
@@ -1186,6 +1254,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
         ("OOCTRL", _) if !is_plain => object_controls(&s.arguments.concat()),
         ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
+        // The grammars do it, see `Dialect::pipe_comments_after` in cobaltite-grammars (GUID-200F1867).
+        ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
@@ -1305,11 +1375,16 @@ mod tests {
         // "SSRANGE" in the Programming Guide of 6.4: NOZLEN is the default.
         assert!(cbl("SSRANGE(ZLEN,MSG)").allows_empty_parts && cbl("SSR(NOZLEN,ZLEN)").allows_empty_parts);
         assert!(!cbl("SSRANGE").allows_empty_parts && !cbl("SSR(ZLEN) SSR(NOZLEN)").allows_empty_parts && !cbl("SSR(ZLEN) NOSSR").allows_empty_parts);
-        // "NUMCHECK" there: binary items are checked with BIN, or without any type of data.
-        cbl("NUMCHECK(ZON,ABD) NC(PAC,ABD) NUMCHECK NC(BIN) NC(ABD,NOBIN) NC(BIN,ABD,MSG) NONUMCHECK");
+        // "NUMCHECK" there: a type of data is checked when it is given, or no type, or with more
+        // than one given when nothing is told of it; one alone is the only one.
+        cbl("NUMCHECK NC(BIN) NC(ZON) NC(ABD,NOBIN) NC(BIN,ABD,MSG) NC(ZON,PAC,NOBIN,ABD,MSG) NONUMCHECK");
         for wrong in ["NUMCHECK(ABD)", "NC(BIN(NOTRUNCBIN),ABD)", "NUMCHECK(ZON,PAC,ABD)", "NC(MSG,ABD)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
             assert_eq!(all, [format!("not supported: the option {wrong}, as the manual does not tell which uses of binary items it checks")]);
+        }
+        for wrong in ["NUMCHECK(ZON,ABD)", "NC(PAC,ABD)", "NC(ZON(LAX),PAC,NOBIN,ABD)", "NC(NOZON,BIN,ABD,NOBIN)"] {
+            let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
+            assert_eq!(all, [format!("not supported: the option {wrong}, as zoned and packed numbers which are not valid do not stop the program here")]);
         }
         for wrong in ["EXIT(INEXIT(A))", "TRUNC", "TRUNC(X)", "WORD(ABCD)", "SQL('DEC(31)')"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
@@ -1454,7 +1529,7 @@ mod tests {
         assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
-        assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets ADV: not supported: the option ADV"]);
+        assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets ARITHMETIC\"VSC2\": not supported: the option ARITHMETIC\"VSC2\""]);
         assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
         // A dialect which is refused changes nothing.
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));

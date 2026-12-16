@@ -298,14 +298,10 @@ refused with an error. Still missing, with what is probably needed most first:
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5` and `ADDRESS OF`: other
   items would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
-- Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): `ALLOCATE`, `FREE` and pointers to programs are still to
-  come, with the addresses of the interpreter. The address of a parameter which the program only passes on, of a
+- Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
   parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
   program uses, would need Java to have the parameter as the storage of the argument, which it has as a copy.
-- Refused for Micro Focus only because Java does not have them yet: a recursive program with programs in it,
-  parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), `COMP-1` and `COMP-2`
-  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), and items in
-  `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
+- Refused for Micro Focus only because Java does not have them yet: a parameterized section which also uses
   what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
   a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
 
@@ -428,21 +424,31 @@ no longer reserved is reported. Left out:
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
-  how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
-  `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
-  (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
-  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
-  `RETURNING` in the header of the procedure division, whose icons
-  read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
-  (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
-  these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
-  it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
-  be fetched then.
+  `ROUNDED` in `COMPUTE` (HRLHLHPDF809); how far the box of the configuration section goes (HRLHLHPDF202); where
+  `ANS85` is on the file description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
+  `RETURNING` in the header of the procedure division, whose icons read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390`
+  and `MVS` (HRLHLHDPF602). Each of these diagrams is the same image in all versions of Visual COBOL and Enterprise
+  Developer 3.0 to 11.0 which have it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English
+  pages, the next place to look, could not be fetched then. Enlarging them three times (nearest neighbour), which
+  made the boxes of `SEARCH`, `GO TO` and the report writer readable, is the next thing to try.
+- `SET ... UP BY` or `DOWN BY`: the diagram has `( LENGTH OF identifier-4 )` in parentheses (HRLHLHPDFC11IMG of
+  Enterprise Developer 11.0), while the rule writes `LENGTH OF identifier-4` without them, as do the rules of
+  Enterprise Developer 3.0 and Net Express 4.0. The grammar takes it without; whether the parentheses are part of
+  the syntax is not settled. The diagram of 3.0 (`lrpdfc11.gif`) is not downloaded.
 - Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
   so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
   boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
   first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
   and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
+- Run `ACCEPT ... FROM ENVIRONMENT` for Micro Focus (format 6 of ACCEPT, GUID-8DFE6307 of Enterprise Developer 4.0 to
+  11.0): the parser takes it, but `accept_from_outside` (cobaltite-ir/src/outside.rs) runs it only for GnuCOBOL. By the
+  manual the identifier and the name are alphanumeric items or string objects, and the exception phrases are for a
+  variable which does not exist.
+- A dialect mark before a negative lookahead and nothing else, as `%except(MF) (%not KEY)`, is not reported: the
+  parse records no use of it (found with `escapeWithoutKey`, which `%except(MF) %at (%not KEY)` reports). Marks of
+  this form are the next column and the next line of a screen item (`%only(ACU MF) (%not integer)` in `columnClause`
+  and `lineClause`). Either the parser should record them, or they should take the `%at` form; then check what that
+  reports.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -491,15 +497,13 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ADV` | COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | in progress | mf-rules |
-   | `AREACHECK` | the 12 of IBM | in progress | mf-rules |
    | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
    | `ARITHMETIC"OS390"` | OS390 | not started |  |
    | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
    | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
    | `BS2000` | BS2000 | not started |  |
-   | `BYTEMODEMOVE` | the 12 of IBM | not started |  |
-   | `COBFSTATCONV` | the 12 of IBM | not started |  |
+   | `BYTEMODEMOVE` | the 12 of IBM | in progress | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | in progress | mf-rules |
    | `COBOL370"1"` | COBOL371 | not started |  |
    | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
    | `DBCS"2"` | VSC21 to VSC24 | not started |  |
@@ -511,44 +515,34 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `FPROUNDING"OS390"` | OS390 | in progress | cf |
    | `FPROUNDING"OSVS"` | OSVS, DOSVS | in progress | cf |
    | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | in progress | cf |
-   | `HOSTCONTZERO` | the 12 of IBM | not started |  |
-   | `HOSTFD` | the 12 of IBM | not started |  |
-   | `HOSTNUMCOMPARE` | the 12 of IBM | in progress | mf-rules |
-   | `HOSTNUMMOVE` | the 12 of IBM | in progress | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | not started |  |
+   | `HOSTCONTZERO` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTFD` | the 12 of IBM | in progress | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | in progress | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MAPNAME` | the 12 of IBM | not started |  |
+   | `MAPNAME` | the 12 of IBM | in progress | mf-rules |
    | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NODYNAM` | the 12 of IBM | not started |  |
+   | `NODYNAM` | the 12 of IBM | in progress | mf-rules |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
    | `ODOOSVS` | OSVS, DOSVS | in progress | cf |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | not started |  |
-   | `PERFORMTYPE"COBOL370"` | COBOL370 to COBOL372 | in progress | mf-rules |
-   | `PERFORMTYPE"ENTCOBOL"` | ENTCOBOL | in progress | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | in progress | mf-rules |
-   | `PERFORMTYPE"OS390"` | OS390 | in progress | mf-rules |
-   | `PERFORMTYPE"OSVS"` | OSVS, DOSVS | in progress | mf-rules |
-   | `PERFORMTYPE"VSC2"` | VSC21 to VSC24 | in progress | mf-rules |
-   | `RDW` | the 12 of IBM | not started |  |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | in progress | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
+   | `RDW` | the 12 of IBM | in progress | mf-rules |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
-   | `REMAINDER"2"` | the 12 of IBM | in progress | cf |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
    | `RTNCODESIZE"2"` | the 12 of IBM | in progress | cf |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
-   | `STICKYLINKAGE"1"` | the 12 of IBM | in progress | mf-rules |
-   | `STICKYPERFORM` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `SYSPUNCH"80"` | the 12 of IBM | not started |  |
+   | `SYSPUNCH"80"` | the 12 of IBM | in progress | mf-rules |
    | `TRACE` | OSVS, DOSVS | not started |  |
    | `TRUNCCOPY"8"` | the 12 of IBM | in progress | cf |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
    | `VSC2"4"` | VSC24 | not started |  |
-   | `ZWB` | the 12 of IBM | not started |  |
+   | `ZWB` | the 12 of IBM | in progress | mf-rules |
 
 
 
@@ -618,7 +612,8 @@ size of files: it can write to its temporary file without end.
 These [options in the source](compatibility.md#options-in-the-source) change what a program does and are refused:
 
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
-  enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
+  enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
+  as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),

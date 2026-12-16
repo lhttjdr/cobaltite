@@ -43,7 +43,7 @@ declare i32 @cbl_outcome(ptr)
 declare void @cbl_succeed(ptr)
 declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr)
 declare i32 @cbl_whole_quotient(ptr, i32, i32)
-declare i32 @cbl_remainder(ptr, i32, i32, i32, i32)
+declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i32)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32)
 declare i64 @cbl_part(ptr, i32, i32, i64, i64, i1 zeroext, i32, ptr)
@@ -486,6 +486,7 @@ impl<'a> Gen<'a> {
                 has_pointers: p.uses_pointers || !p.based.is_empty(),
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 frames: p.frames.iter().map(|f| f.iter().map(|r| (r.start as u64, r.end as u64)).collect()).collect(),
+                buckets: p.buckets.clone(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 cics,
@@ -789,9 +790,10 @@ impl<'a> Gen<'a> {
             }
             let _ = writeln!(self.body, "returned:\n  %to = load i32, ptr %back\n  switch i32 %to, label %nowhere [{cases} ]\nnowhere:\n  unreachable");
         }
-        // A call first tells the pointers of the records in the LINKAGE SECTION where they are.
+        // A call first tells the pointers of the records in the LINKAGE SECTION where they are, and
+        // makes NULL those which it unlinks.
         let mut first = format!("b{}", p.entry);
-        if p.based.iter().any(|b| b.parameter.is_some()) {
+        if p.based.iter().any(|b| b.parameter.is_some() || b.unlinked) {
             self.start("called");
             self.tell_addresses();
             self.line(format!("br label %b{}", p.entry));
@@ -1177,7 +1179,12 @@ impl<'a> Gen<'a> {
     fn tell_addresses(&mut self) {
         let programs = self.programs;
         for based in &programs[self.program].based {
-            let Some(n) = based.parameter else { continue };
+            let Some(n) = based.parameter else {
+                if based.unlinked {
+                    self.put_address(&based.pointer, "0");
+                }
+                continue;
+            };
             let name = self.text(&based.name);
             let (ptr, _, present) = self.parameter_if_present(n);
             let (have, none, join) = (self.label(), self.label(), self.label());
@@ -1491,6 +1498,10 @@ impl<'a> Gen<'a> {
             }
             Condition::Debugging => self.call("i1", "cbl_debugs", "ptr %perf"),
             Condition::Sql(outcome) => self.sql_ended(*outcome),
+            Condition::Fail(text) => {
+                self.fail(text);
+                return;
+            }
         };
         self.line(format!("br i1 {holds}, label %{yes}, label %{no}"));
     }
@@ -1583,7 +1594,7 @@ impl<'a> Gen<'a> {
                         let b = self.expression(divisor, ty, None);
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
                         let end = self.computed(*checked);
-                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
+                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
                         self.store(&q, &quotient.to, quotient.rounded, *checked);
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
                         let put = self.label();

@@ -104,14 +104,14 @@ fn rules_for_executing() {
     let sets = [&["GC"][..], &["IBM"], &["GC", "GC+IBM"], &["GC", "GC+MF"]];
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
-    // These are for Micro Focus, or for options of IBM.
-    let others_have = ["wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update"];
+    // These are for Micro Focus, the standard, or for options of IBM.
+    let others_have = ["remainder_of_stored_quotient", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 58);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 59);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -122,7 +122,7 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 58);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 59);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

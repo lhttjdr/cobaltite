@@ -38,6 +38,7 @@ mod number;
 pub mod pointer;
 pub mod output;
 pub mod outside;
+pub mod performs;
 pub mod programs;
 pub mod screen;
 pub mod sql;

@@ -598,6 +598,7 @@ impl Display for Condition {
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
+            Condition::Fail(text) => write!(f, "fail: {text}"),
         }
     }
 }

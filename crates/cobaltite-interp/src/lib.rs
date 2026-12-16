@@ -209,6 +209,9 @@ struct Loaded {
     is_cancelled: bool,
     /// Storage for calls which come before it came back, which is not used now.
     spare: Vec<usize>,
+    /// With STICKY-PERFORM, the PERFORMs which had not come back when it did, see
+    /// [`cobaltite_runtime::performs`].
+    sticky: Vec<Performed>,
 }
 
 /// A program which is executed, and has not come back yet.
@@ -422,6 +425,7 @@ impl<'a> Machine<'a> {
                 let base = l.base;
                 if std::mem::take(&mut l.is_cancelled) {
                     l.altered.clear();
+                    l.sticky.clear();
                     for &f in &l.files {
                         self.files[f].renew(&p.rules);
                     }
@@ -441,7 +445,7 @@ impl<'a> Machine<'a> {
                 // This tells if an EXTERNAL file is not described as before.
                 let files = p.files.iter().map(|f| self.connector(id, f)).collect::<Result1<_>>()?;
                 let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
-                self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false, spare: Vec::new() });
+                self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false, spare: Vec::new(), sticky: Vec::new() });
                 Ok(base)
             }
         }
@@ -671,7 +675,11 @@ impl<'a> Machine<'a> {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
             false => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs: Vec::new(), then, declarative: None, copies, object: None, local, saved: Vec::new() };
+        let performs = match is_called_again {
+            false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
+            true => Vec::new(),
+        };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(self.programs[id].entry)
@@ -724,6 +732,18 @@ impl<'a> Machine<'a> {
         Ok(range.start..end)
     }
 
+    /// The PERFORM which comes back at the end of `procedure`, if one does: the innermost one, if
+    /// it ends there, or with PERFORM-TYPE"OSVS" and the like the last of those which do, see
+    /// [`cobaltite_runtime::performs`].
+    fn returned(&mut self, procedure: ProcedureId) -> Option<Performed> {
+        let performs = &mut self.current.performs;
+        if self.programs[self.current.program].buckets.is_none() {
+            return performs.pop_if(|p| p.last == procedure);
+        }
+        let i = performs.iter().rposition(|p| p.last == procedure)?;
+        Some(performs.remove(i))
+    }
+
     /// Back to the program which called this one. `giving` is what GIVING put into the
     /// system area, instead of RETURN-CODE.
     fn leave(&mut self, giving: Option<&'a Place>) -> Result1<Option<BlockId>> {
@@ -755,6 +775,10 @@ impl<'a> Machine<'a> {
         }
         self.cics.left(self.callers.len());
         let left = std::mem::replace(&mut self.current, caller);
+        if self.programs[left.program].buckets.as_ref().is_some_and(|b| b.sticky) {
+            let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();
+            self.loaded[left.program].as_mut().expect("it was called").sticky = sticky;
+        }
         if let Some(Returning::Item(to)) = left.returning {
             let range = self.range(to)?;
             self.unknown.knows(range);
@@ -862,6 +886,14 @@ impl<'a> Machine<'a> {
                 n.and_then(|n| usize::try_from(n - 1).ok()).and_then(|n| targets.get(n)).copied().unwrap_or(otherwise)
             }
             End::Perform { first, last, then, again } => {
+                if let Some(buckets) = &self.programs[self.current.program].buckets {
+                    let active = self.current.performs.iter().map(|p| (p.by, p.last));
+                    if let Some(text) = buckets.refused(active, at, last) {
+                        return Err(Problem::Text(text));
+                    }
+                    self.current.performs.push(Performed { by: at, last, then, debugs: None });
+                    return Ok(Some(first));
+                }
                 // If this one is still active it was left by a GO TO, as a
                 // PERFORM must not be executed within itself. So all since
                 // then were left as well.
@@ -880,7 +912,7 @@ impl<'a> Machine<'a> {
                 self.current.performs.push(Performed { by: at, last, then, debugs });
                 first
             }
-            End::Return { procedure, next } => match self.current.performs.pop_if(|p| p.last == procedure) {
+            End::Return { procedure, next } => match self.returned(procedure) {
                 Some(p) => {
                     if let Some(before) = p.debugs {
                         (self.outcome, self.declared) = before;
@@ -1023,7 +1055,8 @@ impl<'a> Machine<'a> {
                 let Some((a, b)) = values else { return Ok(()) };
                 let decimals = statements::quotient_decimals(&quotient.to.kind);
                 let most = self.rules().most_digits().expect("is limited");
-                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most)?))?;
+                let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
+                let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, decimals, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
                 self.store(quotient, rounding, *checked)?;
                 if self.outcome == Outcome::Succeeded {
@@ -1176,7 +1209,8 @@ impl<'a> Machine<'a> {
         })?;
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = statements::quotient_scale(&quotient.to.kind);
-        let remainder = statements::remainder_after(&a, &b, &all, scale)?;
+        let stored = self.rules().remainder_of_stored_quotient.then(|| statements::stored_quotient(&quotient.to.kind));
+        let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
         self.store(quotient, all, checked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
@@ -1450,6 +1484,7 @@ impl<'a> Machine<'a> {
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,
+            Condition::Fail(text) => return Err(Problem::Text(text.clone())),
         })
     }
 

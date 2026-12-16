@@ -142,15 +142,17 @@ impl<'a> World<'a> {
                 End::Call { program: Operand::Text(name), .. } => out.find(i, name, false),
                 _ => None,
             });
+            // SET ... TO ENTRY finds a program as CALL does.
+            let entries = program_names(lowered).filter_map(|name| out.find(i, name, false)).collect::<Vec<_>>();
+            let literals = literals.chain(entries);
             let outer: Vec<usize> = literals.filter(|&j| out.parents[j].is_none() && is_ibm(out.all[j].1)).collect();
             out.called_statically.extend(outer);
         }
         for (i, (p, lowered)) in out.all.iter().enumerate() {
             let reached = reached_from(i, &direct);
             // The programs around one are executed as well. A recursive program can call itself,
-            // also through others, if it has none in it: see `recursion.rs`.
-            let has_inner = out.parents.contains(&Some(i));
-            let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive && !has_inner);
+            // also through others: see `recursion.rs`.
+            let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive);
             if reached.iter().any(again) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
@@ -435,15 +437,34 @@ impl<'a> Translator<'a> {
         }
         self.note(note + ". Programs which were not given are not found");
 
-        let text = self.text_of(name)?.code;
-        let (named, label) = self.as_called(&text, &seen_all);
+        // Through a pointer: the program which has that address.
+        let is_pointer = matches!(&*name.kind, Kind::Pointer(_));
+        let text = match is_pointer {
+            true => crate::texts::quoted(name.name.as_bytes()),
+            false => self.text_of(name)?.code,
+        };
+        let (named, label): (String, Box<dyn Fn(usize) -> String + 'a>) = match is_pointer {
+            true => {
+                let classes = &self.world.classes;
+                (format!("Cobol.Addresses.called({}, {text})", self.path(name)?), Box::new(move |i| classes[i].clone()))
+            }
+            false => {
+                let (named, label) = self.as_called(&text, &seen_all);
+                (named, Box::new(label))
+            }
+        };
+        // A program in another one has no address.
+        let here: Vec<usize> = here.into_iter().filter(|&i| !is_pointer || self.world.parents[i].is_none()).collect();
         self.method.open(&format!("switch ({named})"));
         self.method.switches += 1;
         for &id in &here {
             self.method.open(&format!("case \"{}\" ->", label(id)));
             // Each has its own variables.
             let names = self.method.names.clone();
-            self.called_as(id, true);
+            // Through a pointer it was found already.
+            if !is_pointer {
+                self.called_as(id, true);
+            }
             self.call_one(id, call)?;
             self.method.names = names;
             self.method.close("");
@@ -505,13 +526,71 @@ impl<'a> Translator<'a> {
 
     /// CANCEL of a program. For IBM it does nothing if the program, which is not in another
     /// one, was not called dynamically: see the CANCEL statement in its Language Reference.
+    /// Its address is not good any more, but for GnuCOBOL it is.
     fn cancel_one(&mut self, id: usize) {
+        let forgets = !self.ir.rules.has_gnucobol_pointers() && self.world.all.iter().any(|(_, l)| program_names(l).next().is_some() || has_program_addresses(l));
         if self.world.called_statically.contains(&id) {
             self.method.open(&format!("if (Boolean.TRUE.equals({}.calledDynamically))", self.world.classes[id]));
             self.start_anew(id);
+            if forgets {
+                self.method.line(format!("Cobol.Addresses.cancelled(\"{}\");", self.world.classes[id]));
+            }
             self.method.close("");
         } else {
             self.start_anew(id);
+            if forgets {
+                self.method.line(format!("Cobol.Addresses.cancelled(\"{}\");", self.world.classes[id]));
+            }
+        }
+    }
+
+    /// SET ... TO ENTRY: the address of a program, the same each time, as in the interpreter.
+    /// One in another program has none; for GnuCOBOL an unknown name gives NULL.
+    pub(crate) fn program_address(&mut self, name: &Operand) -> Result<String> {
+        let gnucobol = self.ir.rules.has_gnucobol_pointers();
+        let of = |t: &Self, id: usize| format!("Cobol.Addresses.ofProgram(\"{}\")", t.world.classes[id]);
+        match name {
+            Operand::Text(called) => {
+                let shown = String::from_utf8_lossy(called).trim().to_string();
+                match self.world.find(self.id, called, !self.ir.calls_statically) {
+                    Some(id) if self.world.parents[id].is_some() => self.no(format!("the address of {shown}, which is in another program")),
+                    Some(id) => {
+                        self.called_as(id, !self.ir.calls_statically);
+                        Ok(of(self, id))
+                    }
+                    None if gnucobol => Ok("0L".into()),
+                    None => self.no(format!("the address of {shown}, which is not among the given programs")),
+                }
+            }
+            Operand::Item(p) => {
+                let seen = self.world.seen_from(self.id);
+                let text = self.text_of(p)?.code;
+                let (named, label) = self.as_called(&text, &seen);
+                let address = self.method.names.add("address");
+                self.method.line(format!("long {address};"));
+                self.method.open(&format!("switch ({named})"));
+                self.method.switches += 1;
+                for &id in &seen {
+                    self.method.open(&format!("case \"{}\" ->", label(id)));
+                    if self.world.parents[id].is_some() {
+                        let name = &self.world.names[id];
+                        self.method.line(format!("throw new IllegalStateException(\"not supported: the address of {name}, which is in another program\");"));
+                    } else {
+                        self.called_as(id, true);
+                        let code = of(self, id);
+                        self.method.line(format!("{address} = {code};"));
+                    }
+                    self.method.close("");
+                }
+                match gnucobol {
+                    true => self.method.line(format!("default -> {address} = 0L;")),
+                    false => self.method.line(format!("default -> throw new IllegalStateException(\"there is no program \" + {text}.trim());")),
+                }
+                self.method.switches -= 1;
+                self.method.close("");
+                Ok(address)
+            }
+            _ => self.no("SET TO ENTRY of this"),
         }
     }
 
@@ -535,6 +614,10 @@ impl<'a> Translator<'a> {
         }
         // A call of a recursive program which can be running: it gets a frame of its own.
         let is_again = to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
+        // As in the interpreter, whose storage for such a call has no addresses.
+        if is_again && (to.ir.uses_pointers || !to.ir.based.is_empty()) {
+            return self.no(format!("a CALL of {name}, which can be running and uses pointers or parameters BY REFERENCE of sections"));
+        }
         let frame = self.method.names.add("frame");
         if is_again {
             self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));
@@ -930,10 +1013,23 @@ impl<'a> Translator<'a> {
     }
 }
 
+/// The names of programs after SET ... TO ENTRY in a program.
+fn program_names(p: &ir::Program) -> impl Iterator<Item = &[u8]> {
+    p.blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+        Operation::Point { at: Address::Program(Operand::Text(name)), .. } => Some(name.as_slice()),
+        _ => None,
+    })
+}
+
+/// Whether a program uses the addresses of programs.
+fn has_program_addresses(p: &ir::Program) -> bool {
+    p.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Point { at: Address::Program(_), .. }))
+}
+
 /// Whether both are stored in the same way, so that the value is enough.
 /// Whether both are pointers, which Java passes as they are.
 fn is_same_pointer(to: &Interface, p: &Parameter, a: &Place) -> bool {
-    matches!(&*a.kind, Kind::Pointer(_)) && !p.is_area && to.program.items[p.item].usage == cobaltite_semantics::Usage::Pointer
+    matches!(&*a.kind, Kind::Pointer(_)) && !p.is_area && to.program.items[p.item].usage.is_pointer()
 }
 
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
@@ -975,7 +1071,8 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         Operation::Tally { phrases, .. } => phrases.iter().map(|p| &p.1).collect(),
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
         Operation::Point { to, .. } => to.iter().collect(),
-        Operation::PointBy { pointer, .. } => vec![pointer],
+        Operation::PointBy { pointer, .. } | Operation::Free { pointer } => vec![pointer],
+        Operation::Allocate { to, .. } => to.iter().collect(),
         _ => Vec::new(),
     }
 }
