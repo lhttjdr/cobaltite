@@ -2230,3 +2230,41 @@ fn included_sqlca_of_pro_cobol() {
     let programs = lowered(&text("SQLCA.ANX"), &[]).unwrap();
     assert!(programs[0].externals.iter().any(|e| e.name == "SQLCA"), "{:?}", programs[0].externals);
 }
+
+/// ANSI dynamic SQL of Pro*COBOL: TYPE VARCHAR (9), RAW (23) and the like for the DATA of an item of
+/// PIC X(n), whose bytes have the format of that type (G 4-6 to 4-8, Table 11-2 on 11-12), as EXEC
+/// SQL VAR would give them (4-34).
+#[test]
+fn ansi_types_of_bytes() {
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP.
+        01 DYN PIC X(40) VALUE \"UPDATE T SET A = :A\".
+        01 T9 PIC S9(9) COMP VALUE 9. 01 T23 PIC S9(9) COMP VALUE 23.
+        01 VC PIC X(6). 01 VO PIC X(6). 01 RW PIC X(3) VALUE \"AB \".";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options);
+        (out, result)
+    };
+    // VARCHAR: two bytes of length, then the text.
+    let set = |ty: &str, host: &str| format!("SQL{{ALLOCATE DESCRIPTOR 'in'}}. SQL{{PREPARE s FROM :DYN}}. SQL{{SET DESCRIPTOR 'in' COUNT = 1}}.
+        SQL{{SET DESCRIPTOR 'in' VALUE 1 TYPE = :{ty}, REF DATA = :{host}}}. SQL{{EXECUTE s USING DESCRIPTOR 'in'}}. DISPLAY SQLCODE.");
+    // What the EXECUTE sends, as the description records it.
+    let sent = |procedure: &str| {
+        let (_, result, d) = outcome_with("other-sql = { sqlcode = 0 }", &program(procedure), options);
+        assert_eq!(result, Ok(0));
+        d.statements().iter().rev().find(|s| s.text.starts_with("EXECUTE")).unwrap().values.clone()
+    };
+    assert_eq!(sent(&format!("MOVE X\"00024142\" TO VC(1:4). {}", set("T9", "VC"))), [("A".to_string(), Some("AB".to_string()))]);
+    // RAW: the bytes as they are, with the blank.
+    assert_eq!(sent(&set("T23", "RW")), [("A".to_string(), Some("AB ".to_string()))]);
+    // FETCH into VARCHAR.
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [['abc']]\n";
+    let fetch = "MOVE 'SELECT X FROM T' TO DYN. SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{PREPARE s FROM :DYN}. SQL{DECLARE c CURSOR FOR s}.
+        SQL{OPEN c}. SQL{SET DESCRIPTOR 'out' COUNT = 1}. SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T9, REF DATA = :VO}.
+        SQL{FETCH c INTO DESCRIPTOR 'out'}. DISPLAY '[' VO(3:3) ']' SQLCODE.";
+    assert_eq!(run(toml, fetch), ("[abc]+000000000\n".to_string(), Ok(0)));
+}

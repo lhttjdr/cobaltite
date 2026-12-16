@@ -323,6 +323,32 @@ NULL values), `octet-length`, `internal-length`, `character-set`, `national-char
 for a character column, 0 otherwise). A column has either `type` and `length` of Db2 or these, not both.
 `DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
 
+The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) have it: TYPE_CODE=ORACLE takes
+those codes, TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. For a host variable of
+`PIC X(n)`, VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data, LONG VARCHAR (94) and LONG
+VARRAW (95) one of four, and RAW (23) and LONG RAW (24) are the bytes as they are (4-6 to 4-8), as `EXEC SQL VAR`
+gives them. With value semantics TYPE has to be set before DATA. What is refused, as the manuals do not tell it:
+
+- NUMBER (2), VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
+  and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING, as the manual does not
+  say which COBOL datatypes they are for;
+- LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
+  anything but VARCHAR2 (1) and LONG (8), as it is "undefined for fixed-length character types" (10-12, 10-19);
+  RETURNED_LENGTH in `PIC S9(9) COMP`, which 10-4 does not allow and the example on 10-6 has;
+- what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not (10-10,
+  10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number of the bind
+  variables, OPEN without USING for a statement which has them (10-18), and an item number which is not above 0
+  (10-11). Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
+  statements give them. Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
+  Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
+  Guide 1.8, and the SQL Language Reference 19, 23 and 26;
+- INTO DESCRIPTOR of EXECUTE and OPEN, which is for the returning clause of DML (10-17, 10-18): no manual says which
+  descriptor the host variables of RETURNING belong to, nor has an example (the Programmer's Guide 8.0.5 to 26, the
+  SQL Language Reference 19, 23 and 26, the Pro\*C/C++ Programmer's Guide 19).
+
+`FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
+INTO.
+
 The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or
 quotes: `DESCRIBE [SELECT LIST FOR] statement INTO group`, `DESCRIBE BIND VARIABLES FOR statement INTO group`,
 and `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2,

@@ -2552,7 +2552,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::SetDescriptor { name, set } => {
                 let key = self.ansi_key(name)?;
                 let mut area = self.ansi_area(&key)?;
-                let r = self.ansi_set(&key, &mut area, set);
+                let r = self.ansi_set(s.oracle.unwrap_or_default(), &key, &mut area, set);
                 self.session.descriptors.insert(key, area);
                 r?;
                 Ok(ok)
@@ -2569,7 +2569,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// What SET DESCRIPTOR sets.
-    fn ansi_set(&mut self, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
+    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
         match set {
             AnsiSet::Count(number) => {
                 let n = self.sql_number(number)?;
@@ -2603,11 +2603,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             entry.data = Some(if *is_ref {
                                 AnsiData::Ref(host.clone())
                             } else {
+                                // The values are taken as TYPE says, if it is set before DATA.
+                                let typed = self.ansi_typed(o, entry.kind, host);
                                 let mut values = Vec::new();
                                 for at in 1..=count {
-                                    values.push(self.host_value(&host.occurrence(at))?);
+                                    values.push(self.host_value(&typed.occurrence(at))?);
                                 }
-                                AnsiData::Value(host.clone(), values)
+                                AnsiData::Value(typed, values)
                             })
                         }
                         AnsiItem::Indicator => {
@@ -2739,6 +2741,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if matches!(entry.data, Some(AnsiData::Ref(_))) {
                         return wrong(format!("not supported: {what}, as the item has REF DATA, which has the value in its host variable already (Pro*COBOL Programmer's Guide 10.2, 10-6)"));
                     }
+                    let host = &self.ansi_typed(o, entry.kind, host);
                     self.ansi_external(o, what, host, entry)?;
                     self.set_host(host, value)?;
                 }
@@ -2761,6 +2764,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// as Table 11-2 on page 11-12 and the datatypes of chapter 4 have them. Without them, which
     /// only TYPE_CODE=ORACLE allows (10-3), they are those of the host variable. The type code
     /// is that of Oracle, and the length that of the data.
+    /// The host variable of the DATA of an item, with the external datatype which its TYPE gives it,
+    /// where that has a format of bytes which PIC X(n) can hold: VARCHAR (9) and VARRAW (15) with a
+    /// length field of two bytes, LONG VARCHAR (94) and LONG VARRAW (95) with one of four, and RAW
+    /// (23) and LONG RAW (24) as they are (Pro*COBOL Programmer's Guide 10.2, 4-6 to 4-8, Table 11-2
+    /// on 11-12). It is then converted as EXEC SQL VAR would have it (4-34). Others are as they were.
+    fn ansi_typed(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>) -> Host<M::Place> {
+        let HostValue::Item(p) = &host.value else { return host.clone() };
+        if host.external.is_some() || !matches!(self.m.kind(p), Kind::Text) {
+            return host.clone();
+        }
+        // With TYPE_CODE=ANSI an Oracle type is the negative of its code (10-3).
+        let code = kind.map(|c| if o.type_code_ansi { -c } else { c });
+        let external = match code {
+            Some(9) => ExternalType::Varchar,
+            Some(15) => ExternalType::Varraw,
+            Some(23) => ExternalType::Raw,
+            Some(24) => ExternalType::LongRaw,
+            Some(94) => ExternalType::LongVarchar,
+            Some(95) => ExternalType::LongVarraw,
+            _ => return host.clone(),
+        };
+        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None }), ..host.clone() }
+    }
+
     fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
         if let Some(e) = &host.external {
             return self.ansi_external_var(o, what, host, e, entry);
@@ -2826,7 +2853,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     91 => return no("DISPLAY (91) is for a number with a sign of its own before it".into()),
                     2 => return no("NUMBER (2) has the internal format of Oracle, which no COBOL datatype has (page 4-7)".into()),
                     5 | 97 => return no(format!("the Oracle type {c} is for an EXEC SQL VAR statement only (Table 11-2 on page 11-12)")),
-                    6 | 9 | 12 | 15 | 23 | 24 | 94 | 95 => return no(format!("the Oracle type {c} is not supported for the data of a descriptor")),
+                    9 | 15 | 23 | 24 | 94 | 95 => return no(format!("the Oracle type {c} is for the bytes of PIC X(n) (4-6 to 4-8)")),
+                    6 | 12 => return no(format!("the Oracle type {c} has the internal format of Oracle, which no COBOL datatype has (Table 4-3 on 4-4)")),
                     68 => return no("UNSIGNED (68) is not supported (Table 11-2 on page 11-12)".into()),
                     _ => return no(format!("{c} is not a type code of Table 11-2 on page 11-12")),
                 }
@@ -2907,6 +2935,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let host = match data {
                 AnsiData::Value(h, _) | AnsiData::Ref(h) => h,
             };
+            let host = &self.ansi_typed(o, entry.kind, host);
             self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             let count = match rows {
                 Some(a) => {
@@ -2922,7 +2951,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for at in 1..=count as u64 {
                 let value = match data {
                     AnsiData::Value(_, v) => v.get(at as usize - 1).cloned().flatten(),
-                    AnsiData::Ref(h) => self.host_value(&h.occurrence(at))?,
+                    AnsiData::Ref(_) => self.host_value(&host.occurrence(at))?,
                 };
                 let is_null = match &entry.indicator {
                     Some(AnsiNumber::Value(v)) => v.get(at as usize - 1).is_some_and(|n| *n < 0),
@@ -2962,6 +2991,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }) else {
                     return Err(ansi_not_set(&what));
                 };
+                let host = &self.ansi_typed(o, entry.kind, host);
                 kinds.push(self.ansi_external(o, &what, &host.occurrence(1), entry)?);
                 match array {
                     Some(a) => entry.fits(a, &what)?,
@@ -3012,7 +3042,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 self.set_place(&p, &ansi_number(n))?;
                             }
                             if let Some(AnsiData::Ref(h)) = &entry.data {
-                                let h = h.occurrence(at);
+                                let h = self.ansi_typed(o, entry.kind, h).occurrence(at);
                                 let indicated = match self.fitted(s, &h, v, array.is_some())? {
                                     Some((cut, length)) => {
                                         self.set_host(&h, &cut)?;

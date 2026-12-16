@@ -229,6 +229,15 @@ columns = [
 
 `oracle-type` 是数据库给出的类型码：`TYPE_CODE=ORACLE` 时为 Oracle 类型，`TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。`oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项：`precision`、`scale`、`nullable`（列可以为 NULL 时为 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。`DESCRIBE INPUT` 给出 `COUNT` 和绑定变量的名字，即语句文本中的写法。
 
+项的 DATA 按其 TYPE 转换，代码见 Table 11-2（11-12）：`TYPE_CODE=ORACLE` 时用这些代码，`TYPE_CODE=ANSI` 时用 Table 10-1（10-3）的代码或 Oracle 代码的相反数。对 `PIC X(n)` 的宿主变量，VARCHAR（9）和 VARRAW（15）在数据前有 2 字节的长度字段，LONG VARCHAR（94）和 LONG VARRAW（95）有 4 字节的，RAW（23）和 LONG RAW（24）则是原样的字节（4-6 到 4-8），与 `EXEC SQL VAR` 给出的相同。按值语义时，TYPE 必须在 DATA 之前设置。以下内容会被拒绝，因为手册没有说明：
+
+- NUMBER（2）、VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；
+- `TYPE_CODE=ANSI` 时没有值的 LENGTH（手册中没有默认长度）；VARCHAR2（1）和 LONG（8）以外的 RETURNED_LENGTH，因为它「对定长字符类型未定义」（10-12、10-19）；`PIC S9(9) COMP` 的 RETURNED_LENGTH，10-4 不允许而 10-6 的示例用了它；
+- 运行时错误是什么：分配已分配的描述符、释放未分配的描述符（10-10、10-11），n 大于 COUNT 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，语句有绑定变量却没有 USING 的 OPEN（10-18），以及不大于 0 的项号（10-11）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。查过 8.1.5 到 26 各版 Programmer's Guide（第 10 章、附录 E、Table 8-4）、Release Notes 12.1 到 23、Getting Started 8.1.6 到 10.2、Pro\*COBOL Supplement 和 Pro\*C/C++ Programmer's Guide 1.8，以及 SQL Language Reference 19、23 和 26；
+- EXECUTE 和 OPEN 的 INTO DESCRIPTOR，它用于 DML 的 returning 子句（10-17、10-18）：没有手册说明 RETURNING 的宿主变量属于哪个描述符，也没有示例（Programmer's Guide 8.0.5 到 26、SQL Language Reference 19、23 和 26、Pro\*C/C++ Programmer's Guide 19）。
+
+`FETCH ... USING DESCRIPTOR` 按 `INTO DESCRIPTOR` 处理：10-7 的示例写 USING，10-19 的语法写 INTO。
+
 Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名字不带冒号和引号： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`，以及 `OPEN`、 `EXECUTE` 和 `FETCH` 的 `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2，第 11 章；尚未支持的内容见 `docs/todo.md` #22）。 `DESCRIBE BIND VARIABLES FOR` 从已准备语句的文本中取得占位符的名字，所以不需要回答。 `DESCRIBE SELECT LIST FOR` 需要带 `columns` 的回答，与 `DESCRIBE OUTPUT` 相同；对 SQLDA 而言 `nullable` 是必需的，NUMBER 列还需要 `precision` 和 `scale`。 `OPEN` 和 `EXECUTE ... USING DESCRIPTOR` 从 SQLDA 指向的缓冲区读取绑定变量的值，并按语句文本中的名字匹配回答； `FETCH ... USING DESCRIPTOR` 按 SQLDA 给出的类型和长度把各行放入这些缓冲区。
 
 ### Pro*COBOL 的 WHENEVER
