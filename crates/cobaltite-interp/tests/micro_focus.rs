@@ -1233,8 +1233,11 @@ fn identifier_length() {
     assert!(!e.iter().any(|e| e.contains(&long(62, "bytes"))), "{e:?}");
     let e = lowered("IDENTIFIERLEN\"30\"", 30).unwrap_err();
     assert!(e.iter().any(|e| e.contains(&format!("the name {}, which has more than 30 characters", of(31)))), "{e:?}");
-    // The parser takes words of up to 63 characters, fewer than the 128 bytes of the default.
-    assert_eq!(shown(Ok(lowered("", 62).unwrap())), "OK\n");
+    // 128 bytes by default, beyond what the parser once took.
+    assert_eq!(shown(Ok(lowered("", 99).unwrap())), "OK\n");
+    assert_eq!(shown(Ok(lowered("", 127).unwrap())), "OK\n");
+    let e = lowered("", 128).unwrap_err();
+    assert!(e.iter().any(|e| e.contains(&format!("not supported: the name {}, which has more than 128 bytes", of(129)))), "{e:?}");
     let e = lowered("IDENTIFIERLEN\"40\"", 1).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: the option IDENTIFIERLEN\"40\"")), "{e:?}");
 }

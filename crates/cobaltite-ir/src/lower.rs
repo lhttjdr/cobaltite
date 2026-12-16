@@ -530,18 +530,24 @@ impl<'a> Lowerer<'a> {
             let long = data_names.iter().filter(|(name, _)| name.chars().count() > 30);
             all.extend(long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }));
         }
+        let files = p.files.iter().map(|f| (&f.name, &f.name_node));
+        let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
+        let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
         // IDENTIFIERLEN: only so much of a name counts, so that two names which differ after it would
-        // be the same. Such names are refused rather than cut.
+        // be the same. Such names are refused rather than cut. The parser takes words of any length.
         if let Some(n) = p.settings.identifier_length {
-            let files = p.files.iter().map(|f| (&f.name, &f.name_node));
-            let procedures = p.procedures.iter().map(|q| (&q.name, &q.name_node));
-            let names = data_names.iter().copied().chain(files).chain(procedures).chain(p.others.iter().map(|o| (&o.name, &o.name_node)));
             // 30 and 31 are characters, 62 and 128 bytes (GUID-E0DE015B).
             let length = |name: &str| if n < 62 { name.chars().count() } else { name.len() };
             let what = if n < 62 { "characters" } else { "bytes" };
             all.extend(names.filter(|(name, _)| length(name) > n).map(|(name, node)| Error {
                 position: position(node),
                 text: format!("not supported: the name {name}, which has more than {n} {what}, of which only so many count with IDENTIFIERLEN\"{n}\""),
+            }));
+        } else if let Some(n) = p.settings.rules.name_length {
+            // Other compilers do not take such a name at all (names.length).
+            all.extend(names.filter(|(name, _)| name.chars().count() > n).map(|(name, node)| Error {
+                position: position(node),
+                text: format!("the name {name} has more than {n} characters, the most which the dialect allows"),
             }));
         }
         for e in all {

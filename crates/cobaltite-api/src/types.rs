@@ -94,7 +94,8 @@ pub struct ParserSettings {
     pub source_extensions: Vec<String>,
     /// Extensions (without dot, case-insensitive) of copybooks.
     pub copybook_extensions: Vec<String>,
-    /// Maximum length of a COBOL word (31 in Java; 63 since ISO 2023).
+    /// Maximum length of a COBOL word for the parser; 0, the default, for none, as the limit
+    /// of each dialect is checked after parsing (31 in Java; 63 since ISO 2023).
     pub cobol_word_length: i32,
     /// Allow extra characters in COBOL words inside copybooks.
     pub extended_word_chars_in_copybooks: bool,
@@ -160,7 +161,7 @@ impl Default for ParserSettings {
                 .map(|s| s.to_string())
                 .collect(),
             copybook_extensions: ["cpy", "copy"].iter().map(|s| s.to_string()).collect(),
-            cobol_word_length: 63,
+            cobol_word_length: 0,
             extended_word_chars_in_copybooks: false,
             extended_word_chars: String::new(),
             line_endings: "13-10,13,10".to_string(),

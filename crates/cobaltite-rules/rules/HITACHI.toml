@@ -31,6 +31,9 @@ comp-x = 1
 other = 1
 
 [names]
+# COBOL words have up to 31 characters ("COBOL の語とは，31 字以下の文字列", 24 of the
+# 拡張仕様編, 3021-3-605-60), as in ISO 2002; Japanese characters count as more there.
+length = 31
 assign-to-items = true
 
 [types]

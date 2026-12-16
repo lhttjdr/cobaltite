@@ -4,8 +4,9 @@
 #[derive(Clone, Debug)]
 pub struct CobolWords {
     /// Maximum word length; a negative value disables the check
-    /// (`koopa.maxCobolWordLength`). Java had a default of 31, as in ISO 2002;
-    /// 63 is that of ISO 2023 and GnuCOBOL.
+    /// (`koopa.maxCobolWordLength`). Java had a default of 31, as in ISO 2002,
+    /// and 63 is that of ISO 2023 and GnuCOBOL. None by default: the limit of each dialect
+    /// is checked after parsing, see `names.length` in cobaltite-rules and IDENTIFIERLEN.
     pub max_length: i32,
     /// Allow extended characters in words inside copybooks
     /// (`koopa.cobolWord.inCopybooks=extended`).
@@ -14,7 +15,7 @@ pub struct CobolWords {
     pub extended_characters: String,
 }
 
-pub const DEFAULT_MAX_LENGTH: i32 = 63;
+pub const DEFAULT_MAX_LENGTH: i32 = -1;
 
 impl Default for CobolWords {
     fn default() -> Self {

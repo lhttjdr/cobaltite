@@ -29,6 +29,9 @@ pub struct Rules {
     /// The dialect whose syntax it has, as the grammars name them: `MF:12`.
     pub syntax: Option<String>,
     pub storage: Storage,
+    /// The most characters of a user-defined word, which is wrong if longer. For Micro Focus see
+    /// IDENTIFIERLEN in [`Settings`](crate::options::Settings).
+    pub name_length: Option<usize>,
     /// ASSIGN TO can have the name of an item with the file's name in it.
     /// Otherwise such a name is only for the operating system.
     pub assign_to_items: Option<bool>,

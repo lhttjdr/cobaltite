@@ -1197,8 +1197,13 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
   With `IDENTIFIERLEN"n"` only the first 30 or 31 characters, or 62 or 128 bytes, of a name count (GUID-E0DE015B;
   128 is the default), so that names which differ only after them would be one: a longer name of an item, condition,
-  index, constant, file, paragraph or section, or another name, is refused rather than cut. Words have at most 63
-  characters for the parser in any case, so the default limits nothing.
+  index, constant, file, paragraph or section, or another name, is refused rather than cut. The parser takes words of
+  any length, so a name of 100 characters is taken with the default.
+- How long a name can be is the rule `names.length`, in characters, checked after parsing, as the parser takes words of any
+  length: 30 for IBM ("The maximum size of a COBOL user-defined word is 30 bytes", 6.4), Fujitsu (B1WD-3304-05ENZ0) and
+  the standard of 1985 (IV-5); 31 for Hitachi (24 of the 拡張仕様編, 3021-3-605-60); 63 for GnuCOBOL, measured with cobc
+  3.2, also with `-std=ibm`, `mf`, `acu`, `rm`, `gcos`, `mvs`, `bs2000` and `realia`, and 30 with `-std=cobol85`. A
+  longer name is an error of the program. For Micro Focus `IDENTIFIERLEN` counts instead.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
