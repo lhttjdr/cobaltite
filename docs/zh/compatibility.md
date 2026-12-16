@@ -771,7 +771,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；如果节还按名称使用以 `BY REFERENCE` 传给它的数据项，就会被拒绝，因为在 Java 里节得到的是副本。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者都拒绝。作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../todo.md#translating-to-java)。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者都拒绝。作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../todo.md#translating-to-java)。
 
 | | 状态 |
 | --- | --- |
@@ -784,7 +784,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area` |
 | 作为整体使用的组项 | ✔ 数字保留放入其组项的字符，与 `cobaltite run` 相同。嵌套程序读取的记录以及 `CALL` 设置的组项尚不支持：在那里数字中的空格变为零，其他任何不是数字的内容使程序终止 |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序。递归的程序（`RECURSIVE`，Micro Focus 下也包括有 `LOCAL-STORAGE SECTION` 的程序）可以在返回之前再次被调用（也可以经过其他程序），其中也可以含有其他程序、带参数的节和 `DECLARE`，但使用指针或带有节的 `BY REFERENCE` 参数的程序除外，因为解释器拒绝这种情况；其他程序如果可能这样被调用则会被拒绝 |
-| 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：以副本调用这样的参数，程序只是继续传递的参数的地址，以及参数化节的参数的地址，Java 里它们是副本，以及嵌套在其他程序中的程序的地址 |
+| 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：以副本调用这样的参数，程序只是继续传递的参数的地址，以及参数化节的参数的地址，Java 只在调用期间与实参共享它们，或者它们是副本，以及嵌套在其他程序中的程序的地址 |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |
 | 嵌套程序，带 `COMMON` 和 `GLOBAL` | ✔ |
 | 类、方法、`INVOKE`、对象引用 | ✘ |

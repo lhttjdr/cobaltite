@@ -6,15 +6,17 @@
 //! variables of the method which performs, sets the parameters, calls the method, and gives
 //! the fields back what they had, as [`Operation::SaveFrame`] and [`Operation::RestoreFrame`]
 //! do; so a section can perform itself. The places which the intermediate representation adds
-//! for the arguments and for what comes back are local variables too.
+//! for the arguments and for what comes back are local variables too. A parameter BY REFERENCE
+//! is a `Cobol.Area` which shares the storage of the argument, which is one as well, until its
+//! frame is given back; one BY CONTENT gets a copy.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{Address, Area, End, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
-use cobaltite_semantics::{Definition, ItemId, LocalRole};
+use cobaltite_semantics::{ItemId, LocalRole};
 
 use crate::data::{is_text, size_of};
 use crate::names::camel;
@@ -27,8 +29,17 @@ use crate::{key, At, Translator};
 struct Saved {
     item: ItemId,
     variable: String,
-    /// It is a field of its own, which gets the value back as it is; otherwise its bytes.
-    is_direct: bool,
+    how: Kept,
+}
+
+/// How what a field had is kept.
+enum Kept {
+    /// It is a field of its own, which gets the value back as it is.
+    Direct,
+    /// Its bytes.
+    Bytes,
+    /// It is an area, which can be the storage of an argument: where it is, and its bytes.
+    Area(String),
 }
 
 impl<'a> Translator<'a> {
@@ -112,17 +123,17 @@ impl<'a> Translator<'a> {
             self.operation(o, s)?;
         }
         let saved = self.save_locals(section)?;
-        // BY REFERENCE and BY CONTENT: the parameter is where its pointer says. Java gives it a
-        // copy, and BY REFERENCE copies it back after the section.
-        let mut shared: Vec<(ItemId, &'a Place)> = Vec::new();
+        // BY REFERENCE: the parameter is the storage of the argument, which is where its pointer
+        // says. BY CONTENT gives it a copy, a place without an item, which nothing reads again.
         for &o in &operations[save + 1..at] {
             match o {
                 Operation::Point { to, at: Address::Of(argument) } if to.len() == 1 => {
                     let parameter = self.parameter_at(section, &to[0])?;
-                    self.check_shared(section, parameter, argument, &shared)?;
-                    let code = self.copied(argument, parameter)?;
+                    let code = match argument.item {
+                        Some(item) => self.shared_with(section, parameter, item, argument)?,
+                        None => self.copied(argument, parameter)?,
+                    };
                     self.method.line(code + ";");
-                    shared.push((parameter, argument));
                 }
                 Operation::Point { .. } => return unsupported(node),
                 _ => self.operation(o, s)?,
@@ -130,11 +141,6 @@ impl<'a> Translator<'a> {
         }
         if let Some(call) = self.call(self.span(section)) {
             self.method.line(call);
-        }
-        // A copy BY CONTENT is a place without an item, which nothing reads again.
-        for &(parameter, argument) in shared.iter().filter(|(_, a)| a.item.is_some()) {
-            let code = self.copied_back(parameter, argument)?;
-            self.method.line(code + ";");
         }
         for &o in &operations[at..] {
             match o {
@@ -194,18 +200,24 @@ impl<'a> Translator<'a> {
             let place = self.place_of_item(item);
             let direct = self.direct_type(item);
             let variable = self.method.names.add(&camel(&format!("SAVED-{}", i.name.as_deref().unwrap_or("FILLER"))));
-            let is_direct = direct.is_some();
-            match direct {
-                Some(java) => {
+            let area = self.fields.areas.with(item).filter(|a| a.first == item).map(|a| a.name.clone());
+            let how = match (area, direct) {
+                (Some(area), _) => {
+                    self.method.line(format!("Object {variable} = {area}.saved();"));
+                    Kept::Area(area)
+                }
+                (None, Some(java)) => {
                     let path = self.path(&place)?;
                     self.method.line(format!("{java} {variable} = {path};"));
+                    Kept::Direct
                 }
-                None => {
+                (None, None) => {
                     let text = self.bytes_of(&place)?;
                     self.method.line(format!("String {variable} = {};", text.full));
+                    Kept::Bytes
                 }
-            }
-            out.push(Saved { item, variable, is_direct });
+            };
+            out.push(Saved { item, variable, how });
         }
         Ok(out)
     }
@@ -226,16 +238,41 @@ impl<'a> Translator<'a> {
     fn restore_locals(&mut self, saved: &[Saved]) -> Result<()> {
         for s in saved {
             let place = self.place_of_item(s.item);
-            if s.is_direct {
-                let path = self.path(&place)?;
-                self.method.line(format!("{path} = {};", s.variable));
-            } else {
-                self.note_numbers(&place);
-                let code = self.put_bytes(&place, &s.variable)?;
-                self.method.line(code + ";");
+            match &s.how {
+                Kept::Area(area) => self.method.line(format!("{area}.restore({});", s.variable)),
+                Kept::Direct => {
+                    let path = self.path(&place)?;
+                    self.method.line(format!("{path} = {};", s.variable));
+                }
+                Kept::Bytes => {
+                    self.note_numbers(&place);
+                    let code = self.put_bytes(&place, &s.variable)?;
+                    self.method.line(code + ";");
+                }
             }
         }
         Ok(())
+    }
+}
+
+impl Translator<'_> {
+    /// The parameters BY REFERENCE of parameterized sections, and the records which are passed
+    /// to them, which are areas so that the parameter is the storage of the argument.
+    pub(crate) fn shared_by_sections(&self) -> Vec<ItemId> {
+        let mut out = Vec::new();
+        for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+            let Operation::Point { to, at: Address::Of(argument) } = o else { continue };
+            let [pointer] = &to[..] else { continue };
+            let based = self.ir.based.iter().find(|b| b.pointer.area == pointer.area && b.pointer.address == pointer.address);
+            let Some(based) = based.filter(|b| self.is_section_parameter(b.record)) else { continue };
+            if let Some(item) = argument.item {
+                out.push(crate::areas::first_of(self.program, based.record));
+                out.push(crate::areas::first_of(self.program, self.record_of(item)));
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 }
 
@@ -262,77 +299,28 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// Java gives the section a copy of what is passed BY REFERENCE, which is the same only if
-    /// nothing else in what the section executes uses it by its own name, and it is passed once.
-    fn check_shared(&mut self, section: usize, parameter: ItemId, argument: &Place, shared: &[(ItemId, &Place)]) -> Result<()> {
+    /// The parameter BY REFERENCE becomes the storage of the argument, until the frame which
+    /// `save_locals` kept is given back, as the interpreter has the parameter where its pointer
+    /// says. So the section sees what it changes by the name of the argument as well, also when
+    /// the same record is passed twice, or the argument is longer.
+    fn shared_with(&mut self, section: usize, parameter: ItemId, item: ItemId, argument: &Place) -> Result<String> {
         let program = self.program;
-        let name = &program.procedures[section].name;
         let size = size_of(&program.items[parameter]);
-        if argument.size != size || argument.part.is_some() || argument.cut.is_some() {
-            let text = format!("{} passed to {name} with another length than the parameter has", argument.name);
-            return self.no(text);
+        if argument.size < size || argument.cut.is_some() {
+            let name = &program.procedures[section].name;
+            return self.no(format!("{} passed to {name}, which is shorter than the parameter", argument.name));
         }
-        let Some(item) = argument.item else { return Ok(()) };
-        let record = self.record_of(item);
-        if shared.iter().any(|(_, a)| a.item.is_some_and(|i| self.record_of(i) == record)) {
-            return self.no(format!("{} passed BY REFERENCE twice to {name}", argument.name));
-        }
-        for u in self.units_of_section(section) {
-            let unit = self.units[u].node.clone();
-            for (n, d) in &program.references {
-                let used = match *d {
-                    Definition::Item(i) => i,
-                    Definition::Condition(c) => program.conditions[c].item,
-                    _ => continue,
-                };
-                if self.record_of(used) == record && is_inside(n, &unit) {
-                    let text = format!(
-                        "{} passed BY REFERENCE to {name}, which also uses it by its name: in Java the section has a copy of it",
-                        argument.name
-                    );
-                    return self.no(text);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// The units which a PERFORM of a section can execute: its own, those which they perform,
-    /// also as functions, and so on.
-    fn units_of_section(&self, section: usize) -> BTreeSet<usize> {
-        let (first, last) = self.span(section);
-        let mut out: BTreeSet<usize> = (first..=last).collect();
-        let mut todo: Vec<usize> = out.iter().copied().collect();
-        while let Some(u) = todo.pop() {
-            let node = self.units[u].node.clone();
-            let mut found: Vec<usize> = self.reached_from(&node, u).into_iter().collect();
-            for (n, d) in &self.program.references {
-                if let Definition::Procedure(p) = *d {
-                    if is_inside(n, &node) {
-                        let (a, b) = self.span(p);
-                        found.extend(a..=b);
-                    }
-                }
-            }
-            for f in found {
-                if out.insert(f) {
-                    todo.push(f);
-                }
-            }
-        }
-        out
+        let Some(area) = self.fields.areas.with(parameter).map(|a| a.name.clone()) else {
+            return self.no(format!("the parameter {} of {}, which is not in an area", program.items[parameter].name.as_deref().unwrap_or("FILLER"), program.procedures[section].name));
+        };
+        let storage = self.area_of(item, argument)?;
+        Ok(format!("{area}.shareWith({storage})"))
     }
 
     /// The parameter gets what is passed.
     fn copied(&mut self, from: &Place, parameter: ItemId) -> Result<String> {
         let to = self.place_of_item(parameter);
         self.copy(from, &to)
-    }
-
-    /// What is passed BY REFERENCE gets what the parameter has.
-    fn copied_back(&mut self, parameter: ItemId, to: &Place) -> Result<String> {
-        let from = self.place_of_item(parameter);
-        self.copy(&from, to)
     }
 
     /// The bytes, or the value of a field of the same type.
@@ -351,9 +339,4 @@ impl<'a> Translator<'a> {
         self.note_numbers(to);
         self.put_bytes(to, &text.full)
     }
-}
-
-/// Whether `node` is `around` or in it.
-fn is_inside(node: &Rc<Tree>, around: &Rc<Tree>) -> bool {
-    std::iter::successors(Some(node.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, around))
 }

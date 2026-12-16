@@ -352,17 +352,22 @@ fn parameterized_sections() {
     check_groups_by("mf-sections", &groups, &[], Dialect::MicroFocus);
 }
 
-/// What is passed BY REFERENCE is a copy in Java, which is not the same if the section also uses
-/// it by its own name.
+/// A parameter BY REFERENCE is the storage of its argument: the section sees what it changes by
+/// the name of the argument too, also when the same record is passed twice, or a part of a record,
+/// and also when it performs itself. The argument has the definition of the parameter.
 #[test]
 fn parameterized_section_with_its_argument_by_name() {
-    let program = source(
-        "PSALIAS",
-        "01 n1 binary-long value 2.",
-        "perform a(reference n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display n1.",
-    );
-    let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("which also uses it by its name")), "{errors:?}");
+    let data = "01 n1 binary-long value 2.\n01 g.\n 05 g1 pic x(3) value 'abc'.\n 05 g2 pic 9(3) value 12.\n\
+                01 td typedef.\n 03 t1 pic x(3).\n 03 t2 pic 9(3).\n01 t3 typedef pic x(3).\n01 tn typedef pic 9(3).";
+    let examples = [
+        "perform a(reference n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display n1 add 1 to n1 display i1.",
+        "perform b(reference g1, reference g) display g goback.\nb section(reference x as t3, reference y as td).\n\
+         move 'xyz' to x display t1 of y move 7 to t2 of y display g ' ' x.",
+        "perform sd(reference g2, 3) display g goback.\nsd section(reference k as tn, m as binary-long).\n\
+         add 1 to k display g2 ' ' k ' ' m if m > 0 perform sd(reference g2, m - 1) end-if display 'back ' m ' ' k ' ' g2.",
+    ];
+    let groups: Vec<Vec<String>> = examples.iter().enumerate().map(|(n, p)| vec![source(&format!("PSALIAS{n}"), data, p)]).collect();
+    check_groups_by("mf-sections-shared", &groups, &[], Dialect::MicroFocus);
 }
 
 /// A parameterized section of a program inside another, whose items come after those of the

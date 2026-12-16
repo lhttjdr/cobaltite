@@ -122,8 +122,9 @@ interpreter decides what is right, and the tests compare with it.
 - **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
   DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
-  had, so a section can perform itself (`sections.rs`). `BY REFERENCE` copies the item into the parameter and back after
-  the call; `BY CONTENT` only into it. Control which goes on into such a section throws an `IllegalStateException`.
+  had, so a section can perform itself (`sections.rs`). A parameter `BY REFERENCE` is a `Cobol.Area` which shares the
+  storage of the argument, an area as well, until its frame is given back, so the section also sees what it changes by
+  the name of the argument; `BY CONTENT` copies into it. Control which goes on into such a section throws an `IllegalStateException`.
 - **Pointers** are `long` numbers: the addresses which the interpreter gives (`pointers.rs`, `Cobol.Addresses`). A piece of
   storage, a record, gets one when the program first asks for it, from 0x10000 on and 16 bytes after the end of the one
   before rounded up to 16, so a program shows the same addresses in Java as with `cobaltite run`. A record whose address
