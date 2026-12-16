@@ -38,6 +38,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
             p.refused = options.refused();
+            oracle_options(&c, &mut p.refused);
             model.programs.push(p);
             units(&c, Some(id), directives, model, options);
         } else {
@@ -1198,5 +1199,32 @@ fn constant_value(clause: &Rc<Tree>) -> String {
     match first_below(clause, "literal").map(|l| text_of(&l)) {
         Some(literal) if literal == rest => literal,
         _ => rest,
+    }
+}
+
+/// `EXEC ORACLE OPTION (name=value) END-EXEC` of Pro*COBOL (G 14-5): the option and its value,
+/// in upper case. `None` for any other statement.
+pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
+    let name = exec.child_named("textName").filter(|_| exec.is_node_named("execTextDataStatement"))?;
+    if !name_of(&name).eq_ignore_ascii_case("ORACLE") {
+        return None;
+    }
+    let text: String = exec.child_named("text")?.all_text().split_whitespace().collect::<String>().to_uppercase();
+    let (name, value) = text.strip_prefix("OPTION(")?.strip_suffix(')')?.split_once('=')?;
+    Some((name.to_string(), value.to_string()))
+}
+
+/// Refuses the options of [`oracle_option`] in a program, not in those in it, which change what
+/// it does. The others are for the listing, for messages, or for how fast it runs: of those which
+/// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
+/// RELEASE_CURSOR, SQLCHECK and XREF, and ORACA=NO, its default (G 14-24).
+fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
+    const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
+    for c in node.children().into_iter().filter(|c| !is_unit(c)) {
+        match oracle_option(&c) {
+            Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") => {}
+            Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),
+            None => oracle_options(&c, refused),
+        }
     }
 }

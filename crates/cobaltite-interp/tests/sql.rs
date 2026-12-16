@@ -797,3 +797,40 @@ fn varying_of_pro_cobol() {
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
     assert_eq!(d.statements()[0].executes.as_deref(), Some("DELETE FROM T"));
 }
+
+/// A host variable in START WITH of Oracle (G E-60) is one of the statement.
+#[test]
+fn start_with() {
+    let get = "MOVE 7 TO N. SQL{SELECT NAME INTO :NAME FROM T START WITH N = :N CONNECT BY PRIOR A = B}. DISPLAY NAME.";
+    let (out, result, d) = outcome_for(&answer("SELECT ... FROM T START WITH ...", "rows = [['x']]"), &source(get), true);
+    assert_eq!((out.as_str(), result), ("x    \n", Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
+}
+
+/// Pro*COBOL: EXECUTE IMMEDIATE with its text without quotes (G E-32), and with a host
+/// variable without its colon (G 10-17).
+#[test]
+fn execute_immediate_of_pro_cobol() {
+    let run = |procedure: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+        assert_eq!((out.as_str(), &result), ("+0000000000\n", &Ok(0)), "{procedure}");
+        d.statements()[0].executes.clone().unwrap()
+    };
+    assert_eq!(run("SQL{EXECUTE IMMEDIATE DELETE FROM T WHERE A = 1}. DISPLAY SQLCODE."), "DELETE FROM T WHERE A = 1");
+    assert_eq!(run("MOVE 'DELETE FROM U' TO Q. SQL{EXECUTE IMMEDIATE Q}. DISPLAY SQLCODE."), "DELETE FROM U");
+    refused("SQL{EXECUTE IMMEDIATE Q}.", "not supported: Q, as a host variable without its colon is one only for Pro*COBOL");
+}
+
+/// EXEC ORACLE OPTION (G 14-5): those which only tell how the precompiler works are left out, the
+/// others refuse the program, also in the DATA DIVISION.
+#[test]
+fn oracle_options() {
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.");
+    let ok = format!("{} DISPLAY 'A'. {}", option("RELEASE_CURSOR=YES"), option("HOLD_CURSOR = NO"));
+    let (out, result, _) = outcome_for("", &source(&ok), true);
+    assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
+    refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as it changes what the program does");
+    let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("ORACA=YES")));
+    let errors = lowered(&data).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (ORACA=YES)")), "{errors:?}");
+}

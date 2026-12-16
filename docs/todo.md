@@ -38,8 +38,9 @@ Precompiler options:
    (14-13), VARCHAR (14-31), PICX (14-25), UNSAFE_NULL (14-30), SELECT_ERROR (14-27), DYNAMIC and TYPE_CODE
    (14-14, 14-29), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9), DEFINE (14-14), COMMON_PARSER (11.1 and
    later). Their defaults are not all followed either, see 13 to 18. **run**
-2. `EXEC ORACLE OPTION (...)` in the PROCEDURE DIVISION refuses the program (checked); in the DATA DIVISION it is
-   skipped, so ORACA=YES does nothing (G 14-5 to 14-7). **run**
+2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
+   where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
+   are done.
 3. `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` leave nothing out: both branches are compiled, executed
    and searched for tables (G 2-18, "Conditional Precompilations"). **parse, find**
 
@@ -81,8 +82,7 @@ Statements:
 16. The end of the rows is SQLCODE +100 unless a description says `not-found = 1403`; the default of Pro*COBOL is
     +1403 (G 14-14, 8-11). **run**
 17. `SQLERRD(3)` is not set by SELECT INTO, nor by FETCH into host variables which are not tables (G 8-6, 8-8, E-35). **run**
-18. `MINUS` is not a set operator: the tables after it are not found (checked); `START WITH` and `CONNECT BY` stay as
-    text, so a host variable in them refuses the program (G E-60). `LOCK TABLE` gives no table (checked). **find, parse**
+18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
 19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
 20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file
     (G E-69, 8-15). **run**
@@ -99,8 +99,7 @@ Dynamic SQL:
     | OUTPUT ... USING [SQL] DESCRIPTOR`, `GLOBAL` and `LOCAL`, a descriptor named by a literal (checked for OPEN),
     `INTO DESCRIPTOR` after `USING` of EXECUTE and OPEN, and `FOR` without a colon are not understood; a host
     variable which holds the name of a descriptor is taken for the descriptor (G ch. 10, 10-9 to 10-19). **parse, run**
-24. `EXECUTE IMMEDIATE` with the text not in quotes (checked) or a host variable without its colon is refused
-    (G E-32, 10-17). **run**
+24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
 25. A PL/SQL block of method 2 cannot give values back through USING (G 9-22), and the tables in a block of dynamic
     SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**
 
