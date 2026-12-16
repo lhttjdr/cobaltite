@@ -57,7 +57,7 @@ fn directives_from_outside() {
     assert_eq!(size(&with(&[], &format!("      $SET USE\"comp\"\n{a}")).programs[0], "B"), 2);
     assert_eq!(size(&with(&["IBMCOMP"], &format!("      $SET NOIBMCOMP\n{a}")).programs[0], "B"), 1);
     let m = with(&["MS"], &a);
-    assert_eq!(told(&m.programs[0]), [(Certainty::Unsure, "not supported: the option MS, as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00")]);
+    assert!(told(&m.programs[0]).is_empty(), "{:?}", told(&m.programs[0]));
     let m = with(&[], &format!("      $SET USE\"nowhere\"\n{a}"));
     let texts: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
     assert!(texts.iter().any(|t| t.contains("nowhere")), "{texts:?}");

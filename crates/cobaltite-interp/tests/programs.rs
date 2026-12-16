@@ -1287,7 +1287,7 @@ fn tables_in_types() {
     let data = "01 TY TYPEDEF. 02 CNT PIC 9 VALUE 2. 02 EL OCCURS 1 TO 5 DEPENDING ON CNT ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
                 01 TZ TYPEDEF. 02 H PIC X. 02 I TYPE TY.\n01 A TYPE TZ.";
     check(data, "MOVE '-3cbaa' TO A DISPLAY A '.' I. SORT EL MOVE 4 TO CNT DISPLAY A.", "-3cba.3cba\n-4abca\n");
-    refused(&format!("{data}\n01 B TYPE TY."), "DISPLAY A.", "it is not clear which copy");
+    refused(&format!("{data}\n01 B TYPE TY."), "DISPLAY A.", "CNT is ambiguous: it is in a TYPEDEF which is used more than once");
     // The number is in none of them, or the key is in the table itself.
     let data = "01 C PIC 9 VALUE 3.\n01 TY TYPEDEF. 02 EL OCCURS 1 TO 5 DEPENDING ON C ASCENDING KEY K. 03 K PIC X VALUE 'w'.\n\
                 01 A TYPE TY.\n01 B TYPE TY.\n01 S SAME AS A.";
@@ -1311,8 +1311,13 @@ fn tables_in_types_of_other_programs() {
     assert!(run(&lowered_source(&text(outside)).unwrap(), &mut out, &mut Vec::new()).is_ok());
     assert_eq!(String::from_utf8(out).unwrap(), "bc\nabc\n");
     let inside = "01 C PIC 9.\n01 TY TYPEDEF GLOBAL. 02 N PIC 9. 02 E OCCURS 1 TO 5 DEPENDING ON N ASCENDING KEY K. 03 K PIC X.";
-    let errors = lowered_source(&text(inside)).map(|_| ()).unwrap_err();
-    assert!(errors[0].contains("it is not clear which copy"), "{errors:?}");
+    // N names the one copy in A, as if the type were written there.
+    let mut out = Vec::new();
+    assert!(run(&lowered_source(&text(inside).replace("'cba'", "'3cba'")).unwrap(), &mut out, &mut Vec::new()).is_ok());
+    assert_eq!(String::from_utf8(out).unwrap(), "3abc\n3abc\n");
+    let twice = text(inside).replace("01 B TYPE TY.", "01 B TYPE TY. 01 D TYPE TY.");
+    let errors = lowered_source(&twice).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("N is ambiguous")), "{errors:?}");
 }
 
 #[test]

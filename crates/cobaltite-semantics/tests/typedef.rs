@@ -265,13 +265,8 @@ mod micro_focus {
         // The type itself is not a data item.
         check(&format!("{S}01 X USAGE S."), "DISPLAY S. DISPLAY A OF S.", &["S is a type, which is not a data item", "A OF S is not defined"]);
         check(S, "DISPLAY A.", &["A is not defined"]);
-        // What OCCURS DEPENDING ON names in a type is not told.
-        let depending = "01 S TYPEDEF. 05 N PIC 9. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n01 X USAGE S.";
-        check(
-            depending,
-            "DISPLAY T OF X(1).",
-            &["not supported: N in OCCURS DEPENDING ON of a type, as no manual of Micro Focus tells what it stands for where the type is used"],
-        );
+        // OCCURS DEPENDING ON in a type names the copy, as if written in the item (HRLHLHPDF40Q).
+        check("01 S TYPEDEF. 05 N PIC 9. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n01 X USAGE S.", "DISPLAY T OF X(1).", &[]);
         check("01 M PIC 9.\n01 S TYPEDEF. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON M.\n01 X USAGE S.", "DISPLAY T OF X(1).", &[]);
     }
 

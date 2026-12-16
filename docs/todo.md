@@ -120,16 +120,6 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
-## TYPEDEF and SAME AS
-
-The rules are in [typedef.md](typedef.md). Still open:
-
-- Micro Focus: what `OCCURS DEPENDING ON` in a type names, when it is an item of the type, is in no manual
-  here. Looked up in HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 3.0 to 11.0 and Enterprise Developer 3.0
-  to 11.0, in 8.1.1.22 and 8.1.1.23 of the language reference of Object COBOL 4.1, Net Express 3.0, 3.1
-  and 4.0 and Server Express 1.0 and 2.0, and by searching all of them for `TYPEDEF` together with `DEPENDING`;
-  Server Express 1.0 does not mention TYPEDEF at all. It is refused.
-
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
