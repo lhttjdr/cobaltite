@@ -1139,6 +1139,24 @@ fn flags_of_micro_focus_in_the_rest() {
     assert_eq!(with(vsc2, id, "ACCEPT A FROM LINE NUMBER."), ["A"]);
     assert_eq!(with(osvs, id, "DISPLAY A WITH NO ADVANCING."), ["WITH"]);
     assert_eq!(with(vsc2, id, "DISPLAY A WITH NO ADVANCING."), [""; 0]);
+    // The phrases of the screen section in DISPLAY and ACCEPT are Micro Focus (HRLHLHPDF501 of
+    // Enterprise Developer 11.0).
+    assert_eq!(with(osvs, id, "DISPLAY A WITH BEEP."), ["WITH"]);
+    assert_eq!(with(vsc2, id, "DISPLAY A BELL."), ["BELL"]);
+    assert_eq!(with(osvs, id, "ACCEPT A WITH BEEP."), ["WITH"]);
+    // NEXT SENTENCE as a statement of its own is Micro Focus (HRLHLHPDFA04); in IF, ON and
+    // SEARCH it is of the standard.
+    assert_eq!(with(osvs, id, "NEXT SENTENCE."), ["NEXT"]);
+    assert_eq!(with(vsc2, id, "NEXT SENTENCE."), ["NEXT"]);
+    assert_eq!(with(osvs, id, "IF A = A NEXT SENTENCE."), [""; 0]);
+    assert_eq!(with(vsc2, id, "IF A = A NEXT SENTENCE ELSE NEXT SENTENCE."), [""; 0]);
+    assert_eq!(with(osvs, id, "ON 1 NEXT SENTENCE."), [""; 0]);
+    assert_eq!(with(vsc2, id, "SEARCH E WHEN E = 1 NEXT SENTENCE END-SEARCH."), [""; 0]);
+    // ADDRESS OF before UP or DOWN in SET is Micro Focus (HRLHLHPDFC03).
+    assert_eq!(with(osvs, id, "SET ADDRESS OF A UP BY 1."), ["ADDRESS"]);
+    assert_eq!(with(vsc2, id, "SET ADDRESS OF A DOWN BY 1."), ["ADDRESS"]);
+    assert_eq!(with(osvs, id, "SET A UP BY 1."), [""; 0]);
+    assert_eq!(with(osvs, id, "SET A TO ADDRESS OF A."), [""; 0]);
     // JAPANESE is Micro Focus, as DBCS and KANJI are (HRLHLHDBCS0ZU903).
     assert_eq!(with("", id, "IF A IS JAPANESE MOVE A TO A."), [""; 0]);
     assert_eq!(with(osvs, id, "IF A IS JAPANESE MOVE A TO A."), ["JAPANESE"]);

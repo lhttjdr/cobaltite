@@ -3458,6 +3458,9 @@ end
 
 def statement =
     ( definedStatement
+    # [MF] NEXT SENTENCE as a statement of its own is Micro Focus (HRLHLHPDFA04 of Enterprise
+    # Developer 11.0); in IF, SEARCH and ON it is in their own rules.
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) nextSentenceStatement
     | $( ACCEPT     => acceptStatement
       | ADD        => addStatement
       | ALTER      => alterStatement
@@ -3491,7 +3494,6 @@ def statement =
       | MERGE      => mergeStatement
       | MOVE       => moveStatement
       | MULTIPLY   => multiplyStatement
-      | NEXT       => nextSentenceStatement # *MF
       | NOTE       => noteStatement
       | ON         => onStatement           # *OSVS
       | OPEN       => openStatement
@@ -4529,7 +4531,7 @@ def displayStatement =
       | dtAtPositioning
       | dtLineColPositioning
       | modeIsBlockPhrase
-      | [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
       )*
     )+
     
@@ -5262,16 +5264,16 @@ end
 
 def thenBranch =
     [THEN] (
-      nestedStatements
-    | nestedStatements : (statement : nextSentenceStatement)
+      nestedStatements : (statement : nextSentenceStatement)
+    | nestedStatements
     )
 end
 
 def elseBranch =
     # [MF] OTHERWISE is OS/VS COBOL (HRLHLHPDF90A), reserved by OSVS, DOSVS and VSC2"1" or "2".
     ( ELSE | %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3 FLAGVSC2) OTHERWISE ) (
-      nestedStatements
-    | nestedStatements : (statement : nextSentenceStatement)
+      nestedStatements : (statement : nextSentenceStatement)
+    | nestedStatements
     # The manual of Micro Focus tells what happens if there are no statements, but its
     # diagram always has some. Programs written for it do without.
     | %only(MF) %at END-IF
@@ -5580,12 +5582,12 @@ def onStatement = %except(IBM ILE TANDEM ISO FLAGVSC2)
     ON (%not eventType) (literal | identifier)
         [ AND EVERY (literal | identifier) ]
         [ UNTIL (literal | identifier) ]
-        ( nestedStatements
-        | NEXT SENTENCE
+        ( nestedStatements : (statement : nextSentenceStatement)
+        | nestedStatements
         )
         [ (ELSE | %except(IBM ILE TANDEM RM GC ISO MF OSVS DOSVS VSC2<3) OTHERWISE)
-            ( nestedStatements
-            | NEXT SENTENCE
+            ( nestedStatements : (statement : nextSentenceStatement)
+            | nestedStatements
             )
         ]
 end
@@ -5971,10 +5973,10 @@ def searchStatement =
     # SEARCH ALL can do without a statement: it only sets the index.
     ( when :
         WHEN condition
-        [ nestedStatements
-        | NEXT SENTENCE
+        [ nestedStatements : (statement : nextSentenceStatement)
+        | nestedStatements
         ]
-    )+ 
+    )+
    
     [%except(FLAGOSVS FLAGDOSVS) `end : END-SEARCH]
 end
@@ -6147,49 +6149,54 @@ private def setOther =
       (%at ((setTarget)+ TO))
     )*
 
-    (setTarget)+
+    ( (setTarget)+
+      ( to: (TO | %only(MF) '=') (
+          on:  ON                              # STD Format 3 (switch setting)
+        | off: OFF                             # STD Format 3 (switch setting)
 
-    ( to: (TO | %only(MF) '=') (
-        on:  ON                              # STD Format 3 (switch setting)
-      | off: OFF                             # STD Format 3 (switch setting)
-    
-      | true:  TRUE                          # STD Format 4 (condition setting)
-      | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) FALSE                         # STD Format 4 (condition setting)
-    
-      # Was from "setFormatDataPointerAssignment"
-      | addressOf
-    
-      # Was from "setFormatMonitorValue"
-      | %only(MF) formatMonitor: 
-          [NOT] (BROWSING | READING | WRITING)
-          [CONVERTING FROM (BROWSING | WRITING)]
-    
-      # Was from "setFormatProcedurePointerAssignment"
-      | entry: %except(TANDEM RM ISO) ENTRY (identifier | literal)
-      | null: %except(ISO<2002) NULL
-      | null: %except(ISO) NULLS
-    
-      | figurativeConstant
-      | creation (%not memberStart)          # [MF managed COBOL]
-      | delegateCombination                  # [MF managed COBOL]
-      | %only(MF) 'METHOD' managedExpression           # [MF managed COBOL]
-      | anonymousMethod                      # [MF managed COBOL]
-      | concatenation                        # [MF managed COBOL]
-      # [MF managed COBOL] 23 & " is a number" is a literal (GUID-03C3FE69).
-      | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart | %only(MF) '&'))   # Otherwise it has to be an identifier.
-      | identifier (%not moreArithmeticOp)
-      | integer (%not (moreArithmeticOp | %only(MF) '&'))
-      | arithmeticExpression (%not (%only(MF) '&'))   # STD Format 1
-      | literal                              # [MF managed COBOL]
-      | %only(MF) content: '(' (argument)+ ')'         # [MF managed COBOL]
+        | true:  TRUE                          # STD Format 4 (condition setting)
+        | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) FALSE                         # STD Format 4 (condition setting)
+
+        # Was from "setFormatDataPointerAssignment"
+        | addressOf
+
+        # Was from "setFormatMonitorValue"
+        | %only(MF) formatMonitor:
+            [NOT] (BROWSING | READING | WRITING)
+            [CONVERTING FROM (BROWSING | WRITING)]
+
+        # Was from "setFormatProcedurePointerAssignment"
+        | entry: %except(TANDEM RM ISO) ENTRY (identifier | literal)
+        | null: %except(ISO<2002) NULL
+        | null: %except(ISO) NULLS
+
+        | figurativeConstant
+        | creation (%not memberStart)          # [MF managed COBOL]
+        | delegateCombination                  # [MF managed COBOL]
+        | %only(MF) 'METHOD' managedExpression           # [MF managed COBOL]
+        | anonymousMethod                      # [MF managed COBOL]
+        | concatenation                        # [MF managed COBOL]
+        # [MF managed COBOL] 23 & " is a number" is a literal (GUID-03C3FE69).
+        | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart | %only(MF) '&'))   # Otherwise it has to be an identifier.
+        | identifier (%not moreArithmeticOp)
+        | integer (%not (moreArithmeticOp | %only(MF) '&'))
+        | arithmeticExpression (%not (%only(MF) '&'))   # STD Format 1
+        | literal                              # [MF managed COBOL]
+        | %only(MF) content: '(' (argument)+ ')'         # [MF managed COBOL]
+        )
+        [objectView]                                     # [MF managed COBOL]
       )
-      [objectView]                                     # [MF managed COBOL]
-
-    # Was from "setFormatSemaphoreValue"
-    # Issue #57: prefer to categorize identifiers as identifiers, rather than
-    # catching them as integer constants.
-    | up:   UP    BY (identifier | integer)
-    | down: DOWN  BY (identifier | integer)
+    # [MF] HRLHLHPDFC11IMG of HRLHLHPDFC03 of Enterprise Developer 11.0: ADDRESS OF
+    # identifier-2 before UP or DOWN BY is Micro Focus.
+    | ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2) addressOf
+      | setTarget
+      )+
+      # Was from "setFormatSemaphoreValue"
+      # Issue #57: prefer to categorize identifiers as identifiers, rather than
+      # catching them as integer constants.
+      ( up:   UP    BY (identifier | integer)
+      | down: DOWN  BY (identifier | integer)
+      )
     )
 
   where private def setTarget =
