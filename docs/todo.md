@@ -490,9 +490,11 @@ no longer reserved is reported. Left out:
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
   syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
-  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1). Its text is split into tokens first, so an apostrophe in it, as in `NOTE DON'T`, starts a literal.
-  To fix it, the text would have to be read before it is split into tokens, which only the parser can do, as
-  it depends on `$SET OSVS` and on where NOTE is.
+  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1).
+- A quote in the text of NOTE, as in `NOTE DON'T.`, starts no literal only where the dialect of the sources is
+  given and reserves NOTE at that point (Micro Focus with `OSVS`, `DOSVS` or `VSC2` 1 or 2, Fujitsu): the
+  literals are split up again after COPY and REPLACE, which still see them, so a `COPY` which follows such a
+  note on its line, as in `NOTE DON'T. COPY A.`, is not seen.
 
 Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
 `sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
