@@ -5,8 +5,8 @@
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
 Still open:
 
-- The picture in the desktop application shows the tables, but not the text of each
-  statement; the terminal has that. It was not tried in the window.
+- The picture in the desktop application shows the text of each statement on the line to its
+  tables (see input.md), but it was not tried in the window, only type-checked.
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as subset pointers of DL/I.
 
@@ -18,10 +18,9 @@ cobaltite was found not to have, checked here as noted:
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: done for MOVE, see "Parameters" in input.md. Still to do: STRING,
-  INSPECT, UNSTRING and functions such as TRIM over bytes which are not known stop the program, though
-  STRING of characters could move them on as MOVE does; the GUI and the API do not show that a table was
-  found from part of a text (`Transfer::partial`).
+- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
+  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
+  are not known stop the program.
 
 ## Pro*COBOL
 
@@ -33,16 +32,6 @@ reading the code.
 
 Precompiler options:
 
-1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE, UNSAFE_NULL and VARCHAR
-   are taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with
-   the status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28); VARCHAR makes a group of two items
-   at level 49 a VARCHAR (14-31, 4-21; see 5), and cannot be given inline. Not yet: PICX (14-25),
-   SELECT_ERROR (14-27), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9, Table 8-6), DEFINE (14-14),
-   COMMON_PARSER (11.1 and later); they are refused. With MODE=ANSI14 the manual says on 3-11 and 3-12 that COMMIT
-   and ROLLBACK close all cursors, but Table 14-1 that CLOSE_ON_COMMIT is NO: they may be closed. With ANSI14, 8-2
-   says that SQLSTATE is not supported, Table 8-5 that it is a status variable: refused. What OPEN of an open
-   cursor does with MODE=ANSI is not told (5-11): refused. A compiled program refuses what would not be known, as
-   a NULL with UNSAFE_NULL=YES (5-4). **run**
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
@@ -53,20 +42,9 @@ Precompiler options:
 Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
-9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
-   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
-   manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4
-   that it is no error with DBMS=V7 or V8. With MODE=ANSI, ANSI14 and ANSI13 it is cut without an error, and
-   SQLSTATE is 01004 (G 5-5, Table 8-4 on 8-23). A number too large, and a text for `PIC N`, are still errors of the
-   description. No answer can set `SQLWARN` (G 8-8). **run**
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
     UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
     ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
-11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
-    NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
-    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). With MODE=ORACLE an SQLCODE of its own,
-    without the SQLCA, is taken as the status variable, which the manual does not say: with MODE=ORACLE "you use
-    SQLCODE, declared by including SQLCA" (G 2-8). **run**
 
 Statements:
 
@@ -108,40 +86,6 @@ Statements:
 
 Dynamic SQL:
 
-23. Done in part: ANSI dynamic SQL (G ch. 10, appendix E). With DYNAMIC=ANSI `ALLOCATE`, `DEALLOCATE`, `SET` and `GET
-    DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING` or `INTO [SQL] DESCRIPTOR` of
-    EXECUTE, OPEN and FETCH are understood and executed, with `GLOBAL` or `LOCAL` and a name in a literal or a host
-    variable; `FOR n` is understood. Without DYNAMIC=ANSI they are refused. TYPE_CODE=ORACLE takes the codes of Table
-    11-2 (11-12), TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. A column of `columns`
-    has `oracle-type` and `oracle-length` for DESCRIBE OUTPUT (see input.md). What is not there:
-    - the Oracle types NUMBER (2), VARNUM (6), DATE (12), VARCHAR (9), RAW (23), LONG RAW (24) and the like for the
-      DATA of an item, and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING: the
-      manual does not say which COBOL datatype the ANSI types are for, and Table 11-2 has the others as formats which
-      no COBOL datatype has (4-4 to 4-8);
-    - LENGTH without a value when TYPE_CODE=ANSI (the default lengths are not in the manual), RETURNED_LENGTH for
-      anything but VARCHAR2 (1) and LONG (8) ("undefined for fixed-length character types", 10-12, 10-19), and
-      RETURNED_LENGTH in PIC S9(9) COMP, which 10-4 does not allow and the example on 10-6 has;
-    - what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not
-      (10-10, 10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number
-      of the bind variables, OPEN without USING for a statement which has them (10-18), and an `item_number` which is
-      not above 0 (10-11). Looked for in the Programmer's Guide 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1,
-      12.2, 18, 19, 20, 21, 23 and 26 (chapter 10, appendix E, Table 8-4), the Release Notes 12.1 to 23, Getting
-      Started 8.1.6 to 10.2, the Pro*COBOL Supplement and the Pro*C/C++ Programmer's Guide 1.8, and the SQL Language
-      Reference 19, 23 and 26. Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index",
-      but not which statements give them; in the text of the PDF their Oracle errors are not aligned with their rows.
-    - the names of bind variables which DESCRIBE INPUT gives are those of the text of the statement, as it is written.
-    What the manual leaves open:
-    - INTO DESCRIPTOR of EXECUTE and OPEN is refused: the manual says that it is for the DML returning clause (10-17,
-      10-18), but not which descriptor the host variables of RETURNING belong to. Looked for in the Programmer's
-      Guide 8.0.5 to 26 (chapter 10, appendix E, the sample programs), the SQL Language Reference 19, 23 and 26
-      ("output bind variables" is only in the example "Inserting Using Bind Variables", without a definition or
-      descriptors), and the Pro*C/C++ Programmer's Guide 19 (ANSI Dynamic SQL, "The DML Returning Clause", Method 4):
-      they say that EXECUTE has two descriptors "to support DML RETURNING", that the INTO clause "implements" it,
-      and that returning clauses are not supported with value semantics, but none says which descriptor the host
-      variables are in, and none has an example with RETURNING and a descriptor. The Pro*C/C++ guide says that a
-      returning clause which affects more than a single row is not supported by ANSI dynamic SQL.
-    - FETCH ... USING DESCRIPTOR is taken as INTO DESCRIPTOR: the example on 10-7 writes USING, the syntax on 10-19
-      INTO.
 24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
 26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
 27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and
@@ -482,13 +426,9 @@ no longer reserved is reported. Left out:
   of the marks: in the identification division, the environment division, the data division with the screen
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
-  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them. In the
-  procedure division these are left: a split key in `READ` and `START`; a
-  procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
-  `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
-  the procedure division (HRLHLHPDF601), which only methods can do here. Other dialects of FLAG as errors are
-  refused, as what they lack is not known.
-- In the identification division, functions, subscripts and the report writer these are left (HRLHLHCLANU045F002,
+  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
+  Other dialects of FLAG as errors are refused, as what they lack is not known.
+- In functions and subscripts these are left (HRLHLHCLANU045F002,
   HRLHLHRWRI0G of Enterprise Developer 11.0):
   - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
     `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
@@ -497,24 +437,14 @@ no longer reserved is reported. Left out:
     form of what is in the parentheses is told: the manual says so in all 18 versions of HRLHLHCLANU045F004.
     With `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` no function can be defined (the REPOSITORY paragraph, the
     prototypes and the definitions are flagged for them), so there the parentheses are those of a subscript.
-  - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
-    whether it is flagged needs to know whether the word is a constant.
-  - A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.`, which is Micro Focus
-    (HRLHLHPDFX02): where it ends is not told, and what may follow the program name in area A is not limited
-    to what ends the other comment entries: `REPLACE OFF.` of SM208A is a statement there, which a comment
-    entry took when it was tried.
   - The functions `NUMVAL-F`, `TEST-NUMVAL` and `TEST-NUMVAL-C` are flagged for `OSVS`, `DOSVS` and `VSC2`,
     but their syntax diagrams have no box (GUID-966A7D65, GUID-C1E6F5C5, GUID-2F3635EB of Enterprise Developer
     11.0, the same in the 12 versions which have them), as little as that of `TEST-NUMVAL-F`, which is not
     flagged. Whether they are to be flagged is not told.
-  A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
   Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
   Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
   for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
   Visual COBOL and Enterprise Developer here; no other manual here has that diagram.
-- Of the limits of `VSC2"1"` and `"2"` (HRCDRHCDIR76), the scope terminator of a statement which can have
-  conditional phrases but has none is reported, but not those of `IF`, `EVALUATE`, `PERFORM` and `SEARCH`: whether
-  their conditions or `WHEN` count as conditional phrases is not told. The levels 3 and 4 are not told apart.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:

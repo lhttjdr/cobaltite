@@ -226,6 +226,8 @@ fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context)
             places: t.statements.iter().map(|s| place(retained, s)).collect(),
             reached: t.reached,
             inputs: t.inputs.clone(),
+            partial: t.partial && data.stores[t.store].kind != StoreKind::DynamicSql,
+            texts: t.texts.clone(),
         })
     });
     ProgramFlow {
