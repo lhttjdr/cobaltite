@@ -151,9 +151,12 @@ and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
 [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
 COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
 `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
-Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which, and
-cursor variables in dynamic SQL, which the manual does not support. A block of PL/SQL is executed as a `CALL`
-is, by its answer; the PL/SQL in it is not.
+Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which,
+cursor variables in dynamic SQL, which the manual does not support, and those in
+[Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused). A block of
+PL/SQL is executed as a `CALL`
+is, by its answer; the PL/SQL in it is not, though its structure is parsed to find its tables and what it
+does with its host variables (see [Finding dynamic SQL](input.md#finding-dynamic-sql)).
 What else is open is in todo.md.
 
 ¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,

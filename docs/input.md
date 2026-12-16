@@ -613,6 +613,30 @@ statements of the program units after the one it is in, until another `WHENEVER`
 condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
 names is one of the program with the statement; with none of that name there, it is not defined.
 
+### Statements of Pro*COBOL which are refused
+
+These are refused, with the reason, because the manuals do not say what they do. "G" is the
+Pro\*COBOL 10.2 Programmer's Guide.
+
+- `WHENEVER ... DO CALL` of a name without quotes. The manual says only that the name "may have to be
+  in double quotes" (G 8-13), and its example has them. The Programmer's Guide of 8.1.5 to 26 has the
+  same sentence; the Release Notes of 12.1 to 23, the Getting Started guides and the Pro\*COBOL 1.8
+  Supplement do not mention it, and in the Precompilers 1.8 Programmer's Guide DO CALL is for FORTRAN.
+  None says what a name without quotes is.
+- Tables of host variables in `RETURNING ... INTO`. The manual does not tell how they are used (G 5-7,
+  E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 or the FOR clause (G 7-12). The SQL Language
+  Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
+- `FOR :n OPEN` without tables in `USING`, or with both tables and scalars there. The manual tells only
+  that `FOR` sets the number of table elements (G 7-12). That host variables are all scalars or all
+  tables it says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it
+  says nothing, in 10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide.
+- A subquery as the table of INSERT, UPDATE and DELETE with more than names of columns, one table and a
+  WHERE clause. The SQL Language Reference 23 (CREATE VIEW) does not let a view with a set operator,
+  DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH
+  clause, an expression or a subquery in its list of columns, or a join, be changed unless it has
+  INSTEAD OF triggers. A join can also be changed where a table is key-preserved, which depends on the
+  keys of the database and is not known here.
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a
@@ -744,9 +768,23 @@ its `EXECUTE IMMEDIATE` are among those which the program itself tells, when the
 these: a literal; a host variable, with the texts which the program can have put into it, as for
 `EXEC SQL EXECUTE IMMEDIATE :TXT`; or a variable of the block which is given only literals, in its
 declaration or with `:=`, and is named nowhere else, as after `INTO` or as an argument. Any other
-text, as one put together with `||`, is SQL which is not known. After a block or a stored
-procedure, a host variable which it was given is not known, as it may have changed it, until the
-program puts something else into it.
+text, as one put together with `||`, is SQL which is not known.
+
+The structure of such a block is parsed (PL/SQL Language Reference 23, chapter 13): its
+declarations (variables and constants with their values, cursors, procedures and functions, and
+TYPE, SUBTYPE and PRAGMA as they are), its statements (`:=`, IF, CASE, LOOP, WHILE and FOR,
+EXIT and CONTINUE, nested blocks, calls, OPEN, FETCH and CLOSE, `EXECUTE IMMEDIATE` with INTO,
+USING and RETURNING, RETURN, RAISE, GOTO, NULL, labels and the statements of SQL) and its
+exception handlers. Expressions are not parsed: only their host variables, their parentheses and
+the queries in those are known. A host variable which the block only reads, as in a condition or
+in the WHERE of a query, is the same after it. One which it can change, as the target of `:=` or
+`INTO`, an argument, which a procedure can change, a bind of USING or a cursor variable, is not
+known after it until the program puts something else into it; neither is any host variable of a
+stored procedure. A block whose structure is not understood, as one with a CASE expression in a
+condition, a statement which none of these is and which has one of their words in it, or a
+statement of PL/SQL which is not in this list and has its own statements, is taken as before:
+its statements of SQL and its host variables are known, and every host variable may be changed.
+The PL/SQL is parsed only for this: it is not executed, and its errors are not reported.
 
 For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
 `SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link

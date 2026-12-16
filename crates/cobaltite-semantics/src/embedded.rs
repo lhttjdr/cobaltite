@@ -75,6 +75,9 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
 
 fn sql_access(within: &[String]) -> Access {
     let is = |name: &str| within.iter().any(|w| w == name);
+    if is("plsqlBlockStatement") {
+        return block_access(within);
+    }
     let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "bareHostParameterSpecification" | "indicator"));
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "returningInto" | "callInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
@@ -83,13 +86,31 @@ fn sql_access(within: &[String]) -> Access {
         "allocateHostStatement" | "contextAllocate" | "contextFree" | "lobOut" => Access::Write,
         "freeHostStatement" | "lobInOut" => Access::Any,
         _ if is("executeInto") => Access::Write,
-        // Only the procedure knows which of its parameters it sets, the block of PL/SQL which of
-        // its host variables, and the program of WHENEVER ... DO CALL which of its own.
-        _ if is("callStatement") || is("plsqlBlockStatement") || is("descriptorName") || is("doCall") => Access::Any,
+        // Only the procedure knows which of its parameters it sets, and the program of WHENEVER
+        // ... DO CALL which of its own.
+        _ if is("callStatement") || is("descriptorName") || is("doCall") => Access::Any,
         // What GET DESCRIPTOR fills.
         "descriptorItem" | "count" if is("getDescriptorStatement") => Access::Write,
         _ => Access::Read,
     }
+}
+
+/// A host variable in a block of PL/SQL. Where the block can give it a value, it may also not get
+/// there, so it can keep the one it had: the target of `:=` or of INTO, an argument, which a
+/// procedure can change, a bind of USING, which can be OUT, and a cursor variable. Elsewhere in a
+/// block whose structure is known, as in an expression or in the WHERE of a query, it is only
+/// read. In one whose structure is not known it can be anything.
+fn block_access(within: &[String]) -> Access {
+    const SETS: [&str; 10] =
+        ["into", "fetchInto", "valuesInto", "returningInto", "executeInto", "callInto", "plsqlTarget", "plsqlArguments", "plsqlBind", "plsqlCursorName"];
+    for w in within.iter().rev() {
+        match w.as_str() {
+            w if SETS.contains(&w) => return Access::Any,
+            "plsqlSql" | "plsqlBlock" => return Access::Read,
+            _ => {}
+        }
+    }
+    Access::Any
 }
 
 /// The name of the cursor, if the statement declares one.

@@ -36,27 +36,6 @@ Declarations and host variables:
 
 Statements:
 
-12. Other points of the statements of Pro*COBOL:
-    - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
-      itself is not parsed. **parse**
-    - `WHENEVER ... DO CALL` of a name without quotes is refused. The manual says only that the name "may have to be
-      in double quotes" (8-13), and its example has them. Looked for more in the Programmer's Guide of 8.1.5 to 26
-      (the same sentence in each), in the Release Notes of 12.1 to 23 and the Getting Started guides (not mentioned),
-      in the Precompilers 1.8 Programmer's Guide (where DO CALL is for FORTRAN) and in the Pro*COBOL 1.8 Supplement
-      (not mentioned): none says what a name without quotes is. **run**
-    - Tables of host variables in `RETURNING ... INTO` are refused. The manual of Pro*COBOL does not tell how they
-      are used (5-7, E-23, E-40, E-64); the same in its versions of 8.1.5 to 26 and in the FOR clause (7-12). The
-      SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
-      **run**
-    - `FOR :n OPEN` is refused without tables in `USING`, and with both tables and scalars there. The manual tells
-      only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
-      says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
-      10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
-    - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
-      table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
-      analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
-      its list of columns, or a join, to be changed unless it has INSTEAD OF triggers; a join can also be updatable
-      where a table is key-preserved, which is not known here (SQL Language Reference 23, CREATE VIEW). **run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, ANALYZE,

@@ -627,17 +627,18 @@ impl Finder<'_> {
             Host(Rc<Tree>),
             Sql(Rc<Tree>),
         }
+        // The tokens of the block, whether its structure is known or not; with the statements of
+        // SQL and the host variables as one each.
         let mut parts: Vec<Part> = Vec::new();
-        for c in block.children() {
+        let mut todo: Vec<Rc<Tree>> = block.children().into_iter().rev().collect();
+        while let Some(c) = todo.pop() {
             let part = if c.is_node_named("hostParameterSpecification") {
                 Part::Host(c)
             } else if c.is_node_named("plsqlSql") {
                 Part::Sql(c)
             } else if c.is_node() {
-                match text_of(&c) {
-                    t if t.is_empty() => continue,
-                    t => Part::Word(t),
-                }
+                todo.extend(c.children().into_iter().rev());
+                continue;
             } else {
                 match c.token().filter(|t| counts(t)) {
                     Some(t) => Part::Word(t.text().to_string()),
@@ -876,7 +877,7 @@ pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
         return Vec::new();
     };
     let statements = match s.is_node_named("plsqlBlockStatement") {
-        true => s.children_named("plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
+        true => all_below(&s, "plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
         false => vec![s],
     };
     let mut out: Vec<(String, String)> = statements.iter().flat_map(statement_tables).collect();
