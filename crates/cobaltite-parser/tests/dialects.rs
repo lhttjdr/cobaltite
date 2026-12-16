@@ -538,7 +538,7 @@ fn micro_focus_has_these_only_by_a_directive() {
     };
     let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5).";
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4).";
-    let cases: [(String, String, &str); 22] = [
+    let cases: [(String, String, &str); 21] = [
         (file("INPUT"), fd.into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 H HANDLE.".into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 S SIGNED-INT.".into(), "CONTINUE."),
@@ -552,7 +552,6 @@ fn micro_focus_has_these_only_by_a_directive() {
         ("".into(), ws.into(), "SET ENVIRONMENT 'X' TO A."),
         (file("'X'"), fd.into(), "START F NO LOCK KEY = K."),
         ("".into(), ws.into(), "STOP RUN 'X'."),
-        ("".into(), ws.into(), "ACCEPT A FROM ENVIRONMENT 'HOME'."),
         ("".into(), ws.into(), "ACCEPT A FROM TERMINAL-INFO."),
         ("".into(), ws.into(), "ACCEPT A FROM WINDOW HANDLE."),
         ("".into(), ws.into(), "ACCEPT A WITH CONVERT."),
@@ -2113,3 +2112,47 @@ fn micro_focus_by_the_diagrams_of_the_rest() {
     assert!(!report("05 LINE 1 COLUMN 1 PIC S9 SIGN LEADING SOURCE A.").valid);
 }
 
+
+/// Batch 3a of the comparison with the diagrams of Enterprise Developer 11.0: the procedure
+/// division up to ADD, with the conditions, the functions and the managed statements.
+#[test]
+fn micro_focus_by_the_diagrams_of_the_procedure_division() {
+    let ws = "WORKING-STORAGE SECTION. 01 A PIC X(20). 01 N PIC X(8) VALUE \"HOME\". 01 W PIC X(3).";
+    // ACCEPT format 6 (GUID-8DFE6307), and format 3 needs KEY after ESCAPE and has no
+    // exception phrases (HRLHLHPDF803IMG).
+    let environment = "ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W NOT ON EXCEPTION MOVE \"OK\" TO W END-ACCEPT.";
+    assert_eq!(micro_focus("", ws, environment), [""; 0]);
+    assert_eq!(micro_focus("", ws, "ACCEPT A FROM ENVIRONMENT \"HOME\". ACCEPT A FROM ESCAPE KEY."), [""; 0]);
+    assert_eq!(micro_focus("", ws, "ACCEPT A FROM ESCAPE."), ["ESCAPE"]);
+    assert_eq!(micro_focus("", ws, "ACCEPT A FROM LINE NUMBER ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT."), ["ON"]);
+    // RANDOM without an argument has no parentheses (HRLHLHPDF745IMG).
+    assert_eq!(micro_focus("", "WORKING-STORAGE SECTION. 01 R PIC V9(5).", "COMPUTE R = FUNCTION RANDOM."), [""; 0]);
+    // FOREVER is of GnuCOBOL: no manual of Micro Focus has it in PERFORM (GUID-77BEC52C).
+    assert_eq!(micro_focus("", ws, "PERFORM FOREVER EXIT PERFORM END-PERFORM."), ["FOREVER"]);
+    // The functions and the condition of a page with the icon MF alone.
+    let flagged = |data: &str, statement: &str| {
+        ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"]
+            .into_iter()
+            .filter(|f| {
+                let source = format!(
+                    "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION. {data}\n\
+                     PROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+                );
+                !objections(&source, "MF").is_empty()
+            })
+            .collect::<Vec<_>>()
+    };
+    let numbers = "01 X PIC 9V99. 01 Y PIC 9V99.";
+    assert_eq!(flagged(numbers, "COMPUTE Y = FUNCTION FRACTION-PART(X)."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]);
+    assert_eq!(flagged(numbers, "COMPUTE Y = FUNCTION LENGTH-AN(X)."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]);
+}
+
+/// SYNC can do without END-SYNC (GUID-B920BABB).
+#[test]
+fn sync_without_its_end() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION. 01 L OBJECT REFERENCE.\n\
+                  PROCEDURE DIVISION.\nMAIN.\nSYNC ON L DISPLAY \"A\".\nSYNC L DISPLAY \"B\" END-SYNC.\nSTOP RUN.\n";
+    let r = parse(source, "MF");
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(r.to_xml(false).matches("<syncStatement>").count(), 2);
+}
