@@ -45,8 +45,9 @@ refuse a description with `keys`, as they have no screens, before the program st
 
 LLVM is not linked into cobaltite, and does not have to be built with it: any clang of LLVM
 17 or later will do, as the IR uses opaque pointers. The tests use the official build of LLVM
-20.1.8 for Linux. The program is linked with `-O2`, and stripped but on Windows. It is tested on
-Linux and Windows; [Windows](#windows) tells what is known there.
+20.1.8 for Linux. The program is linked with `-O2`, and stripped but on Windows, with the
+libraries of the system which the runtime needs. It is tested on Linux and Windows;
+[Windows](#windows) tells what is known there.
 
 ## How it is made
 
@@ -368,8 +369,8 @@ The tests of GitHub Actions run on Windows (`windows-latest`), whose clang is on
   (the Build Tools and the Windows SDK, which the Rust of that target needs anyway). The Rust
   of `x86_64-pc-windows-gnu` would need clang for MinGW instead.
 - **The link.** `cobaltite compile` gives clang the libraries of
-  `cobaltite_cli::link::WINDOWS`. A test on Windows checks that they are those which rustc
-  tells that the runtime needs:
+  `cobaltite_cli::link::LIBRARIES`, which differ by the system. A test checks on each system
+  that they are those which rustc tells that the runtime needs:
 
       cargo rustc -p cobaltite-native --lib -- --print native-static-libs
 

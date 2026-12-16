@@ -156,12 +156,11 @@ fn what_is_not_supported_is_reported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The libraries which `compile` links a program with on Windows are those which rustc tells
-/// that the runtime needs, as a static library: a new version of Rust can need others. What
-/// rustc tells besides the libraries, such as `/defaultlib:msvcrt` for the C runtime, the linker
-/// gets from the runtime itself; if it does not go with what clang gives, the linker warns, and
-/// `compiled_programs_do_what_run_does` fails.
-#[cfg(windows)]
+/// The libraries which `compile` links a program with are those which rustc tells that the
+/// runtime needs, as a static library: a new version of Rust can need others. On Windows rustc
+/// also tells `/defaultlib:msvcrt`, for the C runtime, which the linker gets from the runtime
+/// itself; if it does not go with what clang gives, the linker warns, and
+/// `compiled_programs_do_what_run_does` fails. Anything else which rustc tells is not given.
 #[test]
 fn the_libraries_are_those_which_the_runtime_needs() {
     let profile = Path::new(env!("CARGO_BIN_EXE_cobaltite")).parent().unwrap();
@@ -172,13 +171,23 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     }
     let o = rustc.args(["--", "--print", "native-static-libs"]).output().unwrap();
     let errors = String::from_utf8_lossy(&o.stderr);
-    let Some(told) = errors.lines().find_map(|l| l.split_once("native-static-libs:")).map(|(_, all)| all.to_string()) else {
+    let Some(told) = errors.lines().find_map(|l| l.split_once("native-static-libs:")).map(|(_, all)| all.trim().to_string()) else {
         panic!("rustc did not tell the libraries\n{}", shown(&o));
     };
-    let mut needed: Vec<&str> = told.split_whitespace().filter_map(|l| l.strip_suffix(".lib")).collect();
+    fn library(w: &str) -> Option<&str> {
+        if cfg!(windows) { w.strip_suffix(".lib") } else { w.strip_prefix("-l") }
+    }
+    let (mut needed, mut others) = (Vec::new(), Vec::new());
+    for w in told.split_whitespace() {
+        match library(w) {
+            Some(l) => needed.push(l),
+            None if cfg!(windows) && w.starts_with("/defaultlib:") => {}
+            None => others.push(w),
+        }
+    }
     needed.sort_unstable();
     needed.dedup();
-    let mut given = cobaltite_cli::link::WINDOWS.to_vec();
+    let mut given = cobaltite_cli::link::LIBRARIES.to_vec();
     given.sort_unstable();
-    assert_eq!(given, needed, "cobaltite_cli::link::WINDOWS is not what rustc tells: {}", told.trim());
+    assert_eq!((given, others), (needed, Vec::new()), "cobaltite_cli::link::LIBRARIES is not what rustc tells: {told}");
 }

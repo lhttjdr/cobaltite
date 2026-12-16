@@ -4,14 +4,20 @@ pub mod semantic;
 
 pub mod link {
     //! The libraries of the system which `cobaltite compile` links a program with, besides the
-    //! runtime. On Windows they are to be those which the standard library of Rust needs, as
-    //! `--print native-static-libs` of rustc tells for the runtime, and a test checks that.
+    //! runtime, as names of `-l`. They are to be those which the standard library of Rust needs,
+    //! as `--print native-static-libs` of rustc tells for the runtime, and a test checks that.
 
-    /// For Windows, as names of `-l`.
-    pub const WINDOWS: &[&str] = &["ws2_32", "userenv", "ntdll", "bcrypt", "advapi32", "kernel32"];
+    #[cfg(windows)]
+    pub const LIBRARIES: &[&str] = &["ws2_32", "userenv", "ntdll", "bcrypt", "advapi32", "kernel32"];
 
-    /// For the other systems, as names of `-l`.
-    pub const OTHERS: &[&str] = &["pthread", "dl", "m", "gcc_s", "c"];
+    /// As rustc tells for Linux; with a glibc before 2.34, `util`, `rt`, `pthread` and `dl` are
+    /// libraries of their own.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    pub const LIBRARIES: &[&str] = &["gcc_s", "util", "rt", "pthread", "m", "dl", "c"];
+
+    /// Programs have not been compiled on macOS: these are not checked yet.
+    #[cfg(target_os = "macos")]
+    pub const LIBRARIES: &[&str] = &["pthread", "dl", "m", "gcc_s", "c"];
 }
 
 pub mod report {

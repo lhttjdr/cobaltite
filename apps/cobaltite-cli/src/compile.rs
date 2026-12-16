@@ -51,8 +51,7 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
     if !cfg!(windows) {
         command.arg("-s");
     }
-    let libraries = if cfg!(windows) { cobaltite_cli::link::WINDOWS } else { cobaltite_cli::link::OTHERS };
-    command.args(libraries.iter().map(|l| format!("-l{l}")));
+    command.args(cobaltite_cli::link::LIBRARIES.iter().map(|l| format!("-l{l}")));
     let status = command.status();
     let _ = std::fs::remove_file(&ll_file);
     match status {
