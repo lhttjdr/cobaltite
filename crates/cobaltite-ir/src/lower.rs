@@ -1251,6 +1251,36 @@ impl<'a> Lowerer<'a> {
             u => format!("{u:?}"),
         };
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
+        // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
+        // the bytes hold every value of the picture. No page tells what happens to a number which
+        // does not fit into them, which fewer bytes than the picture needs allow.
+        if let Some(bytes) = item.usage.given_bytes() {
+            let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
+            let base = text.split('(').next().unwrap_or_default().trim();
+            let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");
+            let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
+                (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
+                (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
+                (false, true, _) => Repr::Binary,
+                (false, false, _) => Repr::WholeBinary,
+            };
+            let largest = 10u128.checked_pow(picture.digits).map(|p| p - 1);
+            let bits = 8 * bytes as u32 - u32::from(picture.signed);
+            let room = 1u128.checked_shl(bits);
+            // Without room the bytes are 16, which hold any number of 38 digits.
+            let fits = match (largest, room) {
+                (Some(l), Some(r)) => l < r,
+                (Some(_), None) => true,
+                (None, _) => false,
+            };
+            if picture.category == Category::Numeric && !fits {
+                return no(format!(
+                    "has USAGE {}, with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit",
+                    usage()
+                ));
+            }
+            return self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no);
+        }
         let repr = match item.usage {
             Usage::Display => {
                 let place = match item.sign {

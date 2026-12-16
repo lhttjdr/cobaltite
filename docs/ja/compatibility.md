@@ -196,6 +196,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 固定、自由、可変、TANDEM 形式 | ✔ |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
+| `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない。`PREFIXING` と `SUFFIXING` は、その語を次の名前の前と後ろに付ける：レベル番号の直後の名前（`FILLER` を除く）、`REDEFINES` の直後の名前（レベル 01 の記述項を除く）、`RENAMES` の後の名前と修飾子、`OCCURS` の指標名と `KEY IS` の後の名前と修飾子。これらの名前へのその他の参照は変わらない。`ADDRESS` を含む登録集は省かれる。そのページはアドレス名にも触れているが、説明していないため。`DISJOINING` なしの `JOINING w AS PREFIX` は、レベル番号の直後と `REDEFINES` の直後の名前（レベル 01 の記述項を除く）の前に `w-` を、`AS SUFFIX` は後ろに `-w` を付ける；Fujitsu では `XMDLIB` と `XFDLIB` の記述子だけで、レベル 01 も含む（NetCOBOL V11.1 言語リファレンス）。`DISJOINING` 付きでは、ハイフンまでの、またはハイフンからの語の部分を置き換える。それ以外では登録集は省かれ、問題が報告される |
 | Pro\*COBOL の条件付きプリコンパイル：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ それぞれが 1 行に単独で書かれていれば指令として扱います。複数行にわたるものはプログラムを拒否し、SQL プリコンパイラが Oracle でない（`--sql oracle` でない）場合も拒否します。シンボルは `EXEC ORACLE DEFINE` または `-D` で定義され、`-D` はプリコンパイラの `DEFINE=` にあたります。Pro\*COBOL はインストール先でいくつかのシンボルを自分で定義し、マニュアルが名前を挙げているのは CMS、MVS、UNIX、VMS です。これらは定義されていなければプログラムを拒否します。ほかのシンボルは定義されていないものとし、そう扱ったシンボルを注記で示します（G 2-18） |
 | `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` はコメントとしない。`sql = "oracle"`（`--sql oracle`）では、`SELECT` と `FETCH` の `INTO` にあるコロンのない名前は、データ項目であればホスト変数とする。Pro\*COBOL がそう扱うためで、Precompilers 1.8 から 26ai までのマニュアルはすべて、FIPS フラガーがこれを Oracle の拡張として挙げている（FIPS オプション）。11.1 以降の統合パーサー（`COMMON_PARSER=YES`）はこれを受け付けないが、cobaltite はプリコンパイラのオプションを知らないので、既定値の `NO` とする。他のプリコンパイラでは扱わない。`EXEC SQL INCLUDE` の登録集は、Pro\*COBOL のマニュアルの INCLUDE オプションの順に探す：プリコンパイラのカレント・ディレクトリに当たるプログラムのフォルダ、登録集のフォルダを順に、最後に標準ファイルのディレクトリに当たる内蔵の登録集 |
 | `EXEC CICS` | ✔ コマンドとそのオプション；EIB のフィールド |
@@ -489,7 +490,7 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 - Micro Focus の `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：`DECIMAL-POINT IS COMMA` のとき、`A(1,2)` のように添字の中の数字の間にあるコンマは小数点になります。その場合、添字は拒否されます。コンマの横に空白があれば、`A(1, 2)` のように区切り記号になります。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`CASE` とともに指定された場合は拒否されます。
-- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。
+- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ただしタブは別です：コンパイラはタブをそのタブ位置まで展開しますが（`SOURCETABSTOP`、HRCDRHCDIRCE）、それが 1 桁目を見る前かどうかはどのページにもありません。1 桁目にタブがあるプログラムは実行されず、`check` は警告します。
 - Micro Focus の `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は、`$SET` にあってもソースの外から来ても、その位置から予約語を変更します（Visual COBOL 11.0 の HRCDRHCDIR12、13、4C、50、5L、および Server Express 2.0 の `cyadir.htm`）。`ADDRSV "w" ...` は 1 つ以上の語を予約します；`REMOVE "w" ...` はそれらを一覧から外し、名前として使えるようにします。`ADDSYN "r" = "w"` は予約されていない語を予約語 `r` の代わりにします；`OVERRIDE` は 1 組以上についてそうし、その後 `r` は予約語ではなくなります；`MAKESYN "r1" = "r2"` は予約語 `r2` を `r1` の代わりにします。`=` の前後には空白が必要です。予約語でない語には別名を付けられず、予約語を `ADDSYN` や `OVERRIDE` の新しい語にすることもできません；そのような指令は誤りです。これらはコンパイラと比べてはいません。規則の `[names.words]` は Micro Focus にも使えます。
 
 - **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧にあります。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `SIGN"ASCII"` もそこにあります。Micro Focus では、これらは `DIALECT"MF"` の設定（HRCDRHCDIRB7）と、Visual COBOL 11.0 のマニュアルにおけるほかの各指令のページに書かれた既定値（`TERMPAGE` や `LITVAL-SIZE"4"` など）です。ただし、それが別の設定に依存しない場合に限ります。
@@ -594,6 +595,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | 数値を返す関数の `DISPLAY` | ✔ GnuCOBOL について；IBM のマニュアルにはない |
 | その他の組込み関数 | ✘ |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目 | ✔ |
+| Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM についてのみ、かつコードページに依存しないものだけ |

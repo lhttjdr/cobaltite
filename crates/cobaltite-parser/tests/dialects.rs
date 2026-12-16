@@ -490,7 +490,7 @@ fn directives_and_copy_statements_are_checked() {
                   \x20      PROCEDURE DIVISION.\n           CONTINUE.\n";
     let check = |dialect: &str| {
         let strict = Some(Dialect::from_name(dialect).unwrap());
-        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, ..Default::default() };
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
         assert!(r.valid, "{:?}", r.errors);
         r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()

@@ -359,15 +359,24 @@ fn not_yet_supported() {
     refused(data, "DISPLAY K1.", "not supported: K1");
     refused(data, "DISPLAY K2.", "not supported: K2");
     refused(data, "DISPLAY K3.", "not supported: K3");
-    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2)");
+    refused("01 N PIC 9(5) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2), with fewer bytes than its picture needs");
 }
 
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
-/// binary items which do not give theirs.
+/// binary items which do not give theirs. Where the bytes hold every value of the picture it
+/// is a binary item as any other; no page tells what happens to a number which does not fit.
 #[test]
 fn binary_with_bytes() {
     let data = "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.";
     check(data, "DISPLAY LENGTH OF G.", "000000012\n");
+    let data = "01 C PIC S9(4) BINARY(3).\n01 X REDEFINES C PIC X(3).\n01 N PIC 9(2) COMP-5(4).\n01 E PIC -9(4).";
+    check(data, "MOVE -1234 TO C ADD 1 TO C MOVE C TO E DISPLAY E.", "-1233\n");
+    // Big-endian, as BINARY is, in its three bytes.
+    check(data, "MOVE 258 TO C IF X = X'000102' DISPLAY 'BE' END-IF.", "BE\n");
+    check(data, "MOVE 42 TO N MOVE N TO E DISPLAY E.", " 0042\n");
+    // TRUNC"ANSI": the digits of the picture.
+    check(data, "MOVE 12345 TO C MOVE C TO E DISPLAY E.", " 2345\n");
+    refused("01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N.", "the manual does not tell what happens to numbers which do not fit");
 }
 
 /// The manual: BY VALUE passes numbers in the system area, and GIVING of GOBACK and EXIT
