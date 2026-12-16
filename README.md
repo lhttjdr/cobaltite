@@ -101,7 +101,7 @@ Not finished, and may be missing from the version you have:
 - Executing programs: some of `EXEC CICS` and of DL/I, screens other than those of Micro Focus and GnuCOBOL, national items except for IBM, pointers for Micro Focus
   and some intrinsic functions are not supported yet. All of it is in
   [docs/compatibility.md](docs/compatibility.md#executing-programs).
-- Translating to Java has less than that, such as no `COMP-1` and `COMP-2`, and no reports.
+- Translating to Java has less than that, such as no reports.
 
 ### Compared with the Java version
 

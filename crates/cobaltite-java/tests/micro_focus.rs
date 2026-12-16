@@ -413,3 +413,33 @@ fn recursion_by_local_storage() {
          MULTIPLY L BY V\nEND-IF\nDISPLAY K ' ' L\nGOBACK.\nEND PROGRAM RECF.\n";
     check_groups_by("mf-recursion", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
+
+const FLOATS: &str = "01 F COMP-1.\n01 F2 COMP-1 VALUE 1.1.\n01 D COMP-2.\n01 D2 COMP-2 VALUE -1.1.\n01 N PIC S9(5)V999.\n01 V PIC S9(3)V9(4) VALUE 1.5.\n\
+    01 I PIC 9(3).\n01 E PIC -(5)9.99.\n01 J PIC S99.\n01 C PIC 9(4)V99 COMP-3.\n01 B PIC S9(4) COMP.\n01 M PIC S9(4) COMP-5.\n01 L PIC S9(18).\n\
+    01 BIG PIC 9(30) VALUE 1000000000000000000000000000.\n\
+    01 G.\n 02 GF COMP-1 VALUE 0.\n 02 GD COMP-2 VALUE 1.5.\n 02 GX PIC X(3) VALUE 'x'.\n01 H.\n 02 HX PIC X(15).\n\
+    01 T.\n 02 TD COMP-2 OCCURS 4 VALUE 0.25.\n 02 TF COMP-1 OCCURS 3 VALUE 0.";
+
+/// COMP-1 and COMP-2 are binary, and DISPLAY shows them with an exponent (HRLHLHPDF402).
+/// How they take part in arithmetic and comparisons is not known, so they are only moved and shown.
+#[test]
+fn floating_point() {
+    let statements = [
+        "DISPLAY F2 ' ' D2 ' ' GD ' ' TD(3) ' ' TF(1).
+         MOVE 0.1 TO F D DISPLAY F ' ' D. MOVE 123456789 TO F D DISPLAY F ' ' D. MOVE -0.00001 TO F D DISPLAY F ' ' D.
+         MOVE 99999.99999 TO F D DISPLAY F ' ' D. MOVE 16777217 TO F D DISPLAY F ' ' D. MOVE 9007199254740993 TO F D L DISPLAY F ' ' D.
+         MOVE L TO F D DISPLAY F ' ' D. MOVE 1234567.25 TO F DISPLAY F. MOVE 1234567.75 TO F DISPLAY F. MOVE 0.0001 TO F D DISPLAY F ' ' D.
+         MOVE BIG TO F D DISPLAY F ' ' D. MOVE ZERO TO F DISPLAY F.",
+        "MOVE F2 TO D DISPLAY D. MOVE D2 TO F N E J I C B DISPLAY F ' ' N E J I C B. MOVE -70000.75 TO D MOVE D TO M B C I DISPLAY M B C I.
+         MOVE V TO F D DISPLAY F ' ' D. MOVE J TO F D DISPLAY F ' ' D. MOVE D2 TO D DISPLAY D. MOVE D2 TO L DISPLAY L. MOVE 1.25E2 TO N DISPLAY N.",
+        "COMPUTE N ROUNDED = 2 / 3 MOVE N TO D F DISPLAY D ' ' F. MOVE D TO N I E DISPLAY N I E. MOVE 1.5E-3 TO D DISPLAY D. MOVE 12345678901234567 TO D DISPLAY D.
+         MOVE -0.5 TO F MOVE F TO I J DISPLAY I J. MOVE 0.995 TO D MOVE D TO E DISPLAY E.",
+        "MOVE G TO H. IF H = G DISPLAY 'A' END-IF. MOVE 2 TO GD. IF H NOT = G DISPLAY 'B' END-IF. IF G > H DISPLAY 'C' END-IF.
+         MOVE 1.00000005 TO F MOVE 1 TO F2 DISPLAY F ' ' F2. MOVE 0.1 TO D MOVE 0.1 TO D2 DISPLAY D ' ' D2.",
+        "MOVE G TO H. MOVE 7 TO GD GF. DISPLAY GD ' ' GF. MOVE H TO G. DISPLAY GD ' ' GF GX. MOVE D2 TO H. MOVE H TO D. DISPLAY D.
+         MOVE 4 TO J. MOVE 3 TO I. MOVE 1.5 TO TD(J) TF(I). DISPLAY TD(J) ' ' TF(I). INITIALIZE T G D2. DISPLAY TD(J) ' ' TF(3) ' ' GF ' ' GD GX ' ' D2.",
+        "MOVE BIG TO D DISPLAY D. MOVE 1.0E38 TO D. DISPLAY D. MOVE D TO F. DISPLAY F. MOVE D TO L. DISPLAY L.",
+    ];
+    let one = |(i, s): (usize, &&str)| vec![source(&format!("MFFLOAT{i}"), FLOATS, &format!("{s} STOP RUN."))];
+    check_groups_by("mf-floats", &statements.iter().enumerate().map(one).collect::<Vec<_>>(), &[], Dialect::MicroFocus);
+}

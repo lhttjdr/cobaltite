@@ -270,8 +270,7 @@ refused with an error. Still missing, with what is probably needed most first:
   parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
   program uses, would need Java to have the parameter as the storage of the argument, which it has as a copy.
 - Refused for Micro Focus only because Java does not have them yet: a recursive program with programs in it,
-  parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), `COMP-1` and `COMP-2`
-  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), and items in
+  parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), and items in
   `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
   what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
   a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.

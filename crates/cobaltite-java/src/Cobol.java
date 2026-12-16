@@ -1337,6 +1337,24 @@ final class Cobol {
         return show(exact(value), 8);
     }
 
+    /** As Micro Focus shows COMP-1 and COMP-2, like {@code PIC -.9(8)E-99} and {@code PIC -.9(18)E-99}. */
+    static String showWithExponent(float value) {
+        return withExponent(exact(value), 8);
+    }
+
+    static String showWithExponent(double value) {
+        return withExponent(exact(value), 18);
+    }
+
+    private static String withExponent(BigDecimal value, int digits) {
+        BigDecimal number = value.round(new MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros();
+        String all = number.unscaledValue().abs().toString();
+        int exponent = number.signum() == 0 ? 0 : all.length() - number.scale();
+        String power = (Math.abs(exponent) < 10 ? "0" : "") + Math.abs(exponent);
+        return (number.signum() < 0 ? "-." : " .") + all + "0".repeat(digits - all.length())
+            + (exponent < 0 ? "E-" : "E ") + power;
+    }
+
     private static String show(BigDecimal value, int digits) {
         if (value.signum() == 0) {
             return "0";

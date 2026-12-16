@@ -26,7 +26,7 @@
 ## 决定
 
 - **数字**按其值的范围为 `int`、`long` 或 `BigDecimal`。文本保存时去掉末尾的空格。
-- **`COMP-1` 和 `COMP-2`** 按 GnuCOBOL 的规则为 `float` 和 `double`。Java 会对每个结果舍入，所以由它们计算出的结果是带全部数字的 `BigDecimal`（`Cobol.exact`），`Cobol.toDouble` 截去放不下的部分。只有程序知道这种数有多少位小数，所以需要它的商是 `Cobol.quotient`，构成商的各部分用 `setScale` 得到其小数位（`Translator::exact`）。`Cobol.compareFloating` 用于略有差异时也视为相等的两个数据项或字面量。作为字符时，它们就是数的字节（`stored.rs` 中的 `Format`）。
+- **`COMP-1` 和 `COMP-2`** 按 GnuCOBOL 的规则为 `float` 和 `double`。Java 会对每个结果舍入，所以由它们计算出的结果是带全部数字的 `BigDecimal`（`Cobol.exact`），`Cobol.toDouble` 截去放不下的部分。只有程序知道这种数有多少位小数，所以需要它的商是 `Cobol.quotient`，构成商的各部分用 `setScale` 得到其小数位（`Translator::exact`）。`Cobol.compareFloating` 用于略有差异时也视为相等的两个数据项或字面量。作为字符时，它们就是数的字节（`stored.rs` 中的 `Format`）。对 Micro Focus，`DISPLAY` 以带指数的形式显示它们，分别有 8 位和 18 位数字，例如 `-.12500000E-01`（`Cobol.showWithExponent`）。对 Micro Focus，IR 拒绝用它们计算和比较，因为没有手册说明如何进行（[semantic-rules.md](../semantic-rules.md)），所以它们只被传送、显示以及在组项中使用。
 - **IBM 的浮点**是十六进制的，是一个 `HexFloat`（`hexadecimal.rs`）。如果表达式中某部分是浮点，或接收结果的数据项是浮点，则全部用浮点计算，与 IBM 相同。`SQRT` 等函数也是如此。数字与解释器的相同，因为两者都舍入到最近的数。IBM 出现长度溢出（size error）的地方有 `HexFloat.SizeError`，它结束程序，或为 `ON SIZE ERROR` 而被捕获。`HexFloat` 保存它由之生成的字节，因为组项的 `MOVE` 可能给它任何结果都不会有的字节。
 - **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。

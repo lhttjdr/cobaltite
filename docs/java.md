@@ -46,7 +46,10 @@ interpreter decides what is right, and the tests compare with it.
   decimals such a number has, so a quotient which needs that is `Cobol.quotient`, and what it is made of gets
   its decimals with `setScale` (`Translator::exact`). `Cobol.compareFloating` is for two
   items or literals which are also equal if they differ a little. As characters they are the
-  bytes of the number (`Format` in `stored.rs`).
+  bytes of the number (`Format` in `stored.rs`). For Micro Focus `DISPLAY` shows them with an exponent, with 8 and
+  18 digits, such as `-.12500000E-01` (`Cobol.showWithExponent`). The IR refuses computing and comparing with them for
+  Micro Focus, as no manual tells how that is done ([semantic-rules.md](semantic-rules.md)), so they are only moved,
+  shown and in groups.
 - **Floating point of IBM** is hexadecimal, and a `HexFloat` (`hexadecimal.rs`). If something in an
   expression is in floating point, or an item which gets the result is, then all of it is computed
   with them, as IBM does it. So are functions such as `SQRT`. The digits are those which the

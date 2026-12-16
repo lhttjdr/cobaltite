@@ -1453,9 +1453,9 @@ program with anything which is not supported. It follows the rules of
 Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
 `COMP-5` and `COMP-X`, also `BINARY(n)` and `COMP-5(n)`, which keep the last bytes of a number with its sign, and its files: records of different lengths
 with their headers, and `LINE SEQUENTIAL`. Constants of level 78, `TYPEDEF`, `FDCLEAR`, `DECLARE`, parameterized sections and pointers are translated too; a section which
-also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Recursive programs are translated as well. Still refused for Micro Focus:
-`COMP-1` and `COMP-2`,
-and items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
+also uses what it gets `BY REFERENCE` by its own name is refused, as in Java it has a copy. Recursive programs are translated as well. `COMP-1` and `COMP-2` of Micro Focus are
+translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups, while computing and
+comparing with them is refused by both. Still refused for Micro Focus: items in `USAGE NCHAR` or `JAPANESE` in a group used as a whole. A program which needs another one
 is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: see
 [todo.md](todo.md#translating-to-java).
 
