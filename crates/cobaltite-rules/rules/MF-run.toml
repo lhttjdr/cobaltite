@@ -103,8 +103,14 @@ environment = "micro-focus"
 # - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
 # Programs which show one of these are refused, as nothing was found: COMP-3 with a sign, USAGE
 # DISPLAY with SIGN LEADING which is not separate, and COMP-X. The manuals only tell that these
-# get a separate sign (HRLHLHPDF80D, 12.1.13 of Net Express 3.0, lhpdf80d of Server Express 5.0),
-# not where it goes, and no example shows one. DISPSIGN is only for the dialects of the
+# get a separate sign (HRLHLHPDF80D, 12.1.13 of Net Express 3.0, 12.1.13 of Server Express 2.0
+# (lrpdf8.htm, general rule 1: "When operands in a DISPLAY statement have USAGE other than DISPLAY,
+# or have included signs, they are converted to USAGE DISPLAY with separate sign. The size of the
+# operand is taken as the size after conversion."), lhpdf80d of Server Express 5.0),
+# not where it goes, and no example shows one. A newer search of the same manuals (Net Express 3.0,
+# 3.1, Server Express 1.0, 2.0, Object COBOL 4.1 and 4.1.20 for UNIX) found nothing more on COMP-3
+# with a sign, SIGN LEADING which is not separate, or COMP-X: the COMP-1 and COMP-2 formats
+# (-.9(8)E-99 and -.9(18)E-99, same rule) are the only other thing there. DISPSIGN is only for the dialects of the
 # mainframe (the directive in Enterprise Developer 11.0).
 display-numbers = "micro-focus"
 # So there is no other value for these.

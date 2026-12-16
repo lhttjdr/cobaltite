@@ -662,6 +662,19 @@ computing with `COMP-1` and `COMP-2`, exponents which are not integers, and func
 only tell that floating point results are not exact and depend on the platform (HRLHLPDF603S005), and that `SQRT`
 gives floating point if the result is not an integer (HRLHLHPDF71D), not with which precision.
 
+Searched again on 2026-12-16 in the older manuals, which are now under `C:\Users\lhttjdr\.cobaltite\manuals\micro-focus\`
+(Net Express 3.0 and 3.1, Server Express 1.0 and 2.0, Object COBOL 4.1 and 4.1.20 for UNIX): no more than
+above. Server Express 2.0, 12.1.13 `The DISPLAY Statement` (`lrpdf8.htm`, general rule 1) has the same rule
+as HRLHLHPDF80D (USAGE other than DISPLAY or included signs become USAGE DISPLAY with separate sign; the
+size is that after conversion), and the formats of COMP-1 and COMP-2 (`-.9(8)E-99`, `-.9(18)E-99`). It says
+nothing of where the separate sign goes, nor of COMP-X. `SORT-RETURN` there is only `S9(4) COMP` and ends
+SORT or MERGE (`lrclan.htm`, `lrpdfa.htm` 14.1.1), not whether another program has its own; Object COBOL 4.1
+`cyadir.htm` tells `RETURN-CODE` of a called program, not `SORT-RETURN`. `C01` to `C12` are only in the
+table of function names of SPECIAL-NAMES (`lrpdf2.htm` Table 6-1), which does not tell what `ADVANCING C01`
+does; the `WRITE` rule (`lrpdfc.htm`) tells channels by the integers 1 to 9 and A, B, C, not C01 to C12.
+The `USE` statement there tells no more of the files of a declarative for a mode than HRLHLHPDFC0C did.
+Object COBOL 4.1 and 4.1.20 for UNIX here have the Programmer's Guide, not the Language Reference.
+
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
