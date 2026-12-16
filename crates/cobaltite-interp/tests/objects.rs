@@ -453,22 +453,62 @@ fn micro_focus_base_and_behavior() {
     mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
     mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, as it needs objects of CharacterArray, which is not executed");
-    mf_check("INVOKE A \"balance\" RETURNING N", "a method is invoked on A, which refers to no object");
+    mf_check("INVOKE A \"balance\" RETURNING N", "not supported: \"balance\" to the NilObject, which A refers to as it is null: nilobject of the class library is not executed");
 }
 
 #[test]
 fn micro_focus_refused() {
     let program = |s: &str| mf_client(MF_DATA, s);
     let mf = Dialect::MicroFocus;
-    refused(&[&program("INVOKE A \"deposit\" USING BY VALUE N")], mf, "not supported: arguments of INVOKE BY VALUE");
-    refused(&[&program("INVOKE A \"deposit\" USING BY CONTENT N")], mf, "A is a universal object reference, so the arguments are BY REFERENCE");
     refused(&[&program("INVOKE Other \"new\" RETURNING A")], mf, "OTHER is not a class in the CLASS-CONTROL paragraph");
     refused(&[&program("INVOKE SELF \"new\" RETURNING A")], mf, "SELF is only in an instance method");
+    refused(&[&program("SET NIL TO A")], mf, "NIL cannot be changed");
+    refused(&[&program("INVOKE A \"x\" ON EXCEPTION DISPLAY \"no\" END-INVOKE")], mf, "not supported: ON EXCEPTION of INVOKE");
+    refused(&[&program("INITIALIZE A REPLACING OBJECT-REFERENCE BY N")], mf, "N is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     let one = |head: &str, class_object: &str| mf_class(head, "", class_object, "");
     refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA");
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
-    let by_value = mf_method("m", "LINKAGE SECTION.\n01 L PIC 9(4).", " USING BY VALUE L", "CONTINUE");
-    refused(&[&one("Account INHERITS FROM Base", &by_value)], mf, "not supported: the parameter L of a method BY VALUE");
+}
+
+/// [MF] What a program displays with this class.
+fn mf_run(data: &str, statements: &str, class: &str) -> String {
+    outcome_in(&[&mf_client(data, statements), class], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_arguments_nil_and_initialize() {
+    // BY VALUE and BY CONTENT are for any object reference for Micro Focus, unlike ISO2002, and so
+    // is the name of the method in an item (13.1.13 of lrpdf9); SELF can be an argument.
+    let object = [
+        mf_method("add", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " USING BY VALUE L", "ADD L TO Total"),
+        mf_method("spoil", "LINKAGE SECTION.\n01 L PIC X(3).", " USING L", "MOVE \"bad\" TO L"),
+        mf_method("total", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Total TO L"),
+        mf_method("same", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.\n01 R PIC X COMP-5.", " USING L RETURNING R", "INVOKE L \"equal\" USING SELF RETURNING R"),
+        mf_method("doesNotUnderstand", "", "", "DISPLAY \"not understood\""),
+    ];
+    let class = mf_class("Account INHERITS FROM Base", "", "", &format!("OBJECT-STORAGE SECTION.\n01 Total PIC S9(9) COMP-5 VALUE 0.\n{}", object.concat()));
+    let data = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 V PIC S9(9) COMP-5 VALUE 5.\n01 T PIC S9(9) COMP-5.\n\
+                01 X PIC X(3) VALUE \"ok\".\n01 M PIC X(10) VALUE \"total\".\n01 R PIC X COMP-5.\n\
+                01 G.\n  05 GR OBJECT REFERENCE.\n  05 GX PIC X(2) VALUE \"gx\".";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"add\" USING BY VALUE V\nINVOKE A \"add\" USING BY VALUE V\nINVOKE A M RETURNING T\nDISPLAY T\n\
+                      INVOKE A \"spoil\" USING BY CONTENT X\nDISPLAY X\nINVOKE A \"spoil\" USING X\nDISPLAY X\n\
+                      INVOKE A \"same\" USING A RETURNING R\nDISPLAY R\n\
+                      INVOKE A \"what\"\nINVOKE A \"what\" USING X\n\
+                      SET B TO NIL\nIF B = NIL DISPLAY \"nil\" END-IF\nINVOKE A \"equal\" USING NIL RETURNING R\nDISPLAY R\n\
+                      INITIALIZE G REPLACING OBJECT-REFERENCE BY A\nIF GR = A DISPLAY GX END-IF\n\
+                      INITIALIZE G\nIF GR = NULL DISPLAY \"[\" GX \"]\" END-IF\n\
+                      SET B TO A\nINITIALIZE B\nIF B = NULL DISPLAY \"initialized\" END-IF\n\
+                      INVOKE NIL \"what\"";
+    assert_eq!(
+        mf_run(data, statements, &class),
+        "+0000000010\nok \nbad\n0001\nnot understood\nnot understood\nnil\n0000\ngx\n[  ]\ninitialized\n\
+         not supported: \"what\" to the NilObject, which NIL refers to as it is null: nilobject of the class library is not executed"
+    );
+    // What "doesNotUnderstand" gets, the manual does not tell.
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"what\" RETURNING T", &class),
+        "not supported: \"what\", which an object of account does not understand, with T after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\""
+    );
 }
 
 #[test]

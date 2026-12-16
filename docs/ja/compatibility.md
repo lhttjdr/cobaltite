@@ -556,17 +556,18 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 
 - `OBJECT SECTION` の `CLASS-CONTROL`。各クラスのファイルを指定し、クラスはその名前で実行のファイルの中から探されます。`INHERITS FROM` と `DATA IS PROTECTED`、`PRIVATE`、`RESTRICTED` 付きの `CLASS-ID`。`INHERITS` のないクラスは独自の階層の根です。そのクラスオブジェクトにはメタクラス Behavior の `new` がありますが、そのオブジェクトには Base のメソッドがありません（11.3）。
 - クラスの `WORKING-STORAGE`。そのすべてのオブジェクトが共有します（11.5.2）。`CLASS-OBJECT` とその `OBJECT-STORAGE`。クラスオブジェクトは階層の各クラスについて 1 つずつ持ちます（11.4.1）。`OBJECT` とその `OBJECT-STORAGE`。オブジェクトごとに 1 つ、継承したものも同じです（11.3.2）。
-- 名前がリテラルまたは語の `METHOD-ID`。`USING` と `RETURNING` は呼ばれるプログラムと同じで（11.6.1）、パラメーターは `BY REFERENCE` です。`LOCAL-STORAGE`、`EXIT METHOD`。
-- クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER` の `INVOKE`。メソッド名はリテラル、または汎用オブジェクト参照なら項目の中。`USING` `BY REFERENCE`、クラスのオブジェクト参照なら `BY CONTENT` も。`RETURNING` と `GIVING`。メソッドは名前で、大文字小文字を区別せずに（OOCTRL(+F) が名前を畳むため）、そのクラスと継承元のクラス、クラスオブジェクトならさらに Behavior、そして Base の順に探されます。どこにもなければ Base が "doesNotUnderstand" を送り、実行が終わります（11.3.1）。
-- オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。
+- 名前がリテラルまたは語の `METHOD-ID`。`USING`（`BY VALUE` も）と `RETURNING` は呼ばれるプログラムと同じです（11.6.1、lrpdf9 の 13.1.13）。`LOCAL-STORAGE`、`EXIT METHOD`。
+- クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER`、`NIL` の `INVOKE`。メソッド名はリテラルまたは項目の中。`USING` `BY REFERENCE`、`BY CONTENT`、`BY VALUE`。`SELF`、`SELFCLASS`、`NIL` も引数にできます。`RETURNING` と `GIVING`。ISO2002 と違い、Micro Focus では `BY CONTENT`、`BY VALUE`、項目の中のメソッド名はどのオブジェクト参照にも使えます（lrpdf9 の 13.1.13、HRLHLHPDF90D）。メソッドは名前で、大文字小文字を区別せずに（OOCTRL(+F) が名前を畳むため）、そのクラスと継承元のクラス、クラスオブジェクトならさらに Behavior、そして Base の順に探されます。どこにもなければ Base が "doesNotUnderstand" をそのオブジェクトに送り返します（11.3.1）。クラスが自分で持つその名前のメソッドは、パラメーターも `RETURNING` もなければ実行され、プログラムは `INVOKE` の後から続きます。なければ実行が終わります。
+- `NIL`、つまり "an object reference referencing a nil object"。Checker が各プログラムに挿入します（11.7）。"An object handle with value x"0000" always refers to the NilObject"（14.2.1）なので null です。Visual COBOL では予約語ではない（HRLHLHARES01U005）ので、その名前の項目があればそちらが使われます。
+- オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。`INITIALIZE` はそれらをポインタと同じように設定します（HRLHLHPDF90B）。INITPTR なら `NULL`、`REPLACING OBJECT-REFERENCE` なら identifier-2 にし、FASTINIT はそれらをコピーします。
 - クラスライブラリのうち：Behavior の `new`。Behavior の `initializeClass`、つまり "Empty initialization method for classes"（clbeha0c）。`isClass`。`finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。`class`、つまりクラスオブジェクト。`copy` と `basicCopy`、浅いコピー。`equal`、同じオブジェクトかどうかを 1 か 0 で（17.2.1）。`hash`、"the object reference to the object"（17.3）、ここでは Cobaltite 独自の番号です。
 
 次のものは拒否されます：
 
-- `WITH DATA`。Checker が自分の作るファイルから継承元のクラスのデータをソースにコピーするものです（11.3.2.1）。`EXTEND`。クラスの `PROCEDURE DIVISION`、クラスを一度だけ初期化するもの（11.4.2）。`BY VALUE` の引数とパラメーター。`INVOKE` の `ON EXCEPTION`、Micro Focus のマニュアルにはありません。クラスメソッドの中の `SELFCLASS`、それはメタクラス Behavior です。OOCTRL の設定。
-- クラスが自分で持つ "doesNotUnderstand"。マニュアルがそれに何が渡されるかを述べていないためです。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
+- `WITH DATA`。Checker が自分の作るファイルから継承元のクラスのデータをソースにコピーするものです（11.3.2.1）。`EXTEND`。クラスの `PROCEDURE DIVISION`、クラスを一度だけ初期化するもの（11.4.2）。`INVOKE` の `ON EXCEPTION`、Micro Focus の一般形式にはありません（HRLHLHPDF90D）。クラスメソッドの中の `SELFCLASS`、それはメタクラス Behavior です。OOCTRL の設定。
+- クラスが自分で持つ、パラメーターまたは `RETURNING` のある "doesNotUnderstand"、または `RETURNING` のある `INVOKE` でそこに至る場合。マニュアルがそれに何が渡されるかを述べていないためです。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
+- null のオブジェクト参照、したがって `NIL` へのメッセージ。それらは NilObject に送られ（10.6.1）、そのクラス nilobject は独自のメソッドを持ちます（clnill02）が、ページはそれらが何をするかを述べていません。
 - Base と Behavior のほかのメソッド：`basicnew`、残っているリファレンスの写しにそのページがありません。`className`、`description`、`display`、`respondsTo`、`implements`、`Name`、これらは CharacterArray のオブジェクトを必要とします。そしてその他すべて。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
-- オブジェクト参照の `INITIALIZE` と `REPLACING OBJECT-REFERENCE`。
 
 ### コマンドラインと環境
 

@@ -407,8 +407,10 @@ impl<'a> Machine<'a> {
                 (self.class_object(class)?, self.hierarchy(class)?)
             }
             Invoked::Object(p) => {
+                // "A null object handle is always taken to refer to the NilObject" (10.6.1), an
+                // object of the class library whose methods (clnill02) are not told.
                 let Some(object) = self.object_in(p)? else {
-                    return wrong(format!("a method is invoked on {}, which refers to no object", p.name));
+                    return wrong(format!("not supported: {name:?} to the NilObject, which {} refers to as it is null: nilobject of the class library is not executed", p.name));
                 };
                 if self.objects[object].is_gone {
                     return wrong(format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", p.name));
@@ -423,18 +425,8 @@ impl<'a> Machine<'a> {
             }
         };
         let is_class = self.objects[object].is_class;
-        let programs = self.programs;
-        for &k in &classes {
-            let found = programs.iter().position(|p| match &p.unit {
-                Unit::Method(m) => {
-                    let unit = p.parent.expect("a method is in a factory or object definition");
-                    programs[unit].parent == Some(k) && m.is_factory == is_class && m.name.eq_ignore_ascii_case(name)
-                }
-                _ => false,
-            });
-            if let Some(method) = found {
-                return self.enter_by_name(method, object, invoke, arguments);
-            }
+        if let Some(method) = self.method_by_name(&classes, is_class, name) {
+            return self.enter_by_name(method, object, invoke, arguments);
         }
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let what = if is_class { "the class object of" } else { "an object of" };
@@ -452,17 +444,37 @@ impl<'a> Machine<'a> {
         if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
             return self.of_library(m, object, invoke, arguments);
         }
-        // What "doesNotUnderstand" which a class has of its own gets, the manual does not tell.
-        let has_own = |k: &usize| self.programs.iter().any(|p| match &p.unit {
-            Unit::Method(m) => {
-                p.parent.is_some_and(|u| self.programs[u].parent == Some(*k)) && m.is_factory == is_class && m.name.eq_ignore_ascii_case("doesNotUnderstand")
-            }
-            _ => false,
-        });
-        match classes.iter().any(has_own) {
-            true => wrong(format!("not supported: \"doesNotUnderstand\" of {class_name}, which {what} {class_name} would get for {name:?}")),
-            false => wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run")),
+        // "If you want to create objects which can handle messages they don't understand, you
+        // can reimplement the "doesNotUnderstand" message", which Base sends "back to the
+        // object which originally received the message" (11.3.1). What it gets, the manual
+        // does not tell, so only one without parameters is executed, for an INVOKE without
+        // RETURNING, after which the program goes on after the INVOKE.
+        let all = self.hierarchy(class)?;
+        let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand") else {
+            return wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
+        };
+        let program = &self.programs[own];
+        if !program.parameters.is_empty() || program.returning.is_some() {
+            return wrong(format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets"));
         }
+        if let Returning::Item(to) = &invoke.returning {
+            return wrong(format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name));
+        }
+        self.enter_by_name(own, object, invoke, &[])
+    }
+
+    /// [MF] The method of this name, in any case, of the first of these classes which has one.
+    fn method_by_name(&self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
+        let programs = self.programs;
+        classes.iter().find_map(|&k| {
+            programs.iter().position(|p| match &p.unit {
+                Unit::Method(m) => {
+                    let unit = p.parent.expect("a method is in a factory or object definition");
+                    programs[unit].parent == Some(k) && m.is_factory == is_class && m.name.eq_ignore_ascii_case(name)
+                }
+                _ => false,
+            })
+        })
     }
 
     /// [MF] Calls a method, which gets the arguments as a program which is called does.

@@ -556,17 +556,18 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 
 - `OBJECT SECTION` 中的 `CLASS-CONTROL`，为每个类指定其文件；类按这个名字在本次运行的文件中查找。带 `INHERITS FROM` 和 `DATA IS PROTECTED`、`PRIVATE` 或 `RESTRICTED` 的 `CLASS-ID`。没有 `INHERITS` 的类是一个独立层次的根：它的类对象仍有元类 Behavior 的 `new`，但它的对象没有 Base 的方法（11.3）。
 - 类的 `WORKING-STORAGE`，由它的所有对象共享（11.5.2）；`CLASS-OBJECT` 及其 `OBJECT-STORAGE`，类对象为其层次中的每个类各有一份（11.4.1）；`OBJECT` 及其 `OBJECT-STORAGE`，每个对象一份，继承来的也是（11.3.2）。
-- 名字为字面量或单词的 `METHOD-ID`；`USING` 和 `RETURNING` 与被调用的程序相同（11.6.1），所以参数是 `BY REFERENCE`；`LOCAL-STORAGE`、`EXIT METHOD`。
-- 对类、对象引用、`SELF`、`SELFCLASS` 和 `SUPER` 的 `INVOKE`，方法名为字面量，或对通用对象引用放在数据项中；`USING` `BY REFERENCE`，对某个类的对象引用还可以 `BY CONTENT`；`RETURNING` 和 `GIVING`。方法按名字查找，不分大小写（因为 OOCTRL(+F) 会折叠名字），先在该类及其继承的类中，类对象再到 Behavior，然后到 Base。都没有时，Base 发送 "doesNotUnderstand"，运行结束（11.3.1）。
-- 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。
+- 名字为字面量或单词的 `METHOD-ID`；`USING`（也可以 `BY VALUE`）和 `RETURNING` 与被调用的程序相同（11.6.1，lrpdf9 的 13.1.13）；`LOCAL-STORAGE`、`EXIT METHOD`。
+- 对类、对象引用、`SELF`、`SELFCLASS`、`SUPER` 和 `NIL` 的 `INVOKE`，方法名为字面量或放在数据项中；`USING` `BY REFERENCE`、`BY CONTENT` 和 `BY VALUE`，`SELF`、`SELFCLASS` 和 `NIL` 也可以作实参；`RETURNING` 和 `GIVING`。与 ISO2002 不同，对 Micro Focus，`BY CONTENT`、`BY VALUE` 和数据项中的方法名适用于任何对象引用（lrpdf9 的 13.1.13，HRLHLHPDF90D）。方法按名字查找，不分大小写（因为 OOCTRL(+F) 会折叠名字），先在该类及其继承的类中，类对象再到 Behavior，然后到 Base。都没有时，Base 把 "doesNotUnderstand" 发回给该对象（11.3.1）：类自己定义的同名方法如果没有参数也没有 `RETURNING`，就会执行，之后程序从 `INVOKE` 之后继续；没有这样的方法时运行结束。
+- `NIL`，即 "an object reference referencing a nil object"，由 Checker 插入每个程序（11.7）：它为 null，因为 "An object handle with value x"0000" always refers to the NilObject"（14.2.1）。它在 Visual COBOL 中不是保留字（HRLHLHARES01U005），所以程序中有同名数据项时用的是该数据项。
+- 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。`INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR 下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
 - 类库中的：Behavior 的 `new`；Behavior 的 `initializeClass`，即 "Empty initialization method for classes"（clbeha0c）；`isClass`；`finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；`class`，即类对象；`copy` 和 `basicCopy`，浅拷贝；`equal`，是否为同一对象，以 1 或 0 表示（17.2.1）；`hash`，"the object reference to the object"（17.3），这里是 Cobaltite 自己的编号。
 
 以下内容会被拒绝：
 
-- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；`BY VALUE` 的实参和形参；`INVOKE` 的 `ON EXCEPTION`，Micro Focus 的手册中没有它；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
-- 类自己定义的 "doesNotUnderstand"，因为手册没有说明它得到什么；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
+- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；`INVOKE` 的 `ON EXCEPTION`，Micro Focus 的一般格式中没有它（HRLHLHPDF90D）；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- 类自己定义的、带参数或 `RETURNING` 的 "doesNotUnderstand"，或者带 `RETURNING` 的 `INVOKE` 走到它时，因为手册没有说明它得到什么；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
+- 发给 null 对象引用（因而也包括 `NIL`）的消息：它们发给 NilObject（10.6.1），其类 nilobject 有自己的方法（clnill02），但页面没有说明这些方法做什么。
 - Base 和 Behavior 的其他方法：`basicnew`，留存的参考副本中没有它的页面；`className`、`description`、`display`、`respondsTo`、`implements` 和 `Name`，它们需要 CharacterArray 的对象；以及其余所有方法。类库的其他类列在 [todo.md](../todo.md) 中。
-- 对象引用的 `INITIALIZE`，以及 `REPLACING OBJECT-REFERENCE`。
 
 ### 命令行和环境
 

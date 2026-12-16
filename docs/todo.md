@@ -522,13 +522,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 
 
-Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
-
-- `INITIALIZE` of object references and `REPLACING OBJECT-REFERENCE` are refused, though objects of Micro Focus
-  are executed now. What `INITIALIZE` does to them is told (HRLHLHPDF90B, the same in Visual COBOL and
-  Enterprise Developer 3.0 to 11.0): `NULL` with `INITPTR`, and `FASTINIT` copies them like pointers; it is to be
-  done as for pointers, also in groups.
-
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
@@ -565,10 +558,11 @@ Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol
 are executed with Base and Behavior, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- `NIL`, "an object reference referencing a nil object", and the data item which each class of `CLASS-CONTROL` has with
-  its name (11.7), which need NilObject and class objects as data.
-- `WITH DATA`, `EXTEND`, the `PROCEDURE DIVISION` of a class, `BY VALUE`, OOCTRL, a "doesNotUnderstand" of a class's
-  own, and the methods of Base and Behavior listed in compatibility.md.
+- The data item which each class of `CLASS-CONTROL` has with its name, "the object handle for the class" (11.7),
+  which needs class names as values outside `INVOKE`.
+- `WITH DATA`, `EXTEND`, the `PROCEDURE DIVISION` of a class, OOCTRL, a "doesNotUnderstand" of a class's own with
+  parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
+- Messages to null, which go to the NilObject: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
@@ -583,7 +577,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Exceptionmanager, MessageFileHandler, event | Exceptions of the class library are raised with texts from message files, which are not here, and handled by registered methods. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
-| nilobject | The class of `NIL`, see above. |
+| nilobject | The class which gets the messages to a null object reference and to `NIL` (10.6.1); its methods (`asParameter`, `copy`, `equal`, `finalize`, `new` and others, clnill02) have pages without a description of what they do. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
