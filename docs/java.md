@@ -249,7 +249,9 @@ interpreter decides what is right, and the tests compare with it.
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
-  comparator which takes its part out of the text of the record. If the records
+  comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
+  (`Cobol.fromZonedAsRead`): of each character only the last four bits count, so characters which are not digits are
+  numbers too, and one whose last four bits are more than 9 ends the program. If the records
   have different lengths each keeps the spaces at its end which belong to it, but by the
   rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
