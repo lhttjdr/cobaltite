@@ -149,7 +149,9 @@ text cut in characters for `PIC N`, the SQLCA which MODE=ORACLE needs in the sco
 with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR, VARRAW, RAW, LONG RAW, LONG VARCHAR
 and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
 [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
-COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
+COMMON_PARSER, DEFINE, NESTED and ORACA. With ORACA=YES the ORACA is filled after each statement:
+the text, the file and the line of the statement; the statistics of the cursor cache are not known
+after COMMIT and ROLLBACK, as there is no database. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
 `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
 Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which,
 cursor variables in dynamic SQL, which the manual does not support, and those in
@@ -569,6 +571,21 @@ does not have yet, by the Language Reference of that version: `TRIM` with `IBM:6
 those of 5.2, as the Migration Guide of 6.4 tells what 5.1 changed. Of a version which is not among these,
 the functions are not known, and every one is refused.
 
+For Micro Focus the same goes by the level of `MFLEVEL` in `syntax` (`syntax = "MF:21"`), with the
+functions of its Language References (`OF_MF` in `crates/cobaltite-ir/src/functions.rs`). Net Express 3.0,
+3.1 and 4.0, Server Express 2.0 and Visual COBOL and Enterprise Developer 3.0 and 4.0 (levels 11 to 19)
+have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`). 5.0 (level 20) adds `ULENGTH`, `UPOS`, `USUBSTR`,
+`USUPPLEMENTARY`, `UVALID` and `UWIDTH`; 6.0 (21) `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `HEX-OF`,
+`HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, and `BOOLEAN-OF-INTEGER` and
+`INTEGER-OF-BOOLEAN`, which have pages but no line in the table; 7.0, of the same level, `TEST-DATE-YYYYMMDD`
+and `TEST-DAY-YYYYDDD`; 8.0 (22) `COMBINED-DATETIME`, the five `FORMATTED-` functions,
+`INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
+and `UUID4`; 9.0 `CONTENT-OF`, which only its books have, not those of 10.0 and 11.0. A level has the
+functions of all its products. Levels 13 to 18 (Net Express 5.0 to 6.0, Visual COBOL R1 to 2.2), whose
+books are not here, are taken to have the 56 of the levels before and after them. Below level 11 the
+functions are not known (the books of Object COBOL 4.1 here have no chapter on them), and every one is
+refused. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
 large for such an item there is a size error, which cobc finds only if it has as many digits
@@ -958,7 +975,7 @@ one they are refused. In a project, the current folder is that of the project. `
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
-In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. What is left out is reported at the word before it, as a missing period, or at the first word of the source. What is checked is the source with its copybooks in it, so a header left out before a `COPY` is reported unless the copybook has it; only when the copybook is not found is that not known, and then the missing copybook is reported instead. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
+In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. What is left out is reported at the word before it, as a missing period, or at the first word of the source. What is checked is the source with its copybooks in it, so a header left out before a `COPY` is reported unless the copybook has it; only when the copybook is not found is that not known, and then the missing copybook is reported instead. `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"` with `FLAGAS"S"` or `"E"` report by the icons on the boxes (HRLHLHNOTN): ANS85 has what has the icon `ANS85`; COBOL370 has that, `VSC2` and `COB370`, OS390 also `OS390`, ENTCOBOL also `ENT`; ISO2002 has `ANS85` and `ISO2002`; MF has all, as "developing solely for your COBOL environment you can use any feature" (lrfrnt of Net Express 4.0), so it reports nothing of the boxes. So `UNEQUAL` is reported for all but MF, `BY VALUE` of `CALL` for ANS85 and ISO2002, and `SET ... TO FALSE` for ANS85, COBOL370 and OS390. Each mark of the grammar has the icons of its box, or of the line of icons over its page; some were found in other versions (inline `PERFORM` boxed in Object COBOL 4.1, `END-UNSTRING` in the diagram of HRLHLHPDFC0B). Five marks have none, so what they mark is not reported for these: the `ID` header of a property definition, `VOLATILE` of a data description entry and `INITIALIZE ONLY`, which no version boxes, and `END-DELETE` (two marks), of which only a rule has the icon `ANS85`; Enterprise Developer and Visual COBOL 3.0 to 11.0, Net Express 3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1 were searched. Boxes which no part of the grammar holds alone are not reported either. What the rest of the program tells, below, is reported for these too, by the icons of each box: an arithmetic expression as a subscript (`ISO2002`, `MF`; without the `REPOSITORY` paragraph, which has `ISO2002` alone, a name with parentheses is a table), a data name after an index name (`MF`), a split key in `READ` (`ISO2002`, `MF`) and in `START` (`MF`), a procedure pointer in `CALL` (`MF`, `COB370`), `NOT INVALID KEY` and `END-WRITE` of a sequential file (`MF`), a line sequential file (`MF`, `XOPEN`), `RECORDING MODE` of a relative or indexed file (`MF`), `EXTERNAL`, `DYNAMIC` and `FILE STATUS` of a sort file (`MF`), and `RECORDING MODE`, `DATA RECORDS` and data names in `LABEL` of a report file (`OSVS`; `OSVS` and `MF`; `OSVS`). What syntax reported already holds is not reported again. A relative subscript of a data name has `ANS85` (GUID-651DDF89), which all of them have. `ID` for `IDENTIFICATION` of a program is reported for none of the dialects of FLAG: its box has `OSVS`, `VSC2` and `MF` (HRLHLHPDZ113IMG, GUID-B2F1DD02). `COMMAND-LINE`, `ARGUMENT-NUMBER` and `ARGUMENT-VALUE` after `ACCEPT ... FROM` are reported for OSVS, DOSVS and VSC2 and have `MF` and `XOPEN`: the box of a function name there has `OSVS`, `VSC2` and `MF`, but these names are not in the table of the function names of OS/VS COBOL and VS COBOL II (HRLHLHPDF205), and their rules have `MF` and `XOPEN` (HRLHLHPDF801). `THREAD-LOCAL` of a file description has `MF`, as its own page (HRLHLHPDF40O), format 3 and its rules have, though the diagram of format 1 shows `ANS85` (the same image in all versions). `PASSWORD` is taken by Micro Focus with `OSVS`, `DOSVS` or `VSC2` also where its box, after a record key, does not put it, as it is a comment there (HRLHLHPDF209). `FLAG"SAA"`, `"MVS"` and `"ANS74"` have no icon and no manual has `FLAG"XOPEN"`, so these and the others with `FLAGAS"S"` or `"E"` are refused.
 What the grammar cannot tell is found from the rest of the program: a split key (`K` of `RECORD KEY IS K = A B`) in `READ` and `START` (READ format 5, START format 2); a procedure pointer as the program of `CALL` (GUID-53ED6D97); a data name after `+` or `-` of an index name in a subscript, which a constant of level 78 is not (HRLHLHCLANU045F002); and, for `FLAG"VSC2"` with `VSC2"3"` or `"4"`, the default, `NOT INVALID KEY` and `END-WRITE` of a `WRITE` to a file which is not relative, indexed or line sequential, which only format 3 has (HRLHLHPDFC33IMG; format 4 has them for all). A procedure division without its header (HRLHLHPDF602IMG) is reported at the word before it; it is taken only after another part of the program, up to the end of the program, and in fixed and variable format only from a word in area A, the name of a paragraph or section or `DECLARATIVES`; so statements alone, as in a copybook, are no program, and what a division before it could not take is not tried as one. A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.` (HRLHLHPDFX05IMG; directive `PROGID-COMMENT`, HRCDRHCDIR94), is reported at its first word; it begins in area B with a word which is not `IS`, `AS` or one of the words of the attributes, and ends at the end of the line in free format, or before a word which starts another paragraph or division there, as free format has no area A, and before the next word in area A otherwise (Net Express 3.1, lrpdfx), so `REPLACE OFF.` in area A after it stays a statement. Function names are `C01` to `C12` (HRLHLHPDF205). An arithmetic expression as a subscript, as `T(I * 2)`, is reported: with these `FLAG`s no function can be defined (the `REPOSITORY` paragraph, prototypes and definitions are reported), so a name with parentheses after it and without `FUNCTION` is a table (HRLHLHCLANU045F004). `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C` and `TEST-NUMVAL-F` are reported as `ABS` is: their diagrams have no box, but their pages begin with the icons `ISO2002`, `ENT` and `MF` (GUID-5166B535, BDDC067E, 3BEA678D, 65449310 of Visual COBOL and Enterprise Developer 6.0 to 11.0). Data names in the `LABEL` clause of the file description of a report are reported for `VSC2`, as their box has the icon `OSVS` alone (HRLHLHRWRI01IMG, the same in all 18 versions here).
 With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object COBOL 4.1): at level 1 a scope terminator is reported in a statement which has no conditional phrase, as `END-ADD` without `ON SIZE ERROR`; at levels 1 and 2 also `NOT` phrases, `CLASS` and `SYMBOLIC CHARACTERS`, and `ALSO` of `EVALUATE` at level 1. `END-IF`, `END-EVALUATE`, `END-PERFORM` and `END-SEARCH` stay at every level: what these statements have are conditional expressions (lrglos of Net Express 3.1), not conditional phrases, whose examples are `AT END` and `ON SIZE ERROR`, and the diagram of `IF` has `END-IF` with the icon `VSC2`. Level 4 is the same as level 3: the page of Object COBOL 4.1 and Server Express 1.0 says so, and the table of reserved words has the same words for both.
 
@@ -987,20 +1004,69 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `"INCLUDED"`, `"LEADING-SEPARATE"`, and `"TRAILING-SEPARATE"` or `"SEPARATE"` place the sign of items without a
   `SIGN` clause, unless there is `NUMERIC SIGN` (the rule `storage.default-sign`). `CHARSET"ASCII"` sets
   `SIGN"ASCII"` and `DEFAULTBYTE"32"` (HRCDRHCDIR1T). Refused are `SIGN` with `acu`, `mbp` and `realia`, whose
-  characters the page does not give, with `ncr` and `vax`, which change `COMP-3` as well, and `CHARSET"EBCDIC"`, as
-  literals, data and the order of characters are ASCII here. So are the dialects which set it, as `DIALECT"OSVS"`.
+  characters the page does not give, and with `ncr` and `vax`, which change `COMP-3` as well.
+- `CHARSET"EBCDIC"` of Micro Focus (HRCDRHCDIR1T; 8.11 of the Programmer's Guide to Writing Programs of Server
+  Express 2.0, prnals): data and literals are EBCDIC, "exactly the same as it would when compiling with a mainframe
+  compiler", and are converted to ASCII only where they leave the program. It sets `DEFAULTBYTE"0"` at once, so data
+  without `VALUE` is low values, and `SIGN"EBCDIC"` and `NATIVE"EBCDIC"` at the end, so that nothing after it changes
+  them. The code pages are those of the default `MFCODESET"0437"`: EBCDIC CCSID 37 and the PC code page 437
+  (HHDATHCONF03 of Visual COBOL 8.0). The table is that of IBM CDRA for them, package `002501B5`, the files
+  `01B50025.S-RC-D` and `002501B5.S-RC-D`, variant `S-RC-D` (round trip, the default of CDRA), from `cdctables.zip`
+  of IBM, downloaded 2026-12-17 (the SHA-256 are in [reference](../reference/README.md) and in
+  [charset.rs](../crates/cobaltite-runtime/src/charset.rs)). The two tables are inverse to each other, so all 256 bytes are
+  converted and come back as they were; "ASCII" beyond 0x7F is the code page 437, which the manual names (8.11). A
+  literal with characters beyond ASCII is refused, as the manual takes the source in that code page, and which of its
+  characters those of the source in UTF-8 are is not known here.
+  - Literals, figurative constants, `VALUE`s and what the runtime makes, as spaces for padding and the digits of
+    numbers, are EBCDIC: `"A"` is `X"C1"`, `SPACE` `X"40"`, `ZERO` `X"F0"`. A hexadecimal literal is the bytes it gives.
+  - Zoned numbers have the digits `X"F0"` to `X"F9"` and the sign in a digit as on the mainframe: `X"C0"` to `X"C9"`
+    for positive numbers, `X"D0"` to `X"D9"` for negative ones (HRLHLHCLANU933); a separate sign is `X"4E"` or `X"60"`.
+    A digit with the sign of `SIGN"ASCII"` is not read then, as `SIGN` tells that only of ASCII data.
+  - Characters compare by their bytes, the order of EBCDIC: lower case letters, upper case letters, then digits
+    (8.11.3). `ALPHABET … IS NATIVE` is that order; `STANDARD-1`, `STANDARD-2` and `ASCII` are refused with it.
+  - `DISPLAY` and `STOP` with a literal convert what they show to ASCII, `ACCEPT` converts what it gets to EBCDIC,
+    also for a number. The name of a program in an item is converted for `CALL`, `CANCEL` and `SET … TO ENTRY`; a
+    literal is the name itself.
+  - "Both the called and the calling programs must be compiled with the same setting for the CHARSET directive"
+    (8.11.1). So a run has one set of characters, and `run` and compiled programs refuse programs with both.
+  - The table of the DISPLAY format (HRLHLHACHA01) has `(` and `)` for `X"C0"` and `X"D0"` in the manuals of Net
+    Express 3.1, Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0, but `{` and `}` in those of Object COBOL 4.1
+    and Server Express 2.0 (lracha). `{` and `}` are taken: the table of signs gives them for these bytes
+    (HRLHLHCLANU933), and so does CDRA, while `(` and `)` are `X"4D"` and `X"5D"` in CCSID 37.
+  - Indexed files: 8.11.3 counts "writing data to indexed files" among what the order of EBCDIC changes, while the page
+    `NATIVE` (HRCDRHCDIR4I of Visual COBOL 11.0) says "索引ファイルの場合は、キーが常に ASCII 照合順序で並べられています"
+    (keys of indexed files are always in the order of ASCII). We read the page `NATIVE` as about `NATIVE"EBCDIC"`
+    with ASCII data, and 8.11.3 as about EBCDIC data: in both the keys are in the order of their stored bytes, which
+    are EBCDIC with `CHARSET"EBCDIC"`. Files are refused for now.
+  - Refused for now, with the reason: files, `SORT` and `MERGE`, edited, national and DBCS items, intrinsic functions,
+    the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
+    data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects,
+    declaratives and debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
+    compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
+  - The dialects which set it, as `DIALECT"OSVS"`, are still refused, as their other directives are not taken yet.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
   the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
   the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files.
-- In strict mode, the directives `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `SAA`, `ISO2002` and `BS2000` of Micro Focus
-  reserve the words of the columns `C370`, `ENT`, `MVS`, `OS390`, `SAA`, `I2` and `BS` of the table of reserved words
+- In strict mode, the directives `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `SAA`, `ISO2002`, `BS2000` and `XOPEN` of Micro Focus
+  reserve the words of the columns `C370`, `ENT`, `MVS`, `OS390`, `SAA`, `I2`, `BS` and `XO` of the table of reserved words
   (HRLHLHARES01U005), as `OSVS`, `DOSVS` and `VSC2` do theirs; `COBOL370` and `SAA` without a level are level 2
   (HRCDRHCDIR8L, 97). Whether or not their `DIALECT` is refused, the words follow its page (HRCDRHCDIRB0 to BC):
-  `DIALECT"MF"` leaves `MVS`, `ISO2002` and `BS2000` as they are, as its page does not have them. The words of `XOPEN`
-  are not kept, as its levels are 3 and 4 (HRCDRHCDIR7E) and the column `XO` has 1 and 2; neither are those of `MS`
-  and `DG`.
+  `DIALECT"MF"` leaves `MVS`, `ISO2002` and `BS2000` as they are, as its page does not have them. `XOPEN` has the
+  levels 3 and 4 (HRCDRHCDIR7E) and the column `XO` the levels 1 and 2, but each word of the column has both, and the
+  column of Net Express 4.0 (lrares) has no levels, so the level does not change the words. `MS` and `DG` reserve
+  the columns `MS` and `DG`. `MS` has the levels 1 and 2, as has its column, where 33 words are of level 2 alone;
+  `MS` without a level is `MS"2"`, and `IBM-MS` and `PC1` are `MS"1"` (HRCDRHCDIR4H of Visual COBOL 8.0, the only
+  manual here with the page; 3L and 52 of 11.0). `DG` has no levels (HRCDRHCDIR2O). These columns are the same in Visual
+  COBOL and Enterprise Developer 6.0 to 11.0; 3.0 to 5.0 have the names of SQL types and some words of the screen
+  more, and Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 give all words of `MS` as `MS2`,
+  without `DG`. The pages of `DIALECT` all have `NOMS`, `NOIBM-MS`, `NOPC1` and `NODG`. `run` and `java` still refuse
+  `MS`, `IBM-MS` and `PC1`: their pages do not tell what else they change for Microsoft COBOL V1 and V2 or IBM COBOL 1.00.
+- Micro Focus does not reserve `COLUMNS` (HRLHLHARES01U005), and its report writer has only `COLUMN NUMBER`
+  (HRLHLHRWRI0S). A word after a level number which an integer follows is not taken as a name, so
+  `05 COLUMNS 1 PIC X` in a report is the column clause of ISO 2002, which strict mode reports, and not a parse error;
+  `05 COLUMNS COLUMN 1 PIC X` and `05 COLS COLUMN 1 PIC X` declare `COLUMNS` and `COLS`.
 - Visual COBOL 11.0 renamed `MFLEVEL` and `MF` to `LANGLEVEL`, `MFCOMMENT` to `ALTCOMMENT` and `MFSYNC` to `SYNC`,
   and the value `"MF"` to `"ROCKET"` in `ARITHMETIC`, `COPYSEARCH`, `DIALECT`, `FLAG`, `FP-ROUNDING`, `PERFORM-TYPE`
   and `SIGN`; the old names still work and do the same ("What was new in 11.0", page 28 of the Cumulative Changes of
@@ -1214,6 +1280,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `OPTIONAL` files | ✔ |
 | Switches: `UPSI-0` to `UPSI-7`, for GnuCOBOL also `SWITCH-0` to `SWITCH-36` | ✔ at first off, or as told by `--switches` or `--input` |
 | Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page; for Micro Focus `C01` to `C12`, `S01` to `S05` and `CSP` act as `AFTER ADVANCING 1 LINE` |
+| Concatenation expressions (`&`) | ◐ of literals and constants of level 78, for Micro Focus and GnuCOBOL: one literal with their values one after the other, with a figurative constant as one character of the class of the others; not of alphanumeric and national literals together, of numbers, or with a figurative constant with `ALL`, and for Micro Focus not with more than 160 characters (HRLHLHCLANU014F006; cobc 3.2 takes more, also with `-std=mf`). Those with other operands are of managed COBOL, and refused with the reason: it converts an operand which is no string by `ToString` or `toString` (GUID-CF8F85BD of Visual COBOL 8.0, the only version which says so), and what that gives for a `PIC X` item, with or without its trailing spaces, or for a number, no Language Reference of Visual COBOL or Enterprise Developer 3.0 to 11.0 tells; the older ones have only literals. These are parsed, and their names checked |
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
 | `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
@@ -1291,7 +1358,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ◐ the same as with `cobaltite run`, also `USE GLOBAL` ones of a program around the one of the file. That one is needed again before it has come to its end is only found while it was performed after an error, not while a `PERFORM` executes it |
-| `ALTER`, `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` of Micro Focus | ✘ |
+| `ALTER`, `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |
@@ -1361,6 +1428,12 @@ description of their input; each gives the report which `cobaltite run` gives.
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
 | Executing programs for `ISO:1985`, `IBM` and `GC` | COBOL 85 test suite (NIST), 403, 392 and 403 programs which test themselves | all are executed to the end, with 9,582 tests passed and none failed for `ISO:1985`, 9,435 and none for `IBM`, 9,546 and 35 for `GC`, where GnuCOBOL does otherwise than the standard. For `IBM` 11 more are left out, for modules which it does not have; [details](todo.md#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, 150 with records of different lengths, 100 with files with keys, 8,900 statements with functions which have no exact result (and 8,900 for `IBM`), 500 with extreme values for them, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
+
+The messages of the syntax are compared too. "Incomplete parse" is just after the last token which was
+matched, as in Koopa, and that can be lines before the text which could not be parsed, such as
+the period after the name of a paragraph. The command line therefore adds where that text starts
+("The text which could not be parsed starts at 9:5."), and the editor and the language server mark
+the error there.
 
 ## Platforms
 

@@ -151,6 +151,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let text = "not supported in Java: signs in digits as IBM has them (SIGN\"EBCDIC\")";
             errors.extend(syntax::error::<()>(&p.node, text).err());
         }
+        for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic == Some(true)) {
+            errors.extend(syntax::error::<()>(&p.node, "not supported in Java: EBCDIC data (CHARSET\"EBCDIC\")").err());
+        }
         let first = programs.len();
         programs.extend(nest::programs(m, l, first));
     }
