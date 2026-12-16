@@ -332,6 +332,15 @@ Method 4 在这里的其他做法：
 
 `WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。
 
+### 被拒绝的 Pro*COBOL 语句
+
+以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
+
+- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
+- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本和 FOR 子句（G 7-12）也没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- `USING` 中没有表，或者同时有表和标量的 `FOR :n OPEN`。手册只说 `FOR` 设定表元素的个数（G 7-12）。宿主变量要么全是标量要么全是表，这一点手册是对 INSERT、UPDATE、DELETE 和 SELECT INTO 说的（Table 7-1、7-13）；对 `OPEN ... USING`，10.2、其他版本以及 Precompilers 1.8 Programmer's Guide 都没有说。
+- 作为 INSERT、UPDATE 和 DELETE 的表的子查询，其中不只有列名、一个表和 WHERE 子句。SQL Language Reference 23（CREATE VIEW）不允许修改带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、MODEL、CONNECT BY 或 START WITH 子句、列列表中有表达式或子查询，或者带连接的视图，除非它有 INSTEAD OF 触发器。连接在某个表是 key-preserved 时也可以修改，但这取决于数据库的键，这里不知道。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。

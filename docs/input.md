@@ -597,6 +597,30 @@ statements of the program units after the one it is in, until another `WHENEVER`
 condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
 names is one of the program with the statement; with none of that name there, it is not defined.
 
+### Statements of Pro*COBOL which are refused
+
+These are refused, with the reason, because the manuals do not say what they do. "G" is the
+Pro\*COBOL 10.2 Programmer's Guide.
+
+- `WHENEVER ... DO CALL` of a name without quotes. The manual says only that the name "may have to be
+  in double quotes" (G 8-13), and its example has them. The Programmer's Guide of 8.1.5 to 26 has the
+  same sentence; the Release Notes of 12.1 to 23, the Getting Started guides and the Pro\*COBOL 1.8
+  Supplement do not mention it, and in the Precompilers 1.8 Programmer's Guide DO CALL is for FORTRAN.
+  None says what a name without quotes is.
+- Tables of host variables in `RETURNING ... INTO`. The manual does not tell how they are used (G 5-7,
+  E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 or the FOR clause (G 7-12). The SQL Language
+  Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
+- `FOR :n OPEN` without tables in `USING`, or with both tables and scalars there. The manual tells only
+  that `FOR` sets the number of table elements (G 7-12). That host variables are all scalars or all
+  tables it says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it
+  says nothing, in 10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide.
+- A subquery as the table of INSERT, UPDATE and DELETE with more than names of columns, one table and a
+  WHERE clause. The SQL Language Reference 23 (CREATE VIEW) does not let a view with a set operator,
+  DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH
+  clause, an expression or a subquery in its list of columns, or a join, be changed unless it has
+  INSTEAD OF triggers. A join can also be changed where a table is key-preserved, which depends on the
+  keys of the database and is not known here.
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a
