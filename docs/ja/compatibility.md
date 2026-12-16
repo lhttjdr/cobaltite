@@ -672,7 +672,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Java への変換
 
-`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC` および `--dialect ISO:1985` の規則のほぼすべてに従います。別の規則を必要とするプログラムは、`run.data-without-value = "spaces"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。
+`cobaltite java` は各プログラムから Java 17 以降用のクラスを一つ作り、サポートしていないものを含むプログラムを拒否（エラーに）します。`--dialect IBM` の規則と、`--dialect GC`、`--dialect ISO:1985` および `--dialect MF` の規則のほぼすべてに従います。Micro Focus では、`VALUE` のないデータが空白であること、40 桁の算術、数値の `DISPLAY`、数値の最後のバイトを符号ごと保持する `COMP-5` と `COMP-X` も含みます。別の規則を必要とするプログラムは、`run.files.line-sequential = "micro-focus"` のように規則の名前を示して拒否されます：[todo.md](../todo.md#translating-to-java) を参照してください。
 
 | | 状態 |
 | --- | --- |

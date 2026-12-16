@@ -3,7 +3,7 @@
 //! where they matter.
 
 use cobaltite_ir as ir;
-use cobaltite_ir::{FirstValue, Operation, Precision};
+use cobaltite_ir::{Operation, Precision};
 use cobaltite_runtime::files::Organization;
 use cobaltite_runtime::{Kind, Repr};
 
@@ -53,12 +53,6 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     };
     let rules = &p.rules;
     let start = position(&program.node);
-    if rules.first_value == FirstValue::Spaces {
-        add(&start, "data", "data-without-value", "spaces");
-    }
-    if rules.precision == Precision::Forty {
-        add(&start, "computing", "arithmetic", "40-digits");
-    }
     if rules.precision == Precision::Limited31 {
         add(&start, "computing", "arithmetic", "limited-31");
     }

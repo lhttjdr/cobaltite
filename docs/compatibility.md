@@ -1203,8 +1203,10 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 
 `cobaltite java` makes a class of each program, for Java 17 or later, and refuses a
 program with anything which is not supported. It follows the rules of
-`--dialect IBM`, and nearly all of those of `--dialect GC` and `--dialect ISO:1985`. A program which needs another one
-is refused with the name of the rule, such as `run.data-without-value = "spaces"`: see
+`--dialect IBM`, and nearly all of those of `--dialect GC`, `--dialect ISO:1985` and `--dialect MF`. For Micro
+Focus these are also data without a `VALUE`, which has spaces, arithmetic with 40 digits, its `DISPLAY` of numbers, and
+`COMP-5` and `COMP-X`, which keep the last bytes of a number with its sign. A program which needs another one
+is refused with the name of the rule, such as `run.files.line-sequential = "micro-focus"`: see
 [todo.md](todo.md#translating-to-java).
 
 | | State |
