@@ -238,18 +238,36 @@ fn lines_of_micro_focus() {
 fn optional_files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-mf-{}-optional", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
+    // `ASSIGN TO 'path'` in fixed format, continued over lines where the literal does not end
+    // before column 72. The temp folder of Windows makes the path long enough to need that.
+    let assign = |name: &str| {
+        let path = folder.join(name).display().to_string();
+        // The clause begins in column 12, so the text of the literal begins in column 23 and
+        // 50 columns are left; a continuation begins its text in column 13, with 60 left.
+        let (first, next) = (72 - 23 + 1, 72 - 13 + 1);
+        if path.len() < first {
+            return format!("           ASSIGN TO '{path}'\n");
+        }
+        let (head, mut rest) = path.split_at(first);
+        let mut out = format!("           ASSIGN TO '{head}\n");
+        while rest.len() >= next {
+            let (part, tail) = rest.split_at(next);
+            out += &format!("      -    '{part}\n");
+            rest = tail;
+        }
+        out + &format!("      -    '{rest}'\n")
+    };
     let source = |set: &str, optional: &str, procedure: &str| {
         let lines = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-             SELECT {optional} F\n    ASSIGN TO '{f}'\n    FILE STATUS S.\n\
-             SELECT {optional} K\n    ASSIGN TO '{k}'\n    ORGANIZATION INDEXED RECORD KEY KR FILE STATUS S.\n\
+             SELECT {optional} F\n@ASSIGN F@\n    FILE STATUS S.\n\
+             SELECT {optional} K\n@ASSIGN K@\n    ORGANIZATION INDEXED RECORD KEY KR FILE STATUS S.\n\
              DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\nFD K.\n01 KR PIC X(4).\n\
              WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN.",
-            f = folder.join("F").display(),
-            k = folder.join("K").display(),
         );
         let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
-        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+        let lines = lines.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        set + &lines.replace("       @ASSIGN F@\n", &assign("F")).replace("       @ASSIGN K@\n", &assign("K"))
     };
     let execute = |set: &str, optional: &str, procedure: &str| {
         for name in ["F", "K"] {
