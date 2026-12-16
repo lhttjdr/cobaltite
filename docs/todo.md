@@ -631,13 +631,18 @@ no list there, although their pages say that they only change the reserved words
 the grammars: `Dialect::with_directives` applies them to the words of GnuCOBOL only, and for Micro Focus it goes by
 `WordDirectives`.
 
-Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
-`sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
-COBOL 4.1, of which 279 files are there. Not fetched at all: Net Express 3.1 (but two pages), 4.0, 5.0, 5.0 WrapPack 3,
-5.1 WrapPack 1 and 6.0; Server Express 1.0, 2.0 (but one page), 2.0.11 SP1, 2.2 SP1, 4.0, 4.0 SP2, 5.0 (but four pages), 5.1 and 6.0;
-Mainframe Express 2.0, 2.5 SP1 and 3.0; Object COBOL 4.1.20 for UNIX and the Object COBOL Developer Suite 4.1.40
-and 4.2; the infocenter of Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for UNIX
-(`list-see60ux.tsv`). Then `reference/README.md` needs a line for each new folder.
+Old manuals of Micro Focus from the Wayback Machine are fetched by
+[tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
+for the Language References, and `sh tools/mf-manuals/jobs-guides.sh` for the File Handling, Programmer's
+Guide and Error Messages books. On 2026-12-16 these are there: Net Express 3.0, 3.1 and 4.0; Object COBOL 4.1
+(with its Programmer's Guide, File Handling, Error Messages and User Interface) and Object COBOL 4.1.20 for
+UNIX (File Handling and Programmer's Guide); Server Express 1.0 and 2.0 (with the same books). A download was
+still going on (its log is in the temporary folder): the rest of the queue of `jobs.sh` is Net Express 5.0,
+5.0 WrapPack 3, 5.1 WrapPack 1 and 6.0; Server Express 2.0.11 SP1, 2.2 SP1, 4.0, 4.0 SP2, 5.1 and 6.0;
+Mainframe Express 2.0, 2.5 SP1 and 3.0; the Object COBOL Developer Suite 4.1.40 and 4.2; the infocenter of
+Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for UNIX (`list-see60ux.tsv`).
+`reference/README.md` has a line for each new folder; `reference/SHA256SUMS` was made on 2026-12-16 and is made
+again when the download has ended.
 
 Next, decided on 2026-12-16: fetch these, and then search them for the rules of Micro Focus for executing
 programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol)), the way `DISPLAY` shows

@@ -16,10 +16,13 @@ is from. We take facts from them, never their text.
 | `micro-focus/visual-cobol-8.0-ja/*.html`, `*.png` | Micro Focus Visual COBOL 8.0 for Eclipse, in Japanese: the whole Language Reference with the pages it links to, and pages of other books which were needed: compiler directives (`HRCDRHCDIR…`), messages (`HRERRHSERR…`, `COBCH…`), OpenESQL and JVM COBOL. `toc.tsv` lists the title of every page. | `https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/<page>` | 2026-12-14, 2026-12-15 |
 | `micro-focus/visual-cobol-<v>-ja/*` for 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0 | Rocket (Micro Focus) Visual COBOL for Eclipse, in Japanese: the Language Reference with the pages it links to, and from 5.0 on `toc.tsv` | `https://www.amc.rocketsoftware.co.jp/manuals/VC<v>/Eclipse/<page>`, `<v>` without the point (`VC30` … `VC110`) | 2026-12-15 |
 | `micro-focus/enterprise-developer-<v>-ja/*` for 3.0 to 11.0 | Rocket (Micro Focus) Enterprise Developer for Eclipse, in Japanese: the same | `https://www.amc.rocketsoftware.co.jp/manuals/ED<v>/Eclipse/<page>` (`ED30` … `ED110`) | 2026-12-15 |
-| `micro-focus/net-express-3.1/*` | Micro Focus Net Express 3.1: two pages of the Language Reference so far. [tools/mf-manuals](../tools/mf-manuals/README.md) fetches the rest of it, and the books of Net Express 4.0 to 6.0, Server Express, Mainframe Express and Object COBOL which the Wayback Machine has | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/net-express/nx31books/<page>`; `sources.tsv` in the folder gives the address of each file | 2026-12-15 |
-| `micro-focus/net-express-3.0/*` | Micro Focus Net Express 3.0: chapters of the Language Reference (`lr…`), of File Handling (`fh…`) and of Dialog System for character mode (`dc…`) | `http://web.archive.org/web/2021id_/https://www.microfocus.com/documentation/net-express/nx30books/<page>` | 2026-12-15 |
-| `micro-focus/object-cobol-4.1/*` | Micro Focus Object COBOL 4.1 for UNIX: the same, and chapters of the Programmer's Guide (`pr…`) and of the User Interface (`ui…`) | `http://web.archive.org/web/2021id_/https://www.microfocus.com/documentation/object-cobol/oc41books/<page>` | 2026-12-15 |
-| `micro-focus/server-express-2.0/mgrunt.htm` | Micro Focus Server Express 2.0: the migration guide on run-time triggers | `https://web.archive.org/web/2022id_/https://www.microfocus.com/documentation/server-express/sx20books/mgrunt.htm` | 2026-12-15 |
+| `micro-focus/net-express-3.1/*` | Micro Focus Net Express 3.1: chapters of the Language Reference (`lr…`) and of File Handling (`fh…`). [tools/mf-manuals](../tools/mf-manuals/README.md) fetches the rest of it, and the books of Net Express 4.0 to 6.0, Server Express, Mainframe Express and Object COBOL which the Wayback Machine has | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/net-express/nx31books/<page>`; `sources.tsv` in the folder gives the address of each file | 2026-12-15, 2026-12-16 |
+| `micro-focus/net-express-3.0/*` | Micro Focus Net Express 3.0: chapters of the Language Reference (`lr…`), of File Handling (`fh…`) and of Dialog System for character mode (`dc…`) | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/net-express/nx30books/<page>`; `sources.tsv` | 2026-12-15, 2026-12-16 |
+| `micro-focus/net-express-4.0/*` | Micro Focus Net Express 4.0: chapters of the Language Reference (`lr…`) | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/net-express/nx40/<page>`; `sources.tsv` | 2026-12-16 |
+| `micro-focus/object-cobol-4.1/*` | Micro Focus Object COBOL 4.1 for UNIX: chapters of the Language Reference (`lr…`), of File Handling (`fh…`), of the Programmer's Guide (`pr…`), of the Error Messages (`em…`), of the User Interface (`ui…`), and the run-time triggers (`atrwri.htm`) | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/object-cobol/oc41books/<page>`; `sources.tsv` | 2026-12-15, 2026-12-16 |
+| `micro-focus/object-cobol-4.1.20-unix/*` | Micro Focus Object COBOL 4.1.20 for UNIX: chapters of File Handling (`fh…`) and of the Programmer's Guide (`pr…`) | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/object-cobol/ocu4120/books/<page>`; `sources.tsv` | 2026-12-16 |
+| `micro-focus/server-express-1.0/*` | Micro Focus Server Express 1.0: chapters of File Handling (`fh…`), of the Programmer's Guide (`pr…`), of the Error Messages (`em…`) and `cyadir.htm` | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/server-express/sx10/books/<page>`; `sources.tsv` | 2026-12-16 |
+| `micro-focus/server-express-2.0/*` | Micro Focus Server Express 2.0: chapters of the Language Reference (`lr…`), of File Handling (`fh…`), of the Programmer's Guide (`pr…`), of the Error Messages (`em…`), `cyadir.htm` and the migration guide on run-time triggers (`mgrunt.htm`) | `http://web.archive.org/web/<time>id_/https://www.microfocus.com/documentation/server-express/sx20books/<page>`; `sources.tsv` | 2026-12-15, 2026-12-16 |
 | `micro-focus/server-express-5.0/*` | Micro Focus Server Express 5.0: pages of the Language Reference | `https://web.archive.org/web/2006id_/http://supportline.microfocus.com/Documentation/books/sx50/<page>` | 2026-12-15 |
 | `micro-focus/cobol-for-unix-hp-mpeix-5.0/*` | Micro Focus COBOL for UNIX, reprinted by HP for MPE/iX 5.0: chapters of the User Guide and of the Compatibility Guide | `http://www.3kranger.com/HP3000/mpeix/doc3k/BB243390049.15066/<chapter>.htm`, `BB243390051.15068/12.htm` | 2026-12-15 |
 | `micro-focus/dialog-system/ds-cntrl-listing.html` | A question in a newsgroup on COBOL, with the listing of a program in which `DS-CNTRL.MF` of Dialog System 2 is expanded. Not a manual. The values which the chapters on Dialog System of Net Express 3.0 tell are the same, except that these set `ds-no-name-info` like an item, and it is a constant here. | `https://web.archive.org/web/20150603092710id_/http://computer-programming-forum.com/48-cobol/e4ddf5fcd6469416.htm` | 2026-12-15 |
@@ -120,7 +123,8 @@ differ from what was published, so say so where a rule is only based on one.
 
 Looked for and not found, or not to be had by a program: IBM Enterprise COBOL 3.x, 4.1, 5.1 and 6.5,
 VS COBOL II and OS/VS COBOL, and the programmer's guide of ILE COBOL; COBOL 68 and 74; NetCOBOL V10.4
-and the language reference of V13; manuals of Net Express and Server Express; ACUCOBOL-GT before
+and the language reference of V13; the old manuals of Micro Focus which the Wayback Machine has not
+captured (see [tools/mf-manuals](../tools/mf-manuals/README.md)); ACUCOBOL-GT before
 8.1.3; NonStop COBOL for TNS; of Hitachi the standard part of the language and the user's guide;
 and of Oracle Pro*COBOL a PDF of the Oracle7 books (1.8), the release notes of 26ai, the Japanese
 editions of 9.2 and older and of 21c, and the rest of the Japanese 11.1 guide.
@@ -128,5 +132,12 @@ editions of 9.2 and older and of 21c, and the rest of the Japanese 11.1 guide.
 The pages at `software.fujitsu.com` can only be read in a browser; the same manuals are at
 `resources.global.fujitsu`.
 
-`SHA256SUMS`, next to this file but not in the repository, has the checksums:
-`sha256sum -c SHA256SUMS` tells whether a file was changed.
+`SHA256SUMS`, next to this file and in the repository, has the checksum of every file under
+`reference/` except itself, as of 2026-12-16 21:40 +09:00 (the download of the old Micro Focus manuals into
+`reference/micro-focus` was still going on then, and the file is made again when it has ended).
+`cd reference && sha256sum -c SHA256SUMS` tells whether a file was changed or is missing.
+
+A copy of the six old Micro Focus books which were fetched first into the worktree
+`koopa-rs-mf-rules` (Net Express 3.0 and 3.1, Server Express 1.0 and 2.0, Object COBOL 4.1 and
+4.1.20 for UNIX) is kept outside the repository at
+`C:\Users\lhttjdr\.cobaltite\manuals\micro-focus\`, with the same files in each folder.
