@@ -82,6 +82,7 @@
 - **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。
 - **没有 `VALUE` 的数据**的初值是解释器给它的字节：IBM 为 `LOW-VALUES`，GnuCOBOL 为规则 `initialized` 放入的内容。文本就是这些字符，例如 `"\000".repeat(8)`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，如果程序在使用前总会先设置它，仍是字段，判断方法与 Java 判断变量是否已明确赋值相同（`assigned.rs`）。`PERFORM` 之后，只有在 `PERFORM` 之前和过程结尾处都可能未设的数才算可能未设，所以程序开头执行过一次的段落不影响后面的 `PERFORM`。只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。否则它在 `Cobol.Area` 中，并有注释说明原因：在某条路径上可能先读后写，或者无法确定。出现不超过 64 个的表，在下标都是数字的地方，每个出现单独跟踪。对于位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项，这是无法确定的。`BINARY`、`COMP-5` 和浮点数的任何字节都是数字，仍是字段。
 - **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
+- **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
 - **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。在第一个数据项之后还从其目标中取内容的，被拒绝（报错）。
 - **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。

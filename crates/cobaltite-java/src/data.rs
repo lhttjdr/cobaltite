@@ -157,12 +157,16 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
 }
 
 pub(crate) fn is_text(i: &DataItem) -> bool {
-    i.usage == Usage::Display
+    let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
             matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
                 || (p.category == Numeric && i.blank_when_zero)
-        })
+        });
+    // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
+    // representation refuses all which uses one of them by itself, as the interpreter does not
+    // know their code page, so only the groups with them are used.
+    is_display || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
 }
 
 pub(crate) fn size_of(i: &DataItem) -> usize {
