@@ -407,3 +407,125 @@ MAIN SECTION.
         assert!(out.contains(&format!("MAIN reads and writes {table}\n")), "{out}");
     }
 }
+
+/// Pro*COBOL, as a batch program of practice would have it: fixed format, the ORACA, WHENEVER,
+/// and the statement put together with STRING from what the operator gives, with methods 1, 2
+/// and 3 of dynamic SQL (G 9-6 to 9-17). The samples of the Guide for these (G 9-7 to 9-17) run
+/// the same way, but for EXEC ORACLE OPTION (ORACA=YES).
+#[test]
+fn pro_cobol_dynamic_sql_of_a_batch_program() {
+    let p = Place::new("sql-batch");
+    p.write("ORDPURGE.cbl", r#"      * Nightly clean-up of the orders of one region. The operator
+      * gives the region and how many days orders may wait.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDPURGE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL INCLUDE ORACA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USERID      PIC X(20) VALUE "BATCH/BATCH".
+       01 STMT        PIC X(200) VARYING.
+       01 DAYS        PIC S9(4) COMP.
+       01 ORDER-NO    PIC 9(8).
+       01 CUSTOMER    PIC X(12).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 REGION      PIC X(4).
+       01 DAYS-IN     PIC 9(4).
+       01 PTR         PIC 9(4) COMP.
+       01 COUNTER     PIC 9(6) VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           EXEC SQL WHENEVER SQLERROR GO TO DB-ERROR END-EXEC.
+           EXEC SQL CONNECT :USERID END-EXEC.
+           ACCEPT REGION.
+           ACCEPT DAYS-IN.
+           MOVE DAYS-IN TO DAYS.
+      * Method 1: the region is in the name of the table.
+           MOVE 1 TO PTR.
+           STRING "DELETE FROM ORDERS_" DELIMITED BY SIZE
+                  REGION DELIMITED BY SPACE
+                  " WHERE STATUS = 'X'" DELIMITED BY SIZE
+               INTO STMT-ARR WITH POINTER PTR.
+           COMPUTE STMT-LEN = PTR - 1.
+           EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.
+      * Method 2: with a parameter.
+           MOVE 1 TO PTR.
+           STRING "UPDATE ORDERS_" DELIMITED BY SIZE
+                  REGION DELIMITED BY SPACE
+                  " SET STATUS = 'A' WHERE AGE > :D" DELIMITED BY SIZE
+               INTO STMT-ARR WITH POINTER PTR.
+           COMPUTE STMT-LEN = PTR - 1.
+           EXEC SQL PREPARE UPD FROM :STMT END-EXEC.
+           EXEC SQL EXECUTE UPD USING :DAYS END-EXEC.
+      * Method 3: a cursor over what is left.
+           MOVE 1 TO PTR.
+           STRING "SELECT ORDER_NO, CUSTOMER" DELIMITED BY SIZE
+                  " FROM ORDERS_" DELIMITED BY SIZE
+                  REGION DELIMITED BY SPACE
+                  " WHERE STATUS = 'A'" DELIMITED BY SIZE
+               INTO STMT-ARR WITH POINTER PTR.
+           COMPUTE STMT-LEN = PTR - 1.
+           EXEC SQL PREPARE SEL FROM :STMT END-EXEC.
+           EXEC SQL DECLARE LEFTOVER CURSOR FOR SEL END-EXEC.
+           EXEC SQL OPEN LEFTOVER END-EXEC.
+           EXEC SQL WHENEVER NOT FOUND GO TO END-OF-ROWS END-EXEC.
+       NEXT-ROW.
+           EXEC SQL FETCH LEFTOVER INTO :ORDER-NO, :CUSTOMER END-EXEC.
+           ADD 1 TO COUNTER.
+           DISPLAY ORDER-NO " " CUSTOMER.
+           GO TO NEXT-ROW.
+       END-OF-ROWS.
+           EXEC SQL CLOSE LEFTOVER END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           DISPLAY COUNTER " ORDERS LEFT IN " REGION.
+           STOP RUN.
+       DB-ERROR.
+           DISPLAY SQLERRMC.
+           DISPLAY "IN " ORASTXTC.
+           EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+           EXEC SQL ROLLBACK WORK RELEASE END-EXEC.
+           STOP RUN.
+"#);
+    let input = |region: &str| format!("format = 1\naccept = ['{region}', '0030']\nother-sql = {{ sqlcode = 0 }}\n\
+        [[sql]]\nstatement = \"SELECT ORDER_NO, CUSTOMER FROM ORDERS_{region} WHERE STATUS = 'A'\"\nrows = [[17, 'ACME'], [18, 'GLOBEX']]\n");
+    p.write("eu.toml", &input("EU"));
+    p.write("us.toml", &input("US"));
+    let (code, out, messages) =
+        p.run(&["sql", "--format", "FIXED", "--preprocess", "--sql", "oracle", "--input", "eu.toml", "--input", "us.toml", "--all", "ORDPURGE.cbl"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    let out = out.replace(&format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR), "");
+    // The rows are fetched until there are none, which MODE=ORACLE tells with 1403.
+    let eu = out.split("\nus.toml\n").next().unwrap();
+    assert!(eu.contains("  ORDPURGE.cbl:43:12: EXECUTE UPD USING :DAYS\n      is UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D\n      :DAYS = '30'\n"), "{eu}");
+    assert_eq!(eu.matches("FETCH LEFTOVER INTO").count(), 3, "{eu}");
+    assert!(eu.contains("      SQLCODE 1403\n  ORDPURGE.cbl:62:12: CLOSE LEFTOVER\n"), "{eu}");
+    let found = "PROGRAM ORDPURGE
+  ORDPURGE.cbl:34:12: EXECUTE IMMEDIATE :STMT
+      DELETE FROM ORDERS_EU WHERE STATUS = 'X'
+          with eu.toml
+      DELETE FROM ORDERS_US WHERE STATUS = 'X'
+          with us.toml
+  ORDPURGE.cbl:42:12: PREPARE UPD FROM :STMT
+      UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D
+          with eu.toml
+      UPDATE ORDERS_US SET STATUS = 'A' WHERE AGE > :D
+          with us.toml
+  ORDPURGE.cbl:52:12: PREPARE SEL FROM :STMT
+      SELECT ORDER_NO, CUSTOMER FROM ORDERS_EU WHERE STATUS = 'A'
+          with eu.toml
+      SELECT ORDER_NO, CUSTOMER FROM ORDERS_US WHERE STATUS = 'A'
+          with us.toml
+  Tables, as the program itself tells:
+      MAIN-LINE writes ORDERS_?, from part of the text
+      NEXT-ROW reads ORDERS_?, from part of the text
+  Tables, only known from these inputs:
+      MAIN-LINE writes ORDERS_EU, with eu.toml
+      MAIN-LINE writes ORDERS_US, with us.toml
+      NEXT-ROW reads ORDERS_EU, with eu.toml
+      NEXT-ROW reads ORDERS_US, with us.toml
+
+Other inputs can lead to other SQL.
+";
+    assert!(out.ends_with(found), "{out}");
+}

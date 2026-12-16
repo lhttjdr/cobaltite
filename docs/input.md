@@ -798,6 +798,12 @@ the default database. With `AT :DB-NAME` it is `"AT :DB-NAME DELETE ..."`, and `
 `ROLLBACK` close only the cursors at their own database. A table is shown as `EMP at the database
 REMOTE`.
 
+For Pro*COBOL this was tried on a batch program as one from practice would be: fixed format, the
+ORACA, WHENEVER, and statements of methods 1, 2 and 3 put together with STRING from what the
+operator gives (the test `pro_cobol_dynamic_sql_of_a_batch_program`); and on the samples of the
+Guide for these methods (G 9-7 to 9-17). Those run alike, but only without `EXEC ORACLE OPTION
+(ORACA=YES)`, which is refused, as the ORACA is not filled (see above).
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
