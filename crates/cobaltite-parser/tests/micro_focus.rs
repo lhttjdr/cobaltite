@@ -275,6 +275,10 @@ fn copy_joining_names() {
     assert!(entries.is_empty());
     assert_eq!(problems.len(), 1, "{problems:?}");
     assert!(problems[0].starts_with("not supported: the names of COPY BOOK, as Fujitsu NetCOBOL"), "{problems:?}");
+    // AS is not underlined (GUID-76466D08).
+    let (entries, problems) = copied("joining-without-as", book, "COPY BOOK JOINING NEW PREFIX.", "MF");
+    assert_eq!(problems, [""; 0]);
+    assert_eq!(entries, ["01 NEW-REC.", "05 NEW-A PIC X.", "05 NEW-B REDEFINES NEW-A PIC X.", "01 NEW-ALSO1 REDEFINES REC PIC X."]);
 }
 
 /// A screen item has USAGE DISPLAY or DISPLAY-1 (HRLHLHPDF50V). Other usages, and words

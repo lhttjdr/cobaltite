@@ -325,6 +325,7 @@ end
 private def procedureDivisionHoldingMethods =
     ( procedureDivision :
         ( header: PROCEDURE DIVISION . )
+        [declaratives]      # [MF] HRLHLHPDF615IMG
         ( methodDefinition | propertyDefinition | copyStatement )*
     )
 end
@@ -341,6 +342,7 @@ def classIdParagraph =
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at STATIC) modifier
       | [IS] modifier
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
+      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
       )*
       [.]
 end
@@ -513,6 +515,8 @@ def methodIdParagraph =
       | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
+      # [MF managed COBOL] The signature is one more item of the list (GUID-E8D2C1D1).
+      | %only(MF) (%at ('(' | RETURNING)) signature
       )*
       [.]
 end
@@ -536,12 +540,19 @@ end
 # [MF managed COBOL] The parameters of a method, as part of its name.
 private def signature =
     [ '(' (formalParameter)* ')' ]
-    [ RETURNING dataName AS typeName [attributeClause] ]
+    [ RETURNING dataName AS typeName (arrayOccurs)* [attributeClause] ]
 end
 
 def formalParameter =
     [BY] [VALUE | REFERENCE | OUTPUT | 'PARAMS']
-    dataName AS typeName [attributeClause] ['=' literal]
+    dataName AS typeName (arrayOccurs)* [attributeClause] ['=' literal]
+end
+
+# [MF managed COBOL] An array type: OCCURS [integer]... or OCCURS [ANY]... after the type of a
+# parameter (type-specifier, GUID-C37C8AC1). Not in managedTypeName, whose OCCURS in a data entry
+# belongs to the OCCURS clause.
+private def arrayOccurs = %only(MF)
+    OCCURS (integer | ANY)*
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1441,7 +1452,7 @@ end
 
 def assignToClause =
     [TO] [%except(IBM ILE TANDEM ISO) (EXTERNAL | DYNAMIC)]
-    ( %only(MF) xmlStream
+    ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) xmlStream     # [MF] XML syntax, an MF page (HRLHLHXMLS01 to 13)
     | diskClause
     | ( literal
       | nonstopFileName
@@ -1467,12 +1478,12 @@ def assignToClause =
 end
 
 # [MF] XML syntax, HRLHLHXMLS01.
-def documentTypeClause = %only(MF)
+def documentTypeClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'DOCUMENT-TYPE' [IS] ([EXTERNAL] (literal | dataName) | OMITTED)
 end
 
 # [MF] XML syntax, HRLHLHXMLS01.
-def checkValidityClause = %only(MF)
+def checkValidityClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'CHECK' 'VALIDITY' [ON] (INPUT | OUTPUT)
 end
 
@@ -1509,7 +1520,7 @@ def organizationClause =
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ((%not INDEXED) organization)
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN) organization
     | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
-    | %only(MF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
     )
 
   where private def organization =
@@ -1821,7 +1832,7 @@ def fileDescriptionEntry =
 end
 
 # [MF] XML syntax, HRLHLHXMLS02.
-def xdFileDescriptionEntry = %only(MF)
+def xdFileDescriptionEntry = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'XD' fileName .
 end
 
@@ -2406,9 +2417,9 @@ private def dataDescriptionEntry_format1 =
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
-    | %only(MF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
-    | %only(MF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
-    | %only(MF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause    # [MF] boxed NET and JVM (GUID-BAE7479C)
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
@@ -2743,6 +2754,7 @@ def constantValueClause =
     | %only(MF) ((LENGTH | SIZE) [OF] literal)
     | %only(MF) (SIZE [OF] dataName)
     | %only(MF) ('(' arithmeticExpression ')')
+    | %only(MF) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
     | literal                    # MF and GNU COBOL
     | constant                   # MF
     )
@@ -2755,6 +2767,7 @@ def constantValueClause =
         | %only(MF) ((LENGTH | SIZE) [OF] literal)
         | LENGTH [OF] dataName
         | %only(MF) (SIZE [OF] dataName)
+        | %only(MF) 'DATE-COMPILED'
         | numericLiteral
         | integer
         | alphanumericLiteral
@@ -2794,7 +2807,7 @@ end
 
 def identifiedByClause = %only(MF ACU GC)
     [IS] 'IDENTIFIED' [BY] (literal | dataName)
-    [%only(MF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
+    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
 end
 
 def externalClause =
@@ -3361,14 +3374,14 @@ def procedureDivision =
 
       # [MF - Procedure Division Header]
       where def asTypeName = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
-          AS typeName [attributeClause]
+          AS typeName (arrayOccurs)* [attributeClause]
       end
     end
 
     where def returning =
         ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
-        | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName [attributeClause]]
+        | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
         )
     end
 
@@ -3422,13 +3435,12 @@ end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-# [MF] OSVS: the periods after DECLARATIVES, the headers of sections and paragraphs and END
-# DECLARATIVES can be left out (HRLHLHPDF601), also without the directive OSVS: it only reserves
-# words (HRLHLHNOTN), and this needs none of them.
+# The periods after DECLARATIVES and END DECLARATIVES are required, in Micro Focus too (HRLHLHPDF601
+# and lrpdf601 of Visual COBOL 3.0 to 11.0 draw them outside any box).
 def declaratives =
-    ( DECLARATIVES . | %only(MF) DECLARATIVES )
+    DECLARATIVES .
     (declarativeSection)*
-    ( END DECLARATIVES . | %only(MF) (END DECLARATIVES) )
+    END DECLARATIVES .
 end
 
 # After DECLARATIVES, sentences and paragraphs outside a section are ISO2002, OSVS, VSC2 and MF
@@ -3441,7 +3453,7 @@ end
 def declarativeSection =
     # The segment number as in a section (HRLHLHPDF601, HRLHLHDEBU04).
     ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
-    | %only(MF) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
+    | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
     # [MF] The header of a declarative section can be left out in OS/VS COBOL and VS COBOL II
     # (HRLHLHRWRI23); Micro Focus takes all that its manual boxes (HRLHLHNOTN). The USE sentence
     # has to be there then.
@@ -4536,7 +4548,7 @@ end
 def deleteStatement =
     DELETE fileName [RECORD]
     # [MF] XML syntax, HRLHLHXMLS08; of a dictionary or a list (JVM COBOL, GUID-D45B9275)
-    [ %only(MF) KEY [IS] (qualifiedDataName | literal)
+    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] (qualifiedDataName | literal)
     | %only(MF) VALUE (literal | identifier)
     ]
     
@@ -6037,7 +6049,7 @@ def rewriteStatement =
     | [%only(ILE) subfile: SUBFILE] recordName
     )
 
-    [%only(MF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
+    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
     [FROM (identifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal)]
     [%only(MF) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB
@@ -6361,7 +6373,7 @@ def startStatement =
       [%except(IBM ILE TANDEM MF ISO<2002) [WITH] LENGTH arithmeticExpression]
       [position]                                  # HP NonStop
     | # [MF] XML syntax, HRLHLHXMLS12.
-      %only(MF) KEY [IS] qualifiedDataName [INDEX [IS] (identifier | literal)]
+      %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName [INDEX [IS] (identifier | literal)]
     ]
     [timeLimit]                                   # HP NonStop
     ilePhrases
@@ -6589,7 +6601,7 @@ def errorDeclarative =
     | OUTPUT
     | I-O
     | EXTEND
-    | (fileName)*
+    | (fileName)+
     )
     [%except(FLAGVSC2 ICONOSVS) GIVING dataName [dataName]]
 end
@@ -6623,7 +6635,7 @@ def labelDeclarative = %except(IBM>=5.1 ISO)
     | OUTPUT
     | I-O
     | EXTEND
-    | (fileName)*
+    | (fileName)+
     )
 end
 
@@ -6667,7 +6679,7 @@ def writeStatement =
     | [%only(ILE) subfile: SUBFILE] recordName
     )
     
-    [ %only(MF) KEY [IS]                        # [MF] XML syntax, HRLHLHXMLS13
+    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS]                        # [MF] XML syntax, HRLHLHXMLS13
       ( ('PROCESSING-INSTRUCTION' | 'PLAIN-TEXT') (dataName | literal)
       | [ALL] qualifiedDataName
       )
@@ -6746,7 +6758,7 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
       )
   end
 
-  where def whenPhrase = WHEN figurativeConstant ([OR] figurativeConstant)* end
+  where def whenPhrase = WHEN generateWhenValue ([OR] generateWhenValue)* end
 
   where def converting =
       ( identifier [TO] ['JSON'] ('BOOLEAN' | 'BOOL') [USING] (identifier | literal)
@@ -6791,8 +6803,8 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
   where def converting =
       identifier [FROM] ['JSON']
       ( ('BOOLEAN' | 'BOOL') [USING]
-        ( literal AND literal
-        | identifier AND identifier
+        ( literal [AND] literal          # [MF] AND is optional (GUID-003D2E80)
+        | identifier [AND] identifier
         | identifier
         | literal
         )
@@ -6842,7 +6854,7 @@ def xmlGenerateStatement = %except(TANDEM RM MF<12 FUJITSU ISO FLAGOSVS FLAGDOSV
       )
   end
 
-  where def whenPhrase = WHEN figurativeConstant ([OR] figurativeConstant)* end
+  where def whenPhrase = WHEN generateWhenValue ([OR] generateWhenValue)* end
 end
 
 
@@ -7901,7 +7913,14 @@ def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
 def exceedsOp        = %only(MF ILE ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) EXCEEDS                                end
-def equalsOp         = %only(MF GC ILE ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) EQUALS [TO]                            end
+# [MF] JSON and XML GENERATE suppress only these (GUID-27D6C615, GUID-846684AB).
+private def generateWhenValue =
+    ( (%at (zero | space | HIGH-VALUE | HIGH-VALUES | LOW-VALUE | LOW-VALUES)) figurativeConstant
+    | %except(MF) figurativeConstant
+    )
+end
+
+def equalsOp         = %only(MF GC ILE ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) EQUALS [%except(MF) TO]                end
 
 # "In a condition-name condition, a conditional variable is tested to determine
 #  whether or not its value is equal to one of the values associated with
