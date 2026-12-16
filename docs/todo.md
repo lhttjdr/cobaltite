@@ -448,8 +448,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): next line sequential files and the printer (8.11.1 of prnals), `ASSIGN` with an item, other files by their bytes,
-   edited items, intrinsic functions, and the other directives of the dialects which set it.
+   [compatibility.md](compatibility.md#options-in-the-source)): next the other directives of the dialects which set it.
 
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):

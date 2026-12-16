@@ -4,7 +4,10 @@
 //! ACCEPT, for line sequential files and the printer, and for names which go to the system:
 //! CALL and ASSIGN with an item (prnals 8.11 of Server Express 2.0). Only the ACCEPT and DISPLAY
 //! of the standard are supported there. So far the compiler converts literals and names, and
-//! the runtime DISPLAY and ACCEPT; what else gives or takes characters is refused here.
+//! the runtime DISPLAY, ACCEPT, the records of line sequential files and printers, FILE STATUS,
+//! the names of files, and the spaces of SORT and MERGE. Records of other files are kept as they
+//! are, in EBCDIC, as on the mainframe (8.11.1). What else gives or takes
+//! characters is refused here.
 
 use std::collections::BTreeMap;
 
@@ -12,16 +15,13 @@ use crate::{End, Error, Input, Operation, Position, Program};
 
 /// Why something is refused with `CHARSET"EBCDIC"`.
 pub(crate) fn not_yet(what: &str) -> String {
-    format!("not supported: {what} with CHARSET\"EBCDIC\", as only DISPLAY and ACCEPT of the standard and CALL convert its characters so far")
+    format!("not supported: {what} with CHARSET\"EBCDIC\", as only DISPLAY and ACCEPT of the standard, line sequential files, printers and CALL convert its characters so far")
 }
 
 /// What a program with `CHARSET"EBCDIC"` does which is not supported yet: the first place of
 /// each.
-pub(crate) fn refused(program: &Program, position: &Position) -> Vec<Error> {
+pub(crate) fn refused(program: &Program) -> Vec<Error> {
     let mut found: BTreeMap<&str, Position> = BTreeMap::new();
-    if !program.files.is_empty() {
-        found.insert("files", position.clone());
-    }
     for block in &program.blocks {
         for (operation, at) in &block.operations {
             if let Some(what) = operation_refused(operation) {
@@ -60,10 +60,8 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::Fail(_)
         | Operation::SaveFrame(_)
         | Operation::RestoreFrame(_)
-        | Operation::Cancel { .. } => return None,
-        Operation::Accept { from: Input::EscapeKey, .. } => "the screen",
-        Operation::Accept { .. } => return None,
-        Operation::Unlock { .. }
+        | Operation::Cancel { .. }
+        | Operation::Unlock { .. }
         | Operation::Open { .. }
         | Operation::Close { .. }
         | Operation::Read { .. }
@@ -72,15 +70,17 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::PrintPage { .. }
         | Operation::Rewrite { .. }
         | Operation::Delete { .. }
-        | Operation::Start { .. } => "files",
-        Operation::SortBegin { .. }
+        | Operation::Start { .. }
+        | Operation::SortBegin { .. }
         | Operation::SortUsing { .. }
         | Operation::SortRecords { .. }
         | Operation::SortGiving { .. }
         | Operation::SortEnd { .. }
         | Operation::SortTable { .. }
         | Operation::Release { .. }
-        | Operation::Return { .. } => "SORT and MERGE",
+        | Operation::Return { .. } => return None,
+        Operation::Accept { from: Input::EscapeKey, .. } => "the screen",
+        Operation::Accept { .. } => return None,
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } | Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {
             "the communication module"
         }
@@ -94,12 +94,10 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
 
 fn end_refused(end: &End) -> Option<&'static str> {
     Some(match end {
-        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Leave { .. } | End::Stop { .. } => {
+        End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Call { .. } | End::Leave { .. } | End::Stop { .. } | End::Declare { .. } | End::StopSort { .. } => {
             return None;
         }
-        End::Declare { .. } => "declaratives",
         End::Debug { .. } => "debugging",
-        End::StopSort { .. } => "SORT and MERGE",
         End::XmlEvent(_) => "XML and JSON",
         End::Cics { .. } => "EXEC CICS",
         End::Dli { .. } => "EXEC DLI",

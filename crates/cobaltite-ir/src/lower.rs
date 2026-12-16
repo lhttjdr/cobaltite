@@ -186,7 +186,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
             Ok(p) if model.programs[id].settings.native_ebcdic && !p.ebcdic => {
                 Err(vec![Error { position: position(node), text: "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\", which would compare ASCII characters in the order of EBCDIC".into() }])
             }
-            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p, &position(node)) {
+            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p) {
                 refused if refused.is_empty() => Ok(p),
                 refused => Err(refused),
             },
@@ -1257,8 +1257,7 @@ impl<'a> Lowerer<'a> {
         let kind = self.kind_with_any_characters(id)?;
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
-            Kind::Edited(_) | Kind::NationalEdited(_) => Some("edited items"),
-            Kind::National | Kind::RightNational | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
             Kind::Dbcs => Some("DBCS items"),
             _ => None,
         };

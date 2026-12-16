@@ -1038,6 +1038,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `DISPLAY` and `STOP` with a literal convert what they show to ASCII, `ACCEPT` converts what it gets to EBCDIC,
     also for a number. The name of a program in an item is converted for `CALL`, `CANCEL` and `SET … TO ENTRY`; a
     literal is the name itself.
+  - Records of line sequential files, of files written with `ADVANCING` and of printers are ASCII on disk: they are
+    converted after `READ` and before `WRITE`, `REWRITE` and the lines of reports (8.11.1). So spaces at the end are
+    left out, tabs become spaces and a NUL comes before a control character as for ASCII records: `X"05"` is written
+    as a NUL and a tab. `FILE STATUS` is EBCDIC, as all data, and the name of a file, as a literal or in an item, is
+    converted to ASCII.
   - "Both the called and the calling programs must be compiled with the same setting for the CHARSET directive"
     (8.11.1). So a run has one set of characters, and `run` and compiled programs refuse programs with both.
   - The table of the DISPLAY format (HRLHLHACHA01) has `(` and `)` for `X"C0"` and `X"D0"` in the manuals of Net
@@ -1048,11 +1053,20 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `NATIVE` (HRCDRHCDIR4I of Visual COBOL 11.0) says "索引ファイルの場合は、キーが常に ASCII 照合順序で並べられています"
     (keys of indexed files are always in the order of ASCII). We read the page `NATIVE` as about `NATIVE"EBCDIC"`
     with ASCII data, and 8.11.3 as about EBCDIC data: in both the keys are in the order of their stored bytes, which
-    are EBCDIC with `CHARSET"EBCDIC"`. Files are refused for now.
-  - Refused for now, with the reason: files, `SORT` and `MERGE`, edited, national and DBCS items, intrinsic functions,
+    are EBCDIC with `CHARSET"EBCDIC"`. Records of other files are kept as they are, in EBCDIC: "data accessible
+    to the user (such as file records and Working-Storage) should always appear exactly as on the mainframe" (8.11.1).
+  - `SORT` and `MERGE` order characters by their bytes, the order of EBCDIC, and numbers by their values; what
+    they fill records with is the EBCDIC space.
+  - Edited items are made as for ASCII and converted: signs, points, spaces, currency signs, asterisks and inserted
+    characters are EBCDIC, and a `MOVE` from one reads them so.
+  - Intrinsic functions work on the same ASCII characters and give EBCDIC ones, as `UPPER-CASE`, `NUMVAL` or
+    `CURRENT-DATE`; `ORD`, `CHAR`, `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` take the bytes themselves, in the order of
+    EBCDIC (`ORD("A")` is 194), and so do `HEX-OF` and `BIT-OF`, and what `HEX-TO-CHAR` and `BIT-TO-CHAR` give. The
+    currency sign of `NUMVAL-C` is that of the program, in EBCDIC as a literal.
+  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`),
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
-    data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects,
-    declaratives and debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
+    data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
+    debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it, as `DIALECT"OSVS"`, are still refused, as their other directives are not taken yet.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
