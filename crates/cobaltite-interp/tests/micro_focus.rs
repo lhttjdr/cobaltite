@@ -1116,3 +1116,13 @@ fn truncation_of_acu() {
     let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: moving to G1 and to what is in the same record")), "{errors:?}");
 }
+
+/// COMP1"BINARY": as S9(4) COMP, whatever the picture (GUID-45C29E5B).
+#[test]
+fn comp_1_as_binary() {
+    let data = "01 A COMP-1 VALUE -123.\n01 B PIC 9 COMP-1.\n01 E PIC -9(5).";
+    let procedure = "    MOVE A TO E DISPLAY E DISPLAY LENGTH OF A\n    MOVE 123456 TO B MOVE B TO E DISPLAY E";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("COMP1\"BINARY\""), "-00123\n000000002\n 03456\n");
+    assert_eq!(execute("COMP1\"BINARY\" NOTRUNC"), "-00123\n000000002\n-07616\n");
+}

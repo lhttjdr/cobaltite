@@ -108,6 +108,9 @@ pub struct Settings {
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
     pub clears_after_write: bool,
+    /// DISPLAY"CRT" of Micro Focus, which DIALECT"ACU" and DIALECT"RM" set: a DISPLAY without UPON is
+    /// as with UPON CRT (GUID-4A9B6F3D). DISPLAY"CONSOLE", its default, sets it back.
+    pub displays_on_crt: bool,
 }
 
 /// The compilers whose options are known here.
@@ -146,6 +149,7 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    DisplayOnCrt(bool),
     NativeEbcdic(bool),
     /// FDCLEAR or NOFDCLEAR.
     ClearAfterWrite(bool),
@@ -235,6 +239,7 @@ impl Settings {
             no_mf: false,
             folds_call_names: false,
             clears_after_write: false,
+            displays_on_crt: false,
             native_ebcdic: false,
         }
     }
@@ -334,6 +339,7 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
             Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
             // Its registers are known, though such programs are not executed.
@@ -928,6 +934,11 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("SIGN", Some("LEADING-SEPARATE" | "LEADINGSEPARATE")) => rule("storage.default-sign", "\"leading-separate\""),
         ("RECMODE", Some("F")) => rule("run.files.record-contains", "\"fixed\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
+        // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
+        ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
+        ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
+        // HRCDRHCDIR21: it counts only for COMP-6 items, which are refused for Micro Focus.
+        ("COMP6", Some("1" | "2" | "3")) => Effect::None,
         ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
         ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
         ("ASSIGN", Some("DYNAMIC")) => rules(&ASSIGN_DYNAMIC),
@@ -955,6 +966,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
         ("FASTINIT", _) if is_plain => Effect::FastInit(true),
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
+        ("DISPLAY", Some("CRT")) => Effect::DisplayOnCrt(true),
+        ("DISPLAY", Some("CONSOLE")) => Effect::DisplayOnCrt(false),
         ("FDCLEAR", _) if is_plain => Effect::ClearAfterWrite(true),
         ("FDCLEAR", Some("1")) => Effect::ClearAfterWrite(true),
         ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run"),
@@ -965,7 +978,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         // NORM sets what RM changes back (HRCDRHCDIR5R).
         ("NORM", _) if is_plain => Effect::Dialect(NORM),
-        ("RM", _) => Refused("as it sets COMP-6\"1\", OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
+        ("RM", _) => Refused("as it sets OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
@@ -1015,7 +1028,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AfterTable, DefaultSign, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
+    use crate::{AfterTable, Comp1, DefaultSign, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
 
     fn refusals(dialect: Dialect, line: Line, place: Place) -> Vec<String> {
         Settings::new(Rules::of(dialect)).apply(&line, place)
@@ -1277,12 +1290,12 @@ mod tests {
         let line = Line::Set("COMP1\"BINARY\" ODOSLIDE".into());
         let mut s = Settings::new(Rules::of(Dialect::GnuCobol));
         assert_eq!(s.apply(&line, Place::BeforeAll), [""; 0]);
-        assert_eq!(s.rules.storage.comp_1_is_binary, None);
+        assert_eq!(s.rules.storage.comp_1, None);
         s.apply_to_file(&line);
-        assert_eq!(s.rules.storage.comp_1_is_binary, Some(true));
+        assert_eq!(s.rules.storage.comp_1, Some(Comp1::BinaryShort));
         assert_eq!(s.rules.storage.after_variable_table, Some(AfterTable::MovesAsGnuCobol));
         s.apply_to_file(&Line::Set("COMP1\"FLOAT\"".into()));
-        assert_eq!(s.rules.storage.comp_1_is_binary, Some(false));
+        assert_eq!(s.rules.storage.comp_1, Some(Comp1::Float));
         // The parser does what changes the reserved words.
         let words = refusals(Dialect::GnuCobol, Line::Set("ADDSYN \"DISPLAY\" = \"FOO\" ADDRSV \"HELLO\"".into()), Place::BeforeAll);
         assert_eq!(words, [""; 0]);

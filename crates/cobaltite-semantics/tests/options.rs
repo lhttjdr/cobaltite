@@ -92,8 +92,11 @@ fn comp_1_of_gnucobol() {
     let m = model(Dialect::GnuCobol, &format!("{a}{binary}"));
     let b = &m.programs[0].items[1];
     assert_eq!((&b.usage, b.picture.is_none()), (&Usage::Other("BINARY-SHORT SIGNED".into()), true));
-    // Elsewhere COMP1 is something else.
-    assert_eq!(size(&model(Dialect::MicroFocus, &format!("{binary}{a}")).programs[0], "F"), 4);
+    // Micro Focus: as S9(4) COMP (GUID-45C29E5B).
+    let m = model(Dialect::MicroFocus, &format!("{binary}{a}"));
+    assert_eq!(["F", "B"].map(|n| size(&m.programs[0], n)), [2, 2]);
+    let b = &m.programs[0].items[1];
+    assert_eq!((&b.usage, b.picture.as_ref().map(|p| (p.digits, p.signed))), (&Usage::Binary, Some((4, true))));
 }
 
 #[test]
