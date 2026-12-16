@@ -91,6 +91,9 @@ pub struct Settings {
     /// ZEROLENGTHFALSE of Micro Focus: two groups of length 0, or one and a figurative
     /// constant, are not equal (HRCDRHCDIR7G). Otherwise they are.
     pub zero_length_false: bool,
+    /// FP-ROUNDING of Micro Focus, but with "ISO2002": all receivers of an arithmetic statement are
+    /// rounded if one of the sending items is in floating point (HRCDRHCDIR8R).
+    pub rounds_after_floating: bool,
     /// TRUNCCALLNAME of Micro Focus: the names which CALL and CANCEL call are cut to so many
     /// characters (HRCDRHCDIR99).
     pub call_names_cut: Option<usize>,
@@ -166,6 +169,7 @@ enum Effect {
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
+    RoundsAfterFloating(bool),
     CallNamesCut(Option<usize>),
     CommaInSubscripts(bool),
     NoMf(bool),
@@ -240,6 +244,7 @@ impl Settings {
             flag: None,
             flag_as: None,
             zero_length_false: false,
+            rounds_after_floating: false,
             call_names_cut: None,
             comma_in_subscripts: false,
             no_mf: false,
@@ -367,6 +372,7 @@ impl Settings {
             Effect::Currency(sign) => self.currency = sign,
             Effect::DbcsForN(is_dbcs) => self.n_is_dbcs = Some(is_dbcs),
             Effect::ZeroLengthFalse(is_false) => self.zero_length_false = is_false,
+            Effect::RoundsAfterFloating(rounds) => self.rounds_after_floating = rounds,
             Effect::CallNamesCut(length) => self.call_names_cut = length,
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
             Effect::NoMf(no) => self.no_mf = no,
@@ -724,7 +730,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "SAA", "NOSAA"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "SAA", "NOSAA"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -979,6 +985,8 @@ pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
     MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map(|(_, directives)| *directives)
 }
 
+const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS DEPENDING ON count, such as one by a group, by REDEFINES or by another program, nor what the lengths are before the first";
+
 /// What is for the listing, the messages, the object code, finding copybooks, or for errors which
 /// programs end with here in any case. From the alphabetical list of the directives of Visual COBOL
 /// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
@@ -998,12 +1006,12 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
     ("CANCELLBR", ""), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("CURRENTDATE", "MMDDYY"),
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
-    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFPROUNDING", ""),
+    ("DYNAM", ""), ("NOENTCOBOL", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REPORTLINE", "256"),
-    ("RTNCODESIZE", "4"), ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -1111,6 +1119,11 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOOPTIONALFILE", _) if is_plain => rule("run.files.missing-for-update", "\"error-for-i-o\""),
         ("ODOSLIDE", _) if is_plain => rule("storage.after-variable-table", "\"moves\""),
         ("NOODOSLIDE", _) if is_plain => rule("storage.after-variable-table", "\"stays\""),
+        // HRCDRHCDIR8Z of Visual COBOL 11.0 and cyadir of Object COBOL 4.1 and Server Express 2.0: the
+        // lengths and places are found when the object is changed, not when they are used. None of
+        // these, nor lrpdf4 of Net Express 3.0 to 4.0, nor the Migration Guide of Enterprise COBOL 6.4
+        // on OS/VS COBOL (page 76), tells which changes count, or what they are before the first.
+        ("ODOOSVS", _) if is_plain => Refused(ODOOSVS),
         ("IBMCOMP", _) if is_plain => binaries("{ 4 = 2, 9 = 4, 18 = 8 }", "{ 4 = 2, 9 = 4, 18 = 8 }"),
         ("NOIBMCOMP", _) if is_plain => binaries(
             "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }",
@@ -1160,6 +1173,21 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFLAGAS", _) if is_plain => Effect::FlagAs(None),
         ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
         ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
+        // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, or S9(9) COMP. "8" is for 64 bits on UNIX.
+        ("RTNCODESIZE", Some("2")) => rule("run.return-code", "\"s9(4)-binary\""),
+        ("RTNCODESIZE", Some("4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
+        // HRCDRHCDIR8R: with these all receivers are rounded where a sending item is in floating
+        // point, and also where a receiver is, but with OSVS. Receivers in floating point are refused
+        // for Micro Focus, see `can_compute_with` in cobaltite-ir, so the values do the same here.
+        ("FPROUNDING", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => Effect::RoundsAfterFloating(true),
+        ("FPROUNDING", Some("ISO2002")) => Effect::RoundsAfterFloating(false),
+        ("NOFPROUNDING", _) if is_plain => Effect::RoundsAfterFloating(false),
+        // HRCDRHCDIR9A: the names of copybooks are cut to so many characters, which the parser does,
+        // see `copy_names` in cobaltite-grammars.
+        ("TRUNCCOPY", Some(length)) => match length.parse::<u8>() {
+            Ok(8..) => Effect::None,
+            _ => Refused(""),
+        },
         ("TRUNCCALLNAME", Some(length)) => match length.parse::<usize>() {
             Ok(length @ 1..) => Effect::CallNamesCut(Some(length)),
             _ => Refused(""),
@@ -1474,5 +1502,15 @@ mod tests {
         assert_eq!(words, [""; 0]);
         // There is nothing to tell for the others.
         assert_eq!(refusals(Dialect::Fujitsu, Line::Set("FOO".into()), Place::InProgram), [""; 0]);
+    }
+
+    /// ODOOSVS is refused, and so are the dialects which set it; NOODOOSVS changes nothing.
+    #[test]
+    fn odo_of_os_vs() {
+        let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS".into()), Place::BeforeAll);
+        assert_eq!(all, [format!("not supported: the option ODOOSVS, {ODOOSVS}")]);
+        let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS NOODOOSVS".into()), Place::BeforeAll);
+        assert_eq!(all.len(), 1, "{all:?}");
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOODOOSVS".into()), Place::BeforeAll), [""; 0]);
     }
 }

@@ -2992,7 +2992,7 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
-        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning) {
+        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) {
             return self.fail(&text);
         }
         let arguments = self.cics_called(id, arguments);

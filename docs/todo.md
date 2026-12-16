@@ -507,10 +507,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `DOSVS` | DOSVS | not started |  |
    | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
    | `ENTCOBOL` | ENTCOBOL | not started |  |
-   | `FPROUNDING"ENTCOBOL"` | ENTCOBOL | in progress | cf |
-   | `FPROUNDING"OS390"` | OS390 | in progress | cf |
-   | `FPROUNDING"OSVS"` | OSVS, DOSVS | in progress | cf |
-   | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | in progress | cf |
    | `HOSTCONTZERO` | the 12 of IBM | not started |  |
    | `HOSTFD` | the 12 of IBM | not started |  |
    | `HOSTNUMCOMPARE` | the 12 of IBM | in progress | mf-rules |
@@ -522,7 +518,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
    | `NODYNAM` | the 12 of IBM | not started |  |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `ODOOSVS` | OSVS, DOSVS | in progress | cf |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
    | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | not started |  |
@@ -535,14 +530,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `RDW` | the 12 of IBM | not started |  |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
-   | `RTNCODESIZE"2"` | the 12 of IBM | in progress | cf |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
    | `STICKYLINKAGE"1"` | the 12 of IBM | in progress | mf-rules |
    | `STICKYPERFORM` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
    | `SYSPUNCH"80"` | the 12 of IBM | not started |  |
    | `TRACE` | OSVS, DOSVS | not started |  |
-   | `TRUNCCOPY"8"` | the 12 of IBM | in progress | cf |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
