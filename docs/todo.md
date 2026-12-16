@@ -456,7 +456,15 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): next the other directives of the dialects which set it.
+   [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
+   `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
+   and are refused by the first which is not supported. Of those, these are refused: `ADV`, `AREACHECK`, `ARITHMETIC`
+   `"OSVS"`, `"VSC2"`, `"OS390"` and `"ENTCOBOL"`, `BS2000`, `BYTEMODEMOVE`, `COBFSTATCONV`, `COBOL370"1"` and `"2"`, `DBCS"2"`,
+   `DBCSSOSI`, `DOSVS`, `DPC-IN-DATA"XML"`, `ENTCOBOL`, `FP-ROUNDING` (four values), `HOSTCONTZERO`, `HOSTFD`,
+   `HOSTNUMCOMPARE`, `HOSTNUMMOVE`, `INDD`, `ISO2002`, `MAPNAME`, `MVS`, `NOANS85`, `NODYNAM`, `NOSEG`, `ODOOSVS`, `OS390`,
+   `OSVS`, `OUTDD`, `PERFORM-TYPE` (six values), `RDW`, `RECMODE"OSVS"`, `REMAINDER"2"`, `REPORTLINE"132"`,
+   `RTNCODE-SIZE"2"`, `RTNCODE-TYPE"COMP5"`, `STICKY-LINKAGE"1"`, `STICKY-PERFORM`, `SWITCH-TYPE"3"`, `SYSPUNCH`, `TRACE`,
+   `TRUNCCOPY"8"`, `VSC2"1"` to `"4"`, `ZWB`.
 
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
@@ -528,9 +536,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
-  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`, which is supported only in part (see [compatibility.md](compatibility.md#options-in-the-source)),
-  and their other directives are not taken yet. `DIALECT"RM"` is refused, as its page
+  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
+  `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
