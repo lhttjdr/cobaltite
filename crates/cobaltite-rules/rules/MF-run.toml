@@ -6,14 +6,18 @@
 #
 # Not all is known. Programs which depend on one of these are refused. They were looked for in
 # the Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0 (in Japanese), with
-# the pages of the other books which are there; in those of Net Express 3.0, Object COBOL 4.1
-# (with its Programmer's Guide, File Handling and the Character User Interface), Server Express
-# 2.0 and 5.0, and COBOL for UNIX on HP MPE/iX 5.0:
-# - sort.sort-return: SORT-RETURN is S9(4) COMP (HRLHLHCLANU020), but nothing tells whether a
-#   program in another one has its own. For JSON-CODE and JSON-STATUS the page tells that they
-#   are GLOBAL in the outermost program; for SORT-RETURN and RETURN-CODE it does not.
-# - files.declaratives-after-close: the USE statement (HRLHLHPDFC0C, and 16.1.12 of Net Express
-#   3.0) does not tell for which files one for INPUT, OUTPUT, I-O or EXTEND is.
+# the pages of the other books which are there; in those of Net Express 3.0, 3.1 and 4.0, Object
+# COBOL 4.1 (with its Programmer's Guide, File Handling, Error Messages and the Character User
+# Interface) and 4.1.20 for UNIX, Server Express 1.0, 2.0 and 5.0, and COBOL for UNIX on HP MPE/iX
+# 5.0 (the books of Net Express, Server Express and Object COBOL again on 2026-12-16):
+# - sort.sort-return: SORT-RETURN is S9(4) COMP, and 16 in it ends SORT or MERGE (HRLHLHCLANU020;
+#   lrclan and lrpdfa 14.1.1 of Server Express 2.0), but nothing tells whether a program in
+#   another one has its own. For JSON-CODE and JSON-STATUS the page tells that they are GLOBAL in
+#   the outermost program; for SORT-RETURN and RETURN-CODE it does not. cyadir of Object COBOL 4.1
+#   tells RETURN-CODE of a called program, not SORT-RETURN.
+# - files.declaratives-after-close: the USE statement (HRLHLHPDFC0C, 16.1.12 of Net Express 3.0,
+#   lrpdfc of Server Express 2.0) does not tell for which files one for INPUT, OUTPUT, I-O or
+#   EXTEND is.
 # - files.first-declarative: the order in which declaratives of programs in others are looked
 #   for is only told for USE BEFORE REPORTING (HRLHLHRWRI1C, and the report writer of Object
 #   COBOL 4.1): first the program with the statement, then the GLOBAL ones further out. That is
