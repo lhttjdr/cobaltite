@@ -253,8 +253,24 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             }
         }
         Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, out),
+        Operation::Point { to, at } => {
+            to.iter().for_each(|t| place(t, out));
+            address(at, out);
+        }
+        Operation::PointBy { pointer, by } => {
+            place(pointer, out);
+            expression(by, out);
+        }
         // These are refused where the statement is.
         _ => {}
+    }
+}
+
+fn address<'p>(a: &'p cobaltite_ir::Address, out: &mut Vec<&'p Place>) {
+    match a {
+        cobaltite_ir::Address::Of(p) | cobaltite_ir::Address::In(p) => place(p, out),
+        cobaltite_ir::Address::Program(o) => operand(o, out),
+        cobaltite_ir::Address::Null => {}
     }
 }
 
@@ -366,6 +382,10 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
             operand(b, out);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, out),
+        Condition::Addresses(a, _, b) => {
+            address(a, out);
+            address(b, out);
+        }
         _ => {}
     }
 }
@@ -619,7 +639,7 @@ impl<'a> Translator<'a> {
             }
             fields.push(String::new());
         }
-        let mut local = Vec::new();
+        let (mut local, mut local_names) = (Vec::new(), Vec::new());
         for (item, _) in self.fields.records.clone() {
             let from = fields.len();
             if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
@@ -634,9 +654,10 @@ impl<'a> Translator<'a> {
                 fields.push("    }".into());
             }
             if self.fields.start_local_storage.is_some() && self.program.items[item].section == Section::LocalStorage {
-                let (declared, starts) = set_later(fields.split_off(from));
+                let (declared, starts, names) = set_later(fields.split_off(from));
                 fields.extend(declared);
                 local.extend(starts);
+                local_names.extend(names);
             }
         }
         for i in self.program.own_indexes.clone() {
@@ -680,6 +701,8 @@ impl<'a> Translator<'a> {
             fields.extend(local);
             fields.push("    }".into());
         }
+        self.forgetting(&mut fields);
+        self.frame_methods(&local_names, &mut fields);
         if self.closes_files {
             fields.push("\n    /** For CANCEL: the files which are still open. */".into());
             fields.push("    void closeFiles() {".into());
@@ -824,6 +847,7 @@ impl<'a> Translator<'a> {
         let i = &self.program.items[item];
         let number = self.format(item);
         let java = match number.and_then(|n| n.java(size_of(i))) {
+            _ if i.usage == Usage::Pointer => "Cobol.Pointer",
             Some(java) => java,
             None if is_text(i) => "String",
             None => {
@@ -831,7 +855,10 @@ impl<'a> Translator<'a> {
                 return Ok(None);
             }
         };
-        let all = self.initial_values(item, number)?;
+        let all = match i.usage == Usage::Pointer {
+            true => self.first_pointers(item),
+            false => self.initial_values(item, number)?,
+        };
         let Some(count) = i.occurs.and_then(|o| o.max) else {
             let value = if all[0] == "0" { String::new() } else { format!(" = {}", all[0]) };
             return Ok(Some(vec![format!("{java} {name}{value};")]));
@@ -1031,8 +1058,15 @@ impl<'a> Translator<'a> {
                 });
                 continue;
             }
-            let Some(value) = self.initialized(c) else {
-                return error(&i.node, "not supported in Java: INITIALIZE of a group with this item");
+            if i.usage == Usage::Pointer && !self.initializes_pointers() {
+                continue;
+            }
+            let value = match i.usage {
+                Usage::Pointer => "Cobol.Pointer.NULL".to_string(),
+                _ => match self.initialized(c) {
+                    Some(value) => value,
+                    None => return error(&i.node, "not supported in Java: INITIALIZE of a group with this item"),
+                },
             };
             lines.push(match i.occurs {
                 None => format!("    {name} = {value};"),
@@ -1088,8 +1122,8 @@ pub(crate) fn initialize_head(counted: bool) -> Vec<String> {
 
 /// From fields with their values: the fields without them, and the statements
 /// which set them.
-fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
-    let (mut fields, mut statements) = (Vec::new(), Vec::new());
+fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let (mut fields, mut statements, mut names) = (Vec::new(), Vec::new(), Vec::new());
     let mut lines = lines.into_iter().flat_map(|l| l.lines().map(str::to_string).collect::<Vec<_>>());
     while let Some(line) = lines.next() {
         let text = line.trim();
@@ -1118,12 +1152,13 @@ fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
             } else {
                 statements.push(format!("        {name} = {value}"));
             }
+            names.push(name.to_string());
             fields.push(format!("{start};"));
         } else {
             fields.push(line);
         }
     }
-    (fields, statements)
+    (fields, statements, names)
 }
 
 pub(crate) fn is_inside(node: &Rc<Tree>, other: &Rc<Tree>) -> bool {

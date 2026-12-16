@@ -303,7 +303,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
             v,
             &[("packed", Bits::Packed), ("packed-except-tables", Bits::PackedExceptTables), ("own-bytes", Bits::OwnBytes)]
         )),
-        "storage.comp-1" => put!(s.comp_1_is_binary, |v| choice(v, &[("float", false), ("binary-short", true)])),
+        "storage.comp-1" => put!(s.comp_1, |v| choice(v, &[("float", Comp1::Float), ("binary-short", Comp1::BinaryShort), ("s9(4)-comp", Comp1::Comp4Digits)])),
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
         "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),

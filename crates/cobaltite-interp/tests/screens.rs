@@ -83,6 +83,12 @@ fn places() {
     // Each statement starts in the corner again.
     display("DISPLAY 'ABC' UPON CRT DISPLAY 'X' UPON CRT", "1,2", "XBC\n");
     check("CONSOLE IS CRT", data, "DISPLAY 'ABC' DISPLAY 'X'.", "[]", &end("1,2", "XBC\n"));
+    // DISPLAY"CRT", but not for UPON CONSOLE, and DISPLAY"CONSOLE" sets it back.
+    let with = |set: &str, procedure: &str| typed(&format!("$SET {set}\n{}", source("", data, procedure)), "[]");
+    let last = |out: String| out.rsplit("--- screen ").next().unwrap().to_string();
+    assert_eq!(last(with("DISPLAY\"CRT\"", "DISPLAY 'ABC' DISPLAY 'X'.")), end("1,2", "XBC\n"));
+    assert_eq!(with("DISPLAY\"CRT\"", "DISPLAY 'ABC' UPON CONSOLE."), "ABC\n");
+    assert_eq!(with("DISPLAY\"CRT\" DISPLAY\"CONSOLE\"", "DISPLAY 'ABC'."), "ABC\n");
     refused("", data, "DISPLAY 'A' AT 123.", "4 or 6 digits");
     refused("", data, "DISPLAY 'A' AT LINE 3.", "position without a column");
 }

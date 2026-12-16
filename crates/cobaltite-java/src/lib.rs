@@ -28,7 +28,9 @@ mod names;
 mod nest;
 mod numbers;
 mod places;
+mod pointers;
 mod procedures;
+mod recursion;
 mod rules;
 mod sharing;
 mod sections;
@@ -123,16 +125,11 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     for m in models {
         match ir::lower(m, ir::Options { utf8: options.utf8 }) {
             Ok(programs) => {
-                // The data of Java has no addresses.
-                for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_other_pointers) {
-                    errors.extend(syntax::error::<()>(&program.node, "not supported in Java: pointers and ADDRESS OF").err());
-                }
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
                     let what = match () {
                         _ if !matches!(l.unit, ir::Unit::Program) => "classes and methods",
                         _ if l.blocks.iter().any(|b| matches!(b.end, ir::End::Invoke(_))) || program.items.iter().any(is_object) => "INVOKE and object references",
-                        _ if l.is_recursive => "RECURSIVE",
                         _ => continue,
                     };
                     errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java: {what}")).err());
@@ -257,6 +254,14 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     for (id, item, is_set) in demands {
         let fields = &mut translators[id].fields;
         if is_set { fields.set_as_text.insert(item) } else { fields.read_as_text.insert(item) };
+    }
+    // A recursive program keeps the text of its groups which are parameters in its frame.
+    for t in translators.iter_mut().filter(|t| t.ir.is_recursive) {
+        let interface = t.interface();
+        let groups: Vec<sem::ItemId> =
+            interface.parameters.iter().chain(&interface.returning).filter(|p| !p.is_area && t.program.items[p.item].is_group()).map(|p| p.item).collect();
+        t.fields.read_as_text.extend(&groups);
+        t.fields.set_as_text.extend(groups);
     }
     let closed: Vec<usize> = translators.iter().flat_map(|t| t.closed.iter().copied()).collect();
     for t in &mut translators {
