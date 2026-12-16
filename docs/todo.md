@@ -441,6 +441,15 @@ no longer reserved is reported. Left out:
   boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
   first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
   and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
+- Run `ACCEPT ... FROM ENVIRONMENT` for Micro Focus (format 6 of ACCEPT, GUID-8DFE6307 of Enterprise Developer 4.0 to
+  11.0): the parser takes it, but `accept_from_outside` (cobaltite-ir/src/outside.rs) runs it only for GnuCOBOL. By the
+  manual the identifier and the name are alphanumeric items or string objects, and the exception phrases are for a
+  variable which does not exist.
+- A dialect mark before a negative lookahead and nothing else, as `%except(MF) (%not KEY)`, is not reported: the
+  parse records no use of it (found with `escapeWithoutKey`, which `%except(MF) %at (%not KEY)` reports). Marks of
+  this form are the next column and the next line of a screen item (`%only(ACU MF) (%not integer)` in `columnClause`
+  and `lineClause`). Either the parser should record them, or they should take the `%at` form; then check what that
+  reports.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

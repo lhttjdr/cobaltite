@@ -3316,7 +3316,7 @@ def procedureDivision =
     where def using =
         ( USING
         | %only(MF>=3 GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CHAINING                       # [MF - Procedure Division Header]
-        | %except(ISO) GIVING            # [MF - Procedure Division Header]
+        | %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) GIVING            # [MF - Procedure Division Header] format 3
         )
         ( ( byReference
           | byValue
@@ -3360,15 +3360,15 @@ def procedureDivision =
       where def repeated =  REPEATED [integer TO integer]  end
 
       # [MF - Procedure Division Header]
-      where def asTypeName =
+      where def asTypeName = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
           AS typeName [attributeClause]
       end
     end
 
     where def returning =
-        ( RETURNING | YIELDING | GIVING )
+        ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
-        | dataName [AS typeName [attributeClause]]
+        | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName [attributeClause]]
         )
     end
 
@@ -3756,16 +3756,16 @@ private def managedStatement =
 end
 
 # [MF managed COBOL] GUID-057A5A55: makes the collection.
-def createStatement = %only(MF)
+def createStatement = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     'CREATE' identifier [AS typeName]
 end
 
 # [MF managed COBOL] GUID-47BAB18A: removes all elements of the collection.
-def resetCollectionStatement = %only(MF)
+def resetCollectionStatement = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     RESET identifier
 end
 
-def declareStatement = %only(MF)
+def declareStatement = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'DECLARE'
     # Several names can have one type, and a type can be a table (GUID-E7356F19, GUID-A509BE56).
     ( ((%not (verbPhrase | verb)) dataName)+ [AS typeName (OCCURS (integer | ANY)+)*] ['=' managedValue] )+
@@ -3782,7 +3782,7 @@ end
 def syncStatement = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     'SYNC' [ON] identifier
       [nestedStatements]
-    'END-SYNC'
+    ['END-SYNC']                    # Optional (GUID-B920BABB).
 end
 
 def attachStatement = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
@@ -4181,12 +4181,13 @@ def acceptFromOther = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     identifier_format2
     FROM
     # Micro Focus has only ESCAPE KEY, EXCEPTION STATUS, LINE NUMBER, USER NAME and COMMAND-LINE
-    # of these (HRLHLHPDF801 of Visual COBOL 8.0); ENVIRONMENT is for DIALECT"ACU"
-    # (GUID-17555F8A), TERMINAL-INFO for BS2000 (HRLHLHDSNI01U941).
+    # of these (HRLHLHPDF801 of Visual COBOL 8.0), and ENVIRONMENT, format 6 of Enterprise
+    # Developer 4.0 to 11.0, with the exception phrases, which the others do not have (GUID-8DFE6307,
+    # HRLHLHPDF803IMG). TERMINAL-INFO is for BS2000 (HRLHLHDSNI01U941).
     ( %except(MF) TERMINAL-INFO
     | %except(MF) SYSTEM-INFO
     | %except(MF) INPUT STATUS
-    | ESCAPE [KEY]
+    | ESCAPE (KEY | escapeWithoutKey)
     | EXCEPTION STATUS
     | LINE NUMBER
     | USER NAME
@@ -4195,10 +4196,13 @@ def acceptFromOther = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     | %except(MF) SCREEN [dtLineColPositioning] [sizePhrase]               # [ACUCOBOL-GT]
     | %except(MF) THREAD HANDLE
     | %except(MF) WINDOW HANDLE
-    | %except(MF) ENVIRONMENT ( identifier | alphanumericLiteral )
+    | ENVIRONMENT ( identifier | alphanumericLiteral ) ![onException | notOnException]
     )
-    ![onException | notOnException]
+    [ %except(MF) (%at (onException | notOnException)) ![onException | notOnException] ]
 end
+
+# Micro Focus has only ESCAPE KEY (HRLHLHPDF803IMG). Without text, so a rule of its own to be reported.
+private def escapeWithoutKey = %except(MF) %at (%not KEY) end
 
 def acceptScreenFormat =
     ( %only(ACU GC MF) OMITTED                                                  # [ACUCOBOL-GT]
@@ -4698,7 +4702,7 @@ def dtLinePos =
 end
 
 def dtColPos =
-    [AT | %except(MF) FROM] (COL | COLUMN | POSITION | %except(MF) POS) [NUMBER] [IS]
+    [AT | %except(MF) FROM] (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COL | COLUMN | POSITION | %except(MF) POS) [NUMBER] [IS]
     ( [%except(MF) (PLUS | '+' | '-')] (identifier | literal)
     | %except(MF) (%at '(') arithmeticExpression
     | %only(MF) identifier: (qualifiedDataName: (dataName: (cobolWord: 'COL')))   # The special register of the directive MS.
@@ -5783,7 +5787,7 @@ def sectionArguments = %only(MF)
 end
 
 # [MF managed COBOL] For all elements of a collection.
-def varyingThrough = %only(MF)
+def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
     ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
     | VALUE dataName [AS typeName]
@@ -5793,7 +5797,7 @@ def varyingThrough = %only(MF)
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
-def usingResource = %only(MF)
+def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     USING dataName [AS typeName] ['=' managedValue]
 end
 
@@ -5809,10 +5813,10 @@ def until =
     # Micro Focus: UNTIL EXIT, but not with TEST (GUID-FF194F09 of Visual COBOL 8.0).
     ( testPosition
       ( UNTIL (condition | %except(IBM<6.4 MF ISO<2023) EXIT)
-      | %only(GC MF) FOREVER                        # GNU Cobol
+      | %only(GC) FOREVER                           # GNU Cobol; no manual of Micro Focus has it
       )
     | UNTIL (condition | %except(IBM<6.4 ISO<2023 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) EXIT)
-    | %only(GC MF) FOREVER                          # GNU Cobol
+    | %only(GC) FOREVER                             # GNU Cobol
     )
 end
 
@@ -7065,14 +7069,14 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | %except(IBM<6.2 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) 'EXP10'                                # *MF *OC
         | %except(IBM<6.2 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) 'EXP'                                  # *MF *OC
         | 'FACTORIAL'                            # *ANS85
-        | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'FRACTION-PART'                        # *MF *OC
+        | %except(IBM ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'FRACTION-PART'                        # *MF *OC
         | 'INTEGER'                              # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'INTEGER-OF-BOOLEAN'   
         | 'INTEGER-OF-DATE'                      # *ANS85
         | 'INTEGER-OF-DAY'                       # *ANS85
         | 'INTEGER-PART'                         # *ANS85
         | 'LENGTH'                               # *ANS85
-        | %except(IBM ILE TANDEM FUJITSU) 'LENGTH-AN'                            # *MF
+        | %except(IBM ILE TANDEM FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'LENGTH-AN'                            # *MF
         | 'LOG10'                                # *ANS85
         | 'LOG'                                  # *ANS85
         | 'LOWER-CASE'                           # *ANS85
@@ -7091,7 +7095,7 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
       ) '(' argument ')'
 
     | # fn/0..1
-      ( functionName : 'RANDOM' ) [ '(' [argument] ')' ]              # *ANS85
+      ( functionName : 'RANDOM' ) [ '(' (argument | %only(GC) (%at ')')) ')' ]              # *ANS85
 
     | # fn/1'
       ( functionName : %except(IBM<6.2 TANDEM FUJITSU ISO<2014 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'TRIM'   ) '(' argument [[','] (LEADING|TRAILING)] ')' # *OC
@@ -7671,7 +7675,7 @@ end
 # relation operator. 
 # [MF managed COBOL]
 def instanceCondition =
-    identifier [IS] [%except(MF) (not: NOT)] (%only(MF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+    identifier [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what
@@ -7944,7 +7948,8 @@ private def verbPhrase =
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
     | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
-    | %only(MF) ('TRY' | 'CATCH' | 'FINALLY' | 'SYNC') (%at (--> ('END-TRY' | 'END-SYNC')))
+    | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
+    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC'))       # END-SYNC can be left out after ON.
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM
