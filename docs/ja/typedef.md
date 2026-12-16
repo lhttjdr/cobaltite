@@ -1,6 +1,6 @@
 # TYPEDEF と SAME AS
 
-この文書は英語版 [`docs/typedef.md`](../typedef.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
+この文書は英語版 [`docs/typedef.md`](../typedef.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `8a53b731` です。
 
 `TYPE name`、`USAGE name`、`SAME AS name` を持つデータ項目は、もう一方のデータ項目にあるものすべてのコピーを得ます。それを作るのは [build.rs](../../crates/cobaltite-semantics/src/build.rs) の `typed` と `copy` なので、その後のすべて（名前、配置、型、データの使用）は通常のデータ項目を見ます。
 
@@ -17,6 +17,20 @@ cobc 3.2（`-std=default`）で測定しました。ほかのコンパイラは�
 - `A` だけではあいまいな場合は `SAME AS A OF B` が必要です。
 - 拒否し、`cobaltite check` が報告するもの：これらの句の一つと並ぶ `PICTURE`、`USAGE`、`SIGN`、`SYNCHRONIZED`、`JUSTIFIED`、`BLANK WHEN ZERO`、型そのものが `VALUE` を持つ場合の `VALUE`、そしてそのようなデータ項目の下の記述項。`OCCURS`、`REDEFINES`、`GLOBAL`、`EXTERNAL` は許され、型の中のデータ項目だけが `VALUE` を持つ場合の `VALUE` も許されます。規則が GnuCOBOL のものでない場合（規則ファイルの `types.add-to-types`）、これらの報告は不確かです。
 - 報告しないもの：cobc は、そのようなデータ項目の直後のレベル 66 や 88 も、`PICTURE` がないというメッセージで拒否します。
+
+## Micro Focus
+
+型名を持つ `TYPEDEF` と `USAGE` は、Visual COBOL 11.0 のマニュアルのとおりです（HRLHLHPDF40P、HRLHLHPDF40Q）。Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 2.0 の言語リファレンス 8.1.1.22 と 8.1.1.23 にも同じ規則が英語で載っています。`SAME AS` はサポートされず（GUID-68FB85DA）、文法にも Micro Focus 用はありません。これらの規則は `MF.toml` の `types.micro-focus` と、`cobaltite-semantics` の `build.rs`、`layout.rs`、`resolve.rs` です。
+
+- `TYPEDEF` は名前を持つ 01 レベルのデータ項目にだけ使え、`DYNAMIC LENGTH`、`EXTERNAL`、`GLOBAL`、`OCCURS`、`REDEFINES` とは一緒に指定できません。古いマニュアルでは `SYNCHRONIZED` と `VALUE` もそこで除外しています。Visual COBOL 11.0 では `TYPEDEF` の付いたデータ項目に `VALUE` があります。
+- `VALUE` は型の中のデータ項目には使えません。条件名（88）は別です。`SAME AS` なしで済ませる方法を示すページ（GUID-68FB85DA）には、型のデータ項目に `VALUE` を使った例がありますが、どのバージョンの構文規則もそれを認めていません。ここでは構文規則に従います。
+- `USAGE` と型名を持つデータ項目は、`BLANK WHEN ZERO`、`JUSTIFIED`、`PICTURE`、`SIGN`、`SYNCHRONIZED`、`VALUE` を持てません。同じ階層の上位レベルに明示的な `USAGE` 句があることも、下位のデータ項目があることもできません。自分よりレベル番号が大きいものは 78 を除いて一つもだめなので、66 と 88 も含みます。
+- 型は使う前に定義しなければならず、同じソースファイルの中で、同じプログラムか、その前にあるプログラムのいずれかで定義します。その名前の型が複数ある場合、そのデータ項目は拒否されます。
+- 型そのものはデータ項目ではありません。記憶域を持たず、文から名前で指定することもできません。型の中にあるものに名前があるのは、型が使われている場所だけで、そこでは修飾されます。
+- 型のデータ項目は、型が持つものを持ちます。「同一の構造」であり、型に従属するものをすべてそのデータ項目の下に書いたかのようになります（HRLHLHEXAM0G）。
+- 型名を持つ `TYPE` は拒否されます。Micro Focus は、管理 COBOL では .NET や JVM の型に `TYPE` を使い、`TYPEDEF` の型には `USAGE` を使います。`USAGE` という語は省略できます：`05 B STRUCT-1.`
+- 拒否：型の中の `OCCURS DEPENDING ON` がその型のデータ項目を指名する場合。Micro Focus のどのマニュアルも述べていないからです。
+- まだ実装していないもの：呼び出しプロトタイプ（`PROGRAM-ID` 段落に `EXTERNAL` を持つプログラム）の中の `TYPEDEF` は、コンパイル グループのそれ以降のどのソース行からでも参照できますが、コンパイル グループは複数のソースファイルにまたがります。
 
 ## モデルの中で
 
