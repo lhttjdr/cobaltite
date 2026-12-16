@@ -1,6 +1,6 @@
 # 描述程序的输入
 
-本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `1255b78b`。
+本文是英文版 [`docs/input.md`](../input.md) 的翻译，以英文版为准；译自提交 `9b436501`。
 
 `cobaltite run --input case.toml PROG.cbl` 按一个文件的描述执行程序：`ACCEPT` 得到什么、文件在哪里、程序以什么参数被调用、日期和时间、各开关的初始状态，以及不存在的程序会做什么。
 
@@ -210,7 +210,7 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 ### Pro*COBOL 的描述符
 
 使用 `--precompiler-option DYNAMIC=ANSI`（或 `MODE=ANSI`）时，Pro*COBOL 自行保存 ANSI 动态 SQL 的描述符：
-`ALLOCATE`、 `DEALLOCATE`、 `SET` 和 `GET DESCRIPTOR`， `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE`、 `OPEN` 和 `FETCH` 的 `USING` 或 `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。没有该选项时它们会被拒绝。描述符在程序运行期间一直存在； `GLOBAL` 的对所有文件可见， `LOCAL` 的（默认）只对分配它的文件可见。
+`ALLOCATE`、`DEALLOCATE`、`SET` 和 `GET DESCRIPTOR`，`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE`、`OPEN` 和 `FETCH` 的 `USING` 或 `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。没有该选项时它们会被拒绝。描述符在程序运行期间一直存在；`GLOBAL` 的对所有文件可见，`LOCAL` 的（默认）只对分配它的文件可见。
 
 `DESCRIBE OUTPUT` 需要带 `columns` 的回答，每一列写明数据库对该列的说明：
 
@@ -223,7 +223,7 @@ columns = [
 ]
 ```
 
-`oracle-type` 是数据库给出的类型码： `TYPE_CODE=ORACLE` 时为 Oracle 类型， `TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。 `oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项： `precision`、 `scale`、 `nullable`（列可以为 NULL 时为 1）、 `octet-length`、 `internal-length`、 `character-set`、 `national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。 `DESCRIBE INPUT` 给出 `COUNT` 和宿主变量的名字，即语句文本中的写法。
+`oracle-type` 是数据库给出的类型码：`TYPE_CODE=ORACLE` 时为 Oracle 类型，`TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。`oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项：`precision`、`scale`、`nullable`（列可以为 NULL 时为 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。`DESCRIBE INPUT` 给出 `COUNT` 和绑定变量的名字，即语句文本中的写法。
 
 ### 同一源文件的程序
 
