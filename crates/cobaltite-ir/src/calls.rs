@@ -285,7 +285,7 @@ impl Lowerer<'_> {
         match self.pointer_target(node)? {
             Some(p) if pointer_in(&p).is_some_and(|p| p.of_program) => Ok(Operand::Item(p)),
             Some(p) => error(node, format!("{} cannot be called, as it is not a pointer to a program", p.name)),
-            None => self.name_of_program(node),
+            None => self.cut_name(self.name_of_program(node)?, node),
         }
     }
 
@@ -297,26 +297,74 @@ impl Lowerer<'_> {
                 error(node, format!("{} cannot have the name of a program", p.name))
             }
             Operand::National(t) => match cobaltite_runtime::characters_of_national(&t) {
-                Ok(t) => self.not_cut(Operand::Text(t), node),
+                Ok(t) => Ok(Operand::Text(t)),
                 Err(_) => unsupported(node),
             },
-            Operand::Item(_) | Operand::Text(_) => self.not_cut(name, node),
+            Operand::Item(_) | Operand::Text(_) => Ok(name),
             _ => unsupported(node),
         }
     }
 
-    /// TRUNCCALLNAME of Micro Focus cuts the names of called programs (HRCDRHCDIR99). Whether it
-    /// does so for programs in the same source as well is not told, and so a name which would be
-    /// cut is refused: a literal which is longer, or an item which can have a longer one.
-    fn not_cut(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+    /// TRUNCCALLNAME of Micro Focus: the name of the program which CALL calls is cut to so many
+    /// characters (HRCDRHCDIR99). The manual does not tell whether the names of the programs in
+    /// the same source are cut as well. So a name which is cut is refused when such a program
+    /// has the name it is cut to, and a name in an item is refused when there is such a program.
+    fn cut_name(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
+        let names = self.rules.program_names;
+        let long = self.programs_named.iter().copied().filter(|n| n.len() > most).collect::<Vec<_>>();
+        match name {
+            Operand::Text(mut t) => {
+                // As the backends take it: without the spaces and NULs at its ends.
+                let from = t.iter().position(|b| !is_blank(*b)).unwrap_or(t.len());
+                let to = t.iter().rposition(|b| !is_blank(*b)).map_or(from, |i| i + 1);
+                t.truncate(to.min(from + most));
+                t.drain(..from);
+                // Each byte as a character, so that names which are cut in the middle of one are
+                // still compared by their bytes.
+                let as_text = |bytes: &[u8]| bytes.iter().map(|b| *b as char).collect::<String>();
+                let called = names.defined(&as_text(&t), true);
+                let is_cut = |program: &str| names.defined(&as_text(&program.as_bytes()[..most]), true) == called;
+                if let Some(program) = long.iter().find(|n| is_cut(n)) {
+                    return error(node, format!("not supported: CALL of {called}, which is the name of {program} cut to {most} characters with TRUNCCALLNAME, as it is not known whether the names of programs in the same source are cut as well"));
+                }
+                Ok(Operand::Text(t))
+            }
+            Operand::Item(mut p) => {
+                // With reference modification the name is what the part gives, which is not cut.
+                let fits = |e: &Option<Expression>| matches!(e, Some(Expression::Number(n)) if n.to_integer().is_some_and(|n| n >= 0 && n as usize <= most));
+                if p.part.is_some() && !fits(&p.part.as_ref().and_then(|part| part.length.clone())) {
+                    return error(node, format!("not supported: CALL of a name in {} with reference modification with TRUNCCALLNAME\"{most}\"", p.name));
+                }
+                if p.size <= most {
+                    return Ok(Operand::Item(p));
+                }
+                // The item can have the name of a program which is longer.
+                if let Some(program) = long.first() {
+                    return error(node, format!("not supported: CALL of a name in {} with TRUNCCALLNAME\"{most}\", as it is not known whether the names of programs in the same source are cut as well, and {program} is in the same source", p.name));
+                }
+                if p.part.is_none() {
+                    let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
+                    p.part = Some(Box::new(Part { start: number(1), length: Some(number(most)), width: 1, may_be_empty: false }));
+                }
+                Ok(Operand::Item(p))
+            }
+            other => Ok(other),
+        }
+    }
+
+    /// The names of CANCEL and ENTRY are not those which CALL calls, and TRUNCCALLNAME tells
+    /// nothing of them.
+    pub(crate) fn not_cut(&self, name: Operand, node: &Rc<Tree>, what: &str) -> Result<Operand> {
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let length = match &name {
-            Operand::Text(t) => t.iter().rposition(|c| *c != b' ').map_or(0, |i| i + 1),
-            Operand::Item(p) => p.size,
+            Operand::Text(t) => t.iter().rposition(|b| !is_blank(*b)).map_or(0, |i| i + 1),
+            // An item which can have a longer name, also with reference modification.
+            Operand::Item(p) if p.size > most => p.size,
             _ => 0,
         };
         if length > most {
-            return error(node, format!("not supported: a name of a program of more than {most} characters with TRUNCCALLNAME"));
+            return error(node, format!("not supported: {what} with a name of more than {most} characters with TRUNCCALLNAME, which tells only of the names which CALL calls"));
         }
         Ok(name)
     }
@@ -668,10 +716,14 @@ impl Lowerer<'_> {
     }
 
     pub fn cancel(&mut self, s: &Rc<Tree>) -> Result<()> {
-        let programs = nodes(s).iter().map(|n| self.name_of_program(n)).collect::<Result<Vec<_>>>()?;
+        let programs = nodes(s).iter().map(|n| self.not_cut(self.name_of_program(n)?, n, "CANCEL")).collect::<Result<Vec<_>>>()?;
         self.add(Operation::Cancel { programs }, s);
         Ok(())
     }
+}
+
+fn is_blank(b: u8) -> bool {
+    b == b' ' || b == 0
 }
 
 /// The bytes of one character.

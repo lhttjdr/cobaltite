@@ -255,7 +255,7 @@ impl Lowerer<'_> {
 
     /// `ENTRY 'SUB'`
     fn entry_address(&self, node: &Rc<Tree>) -> Result<Address> {
-        self.name_of_program(&only(node)?).map(Address::Program)
+        self.not_cut(self.name_of_program(&only(node)?)?, node, "ENTRY").map(Address::Program)
     }
 
     pub fn point(&mut self, to: Vec<Place>, at: Address, node: &Tree, s: &Tree) -> Result<()> {
