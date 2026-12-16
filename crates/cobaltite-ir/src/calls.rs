@@ -500,6 +500,22 @@ impl Lowerer<'_> {
                 let place = self.number_to_pass(n, digits, (is_length, false), None, node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
             }
+            // Micro Focus: an integer of 32 bits, in COMP-X if it is not negative and in COMP if
+            // it is, without the decimal point (HRLHLHPDF804 of Visual COBOL 6.0 to 11.0). What
+            // it does with 64 bits is not told.
+            Operand::Number(n, _) if self.program.settings.rules.numeric_arguments == Some(cobaltite_rules::NumericArguments::MicroFocus) => {
+                if self.address_size() != Some(4) {
+                    return error(node, format!("not supported: {} passed otherwise than BY VALUE, as the manual tells of 32 bits only", text_of(node)));
+                }
+                if !(-(1i128 << 31)..1i128 << 32).contains(&n.value) {
+                    return error(node, format!("not supported: {}, which does not fit in the 32 bits in which it is passed", text_of(node)));
+                }
+                let number = Number { repr: Repr::Binary, signed: n.value < 0, ..Number::counter(9) };
+                let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), 4) };
+                self.for_the_call(&place);
+                self.add(Operation::Move { from: Operand::Number(Decimal::new(n.value, 0), 9), to: vec![place.clone()] }, s);
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
+            }
             _ => return unsupported(node),
         };
         Ok(self.copied(node, size, Rc::new(Kind::Text), from, Passing::Reference, s))

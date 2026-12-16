@@ -52,7 +52,14 @@ micro-focus = true
 # the result is not defined.
 constant-logic = "bits"
 
+[calls]
+# HRLHLHPDF804 of Visual COBOL 6.0 to 11.0: a numeric literal which is passed BY REFERENCE or
+# BY CONTENT is an integer of 32 bits, in COMP-X if it is not negative and in COMP if it is; the
+# decimal point is ignored.
+numeric-literals = "micro-focus"
+
 [evidence]
+"calls.numeric-literals" = "manual"
 "storage.after-variable-table" = "manual"
 "types.constant-logic" = "manual"
 "types.micro-focus" = "manual"
