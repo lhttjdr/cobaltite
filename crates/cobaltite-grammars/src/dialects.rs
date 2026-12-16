@@ -26,6 +26,10 @@
 //! which all have (HRLHLHNOTN). An icon OSVS stands for DOS/VS COBOL too, which is OS/VS COBOL
 //! but for the special register COM-REG (HRLHLHDDVS01), and ANS85 for VS COBOL II, as the
 //! notation says, with the limits of its releases 1.0 and 2.0 (HRCDRHCDIR76) as `FLAGVSC2<2` and `FLAGVSC2<3`.
+//!
+//! `ICONANS85`, `ICONMF` and the like are the icons of that box themselves, for FLAG of the other
+//! dialects which have icons (see `ICON_DIALECTS`). They name no dialect, so a mark with only
+//! them, as `%except(ICONOSVS ICONVSC2)`, is there for all and only FLAG takes it away.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -94,8 +98,27 @@ pub struct WordDirectives {
     pub flag_as: Option<char>,
 }
 
-/// The dialects which FLAG takes (cyadir of Object COBOL 4.1, and HRCDRHCDIRB6 for ISO2002).
-const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "ISO2002"];
+/// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
+/// Visual COBOL 11.0 for COBOL370, ENTCOBOL, ISO2002 and OS390).
+const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"];
+
+/// The icons on the boxes of the Language Reference which each dialect of FLAG has (HRLHLHNOTN
+/// of Enterprise Developer 11.0): what is not in a box is of the standard of 1974, which all
+/// have; ANS85 is in all of them; COBOL/370, OS/390 and Enterprise COBOL have all of VS COBOL
+/// II, each the one before it, and what has its own icon. "Developing solely for your COBOL
+/// environment you can use any feature" (lrfrnt of Net Express 4.0, HRLHLHNOTN), so MF has all.
+/// OSVS, DOSVS and VSC2 are not here: their marks say what they lack.
+const ICON_DIALECTS: &[(&str, &[&str])] = &[
+    ("ANS85", &["ANS85"]),
+    ("COBOL370", &["ANS85", "VSC2", "COB370"]),
+    ("OS390", &["ANS85", "VSC2", "COB370", "OS390"]),
+    ("ENTCOBOL", &["ANS85", "VSC2", "COB370", "OS390", "ENT"]),
+    ("ISO2002", &["ANS85", "ISO2002"]),
+    ("MF", ICONS),
+];
+
+/// The icons of HRLHLHNOTN; ROCKET is written MF.
+const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
 
 impl WordDirectives {
     const NONE: WordDirectives =
@@ -316,7 +339,19 @@ impl Dialect {
         let named = terms.iter().any(|t| t.directive.is_none() && t.covers(self));
         let by_directive = terms.iter().any(|t| t.directive.is_some() && !t.flag && t.covers(self));
         let flagged = terms.iter().any(|t| t.flag && t.covers(self));
-        ((named != mark.except) || by_directive) && !flagged
+        ((named != mark.except) || by_directive) && !flagged && self.flagged_by_icons(&terms).is_none()
+    }
+
+    /// The dialect of FLAG which flags as an error what has these terms: one of
+    /// [`ICON_DIALECTS`], if the mark has the icons of its box and none of them is of that
+    /// dialect. A mark without icons is not known for these.
+    fn flagged_by_icons(&self, terms: &[Term]) -> Option<&'static str> {
+        let flag = self.word_directives.flags_errors().filter(|_| self.name == "MF")?;
+        let (_, has) = ICON_DIALECTS.iter().find(|(f, _)| *f == flag)?;
+        let mut icons = terms.iter().filter_map(|t| t.icon).peekable();
+        icons.peek()?;
+        let has_none = icons.all(|i| !has.contains(&i));
+        has_none.then_some(flag)
     }
 
     /// Whether the dialect has the syntax, or would have it with some directive which
@@ -828,8 +863,8 @@ impl Dialect {
         let rule = words(&mark.rule);
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         // Is it flagged?
-        if let Some(t) = terms.iter().find(|t| t.flag && t.covers(self)) {
-            let flag = t.directive.unwrap_or_default();
+        let by_icons = self.flagged_by_icons(&terms);
+        if let Some(flag) = terms.iter().find(|t| t.flag && t.covers(self)).and_then(|t| t.directive).or(by_icons) {
             let severity = self.word_directives.flag_as.unwrap_or('S');
             return format!("{word}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {rule}, as {flag} does not have it.", self.title);
         }
@@ -850,7 +885,7 @@ impl Dialect {
             );
         }
         // Do some other versions have it?
-        let term = terms.iter().find(|t| t.directive.is_none() && t.dialect.name == self.name);
+        let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.dialect.name == self.name);
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
@@ -861,7 +896,7 @@ impl Dialect {
                     .dialects
                     .iter()
                     .filter_map(|d| match Term::new(d) {
-                        Some(t) if t.flag => None,
+                        Some(t) if t.flag || t.icon.is_some() => None,
                         Some(t) => Some(t.title()),
                         None => Some(d.to_string()),
                     })
@@ -1122,6 +1157,9 @@ struct Term {
     /// `FLAG` before the directive: Micro Focus which flags as errors what the dialect of the
     /// directive does not have, with FLAG and FLAGAS"S" or "E". Such a term takes the syntax away.
     flag: bool,
+    /// `ICON` before one of [`ICONS`]: an icon on the box of the syntax in the Language
+    /// Reference. It names no dialect; with [`ICON_DIALECTS`] it tells what FLAG flags.
+    icon: Option<&'static str>,
 }
 
 /// The directives of Micro Focus in marks, with their levels.
@@ -1143,6 +1181,10 @@ impl Term {
             Some(n) => (n, true),
             None => (name, false),
         };
+        if let Some(icon) = name.strip_prefix("ICON") {
+            let icon = ICONS.iter().find(|i| **i == icon).copied().filter(|_| range.is_empty())?;
+            return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: Some(icon) });
+        }
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
@@ -1157,10 +1199,13 @@ impl Term {
             None if range.is_empty() => Range::All,
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
-        Some(Term { dialect, range, directive, flag })
+        Some(Term { dialect, range, directive, flag, icon: None })
     }
 
     fn covers(&self, d: &Dialect) -> bool {
+        if self.icon.is_some() {
+            return false;
+        }
         if let Some(directive) = self.directive {
             let w = &d.word_directives;
             let level = match directive {

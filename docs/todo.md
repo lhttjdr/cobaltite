@@ -427,14 +427,33 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-  Other dialects of FLAG as errors are refused. The manual tells what they have (HRLHLHNOTN of Enterprise
-  Developer 11.0): ANS85 adds to ANS'74, VSC2 to ANS85, COB370 to VS COBOL II, OS390 to COBOL/370 and ENT to
-  OS/390, XOPEN and ISO2002 to ANS85; MF has all but NET and JVM. So `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`,
-  `"ENTCOBOL"`, `"XOPEN"`, `"ISO2002"` and `"MF"` could be done, but the 357 marks in `Cobol.kg` only say which of
-  OSVS, DOSVS and VSC2 lack a box, not its icons (a box of `MF`, of `ISO2002`, of `MF XOPEN` and of `NET` have the
-  same mark). Each mark would need the icons of its box, which `reference/micro-focus/boxes/marked.tsv` has for
-  its 586 boxes but without the place in the grammar, so they are to be matched by hand; then a term for each
-  dialect follows from the icons. `SAA` and `MVS` have no icon in that legend and would stay refused.
+- `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"` go by the terms `ICON...` of the
+  marks, the icons of the boxes of `reference/micro-focus/boxes/marked.tsv` (see compatibility.md). Left out for them:
+  - 17 marks whose box was not found have no icons: the `ID` header of the property, delegate, enum, iterator and
+    valuetype definitions and the iterator definition as a compilation unit (no box; the definitions are row 50,
+    `NET JVM`); `VOLATILE` of a data description entry (only the rule text of HRLHLHPDF402 has `ENT`); the data
+    clause `EVENT`; `INITIALIZE [ONLY]` (no page of Enterprise Developer 11.0 has it); `USAGE TYPE`; `END-DELETE`
+    (not boxed on HRLHLHPDF818); `ALSO` of `EVALUATE` (`FLAGVSC2<2`, from HRCDRHCDIR76); the inline `PERFORM` (only
+    a sentence of GUID-FF194F09 has `ANS85`); `END-UNSTRING` (the diagram of HRLHLHPDFC0B, with `ANS85` boxes, is
+    missing from `boxes/images.tsv`).
+  - Boxes without a mark of their own, as the grammar has no part for just what they box: the literals and
+    `SUPPRESS` of `COPY` (not in `Cobol.kg`); boxes which only make something optional (the paragraphs of the
+    configuration section, the lower bound of `OCCURS`, the header of a section in `DECLARATIVES`); `ZEROS` and
+    `ZEROES` of `BLANK WHEN` (the rule `zero` is shared); `INDEXED BY` repeated in `OCCURS`; `COMP` (row 252, though
+    `COMP` is of ANS'74) and `COMP-5` (row 258, unsure); sentences without a section in the procedure division
+    (rows 313, 316, 319, 583, 584; the rule is shared); a function name after `ACCEPT ... FROM` (the same part as
+    a mnemonic name) and `DISPLAY ... UPON` (row 391, likely); `GOBACK` (row 408; see the boxes below);
+    `RETURNING` in the header of the procedure division; `ID` in the other units.
+  - What the rest of the program tells (split keys, procedure pointers, relative subscripts, formats of `WRITE`
+    and of files, arithmetic subscripts, the comment entry) is checked for `OSVS`, `DOSVS` and `VSC2` alone.
+  - Where a box and the `FLAG` terms of its mark disagree; the marks are left as they are, so that what OSVS,
+    DOSVS and VSC2 report does not change: `ID` in the program definition (rows 52, 536: `OSVS VSC2 MF`, the mark
+    has `FLAGOSVS FLAGDOSVS FLAGVSC2`); `COMMAND-LINE`, `ARGUMENT-NUMBER` and `ARGUMENT-VALUE` of `ACCEPT` (the box
+    of the function name, row 349, has `OSVS VSC2 MF`); `THREAD-LOCAL` of the file description (format 1 `ANS85`,
+    format 3 and the page `MF`; `MF` is taken); `notInvalidKey` with `FLAGVSC2<3`, shared with format 3 of
+    `WRITE`, which is `MF` alone (row 530); `END-WRITE`, `MF` in format 3 and `ANS85` in format 4; the rule
+    `passwordClause`, which excepts `MF` while the record key takes it only for `MF`; `DUPLICATES` of the `SORT`
+    of tables, a mark without a box under the mark of the whole format.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
   sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the

@@ -91,7 +91,7 @@ fn words_with_numbers() {
     };
     // Not the name of a type.
     assert_eq!(who("01 A POINTER-32.", "CONTINUE."), ["ILE", "GC", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"]);
-    assert_eq!(uses("01 A PIC N MODE-2."), [("omittedEnvironmentDivision".to_string(), 2), ("characterTypeClause".to_string(), 1)]);
+    assert_eq!(uses("01 A PIC N MODE-2."), [("omittedEnvironmentDivision".to_string(), 3), ("characterTypeClause".to_string(), 1)]);
 }
 
 #[test]
@@ -1055,6 +1055,45 @@ fn flags_of_micro_focus() {
     let r = parse(&program("01 A PIC 9. 01 B PIC 9.", "IF A = B MOVE A TO B END-IF.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
+}
+
+/// FLAG of the other dialects which have icons on the boxes of the Language Reference (HRLHLHNOTN
+/// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
+/// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
+/// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
+#[test]
+fn flags_of_micro_focus_by_icons() {
+    let with = |flag: &str, statements: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    for flag in all {
+        // The standard of 1985 is in all of them.
+        assert_eq!(with(flag, "IF A >= B MOVE A TO B END-IF."), [""; 0], "{flag}");
+        assert_eq!(with(flag, "EVALUATE A WHEN 1 CONTINUE END-EVALUATE."), [""; 0], "{flag}");
+    }
+    let flagged = |statements: &str| all.into_iter().filter(|f| !with(f, statements).is_empty()).collect::<Vec<_>>();
+    // OS/VS COBOL alone has ARE in a relation.
+    assert_eq!(flagged("IF A ARE EQUAL TO B STOP RUN."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]);
+    assert_eq!(with("ANS85", "IF A ARE EQUAL TO B STOP RUN."), ["ARE"]);
+    // Micro Focus alone has UNEQUAL.
+    assert_eq!(flagged("IF A UNEQUAL B STOP RUN."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]);
+    // BY VALUE in CALL has COB370, XOPEN and MF.
+    assert_eq!(flagged("CALL \"P\" USING BY VALUE A."), ["ANS85", "ISO2002"]);
+    // SET TO FALSE has ENT, ISO2002 and MF.
+    assert_eq!(flagged("SET A TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
+    // EQUAL for = in COMPUTE has OSVS, VSC2 and MF.
+    assert_eq!(flagged("COMPUTE A EQUAL B."), ["ANS85", "ISO2002"]);
+    // Flags are no errors without FLAGAS"S" or "E".
+    let source = program("01 A PIC 9. 01 B PIC 9.", "IF A UNEQUAL B STOP RUN.").replace("IDENTIFICATION", "$SET FLAG\"ANS85\" FLAGAS\"W\"\nIDENTIFICATION");
+    assert_eq!(objections(&source, "MF"), [""; 0]);
+    let r = parse(&program("01 A PIC 9. 01 B PIC 9.", "IF A UNEQUAL B STOP RUN.").replace("IDENTIFICATION", "$SET FLAG\"ISO2002\" FLAGAS\"E\"\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(texts.iter().any(|t| t.starts_with("UNEQUAL: Micro Focus with FLAG\"ISO2002\" and FLAGAS\"E\" does not take this ") && t.ends_with(", as ISO2002 does not have it.")), "{texts:?}");
 }
 
 /// FLAG in the environment division and the file section (HRLHLHPDF205, HRLHLHPDF209 and
