@@ -40,6 +40,7 @@
 | Micro Focus COBOL | 至 Net Express 5.1、Server Express（`MF:1` 至 `MF:12`）⁶ | 手册（部分）¹ | ◐ | ✔ | ✔ | – | ✘ |
 | `MF` | 带 WrapPack 的 Net Express 5.1、6.0（`MF:13` 至 `MF:15`） | 手册（部分）¹ | ◐ | ◐ | ✔ | – | ✘ |
 | | Visual COBOL、Enterprise Developer 至 9.0（`MF:16` 至 `MF:22`） | 保留字、手册（部分）¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的页面 |
+| | Visual COBOL、Enterprise Developer 10.0、11.0、12.0（`MF`，按 `MF:22`）⁶ | 保留字、手册（部分）¹；12.0 的发行说明 | ◐ | ◐ | ◐ | – | ◐ [11.0](https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/) 的页面；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 无 | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
@@ -77,7 +78,7 @@
 
 ⁵ 来自语言参考和迁移指南，包括更新（PTF）为各版本添加的内容。随某次更新引入的内容被视为从该版本一开始就有。
 
-⁶ 这些数字是指令 `MFLEVEL` 的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）保留的词与 22 相同，因为它们的表相同。
+⁶ 这些数字是指令 `MFLEVEL` 的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）保留的词与 22 相同，因为它们的表相同；12.0 没有新的级别（Cumulative Changes 12.0）。
 
 ⁷ GnuCOBOL 与 IBM 手册一致的那些。
 
@@ -494,10 +495,12 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 | | 改变程序行为的选项 |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`，以及它们带 `NO` 的形式 |
+| Micro Focus | `ALTCOMMENT`、`APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`LANGLEVEL`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`，以及它们带 `NO` 的形式 |
 | GnuCOBOL | 带 `DYNAMIC` 或 `EXTERNAL` 的 `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus 的 `DIALECT"x"` 设定该方言页面列出的指令（HRCDRHCDIR2P），每条都如同单独给出。`DIALECT"MF"` 和 `DIALECT"ANS85"` 可以使用；其他方言会被拒绝，并指出其页面中第一条不受支持的指令。`DIALECT"MF"` 把各指令设为默认值，但它的页面既没有 `NOTRUNCCALLNAME` 也没有 `NODPC-IN-SUBSCRIPT`，这两条就保持原样。
+- Visual COBOL 11.0 把 `MFLEVEL` 和 `MF` 改名为 `LANGLEVEL`，`MFCOMMENT` 改为 `ALTCOMMENT`，`MFSYNC` 改为 `SYNC`，并把 `ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` 的值 `"MF"` 改为 `"ROCKET"`；旧名称仍可使用，作用相同（12.0 的 Cumulative Changes 第 28 页 "What was new in 11.0"）。新名称按旧名称处理。`SIGN"MF"` 即 `SIGN"ASCII"`（HRCDRHCDIR61）。`FP-ROUNDING` 的页面（HRCDRHCDIR8R）没有值 `"MF"`，`COPYSEARCH` 不支持，所以无论用哪个名称都仍被拒绝。
+- 12.0 改变了的 `CHECKDIV"ILZERO"` 和 `TRUNC"ACU"` 被拒绝。前者只出现在 12.0 的发行说明中，用于托管 COBOL（没有 `ON SIZE ERROR` 时除以零的结果为 0）。后者只出现在 `DIALECT"ACU"` 设定的指令中（11.0 的 GUID-04C1CFF2）和这份说明中，说明只讲了 `MOVE` 到 `COMP-5` 时按图形的位数截断。8.0 和 11.0 的 `CHECKDIV`（HRCDRHCDIR1U）和 `TRUNC`（HRCDRHCDIR73）页面都没有这两个值；这里和 amc.rocketsoftware.co.jp 都没有 12.0 的页面。
 - Micro Focus 的 `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：两个长度为 0 的组之间，以及长度为 0 的数据项与表意常量之间的所有比较都为假，不论是什么关系。
 - Micro Focus 的 `TRUNCCALLNAME"n"`（HRCDRHCDIR99）：`CALL` 所调用的程序名，无论是文字还是数据项中的，都截为 `n` 个字符。手册没有说明同一源程序中的程序名是否也截断：某个这样的程序的名字与另一个名字被截断后相同，或者名字在一个能容纳截断后名字的数据项中时，该调用会被拒绝。名字超过 `n` 个字符的 `CANCEL` 和 `ENTRY` 会被拒绝，因为该页面只讲了 `CALL` 所调用的名字。
 - Micro Focus 的 `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：使用 `DECIMAL-POINT IS COMMA` 时，下标中数字之间的逗号（如 `A(1,2)`）是小数点；这样的下标会被拒绝。逗号旁边有空格时它是分隔符，如 `A(1, 2)`。

@@ -40,6 +40,7 @@
 | Micro Focus COBOL | Net Express 5.1 まで、Server Express（`MF:1` から `MF:12`）⁶ | マニュアルの一部 ¹ | ◐ | ✔ | ✔ | – | ✘ |
 | `MF` | WrapPack 適用の Net Express 5.1、6.0（`MF:13` から `MF:15`） | マニュアルの一部 ¹ | ◐ | ◐ | ✔ | – | ✘ |
 | | Visual COBOL、Enterprise Developer 9.0 まで（`MF:16` から `MF:22`） | 予約語、マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) のページ |
+| | Visual COBOL、Enterprise Developer 10.0、11.0、12.0（`MF`、`MF:22` として）⁶ | 予約語、マニュアルの一部 ¹、12.0 のリリースノート | ◐ | ◐ | ◐ | – | ◐ [11.0](https://www.amc.rocketsoftware.co.jp/manuals/VC110/Eclipse/) のページ、[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2 | なし | ◐ | ✘ | ✘ | – | ◐ リリースノート |
@@ -77,7 +78,7 @@
 
 ⁵ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
-⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）は、表が同じなので、22 と同じ語を予約します。
+⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）は、表が同じなので、22 と同じ語を予約します。12.0 は新しいレベルを加えていません（Cumulative Changes 12.0）。
 
 ⁷ GnuCOBOL と IBM のマニュアルが一致するもの。
 
@@ -494,10 +495,12 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 | | プログラムの動作を変えるもの |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`、およびそれらの `NO` 付きの形 |
+| Micro Focus | `ALTCOMMENT`、`APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`LANGLEVEL`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`、およびそれらの `NO` 付きの形 |
 | GnuCOBOL | `DYNAMIC` または `EXTERNAL` を伴う `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus の `DIALECT"x"` は、その方言のページが挙げている指令を設定します（HRCDRHCDIR2P）。それぞれを単独で指定したかのように扱います。`DIALECT"MF"` と `DIALECT"ANS85"` は受け付けます。ほかの方言は拒否され、そのページの中でサポートされていない最初の指令を示します。`DIALECT"MF"` は指令を既定値に設定しますが、そのページには `NOTRUNCCALLNAME` も `NODPC-IN-SUBSCRIPT` もないため、この二つはそのままになります。
+- Visual COBOL 11.0 は `MFLEVEL` と `MF` を `LANGLEVEL` に、`MFCOMMENT` を `ALTCOMMENT` に、`MFSYNC` を `SYNC` に改名し、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` を `"ROCKET"` に改名しました。古い名前も引き続き使え、同じ動作をします（12.0 の Cumulative Changes 28 ページ "What was new in 11.0"）。新しい名前は古い名前として扱います。`SIGN"MF"` は `SIGN"ASCII"` です（HRCDRHCDIR61）。`FP-ROUNDING` のページ（HRCDRHCDIR8R）には値 `"MF"` がなく、`COPYSEARCH` はサポートしないので、どちらの名前でも拒否されたままです。
+- 12.0 で変わった `CHECKDIV"ILZERO"` と `TRUNC"ACU"` は拒否されます。前者は 12.0 のリリースノートにしかなく、マネージ COBOL 向けです（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。後者は `DIALECT"ACU"` が設定する指令（11.0 の GUID-04C1CFF2）とそのノートにしかなく、ノートは `MOVE` の受け取り側が `COMP-5` のときピクチャの桁数で切り捨てることしか述べていません。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページにはどちらの値もなく、12.0 のページはここにも amc.rocketsoftware.co.jp にもありません。
 - Micro Focus の `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：長さ 0 の二つの集団の間の比較、および長さ 0 の項目と表意定数の間の比較は、関係の種類を問わずすべて偽になります。
 - Micro Focus の `TRUNCCALLNAME"n"`（HRCDRHCDIR99）：`CALL` が呼び出すプログラムの名前は、リテラルでも項目の中でも `n` 文字に切り詰められます。同じソースの中のプログラムの名前も切り詰めるかどうかは、マニュアルに書かれていません：そのようなプログラムが、ほかの名前を切り詰めたものと同じ名前を持つ場合、または名前が、切り詰めた名前を収められる項目の中にある場合、その呼び出しは拒否されます。`n` 文字を超える名前の `CANCEL` と `ENTRY` は拒否されます。そのページは `CALL` が呼び出す名前についてしか述べていないからです。
 - Micro Focus の `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：`DECIMAL-POINT IS COMMA` のとき、`A(1,2)` のように添字の中の数字の間にあるコンマは小数点になります。その場合、添字は拒否されます。コンマの横に空白があれば、`A(1, 2)` のように区切り記号になります。

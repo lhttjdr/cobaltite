@@ -146,6 +146,7 @@ impl WordDirectives {
                 ("VSC2", None) => self.vsc2 = Some(4),
                 ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
                 ("NOVSC2", _) => self.vsc2 = None,
+                ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
                 ("FLAGAS", Some(severity)) => self.flag_as = severity.chars().next().map(|c| c.to_ascii_uppercase()),
@@ -154,8 +155,8 @@ impl WordDirectives {
                     let ibm = WordDirectives { no_mf: true, no_ans85: true, ..WordDirectives::NONE };
                     let flag = |flag| WordDirectives { flag: Some(flag), flag_as: Some('S'), ..ibm };
                     self = match dialect {
-                        // Its page does not have FLAG (HRCDRHCDIRB7).
-                        "MF" => WordDirectives { flag: self.flag, flag_as: self.flag_as, ..WordDirectives::NONE },
+                        // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
+                        "MF" | "ROCKET" => WordDirectives { flag: self.flag, flag_as: self.flag_as, ..WordDirectives::NONE },
                         "ANS85" => WordDirectives { no_mf: true, no_ans85: false, ..self },
                         "OSVS" => WordDirectives { osvs: true, ..flag("OSVS") },
                         "DOSVS" => WordDirectives { dosvs: true, ..flag("DOSVS") },
@@ -836,8 +837,9 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
             continue;
         }
         match (name.replace('-', "").as_str(), parts.get(i + 1)) {
-            ("MFCOMMENT", _) => *is = true,
-            ("NOMFCOMMENT", _) => *is = false,
+            // ALTCOMMENT is its name since Visual COBOL 11.0.
+            ("MFCOMMENT" | "ALTCOMMENT", _) => *is = true,
+            ("NOMFCOMMENT" | "NOALTCOMMENT", _) => *is = false,
             ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f == "FREE",
             // A dialect which is not known is refused by the semantic analysis.
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
@@ -1369,4 +1371,22 @@ pub(crate) fn unknown_dialect(grammars: &Grammars) -> Option<(String, String)> {
         let unknown = m.dialects.iter().find(|d| Term::new(d).is_none())?;
         Some((unknown.to_string(), m.rule.to_string()))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do
+    /// what the old names do.
+    #[test]
+    fn names_of_visual_cobol_11() {
+        let set = |text: &str| WordDirectives::NONE.set(text);
+        assert_eq!(set("FLAG\"ROCKET\" FLAGAS\"S\""), set("FLAG\"MF\" FLAGAS\"S\""));
+        assert_eq!(set("FLAG\"rocket\"").flag, Some("MF"));
+        assert_eq!(set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"ROCKET\""), set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"MF\""));
+        assert_eq!(set("NOLANGLEVEL"), set("NOMF"));
+        assert!(!mf_comment("NOALTCOMMENT", true) && mf_comment("NOALTCOMMENT ALTCOMMENT", false));
+        assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
+    }
 }
