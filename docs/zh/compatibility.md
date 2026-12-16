@@ -2,7 +2,7 @@
 
 [English](../compatibility.md) · 简体中文 · [日本語](../ja/compatibility.md)
 
-本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `10705401`。
+本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `ba59da53`。
 
 截至 2026 年 12 月 13 日的状态。[README](README.md) 中有概要。
 
@@ -117,7 +117,10 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | --- | --- |
 | IBM | 一条备注：其 Language Reference 只允许 `BY VALUE` 这样做 |
 | GnuCOBOL | 能放下则为 4 字节的 `COMP-5`，否则为 8 字节；带小数点时总是 8 字节，且去掉小数点。用 cobc 3.2 测得 |
-| 其他 | 未知 |
+| Micro Focus | 去掉小数点的 32 位整数，不为负时为 `COMP-X`，为负时为 `COMP`。地址为 8 字节时会被拒绝，因为手册只说了 32 位 |
+| NetCOBOL | 拒绝：其 Language Reference 的 `CALL` 参数中没有数值字面量 |
+| COBOL2002 | 只在 `BY VALUE` 中，此时为 4 字节的二进制数；在其他位置会被拒绝 |
+| 其他 | 未知：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL 和 ISO 标准（1985、2002、2014 和 2023） |
 
 ### 程序所用的产品
 
