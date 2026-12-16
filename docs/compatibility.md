@@ -818,7 +818,7 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `SIGN`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `SIGN`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -842,6 +842,11 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
   `SIGN"ASCII"` and `DEFAULTBYTE"32"` (HRCDRHCDIR1T). Refused are `SIGN` with `acu`, `mbp` and `realia`, whose
   characters the page does not give, with `ncr` and `vax`, which change `COMP-3` as well, and `CHARSET"EBCDIC"`, as
   literals, data and the order of characters are ASCII here. So are the dialects which set it, as `DIALECT"OSVS"`.
+- `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
+  of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
+  leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
+  the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
+  the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an

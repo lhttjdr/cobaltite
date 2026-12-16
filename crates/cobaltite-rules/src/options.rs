@@ -100,6 +100,10 @@ pub struct Settings {
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
     /// CASE it is refused.
     pub folds_call_names: bool,
+    /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
+    /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
+    /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
+    pub clears_after_write: bool,
 }
 
 /// The compilers whose options are known here.
@@ -138,6 +142,8 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    /// FDCLEAR or NOFDCLEAR.
+    ClearAfterWrite(bool),
     /// MS or NOMS: what is declared. Refused when it is on.
     Ms(bool),
     /// FLAG with its dialect, or NOFLAG.
@@ -223,6 +229,7 @@ impl Settings {
             comma_in_subscripts: false,
             no_mf: false,
             folds_call_names: false,
+            clears_after_write: false,
         }
     }
 
@@ -310,10 +317,11 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
             // Its registers are known, though such programs are not executed.
             Effect::Ms(true) => {
                 self.ms = true;
-                return Err(refused(&format!("the option {}", s.text), ""));
+                return Err(refused(&format!("the option {}", s.text), MS));
             }
             Effect::Ms(false) => self.ms = false,
             Effect::Flag(flag) => {
@@ -753,6 +761,9 @@ const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
 
 const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\"";
 
+/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H, 3L).
+const MS: &str = "as the manual tells only that it is for Microsoft COBOL V1 and V2, not what it changes";
+
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].
 pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
@@ -776,9 +787,9 @@ const MF_WITHOUT_EFFECT: &[&str] = &[
 /// nothing.
 const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOADV", ""), ("ALPHASTART", "1"), ("ALTER", ""), ("ANS85", ""), ("NOAREACHECK", ""), ("NOBYTEMODEMOVE", ""), ("CALLSORT", "EXTSM"),
-    ("CANCELLBR", ""), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("NOCOMS85", ""), ("CURRENTDATE", "MMDDYY"),
+    ("CANCELLBR", ""), ("NOCOBOL370", ""), ("NOCOBFSTATCONV", ""), ("CURRENTDATE", "MMDDYY"),
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
-    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFDCLEAR", ""), ("NOFPROUNDING", ""),
+    ("DYNAM", ""), ("NOENTCOBOL", ""), ("NOFPROUNDING", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
     ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"),
@@ -879,7 +890,14 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
         ("FASTINIT", _) if is_plain => Effect::FastInit(true),
         ("NOFASTINIT", _) if is_plain => Effect::FastInit(false),
-        ("MS", _) if is_plain => Effect::Ms(true),
+        ("FDCLEAR", _) if is_plain => Effect::ClearAfterWrite(true),
+        ("FDCLEAR", Some("1")) => Effect::ClearAfterWrite(true),
+        ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run"),
+        ("FDCLEAR", Some("3")) => Refused("as the manual does not tell which files are print files"),
+        ("NOFDCLEAR", _) if is_plain => Effect::ClearAfterWrite(false),
+        ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module (COBCH1895)"),
+        ("NOCOMS85", _) if is_plain => Effect::None,
+        ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         ("NOMS", _) if is_plain => Effect::Ms(false),
         ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
@@ -1028,7 +1046,7 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

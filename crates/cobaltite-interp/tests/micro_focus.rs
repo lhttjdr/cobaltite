@@ -919,3 +919,38 @@ fn numeric_sign() {
     assert_eq!(execute("SIGN\"TRAILING-SEPARATE\"", ""), "12-q2\n");
     assert_eq!(execute("SIGN\"LEADING-SEPARATE\"", "NUMERIC SIGN TRAILING"), "1rq2\n");
 }
+
+/// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
+/// after one which fails; not for a file with SAME RECORD AREA, nor after REWRITE.
+#[test]
+fn record_cleared_after_write() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-fdclear", std::process::id()));
+    let source = |set: &str, same: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+             SELECT G ASSIGN TO 'unused' ORGANIZATION LINE SEQUENTIAL.\n{same}DATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\n01 Q PIC X(2).\nFD G.\n01 RG PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let execute = |set: &str, same: &str| {
+        let procedure = "OPEN OUTPUT F MOVE 'ABCD' TO R WRITE R DISPLAY '[' R ']' MOVE 'XY' TO Q WRITE Q DISPLAY '[' R ']' \
+                         CLOSE F WRITE R DISPLAY S '[' R ']' STOP RUN.";
+        shown(lowered_source(&source(set, same, procedure)))
+    };
+    assert_eq!(execute("", ""), "[ABCD]\n[XYCD]\n48[XYCD]\n");
+    assert_eq!(execute("$SET FDCLEAR\n", ""), "[    ]\n[    ]\n48[    ]\n");
+    assert_eq!(execute("$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", ""), "[\0\0\0\0]\n[\0\0\0\0]\n48[\0\0\0\0]\n");
+    assert_eq!(execute("$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n"), "[ABCD]\n[XYCD]\n48[XYCD]\n");
+    assert_eq!(execute("$SET FDCLEAR NOFDCLEAR\n", ""), "[ABCD]\n[XYCD]\n48[XYCD]\n");
+    let _ = std::fs::remove_file(&path);
+    for (set, why) in [
+        ("$SET FDCLEAR\"2\"\n", "not supported: the option FDCLEAR\"2\", as the manual does not tell whether"),
+        ("$SET FDCLEAR\"3\"\n", "not supported: the option FDCLEAR\"3\", as the manual does not tell which files are print files"),
+    ] {
+        let errors = lowered_source(&source(set, "", "STOP RUN.")).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    }
+}
