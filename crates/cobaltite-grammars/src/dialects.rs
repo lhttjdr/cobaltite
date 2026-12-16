@@ -839,10 +839,7 @@ impl Dialect {
             let text = this.explain(u, &word);
             (word, text)
         });
-        // A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and
-        // HRLHLHCLANU005 of Enterprise Developer 11.0, lhpdf205 of Server Express 5.0, lrpdf2 and lrclan
-        // of Net Express 4.0 and Object COBOL 4.1), also where it is the name of a device.
-        let devices = tree.filter(|_| self.name == "MF").map(device_mnemonic_names).unwrap_or_default();
+        let devices = tree.map(device_mnemonic_names).unwrap_or_default();
         let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
@@ -1059,10 +1056,12 @@ impl Dialect {
 }
 
 /// Where the words are no keywords of COBOL: the names of functions, which are not reserved;
+/// mnemonic names, also those which are names of devices, as `PRINTER` in `SYSOUT IS PRINTER`;
 /// pictures; comments; what NOTE comments out; and what EXEC gives to a preprocessor, such as
 /// that of SQL, and copybooks.
 const NOT_KEYWORDS: &[&str] = &[
     "functionName",
+    "mnemonicName",
     "pictureString",
     "commentEntry",
     "programIdComment",
@@ -2081,29 +2080,10 @@ fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)>
     found
 }
 
-/// The mnemonic names which are the names of devices, as `PRINTER` in `SYSOUT IS PRINTER`, which
-/// [`defined_names`] leaves out.
-fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
-    let mut found = Vec::new();
-    let mut todo = vec![tree.clone()];
-    while let Some(t) = todo.pop() {
-        for c in t.children() {
-            let is_device = || c.children().iter().any(|d| d.is_node_named("cobolDevice"));
-            let named = matches!(t.name(), Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"));
-            if named && c.name() == Some("mnemonicName") && is_device() {
-                found.push(c);
-            } else if c.has_children() {
-                todo.push(c);
-            }
-        }
-    }
-    found
-}
-
 /// The names which the program itself defines: of data, also in the screen section,
 /// paragraphs, sections, files, indexes, programs, and those of SPECIAL-NAMES. Not a
-/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: for Micro Focus the
-/// check takes these as well ([`device_mnemonic_names`]); for others it is not known.
+/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, which
+/// [`device_mnemonic_names`] gives.
 pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
@@ -2128,6 +2108,32 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 (Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"), Some("mnemonicName"))
             ) && !is_device();
             if defines {
+                found.push(c);
+            } else if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    found
+}
+
+/// The mnemonic names of SPECIAL-NAMES which are also the names of devices, as `PRINTER` in
+/// `SYSOUT IS PRINTER`. They are names, and so cannot be reserved words: a mnemonic name is a
+/// user-defined word, and reserved words are apart from user-defined words, in all the manuals:
+/// Micro Focus (HRLHLHPDF205, HRLHLHCLANU005; lrpdf2 and lrclan of Net Express 3.0 to 4.0,
+/// Server Express 2.0 and Object COBOL 4.1), Enterprise COBOL 6.4 and ILE COBOL 7.3 (COBOL
+/// words, SPECIAL-NAMES), NetCOBOL 11.1 (1.2.2.3), ACUCOBOL-GT 8.1.3, RM/COBOL 12, HPE COBOL for
+/// NonStop and the standard of 1985; cobc 3.2 refuses those of its reserved words, as
+/// `COMMAND-LINE`, and takes the others. That `PRINTER` may stand where a mnemonic name can
+/// (HRLHLHPDF205) is for using a function name of Micro Focus, not for defining one.
+pub fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children().into_iter().rev() {
+            let is_device = c.children().iter().any(|d| d.is_node_named("cobolDevice"));
+            let named = matches!(t.name(), Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"));
+            if named && c.name() == Some("mnemonicName") && is_device {
                 found.push(c);
             } else if c.has_children() {
                 todo.push(c);

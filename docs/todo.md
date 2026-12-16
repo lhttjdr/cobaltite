@@ -355,14 +355,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
   strict mode alone objects to it (`reserved_words_as_special_names_and_screen_names`). Not yet looked into how it
   is parsed then.
 
-Parsed, but not executed, and partly not checked:
-
-- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
-  is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
-  (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
-  `PIC X` item, with or without its trailing spaces, or for a number is not told there; the native form, with
-  literals only, is HRLHLHCLANU014F006. Managed programs are not executed here in any case (`run.objects`).
-
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
 numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
@@ -463,6 +455,9 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
+2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
+   [compatibility.md](compatibility.md#options-in-the-source)): next line sequential files and the printer (8.11.1 of prnals), `ASSIGN` with an item, other files by their bytes,
+   edited items, intrinsic functions, and the other directives of the dialects which set it.
 
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`

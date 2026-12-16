@@ -657,6 +657,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `OPTIONAL` ファイル | ✔ |
 | スイッチ：`UPSI-0` から `UPSI-7`、GnuCOBOL では `SWITCH-0` から `SWITCH-36` も | ✔ 最初はオフ、または `--switches` か `--input` の指定どおり |
 | `DISPLAY`、`ACCEPT`、`ADVANCING` のための `SPECIAL-NAMES` の装置名 | ✔ `SYSPUNCH` は不可。`ADVANCING` では、IBM についてここでは次ページへの `C01` と同じ行への `CSP` だけを持つ。その他はプリンタに依存するため。GnuCOBOL ではすべて次ページへ進む。Micro Focus では `C01` から `C12`、`S01` から `S05`、`CSP` が `AFTER ADVANCING 1 LINE` として働く |
+| 連結式（`&`） | ◐ Micro Focus と GnuCOBOL で、定数とレベル 78 の定数の連結式：それらの値を順につないだ 1 つの定数で、表意定数はほかの作用対象と同じ字類の 1 文字です。英数字と各国の定数を混ぜたもの、数値や `ALL` 付きの表意定数を含むもの、Micro Focus では 160 文字を超えるものは不可（HRLHLHCLANU014F006。cobc 3.2 は `-std=mf` でもそれより長いものを受け付けます）。ほかの作用対象を持つものはマネージド COBOL のもので、理由を示して拒否します：文字列でない作用対象は `ToString` または `toString` で変換されます（Visual COBOL 8.0 の GUID-CF8F85BD。そう述べるのはこの版だけ）が、それが `PIC X` の項目（末尾の空白を含むかどうか）や数値に何を与えるかは、Visual COBOL と Enterprise Developer 3.0 から 11.0 のどの言語リファレンスも述べていません。それより古いマニュアルには定数のものしかありません。構文解析し、その中の名前は検査します |
 | `SPECIAL-NAMES` の `CLASS` | ✔ 文字は ASCII のもので、その番号も同様 |
 | `SPECIAL-NAMES` の `NUMERIC SIGN` | ✔ 自身にも属する集団にも `SIGN` 句がない項目に対して。cobc 3.2 は `TRAILING SEPARATE` だけを受け付けます。GnuCOBOL でもほかの形は拒否しません |
 | `READ PREVIOUS` | ✔ GnuCOBOL の索引ファイルについてのみ。上述を参照 |

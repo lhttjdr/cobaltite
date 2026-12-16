@@ -1106,6 +1106,29 @@ fn reserved_words_as_special_names_and_screen_names() {
     assert_eq!(with("CONSOLE IS CRT.", "WORKING-STORAGE SECTION. 01 NOTE PIC X."), ["NOTE"]);
 }
 
+/// A mnemonic name which is the name of a device is a name, and so no reserved word: PRINTER is
+/// one from MF"3", CONSOLE from MF"1", and with DIALECT"OSVS" CONSOLE is, PRINTER not
+/// (HRLHLHPDF205, HRLHLHCLANU005, HRLHLHARES01U005).
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices() {
+    let with = |set: &str, special: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("", "SYSOUT IS PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("", "SYSOUT PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSLIST PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSOUT IS LISTING CONSOLE IS CRT."), [""; 0]);
+    assert_eq!(with("$SET MF\"2\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS CONSOLE."), ["CONSOLE"]);
+}
+
 /// FLAG with FLAGAS"S" or "E" makes what OS/VS COBOL, DOS/VS COBOL or VS COBOL II lacks an error, as
 /// the boxes of the Language Reference tell (HRLHLHNOTN of Enterprise Developer 11.0); DIALECT"OSVS"
 /// sets both (HRCDRHCDIRBA). Without FLAGAS, or with W or I, flags are no errors.
@@ -1515,25 +1538,6 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
     assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
 }
 
-
-/// A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and HRLHLHCLANU005
-/// of Enterprise Developer 11.0), also the name of a device after another device. `CONSOLE IS CRT` is
-/// a clause of its own.
-#[test]
-fn reserved_words_as_mnemonic_names() {
-    let with = |names: &str, dialect: &str| {
-        let source = format!(
-            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
-             SPECIAL-NAMES. {names}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
-        );
-        objections(&source, dialect)
-    };
-    assert_eq!(with("SYSOUT IS PRINTER", "MF"), ["PRINTER"]);
-    assert_eq!(with("SYSLIST PRINTER", "MF"), ["PRINTER"]);
-    assert_eq!(with("SYSOUT IS LISTING", "MF"), [""; 0]);
-    assert_eq!(with("CONSOLE IS CRT", "MF"), [""; 0]);
-}
-
 /// A header which is left out before a `COPY` is reported if the copybook does not have it either:
 /// what is checked is the source with the copybooks in it. Only a copybook which is not found
 /// could have it.
@@ -1843,6 +1847,25 @@ fn debugging_lines_of_the_standards() {
     assert_eq!(warnings("ISO:2014"), [1, 1]);
     assert_eq!(warnings("ISO:2023"), [1, 1]);
     assert_eq!(warnings("IBM"), [0, 0]);
+}
+
+/// So in the other dialects: cobc 3.2 refuses `SYSOUT IS COMMAND-LINE` and, with the words of
+/// Micro Focus, `SYSOUT IS PRINTER`, and takes `SYSIN IS CONSOLE`; ILE COBOL reserves CONSOLE.
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices_elsewhere() {
+    let with = |dialect: &str, special: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    assert_eq!(with("GC", "SYSOUT IS COMMAND-LINE."), ["COMMAND-LINE"]);
+    assert_eq!(with("GC", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("GC", "SYSIN IS CONSOLE."), [""; 0]);
+    assert_eq!(with("ILE", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("IBM", "SYSIN IS CONSOLE."), [""; 0]);
 }
 
 /// NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F have no box on their diagrams, but the
