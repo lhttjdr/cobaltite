@@ -302,9 +302,8 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
   their parameters are known in the section, but not their types, and the arguments are not checked
-  against them (GUID-7241BE36). A section with `RETURNING` used as a function, `DISPLAY ADDVARS(I1, I2)`, is
-  taken for an item with subscripts and reported as not defined. Locals of `DECLARE` are reported as not
-  defined as well, also outside such sections.
+  against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
+  a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
