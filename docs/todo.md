@@ -583,13 +583,9 @@ no longer reserved is reported. Left out:
   of the marks: in the identification division, the environment division, the data division with the screen
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
-  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them. In the
-  procedure division these are left: a split key in `READ` and `START`; a
-  procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
-  `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
-  the procedure division (HRLHLHPDF601), which only methods can do here. Other dialects of FLAG as errors are
-  refused, as what they lack is not known.
-- In the identification division, functions, subscripts and the report writer these are left (HRLHLHCLANU045F002,
+  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
+  Other dialects of FLAG as errors are refused, as what they lack is not known.
+- In functions and subscripts these are left (HRLHLHCLANU045F002,
   HRLHLHRWRI0G of Enterprise Developer 11.0):
   - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
     `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
@@ -598,17 +594,10 @@ no longer reserved is reported. Left out:
     form of what is in the parentheses is told: the manual says so in all 18 versions of HRLHLHCLANU045F004.
     With `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` no function can be defined (the REPOSITORY paragraph, the
     prototypes and the definitions are flagged for them), so there the parentheses are those of a subscript.
-  - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
-    whether it is flagged needs to know whether the word is a constant.
-  - A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.`, which is Micro Focus
-    (HRLHLHPDFX02): where it ends is not told, and what may follow the program name in area A is not limited
-    to what ends the other comment entries: `REPLACE OFF.` of SM208A is a statement there, which a comment
-    entry took when it was tried.
   - The functions `NUMVAL-F`, `TEST-NUMVAL` and `TEST-NUMVAL-C` are flagged for `OSVS`, `DOSVS` and `VSC2`,
     but their syntax diagrams have no box (GUID-966A7D65, GUID-C1E6F5C5, GUID-2F3635EB of Enterprise Developer
     11.0, the same in the 12 versions which have them), as little as that of `TEST-NUMVAL-F`, which is not
     flagged. Whether they are to be flagged is not told.
-  A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
   Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
   Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
   for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
@@ -616,9 +605,6 @@ no longer reserved is reported. Left out:
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
   A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
   before a `COPY` is not reported: the copybook may hold it.
-- Of the limits of `VSC2"1"` and `"2"` (HRCDRHCDIR76), the scope terminator of a statement which can have
-  conditional phrases but has none is reported, but not those of `IF`, `EVALUATE`, `PERFORM` and `SEARCH`: whether
-  their conditions or `WHEN` count as conditional phrases is not told. The levels 3 and 4 are not told apart.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:

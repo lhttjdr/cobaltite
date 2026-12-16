@@ -1266,6 +1266,19 @@ fn flags_of_micro_focus_on_what_is_left_out() {
     assert_eq!(add(second, "ADD 1 TO B END-ADD."), [""; 0]);
     assert_eq!(add(second, "ADD 1 TO B NOT ON SIZE ERROR CONTINUE END-ADD."), ["NOT"]);
     assert_eq!(add(third, "ADD 1 TO B NOT ON SIZE ERROR CONTINUE END-ADD."), [""; 0]);
+    // IF, EVALUATE, PERFORM and SEARCH have conditions, which are not conditional phrases (lrglos of
+    // Net Express 3.1: "conditional expression"), so their scope terminators stay; the IF diagram has
+    // END-IF with the icon VSC2 (GUID-49AC93D0).
+    assert_eq!(add(first, "IF B = 1 CONTINUE END-IF."), [""; 0]);
+    assert_eq!(add(first, "EVALUATE B WHEN 1 CONTINUE END-EVALUATE."), [""; 0]);
+    assert_eq!(add(first, "PERFORM UNTIL B = 1 ADD 1 TO B END-PERFORM."), [""; 0]);
+    let table = program
+        .replacen("05 B PIC 9.", "05 B PIC 9. 01 T. 05 E PIC X OCCURS 2 INDEXED BY I.", 1)
+        .replacen("STOP RUN.", "STOP RUN.\nSEARCH E WHEN E(I) = \"A\" CONTINUE END-SEARCH.\nSTOP RUN.", 1);
+    assert_eq!(objections(&format!("{first}{table}"), "MF"), [""; 0]);
+    // Level 4 is the same as level 3 (cyadir of Object COBOL 4.1 and Server Express 1.0).
+    let fourth = "$SET VSC2\"4\" FLAG\"VSC2\" FLAGAS\"S\"\n";
+    assert_eq!(add(fourth, "ADD 1 TO B NOT ON SIZE ERROR CONTINUE END-ADD."), [""; 0]);
     let class = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION. SPECIAL-NAMES. CLASS DIGIT IS \"0\" THRU \"9\".\n";
     assert_eq!(with(second, "ENVIRONMENT DIVISION.\n", class), ["CLASS"]);
     assert_eq!(with(third, "ENVIRONMENT DIVISION.\n", class), [""; 0]);
@@ -1322,10 +1335,199 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
         assert_eq!(with(set, "DISPLAY T(I * 2)."), ["T"], "{set}");
         // What a relative subscript is, or may be.
         assert_eq!(with(set, "MOVE T(I + 1) TO A."), [""; 0], "{set}");
-        assert_eq!(with(set, "MOVE T(I + J) TO A."), [""; 0], "{set}");
+        assert_eq!(with(set, "MOVE T(I + J) TO A."), ["J"], "{set}");
         assert_eq!(with(set, "MOVE T(I) TO A."), [""; 0], "{set}");
         assert_eq!(with(set, "MOVE T(I, J) TO A."), [""; 0], "{set}");
     }
     assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
+}
+
+/// FLAG on a comment entry after the program name (HRLHLHPDFX05IMG of Enterprise Developer
+/// 11.0).
+#[test]
+fn flags_of_micro_focus_on_comment_after_program_name() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with = |set: &str, first: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION.\n{first}\nENVIRONMENT DIVISION.\n\
+             DATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("", "PROGRAM-ID. P THIS IS A COMMENT."), [""; 0]);
+    assert_eq!(with("", "PROGRAM-ID. P. THIS IS A COMMENT."), [""; 0]);
+    assert_eq!(with("", "PROGRAM-ID. P IS INITIAL."), [""; 0]);
+    for set in [osvs, dosvs, vsc2] {
+        assert_eq!(with(set, "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"], "{set}");
+        assert_eq!(with(set, "PROGRAM-ID. P. THIS IS A COMMENT."), ["THIS"], "{set}");
+        assert_eq!(with(set, "PROGRAM-ID. P."), [""; 0], "{set}");
+    }
+    // The attributes are no comment entry, and neither is a statement after the period.
+    assert_eq!(with(osvs, "PROGRAM-ID. P IS INITIAL."), ["INITIAL"]);
+    assert_eq!(with(osvs, "PROGRAM-ID. P.\nREPLACE OFF."), [""; 0]);
+    // Free format has no area A: a division on the same line is no comment entry.
+    let one = "IDENTIFICATION DIVISION. PROGRAM-ID. P. DATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+               PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n";
+    assert_eq!(objections(one, "MF"), [""; 0]);
+    assert_eq!(objections(&format!("{vsc2}{one}"), "MF"), [""; 0]);
+    // Area A is columns 8 to 11, so a header in column 11 ends no comment entry, as in NC113M.
+    let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID.\n            P.\n\
+                 \x20         ENVIRONMENT DIVISION.\n          DATA DIVISION.\n\
+                 \x20         WORKING-STORAGE SECTION.\n          01 A PIC X.\n\
+                 \x20         PROCEDURE DIVISION.\n          MAIN.\n              STOP RUN.\n";
+    let strict = Dialect::from_name("MF");
+    let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(fixed);
+    assert!(r.valid, "{:?}", r.errors);
+    let tree = r.tree.unwrap();
+    assert_eq!(count(&tree, "environmentDivision"), 1);
+    assert_eq!(count(&tree, "dataDivision"), 1);
+}
+
+/// FLAG on a data name after + or - of an index name in a relative subscript
+/// (HRLHLHCLANU045F002 of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_on_data_names_in_relative_subscripts() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with = |set: &str, data: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             DATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I.\n01 J PIC 9. 01 N PIC 9. {data}\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for set in [osvs, dosvs, vsc2] {
+        assert_eq!(with(set, "", "MOVE T(I + N) TO J."), ["N"], "{set}");
+        assert_eq!(with(set, "", "MOVE T(I - N) TO J."), ["N"], "{set}");
+        assert_eq!(with(set, "", "MOVE T(I + 1) TO J."), [""; 0], "{set}");
+        // A named constant is no data name.
+        assert_eq!(with(set, "78 K VALUE 1.", "MOVE T(I + K) TO J."), ["78"], "{set}");
+    }
+    assert_eq!(with("", "", "MOVE T(I + N) TO J."), [""; 0]);
+}
+
+/// FLAG on a split key in READ and START (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG of Enterprise
+/// Developer 11.0), and on a procedure pointer as the program of CALL (GUID-53ED6D97).
+#[test]
+fn flags_of_micro_focus_on_split_keys_and_procedure_pointers() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with_split = |set: &str, key: &str, procedure: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\" ORGANIZATION IS INDEXED{key}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F LABEL RECORDS ARE STANDARD.\n\
+             01 R. 05 A PIC X(5). 05 B PIC X(5).\n\
+             PROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let split = " RECORD KEY IS K = A B";
+    for set in [osvs, dosvs, vsc2] {
+        // The definition of the split key, and its use in READ and START.
+        assert_eq!(with_split(set, split, "READ F KEY IS K."), ["K", "K"], "{set}");
+        assert_eq!(with_split(set, split, "START F KEY IS = K."), ["K", "K"], "{set}");
+        assert_eq!(with_split(set, split, "READ F KEY IS K.\nSTART F KEY IS = K."), ["K", "K", "K"], "{set}");
+        // A data name which is not a split key is no flag.
+        assert_eq!(with_split(set, split, "READ F KEY IS A.\nSTART F KEY IS = A."), ["K"], "{set}");
+    }
+    assert_eq!(with_split("", split, "READ F KEY IS K.\nSTART F KEY IS = K."), [""; 0]);
+    assert_eq!(with_split(osvs, " RECORD KEY IS A", "READ F KEY IS A.\nSTART F KEY IS = A."), [""; 0]);
+
+    let with_call = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 PP USAGE PROCEDURE-POINTER.\n01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for set in [osvs, dosvs, vsc2] {
+        // The usage, and the procedure pointer as the program of CALL.
+        assert_eq!(with_call(set, "CALL PP."), ["PROCEDURE-POINTER", "PP"], "{set}");
+        assert_eq!(with_call(set, "CALL \"X\"."), ["PROCEDURE-POINTER"], "{set}");
+        assert_eq!(with_call(set, "CALL A."), ["PROCEDURE-POINTER"], "{set}");
+    }
+    assert_eq!(with_call("", "CALL PP."), [""; 0]);
+}
+
+/// FLAG on NOT INVALID KEY and END-WRITE of format 3 of WRITE, which VS COBOL II only has in
+/// format 4 (HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_on_write_formats() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with = |set: &str, select: &str, file: &str, procedure: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+             DATA DIVISION.\nFILE SECTION.\n{file}\n\
+             WORKING-STORAGE SECTION.\n01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let seq = "SELECT F ASSIGN TO \"F\" ORGANIZATION IS SEQUENTIAL.";
+    let fd_seq = "FD F LABEL RECORDS ARE STANDARD. 01 REC-A PIC X.";
+    let indexed = "SELECT G ASSIGN TO \"G\" ORGANIZATION IS INDEXED RECORD KEY IS K.";
+    let fd_indexed = "FD G LABEL RECORDS ARE STANDARD. 01 REC-B PIC X. 01 K PIC X.";
+    let write = "WRITE REC-A FROM A NOT INVALID KEY CONTINUE END-WRITE.";
+    assert_eq!(with(vsc2, seq, fd_seq, write), ["NOT", "END-WRITE"]);
+    assert_eq!(with(osvs, seq, fd_seq, write), ["NOT", "END-WRITE"]);
+    assert_eq!(with("", seq, fd_seq, write), [""; 0]);
+    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A END-WRITE."), ["END-WRITE"]);
+    // Format 4 of a relative or indexed file has them in VS COBOL II.
+    assert_eq!(with(vsc2, indexed, fd_indexed, "WRITE REC-B FROM A NOT INVALID KEY CONTINUE END-WRITE."), [""; 0]);
+}
+
+/// FLAG on a procedure division which leaves out its header (HRLHLHPDF602IMG of Enterprise
+/// Developer 11.0).
+#[test]
+fn flags_of_micro_focus_on_omitted_procedure_header() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let with = |set: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n\
+             MAIN.\nMOVE \"X\" TO A.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with(""), [""; 0]);
+    for set in [osvs, dosvs, vsc2] {
+        assert_eq!(with(set), ["."], "{set}");
+    }
+    // Statements alone, as in a copybook, are no program without the header of its procedure
+    // division.
+    let r = parse("MAIN.\nMOVE \"X\" TO A.\nSTOP RUN.\n", "MF");
+    assert!(r.tree.is_none_or(|tree| count(&tree, "moveStatement") == 0));
+    // In fixed format the body starts in area A; what is in area B after a data division is no
+    // procedure, as in SM101A.
+    let fixed = |name: &str| {
+        let source = format!(
+            "      $SET FLAG\"VSC2\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+             \x20      DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X.\n\
+             {name}\n           MOVE \"X\" TO A.\n           STOP RUN.\n"
+        );
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
+        CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source)
+    };
+    let r = fixed("       MAIN.");
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>(), ["."]);
+    assert!(!fixed("            MAIN.").valid);
 }
 
