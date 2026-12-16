@@ -1015,6 +1015,43 @@ fn functions_of_versions_of_ibm() {
     refused("IBM:6.5", trim, "not supported: FUNCTION TRIM, as the functions of IBM 6.5 are not known");
 }
 
+/// The functions of Micro Focus by the level of MFLEVEL, from its Language References: TRIM came
+/// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH with 5.0 (20); Net
+/// Express 3.0 (11) has the functions of Visual COBOL 3.0. Below level 11 they are not known.
+/// CONCATENATE is in none of them.
+#[test]
+fn functions_of_levels_of_micro_focus() {
+    let at = |version: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC S9(8).\n\
+             PROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+        rules.syntax = Some(version.to_string());
+        lowered_with(&source, rules.into())
+    };
+    let runs = |version: &str, procedure: &str, expected: &str| {
+        let mut out = Vec::new();
+        run(&at(version, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{version}: {procedure}");
+    };
+    let refused = |version: &str, procedure: &str, expected: &str| {
+        let errors = at(version, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{version}: {errors:?}");
+    };
+    let trim = "DISPLAY '[' FUNCTION TRIM(' ab ') ']'.";
+    refused("MF:20", trim, "not supported: FUNCTION TRIM, which Micro Focus level 20 does not have, as a function of the user");
+    runs("MF:21", trim, "[ab]\n");
+    runs("MF", trim, "[ab]\n");
+    let combined = "COMPUTE N = FUNCTION COMBINED-DATETIME(1 1) * 100000 DISPLAY N.";
+    refused("MF:21", combined, "FUNCTION COMBINED-DATETIME, which Micro Focus level 21 does not have");
+    runs("MF:22", combined, "+00100001\n");
+    refused("MF:19", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 19 does not have");
+    runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    refused("MF:10", trim, "not supported: FUNCTION TRIM, as the functions of Micro Focus level 10 are not known");
+    refused("MF", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus does not have");
+}
+
 #[test]
 fn functions_of_dates_and_parts() {
     let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";
