@@ -258,3 +258,26 @@ PROGRAM PROG
 
 Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
 Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。
+
+## Micro Focus の指令
+
+Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。
+
+```toml
+[source]
+dialect = "mf"
+directives = ['DIALECT"OSVS"', 'USE"proj"']
+```
+
+```
+cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+```
+
+`DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。
+
+指令は Micro Focus のマニュアル（Visual COBOL 8.0 の GUID-BC811861）の順序で効きます。後ろのものが前のものを上書きします。
+
+1. `cobol.dir`。現在のフォルダ、次に `COBDIR` の下の `etc` で探します。`NOCOBOLDIR` を与えたときは読みません。
+2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの。マニュアルはこれらを UNIX のみのものとしていているので、UNIX でだけ読みます。
+3. `cobaltite.toml` の指令とコマンドラインの指令。
+4. ソースの中の `$SET`。
