@@ -266,6 +266,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 每个限制器（limiter）在每个 token 处都要试一次，每个平衡器（balancer）也在每个 token 处查找配对的开始或结束；每次尝试都会往后读，从而又让其他的也去尝试。现在尝试之前先看下一个 token，每个位置只看一次；解析器不可能以它开头的就不再尝试。这只在尝试不会把读到的 token 告诉平衡器的地方进行：即平衡器自己的尝试中，以及没有平衡器的地方。其他地方，平衡器会记住在试限制器时找到的东西，不去尝试就会改变树（`embedded_select_with_a_subquery`）：平衡器把配对记在其括号之前的那个 token 上，并在当时有效的限制下尝试能闭合它的东西。在 `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A` 中，子查询的 `%notnested ')'` 让流停在它的 `)` 处，因此解析器读到 `T2` 时，外面 `WHERE` 的平衡器找不到这个 `)` 闭合了它们的配对。只有在 `T2` 处试 `WHERE` 的 `whereBoundary` 时（那时限制不起作用）它们才找得到，并把结果留到解析器再次读到 `T2` 时使用。Koopa 也是如此：保留这类匹配正是它对这个程序的修正（37fc33c，测试也是由它加入的），但那里没有说明为什么平衡器自己不能再次找到这个 `)`。树没有变化：各项测试、完整的 golden 文件，以及对虚构 SQL（`parse_speed write-sql`）和测试中的程序运行 `parse_speed digest`，结果都与之前相同。
 
+在平衡器监听的地方记住规则的结果（按平衡器记住的全部内容和限制器的顺序区分，并恢复它们之后的状态），树不变，但更慢：嵌套 6 层时只有 22% 的匹配能再次用上，其余的在平衡器记住的内容或限制器的顺序上不同（6 层每行 939 µs，2,000 行 SQL 每行 495）。所以没有采用。
+
 ## 执行程序
 
 `cobaltite run` 会拒绝（报错）含有任何不支持内容的程序。它遵循 `--dialect IBM`（默认）、`--dialect MF`、`--dialect GC` 或 `--dialect ISO:1985` 的规则，拒绝其他方言。IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](#方言和版本)的 ⁹。IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。

@@ -385,6 +385,12 @@ trees did not change: the tests, the golden files in full, and `parse_speed dige
 the made-up SQL (`parse_speed write-sql`) and of the programs of the tests give the same
 as before.
 
+Remembering what came of rules where balancers listen, by all that the balancers
+remember and the limiters in their order, and putting back what they were left with,
+gave the same trees, but took longer: only 22% of the matches at six levels were found
+again, as in the others what the balancers remember or the order of the limiters is not
+the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is not done.
+
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
