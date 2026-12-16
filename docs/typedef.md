@@ -66,8 +66,11 @@ not supported (GUID-68FB85DA), and the grammars do not have it for Micro Focus. 
 - `TYPE` with the name of a type is refused: Micro Focus has `TYPE` for a type of .NET or JVM
   in managed COBOL, and `USAGE` for a type of `TYPEDEF`. The word `USAGE` can be left out:
   `05 B STRUCT-1.`
-- Refused, as no manual of Micro Focus tells it: `OCCURS DEPENDING ON` in a type which names
-  an item of the type.
+- `OCCURS DEPENDING ON` in a type which names an item of the type: what is in the type is as if
+  written under each item of it, and the type is no data item, so the name stands for the item
+  in the copy while one item has the type, and is ambiguous, which is an error, when more have it
+  (USAGE typedef-name-1 in HRLHLHPDF40Q; the pages of `TYPEDEF` and `USAGE` of Net Express 5.0
+  and Server Express 2.2 and 4.0 say no more). This is also what cobc does.
 
 ## In the model
 

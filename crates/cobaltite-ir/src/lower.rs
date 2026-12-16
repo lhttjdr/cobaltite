@@ -1412,14 +1412,17 @@ impl<'a> Lowerer<'a> {
         if !name.subscripts.is_empty() || name.modifier.is_some() {
             return unsupported(on);
         }
-        if program != self.id {
-            let is_clear = !owner.program.is_in_type(id) && owner.copies(owner.origin(id)).count() == 1;
+        if program != self.id && !owner.program.is_in_type(id) {
+            let is_clear = owner.copies(owner.origin(id)).count() == 1;
             return if is_clear { self.place_in(target, &name.node, Vec::new()).map(Some) } else { Ok(None) };
         }
-        let mut all = self.copies(self.origin(id));
+        // What is in a type is as if written in each item of it (HRLHLHPDF40Q), and the type
+        // itself is not a data item: the name stands for the one copy here, or is ambiguous.
+        let mut all = self.copies(owner.origin(id));
         match (all.next(), all.next()) {
             (Some(one), None) => self.place_of(Some(Definition::Item(one)), &name.node, Vec::new()).map(Some),
-            _ => Ok(None),
+            (Some(_), Some(_)) => error(on, format!("{} is ambiguous: it is in a TYPEDEF which is used more than once", upper(on))),
+            (None, _) => Ok(None),
         }
     }
 
