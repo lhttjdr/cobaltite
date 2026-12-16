@@ -38,7 +38,8 @@ pub enum Unit {
     /// A class, by the names which Java has for it and for the class it inherits from. It has
     /// no statements, and the programs in it are its factory and object definitions. For Micro
     /// Focus the names are those of the files which CLASS-CONTROL gives, in lower case.
-    Class { name: String, parent: String },
+    /// `word` is the name in CLASS-ID, in upper case.
+    Class { name: String, parent: String, word: String },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -293,7 +294,7 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)? })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
@@ -332,7 +333,8 @@ impl<'a> Lowerer<'a> {
             Some(p) => self.file_of_class(&upper(p), p)?,
             None => String::new(),
         };
-        Ok(Unit::Class { name: self.file_of_class(&upper(&name), &name)?, parent })
+        let word = upper(&name).trim().to_string();
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word })
     }
 
     /// A method, after its header and its data.
@@ -341,7 +343,7 @@ impl<'a> Lowerer<'a> {
         self.objects_allowed(&node)?;
         let Some(heading) = crate::syntax::below(&node, "methodIdParagraph") else { return unsupported(&node) };
         if self.is_micro_focus_objects() {
-            return self.method_of_micro_focus(&heading, by_value);
+            return self.method_of_micro_focus(&heading);
         }
         let name = match nodes(&heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
@@ -382,7 +384,7 @@ impl<'a> Lowerer<'a> {
     /// program which is called (HRLHLHOOXT07). The quotation marks around its name can be left
     /// out. Both class and instance methods have SELF; instance methods also SELFCLASS, as in a
     /// class method that is the metaclass Behavior (11.6.2).
-    fn method_of_micro_focus(&mut self, heading: &Rc<Tree>, by_value: &[Option<Place>]) -> Result<Unit> {
+    fn method_of_micro_focus(&mut self, heading: &Rc<Tree>) -> Result<Unit> {
         let name = match nodes(heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
                 Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
@@ -396,11 +398,6 @@ impl<'a> Lowerer<'a> {
             Some("instanceDefinition") => false,
             _ => return error(heading, "a method has to be in the CLASS-OBJECT or OBJECT paragraph of a class"),
         };
-        if let Some(i) = by_value.iter().position(Option::is_some) {
-            let item = self.parameters()[i];
-            let name = self.program.items[item].name.as_deref().unwrap_or("FILLER");
-            return error(&self.program.items[item].node, format!("not supported: the parameter {name} of a method BY VALUE, as arguments of INVOKE BY VALUE are not supported"));
-        }
         let mut register = |name: &'static str| {
             let size = self.address_size().unwrap_or(8);
             let place = Place { kind: Rc::new(Kind::Object), ..self.temporary(name, size) };
@@ -508,6 +505,9 @@ impl<'a> Lowerer<'a> {
     pub fn set_objects(&mut self, targets: Vec<Rc<Tree>>, value: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
         let (mut to, mut others) = (Vec::new(), Vec::new());
         for t in targets {
+            if self.is_nil(&t) {
+                return error(&t, "NIL cannot be changed, as programs \"must not change their contents\" (11.7)");
+            }
             match self.object_target(&t)? {
                 Some(p) => to.push((p, t)),
                 None => others.push(t),
@@ -521,6 +521,7 @@ impl<'a> Lowerer<'a> {
         }
         let from = match value.name().unwrap_or_default() {
             "null" => None,
+            _ if self.is_nil(value) => None,
             _ if special(value).as_deref() == Some("SELF") => Some((self.myself(value)?, Some(None))),
             _ if special(value).as_deref() == Some("SELFCLASS") => Some((self.selfclass(value)?, Some(None))),
             _ => match self.object_target(value)? {
@@ -589,8 +590,31 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [MF] Whether this is NIL, which "contains an object reference referencing a nil object"
+    /// and which the Checker inserts into each class (11.7 of "OO Programming with Object
+    /// COBOL"). It is no reserved word (HRLHLHARES01U005, HRLHLHCLANU023 of Visual COBOL 11.0),
+    /// so a program can have an item of its own of that name.
+    pub(crate) fn is_nil(&self, node: &Rc<Tree>) -> bool {
+        if !self.is_micro_focus_objects() || special(node).is_some() || upper(node) != "NIL" {
+            return false;
+        }
+        // It comes as an identifier, an arithmetic expression or a name, as after SET ... TO.
+        let is_item = |p: &cobaltite_semantics::Program| p.items.iter().any(|i| i.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case("NIL")));
+        !std::iter::successors(Some(self), |l| l.outer.as_deref()).any(|l| is_item(l.program))
+    }
+
+    /// [MF] NIL as an item: "An object handle with value x"0000" always refers to the NilObject"
+    /// (14.2.1), which a null object handle is (10.6.1). Nothing sets it.
+    pub(crate) fn nil(&mut self) -> Place {
+        let size = self.address_size().unwrap_or(8);
+        Place { kind: Rc::new(Kind::Object), ..self.temporary("NIL", size) }
+    }
+
     /// SELF as an operand.
     pub fn special_value(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
+        if self.is_nil(node) {
+            return Some(Ok(Value::Address(Address::Null)));
+        }
         match special(node)?.as_str() {
             "SELF" => Some(self.myself(node).map(|p| Value::Operand(Operand::Item(p)))),
             "SELFCLASS" => Some(self.selfclass(node).map(|p| Value::Operand(Operand::Item(p)))),
@@ -700,8 +724,9 @@ impl<'a> Lowerer<'a> {
 
     /// [MF] INVOKE: the method is found by its name in the class of the object, then in those
     /// it inherits from, and it gets the arguments as a program called by CALL does
-    /// (HRLHLHPDF90D). With a universal object reference they can only be BY REFERENCE, and
-    /// BY VALUE is not supported. The page has no ON EXCEPTION.
+    /// (HRLHLHPDF90D, 13.1.13 of lrpdf9 of Server Express 2.0). For Micro Focus, unlike ISO2002,
+    /// BY CONTENT and BY VALUE, and the name of the method in an item, are for any object
+    /// reference. The general format of Micro Focus has no ON EXCEPTION.
     fn invoke_of_micro_focus(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         use crate::calls::By;
         let mut all = parts(s).into_iter();
@@ -716,17 +741,11 @@ impl<'a> Lowerer<'a> {
                 Invoked::Super
             }
             Some(_) => return error(&first, format!("a method cannot be invoked on {}", upper(&first))),
+            None if self.is_nil(&first) => Invoked::Object(self.nil()),
             None => match self.object_target(&first)? {
                 Some(p) => Invoked::Object(p),
                 None => Invoked::Class(self.class_names(&first)?.1),
             },
-        };
-        // SELF, SELFCLASS and SUPER are not declared with a class.
-        let is_universal = match &target {
-            Invoked::Object(p) if p.item.is_none() => true,
-            Invoked::Object(p) => self.java_of(p, &first)?.is_none(),
-            Invoked::Super => true,
-            Invoked::Class(_) => false,
         };
         let method = if second.is_node_named("literal") {
             match self.literal(&second)? {
@@ -738,9 +757,6 @@ impl<'a> Lowerer<'a> {
             if !matches!(&*place.kind, Kind::Text) {
                 return error(&second, format!("{} cannot have the name of a method, as it is not alphanumeric", place.name));
             }
-            if !is_universal {
-                return error(&second, format!("the name of the method is in {}, so {} has to be a universal object reference", place.name, upper(&first)));
-            }
             Operand::Item(place)
         };
         let (mut arguments, mut returning) = (Vec::new(), Returning::Nothing);
@@ -750,11 +766,8 @@ impl<'a> Lowerer<'a> {
                 Part::Word(w) if w == "USING" && !using => using = true,
                 Part::Word(w) if using && w == "BY" => {}
                 Part::Word(w) if using && w == "REFERENCE" => by = By::Reference,
-                Part::Word(w) if using && w == "CONTENT" && is_universal => {
-                    return error(s, format!("{} is a universal object reference, so the arguments are BY REFERENCE", upper(&first)));
-                }
                 Part::Word(w) if using && w == "CONTENT" => by = By::Content,
-                Part::Word(w) if using && w == "VALUE" => return error(s, "not supported: arguments of INVOKE BY VALUE"),
+                Part::Word(w) if using && w == "VALUE" => by = By::Value,
                 Part::Word(w) if w == "RETURNING" || w == "GIVING" => (using, is_returning) = (false, true),
                 Part::Node(n) if is_returning && n.is_node_named("identifier") => {
                     let place = self.any_place(&n)?;
@@ -765,13 +778,15 @@ impl<'a> Lowerer<'a> {
                     is_returning = false;
                 }
                 Part::Node(n) if n.is_node_named("onException") || n.is_node_named("notOnException") => {
-                    return error(&n, "not supported: ON EXCEPTION of INVOKE, which the manuals of Micro Focus do not have");
+                    return error(&n, "not supported: ON EXCEPTION of INVOKE, which the general format of Micro Focus does not have (HRLHLHPDF90D)");
                 }
                 Part::Node(n) if n.is_node_named("end") => {}
-                Part::Node(n) if using && (n.is_node_named("identifier") || n.is_node_named("literal")) => {
-                    if special(&n).is_some() {
-                        return error(&n, format!("not supported: {} as an argument", upper(&n)));
-                    }
+                // NIL is not an item, but it is passed as one which is null.
+                Part::Node(n) if using && self.is_nil(&n) && by != By::Value => {
+                    let place = self.nil();
+                    arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true });
+                }
+                Part::Node(n) if using && ["identifier", "literal", "arithmeticExpression", "integer"].iter().any(|k| n.is_node_named(k)) => {
                     arguments.push(self.argument_of(&n, by, None, s)?);
                 }
                 _ => return error(s, format!("not supported: {}", text_of(s))),

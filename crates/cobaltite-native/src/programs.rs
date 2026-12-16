@@ -111,6 +111,7 @@ impl Ctx {
         }
         if self.called[id] && !self.renew[id] {
             self.renew[id] = true;
+            self.sticky[id].clear();
             self.forget_program(id);
             let mut result = Ok(());
             let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
@@ -216,6 +217,7 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
     ctx.called[id] = true;
     let renews = std::mem::take(&mut ctx.renew[id]);
     if renews {
+        ctx.sticky[id].clear();
         // Its files are as they were at first, as `renew` of the interpreter makes them. An
         // EXTERNAL one stays.
         for f in (0..ctx.files.len()).filter(|&f| ctx.meta.files[f].programs.contains(&(id as u32)) && !ctx.meta.files[f].is_external) {

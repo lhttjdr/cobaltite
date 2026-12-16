@@ -112,10 +112,13 @@ impl<'a> Machine<'a> {
     pub(crate) fn tell_addresses(&mut self) -> Result1<()> {
         let id = self.current.program;
         for based in &self.programs[id].based {
-            let Some(n) = based.parameter else { continue };
-            let address = match self.current.parameters.get(n).cloned().flatten() {
-                Some(p) => self.address_at(p.start, &based.name)?,
-                None => 0,
+            let address = match (based.parameter, based.unlinked) {
+                (Some(n), _) => match self.current.parameters.get(n).cloned().flatten() {
+                    Some(p) => self.address_at(p.start, &based.name)?,
+                    None => 0,
+                },
+                (None, true) => 0,
+                (None, false) => continue,
             };
             self.put_address(&based.pointer, address)?;
         }

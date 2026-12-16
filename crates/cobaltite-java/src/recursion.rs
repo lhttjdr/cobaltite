@@ -15,11 +15,6 @@ impl Translator<'_> {
         if !self.ir.is_recursive {
             return;
         }
-        if !self.program.locals.is_empty() {
-            let node = self.program.node.clone();
-            let text = "not supported in Java: parameterized sections or DECLARE in a recursive program, whose fields a call of it would change";
-            return self.fail(crate::Error { position: crate::syntax::position(&node), text: text.into() });
-        }
         // What is kept, and how it is given back from `f`.
         let mut kept: Vec<(String, String)> = local.iter().map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))).collect();
         let interface = self.interface();

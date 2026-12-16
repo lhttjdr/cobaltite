@@ -30,6 +30,11 @@ pub struct Based {
     pub pointer: Place,
     /// Which of the parameters it is. A call makes the pointer have its address.
     pub parameter: Option<usize>,
+    /// Each call makes the pointer NULL: Micro Focus without STICKY-LINKAGE unlinks the records
+    /// of the LINKAGE SECTION which are not parameters (HRCDRHCDIR6S). With STICKY-LINKAGE"1"
+    /// only the parameters of the entry point which is called are, and others keep their address:
+    /// so it is here, as ENTRY is not supported, and a program has one.
+    pub unlinked: bool,
 }
 
 /// What a pointer is set to, or compared with.
@@ -135,7 +140,9 @@ impl Lowerer<'_> {
         self.needs_pointers(node)?;
         let name = self.program.items[id].name.clone().unwrap_or_else(|| "FILLER".into());
         let pointer = self.pointer(&format!("ADDRESS OF {name}"))?;
-        self.based.push(Based { name, record: id, pointer, parameter });
+        let item = &self.program.items[id];
+        let unlinked = parameter.is_none() && item.section == Section::Linkage && !self.is_based(id) && self.program.settings.keeps_links == Some(false);
+        self.based.push(Based { name, record: id, pointer, parameter, unlinked });
         Ok(Area::Based(self.based.len() - 1))
     }
 

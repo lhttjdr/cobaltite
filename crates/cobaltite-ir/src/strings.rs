@@ -81,6 +81,10 @@ impl Lowerer<'_> {
     pub fn initialize(&mut self, s: &Rc<Tree>) -> Result<()> {
         let (mut targets, mut replacing, mut addresses) = (Vec::new(), None, Addresses::new());
         let is_mf = self.rules.pointers == Pointers::MicroFocus;
+        // Object references of Micro Focus are as pointers here (HRLHLHPDF90B): what REPLACING
+        // OBJECT-REFERENCE sets them to, NULL for NIL.
+        let has_objects = is_mf && self.is_micro_focus_objects();
+        let mut objects: Option<Option<Place>> = None;
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "INITIALIZE" => continue,
@@ -106,6 +110,14 @@ impl Lowerer<'_> {
                                     return error(&node, format!("an item of the category {c} cannot be set to {}", upper(&node)));
                                 }
                                 addresses.push((of_program, at, node));
+                            }
+                            "OBJECT-REFERENCE" if has_objects => {
+                                let from = match self.object_target(&node)? {
+                                    Some(p) => Some(p),
+                                    None if self.is_nil(&node) => None,
+                                    None => return error(&node, format!("{} is not an object reference, which REPLACING OBJECT-REFERENCE needs", upper(&node))),
+                                };
+                                objects = Some(from);
                             }
                             "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE" => {
                                 return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
@@ -143,7 +155,16 @@ impl Lowerer<'_> {
                 continue;
             }
             if let Some(p) = self.object_target(&t)? {
-                return error(&t, format!("INITIALIZE cannot be used for {}, which is an object reference", p.name));
+                if !has_objects {
+                    return error(&t, format!("INITIALIZE cannot be used for {}, which is an object reference", p.name));
+                }
+                match (&replacing, &objects) {
+                    _ if !sets_pointers => {}
+                    (None, _) => self.add(Operation::SetObject { to: p, from: None, class: None }, s),
+                    (Some(_), Some(from)) => self.add(Operation::SetObject { to: p, from: from.clone(), class: None }, s),
+                    (Some(_), None) => {}
+                }
+                continue;
             }
             let place = self.initialized(&t)?;
             if place.part.is_some() && replacing.is_none() {
@@ -170,6 +191,9 @@ impl Lowerer<'_> {
             if sets_pointers && !addresses.is_empty() {
                 self.set_pointers_in(&place, item, &addresses, s)?;
             }
+            if let (true, Some(from)) = (sets_pointers, &objects) {
+                self.set_objects_in(&place, item, from.clone(), s)?;
+            }
         }
         Ok(())
     }
@@ -193,6 +217,25 @@ impl Lowerer<'_> {
             }
             if !to.is_empty() {
                 self.point(to, at.clone(), node, s)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// [MF] REPLACING OBJECT-REFERENCE: a SET of each object reference in the group
+    /// (HRLHLHPDF90B).
+    fn set_objects_in(&mut self, place: &Place, item: ItemId, from: Option<Place>, s: &Rc<Tree>) -> Result<()> {
+        if place.cut.is_some() {
+            return error(s, format!("not supported: INITIALIZE with REPLACING OBJECT-REFERENCE for {}, which is of variable length", place.name));
+        }
+        let mut all = Vec::new();
+        self.owner(place).elementary(item, 0, true, &mut all)?;
+        for &(offset, id) in &all {
+            let owner = self.owner(place);
+            let kind = owner.kind_of(id)?;
+            if matches!(kind, Kind::Object) {
+                let to = owner.part_of(place, id, offset, kind)?;
+                self.add(Operation::SetObject { to, from: from.clone(), class: None }, s);
             }
         }
         Ok(())

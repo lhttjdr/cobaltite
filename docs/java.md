@@ -46,7 +46,10 @@ interpreter decides what is right, and the tests compare with it.
   decimals such a number has, so a quotient which needs that is `Cobol.quotient`, and what it is made of gets
   its decimals with `setScale` (`Translator::exact`). `Cobol.compareFloating` is for two
   items or literals which are also equal if they differ a little. As characters they are the
-  bytes of the number (`Format` in `stored.rs`).
+  bytes of the number (`Format` in `stored.rs`). For Micro Focus `DISPLAY` shows them with an exponent, with 8 and
+  18 digits, such as `-.12500000E-01` (`Cobol.showWithExponent`). The IR refuses computing and comparing with them for
+  Micro Focus, as no manual tells how that is done ([semantic-rules.md](semantic-rules.md)), so they are only moved,
+  shown and in groups.
 - **Floating point of IBM** is hexadecimal, and a `HexFloat` (`hexadecimal.rs`). If something in an
   expression is in floating point, or an item which gets the result is, then all of it is computed
   with them, as IBM does it. So are functions such as `SQRT`. The digits are those which the
@@ -109,10 +112,13 @@ interpreter decides what is right, and the tests compare with it.
   both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
 - **Recursive programs** have one object as well. A `CALL` of one which can be running keeps what the running call has
-  of its own with `saveFrame()`: its LOCAL-STORAGE (the objects which `startLocalStorage()` made), its parameters and
+  of its own with `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections (the
+  objects which `startLocalStorage()` made), its parameters and
   the item after RETURNING (the characters of a group or an area), where its LINKAGE records are, and the counters of
   loops. After the call it takes what is given back into local variables, gives the frame back with
   `restoreFrame()`, and only then stores into the items of the caller, which can be those of the frame (`recursion.rs`).
+  Programs in it have one object each, as the interpreter has one storage for them. A call of one which uses pointers
+  or has parameters `BY REFERENCE` of sections is refused, as the interpreter does not give addresses to such a frame.
 - **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
   DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
@@ -135,8 +141,14 @@ interpreter decides what is right, and the tests compare with it.
   at once, a missing argument gives `NULL` (for IBM one without an address ends the program), and `SET ADDRESS OF` the
   parameter only changes where the program looks. Refused: such a parameter called with a copy (`BY CONTENT`,
   `BY VALUE`), as Java gives copies no address, and the address of a parameter which the program does not use by its
-  address but only passes on, which Java has as a copy of the argument, or shares only during the call. `ALLOCATE`,
-  `FREE` and pointers to programs are not there yet.
+  address but only passes on, which Java has as a copy of the argument, or shares only during the call. `ALLOCATE` gives new storage, with zeros or
+  what `INITIALIZED` puts there, as a `Cobol.Area` with an address of its own; as in the interpreter a power of 2 is
+  kept for it, of at most 2^30 bytes in all, and without room the pointer gets `NULL`. `FREE` forgets its addresses and
+  makes the pointer `NULL`; an address which `ALLOCATE` did not give ends the program, but for GnuCOBOL nothing happens.
+  An argument in a record where a pointer says is shared with the parameter, so that it is gone for the program called
+  when that storage is freed. `SET ... TO ENTRY` gives a program an address from the same numbers, the same each time,
+  in a table from addresses to programs, where `CALL` through the pointer finds it; `CANCEL` takes it away, but for
+  GnuCOBOL. A program in another one has no address and is refused, as is an unknown name, which is `NULL` for GnuCOBOL.
 
   Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
 
@@ -145,8 +157,8 @@ interpreter decides what is right, and the tests compare with it.
   | `ADDRESS OF` an item: `SET`, comparisons, `INITIALIZE ... REPLACING DATA-POINTER`, `CALL ... ADDRESS OF` | `address`, `address_at` in `pointers.rs` | `Cobol.address`, `Cobol.addressIn` from `pointer_value` in `pointers.rs` |
   | A parameter whose address the program uses, when it starts | `tell_addresses` in `pointers.rs` | `tell_addresses` in `calls.rs`: `pointTo` before `run()` |
   | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
-  | `ALLOCATE` | `new_storage` in `pointers.rs` | ✘ not yet |
-  | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | ✘ not yet |
+  | `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
+  | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
   | `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ✘ Java has no `EXEC SQL` |
   | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
   | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
@@ -249,6 +261,8 @@ interpreter decides what is right, and the tests compare with it.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
   cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
   with the number of occurrences.
+- **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
+  all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
 - **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
   before only clears the target, or the counter of `INSPECT TALLYING`, the
   statement sets it itself (`take_clearing`). What also takes something from its

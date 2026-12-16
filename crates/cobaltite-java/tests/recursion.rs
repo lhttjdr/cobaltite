@@ -44,16 +44,55 @@ fn programs_which_call_each_other() {
     check_groups_by("rec-mutual", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
 
-/// A program inside a recursive one would need a frame of its own as well.
+/// A recursive program with programs in it, which use its GLOBAL items: those of WORKING-STORAGE
+/// are the same for all calls, and LINKAGE is that of the call which is running. A program in
+/// it has its own storage, the same for all calls of the one around it, as in the interpreter.
 #[test]
-fn recursive_program_with_another_in_it() {
-    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RECOUT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-         01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\nCALL 'RECIN' USING N\nSTOP RUN.\nEND PROGRAM RECOUT.\n\
-         IDENTIFICATION DIVISION.\nPROGRAM-ID. RECIN.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 M PIC 9.\n\
-         LINKAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION USING K.\nIF K > 0 COMPUTE M = K - 1 CALL 'RECIN' USING M END-IF\n\
-         CALL 'INNER'\nGOBACK.\n\
-         IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\nDISPLAY 'IN'\nGOBACK.\nEND PROGRAM INNER.\n\
-         END PROGRAM RECIN.\n";
-    let errors = translated_together(&[program.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("RECIN can be called again before it came back")), "{errors:?}");
+fn recursive_program_with_others_in_it() {
+    let program = |main: &str, sub: &str, recursive: &str, local: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {main}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9 VALUE 3.\nPROCEDURE DIVISION.\nCALL '{sub}' USING N\nDISPLAY 'N ' N\nSTOP RUN.\nEND PROGRAM {main}.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. {sub}{recursive}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 C PIC 9(2) VALUE 0 GLOBAL.\n{local}LINKAGE SECTION.\n01 K PIC 9 GLOBAL.\nPROCEDURE DIVISION USING K.\n\
+             IF K > 0 COMPUTE M = K - 1 CALL '{sub}' USING M END-IF\n\
+             CALL 'INNER' CALL 'OTHER' USING M\nDISPLAY 'BACK ' K ' ' M ' ' C\nGOBACK.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC 9(2) VALUE 0.\n\
+             PROCEDURE DIVISION.\nADD 1 TO C W\nDISPLAY 'INNER ' K ' ' C ' ' W\nCALL 'OTHER' USING K\nGOBACK.\nEND PROGRAM INNER.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER COMMON.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC 9(2) VALUE 10.\n\
+             LINKAGE SECTION.\n01 P PIC 9.\nPROCEDURE DIVISION USING P.\nADD P TO W\nDISPLAY 'OTHER ' P ' ' K ' ' W\nGOBACK.\nEND PROGRAM OTHER.\n\
+             END PROGRAM {sub}.\n"
+        )
+    };
+    let local = "LOCAL-STORAGE SECTION.\n01 M PIC 9 VALUE 0.\n";
+    check_groups_by("rec-nested-mf", &[vec![program("RECNM", "RECNMS", "", local)]], &[], Dialect::MicroFocus);
+    check_groups_by("rec-nested-ibm", &[vec![program("RECNI", "RECNIS", " RECURSIVE", local)]], &[], Dialect::Ibm);
+}
+
+/// Parameterized sections and DECLARE of Micro Focus in a recursive program: what a call of the
+/// program has in them is its own, as its LOCAL-STORAGE.
+#[test]
+fn recursive_program_with_parameterized_sections() {
+    let program = |then: &str, more: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. RECSMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9 VALUE 3.\nPROCEDURE DIVISION.\nCALL 'RECSSUB' USING N\nSTOP RUN.\nEND PROGRAM RECSMAIN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. RECSSUB.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 TD TYPEDEF.\n 03 TA PIC 9.\n 03 TB PIC X(2).\n01 G TD.\nLOCAL-STORAGE SECTION.\n01 M PIC 9.\n\
+             LINKAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION USING K.\n\
+             declare t as binary-long = K * 2\n\
+             display 'STEP ' step(K) ' ' t ' ' TA of G TB of G\n{then}goback.\n\
+             step section (i as binary-long) returning r as binary-long.\n\
+             declare d as binary-long = i * 10\n\
+             if i > 0 compute M = i - 1 call 'RECSSUB' using M end-if\n\
+             compute r = d + i\nmove i to TA of G move 'ab' to TB of G\ndisplay 'D ' d ' I ' i.\n\
+             {more}END PROGRAM RECSSUB.\n"
+        )
+    };
+    check_groups_by("rec-sections", &[vec![program("", "")]], &[], Dialect::MicroFocus);
+    // The interpreter does not give addresses to the storage of such a call, and a parameter
+    // BY REFERENCE has one.
+    let by_reference = program("perform show(content G)\n", "show section (reference h as TD).\ndisplay TA of h.\n");
+    let errors = translated_together(&[by_reference], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a CALL of RECSSUB, which can be running and uses pointers")), "{errors:?}");
 }
