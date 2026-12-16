@@ -86,7 +86,7 @@ fn program(
         .unwrap_or_default();
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
     let is_object = contained.iter().any(|n| unit.has_child(n))
-        || ["factoryDefinition", "instanceDefinition", "propertyDefinition"].iter().any(|n| unit.is_node_named(n));
+        || ["factoryDefinition", "classObjectDefinition", "instanceDefinition", "propertyDefinition"].iter().any(|n| unit.is_node_named(n));
     let mut p = Program {
         name,
         parent,
@@ -129,6 +129,15 @@ fn program(
     }
     if let Some(d) = part(unit, "environmentDivision") {
         p.environment(&d);
+    }
+    // [MF OO COBOL] A class has its CLASS-CONTROL paragraph also after its environment division.
+    if let Some(d) = part(unit, "objectSection").filter(|_| unit.has_child("classDefinition")) {
+        p.environment(&d);
+    }
+    // [MF OO COBOL] The data of a CLASS-OBJECT comes first (HRLHLHOOXT05).
+    if let Some(d) = unit.child_named("objectStorageSection").filter(|_| unit.is_node_named("classObjectDefinition")) {
+        let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.enter(Section::WorkingStorage, &d);
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
@@ -209,6 +218,15 @@ impl Program {
                     let is_class = |d: &Definition| matches!(d, Definition::Other(o) if self.others[*o].kind == "class");
                     if !name.and_then(|n| self.names.get(&n)).is_some_and(|all| all.iter().any(is_class)) {
                         self.first(&c, "className", "class");
+                    }
+                }
+                // [MF OO COBOL] The classes which a program or class uses, the class itself too.
+                "classControlParagraph" => {
+                    for n in c.children_named("className") {
+                        let is_class = |d: &Definition| matches!(d, Definition::Other(o) if self.others[*o].kind == "class");
+                        if !self.names.get(&name_of(&n)).is_some_and(|all| all.iter().any(is_class)) {
+                            self.other(&n, "class");
+                        }
                     }
                 }
                 "interfaceSpecifier" => self.first(&c, "interfaceName", "interface"),
@@ -493,8 +511,10 @@ impl DataBuilder<'_> {
                 "localStorageSection" => self.enter(Section::LocalStorage, &c),
                 "linkageSection" => self.enter(Section::Linkage, &c),
                 "communicationSection" => self.enter(Section::Communication, &c),
+                // [MF OO COBOL] The data of a class or of each of its objects (HRLHLHOOXT05, 06).
+                "objectStorageSection" => self.enter(Section::WorkingStorage, &c),
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
-                | "objectStorageSection" | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
+                | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),

@@ -139,7 +139,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 53 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
+プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 54 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
 
 ### CALL の引数としての数字定数
 
@@ -559,7 +559,25 @@ IBM では、COBOL で書かれたクラスとメソッドが、Enterprise COBOL
 
 オブジェクトは決して解放されませんが、プログラムにはそれがわかりません。
 
-Micro Focus は独自のオブジェクト指向を持ちます。それについて、およびオブジェクト指向を持たない GnuCOBOL については、これらは拒否されます。
+GnuCOBOL はオブジェクト指向を持たないので、これらは拒否されます。Micro Focus は独自のものを持ちます。[後述](#micro-focus-のオブジェクト指向-cobol)を参照してください。
+
+### Micro Focus のオブジェクト指向 COBOL
+
+Micro Focus については、ネイティブの OO COBOL を Server Express 2.0（1999）の『OO Programming with Object COBOL』とそのクラスライブラリのリファレンスの説明どおりに実行します。構文は HRLHLHOOXT01 から 08 によります。Visual COBOL 3.0 から 11.0 のクラスライブラリは、そのリファレンス（nxrclr.chm）がここにないため確認できませんでした。テストは `crates/cobaltite-interp/tests/objects.rs` の `micro_focus_*` です。
+
+- `OBJECT SECTION` の `CLASS-CONTROL`。各クラスのファイルを指定し、クラスはその名前で実行のファイルの中から探されます。`INHERITS FROM` と `DATA IS PROTECTED`、`PRIVATE`、`RESTRICTED` 付きの `CLASS-ID`。`INHERITS` のないクラスは独自の階層の根です。そのクラスオブジェクトにはメタクラス Behavior の `new` がありますが、そのオブジェクトには Base のメソッドがありません（11.3）。
+- クラスの `WORKING-STORAGE`。そのすべてのオブジェクトが共有します（11.5.2）。`CLASS-OBJECT` とその `OBJECT-STORAGE`。クラスオブジェクトは階層の各クラスについて 1 つずつ持ちます（11.4.1）。`OBJECT` とその `OBJECT-STORAGE`。オブジェクトごとに 1 つ、継承したものも同じです（11.3.2）。
+- 名前がリテラルまたは語の `METHOD-ID`。`USING` と `RETURNING` は呼ばれるプログラムと同じで（11.6.1）、パラメーターは `BY REFERENCE` です。`LOCAL-STORAGE`、`EXIT METHOD`。
+- クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER` の `INVOKE`。メソッド名はリテラル、または汎用オブジェクト参照なら項目の中。`USING` `BY REFERENCE`、クラスのオブジェクト参照なら `BY CONTENT` も。`RETURNING` と `GIVING`。メソッドは名前で、大文字小文字を区別せずに（OOCTRL(+F) が名前を畳むため）、そのクラスと継承元のクラス、クラスオブジェクトならさらに Behavior、そして Base の順に探されます。どこにもなければ Base が "doesNotUnderstand" を送り、実行が終わります（11.3.1）。
+- オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。
+- クラスライブラリのうち：Behavior の `new`。Behavior の `initializeClass`、つまり "Empty initialization method for classes"（clbeha0c）。`isClass`。`finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。`class`、つまりクラスオブジェクト。`copy` と `basicCopy`、浅いコピー。`equal`、同じオブジェクトかどうかを 1 か 0 で（17.2.1）。`hash`、"the object reference to the object"（17.3）、ここでは Cobaltite 独自の番号です。
+
+次のものは拒否されます：
+
+- `WITH DATA`。Checker が自分の作るファイルから継承元のクラスのデータをソースにコピーするものです（11.3.2.1）。`EXTEND`。クラスの `PROCEDURE DIVISION`、クラスを一度だけ初期化するもの（11.4.2）。`BY VALUE` の引数とパラメーター。`INVOKE` の `ON EXCEPTION`、Micro Focus のマニュアルにはありません。クラスメソッドの中の `SELFCLASS`、それはメタクラス Behavior です。OOCTRL の設定。
+- クラスが自分で持つ "doesNotUnderstand"。マニュアルがそれに何が渡されるかを述べていないためです。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
+- Base と Behavior のほかのメソッド：`basicnew`、残っているリファレンスの写しにそのページがありません。`className`、`description`、`display`、`respondsTo`、`implements`、`Name`、これらは CharacterArray のオブジェクトを必要とします。そしてその他すべて。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
+- オブジェクト参照の `INITIALIZE` と `REPLACING OBJECT-REFERENCE`。
 
 ### コマンドラインと環境
 
@@ -748,7 +766,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
-| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照 |
+| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照。Micro Focus について、COBOL で書かれたクラスとクラスライブラリの Base と Behavior の、Server Express 2.0 による。[上述](#micro-focus-のオブジェクト指向-cobol)を参照 |
 | `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可。Micro Focus では `LOCAL-STORAGE SECTION` を持つプログラムは再帰的であり、その中のプログラムも同様。`RECURSIVE` を持ち、その節を持たないプログラムは拒否する。マニュアルが、それは再帰的であるとも、`LOCAL-STORAGE SECTION` を持つプログラムだけが再び呼び出せるとも述べているため（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## Java への変換
