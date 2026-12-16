@@ -2004,6 +2004,9 @@ impl<'a> Gen<'a> {
                 let class = class.as_ref().map_or(NONE, |c| self.text(c));
                 self.line(format!("call void @cbl_set_object(ptr %ctx, ptr {}, i64 {}, i32 {name}, ptr {b}, i64 {b_len}, i32 {b_name}, i32 {class})", a.ptr, a.len));
             }
+            Operation::SetClass { class, .. } if !self.programs.iter().any(|p| matches!(&p.unit, Unit::Class { name, .. } if name == class)) => {
+                self.refuse(format_args!("the class object of {class}, a class of the class library"));
+            }
             Operation::SetClass { to, class } => {
                 let a = self.place(to);
                 let class = self.text(class);
@@ -3081,7 +3084,9 @@ impl<'a> Gen<'a> {
         let (Some(arguments), Some(method)) = (&invoke.cobol, &invoke.method) else {
             return self.unsupported("object-oriented COBOL of IBM");
         };
+        let is_class = |name: &str| programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name));
         let (kind, target, target_len, target_name) = match &invoke.target {
+            Invoked::Class(c) if !is_class(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
             Invoked::Object(p) => {
                 let a = self.place(p);
                 (cobaltite_native::objects::TO_OBJECT, a.ptr, a.len, self.text(&p.name))
