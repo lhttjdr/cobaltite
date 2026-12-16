@@ -309,7 +309,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 - `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
-- `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
+- `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。`"by-records"`：同 `"all-records"`，但只有一个数的 `RECORD CONTAINS` 不会使以不同长度描述的记录具有同一长度（`RECMODE"OSVS"`，HRCDRHCDIR5H）。
 - `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。

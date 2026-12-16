@@ -18,13 +18,19 @@
 //!
 //! Only places of the program's own storage are checked: that is where the record areas of
 //! the files which can have marks are, see [`tracks`].
+//!
+//! [MF] ACCEPT ... FROM ENVIRONMENT leaves its item undefined when the variable is not there
+//! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
+//! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
 
 use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_runtime::files::Organization;
 
-use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Place, Position, Program, RestOfArea, Rules};
+use cobaltite_rules::Surroundings;
+
+use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Place, Position, Program, RestOfArea, Rules};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -47,19 +53,29 @@ pub fn tracks(rules: &Rules, file: &File) -> bool {
         && !matches!(file.organization, Organization::Lines | Organization::Print)
 }
 
-/// Whether some file of the program [`tracks`].
+/// Whether some file of the program [`tracks`], or it has items of [`accepted`].
 pub fn has_tracked(program: &Program) -> bool {
-    program.files.iter().any(|f| tracks(&program.rules, f))
+    program.files.iter().any(|f| tracks(&program.rules, f)) || accepted(program).next().is_some()
+}
+
+/// [MF] The items of ACCEPT ... FROM ENVIRONMENT, which are undefined when the variable is not there.
+pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
+    let is_mf = program.rules.surroundings == Surroundings::MicroFocus;
+    program.blocks.iter().flat_map(|b| &b.operations).filter_map(move |(o, _)| match o {
+        Operation::Outside(Outside::Variable { to, .. }) if is_mf => Some(to),
+        _ => None,
+    })
 }
 
 /// Why a program ends which uses undefined bytes.
 pub use cobaltite_runtime::undefined::text as message;
 
 /// Whether a place can have undefined bytes: one which starts in the record area of a file
-/// which [`tracks`].
+/// which [`tracks`], or which has bytes of an item of [`accepted`].
 pub fn is_watched(program: &Program, place: &Place) -> bool {
-    place.area == Area::Own
-        && program.files.iter().any(|f| tracks(&program.rules, f) && (f.record.address..f.record.address + f.record.size).contains(&place.address))
+    (place.area == Area::Own
+        && program.files.iter().any(|f| tracks(&program.rules, f) && (f.record.address..f.record.address + f.record.size).contains(&place.address)))
+        || accepted(program).any(|a| a.area == place.area && a.address < place.address + place.size && place.address < a.address + a.size)
 }
 
 /// Whether all which an operation changes in storage is followed, so that marks stay.

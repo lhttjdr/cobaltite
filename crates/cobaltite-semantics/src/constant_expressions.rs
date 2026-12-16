@@ -192,8 +192,8 @@ fn length(text: &str) -> Option<i64> {
 }
 
 /// Once the items are laid out: the constants with LENGTH OF or SIZE OF an item,
-/// and those after them which use them. That of an item with OCCURS, or of one
-/// whose size varies, is not worked out.
+/// and those after them which use them. That of an item with OCCURS (but with ACU),
+/// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
     let logic = p.settings.rules.constant_logic;
     for i in 0..p.constants.len() {
@@ -205,8 +205,14 @@ pub(crate) fn after_layout(p: &mut Program) {
         let length = |n: &str| {
             let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
             let item = named.next().filter(|_| named.next().is_none())?;
-            let layout = item.layout.filter(|l| !l.moves && item.occurs.is_none())?;
-            i64::try_from(layout.size).ok()
+            let layout = item.layout.filter(|l| !l.moves)?;
+            // With ACU that of a table is the whole table (GUID-E09B1605, "LENGTH OF 式").
+            let times = match item.occurs {
+                None => 1,
+                Some(o) if p.settings.acu && !o.variable => o.max?,
+                Some(_) => return None,
+            };
+            i64::try_from(layout.size.checked_mul(times)?).ok()
         };
         let offset = |name: Option<&str>| match name {
             Some(n) => {

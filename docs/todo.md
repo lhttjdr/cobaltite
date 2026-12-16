@@ -296,10 +296,6 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
-  parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
-  program uses, would need Java to have the parameter as the storage of the argument for good, which it has as a copy, or for a
-  section shares only for the `PERFORM`.
 
 ## Before publishing
 
@@ -419,25 +415,6 @@ no longer reserved is reported. Left out:
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
-- `RETURNING` in format 1 of the header of the procedure division (GUID-429DB6B2, page HRLHLHDPF602 of Enterprise
-  Developer 11.0; the same image in 3.0 to 11.0): enlarged three times, its box reads `RM`, `ENTCOBOL`, `VSC2*`,
-  `OSVS`, `OS390` and `MVS`. `RM` and `MVS` are no icons of the notation (HRLHLHNOTN), and the rules of the same
-  page give `RETURNING` in a program, method or prototype the icons `ISO2002`, `MF`, `NET` and `JVM`. So the grammar
-  gives it no `FLAG` term; which of the two is meant is not settled. The English pages and `lrpdf603.gif` of Object
-  COBOL 4.1 (not downloaded) are the next places to look.
-- Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
-  so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
-  boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
-  first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
-  and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
-- `WRITE ... AFTER POSITIONING` (HRLHLHPDFC32IMG of Enterprise Developer 11.0, icon `OSVS`): only after `AFTER`,
-  and only with an identifier or an integer and `LINES`. `writeStatement` takes `POSITIONING` after `BEFORE` too,
-  and with `PAGE`, `TAB`, `FORMFEED` and a mnemonic name. Whether OS/VS COBOL itself allows more is not settled;
-  only Micro Focus with `OSVS`, `DOSVS` or `VSC2"1"`/`"2"` reaches it.
-- A declarative section without its `USE` sentence: the box of HRLHLHPDF601IMG has `MF` only, but the rule of
-  the same page has `VSC2` and `MF` (a declarative section need not have a declarative sentence).
-  `omittedUseSentence` follows the diagram (`%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)`); by the rule it would
-  lose `FLAGVSC2`. Which one is right is not settled.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -487,38 +464,18 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
-   | `ARITHMETIC"OS390"` | OS390 | not started |  |
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
-   | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
-   | `BS2000` | BS2000 | not started |  |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused | mf-rules |
+   | `BS2000` | BS2000 | refused | mf-rules |
    | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
-   | `COBOL370"1"` | COBOL371 | not started |  |
-   | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
-   | `DBCS"2"` | VSC21 to VSC24 | not started |  |
-   | `DBCSSOSI"14""15"` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `DOSVS` | DOSVS | not started |  |
-   | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
-   | `ENTCOBOL` | ENTCOBOL | not started |  |
+   | `DPCINDATA"XML"` | ENTCOBOL | refused | mf-rules |
    | `HOSTFD` | the 12 of IBM | refused | mf-rules |
    | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `OS390` | OS390 | not started |  |
-   | `OSVS` | OSVS | not started |  |
    | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
    | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
-   | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
-   | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
-   | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `TRACE` | OSVS, DOSVS | not started |  |
-   | `VSC2"1"` | VSC21 | not started |  |
-   | `VSC2"2"` | VSC22 | not started |  |
-   | `VSC2"3"` | VSC23 | not started |  |
-   | `VSC2"4"` | VSC24 | not started |  |
+   | `RTNCODETYPE"COMP5"` | BS2000 | refused | mf-rules |
+   | `SWITCHTYPE"3"` | BS2000 | refused | mf-rules |
 
 
 
@@ -581,7 +538,8 @@ Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
 For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
 in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
-receiver which is not national, and names which start with `xml`.
+receiver which is not national, and names which start with `xml` (ED and VC 3.0 to 11.0, NX and SE read, 2026-12-17).
+The page of `XML GENERATE` of Net Express 5.0 (`lhpdfc0g.htm`), which its contents list, is missing in `reference/`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
@@ -621,7 +579,7 @@ compares random programs; it does not make any with files yet.
 compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and 403 by those of
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
-- Object-oriented COBOL.
+- Object-oriented COBOL (in progress, cf: native OO of Micro Focus, as far as `cobaltite run` executes it).
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells

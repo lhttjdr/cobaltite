@@ -140,9 +140,13 @@ interpreter decides what is right, and the tests compare with it.
   of the argument, whose record is a `Cobol.Area` for that, and the parameter gets it by `pointTo` before `run()`, in the
   order of the records, as the interpreter does when the program starts. So what the program puts there the caller has
   at once, a missing argument gives `NULL` (for IBM one without an address ends the program), and `SET ADDRESS OF` the
-  parameter only changes where the program looks. Refused: such a parameter called with a copy (`BY CONTENT`,
-  `BY VALUE`), as Java gives copies no address, and the address of a parameter which the program does not use by its
-  address but only passes on, which Java has as a copy of the argument, or shares only during the call. `ALLOCATE` gives new storage, with zeros or
+  parameter only changes where the program looks. A copy `BY CONTENT` or `BY VALUE` for it is a new `Cobol.Area` with
+  an address of its own, forgotten after `run()`. A parameter which the program only passes on to one whose address is
+  used is shared with the argument together with its piece of storage (`shareWith(area, first, size)`), and
+  `Cobol.addressShared` gives the address from that piece; so does a parameter of a parameterized section whose address
+  is used, and its copy `BY CONTENT` is a `Cobol.copyAt` for each argument, the same storage each time, as in the
+  interpreter. Refused: a record where a pointer says passed on to such a parameter, as it is not known which storage
+  it is in. `ALLOCATE` gives new storage, with zeros or
   what `INITIALIZED` puts there, as a `Cobol.Area` with an address of its own; as in the interpreter a power of 2 is
   kept for it, of at most 2^30 bytes in all, and without room the pointer gets `NULL`. `FREE` forgets its addresses and
   makes the pointer `NULL`; an address which `ALLOCATE` did not give ends the program, but for GnuCOBOL nothing happens.

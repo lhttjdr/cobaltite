@@ -502,3 +502,35 @@ fn remainders() {
                                   DIVIDE -100 BY 3 GIVING QS REMAINDER R. DISPLAY QS ' ' R. DIVIDE 100 BY 3 GIVING QE REMAINDER R. DISPLAY QE ' ' R. \
                                   DIVIDE 20 BY 3 GIVING Q ROUNDED REMAINDER R. DISPLAY Q ' ' R. STOP RUN.");
 }
+
+/// The addresses of parameters as the interpreter gives them: of one which a program only passes
+/// on (the argument's), of each copy BY CONTENT or BY VALUE of a CALL (storage of its own, gone
+/// after the call), and of the parameters of parameterized sections, BY REFERENCE (the
+/// argument's) and BY CONTENT (the copy of each argument, the same each time).
+#[test]
+fn addresses_of_parameters_and_copies() {
+    let shown = "01 Q POINTER.\n01 QN REDEFINES Q PIC 9(9) COMP-5.";
+    let program = |name: &str, data: &str, header: &str, statements: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{shown}\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\nEND PROGRAM {name}.\n")
+    };
+    let main = |name: &str, statements: &str, sections: &str| {
+        program(name, "01 G PIC X(4) VALUE 'abcd'.\n01 H PIC X(4) VALUE 'efgh'.\n01 N PIC 9(9) COMP-5 VALUE 7.\n01 t4 typedef pic x(4).", "",
+            &format!("SET Q TO ADDRESS OF G DISPLAY 'G ' QN SET Q TO ADDRESS OF H DISPLAY 'H ' QN\n{statements}\nDISPLAY G ' ' H STOP RUN.\n{sections}"))
+    };
+    let tells = |name: &str| {
+        program(name, "LINKAGE SECTION.\n01 K.\n 05 K1 PIC XX.\n 05 K2 PIC XX.", " USING K",
+            &format!("SET Q TO ADDRESS OF K DISPLAY '{name} ' QN ' ' K SET Q TO ADDRESS OF K2 DISPLAY QN MOVE 'zz' TO K2 GOBACK."))
+    };
+    let passes = |name: &str, to: &str| program(name, "LINKAGE SECTION.\n01 J PIC X(4).", " USING J", &format!("CALL '{to}' USING J DISPLAY '{name} ' J GOBACK."));
+    let by_value = program("ADVS", "LINKAGE SECTION.\n01 K PIC 9(9) COMP-5.", " USING BY VALUE K", "SET Q TO ADDRESS OF K DISPLAY 'ADVS ' QN ' ' K GOBACK.");
+    let section = "a section(reference k as t4).\nSET Q TO ADDRESS OF k DISPLAY 'a ' QN ' ' k MOVE 'yy' TO k.";
+    let groups = vec![
+        vec![main("ADPT", "CALL 'ADPM' USING G CALL 'ADPM' USING H", ""), passes("ADPM", "ADPS"), tells("ADPS")],
+        vec![main("ADCT", "CALL 'ADCS' USING BY CONTENT G CALL 'ADCS' USING BY CONTENT 'wxyz' CALL 'ADCS' USING H CALL 'ADCS' USING BY CONTENT H", ""), tells("ADCS")],
+        vec![main("ADVT", "CALL 'ADVS' USING BY VALUE N CALL 'ADVS' USING BY VALUE 9", ""), by_value],
+        vec![main("ADST", "perform a(reference G) perform a(content H) perform 2 times perform a(content G) end-perform\n\
+              perform a(reference H)", section)],
+        vec![main("ADSC", "perform a(reference G) perform a(content H)", "a section(reference k as t4).\nCALL 'ADSS' USING k DISPLAY 'a ' k."), tells("ADSS")],
+    ];
+    check_groups_by("mf-addresses", &groups, &[], Dialect::MicroFocus);
+}

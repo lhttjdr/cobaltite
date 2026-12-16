@@ -469,6 +469,8 @@ fn compared_as_is(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, nod
         let most = crate::rules::most_digits(rules);
         shape(&mut a, wanted, most);
         shape(&mut b, wanted, most);
+        lowerer.host_arithmetic(&a, node)?;
+        lowerer.host_arithmetic(&b, node)?;
         return Ok(Condition::Numbers(a, relation, b));
     }
     let characters = |v: Value| match v {
