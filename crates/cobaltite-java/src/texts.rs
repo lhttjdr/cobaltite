@@ -200,6 +200,9 @@ impl Translator<'_> {
     }
 
     pub fn text_of(&mut self, p: &Place) -> Result<Text> {
+        if matches!(&*p.kind, Kind::Pointer(_)) {
+            return self.no(format!("{} as characters: Java has no numbers for addresses", p.name));
+        }
         if let Some(n) = self.number_as_bytes(p) {
             return self.bytes_of(&Place { kind: std::rc::Rc::new(n.kind()), ..p.clone() });
         }
@@ -219,6 +222,12 @@ impl Translator<'_> {
                 return Ok(Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
             }
             return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: true });
+        }
+        if let (Some(area), Some(part)) = (self.based_part(p)?, &p.part) {
+            // Only these bytes, which need not all be in the storage where it is.
+            let full = format!("{area}.text()");
+            let varies = literal(part.length.as_ref().unwrap_or(&part.start)).is_none();
+            return Ok(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies });
         }
         let whole = self.whole_size(p);
         let path = self.path(p)?;
@@ -410,6 +419,9 @@ impl Translator<'_> {
         if to.part.is_some() || to.cut.is_some() {
             // Only these characters are put there, and the others can stay undefined.
             if let Some(area) = self.watched_area(to)? {
+                return Ok(format!("{area}.set({})", text.code));
+            }
+            if let Some(area) = self.based_part(to)? {
                 return Ok(format!("{area}.set({})", text.code));
             }
         }
@@ -686,7 +698,10 @@ impl Translator<'_> {
                 Test::simple(format!("CobolSwitches.on[{number}]"), negated == *on)
             }
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
-            Condition::Addresses(..) => return self.no("pointers"),
+            Condition::Addresses(a, relation, b) => {
+                let (code, is_not) = self.addresses_test(a, *relation, b)?;
+                Test::simple(code, negated != is_not)
+            }
             Condition::Same(..) => return self.no("object references"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) => return self.no("this condition"),
         })

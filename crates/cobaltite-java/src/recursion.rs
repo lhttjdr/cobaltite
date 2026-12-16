@@ -1,0 +1,62 @@
+//! Recursive programs: those with `RECURSIVE`, and for Micro Focus those with a LOCAL-STORAGE
+//! SECTION. A program has one object, so a call of it while it is running would change what the
+//! running call has of its own: its LOCAL-STORAGE, its parameters, the item after RETURNING, the
+//! counters of loops and where its LINKAGE records are. `saveFrame()` keeps these before such a
+//! call, and `restoreFrame()` gives them back after it, once what the call gives back has been
+//! taken (`calls.rs`). WORKING-STORAGE is the same for all calls, as in the interpreter.
+
+use crate::Translator;
+
+impl Translator<'_> {
+    /// `saveFrame()` and `restoreFrame()` of a recursive program. `local` are the fields which
+    /// `startLocalStorage()` sets anew for each call: the objects which it makes are kept as
+    /// they are.
+    pub fn frame_methods(&mut self, local: &[String], out: &mut Vec<String>) {
+        if !self.ir.is_recursive {
+            return;
+        }
+        if !self.program.locals.is_empty() {
+            let node = self.program.node.clone();
+            let text = "not supported in Java: parameterized sections or DECLARE in a recursive program, whose fields a call of it would change";
+            return self.fail(crate::Error { position: crate::syntax::position(&node), text: text.into() });
+        }
+        // What is kept, and how it is given back from `f`.
+        let mut kept: Vec<(String, String)> = local.iter().map(|n| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))).collect();
+        let interface = self.interface();
+        for p in interface.parameters.iter().chain(&interface.returning) {
+            let Some(name) = p.name.clone().filter(|n| !local.contains(n)) else { continue };
+            if kept.iter().any(|k| k.0 == name || k.0 == format!("{name}.saved()") || k.0 == format!("{name}.text()")) {
+                continue;
+            }
+            let item = &self.program.items[p.item];
+            if p.is_area {
+                kept.push((format!("{name}.saved()"), format!("{name}.restore(f[@]);")));
+            } else if item.is_group() {
+                kept.push((format!("{name}.text()"), format!("{name}.set((String) f[@]);")));
+            } else {
+                kept.push((name.clone(), format!("{name} = Cobol.cast(f[@]);")));
+            }
+        }
+        // Where its records of the LINKAGE SECTION are.
+        let mut based: Vec<_> = self.based_records().into_iter().collect();
+        based.sort_unstable();
+        for r in based {
+            if let Some(a) = self.fields.areas.with(r) {
+                let name = a.name.clone();
+                if !kept.iter().any(|k| k.0 == format!("{name}.saved()")) {
+                    kept.push((format!("{name}.saved()"), format!("{name}.restore(f[@]);")));
+                }
+            }
+        }
+        kept.extend(self.counters.iter().map(|(_, n)| (n.clone(), format!("{n} = Cobol.cast(f[@]);"))));
+        out.push("\n    /** Before it is called while it is running: what this call has of its own. */".into());
+        out.push("    Object[] saveFrame() {".into());
+        let all: Vec<&str> = kept.iter().map(|k| k.0.as_str()).collect();
+        out.push(format!("        return new Object[] {{{}}};", all.join(", ")));
+        out.push("    }".into());
+        out.push("\n    /** After that call: gives this call back what it had. */".into());
+        out.push("    void restoreFrame(Object[] f) {".into());
+        out.extend(kept.iter().enumerate().map(|(n, k)| format!("        {}", k.1.replace('@', &n.to_string()))));
+        out.push("    }".into());
+    }
+}

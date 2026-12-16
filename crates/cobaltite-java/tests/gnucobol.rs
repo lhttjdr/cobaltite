@@ -726,15 +726,13 @@ fn passing_values() {
     check_groups_by("gc-returning", &[vec![source("GIVEN", &data, main), sub.to_string()]], &[], Dialect::GnuCobol);
 }
 
-/// Its data has no addresses. A pointer which nothing uses does not matter.
+/// A pointer has the area of a record and a place in it (see tests/pointers.rs).
 #[test]
 fn pointers() {
     let data = "01 P USAGE POINTER.\n01 X PIC X VALUE 'A'.";
-    for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
-        let errors = translated_together(&[source("T", data, "SET P TO ADDRESS OF X.")], dialect).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("not supported in Java: pointers and ADDRESS OF")), "{errors:?}");
-        translated_together(&[source("T", data, "DISPLAY X.")], dialect).unwrap();
-    }
+    let procedure = "SET P TO ADDRESS OF X. IF P = ADDRESS OF X DISPLAY 'SAME' END-IF. DISPLAY X.";
+    check_groups_by("gc-pointers", &[vec![source("GCPTR", data, procedure)]], &[], Dialect::GnuCobol);
+    check_groups_by("ibm-pointers", &[vec![source("IBMPTR", data, procedure)]], &[], Dialect::Ibm);
 }
 
 /// DISPLAY of MAX and MIN with RANDOM among the arguments shows the one which was found, as the

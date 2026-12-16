@@ -108,11 +108,27 @@ interpreter decides what is right, and the tests compare with it.
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
+- **Recursive programs** have one object as well. A `CALL` of one which can be running keeps what the running call has
+  of its own with `saveFrame()`: its LOCAL-STORAGE (the objects which `startLocalStorage()` made), its parameters and
+  the item after RETURNING (the characters of a group or an area), where its LINKAGE records are, and the counters of
+  loops. After the call it takes what is given back into local variables, gives the frame back with
+  `restoreFrame()`, and only then stores into the items of the caller, which can be those of the frame (`recursion.rs`).
 - **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
   DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
   had, so a section can perform itself (`sections.rs`). `BY REFERENCE` copies the item into the parameter and back after
   the call; `BY CONTENT` only into it. Control which goes on into such a section throws an `IllegalStateException`.
+- **Pointers** are `Cobol.Pointer`: the `Cobol.Area` of a record and a place in it (`pointers.rs`). A record whose
+  address the program takes, or which is where a pointer says, is a `Cobol.Area`. One of the `LINKAGE SECTION` starts as
+  `Cobol.Area.unset`, and `pointTo` gives it the storage of the pointer. It need not fit there, as in the interpreter: only
+  what is used has to be in it, so a part by reference modification is read and written alone. `SET UP BY` and `DOWN BY`
+  move the place, for Micro Focus only within the record. The bytes of a pointer at first, spaces or `NULL`, are
+  `Cobol.Pointer.number`, the address of nothing. Pointers are only equal or not; `MOVE`, `INITIALIZE` and `CALL` hand
+  on the object. After `CANCEL`, and for `LOCAL-STORAGE` after the call, `forgetStorage()` and `forgetLocalStorage()`
+  mark the areas whose addresses the program gave as gone, so that using such an address ends the program. A pointer
+  has no number, so it cannot be shown, put into bytes or ordered: these are refused, and so is a pointer in a record
+  which is in bytes. The address of a parameter is refused as well: Java has a copy of the argument, or shares its
+  storage only during the call.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
@@ -244,7 +260,10 @@ interpreter decides what is right, and the tests compare with it.
   the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
   read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
 - **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
-  item which they cover (`initialize_replacing`). With an item after `BY` it is the `MOVE`s of the IR.
+  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. With an item after
+  `BY` it is the `MOVE`s of the IR.
+- **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
+  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
 - **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
   item first, and goes on with `continue` (`perform_varying_after`).
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does

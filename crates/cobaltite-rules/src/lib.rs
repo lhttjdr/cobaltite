@@ -153,10 +153,8 @@ pub struct Storage {
     pub index: Option<u64>,
     pub procedure_pointer: Option<u64>,
     pub bit: Option<Bits>,
-    /// COMP-1 is a binary item of two bytes with a sign, as BINARY-SHORT SIGNED, and its
-    /// picture does not count: cobc 3.2 with `$SET COMP1"BINARY"`. Otherwise a floating-point
-    /// item of four bytes.
-    pub comp_1_is_binary: Option<bool>,
+    /// What COMP-1 is. Without the rule a floating-point item of four bytes.
+    pub comp_1: Option<Comp1>,
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
@@ -245,6 +243,18 @@ pub enum AfterTable {
     MovesAsGnuCobol,
     /// Always behind the room for all occurrences.
     Stays,
+}
+
+/// What COMP-1 is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comp1 {
+    /// A floating-point item of four bytes.
+    Float,
+    /// A binary item of two bytes with a sign, as BINARY-SHORT SIGNED, and its picture does not
+    /// count: cobc 3.2 with `$SET COMP1"BINARY"`.
+    BinaryShort,
+    /// As S9(4) COMP, whatever its picture: Micro Focus with COMP1"BINARY" (GUID-45C29E5B).
+    Comp4Digits,
 }
 
 /// Where USAGE BIT items start.

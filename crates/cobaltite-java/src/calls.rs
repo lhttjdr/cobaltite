@@ -32,6 +32,8 @@ use crate::{key, names, Error, Translator};
 struct Call<'a> {
     /// What BY CONTENT copies.
     copies: Vec<(&'a Place, &'a Operand)>,
+    /// What BY CONTENT copies of a pointer, or of an address.
+    addresses: Vec<(&'a Place, &'a ir::Address)>,
     arguments: &'a [ir::Argument],
     returning: Option<&'a Returning>,
 }
@@ -39,6 +41,10 @@ struct Call<'a> {
 impl<'a> Call<'a> {
     fn copy_of(&self, p: &Place) -> Option<&'a Operand> {
         self.copies.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
+    }
+
+    fn address_of(&self, p: &Place) -> Option<&'a ir::Address> {
+        self.addresses.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
     }
 }
 
@@ -66,12 +72,12 @@ pub(crate) struct World<'a> {
 
 /// A parameter of a program.
 #[derive(Clone)]
-struct Parameter {
-    item: ItemId,
+pub(crate) struct Parameter {
+    pub item: ItemId,
     /// The field for it, or what gets it, if the program uses it.
-    name: Option<String>,
+    pub name: Option<String>,
     /// It is a `Cobol.Area`.
-    is_area: bool,
+    pub is_area: bool,
     /// It is at the place of what the program is called with.
     is_shared: bool,
     size: usize,
@@ -83,11 +89,11 @@ struct Parameter {
 pub(crate) struct Interface<'a> {
     program: &'a Program,
     ir: &'a ir::Program,
-    parameters: Vec<Parameter>,
+    pub parameters: Vec<Parameter>,
     /// The fields of the sections of the DECLARATIVES, by their numbers.
     pub declaratives: HashMap<usize, String>,
     /// What is after RETURNING in the header.
-    returning: Option<Parameter>,
+    pub returning: Option<Parameter>,
 }
 
 impl<'a> World<'a> {
@@ -141,8 +147,11 @@ impl<'a> World<'a> {
         }
         for (i, (p, lowered)) in out.all.iter().enumerate() {
             let reached = reached_from(i, &direct);
-            // The programs around one are executed as well.
-            if reached.iter().any(|&j| out.is_in(i, j)) {
+            // The programs around one are executed as well. A recursive program can call itself,
+            // also through others, if it has none in it: see `recursion.rs`.
+            let has_inner = out.parents.contains(&Some(i));
+            let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive && !has_inner);
+            if reached.iter().any(again) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
             }
@@ -274,7 +283,11 @@ impl<'a> Translator<'a> {
             Operation::Move { from, to } => Some((&to[0], from)),
             _ => None,
         });
-        let call = Call { copies: copies.collect(), arguments, returning: returning.as_ref() };
+        let addresses = self.operations(s).into_iter().filter_map(|o| match o {
+            Operation::Point { to, at } if to.len() == 1 => Some((&to[0], at)),
+            _ => None,
+        });
+        let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning: returning.as_ref() };
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
             return self.no("CALL with OMITTED");
         }
@@ -504,9 +517,21 @@ impl<'a> Translator<'a> {
             object = self.method.names.add(&names::camel(name));
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
+        // A call of a recursive program which can be running: it gets a frame of its own.
+        let is_again = to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
+        let frame = self.method.names.add("frame");
+        if is_again {
+            self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));
+        }
         for (a, passing, p) in &passed {
             if a.part.is_some() && call.arguments.iter().any(|x| x.place.cut.is_some() && x.place.name == a.name) {
                 return self.no(format!("CALL with a part of {}, whose length depends on an item", a.name));
+            }
+            if let Some(at) = call.address_of(a).filter(|_| is_same_pointer(&self.interfaces[id], p, a)) {
+                let value = self.pointer_value(at)?;
+                let name = p.name.as_ref().expect("a parameter which is used");
+                self.method.line(format!("{object}.{name} = {value};"));
+                continue;
             }
             let code = match copy_of(a) {
                 Some(Operand::Number(..)) => self.give_number(id, p, a, copy_of(a), &object)?,
@@ -524,6 +549,31 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
         }
         self.method.line(format!("{object}.run();"));
+        // What it gives back is taken before its frame is given back.
+        let mut backs: HashMap<ItemId, String> = HashMap::new();
+        if is_again {
+            let mut given: Vec<&Parameter> = Vec::new();
+            for (a, _, p) in &passed {
+                if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+                    given.push(p);
+                }
+            }
+            if let (Some(Returning::Item(_)), Some(p)) = (call.returning, &to.returning) {
+                given.push(p);
+            }
+            for p in given {
+                let Some(field) = &p.name else { continue };
+                // Of a group or an area its characters.
+                let text = if p.is_area || to.program.items[p.item].is_group() { ".text()" } else { "" };
+                let back = self.method.names.add("back");
+                self.method.line(format!("var {back} = {object}.{field}{text};"));
+                backs.insert(p.item, back);
+            }
+            self.method.line(format!("{object}.restoreFrame({frame});"));
+        }
+        if self.world.forgets(id).0 {
+            self.method.line(format!("{object}.forgetLocalStorage();"));
+        }
         // For Micro Focus: the system area, which GIVING of GOBACK or EXIT PROGRAM, or else
         // the RETURN-CODE of the program, put there (HRLHLHPDF804, HRLHLHPDF907).
         let area = area_of(to.ir).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
@@ -565,8 +615,8 @@ impl<'a> Translator<'a> {
             self.method.line(format!("returnCode = {object}.returnCode;"));
         }
         for (a, _, p) in &passed {
-            if p.changes && copy_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
-                let code = self.take_back(id, p, a, &object)?;
+            if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+                let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
                 self.method.line(code + ";");
             }
         }
@@ -574,7 +624,7 @@ impl<'a> Translator<'a> {
             if p.name.is_none() {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
             }
-            let code = self.take_back(id, p, a, &object)?;
+            let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
             self.method.line(code + ";");
         }
         if let (Some(Returning::Item(a)), None, None) = (call.returning, &to.returning, area) {
@@ -602,6 +652,9 @@ impl<'a> Translator<'a> {
     /// The next call of a program starts with its data as they were at first.
     fn start_anew(&mut self, id: usize) {
         let object = self.object_of(id);
+        if self.world.forgets(id).1 {
+            self.method.line(format!("{object}.forgetStorage();"));
+        }
         if self.files_of(id) {
             self.closed.push(id);
             self.method.line(format!("{object}.closeFiles();"));
@@ -632,7 +685,7 @@ impl<'a> Translator<'a> {
             Some(n) => Place { kind: Rc::new(n.kind()), ..a.clone() },
             None => a.clone(),
         };
-        if is_same_number(&self.interfaces[id], p, a) {
+        if is_same_number(&self.interfaces[id], p, a) || is_same_pointer(&self.interfaces[id], p, a) {
             let name = p.name.as_ref().expect("a parameter which is used");
             return Ok(assigned(&format!("{object}.{name}"), &self.path(a)?));
         }
@@ -644,6 +697,7 @@ impl<'a> Translator<'a> {
     fn give_value(&mut self, id: usize, p: &Parameter, a: &Place, passing: &Passing, object: &str) -> Result<String> {
         let there = Format::of_item(&self.interfaces[id].ir.rules, self.interfaces[id].program, p.item);
         match passing {
+            Passing::Value(Operand::Item(from)) if is_same_pointer(&self.interfaces[id], p, from) => self.pass(id, p, from, object),
             Passing::Value(Operand::Item(from)) if there.is_some() && there == Format::of(from) && p.size == from.size => {
                 self.pass(id, p, from, object)
             }
@@ -714,13 +768,14 @@ impl<'a> Translator<'a> {
     }
 
     /// Gives an item what the program left in the parameter.
-    fn take_back(&mut self, id: usize, p: &Parameter, a: &Place, object: &str) -> Result<String> {
+    fn take_back(&mut self, id: usize, p: &Parameter, a: &Place, object: &str, from: Option<String>) -> Result<String> {
         let interfaces = self.interfaces.clone();
         let there = interfaces[id].program;
         let i = &there.items[p.item];
         let size = p.size;
-        let source = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
-        if is_same_number(&interfaces[id], p, a) {
+        let is_kept = from.is_some();
+        let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
+        if is_same_number(&interfaces[id], p, a) || is_same_pointer(&interfaces[id], p, a) {
             return Ok(assigned(&self.path(a)?, &source));
         }
         if a.part.is_some() {
@@ -733,7 +788,7 @@ impl<'a> Translator<'a> {
             if !p.is_area {
                 self.demands.push((id, p.item, false));
             }
-            let full = format!("{source}.text()");
+            let full = if is_kept { source } else { format!("{source}.text()") };
             if keeps_all { full } else { format!("Cobol.strip({full})") }
         } else {
             match Format::of_item(&self.ir.rules, there, p.item) {
@@ -815,6 +870,11 @@ impl<'a> Translator<'a> {
 }
 
 /// Whether both are stored in the same way, so that the value is enough.
+/// Whether both are pointers, which Java passes as they are.
+fn is_same_pointer(to: &Interface, p: &Parameter, a: &Place) -> bool {
+    matches!(&*a.kind, Kind::Pointer(_)) && !p.is_area && to.program.items[p.item].usage == cobaltite_semantics::Usage::Pointer
+}
+
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
     let there = Format::of_item(&to.ir.rules, to.program, p.item);
     a.part.is_none() && !p.is_area && there.is_some() && there == Format::of(a) && p.size == a.size
@@ -853,6 +913,8 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         }
         Operation::Tally { phrases, .. } => phrases.iter().map(|p| &p.1).collect(),
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
+        Operation::Point { to, .. } => to.iter().collect(),
+        Operation::PointBy { pointer, .. } => vec![pointer],
         _ => Vec::new(),
     }
 }

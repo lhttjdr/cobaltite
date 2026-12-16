@@ -288,10 +288,14 @@ refused with an error. Still missing, with what is probably needed most first:
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
   and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
-- Refused for Micro Focus only because Java does not have them yet: pointers and `ADDRESS OF` (also `SET ADDRESS OF`
-  with level-78 `NEXT`, `INITIALIZE ... REPLACING DATA-POINTER`), recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
-  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
-  elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
+- Pointers have no number in Java (`crates/cobaltite-java/src/pointers.rs`): `DISPLAY` of a pointer, a group with one
+  used as a whole, a pointer in a record which is in bytes (one whose address is taken, or which has other
+  descriptions), which address is lower, `ALLOCATE`, `FREE`, pointers to programs and `GIVING ADDRESS OF` would need
+  the numbers which the interpreter gives addresses. The address of a parameter of the program, or of a parameterized
+  section, would need the parameter to be the storage of the argument for as long as the address is kept.
+- Refused for Micro Focus only because Java does not have them yet: a recursive program with programs in it,
+  parameterized sections or `DECLARE` (their fields would need to be in its frame, `recursion.rs`), `COMP-1` and `COMP-2`
+  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), and items in
   `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
   what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
   a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
@@ -418,8 +422,8 @@ no longer reserved is reported. Left out:
   how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
   `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
   (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
-  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402); `EXTERNAL AS` and
-  `BY` (HRLHLHPDF409); two boxes of the file description of the report writer
+  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
+  two boxes of the file description of the report writer
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
@@ -465,7 +469,74 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): next the other directives of the dialects which set it.
+   [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
+   `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
+   and are refused by the first which is not supported. The directives of theirs which are refused, one by
+   one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
+   to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
+   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes.
+
+   | Directive | Set by | State | Session |
+   |---|---|---|---|
+   | `ADV` | COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | in progress | mf-rules |
+   | `AREACHECK` | the 12 of IBM | in progress | mf-rules |
+   | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
+   | `ARITHMETIC"OS390"` | OS390 | not started |  |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
+   | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
+   | `BS2000` | BS2000 | not started |  |
+   | `BYTEMODEMOVE` | the 12 of IBM | not started |  |
+   | `COBFSTATCONV` | the 12 of IBM | not started |  |
+   | `COBOL370"1"` | COBOL371 | not started |  |
+   | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
+   | `DBCS"2"` | VSC21 to VSC24 | not started |  |
+   | `DBCSSOSI"14""15"` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
+   | `DOSVS` | DOSVS | not started |  |
+   | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
+   | `ENTCOBOL` | ENTCOBOL | not started |  |
+   | `FPROUNDING"ENTCOBOL"` | ENTCOBOL | not started |  |
+   | `FPROUNDING"OS390"` | OS390 | not started |  |
+   | `FPROUNDING"OSVS"` | OSVS, DOSVS | not started |  |
+   | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | not started |  |
+   | `HOSTCONTZERO` | the 12 of IBM | not started |  |
+   | `HOSTFD` | the 12 of IBM | not started |  |
+   | `HOSTNUMCOMPARE` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTNUMMOVE` | the 12 of IBM | in progress | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | not started |  |
+   | `ISO2002` | BS2000 | refused |  |
+   | `MAPNAME` | the 12 of IBM | not started |  |
+   | `MVS` | MVS | not started |  |
+   | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
+   | `NODYNAM` | the 12 of IBM | not started |  |
+   | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
+   | `ODOOSVS` | OSVS, DOSVS | not started |  |
+   | `OS390` | OS390 | not started |  |
+   | `OSVS` | OSVS | not started |  |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | not started |  |
+   | `PERFORMTYPE"COBOL370"` | COBOL370 to COBOL372 | in progress | mf-rules |
+   | `PERFORMTYPE"ENTCOBOL"` | ENTCOBOL | in progress | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | in progress | mf-rules |
+   | `PERFORMTYPE"OS390"` | OS390 | in progress | mf-rules |
+   | `PERFORMTYPE"OSVS"` | OSVS, DOSVS | in progress | mf-rules |
+   | `PERFORMTYPE"VSC2"` | VSC21 to VSC24 | in progress | mf-rules |
+   | `RDW` | the 12 of IBM | not started |  |
+   | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
+   | `REMAINDER"2"` | the 12 of IBM | not started |  |
+   | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
+   | `RTNCODESIZE"2"` | the 12 of IBM | not started |  |
+   | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
+   | `STICKYLINKAGE"1"` | the 12 of IBM | in progress | mf-rules |
+   | `STICKYPERFORM` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
+   | `SWITCHTYPE"3"` | BS2000 | not started |  |
+   | `SYSPUNCH"80"` | the 12 of IBM | not started |  |
+   | `TRACE` | OSVS, DOSVS | not started |  |
+   | `TRUNCCOPY"8"` | the 12 of IBM | not started |  |
+   | `VSC2"1"` | VSC21 | not started |  |
+   | `VSC2"2"` | VSC22 | not started |  |
+   | `VSC2"3"` | VSC23 | not started |  |
+   | `VSC2"4"` | VSC24 | not started |  |
+   | `ZWB` | the 12 of IBM | not started |  |
+
 
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
@@ -533,9 +604,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
-  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`, which is supported only in part (see [compatibility.md](compatibility.md#options-in-the-source)),
-  and their other directives are not taken yet. `DIALECT"RM"` is refused, as its page
+  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
+  `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

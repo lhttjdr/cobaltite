@@ -17,7 +17,7 @@ use toml_edit::Value;
 
 use crate::file::choice;
 use crate::run::Run;
-use crate::{Alignment, ItemKind, Rules, Sizes, FORMAT};
+use crate::{Alignment, Comp1, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
@@ -468,7 +468,7 @@ pub fn rules(output: &str, name: &str, base: &Rules, extends: &[String]) -> Resu
     }
     // PROBE10 has COMP-1 and COMP-2, which are not floating point everywhere: with cobc
     // -std=rm COMP-1 is BINARY-SHORT, and with -std=gcos COMP-2 is BINARY-LONG as well.
-    let float = (is_own("COMP-1") && s.comp_1_is_binary != Some(true)).then_some(4);
+    let float = (is_own("COMP-1") && matches!(s.comp_1, None | Some(Comp1::Float))).then_some(4);
     let double = is_own("COMP-2").then_some(8);
     for (kind, key, size, old) in [
         ("SYNC-FLOAT", "float", float, &s.sync.float),
