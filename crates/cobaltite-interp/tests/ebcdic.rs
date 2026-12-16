@@ -115,7 +115,7 @@ fn names_of_programs() {
 fn not_yet() {
     let with = |data: &str, procedure: &str| source(EBCDIC, data, procedure, "");
     refused(&with("01 T PIC X(3).", "    MOVE '\u{e9}' TO T"), "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\"");
-    refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION UPPER-CASE(T)"), "not supported: intrinsic functions with CHARSET\"EBCDIC\"");
+    refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION NATIONAL-OF(T)"), "not supported: national items with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY 'HOME' UPON ENVIRONMENT-NAME"), "not supported: ACCEPT and DISPLAY other than those of the standard with CHARSET\"EBCDIC\"");
     // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC.
     refused(&source("NATIVE\"EBCDIC\"", "01 T PIC X.", "    DISPLAY T", ""), "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\"");
@@ -314,4 +314,21 @@ fn edited_items() {
                      \x20   MOVE 'ABCD' TO A\n    IF Z = X'C140C261C3F0' DISPLAY 'ALPHANUMERIC' END-IF\n\
                      \x20   MOVE E TO N\n    IF N = -12.5 DISPLAY 'DE-EDITED' END-IF\n    DISPLAY E '|' F '|' A";
     assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "NUMERIC\nCURRENCY\nALPHANUMERIC\nDE-EDITED\n- 12.50|$**5|A B/C0\n");
+}
+
+/// Intrinsic functions work on the same ASCII characters, and give EBCDIC ones; ORD, CHAR, MAX
+/// and ORD-MAX take the bytes themselves, whose order is that of EBCDIC.
+#[test]
+fn intrinsic_functions() {
+    let data = "01 T PIC X(4) VALUE 'aB1 '.\n01 U PIC X(4).\n01 N PIC 9(3)V99.\n01 C PIC X(4) VALUE ' 1.5'.";
+    let procedure = "    MOVE FUNCTION UPPER-CASE(T) TO U\n    IF U = X'C1C2F140' DISPLAY 'UPPER' END-IF\n\
+                     \x20   DISPLAY FUNCTION LOWER-CASE(T)\n    DISPLAY FUNCTION REVERSE(T)\n    DISPLAY FUNCTION TRIM(T) '|'\n\
+                     \x20   COMPUTE N = FUNCTION NUMVAL(C) + 1\n    IF N = 2.5 DISPLAY 'NUMVAL' END-IF\n\
+                     \x20   COMPUTE N = FUNCTION NUMVAL-C('$1.25')\n    IF N = 1.25 DISPLAY 'NUMVAL-C' END-IF\n\
+                     \x20   IF FUNCTION ORD('A') = 194 DISPLAY 'ORD' END-IF\n    IF FUNCTION CHAR(194) = 'A' DISPLAY 'CHAR' END-IF\n\
+                     \x20   IF FUNCTION ORD-MAX('a' 'A' '1') = 3 DISPLAY 'ORD-MAX' END-IF\n    DISPLAY FUNCTION MAX('a' 'A' '1')\n\
+                     \x20   IF FUNCTION LENGTH(T) = 4 DISPLAY 'LENGTH' END-IF\n\
+                     \x20   IF FUNCTION CURRENT-DATE(1:2) = '20' DISPLAY 'DATE' END-IF";
+    let expected = "UPPER\nab1 \n 1Ba\naB1|\nNUMVAL\nNUMVAL-C\nORD\nCHAR\nORD-MAX\n1\nLENGTH\nDATE\n";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), expected);
 }

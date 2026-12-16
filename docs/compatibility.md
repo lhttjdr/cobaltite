@@ -1048,7 +1048,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     they fill records with is the EBCDIC space.
   - Edited items are made as for ASCII and converted: signs, points, spaces, currency signs, asterisks and inserted
     characters are EBCDIC, and a `MOVE` from one reads them so.
-  - Refused for now, with the reason: national and DBCS items, intrinsic functions,
+  - Intrinsic functions work on the same ASCII characters and give EBCDIC ones, as `UPPER-CASE`, `NUMVAL` or
+    `CURRENT-DATE`; `ORD`, `CHAR`, `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` take the bytes themselves, in the order of
+    EBCDIC (`ORD("A")` is 194), and so do `HEX-OF` and `BIT-OF`, and what `HEX-TO-CHAR` and `BIT-TO-CHAR` give. The
+    currency sign of `NUMVAL-C` is that of the program, in EBCDIC as a literal.
+  - Refused for now, with the reason: national and DBCS items (also `NATIONAL-OF` and `DISPLAY-OF`),
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
     data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
     debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
