@@ -102,6 +102,29 @@ impl Ctx {
         }
     }
 
+    /// Closes the files of program `id` which are open, as CANCEL does, and EXIT PROGRAM with RM of
+    /// Micro Focus.
+    fn close_files(&mut self, id: usize) {
+        let mut result = Ok(());
+        let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
+        let own = |f: &crate::meta::FileMeta| f.programs.contains(&(id as u32)) && (closes_externals || !f.is_external);
+        for f in (0..self.files.len()).filter(|&f| own(&self.meta.files[f])) {
+            let c = &mut self.files[f];
+            // A lock does not last longer than they do.
+            c.is_locked = false;
+            if c.opened.is_open() && c.opened.close() != files::OK {
+                result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
+            }
+        }
+        if let Err(e) = result {
+            // As `cobaltite run` reports what cannot be written, without a place.
+            let _ = self.close_all();
+            let _ = self.out.flush();
+            eprintln!("{e}");
+            self.exit(3);
+        }
+    }
+
     /// As `unload` of the interpreter: closes the files of the program and of those in it, and
     /// the next CALL starts them anew.
     fn unload(&mut self, id: usize) {
@@ -113,24 +136,7 @@ impl Ctx {
             self.renew[id] = true;
             self.sticky[id].clear();
             self.forget_program(id);
-            let mut result = Ok(());
-            let closes_externals = self.meta.programs[id].rules.cancel_closes_externals;
-            let own = |f: &crate::meta::FileMeta| f.programs.contains(&(id as u32)) && (closes_externals || !f.is_external);
-            for f in (0..self.files.len()).filter(|&f| own(&self.meta.files[f])) {
-                let c = &mut self.files[f];
-                // A lock does not last longer than they do.
-                c.is_locked = false;
-                if c.opened.is_open() && c.opened.close() != files::OK {
-                    result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
-                }
-            }
-            if let Err(e) = result {
-                // As `cobaltite run` reports what cannot be written, without a place.
-                let _ = self.close_all();
-                let _ = self.out.flush();
-                eprintln!("{e}");
-                self.exit(3);
-            }
+            self.close_files(id);
         }
         let inside: Vec<usize> = (0..self.meta.programs.len()).filter(|&i| self.meta.programs[i].parent == Some(id as u32)).collect();
         for i in inside {
@@ -269,6 +275,13 @@ pub extern "C" fn cbl_leave(ctx: &mut Ctx, id: u32) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_reverse(ptr: *mut u8, len: u64) {
     crate::bytes_mut(ptr, len).reverse();
+}
+
+/// EXIT PROGRAM in program `id`, with RM of Micro Focus, when it goes back to the program which called
+/// it: see `Program::exit_closes_files` in cobaltite-ir.
+#[no_mangle]
+pub extern "C" fn cbl_close_files(ctx: &mut Ctx, id: u32) {
+    ctx.close_files(id as usize);
 }
 
 /// CANCEL in program `caller` of program `id`, or of none if it is negative. It does nothing for

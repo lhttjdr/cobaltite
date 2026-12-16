@@ -761,7 +761,9 @@ impl<'a> Machine<'a> {
 
     /// Back to the program which called this one. `giving` is what GIVING put into the
     /// system area, instead of RETURN-CODE.
-    fn leave(&mut self, giving: Option<&'a Place>) -> Result1<Option<BlockId>> {
+    /// `by_exit`: by EXIT PROGRAM, which can close the files of the program, see
+    /// `Program::exit_closes_files` in cobaltite-ir.
+    fn leave(&mut self, giving: Option<&'a Place>, by_exit: bool) -> Result1<Option<BlockId>> {
         if self.current.declarative.is_some() {
             return Err(Problem::Text("the program cannot come back while it executes a GLOBAL declarative for another one".into()));
         }
@@ -772,6 +774,12 @@ impl<'a> Machine<'a> {
             self.given = giving;
             return Ok(None);
         };
+        if by_exit && self.programs[self.current.program].exit_closes_files {
+            if let Err(problem) = self.close_files(self.current.program) {
+                self.callers.push(caller);
+                return Err(problem.into());
+            }
+        }
         let program = &self.programs[self.current.program];
         let is_area = program.rules.by_value == ByValue::SystemArea && program.returning.is_none();
         let (from, given) = match self.given_back(program, giving, is_area) {
@@ -985,7 +993,7 @@ impl<'a> Machine<'a> {
             }
             End::Invoke(ref invoke) => self.invoke(invoke)?,
             End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
-            End::Leave { ref given, .. } => return self.leave(given.as_ref()),
+            End::Leave { ref given, or } => return self.leave(given.as_ref(), or.is_some()),
             End::Stop => return Ok(None),
         }))
     }
