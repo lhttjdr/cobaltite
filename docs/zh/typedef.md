@@ -25,12 +25,11 @@
 - `TYPEDEF` 只用于有名字的 01 级数据项，不能与 `DYNAMIC LENGTH`、`EXTERNAL`、`GLOBAL`、`OCCURS` 或 `REDEFINES` 同时给出。较旧的手册还排除了 `SYNCHRONIZED` 和 `VALUE`；Visual COBOL 11.0 则允许带 `TYPEDEF` 的数据项有 `VALUE`。
 - `VALUE` 不用于类型中的数据项，条件名（88）除外。说明如何不用 `SAME AS` 的那一页（GUID-68FB85DA）有一个在类型的数据项中用 `VALUE` 的例子，而每个版本的语法规则都排除这种写法；这里按语法规则处理。
 - 带 `USAGE` 和类型名的数据项不能有 `BLANK WHEN ZERO`、`JUSTIFIED`、`PICTURE`、`SIGN`、`SYNCHRONIZED` 或 `VALUE`，同一层次结构中更高层也不能有显式的 `USAGE` 子句，也不能有从属数据项：层号比它高的一个都不行，78 除外，所以 66 和 88 也算在内。
-- 类型必须在使用之前定义，在同一个源文件中：在同一个程序中，或在它之前的任何程序中。如果有多个同名的类型，该数据项会被拒绝。
+- 类型必须在使用之前定义，在同一个源文件中：在同一个程序中，或在它之前的任何程序中。调用原型（`PROGRAM-ID` 段中有 `EXTERNAL` 的程序）中的 `TYPEDEF` 可以在编译组中其后的任何源程序行里使用（HRLHLHPDF40P），编译组就是交给编译器的源文件（HRLHLHPDF101）。如果有多个同名的类型，该数据项会被拒绝。
 - 类型本身不是数据项：它没有存储，语句也不能指名它。类型中的内容只在类型被使用的地方才有名字，并且在那里被限定。
 - 该类型的数据项具有类型所具有的内容：“完全相同的结构”，就好象从属于类型的一切都写在了该数据项之下（HRLHLHEXAM0G）。
 - 带类型名的 `TYPE` 会被拒绝：Micro Focus 在托管 COBOL 中用 `TYPE` 表示 .NET 或 JVM 的类型，用 `USAGE` 表示 `TYPEDEF` 的类型。`USAGE` 这个词可以省略：`05 B STRUCT-1.`
 - 拒绝：类型中的 `OCCURS DEPENDING ON` 指名该类型中的某个数据项，因为 Micro Focus 的手册都没有说明这种情况。
-- 尚未实现：调用原型（`PROGRAM-ID` 段中有 `EXTERNAL` 的程序）中的 `TYPEDEF` 可以在编译组中其后的任何源程序行里被引用，而编译组不止一个源文件。
 
 ## 在模型中
 
