@@ -346,10 +346,6 @@ no longer reserved is reported. Left out:
 - Of the limits of `VSC2"1"` and `"2"` (HRCDRHCDIR76), the scope terminator of a statement which can have
   conditional phrases but has none is reported, but not those of `IF`, `EVALUATE`, `PERFORM` and `SEARCH`: whether
   their conditions or `WHEN` count as conditional phrases is not told. The levels 3 and 4 are not told apart.
-- The optimizer of choices (`optimize_node` in `crates/cobaltite-core/src/grammar.rs`) dispatches on the leading
-  keywords of all alternatives when each starts with a keyword, also when one of them can match nothing: that one
-  then fails if something else comes next. The grammar avoids it, as the scope terminators do with an optional
-  choice whose branches need a word, but the optimizer should leave such choices alone.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
