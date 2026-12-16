@@ -489,7 +489,7 @@ impl Translator<'_> {
     /// What was read goes to the record, and to the item of INTO. `after` is
     /// done between them.
     /// FDCLEAR: all of the record area gets the one byte of DEFAULTBYTE.
-    fn clear_record(&mut self, file: FileId, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
+    pub(crate) fn clear_record(&mut self, file: FileId, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
         let size = self.ir.files[file].record.size;
         let [(0, bytes)] = pieces else { return unsupported(s) };
         if bytes.len() != size || bytes.windows(2).any(|w| w[0] != w[1]) {
@@ -639,10 +639,7 @@ impl Translator<'_> {
                 _ => length,
             };
             if self.ir.files[file].keyed.is_some() {
-                if clear.is_some() {
-                    return self.no("FDCLEAR for a file with keys");
-                }
-                return self.write_by_key(s, o, &length, &call);
+                return self.write_by_key(s, o, &length, &call, clear.as_deref());
             }
             let name = self.fields.files[file].clone();
             let paged = if matches!(o, Operation::Write { .. }) { self.paged(file)? } else { String::new() };

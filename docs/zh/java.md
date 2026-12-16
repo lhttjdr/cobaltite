@@ -47,7 +47,7 @@
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。只有 `COMP-5` 的整数可以给出和接收它，因为它们的字节就是该区的字节；其他的被拒绝。
-- **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，没有键的文件每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
+- **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。
 - **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。

@@ -281,8 +281,7 @@ refused with an error. Still missing, with what is probably needed most first:
   elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
   `USAGE NCHAR` or `JAPANESE` of a group used as a whole. Parameterized sections
   (`Program::frames`: a `PERFORM` keeps their items in memory, and passes `BY REFERENCE` by a pointer), which in
-  Java would be methods with parameters; `DECLARE` outside of them is translated. `FDCLEAR` for a file with keys,
-  where the record would have to be cleared inside the `INVALID KEY` handling (`keyed.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
+  Java would be methods with parameters; `DECLARE` outside of them is translated. `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
 
 ## Before publishing
 

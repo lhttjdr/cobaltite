@@ -274,3 +274,36 @@ fn declare() {
                    DISPLAY D2 ' ' D4\n    GOBACK.\n";
     check_groups_by("mf-declare", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
+
+/// FDCLEAR for files with keys: the record area is cleared right after the WRITE, before
+/// INVALID KEY, NOT INVALID KEY and the declaratives, also when the key was invalid.
+#[test]
+fn record_cleared_after_write_with_keys() {
+    let program = |id: &str, organization: &str, status: &str, procedure: &str| {
+        format!(
+            "$SET FDCLEAR\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{id}.dat' {organization}{status}.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R.\n 05 K PIC X(2).\n 05 V PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9(4).\n\
+             PROCEDURE DIVISION.\n{procedure} STOP RUN.\n"
+        )
+    };
+    let indexed = "ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K";
+    let relative = "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N";
+    let phrases = "OPEN OUTPUT F MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' \
+                   NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                   MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                   MOVE 'k2ijkl' TO R WRITE R DISPLAY '[' R ']' CLOSE F.";
+    let only_invalid = "OPEN OUTPUT F MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD' END-WRITE DISPLAY '[' R ']' \
+                        MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' END-WRITE CLOSE F.";
+    let relative_phrases = "OPEN OUTPUT F MOVE 1 TO N MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' \
+                            NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                            MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' END-WRITE CLOSE F.";
+    let groups = [
+        vec![program("K1", indexed, "", phrases)],
+        vec![program("K2", indexed, " FILE STATUS S", &format!("{phrases} DISPLAY S"))],
+        vec![program("K3", indexed, "", only_invalid)],
+        vec![program("K4", indexed, " FILE STATUS S", &format!("{only_invalid} DISPLAY S"))],
+        vec![program("K5", relative, "", relative_phrases)],
+    ];
+    check_groups_by("mf-fdclear-keys", &groups, &[], Dialect::MicroFocus);
+}

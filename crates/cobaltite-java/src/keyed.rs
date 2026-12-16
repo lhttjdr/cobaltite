@@ -154,7 +154,7 @@ impl<'a> Translator<'a> {
     }
 
     /// WRITE and REWRITE; `call` is without the key, and the length.
-    pub fn write_by_key(&mut self, s: &Rc<Tree>, o: &Operation, length: &str, call: &str) -> Result<Reach> {
+    pub fn write_by_key(&mut self, s: &Rc<Tree>, o: &Operation, length: &str, call: &str, clear: Option<&[(usize, Vec<u8>)]>) -> Result<Reach> {
         let (file, handled) = match o {
             Operation::Write { file, handled, .. } | Operation::Rewrite { file, handled, .. } => (*file, *handled),
             _ => return unsupported(s),
@@ -163,14 +163,14 @@ impl<'a> Translator<'a> {
         let at = if is_relative && self.is_direct(file) { self.at_number(file)? } else { String::new() } + length;
         let gives_number = matches!(o, Operation::Write { .. }) && !self.is_direct(file);
         let number = if gives_number { self.number_after(file, true)? } else { None };
-        self.with_invalid_key(s, file, &at, call, handled, number)
+        self.with_invalid_key(s, file, &at, call, handled, number, clear)
     }
 
     pub fn delete_or_start(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         match self.operations(s)[..] {
             [&Operation::Delete { file, handled }] => {
                 let at = if self.is_direct(file) { self.at_key(file, 0, None)? } else { String::new() };
-                self.with_invalid_key(s, file, &at, "delete()", handled, None)
+                self.with_invalid_key(s, file, &at, "delete()", handled, None, None)
             }
             [&Operation::Start { file, key, length, relation, handled }] => {
                 let sign = match relation {
@@ -181,14 +181,15 @@ impl<'a> Translator<'a> {
                     Start::Greater => ">",
                 };
                 let at = self.at_key(file, key, Some(length))?;
-                self.with_invalid_key(s, file, &at, &format!("start(\"{sign}\")"), handled, None)
+                self.with_invalid_key(s, file, &at, &format!("start(\"{sign}\")"), handled, None, None)
             }
             _ => unsupported(s),
         }
     }
 
     /// A statement with the phrases INVALID KEY and NOT INVALID KEY. `after`
-    /// is done if there was no error.
+    /// is done if there was no error. `clear` is what FDCLEAR puts into the record area right after the
+    /// statement, whether it failed or not.
     fn with_invalid_key(
         &mut self,
         s: &Rc<Tree>,
@@ -197,19 +198,28 @@ impl<'a> Translator<'a> {
         call: &str,
         handled: bool,
         after: Option<String>,
+        clear: Option<&[(usize, Vec<u8>)]>,
     ) -> Result<Reach> {
         let name = self.fields.files[file].clone();
+        let cleared = |t: &mut Self| clear.map_or(Ok(()), |pieces| t.clear_record(file, pieces, s));
         let (failed, succeeded) = (body(s, "invalidKey"), body(s, "notInvalidKey"));
         let has_status = self.ir.files[file].status.is_some();
         let declares = self.declares(file);
         if !handled && !has_status && !declares {
             self.method.line(format!("{name}.{at}{call};"));
+            cleared(self)?;
             after.into_iter().for_each(|a| self.method.line(a));
             return Ok(self.phrase(succeeded.as_ref()));
         }
         let tried = format!("try{}{}", call[..1].to_uppercase(), &call[1..]);
         if !has_status && !declares {
-            let test = format!("{name}.{at}{tried}");
+            let mut test = format!("{name}.{at}{tried}");
+            if clear.is_some() {
+                let written = self.method.names.add("done");
+                self.method.line(format!("boolean {written} = {test};"));
+                cleared(self)?;
+                test = written;
+            }
             if after.is_none() {
                 return self.branch(&test, &format!("!{test}"), succeeded.as_ref(), failed.as_ref());
             }
@@ -218,6 +228,7 @@ impl<'a> Translator<'a> {
         // Only that the key is invalid is no error if there is a phrase for it.
         let call = if declares && handled { tried.as_str() } else { call };
         self.method.line(format!("{name}.{}{at}{call};", self.declaring(file)));
+        cleared(self)?;
         self.set_status(file)?;
         // After a declarative the rest of the statement is left out.
         if declares {
