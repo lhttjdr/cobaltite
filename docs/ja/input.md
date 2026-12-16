@@ -1,6 +1,6 @@
 # プログラムの入力の記述
 
-この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `0495ce8` です。
+この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `152adee` です。
 
 `cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、`ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
 
@@ -215,15 +215,15 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 ### Pro*COBOL のオプション
 
-プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します： `--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
+プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
 
 | オプション | 変わること |
 |---|---|
-| `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、 `SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
+| `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
 | `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。 |
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
-| `DYNAMIC`、 `TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
+| `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
 | `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
 
 リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には何もしないオプションしか書けません。上の表のオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
