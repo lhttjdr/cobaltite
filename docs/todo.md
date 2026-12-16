@@ -592,7 +592,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
   which needs class names as values outside `INVOKE`.
 - `WITH DATA`, `EXTEND`, the `PROCEDURE DIVISION` of a class, OOCTRL, a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
-- Messages to null, which go to the NilObject: see nilobject below.
+- Methods of the NilObject other than `equal` and `shallowCopy`, which get messages to null: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
@@ -607,7 +607,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Exceptionmanager, MessageFileHandler, event | Exceptions of the class library are raised with texts from message files, which are not here, and handled by registered methods. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
-| nilobject | The class which gets the messages to a null object reference and to `NIL` (10.6.1); its methods (`asParameter`, `copy`, `equal`, `finalize`, `new` and others, clnill02) have pages without a description of what they do. |
+| nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.

@@ -572,12 +572,14 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 - `NIL`，即 "an object reference referencing a nil object"，由 Checker 插入每个程序（11.7）：它为 null，因为 "An object handle with value x"0000" always refers to the NilObject"（14.2.1）。它在 Visual COBOL 中不是保留字（HRLHLHARES01U005），所以程序中有同名数据项时用的是该数据项。
 - 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。`INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR 下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
 - 类库中的：Behavior 的 `new`；Behavior 的 `initializeClass`，即 "Empty initialization method for classes"（clbeha0c）；`isClass`；`finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；`class`，即类对象；`copy` 和 `basicCopy`，浅拷贝；`equal`，是否为同一对象，以 1 或 0 表示（17.2.1）；`hash`，"the object reference to the object"（17.3），这里是 Cobaltite 自己的编号。
+- 发给 null 对象引用（因而也包括 `NIL`）的消息发给 NilObject，即 "the object invoked whenever you try to invoke an object with a null object reference"（clnill00，10.6.1）：执行它的 `equal`，即 "Return true if anObject is equal to NULL"，以 1 或 0 表示（clnill06），以及 `shallowCopy`，返回 `NULL`（clnill0a）。对它没有的方法名，运行以 "doesNotUnderstand" 结束（10.6.1）。
 
 以下内容会被拒绝：
 
-- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；`INVOKE` 的 `ON EXCEPTION`，Micro Focus 的一般格式中没有它（HRLHLHPDF90D）；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- `INVOKE` 的 `ON EXCEPTION`：查过的 Micro Focus 格式中都没有它，包括 Server Express 2.0 的图（lrooxt14）和 Enterprise Developer、Visual COBOL 3.0 至 11.0 的图（lrpdf922、HRLHLHPDF922）；这些版本以及 Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1 和 4.0（lrpdf9、lrooxt）中 INVOKE 的正文也都没有提到 exception 或 overflow。Object COBOL 4.1 和 Net Express 3.x、4.0 的图以及 Net Express 5.0 的手册无法取得。
 - 类自己定义的、带参数或 `RETURNING` 的 "doesNotUnderstand"，或者带 `RETURNING` 的 `INVOKE` 走到它时，因为手册没有说明它得到什么；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
-- 发给 null 对象引用（因而也包括 `NIL`）的消息：它们发给 NilObject（10.6.1），其类 nilobject 有自己的方法（clnill02），但页面没有说明这些方法做什么。
+- NilObject 的其他方法（clnill02）：`asParameter`、`copy`、`deepCopy`、`display`、`finalize`、`getAddress` 和 `new`，留存的 Server Express 2.0 类库参考副本中没有它们的页面；查找过的 Net Express 3.0、3.1 和 4.0、Server Express 4.0 和 5.1 以及 Object COBOL 4.1 的参考都没有存档，之后的手册没有 nilobject 类；`storingObjects`，其页面（clnill0b）没有说明它对 NilObject 返回什么；以及 Base 和 Behavior 的方法，参考没有说明 NilObject 对它们做什么。
 - Base 和 Behavior 的其他方法：`basicnew`，留存的参考副本中没有它的页面；`className`、`description`、`display`、`respondsTo`、`implements` 和 `Name`，它们需要 CharacterArray 的对象；以及其余所有方法。类库的其他类列在 [todo.md](../todo.md) 中。
 
 ### 命令行和环境

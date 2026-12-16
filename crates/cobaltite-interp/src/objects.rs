@@ -407,10 +407,9 @@ impl<'a> Machine<'a> {
                 (self.class_object(class)?, self.hierarchy(class)?)
             }
             Invoked::Object(p) => {
-                // "A null object handle is always taken to refer to the NilObject" (10.6.1), an
-                // object of the class library whose methods (clnill02) are not told.
+                // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(p)? else {
-                    return wrong(format!("not supported: {name:?} to the NilObject, which {} refers to as it is null: nilobject of the class library is not executed", p.name));
+                    return self.to_nil(invoke, arguments, name);
                 };
                 if self.objects[object].is_gone {
                     return wrong(format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", p.name));
@@ -653,5 +652,49 @@ impl<'a> Machine<'a> {
             Returning::Item(to) => wrong(format!("the method {method:?} gives back an object reference, but {} is not one", to.name)),
             Returning::Nothing => wrong(format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
         }
+    }
+}
+
+/// [MF] The methods of the NilObject (clnill02 of the class library reference of Server Express
+/// 2.0), of which only `equal` and `shallowCopy` have pages which tell what they do. The class
+/// library references of Net Express 3.0, 3.1 and 4.0, Server Express 4.0 and 5.1 and Object
+/// COBOL 4.1 are not in the Wayback Machine.
+const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
+
+impl<'a> Machine<'a> {
+    /// [MF] A message to a null object reference, which "is always taken to refer to the
+    /// NilObject" (10.6.1 of "OO Programming with Object COBOL").
+    fn to_nil(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        match method {
+            // "Return true if anObject is equal to NULL" (clnill06).
+            Some("equal") => {
+                let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
+                if !matches!(&*other.place.kind, Kind::Object) {
+                    return wrong(format!("the method \"equal\" compares with an object, but {} is not an object reference", other.place.name));
+                }
+                let is_null = self.object_in(&other.place)?.is_none();
+                self.give_boolean("equal", invoke, is_null, "PIC 99 COMP-5")?;
+            }
+            // "Return NULL" (clnill0a).
+            Some("shallowCopy") => {
+                if !arguments.is_empty() {
+                    return wrong("the method \"shallowCopy\" has no parameters, but INVOKE has USING".into());
+                }
+                self.give_object("shallowCopy", invoke, None)?;
+            }
+            Some("storingObjects") => {
+                return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
+            }
+            Some(m) => return wrong(format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
+            // What the NilObject has of Behavior and Base, the reference does not tell.
+            None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
+                return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
+            }
+            // "Should you accidentally send a message to the NilObject it will raise a
+            // "doesNotUnderstand" exception" (10.6.1).
+            None => return wrong(format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
+        }
+        Ok(invoke.then)
     }
 }

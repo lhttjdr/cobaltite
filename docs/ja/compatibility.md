@@ -572,12 +572,14 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - `NIL`、つまり "an object reference referencing a nil object"。Checker が各プログラムに挿入します（11.7）。"An object handle with value x"0000" always refers to the NilObject"（14.2.1）なので null です。Visual COBOL では予約語ではない（HRLHLHARES01U005）ので、その名前の項目があればそちらが使われます。
 - オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。`INITIALIZE` はそれらをポインタと同じように設定します（HRLHLHPDF90B）。INITPTR なら `NULL`、`REPLACING OBJECT-REFERENCE` なら identifier-2 にし、FASTINIT はそれらをコピーします。
 - クラスライブラリのうち：Behavior の `new`。Behavior の `initializeClass`、つまり "Empty initialization method for classes"（clbeha0c）。`isClass`。`finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。`class`、つまりクラスオブジェクト。`copy` と `basicCopy`、浅いコピー。`equal`、同じオブジェクトかどうかを 1 か 0 で（17.2.1）。`hash`、"the object reference to the object"（17.3）、ここでは Cobaltite 独自の番号です。
+- null のオブジェクト参照、したがって `NIL` へのメッセージは NilObject、つまり "the object invoked whenever you try to invoke an object with a null object reference"（clnill00、10.6.1）に送られます：その `equal`、"Return true if anObject is equal to NULL" を 1 か 0 で（clnill06）、および `NULL` を返す `shallowCopy`（clnill0a）を実行します。それが持たない名前では、実行は "doesNotUnderstand" で終わります（10.6.1）。
 
 次のものは拒否されます：
 
-- `WITH DATA`。Checker が自分の作るファイルから継承元のクラスのデータをソースにコピーするものです（11.3.2.1）。`EXTEND`。クラスの `PROCEDURE DIVISION`、クラスを一度だけ初期化するもの（11.4.2）。`INVOKE` の `ON EXCEPTION`、Micro Focus の一般形式にはありません（HRLHLHPDF90D）。クラスメソッドの中の `SELFCLASS`、それはメタクラス Behavior です。OOCTRL の設定。
+- `WITH DATA`。Checker が自分の作るファイルから継承元のクラスのデータをソースにコピーするものです（11.3.2.1）。`EXTEND`。クラスの `PROCEDURE DIVISION`、クラスを一度だけ初期化するもの（11.4.2）。クラスメソッドの中の `SELFCLASS`、それはメタクラス Behavior です。OOCTRL の設定。
+- `INVOKE` の `ON EXCEPTION`：調べた Micro Focus の形式のどれにもありません。Server Express 2.0 の図（lrooxt14）と Enterprise Developer、Visual COBOL 3.0 から 11.0 の図（lrpdf922、HRLHLHPDF922）です。これらと Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1、4.0（lrpdf9、lrooxt）の INVOKE の本文も exception や overflow に触れていません。Object COBOL 4.1 と Net Express 3.x、4.0 の図、Net Express 5.0 のマニュアルは入手できませんでした。
 - クラスが自分で持つ、パラメーターまたは `RETURNING` のある "doesNotUnderstand"、または `RETURNING` のある `INVOKE` でそこに至る場合。マニュアルがそれに何が渡されるかを述べていないためです。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
-- null のオブジェクト参照、したがって `NIL` へのメッセージ。それらは NilObject に送られ（10.6.1）、そのクラス nilobject は独自のメソッドを持ちます（clnill02）が、ページはそれらが何をするかを述べていません。
+- NilObject のほかのメソッド（clnill02）：`asParameter`、`copy`、`deepCopy`、`display`、`finalize`、`getAddress`、`new`。残っている Server Express 2.0 のクラスライブラリリファレンスの写しにそのページがありません。探した Net Express 3.0、3.1、4.0、Server Express 4.0、5.1、Object COBOL 4.1 のリファレンスはアーカイブされておらず、後のマニュアルには nilobject クラスがありません。`storingObjects`、そのページ（clnill0b）は NilObject に対して何を返すかを述べていません。また Base と Behavior のメソッド、NilObject がそれらをどう扱うかをリファレンスは述べていません。
 - Base と Behavior のほかのメソッド：`basicnew`、残っているリファレンスの写しにそのページがありません。`className`、`description`、`display`、`respondsTo`、`implements`、`Name`、これらは CharacterArray のオブジェクトを必要とします。そしてその他すべて。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
 
 ### コマンドラインと環境

@@ -453,7 +453,9 @@ fn micro_focus_base_and_behavior() {
     mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
     mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, as it needs objects of CharacterArray, which is not executed");
-    mf_check("INVOKE A \"balance\" RETURNING N", "not supported: \"balance\" to the NilObject, which A refers to as it is null: nilobject of the class library is not executed");
+    mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
+    mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
+    mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
 }
 
 #[test]
@@ -498,11 +500,12 @@ fn micro_focus_arguments_nil_and_initialize() {
                       INITIALIZE G REPLACING OBJECT-REFERENCE BY A\nIF GR = A DISPLAY GX END-IF\n\
                       INITIALIZE G\nIF GR = NULL DISPLAY \"[\" GX \"]\" END-IF\n\
                       SET B TO A\nINITIALIZE B\nIF B = NULL DISPLAY \"initialized\" END-IF\n\
-                      INVOKE NIL \"what\"";
+                      INVOKE NIL \"equal\" USING B RETURNING R\nDISPLAY R\nINVOKE NIL \"Equal\" USING A RETURNING R\nDISPLAY R\n\
+                      SET B TO A\nINVOKE NIL \"shallowCopy\" RETURNING B\nIF B = NULL DISPLAY \"copy\" END-IF\nINVOKE NIL \"display\"";
     assert_eq!(
         mf_run(data, statements, &class),
         "+0000000010\nok \nbad\n0001\nnot understood\nnot understood\nnil\n0000\ngx\n[  ]\ninitialized\n\
-         not supported: \"what\" to the NilObject, which NIL refers to as it is null: nilobject of the class library is not executed"
+         0001\n0000\ncopy\nnot supported: \"display\" of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left"
     );
     // What "doesNotUnderstand" gets, the manual does not tell.
     assert_eq!(
