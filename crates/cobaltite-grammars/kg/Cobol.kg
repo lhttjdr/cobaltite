@@ -4177,9 +4177,9 @@ end
 
 def addStatement =
     ADD ( format1 | format2 | format3 )
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-ADD       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-ADD]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-ADD       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onSizeError | notOnSizeError] [%except(FLAGOSVS FLAGDOSVS) `end : END-ADD]
+    )
 
 
   where private def format1 =
@@ -4266,12 +4266,12 @@ def callStatement =
 
     [ unknown: --> somethingFollowingAStatement ]
 
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-CALL       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | ( onOverflow                                                  # Format 1
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-CALL       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | [ onOverflow                                                  # Format 1
       | %except(FLAGOSVS FLAGDOSVS) !(onException | notOnException) # Format 2, 3
-      )
+      ]
       [%except(FLAGOSVS FLAGDOSVS) `end : END-CALL]
-    ]
+    )
 
 
   where def programName          =  ( alphanumericLiteral (concatenatedLiteral)* | identifier )  end
@@ -4402,9 +4402,9 @@ def computeStatement =
     ( arithmeticExpression (%not booleanOperator)
     | booleanExpression                # * Fujitsu, Hitachi
     )
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-COMPUTE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-COMPUTE]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-COMPUTE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onSizeError | notOnSizeError] [%except(FLAGOSVS FLAGDOSVS) `end : END-COMPUTE]
+    )
 end
 
 # * Fujitsu, Hitachi: NOT (A OR B) AND C, for boolean items.
@@ -4444,12 +4444,12 @@ def deleteStatement =
     
     [retryPhrase]
     
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-DELETE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !( invalidKey
-       | notInvalidKey
-       )
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-DELETE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | [!( invalidKey
+        | notInvalidKey
+      )]
       [%except(FLAGOSVS FLAGDOSVS) `end : END-DELETE]
-    ]
+    )
 end
 
 def invalidKey =
@@ -4854,9 +4854,9 @@ end
 
 def divideStatement =
     DIVIDE ( format1 | format2 | format3 )
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-DIVIDE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-DIVIDE]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-DIVIDE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onSizeError | notOnSizeError] [%except(FLAGOSVS FLAGDOSVS) `end : END-DIVIDE]
+    )
 
 
   where private def format1 =
@@ -5545,9 +5545,9 @@ end
 
 def multiplyStatement =
     MULTIPLY ( format1 | format2 )
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-MULTIPLY       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-MULTIPLY]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-MULTIPLY       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onSizeError | notOnSizeError] [%except(FLAGOSVS FLAGDOSVS) `end : END-MULTIPLY]
+    )
 
   # The order of these is important!
 
@@ -5822,16 +5822,15 @@ def readStatement =
     [timeLimit]           # HP NonStop
     ilePhrases
 
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-READ       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | %notempty (
-        [atEnd]
-        [notAtEnd]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-READ       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | [atEnd]
+      [notAtEnd]
 
-        [invalidKey]
-        [notInvalidKey]
-      )
+      [invalidKey]
+      [notInvalidKey]
+
       [%except(FLAGOSVS FLAGDOSVS) `end : END-READ]
-    ]
+    )
 
   where def promptItem =  [WITH] PROMPT (literal | identifier)  end
 end
@@ -5936,10 +5935,12 @@ def rewriteStatement =
 
     [%except(IBM MF ISO<2002) [WITH] ([NO] LOCK | UNLOCK)]
 
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-REWRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | %notempty ([invalidKey] [notInvalidKey])
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-REWRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | [invalidKey]
+      [notInvalidKey]
+
       [%except(FLAGOSVS FLAGDOSVS) `end : END-REWRITE]
-    ]
+    )
 end
 
 ## #############################################################################
@@ -6236,9 +6237,9 @@ def startStatement =
     [size]                # [RM/COBOL], [MF]
     [whileKey]            # [RM/COBOL]
     
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-START       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(invalidKey | notInvalidKey)
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-START       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![invalidKey | notInvalidKey]
+    )
     )
     [%except(FLAGOSVS FLAGDOSVS) `end : END-START]
 
@@ -6327,9 +6328,9 @@ def stringStatement =
     | ( identifier | literal ) [DELIMITED [BY] (SIZE | identifier | literal)]
     )+
     INTO identifier [[WITH] POINTER identifier]
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-STRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onOverflow | notOnOverflow) [%except(FLAGOSVS FLAGDOSVS) `end : END-STRING]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-STRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onOverflow | notOnOverflow] [%except(FLAGOSVS FLAGDOSVS) `end : END-STRING]
+    )
 end
 
 ## #############################################################################
@@ -6338,9 +6339,9 @@ end
 
 def subtractStatement =
     SUBTRACT ( format1 | format2 | format3 )
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-SUBTRACT       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onSizeError | notOnSizeError) [%except(FLAGOSVS FLAGDOSVS) `end : END-SUBTRACT]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-SUBTRACT       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onSizeError | notOnSizeError] [%except(FLAGOSVS FLAGDOSVS) `end : END-SUBTRACT]
+    )
 
   where private def format1 =
       ( corresponding : (CORRESPONDING | CORR) identifier )
@@ -6424,9 +6425,9 @@ def unstringStatement =
     [[WITH] POINTER identifier]
     [TALLYING [IN] identifier]
     
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-UNSTRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | !(onOverflow | notOnOverflow) [%except(FLAGOSVS FLAGDOSVS) `end : END-UNSTRING]
-    ]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-UNSTRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | ![onOverflow | notOnOverflow] [%except(FLAGOSVS FLAGDOSVS) `end : END-UNSTRING]
+    )
 end
 
 ## #############################################################################
@@ -6556,20 +6557,19 @@ def writeStatement =
       )
     ]
 
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-WRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | %notempty (
-        [%except(FLAGOSVS FLAGDOSVS) atEndOfPage]
-        [notAtEndOfPage]
+    ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2) `end : END-WRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
+    | [%except(FLAGOSVS FLAGDOSVS) atEndOfPage]
+      [notAtEndOfPage]
 
-        [retryPhrase]
+      [retryPhrase]
 
-        [%except(IBM MF ISO<2002) [WITH] [NO] LOCK]
+      [%except(IBM MF ISO<2002) [WITH] [NO] LOCK]
 
-        [invalidKey]
-        [notInvalidKey]
-      )
+      [invalidKey]
+      [notInvalidKey]
+
       [%except(FLAGOSVS FLAGDOSVS) `end : END-WRITE]
-    ]
+    )
 end
 
 def atEndOfPage =

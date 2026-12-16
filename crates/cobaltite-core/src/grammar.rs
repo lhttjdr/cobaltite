@@ -1239,10 +1239,14 @@ fn normalise_texts(gs: &mut Grammars) {
 // `OptimizingPermuted`)
 // ---------------------------------------------------------------------------
 
+/// How many of the first alternatives can be chosen by their leading
+/// keywords alone. An alternative that can match empty input also matches
+/// when none of its keywords comes next, so dispatch would wrongly skip
+/// it: counting stops there, and it and the rest are tried in order.
 fn count_leading_lookahead(gs: &Grammars, ps: &[P]) -> usize {
     let mut count = 0;
     for &p in ps {
-        if gs.allows_lookahead(p) {
+        if gs.allows_lookahead(p) && !gs.can_match_empty_inputs(p) {
             count += 1;
         } else {
             return count;
