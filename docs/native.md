@@ -305,12 +305,12 @@ writes LLVM IR as text. What the generated code does itself:
   of an `OBJECT` or `CLASS-OBJECT` paragraph is that of the current object, which
   `cbl_object_data` gives; `@m<n>` of such a paragraph stays as at first, and each object
   copies it. `INVOKE` asks `cbl_invoke`, which finds the method by its name, in the order of
-  the interpreter, does what Base and Behavior of the class library do, and tells which
+  the interpreter, does what Base and Behavior of the class library and the NilObject do, and tells which
   method the code calls, as a program with the arguments of `CALL`; the code switches over the
   methods which can have the name. A method starts with `cbl_self`, which puts the object into
   `SELF` and its class object into `SELFCLASS`, and `cbl_method_back` ends it. `ProgramMeta::unit`
   tells the runtime the classes and methods. Not yet compiled: the other classes of the class
-  library, the NilObject, class extensions, and the object-oriented COBOL of IBM.
+  library, class extensions, and the object-oriented COBOL of IBM.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program

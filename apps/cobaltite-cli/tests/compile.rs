@@ -281,7 +281,7 @@ fn the_libraries_are_those_which_the_runtime_needs() {
 }
 
 /// [MF] What a compiled program cannot do yet of native OO COBOL, and which can be seen when it
-/// is compiled, is refused then: a message to a class of the class library or to NIL.
+/// is compiled, is refused then: a message to a class of the class library.
 #[test]
 fn objects_which_are_not_compiled_yet_are_refused() {
     let options = match native::options() {
@@ -301,10 +301,8 @@ fn objects_which_are_not_compiled_yet_are_refused() {
         "       DATA DIVISION.",
         "       WORKING-STORAGE SECTION.",
         "       01 A OBJECT REFERENCE.",
-        "       01 R PIC X COMP-5.",
         "       PROCEDURE DIVISION.",
         "           INVOKE CharacterArray \"new\" RETURNING A",
-        "           INVOKE NIL \"equal\" USING A RETURNING R",
         "           STOP RUN.",
     ];
     fs::write(&source, lines.join("\n") + "\n").unwrap();
@@ -312,8 +310,7 @@ fn objects_which_are_not_compiled_yet_are_refused() {
     let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(errors.contains("objects.cbl:12:12: not supported when compiling: INVOKE of chararry, a class of the class library"), "{errors}");
-    assert!(errors.contains("objects.cbl:13:12: not supported when compiling: INVOKE of NIL, the NilObject"), "{errors}");
+    assert!(errors.contains("objects.cbl:11:12: not supported when compiling: INVOKE of chararry, a class of the class library"), "{errors}");
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }

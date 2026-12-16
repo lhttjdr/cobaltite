@@ -3084,8 +3084,6 @@ impl<'a> Gen<'a> {
         };
         let is_class = |name: &str| programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name));
         let (kind, target, target_len, target_name) = match &invoke.target {
-            // NIL, which is not an item of the program (`Lowerer::nil`).
-            Invoked::Object(p) if p.name == "NIL" && p.item.is_none() => return self.unsupported("INVOKE of NIL, the NilObject"),
             Invoked::Class(c) if !is_class(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
             Invoked::Object(p) => {
                 let a = self.place(p);

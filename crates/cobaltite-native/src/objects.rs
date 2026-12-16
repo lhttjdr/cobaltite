@@ -96,6 +96,8 @@ const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// The methods of the NilObject, as `OF_NIL` of the interpreter.
+const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
 const OF_BEHAVIOR: &[&str] = &[
     "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
     "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
@@ -233,8 +235,10 @@ impl Ctx {
                 (self.class_object(class), self.hierarchy(class))
             }
             (TO_OBJECT, ptr, len, place) => {
+                // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(ptr, len, place) else {
-                    self.fail(&format!("not supported in a compiled program yet: {name:?} to the NilObject, which a null object reference refers to"));
+                    self.to_nil(arguments, given, name);
+                    return DONE;
                 };
                 if self.objects.all[object].is_gone {
                     let text = format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", self.text(place));
@@ -280,6 +284,34 @@ impl Ctx {
         }
         // Without the arguments.
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
+    }
+
+    /// A message to the NilObject, as `to_nil` of the interpreter.
+    unsafe fn to_nil(&mut self, arguments: &[Arg], given: &Given, name: &str) {
+        let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        match method {
+            Some("equal") => {
+                let [other] = arguments else { self.fail("the method \"equal\" has one parameter") };
+                if other.is_object == 0 {
+                    let text = format!("the method \"equal\" compares with an object, but {} is not an object reference", self.text(other.name));
+                    self.fail(&text);
+                }
+                let is_null = self.object_in(other.ptr, other.len, other.name).is_none();
+                self.give_boolean("equal", given, is_null, "PIC 99 COMP-5");
+            }
+            Some("shallowCopy") => {
+                if !arguments.is_empty() {
+                    self.fail("the method \"shallowCopy\" has no parameters, but INVOKE has USING");
+                }
+                self.give_object("shallowCopy", given, None);
+            }
+            Some("storingObjects") => self.fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back"),
+            Some(m) => self.fail(&format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
+            None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => self.fail(&format!(
+                "not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"
+            )),
+            None => self.fail(&format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
+        }
     }
 
     /// Before a method is called, as `enter_by_name` of the interpreter: it is the method of
