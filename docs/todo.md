@@ -165,15 +165,6 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
 
 - The debug window and the log levels of the Java version did not seem worth adding,
   see [gui-features.md](gui-features.md).
-- "Incomplete parse" is reported where the last token which was matched starts (`Parse::final_position`, as
-  Koopa does), which can be lines before the text which could not be parsed: for a program in free format whose
-  statements start on line 9, it said 8:6, the period after the name of the paragraph. (The line numbers
-  are not from 0, as was thought.)
-- An entry such as `05 COLUMNS 1 PIC X` in a report of Micro Focus is a parse error, not a warning of strict
-  mode: the entry itself declares COLUMNS, which Micro Focus does not reserve, as a name (`declared` looks after
-  the level number), and so the column clause of other dialects is not tried for it (`Dialect::names`). Micro
-  Focus too would take COLUMNS as the name here, and then not have the `1`; whether strict mode should say
-  more than that needs a rule of its own, for what counts as declared when only syntax of other dialects follows.
 
 ## Running programs in the desktop application
 
@@ -359,6 +350,11 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
+- With `$SET OSVS`, `CLASS NOTE IS 'A'.` in `SPECIAL-NAMES` gets no objection to `NOTE` from strict mode for Micro
+  Focus when the parser also has the dialect (`ParserConfig::dialect`, as the command line and the backend), while
+  strict mode alone objects to it (`reserved_words_as_special_names_and_screen_names`). Not yet looked into how it
+  is parsed then.
+
 Parsed, but not executed, and partly not checked:
 
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
@@ -429,9 +425,6 @@ no longer reserved is reported. Left out:
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
-- The words of `XOPEN` are not kept: its levels are 3 and 4 (HRCDRHCDIR7E), but the column `XO` of the table of
-  reserved words (HRLHLHARES01U005) has 1 and 2, and no page tells which is which. Those of `MS` and `DG` are not
-  kept either.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -533,8 +526,9 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
   `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
-  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L) tell only that they are for Microsoft COBOL V1 and V2
-  or IBM COBOL 1.00, not what they change, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
+  `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
+  takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
+  or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
   messages of Visual COBOL 7.0 to 9.0 and Enterprise Developer 8.0 to 9.0), `RM`, `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file

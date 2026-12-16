@@ -784,8 +784,9 @@ const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 
-/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H, 3L).
-const MS: &str = "as the manual tells only that it is for Microsoft COBOL V1 and V2, not what it changes";
+/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52): strict mode takes their words, see
+/// `WordDirectives` of cobaltite-grammars.
+const MS: &str = "as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00";
 
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].

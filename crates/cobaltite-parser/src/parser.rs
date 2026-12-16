@@ -87,6 +87,11 @@ pub struct Message {
     /// The token the message is about, if any.
     pub token: Option<TokenRef>,
     pub text: String,
+    /// For "Incomplete parse": the first program text after the last token which
+    /// was matched, where the text starts which could not be parsed. The message
+    /// itself is just after the last token which was matched, as in Koopa, and
+    /// that can be lines before.
+    pub unparsed: Option<TokenRef>,
 }
 
 impl Message {
@@ -94,14 +99,23 @@ impl Message {
     pub fn position(&self) -> Option<&Position> {
         self.token.as_ref().map(|t| t.start())
     }
+
+    /// Where the text starts which could not be parsed, if the message tells it.
+    pub fn unparsed_position(&self) -> Option<&Position> {
+        self.unparsed.as_ref().map(|t| t.start())
+    }
 }
 
 impl fmt::Display for Message {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.position() {
-            Some(p) => write!(f, "{}:{}: {}", p.linenumber, p.position_in_line, self.text),
-            None => f.write_str(&self.text),
+            Some(p) => write!(f, "{}:{}: {}", p.linenumber, p.position_in_line, self.text)?,
+            None => f.write_str(&self.text)?,
         }
+        if let Some(u) = self.unparsed_position() {
+            write!(f, " The text which could not be parsed starts at {}:{}.", u.linenumber, u.position_in_line)?;
+        }
+        Ok(())
     }
 }
 
@@ -394,37 +408,46 @@ impl CobolParser {
 
         // Have we seen all program text ? This also passes the remaining
         // tokens to the token tracker, if there is one. Without the tracker
-        // it reads on only to the furthest place matched, where an error
-        // points; the parse may have gone well past the first program text
-        // which is left.
+        // it reads on only to the first program text after the furthest place
+        // matched, where an error points; the parse may have gone well past
+        // the first program text which is left.
         let final_position = parse.final_position().clone();
+        // Java only has a final frame once a rule matched a token.
+        let has_final_frame = final_position.position_in_file > 0;
         let mut remaining: Vec<Data> = Vec::new();
         let mut saw_more_program_text = false;
+        // The first program text after the last token which was matched: where
+        // the text starts which could not be parsed.
+        let mut unparsed: Option<TokenRef> = None;
         while let Some(d) = parse.source_mut().next() {
             if let Some(tracker) = parse.target_mut::<TokenTracker>() {
                 tracker.push(d.clone());
             }
-            if !saw_more_program_text
-                && matches!(d, Data::Token(_))
-                && grammars.is_program_text(cobol, &d)
-                && !grammars.behavior(cobol).can_be_skipped(&d, None)
-            {
-                saw_more_program_text = true;
+            if let Data::Token(t) = &d {
+                if unparsed.is_none()
+                    && grammars.is_program_text(cobol, &d)
+                    && !grammars.behavior(cobol).can_be_skipped(&d, None)
+                {
+                    saw_more_program_text = true;
+                    if !has_final_frame || t.start().position_in_file > final_position.position_in_file {
+                        unparsed = Some(t.clone());
+                    }
+                }
             }
-            let past_final = matches!(&d, Data::Token(t) if t.start().position_in_file >= final_position.position_in_file);
             remaining.push(d);
-            if saw_more_program_text && past_final && !self.keep_tokens {
+            if unparsed.is_some() && !self.keep_tokens {
                 break;
             }
         }
 
         let final_rule_stack = parse.final_rule_stack();
-        // Java only has a final frame once a rule matched a token.
-        let has_final_frame = final_position.position_in_file > 0;
         let trace = || format!(" Last successful match: {}.", final_rule_stack.join(" < "));
 
         // Did the parser consume all input ? If not, flag the point of
-        // failure as best we can.
+        // failure as best we can: the message is just after the last token which
+        // was matched starts, as in Koopa, and it also tells where the text
+        // starts which could not be parsed, which can be lines after.
+        let mut incomplete: Option<(usize, Option<TokenRef>)> = None;
         if accepts && saw_more_program_text {
             accepts = false;
             let mut msg = String::from("Incomplete parse.");
@@ -432,6 +455,7 @@ impl CobolParser {
                 msg.push_str(&trace());
             }
             let token = find_token_at(&remaining, &final_position);
+            incomplete = Some((parse.messages().errors.len(), unparsed.clone()));
             parse.messages().error(token, msg);
         }
 
@@ -537,10 +561,16 @@ impl CobolParser {
         let (errors, warnings) = {
             let mut m = parse.messages();
             let to_messages = |v: &mut Vec<(Option<TokenRef>, String)>| {
-                std::mem::take(v).into_iter().map(|(token, text)| Message { token, text }).collect::<Vec<_>>()
+                std::mem::take(v).into_iter().map(|(token, text)| Message { token, text, unparsed: None }).collect::<Vec<_>>()
             };
             (to_messages(&mut m.errors), to_messages(&mut m.warnings))
         };
+        let mut errors = errors;
+        if let Some((i, unparsed)) = incomplete {
+            if let Some(e) = errors.get_mut(i) {
+                e.unparsed = unparsed;
+            }
+        }
 
         ParseResults {
             file: file.map(Path::to_path_buf),
