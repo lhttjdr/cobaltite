@@ -36,7 +36,7 @@ pub fn is_little(n: &Number) -> Option<bool> {
         Repr::Binary | Repr::WholeBinary => Some(false),
         Repr::Native { is_little } | Repr::Integer { is_little } => Some(is_little),
         Repr::Wrapped { is_little } => Some(is_little),
-        Repr::Zoned(_) | Repr::Packed | Repr::National(_) => None,
+        Repr::Zoned(_) | Repr::Packed | Repr::Decimal | Repr::National(_) => None,
     }
 }
 
@@ -149,6 +149,7 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
         Display,
         National,
         Packed,
+        Decimal,
         Binary,
         Comp5,
         CompX,
@@ -157,6 +158,7 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
         Repr::Zoned(_) => Usage::Display,
         Repr::National(_) => Usage::National,
         Repr::Packed => Usage::Packed,
+        Repr::Decimal => Usage::Decimal,
         Repr::Binary | Repr::WholeBinary => Usage::Binary,
         Repr::Native { .. } | Repr::Integer { .. } => Usage::Comp5,
         Repr::Wrapped { is_little } if is_little == is_little_endian => Usage::Comp5,

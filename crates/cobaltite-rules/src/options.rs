@@ -452,7 +452,11 @@ impl Settings {
         for &(key, value) in changes {
             let parsed: Value = value.parse().expect("it is TOML");
             file::set(&mut rules, key, &parsed).expect("the rule has this value");
-            rules.known.insert(key.into(), Known { value: value.into(), file: text.into(), evidence: Some(evidence) });
+            if parsed.as_str() == Some("unknown") {
+                rules.known.remove(key);
+            } else {
+                rules.known.insert(key.into(), Known { value: value.into(), file: text.into(), evidence: Some(evidence) });
+            }
         }
         self.rules = Arc::new(rules);
     }
@@ -766,7 +770,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "SAA", "NOSAA"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -1143,8 +1147,21 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
         ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
+        // GUID-01D331BD: DECIMAL is the behaviour of ACUCOBOL-GT, a digit in each byte.
+        ("COMP2", Some("FLOAT")) => rule("storage.comp-2", "\"float\""),
+        ("COMP2", Some("DECIMAL")) => rule("storage.comp-2", "\"decimal\""),
         // HRCDRHCDIR21: it counts only for COMP-6 items, which are refused for Micro Focus.
         ("COMP6", Some("1" | "2" | "3")) => Effect::None,
+        // HRCDRHCDIR83: MFSYNC, SYNC since 11.0, aligns COMP, COMP-X and COMP-5 items with SYNC
+        // of 2, 4 and 8 bytes by their size, up to the boundary it has, 4 without one; the page
+        // does not tell the others. SYNC of binary items is not supported for Micro Focus anyway,
+        // as it depends on more directives (rules/MF.toml), and so it is not for COMP-X then.
+        ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => rule("storage.sync.comp-x", "\"unknown\""),
+        ("NOMFSYNC" | "NOSYNC", _) if is_plain => rule("storage.sync.comp-x", "1"),
+        // A group is aligned on the most restrictive item with SYNC in it, and padded to a multiple
+        // of it (GUID-363C40C7). With Micro Focus such items are refused unless they are aligned on
+        // single bytes, where it changes nothing.
+        ("ACUSYNC", _) if is_plain => Effect::None,
         ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
         ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
         ("ASSIGN", Some("DYNAMIC")) => rules(&ASSIGN_DYNAMIC),
@@ -1248,6 +1265,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars do it, see `Dialect::pipe_comments_after` in cobaltite-grammars (GUID-200F1867).
         ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
+        // The source is read so, see `Dialect::local_formats_after` in cobaltite-grammars (GUID-7E443122).
+        ("LOCALSOURCEFORMAT" | "NOLOCALSOURCEFORMAT", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
@@ -1355,6 +1374,15 @@ mod tests {
     #[test]
     fn micro_focus_options() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
+        // MFSYNC aligns COMP-X items with SYNC by their size, which is not supported.
+        let plain = Rules::of(Dialect::MicroFocus).storage.sync.comp_x.clone();
+        assert!(plain.is_some());
+        for text in ["MFSYNC", "MFSYNC\"8\"", "SYNC\"2\""] {
+            let s = set(text);
+            assert!(s.rules.storage.sync.comp_x.is_none() && !s.rules.known.contains_key("storage.sync.comp-x"), "{text}");
+        }
+        assert_eq!(set("MFSYNC\"4\" NOMFSYNC").rules.storage.sync.comp_x, plain);
+        assert_eq!(set("ACUSYNC").rules, Rules::of(Dialect::MicroFocus));
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
@@ -1412,7 +1440,8 @@ mod tests {
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
         assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
         // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
-        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\""] {
+        assert_eq!(set("SYNC\"8\"").rules.storage, set("MFSYNC\"8\"").rules.storage);
+        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "CHECKDIV\"ILZERO\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

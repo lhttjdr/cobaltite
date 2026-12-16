@@ -1364,6 +1364,28 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   quotient with `-std=default`, `ibm`, `mf` and `cobol85` (-7 / 2 into `PIC 9` gives `R` -1), as before; for IBM
   its manual says "the quotient" (DIVIDE, page 338 of the Language Reference of Enterprise COBOL 6.4), so the whole
   one is open there.
+- `MFSYNC` of Micro Focus, `SYNC` since Visual COBOL 11.0, puts `COMP`, `COMP-X` and `COMP-5` items with `SYNC` of 2, 4
+  and 8 bytes on a boundary of their size, up to its value: 2, 4 (also without one) or 8 (HRCDRHCDIR83). Binary items
+  with `SYNC` are refused for Micro Focus anyway, as where they go depends on more directives; with `MFSYNC` the
+  `COMP-X` items are refused too (the rule `storage.sync.comp-x` is unknown), up to `NOMFSYNC`. `ACUSYNC`, which
+  `DIALECT"ACU"` sets, aligns a group on its most restrictive item with `SYNC` and pads it to a multiple of that
+  (GUID-363C40C7); as the only items with `SYNC` taken for Micro Focus are aligned on single bytes, it changes nothing.
+- With `COMP2"DECIMAL"` of Micro Focus, which `DIALECT"ACU"` and `DIALECT"RM"` set, a `COMP-2` item has a digit in each
+  byte, the behaviour of ACUCOBOL-GT, and signed ones a byte for the sign after them (GUID-01D331BD, Visual COBOL 8.0;
+  the rule `storage.comp-2 = "decimal"`); with `COMP2"FLOAT"`, the default, it is a floating-point item of eight bytes.
+  The page does not tell which byte the sign is. In ACUCOBOL-GT it is x'0D' if negative, and if positive x'0B' with
+  `-Dca`, its default, and x'0C' with `-Dcb`, `-Dci`, `-Dcm`, `-Dcn` and `-Dcr` (5-70 of the Reference Manual of 8.1.3;
+  GUID-B64330E4, Visual COBOL 8.0, for the default). These options are the values of `SIGN` of Micro Focus: its page
+  (HRCDRHCDIR61) has the same words for `acu`, `mbp`, `ncr`, `realia` and `vax` as GUID-B64330E4 has for the options,
+  and with `mbp` it says that MBP COBOL has no COMP-2, so `SIGN` counts for these items. So it is x'0B' with
+  `SIGN"ACU"`, which `DIALECT"ACU"` sets, and x'0C' with the others; with `SIGN"VAX"` the items are refused, as the
+  table leaves out `-Dcv`. Only x'0D' is negative when it is read. As ACUCOBOL-GT aligns only binary items with
+  `SYNC` (5.7.1.11), these are aligned on single bytes.
+- With `LOCALSOURCEFORMAT` of Micro Focus, which `ACU` and `DIALECT"ACU"` set (GUID-338E190E), a `SOURCEFORMAT` set in a
+  copybook ends with it, and the format of the source which copies it is in effect again (GUID-7E443122, Visual COBOL
+  8.0, from the manual site of Rocket in Japanese; not in the books here). Its default is `NOLOCALSOURCEFORMAT`, so
+  without it the format set in a copybook stays after it. `$SET` can turn it on and off anywhere. Other dialects keep
+  the rule of the standard, where the format ends with the copybook.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,

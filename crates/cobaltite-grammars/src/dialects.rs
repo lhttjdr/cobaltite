@@ -35,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::ProgramArea;
+use cobaltite_cobol::sources::{CompilerDirectives, ProgramArea};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -470,6 +470,31 @@ impl Dialect {
     /// the directives from outside the source turn it off.
     pub fn has_comments_by_sequence_numbers(&self) -> bool {
         self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is)))
+    }
+
+    /// Whether a format which a copybook sets ends with it: as the standard has it, but for Micro
+    /// Focus, which has it only with LOCALSOURCEFORMAT (GUID-7E443122), from outside the source
+    /// here. ACU and DIALECT"ACU" set it (GUID-338E190E).
+    pub fn has_local_formats(&self) -> bool {
+        self.name != "MF" || self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("LOCALSOURCEFORMAT", t, is)))
+    }
+
+    /// The same after this directive, when it was or was not before: `$SET` with
+    /// LOCALSOURCEFORMAT, which can be anywhere, NOLOCALSOURCEFORMAT, ACU or DIALECT.
+    pub fn local_formats_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        by_acu("LOCALSOURCEFORMAT", &text, before)
+    }
+
+    /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
+    pub fn with_formats(self, directives: CompilerDirectives) -> CompilerDirectives {
+        directives
+            .with_local_formats(self.has_local_formats())
+            .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
