@@ -585,7 +585,7 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base and Behavior, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
 - The data item which each class of `CLASS-CONTROL` has with its name, "the object handle for the class" (11.7),
@@ -602,7 +602,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | As collections, with keys; dictionaries are made from a clone of Association (opcolu), which needs classes made at run time. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | The intrinsic classes are templates cloned for each size of `PIC X`, `COMP-X` and `COMP-5` data (opcolu); classes made at run time are not executed. |
-| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length; what `display` and the comparisons do with code pages and DBCS was not read. `className`, `description` and `respondsTo` of Base and Behavior wait for them. |
+| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray, `withValue`, `withLengthValue`, `display`, `getValue`, `setValue`, `sizeInBytes`, `equal` of the same length, `finalize` and `isClass` are executed (see compatibility.md); its other methods wait, among them `new` and `withLength`, whose "contents are undefined", `hash`, "calculated from its contents" in a way the page does not tell, `description`, whose text it does not tell, and the comparisons with code pages and DBCS. ByteArray and DBCSCharacterArray: not read. |
 | Callback, entryCallback, ThreadedCallback | A message or an entry point which is invoked later; ThreadedCallback needs threads. |
 | Exceptionmanager, MessageFileHandler, event | Exceptions of the class library are raised with texts from message files, which are not here, and handled by registered methods. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |

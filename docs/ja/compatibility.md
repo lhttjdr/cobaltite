@@ -572,6 +572,8 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - `NIL`、つまり "an object reference referencing a nil object"。Checker が各プログラムに挿入します（11.7）。"An object handle with value x"0000" always refers to the NilObject"（14.2.1）なので null です。Visual COBOL では予約語ではない（HRLHLHARES01U005）ので、その名前の項目があればそちらが使われます。
 - オブジェクト参照は最初は `NULL` です。ほかのデータが空白になる場合も同じです："A data item of class object is initialized to null"（lrpdf4、HRLHLHPDF40R）。`INITIALIZE` はそれらをポインタと同じように設定します（HRLHLHPDF90B）。INITPTR なら `NULL`、`REPLACING OBJECT-REFERENCE` なら identifier-2 にし、FASTINIT はそれらをコピーします。
 - クラスライブラリのうち：Behavior の `new`。Behavior の `initializeClass`、つまり "Empty initialization method for classes"（clbeha0c）。`isClass`。`finalize`。オブジェクトを破棄して `NULL` を返し、その後それに対して呼ばれたメソッドは実行を終わらせます。`class`、つまりクラスオブジェクト。`copy` と `basicCopy`、浅いコピー。`equal`、同じオブジェクトかどうかを 1 か 0 で（17.2.1）。`hash`、"the object reference to the object"（17.3）、ここでは Cobaltite 独自の番号です。
+- オブジェクトに対する Base のメソッド。クラス名の小文字形を名前とし、CheckAccount なら "checkaccount" です（17.4.1）：`className`、その名前を CharacterArray で返します（clbase06）。`description`、"an instance of the class checkaccount" を CharacterArray で返します（clbase0j、17.4.1）。`display`、その記述を表示します（clbase0m）。Behavior の `respondsTo`（clbeha0m）：CharacterArray にある名前のメソッドをクラスオブジェクトが持つかどうか。そのクラス、継承元のクラス、Behavior、Base のメソッドを含み、大文字小文字を区別せず末尾の空白を除くのは `INVOKE` と同じです。1 か 0 を返します。
+- CharacterArray のメソッド。`CharacterArray is class "chararry"`（clchar00）：`withValue`、null で終わる文字列から（clchar1g）。`withLengthValue`、項目の指定バイト数から（clchar1f）。`display`、その文字を表示（clchar0k）。`getValue`、少なくとも同じ長さの項目へ（clchar0p）。`setValue`、"the same number of bytes ... as the current size" を読みます（clchar19）。`sizeInBytes`（clchar1a）。`equal`、同じ長さのものと比べ 1 か 0（clchar0l）。そして Base の `finalize` と `isClass`。クラスライブラリの "display" は行を終えません：コレクションの "display" は各要素に "display" を送ってすべての要素を "between parentheses" に表示し（17.4.1）、コレクションのチュートリアルでは CharacterArray の "display" の後に `display " "` があります（7.1）。
 - null のオブジェクト参照、したがって `NIL` へのメッセージは NilObject、つまり "the object invoked whenever you try to invoke an object with a null object reference"（clnill00、10.6.1）に送られます：その `equal`、"Return true if anObject is equal to NULL" を 1 か 0 で（clnill06）、および `NULL` を返す `shallowCopy`（clnill0a）を実行します。それが持たない名前では、実行は "doesNotUnderstand" で終わります（10.6.1）。
 
 次のものは拒否されます：
@@ -580,7 +582,8 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 - `INVOKE` の `ON EXCEPTION`：調べた Micro Focus の形式のどれにもありません。Server Express 2.0 の図（lrooxt14）と Enterprise Developer、Visual COBOL 3.0 から 11.0 の図（lrpdf922、HRLHLHPDF922）です。これらと Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1、4.0（lrpdf9、lrooxt）の INVOKE の本文も exception や overflow に触れていません。Object COBOL 4.1 と Net Express 3.x、4.0 の図、Net Express 5.0 のマニュアルは入手できませんでした。
 - クラスが自分で持つ、パラメーターまたは `RETURNING` のある "doesNotUnderstand"、または `RETURNING` のある `INVOKE` でそこに至る場合。マニュアルがそれに何が渡されるかを述べていないためです。また、Base のないクラスのオブジェクトに対する、そのメソッドのないメッセージ。
 - NilObject のほかのメソッド（clnill02）：`asParameter`、`copy`、`deepCopy`、`display`、`finalize`、`getAddress`、`new`。残っている Server Express 2.0 のクラスライブラリリファレンスの写しにそのページがありません。探した Net Express 3.0、3.1、4.0、Server Express 4.0、5.1、Object COBOL 4.1 のリファレンスはアーカイブされておらず、後のマニュアルには nilobject クラスがありません。`storingObjects`、そのページ（clnill0b）は NilObject に対して何を返すかを述べていません。また Base と Behavior のメソッド、NilObject がそれらをどう扱うかをリファレンスは述べていません。
-- Base と Behavior のほかのメソッド：`basicnew`、残っているリファレンスの写しにそのページがありません。`className`、`description`、`display`、`respondsTo`、`implements`、`Name`、これらは CharacterArray のオブジェクトを必要とします。そしてその他すべて。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
+- Base と Behavior のほかのメソッド：`basicnew` と `Name`、残っているリファレンスの写しにそのページがありません。クラスオブジェクトに対する、また CLASS-ID の小文字形が CLASS-CONTROL の与えるファイル名と異なるクラスのオブジェクトに対する `className`、`description`、`display`、実行時にどちらの名前でクラスを呼ぶかをマニュアルが述べていないためです（11.2）。`implements`、インスタンスが継承したメソッドを数えるかをリファレンスが述べていないためです。そしてその他すべて。
+- CharacterArray のほかのメソッド：その中に `new` と `withLength`、その "contents are undefined"（clchar14、clchar1e）。`hash`、"calculated from its contents" ですが計算の仕方をページが述べていません（clchar0x）。`description`、そのテキストをページが述べていません（clchar0j）。長さの異なるものとの `equal`、比べ方をページが述べていません。項目の終わりを越える読み書き。CharacterArray を継承するクラス。クラスライブラリのほかのクラスは [todo.md](../todo.md) にあります。
 
 ### コマンドラインと環境
 
@@ -769,7 +772,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ `--input` 付きでのみ。それが PCB、データベース、メッセージを持つ；[一般的な呼び出しとコマンド](dli.md#呼び出しとコマンド) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ IBM、Micro Focus、GnuCOBOL について。[XML と JSON](#xml-と-json) を参照 |
 | `JSON PARSE`、`XML PARSE` | ◐ IBM と Micro Focus について；cobc 3.2 は持っていない |
-| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照。Micro Focus について、COBOL で書かれたクラスとクラスライブラリの Base と Behavior の、Server Express 2.0 による。[上述](#micro-focus-のオブジェクト指向-cobol)を参照 |
+| オブジェクト指向 COBOL：クラス、メソッド、`INVOKE`、オブジェクト参照 | ◐ IBM について、COBOL で書かれたクラスの。[上述](#ibm-のオブジェクト指向-cobol)を参照。Micro Focus について、COBOL で書かれたクラスとクラスライブラリの Base、Behavior、CharacterArray の一部の、Server Express 2.0 による。[上述](#micro-focus-のオブジェクト指向-cobol)を参照 |
 | `RECURSIVE` | ✔ IBM について。ただしポインタを伴うものは不可。Micro Focus では `LOCAL-STORAGE SECTION` を持つプログラムは再帰的であり、その中のプログラムも同様。`RECURSIVE` を持ち、その節を持たないプログラムは拒否する。マニュアルが、それは再帰的であるとも、`LOCAL-STORAGE SECTION` を持つプログラムだけが再び呼び出せるとも述べているため（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## Java への変換

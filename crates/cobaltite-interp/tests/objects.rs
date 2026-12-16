@@ -452,7 +452,7 @@ fn micro_focus_base_and_behavior() {
     );
     mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
     mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
-    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, as it needs objects of CharacterArray, which is not executed");
+    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
     mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
     mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
@@ -527,4 +527,65 @@ fn micro_focus_class_without_base() {
         outcome_in(&[&program, &class], Dialect::MicroFocus),
         "hello\nnot supported: \"finalize\" to an object of account, which has no method of this name and does not inherit from Base"
     );
+}
+
+/// [MF] What a program displays which also has CharacterArray of the class library.
+fn mf_characters(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
+         CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
+         01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
+         01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
+         01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 R PIC 99 COMP-5.\n\
+         PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client, &mf_account()], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_character_array() {
+    // "withLengthValue" (clchar1f), "withValue" of a string which ends with a null (clchar1g),
+    // "display" without ending the line (clchar0k, 17.4.1), "getValue", "sizeInBytes", "equal",
+    // "setValue"; "className", "description" and "display" of Base (17.4.1); "respondsTo" of
+    // Behavior (clbeha0m).
+    let statements = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE S \"getValue\" RETURNING G\nDISPLAY G\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
+                      INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE CharacterArray \"WithLengthValue\" USING I X RETURNING U\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+                      MOVE \"cherry\" TO X\nINVOKE U \"setValue\" USING X\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+                      INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE A \"description\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\nINVOKE A \"display\"\nDISPLAY \"|\"\n\
+                      MOVE \"deposit\" TO X\nMOVE 7 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"NEW\" TO X\nMOVE 3 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"isClass\" TO X\nMOVE 7 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"what\" TO X\nMOVE 4 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      INVOKE T \"finalize\" RETURNING T\nIF T = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(
+        mf_characters(statements),
+        "banana|\nbanana****\n+0000000006\napple|\n001\n000\naccount|\nan instance of the class account|\nan instance of the class account|\n\
+         000\n001\n001\n000\ngone\n"
+    );
+    let new = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n";
+    let refused = [
+        (format!("{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
+         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters, as the class library reference does not tell how they are compared"),
+        (format!("{new}INVOKE S \"getValue\" RETURNING H"), "\"getValue\" puts 6 characters into H, which has 3, so it would write over what is after it"),
+        ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
+        ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
+        ("INVOKE CharacterArray \"new\" USING I RETURNING S".to_string(), "not supported: the method \"new\" of the class CharacterArray of the class library"),
+        (format!("{new}INVOKE S \"hash\" RETURNING L"), "not supported: the method \"hash\" of a CharacterArray of the class library"),
+        (format!("{new}INVOKE S \"setValue\" USING H"), "not supported: \"setValue\" reads 6 characters from H, which has 3: what is after it is not read"),
+        ("MOVE 11 TO I\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S".to_string(),
+         "not supported: \"withLengthValue\" with 11 bytes of X, which has 10: what is after it is not read"),
+        ("INVOKE Account \"new\" RETURNING A\nINVOKE Account \"respondsTo\" USING A RETURNING R".to_string(),
+         "not supported: \"respondsTo\" with A, which does not refer to a CharacterArray"),
+    ];
+    for (statements, expected) in refused {
+        assert_eq!(mf_characters(&statements), expected, "{statements}");
+    }
 }

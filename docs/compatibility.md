@@ -1105,6 +1105,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   later ends the run; `class`, the class object; `copy` and `basicCopy`, a shallow copy; `equal`,
   whether it is the same object, as 1 or 0 (17.2.1); `hash`, "the object reference to the object"
   (17.3), here a number of Cobaltite's own.
+- Of Base for an object, with the name of its class in lower case, as "checkaccount" for
+  CheckAccount (17.4.1): `className`, that name in a CharacterArray (clbase06); `description`, "an
+  instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
+  displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
+  object has a method of the name in a CharacterArray, of its class, one it inherits from,
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0.
+- Of CharacterArray, `CharacterArray is class "chararry"` (clchar00): `withValue`, from a string
+  which ends with a null (clchar1g); `withLengthValue`, from as many bytes of an item (clchar1f);
+  `display`, its characters (clchar0k); `getValue`, into an item at least as long (clchar0p);
+  `setValue`, "the same number of bytes ... as the current size" (clchar19); `sizeInBytes`
+  (clchar1a); `equal` with one of the same length, 1 or 0 (clchar0l); and `finalize` and
+  `isClass` of Base. "display" of the class library does not end the line: "display" of a
+  collection displays all its elements "between parentheses" by sending each one "display"
+  (17.4.1), and the tutorial of collections has `display " "` after "display" of a
+  CharacterArray (7.1).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
@@ -1132,10 +1147,18 @@ These are refused:
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
   `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
   without Base has no method for.
-- The other methods of Base and Behavior: `basicnew`, whose page is not in the copies of the reference
-  which are left; `className`, `description`, `display`, `respondsTo`, `implements` and `Name`,
-  which need objects of CharacterArray; and all others. The other classes of the library are
-  listed in [todo.md](todo.md).
+- The other methods of Base and Behavior: `basicnew` and `Name`, whose pages are not in the copies
+  of the reference which are left; `className`, `description` and `display` for a class object,
+  and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
+  gives it, as the manual does not tell which of the two names the class at run time (11.2);
+  `implements`, as the reference does not tell whether the methods which an instance inherits
+  count; and all others.
+- The other methods of CharacterArray: among them `new` and `withLength`, whose "contents are
+  undefined" (clchar14, clchar1e); `hash`, "calculated from its contents" in a way the page does
+  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` with
+  one of another length, as the page does not tell how they are compared; and reading or writing
+  past the end of an item. A class which inherits from CharacterArray. The other classes of the
+  library are listed in [todo.md](todo.md).
 
 ### The command line and the environment
 
@@ -1562,7 +1585,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base and Behavior of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
