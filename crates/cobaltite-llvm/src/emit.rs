@@ -106,6 +106,8 @@ declare void @cbl_outside(ptr, i32, i32, i32, ptr, i64, i32)
 declare void @cbl_choose_argument(ptr, i32, i32)
 declare zeroext i1 @cbl_debugs(ptr)
 declare void @cbl_performs_end(ptr)
+declare void @cbl_save_frame(ptr, ptr, i32)
+declare void @cbl_restore_frame(ptr, ptr, i32)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
 declare i64 @cbl_parameters(ptr)
@@ -140,6 +142,7 @@ declare void @cbl_cancel(ptr, i32, i32)
 declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1)
 declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
+declare void @cbl_perform_again(ptr, i32, i32, i32)
 declare i32 @cbl_return(ptr, i32, i32)
 declare zeroext i1 @cbl_string_start(ptr, i1 zeroext, i64, i32, ptr, i64, i32)
 declare zeroext i1 @cbl_string_item(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, ptr, i64)
@@ -471,6 +474,7 @@ impl<'a> Gen<'a> {
                 is_recursive: p.is_recursive,
                 has_pointers: p.uses_pointers || !p.based.is_empty(),
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
+                frames: p.frames.iter().map(|f| f.iter().map(|r| (r.start as u64, r.end as u64)).collect()).collect(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 cics,
@@ -1663,6 +1667,8 @@ impl<'a> Gen<'a> {
                 let after = self.label();
                 self.start(&after);
             }
+            Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
+            Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}
             Operation::Open { file, mode, no_rewind } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
@@ -2537,8 +2543,9 @@ impl<'a> Gen<'a> {
                 let otherwise = self.to(*otherwise);
                 self.line(format!("switch i64 {n}, label %{otherwise} [{cases} ]"));
             }
-            End::Perform { first, last, then } => {
-                self.line(format!("call void @cbl_perform(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
+            End::Perform { first, last, then, again } => {
+                let perform = if *again { "cbl_perform_again" } else { "cbl_perform" };
+                self.line(format!("call void @{perform}(ptr %perf, i32 {at}, i32 {last}, i32 {then})"));
                 let first = self.to(*first);
                 self.line(format!("br label %{first}"));
             }

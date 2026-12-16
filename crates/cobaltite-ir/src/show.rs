@@ -48,7 +48,7 @@ impl Display for Program {
                 writeln!(f, "    {o}")?;
             }
             match &b.end {
-                End::Perform { first, last, then } => {
+                End::Perform { first, last, then, .. } => {
                     writeln!(f, "    perform {first} to the end of {}, then {then}", self.procedures[*last])?
                 }
                 End::Return { procedure, next } => {
@@ -195,6 +195,8 @@ impl Display for Operation {
                 write!(f, "print a new page to {file}{}", if *starts { " unless it is empty" } else { "" })
             }
             Operation::Fail(text) => write!(f, "fail: {text}"),
+            Operation::SaveFrame(n) => write!(f, "save frame {n}"),
+            Operation::RestoreFrame(n) => write!(f, "restore frame {n}"),
             Operation::Rewrite { file, record, .. } => write!(f, "rewrite {file} {record}"),
             Operation::Receive { cd, into, segment, waits } => {
                 let (what, how) = (if *segment { "segment" } else { "message" }, if *waits { "" } else { " if there is one" });
@@ -361,7 +363,7 @@ impl Display for End {
                 list(f, targets)?;
                 write!(f, "; else {otherwise}")
             }
-            End::Perform { first, last, then } => write!(f, "perform {first} to the end of #{last}, then {then}"),
+            End::Perform { first, last, then, again } => write!(f, "perform {first} to the end of #{last}, then {then}{}", if *again { ", within itself" } else { "" }),
             End::Debug { first, last, then, subscripts } => {
                 subscripts.iter().try_for_each(|(p, n)| write!(f, "{p} = {n}, "))?;
                 write!(f, "debug {first} to the end of #{last}, then {then}")

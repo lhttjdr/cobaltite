@@ -105,6 +105,7 @@ fn program(
         constants: Vec::new(),
         files: Vec::new(),
         procedures: Vec::new(),
+        locals: Vec::new(),
         others: Vec::new(),
         references: Vec::new(),
         flow: Flow::default(),
@@ -135,6 +136,8 @@ fn program(
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
+        let (section, file, open, last) = (Section::Block, None, Vec::new(), None);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.block_locals(&d, None);
     }
     p.names_of_files(before);
     p
@@ -370,6 +373,110 @@ struct DataBuilder<'a> {
 }
 
 impl DataBuilder<'_> {
+    /// [MF] The items of parameterized sections and DECLARE statements, see [`BlockLocal`].
+    fn block_locals(&mut self, node: &Rc<Tree>, block: Option<usize>) {
+        for c in node.children() {
+            match c.name().unwrap_or_default() {
+                _ if is_unit(&c) => {}
+                "section" | "declarativeSection" | "paragraph" => {
+                    let i = self.p.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &c));
+                    if let (Some(i), Some(header)) = (i, c.child_named("sectionParameters")) {
+                        self.section_locals(&header, i);
+                    }
+                    self.block_locals(&c, i.or(block));
+                }
+                "declareStatement" => self.declared(&c, block),
+                _ => self.block_locals(&c, block),
+            }
+        }
+    }
+
+    /// The parameters and the RETURNING item of a parameterized section (HRLHLHPDF601 of
+    /// Visual COBOL 9.0).
+    fn section_locals(&mut self, header: &Rc<Tree>, section: usize) {
+        for param in header.children_named("sectionParameter") {
+            let words = param.child_tokens();
+            let is = |w: &str| words.iter().any(|t| t.text().eq_ignore_ascii_case(w));
+            let passing = if is("REFERENCE") { calls::Passing::Reference } else { calls::Passing::Value };
+            let default = param.children().iter().find(|c| c.is_node() && !c.is_node_named("dataName") && !c.is_node_named("typeName")).cloned();
+            let (Some(name), ty) = (param.child_named("dataName"), param.child_named("typeName")) else { continue };
+            self.block_local(&param, &name, ty.as_ref(), Some(section), LocalRole::Parameter { passing, default });
+        }
+        let after = header.children().iter().skip_while(|c| !c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("RETURNING"))).cloned().collect::<Vec<_>>();
+        let name = after.iter().find(|c| c.is_node_named("dataName")).cloned();
+        let ty = after.iter().find(|c| c.is_node_named("typeName")).cloned();
+        if let Some(name) = name {
+            self.block_local(header, &name, ty.as_ref(), Some(section), LocalRole::Returning);
+        }
+    }
+
+    /// The names of a DECLARE statement, each with the type and value after it (GUID-E7356F19
+    /// of Visual COBOL 9.0). With OCCURS there is none, as tables of locals are not supported.
+    fn declared(&mut self, statement: &Rc<Tree>, block: Option<usize>) {
+        let mut names: Vec<Rc<Tree>> = Vec::new();
+        let (mut ty, mut value, mut is_table, mut after_equals) = (None, None, false, false);
+        let done = |b: &mut Self, names: &mut Vec<Rc<Tree>>, ty: &mut Option<Rc<Tree>>, value: &mut Option<Rc<Tree>>, is_table: &mut bool| {
+            for name in names.drain(..) {
+                if !*is_table {
+                    let role = LocalRole::Declared { statement: statement.clone(), value: value.clone() };
+                    b.block_local(statement, &name, ty.as_ref(), block, role);
+                }
+            }
+            (*ty, *value, *is_table) = (None, None, false);
+        };
+        for c in statement.children() {
+            if let Some(t) = c.token() {
+                let word = t.text().trim().to_uppercase();
+                if word.is_empty() {
+                    continue;
+                }
+                after_equals = word == "=";
+                is_table |= word == "OCCURS";
+                continue;
+            }
+            if c.is_node_named("dataName") && (ty.is_some() || value.is_some()) && !after_equals {
+                done(self, &mut names, &mut ty, &mut value, &mut is_table);
+            }
+            match c.name().unwrap_or_default() {
+                "dataName" if !after_equals => names.push(c.clone()),
+                "typeName" => ty = Some(c.clone()),
+                _ if after_equals => {
+                    value = Some(c.clone());
+                    after_equals = false;
+                }
+                _ => {}
+            }
+        }
+        done(self, &mut names, &mut ty, &mut value, &mut is_table);
+    }
+
+    /// An item of a block. Without a type there is none, as no manual tells what it is then.
+    fn block_local(&mut self, node: &Rc<Tree>, name_node: &Rc<Tree>, ty: Option<&Rc<Tree>>, block: Option<usize>, role: LocalRole) {
+        let Some(ty) = ty else { return };
+        let id = self.p.items.len();
+        let mut item = self.item(node, 1, Some(name_node.clone()), None);
+        item.section = Section::Block;
+        let type_name = name_of(ty);
+        let typedef = match self.micro_focus_types() {
+            true => self.type_of_micro_focus(ty, false, id),
+            false => self.type_called(&type_name, id),
+        };
+        if typedef.is_none() {
+            item.usage = Usage::from_text(&type_name);
+        }
+        let name = item.name.clone();
+        self.p.items.push(item);
+        if let Some(name) = &name {
+            self.p.define(name, Definition::Item(id));
+        }
+        if let Some((program, source)) = typedef {
+            let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
+            self.p.references.push(Reference { name: type_name, qualifiers: Vec::new(), node: ty.clone(), outcome });
+            self.copy(program, source, id);
+        }
+        self.p.locals.push(BlockLocal { item: id, block, role });
+    }
+
     fn enter(&mut self, section: Section, node: &Rc<Tree>) {
         self.section = section;
         self.file = None;

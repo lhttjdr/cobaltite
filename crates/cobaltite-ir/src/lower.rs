@@ -54,7 +54,7 @@ pub(crate) struct Lowerer<'a> {
     outcomes: HashMap<*const Tree, &'a Outcome>,
     /// Where level 01 and 77 items start. Not for those of the LINKAGE SECTION
     /// which are not parameters.
-    records: HashMap<ItemId, (Area, usize)>,
+    pub(crate) records: HashMap<ItemId, (Area, usize)>,
     /// Where records of the program itself end, by where they start.
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
@@ -128,6 +128,8 @@ pub(crate) struct Lowerer<'a> {
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
+    /// For parameterized sections.
+    pub(crate) sections: crate::sections::Sections,
     pub cics_area: Option<CicsArea>,
     /// The DL/I interface block, in a program with EXEC DLI.
     pub dib: Option<Place>,
@@ -296,6 +298,7 @@ fn program<'a>(
         arraylens: HashMap::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
+        sections: Default::default(),
         cics_area: None,
         dib: None,
         starts_at_entry: false,
@@ -440,6 +443,7 @@ fn program<'a>(
         uses_pointers: l.uses_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         local: std::mem::take(&mut l.local),
+        frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
         procedures: std::mem::take(&mut l.procedures),
@@ -557,6 +561,11 @@ impl<'a> Lowerer<'a> {
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
+    /// How much of its own memory the program has so far.
+    pub fn size(&self) -> usize {
+        self.size
+    }
+
     /// Characters for the program's own use.
     pub fn temporary(&mut self, name: &str, size: usize) -> Place {
         let place = Place { size, kind: Rc::new(Kind::Text), ..hidden(name, self.size, 4) };
@@ -630,7 +639,7 @@ impl<'a> Lowerer<'a> {
             };
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
-                _ if self.is_based(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
+                _ if self.is_based(i) || self.is_by_reference_local(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
                         Ok(area) => {
                             if item.section == Section::LocalStorage {
@@ -710,6 +719,7 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, 9).address;
             self.indexes.push(address);
         }
+        self.transfers();
     }
 
     pub fn parameters(&self) -> &[ItemId] {

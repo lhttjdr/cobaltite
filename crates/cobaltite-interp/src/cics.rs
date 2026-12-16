@@ -317,7 +317,7 @@ impl<'a> Machine<'a> {
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new(), object: None, local: base })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new() })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {

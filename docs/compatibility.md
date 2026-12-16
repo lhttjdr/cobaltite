@@ -231,10 +231,34 @@ HRLHLHPDF601), which `PERFORM` gives arguments (format 4 in GUID-FF194F09) and w
   sections and methods as blocks, but do not tell whether a statement such as `IF` is one as well, in 9.0 to
   11.0; it is taken not to be.
 
-Not told, and not checked: the type of a parameter or `RETURNING` item without `AS` (the examples of GUID-B798A606
-leave it out); whether `BY VALUE` and `BY REFERENCE` of the argument have to be those of the parameter (GUID-7241BE36)
-or the section's win (GUID-FF194F09); which constants can be passed `BY REFERENCE`; and pointers `BY VALUE`. Such
-sections are not executed.
+`run` and `compile` execute them. `PERFORM` and a function give each parameter `BY VALUE` a copy, which is first
+moved as `MOVE` would, and make a parameter `BY REFERENCE` the argument itself; `BY CONTENT` passes a copy of it.
+The section's way wins over that of the statement, as example 6 of GUID-B798A606 says. A parameter without an
+argument gets its default. The `RETURNING` item is moved to the item after `RETURNING` of the `PERFORM`, or is the
+value of the function; functions are performed before their statement, those in arguments first. `DECLARE` gives
+its items their values each time it is executed. A section can perform itself, as the Fibonacci example of
+GUID-5F718DAC does: each `PERFORM` keeps the parameters, the `RETURNING` item and the locals of the section, and what
+its statements use, and gives them back after it. Control which goes on into a parameterized section ends the
+program, as HRLHLHPDF601 does not allow it. The examples of GUID-B798A606 give the output shown there; that of
+example 2 has `i0 =` for `i1 =`, that of example 6 one digit less than `BINARY-LONG` has, and example 4 writes
+`b(a(8,9 + c(5)))` with an output for two arguments, while a comma is only a separator with a space after it
+(HRLHLHCLANU904), so `8,9` is a decimal here. Enterprise Developer 9.0 has the same page; 10.0 and 11.0 have none.
+
+Refused, as GUID-5F718DAC, HRLHLHPDF601, GUID-FF194F09, GUID-7241BE36, GUID-E7356F19, GUID-4987D1E4 and the
+examples of GUID-B798A606 of 9.0 do not tell it, and 10.0 and 11.0 do not have the pages:
+
+- A parameter, `RETURNING` item or `DECLARE` without `AS` (the examples leave it out, and no page gives the type),
+  and `DECLARE` with `OCCURS`, which GUID-E7356F19 only shows for managed COBOL.
+- A section as a function in a statement which can take its value more than once or not at all, such as
+  `PERFORM UNTIL`, `PERFORM VARYING` or `EVALUATE`: GUID-7241BE36 does not tell when it is performed there.
+- A function with a parameter `BY REFERENCE`.
+- An item of the section itself passed to it `BY REFERENCE` or `BY CONTENT`, and `BY CONTENT` from the section
+  itself: performing it again would change what the parameter is.
+- `PERFORM` of a parameterized section with `THRU`, `TIMES`, `UNTIL` or `VARYING`: GUID-4987D1E4 allows only the
+  simple `PERFORM`.
+- Java, which does not keep the items of a section for a `PERFORM` within it.
+
+Not told, and not checked: which constants can be passed `BY REFERENCE`, and pointers `BY VALUE`.
 
 ### Products which programs use
 

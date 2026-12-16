@@ -372,8 +372,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 Parsed, but not executed, and partly not checked:
 
-- Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
-  open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
   is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
   (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
