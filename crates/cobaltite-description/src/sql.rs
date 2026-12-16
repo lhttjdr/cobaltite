@@ -278,7 +278,7 @@ struct Result2 {
 
 /// What comes after `FOR :N`.
 fn without_count(words: &[String]) -> &[String] {
-    const STARTS: [&str; 5] = ["INSERT", "UPDATE", "DELETE", "FETCH", "EXECUTE"];
+    const STARTS: [&str; 6] = ["INSERT", "UPDATE", "DELETE", "FETCH", "EXECUTE", "OPEN"];
     if !words.first().is_some_and(|w| w == "FOR") {
         return words;
     }
@@ -410,24 +410,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             SqlAction::Prepare { .. } if s.describes.is_some() => other = dynamic.clone(),
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => other = Some(self.prepared(name)?),
-            SqlAction::Open { .. } => match &self.cursor().query {
-                Query::Prepared(name) => other = Some(self.prepared(name)?),
-                Query::Text { text, uses } if s.uses.is_empty() => {
-                    values.extend(self.host_values(uses, None)?);
-                    other = Some(text.clone());
-                }
-                // USING gives the values of the host variables of the query, one for one.
-                Query::Text { text, .. } => {
-                    let name = &self.cursor().name;
-                    let Some(declared) = &self.program.declared else { return wrong(format!("the declaration of the cursor {name} is not found")) };
-                    if declared.len() != values.len() {
-                        let (m, n) = (values.len(), declared.len());
-                        return wrong(format!("not supported: OPEN {name} with {m} host variables in USING, but its query has {n}"));
+            SqlAction::Open { .. } => {
+                // The host variable of FOR is not one of USING.
+                let own = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
+                    Some(SqlNumber::Host(_)) => s.uses.split_last().map_or(&s.uses[..], |(_, rest)| rest),
+                    _ => &s.uses[..],
+                };
+                match &self.cursor().query {
+                    Query::Prepared(name) => other = Some(self.prepared(name)?),
+                    Query::Text { text, uses } if own.is_empty() => {
+                        values.extend(self.host_values(uses, None)?);
+                        other = Some(text.clone());
                     }
-                    values = declared.iter().cloned().zip(values.into_iter().map(|(_, v)| v)).collect();
-                    other = Some(text.clone());
+                    // USING gives the values of the host variables of the query, one for one. A table
+                    // gives those of its elements, which go by the name of the host variable of the
+                    // query (G 7-12, 9-21).
+                    Query::Text { text, .. } => {
+                        let name = &self.cursor().name;
+                        let Some(declared) = &self.program.declared else { return wrong(format!("the declaration of the cursor {name} is not found")) };
+                        if declared.len() != own.len() {
+                            let (m, n) = (own.len(), declared.len());
+                            return wrong(format!("not supported: OPEN {name} with {m} host variables in USING, but its query has {n}"));
+                        }
+                        let mut given = values.iter();
+                        let mut renamed = Vec::with_capacity(values.len());
+                        for (name, h) in declared.iter().zip(own) {
+                            let count = if h.occurs.is_some() { used.unwrap_or(1) } else { 1 };
+                            for i in 1..=count {
+                                let Some((_, value)) = given.next() else { break };
+                                let name = if h.occurs.is_some() { format!("{name}({i})") } else { name.clone() };
+                                renamed.push((name, value.clone()));
+                            }
+                        }
+                        renamed.extend(given.cloned());
+                        values = renamed;
+                        other = Some(text.clone());
+                    }
                 }
-            },
+            }
             _ => {}
         }
         // A cursor is at the database of its DECLARE, whose host variable has its value when the

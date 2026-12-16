@@ -1167,3 +1167,36 @@ fn precompiler_options() {
     let text = result.unwrap_err();
     assert!(text.contains("UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)"), "{text}");
 }
+
+/// Pro*COBOL: FOR :n before OPEN tells how many elements of the tables of USING are processed; the
+/// elements go by the name of the host variable of the query (G 7-12, E-51, 9-21).
+#[test]
+fn for_of_open() {
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q}.";
+    let open = |how: &str| {
+        format!("MOVE 'AA' TO NAMES(1). MOVE 'BB' TO NAMES(2). MOVE 'CC' TO NAMES(3). MOVE 2 TO N. {declare} SQL{{{how} OPEN C1 USING :NAMES}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.")
+    };
+    let of = |element: &str, row: &str| answer("SELECT NAME FROM CUST WHERE A = :Q", &format!("with = {{ '{element}' = '{row}' }}\nrows = [['B']]"));
+    let run = |toml: &str, how: &str| {
+        let (out, result, d) = outcome(toml, &source(&open(how)));
+        ((out, result), d)
+    };
+    let (shown, d) = run(&of("Q(2)", "BB"), "FOR :N");
+    assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":Q(1)".to_string(), Some("AA".to_string())), (":Q(2)".to_string(), Some("BB".to_string())), (":N".to_string(), Some("2".to_string()))]);
+    // Without FOR all the elements are used.
+    assert_eq!(run(&of("Q(3)", "CC"), "").0, ("B    \n".to_string(), Ok(0)));
+    // The answer can be for the OPEN itself, with or without the FOR clause.
+    let own = answer("OPEN C1 USING :NAMES", "with = { 'Q(2)' = 'BB' }\nrows = [['C']]");
+    assert_eq!(run(&own, "FOR :N").0, ("C    \n".to_string(), Ok(0)));
+    let why = run(&answer("OPEN C1 USING :NAMES", "with = { 'Q(2)' = 'CC' }\nrows = [['C']]"), "FOR :N").0.1.unwrap_err();
+    assert!(why.contains("has no answer with :Q(1) = AA, :Q(2) = BB, :N = 2 for FOR :N OPEN C1 USING :NAMES"), "{why}");
+    // More than the table has.
+    let too_many = format!("MOVE 'AA' TO NAMES(1). MOVE 4 TO N. {declare} SQL{{FOR :N OPEN C1 USING :NAMES}}.");
+    assert_eq!(outcome(&of("Q(1)", "AA"), &source(&too_many)).1.unwrap_err(), "there are 4 rows, but a table only has 3: FOR :N OPEN C1 USING :NAMES");
+
+    let two = "SQL{DECLARE C2 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q AND B = :Y}.";
+    refused(&format!("{declare} SQL{{FOR :N OPEN C1}}."), "not supported: FOR :N OPEN C1, as it has no tables");
+    refused(&format!("{declare} SQL{{FOR :N OPEN C1 USING :Q}}."), "not supported: FOR :N OPEN C1 USING :Q, as it has no tables");
+    refused(&format!("{two} SQL{{FOR :N OPEN C2 USING :NAMES, :Q}}."), "as only some of its host variables are tables");
+}

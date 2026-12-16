@@ -212,6 +212,10 @@ rows = [["SMITH"]]
 A name in `with` is written as in the statement; one of a table is `"NAMES(2)"`, one in a
 structure `"REC.ID"`. It is an error if the statement does not use it.
 
+In `OPEN ... USING`, the names in `with` are those of the host variables of the query of the cursor. A table
+of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` is the number of `FOR :n OPEN`,
+and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
+
 ### Several rows, and not the next one
 
 `FETCH` with `PRIOR`, `FIRST`, `LAST`, `CURRENT`, `BEFORE`, `AFTER`, `ABSOLUTE` and `RELATIVE` needs a

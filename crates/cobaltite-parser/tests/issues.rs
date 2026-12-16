@@ -946,3 +946,13 @@ fn returning_of_pro_cobol() {
     // The last one has a host variable in what is not known.
     assert_eq!(nodes(&r, "unknown").iter().filter(|u| !u.is_empty()).count(), 1, "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: FOR :n before OPEN (G 7-12, E-51).
+#[test]
+fn for_of_open() {
+    let r = free(&code("EXEC SQL FOR :N OPEN C1 END-EXEC. EXEC SQL FOR :LIMIT OPEN C2 USING :A, :T END-EXEC. EXEC SQL OPEN C3 END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "openStatement"), ["FOR :N OPEN C1", "FOR :LIMIT OPEN C2 USING :A, :T", "OPEN C3"]);
+    assert_eq!(nodes(&r, "arrayRows"), ["FOR :N", "FOR :LIMIT"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

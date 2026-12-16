@@ -386,7 +386,8 @@ impl Lowerer<'_> {
             }
         } else if used > 0 {
             match () {
-                _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement"].contains(&kind) => return no("it has tables"),
+                // The tables of OPEN are those of USING (G 9-21).
+                _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),
                 // With Db2 each row gets those which are not.
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),

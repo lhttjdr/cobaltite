@@ -172,6 +172,8 @@ rows = [["SMITH"]]
 
 `with` の中の名前は文中と同じように書きます。表の要素は `"NAMES(2)"`、構造の中のものは `"REC.ID"` です。文がそれを使わない場合はエラーになります。
 
+`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。
+
 ### 複数の行と、次でない行
 
 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。

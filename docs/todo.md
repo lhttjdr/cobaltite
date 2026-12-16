@@ -77,11 +77,11 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): `COMMIT ... COMMENT` and `FORCE` (E-11); `CALL ... INTO` (E-9, 6-18); `FOR :n
-    OPEN` (7-12, E-51); `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`,
-    `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE`
-    of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27);
-    all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Not understood (checked for each): `COMMIT ... COMMENT` and `FORCE` (E-11); `CALL ... INTO` (E-9, 6-18); `DELETE
+    ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`,
+    `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
+    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
+    statements (E-42 to E-50, 13-8 to 13-18). **parse**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -95,6 +95,10 @@ Statements:
       are used (5-7, E-23, E-40, E-64); the same in its versions of 8.1.5 to 26 and in the FOR clause (7-12). The
       SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
       **run**
+    - `FOR :n OPEN` is refused without tables in `USING`, and with both tables and scalars there. The manual tells
+      only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
+      says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
+      10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
@@ -128,10 +132,11 @@ Dynamic SQL:
 26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
 27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and
     is NOT FOUND without one (G 5-7, E-23, E-40, E-64, 8-15).
+28. Done: `FOR :n OPEN`, which tells how many elements of the tables of `USING` are processed (G 7-12, E-51, 9-21).
 
 Names of tables:
 
-28. Done: a database link after a table or a procedure is told apart from its name (see input.md).
+29. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 

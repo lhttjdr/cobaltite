@@ -647,8 +647,9 @@ def mergeUsing =
 end
 
 def openStatement =
+    [ arrayRows ]                                   # [Pro*COBOL 7-12, E-51]
     OPEN cursorName [inputUsing]
-    
+
   where def inputUsing =  [USING ( parameterList | unknown: --> eof )]  end
 end
 
