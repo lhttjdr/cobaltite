@@ -283,7 +283,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 56 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 57 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](compatibility.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
 
@@ -294,9 +294,9 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 51 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 5 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 52 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 5 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
 
-有十条规则具有仅用于 Micro Focus 的值：
+有十一条规则具有仅用于 Micro Focus 的值：
 
 - `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
@@ -307,6 +307,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `screens = "micro-focus"`：用于屏幕上位置的 `ACCEPT` 和 `DISPLAY`，以及 `SCREEN SECTION`。参见[对它们所知的内容](compatibility.md#micro-focus-的屏幕)。
 - `environment = "micro-focus"`：[命令行和环境](compatibility.md#命令行和环境)。
 - `files.line-sequential = "micro-focus"`：`LINE SEQUENTIAL` 文件按其默认运行时开关处理，即在每个控制字符之前加一个 NUL；读入的制表符变成空格；这样的文件可以以 `I-O` 方式打开，参见[版本与支持情况](compatibility.md#micro-focus-的-line-sequential-文件)。其他方言为 `as-bytes`：控制字符是数据，与 IBM 的手册所述相同。
+- `files.missing-for-update = "created"`：`OPEN I-O` 和 `EXTEND` 把既非 `OPTIONAL` 也非 `NOT OPTIONAL` 的文件当作 `OPTIONAL`，文件不存在时就创建它，状态为 05，这是默认指令 `OPTIONAL-FILE` 的做法。`NOOPTIONAL-FILE` 给出 `"error-for-i-o"`：这时 `I-O` 给出 35，对这样的文件 `EXTEND` 会被拒绝，因为手册在 `OPEN` 中创建文件，而该指令说的不同。其他方言为 `"error"`，两者都给出 35。
 - `display-numbers = "micro-focus"`：`DISPLAY` 对数字显示什么。没有小数点。二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。`COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。`COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
 
 手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
@@ -343,7 +344,7 @@ display-comp-5 = "as-described"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](compatibility.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 56 条规则中的 45 条（不包括 `by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`，以及 Micro Focus 的两条 `comp-5` 和 `screens`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 57 条规则中的 46 条（不包括 `by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`，以及 Micro Focus 的两条 `comp-5` 和 `screens`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
@@ -364,6 +365,7 @@ cobaltite probe out.txt --dialect GC -o our.toml
 - 对于 `max-digits`，只尝试 18、31 和 38。
 - 用于 `accept` 的 `PROBE32` 读取一行输入，该输入必须是 `5`。
 - `PROBE33` 至 `PROBE44` 用于 `run.files` 以及带文件的 `SORT`。它们会生成所需的文件 `PROBEF1`、`PROBEF2` 和 `PROBEX1`，因此请在空文件夹中执行它们。`PROBENO` 必须不存在。在必须在程序之外为文件指定名称的地方（例如 z/OS），除 `PROBENO` 外都需要这样做。`PROBEX1` 是索引文件，带有一个备用键。`PROBE50` 也会生成 `PROBEX1`，并指定 `PROBEX2`，但不打开它。
+- `PROBE61` 用于 `files.missing-for-update`，以 `I-O` 打开 `PROBEN2`，以 `EXTEND` 打开 `PROBEN3`，这两个文件必须不存在，因此在 z/OS 上不需要为它们分配名称。在文件被当作 `OPTIONAL` 的地方，它会创建这两个文件。
 - 无法打开其文件的程序会显示 `NOT MEASURED` 和 `FILE STATUS`，该规则于是属于没有测得的规则。在 z/OS 上，`files.length-of-record` 和 `files.write-without-advancing` 预计会这样：它们的程序把文件再按一个字节的记录读一遍，这只在文件就是字节的地方才行得通。
 - `files.status` 由三种情况得出，尽管它决定的情况更多：写入和读取时的备用键重复，以及对不存在的记录执行 `REWRITE`。记录过大或文件缺失的状态码没有尝试。`files.external-after-cancel` 尝试的是 `CANCEL`，而不是 `INITIAL` 程序的结束。
 
