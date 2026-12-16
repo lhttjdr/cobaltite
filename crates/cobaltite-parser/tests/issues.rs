@@ -1010,13 +1010,19 @@ fn commit_of_pro_cobol() {
     let r = free(&code("EXEC SQL COMMIT COMMENT 'In-doubt trans; notify Order Entry' END-EXEC.
         EXEC SQL COMMIT WORK FORCE '22.31.83', 5 END-EXEC.
         EXEC SQL COMMIT FORCE '22.31.83' END-EXEC.
-        EXEC SQL COMMIT COMMENT 'a' FORCE 'b' END-EXEC.
-        EXEC SQL COMMIT WORK RELEASE END-EXEC."));
+        EXEC SQL COMMIT WORK RELEASE END-EXEC.
+        EXEC SQL COMMIT COMMENT 'a' RELEASE END-EXEC.
+        EXEC SQL COMMIT WORK COMMENT 'b' RELEASE END-EXEC."));
     assert_eq!(complaints(&r), Vec::<String>::new());
-    assert_eq!(nodes(&r, "commitStatement").len(), 5);
-    assert_eq!(nodes(&r, "commitComment"), ["COMMENT 'In-doubt trans; notify Order Entry'", "COMMENT 'a'"]);
-    assert_eq!(nodes(&r, "commitForce"), ["FORCE '22.31.83', 5", "FORCE '22.31.83'", "FORCE 'b'"]);
+    assert_eq!(nodes(&r, "commitStatement").len(), 6);
+    assert_eq!(nodes(&r, "commitComment"), ["COMMENT 'In-doubt trans; notify Order Entry'", "COMMENT 'a'", "COMMENT 'b'"]);
+    assert_eq!(nodes(&r, "commitForce"), ["FORCE '22.31.83', 5", "FORCE '22.31.83'"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    // COMMENT and FORCE are alternatives, and RELEASE follows COMMENT, not FORCE (G E-11).
+    for text in ["COMMIT COMMENT 'a' FORCE 'b'", "COMMIT FORCE 'b' RELEASE"] {
+        let r = free(&code(&format!("EXEC SQL {text} END-EXEC")));
+        assert!(nodes(&r, "unknown").iter().any(|u| !u.is_empty()), "{text} was understood");
+    }
 }
 
 /// Pro*COBOL: the partition of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
@@ -1029,5 +1035,71 @@ fn partition_of_pro_cobol() {
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert_eq!(nodes(&r, "targetPartition"), ["PARTITION (P1)", "PARTITION (P2)", "PARTITION (P3)"]);
     assert_eq!(nodes(&r, "targetTable"), ["EMP PARTITION (P1)", "DEPT PARTITION (P2)", "EMP"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
+
+/// Pro*COBOL: a subquery as the table of INSERT, UPDATE and DELETE (G E-23, E-40, E-64).
+#[test]
+fn subquery_as_the_table() {
+    let r = free(&code("EXEC SQL DELETE FROM (SELECT A, T.B FROM T WHERE A = :N) WHERE B = 1 END-EXEC.
+        EXEC SQL UPDATE (SELECT A FROM T) SET A = 1 END-EXEC.
+        EXEC SQL INSERT INTO (SELECT * FROM U) VALUES (1) END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "targetTable").len(), 2);
+    assert_eq!(nodes(&r, "subquery"), ["(SELECT A, T.B FROM T WHERE A = :N)", "(SELECT A FROM T)", "(SELECT * FROM U)"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
+
+/// Pro*COBOL: EXPLAIN PLAN, AUDIT, NOAUDIT, ANALYZE and COMMENT ON, whose syntax is that of the
+/// SQL Language Reference 23, as the Pro*COBOL Programmer's Guide only names them (Table 2-1).
+#[test]
+fn explain_and_auditing_statements() {
+    let r = free(&code("EXEC SQL EXPLAIN PLAN SET STATEMENT_ID = 'X' INTO PLAN_TABLE FOR SELECT A FROM T WHERE A = :N END-EXEC.
+        EXEC SQL EXPLAIN PLAN FOR UPDATE T SET A = 1 END-EXEC.
+        EXEC SQL AUDIT SELECT TABLE, UPDATE TABLE BY hr, oe WHENEVER NOT SUCCESSFUL END-EXEC.
+        EXEC SQL AUDIT POLICY pol BY USERS WITH GRANTED ROLES DBA, APP_ROLE WHENEVER SUCCESSFUL END-EXEC.
+        EXEC SQL AUDIT SELECT ON hr.employees WHENEVER SUCCESSFUL END-EXEC.
+        EXEC SQL AUDIT CONTEXT NAMESPACE userenv ATTRIBUTES current_user, db_name BY hr END-EXEC.
+        EXEC SQL NOAUDIT SELECT ON hr.employees BY hr WHENEVER NOT SUCCESSFUL END-EXEC.
+        EXEC SQL NOAUDIT POLICY pol BY hr END-EXEC.
+        EXEC SQL ANALYZE TABLE orders PARTITION (P1) COMPUTE STATISTICS FOR ALL INDEXED COLUMNS SIZE 2 END-EXEC.
+        EXEC SQL ANALYZE INDEX inv_ix VALIDATE STRUCTURE CASCADE ONLINE END-EXEC.
+        EXEC SQL ANALYZE TABLE customers LIST CHAINED ROWS INTO chained_rows END-EXEC.
+        EXEC SQL ANALYZE CLUSTER personnel DELETE STATISTICS END-EXEC.
+        EXEC SQL COMMENT ON TABLE hr.employees IS 'People' END-EXEC.
+        EXEC SQL COMMENT ON COLUMN hr.employees.job_id IS 'Job' END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "explainPlanStatement").len(), 2);
+    assert_eq!(nodes(&r, "auditStatement").len(), 4);
+    assert_eq!(nodes(&r, "noauditStatement").len(), 2);
+    assert_eq!(nodes(&r, "analyzeStatement").len(), 4);
+    assert_eq!(nodes(&r, "commentStatement").len(), 2);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
+
+/// Pro*COBOL: EXEC SQL VAR and ARRAYLEN (G 4-34 to 4-36, E-66, 6-12, 6-13).
+#[test]
+fn var_and_arraylen_of_pro_cobol() {
+    let r = free(&data("01 BONUS PIC S9(6)V99 DISPLAY SIGN LEADING SEPARATE OCCURS 100 TIMES.
+        01 MY-DIM PIC S9(9) COMP.
+        01 MY-LONG-VARCHAR.
+            05 UC-LEN PIC S9(9) COMP.
+            05 UC-ARR PIC X(6000).
+        01 BUFFER PIC X(8192).
+        01 NAME-FIELD PIC X(11).
+        01 RAW-NUM PIC X(200).
+        01 ONLY-BUF PIC X(512).
+        EXEC SQL VAR BONUS IS DISPLAY(8,2) END-EXEC.
+        EXEC SQL VAR MY-LONG-VARCHAR IS LONG VARCHAR(6000) END-EXEC.
+        EXEC SQL VAR BUFFER IS LONG RAW CONVBUFSZ IS (1024) END-EXEC.
+        EXEC SQL VAR NAME-FIELD IS STRING (11) END-EXEC.
+        EXEC SQL VAR RAW-NUM IS RAW (200) END-EXEC.
+        EXEC SQL VAR ONLY-BUF CONVBUFSZ (512) END-EXEC.
+        EXEC SQL ARRAYLEN BONUS (MY-DIM) END-EXEC.
+        EXEC SQL ARRAYLEN BONUS (MY-DIM) EXECUTE END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "varStatement").len(), 6);
+    assert_eq!(nodes(&r, "arraylenStatement").len(), 2);
+    assert_eq!(nodes(&r, "externalDataType"), ["DISPLAY", "LONG VARCHAR", "LONG RAW", "STRING", "RAW"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }

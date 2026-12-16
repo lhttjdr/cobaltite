@@ -1,6 +1,6 @@
 # GnuCOBOL のレコード配置
 
-この文書は英語版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `78f4056` です。
+この文書は英語版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
 cobc 3.2 が、デフォルトの構成（`-std=default`）、64 ビットでレコードをどう配置するかを示します。`--dialect GC` はこれに従います：大きさは [GC.toml](../../crates/cobaltite-rules/rules/GC.toml) に、オフセットは [layout.rs](../../crates/cobaltite-semantics/src/layout.rs) にあります。
 

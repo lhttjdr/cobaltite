@@ -90,7 +90,7 @@ fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, 
     let steps: Vec<usize> = (0..p.flow.steps.len()).filter(|&i| is_sql(&p.flow.steps[i].kind)).collect();
     let executed: Vec<Executed> =
         executed.iter().map(|&(n, text, input)| Executed { step: steps[n], text: text.into(), input: input.into() }).collect();
-    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed, oracle: m.pro_cobol });
+    let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &executed, oracle: m.pro_cobol, varchar: m.oracle.varchar });
     let found: Vec<String> = d
         .transfers
         .iter()

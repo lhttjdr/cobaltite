@@ -13,5 +13,6 @@
     "rust-analyzer.cargo.autoreload": false,
     "rust-analyzer.lens.run.enable": false,
     "rust-analyzer.lens.debug.enable": false,
+    "rust-analyzer.testExplorer": false,
     "rustTestExplorer.enable": false
 }

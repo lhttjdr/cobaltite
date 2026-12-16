@@ -589,7 +589,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `LOCK`、`REEL`、`UNIT`、`NO REWIND` 付きの `CLOSE`、`NO REWIND` 付きの `OPEN` | ✔ テープはないので、`REEL` と `UNIT` はファイルを開いたままにし、`FILE STATUS` は 07 になる |
 | `OPTIONAL` ファイル | ✔ |
 | スイッチ：`UPSI-0` から `UPSI-7`、GnuCOBOL では `SWITCH-0` から `SWITCH-36` も | ✔ 最初はオフ、または `--switches` か `--input` の指定どおり |
-| `DISPLAY`、`ACCEPT`、`ADVANCING` のための `SPECIAL-NAMES` の装置名 | ✔ `SYSPUNCH` は不可。`ADVANCING` では、IBM についてここでは次ページへの `C01` と同じ行への `CSP` だけを持つ。その他はプリンタに依存するため。GnuCOBOL ではすべて次ページへ進む |
+| `DISPLAY`、`ACCEPT`、`ADVANCING` のための `SPECIAL-NAMES` の装置名 | ✔ `SYSPUNCH` は不可。`ADVANCING` では、IBM についてここでは次ページへの `C01` と同じ行への `CSP` だけを持つ。その他はプリンタに依存するため。GnuCOBOL ではすべて次ページへ進む。Micro Focus では `C01` から `C12`、`S01` から `S05`、`CSP` が `AFTER ADVANCING 1 LINE` として働く |
 | `SPECIAL-NAMES` の `CLASS` | ✔ 文字は ASCII のもので、その番号も同様 |
 | `READ PREVIOUS` | ✔ GnuCOBOL の索引ファイルについてのみ。上述を参照 |
 | `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL についてのみ。他のプログラムは締め出さない。上述を参照 |

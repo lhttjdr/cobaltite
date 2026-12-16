@@ -12,3 +12,5 @@ apps/cobaltite-gui/src-tauri/gen/schemas/
 # they are from.
 /reference/*
 !/reference/README.md
+# Not a manual, but the checksums of them.
+!/reference/SHA256SUMS

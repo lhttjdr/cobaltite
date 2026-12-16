@@ -110,7 +110,7 @@ fn cursor(exec: &Rc<Tree>, statement: &str) -> Option<String> {
 /// Whether the statement sets SQLCODE and the like; not if it is only for the
 /// precompiler.
 pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
-    const DECLARATIONS: [&str; 7] = [
+    const DECLARATIONS: [&str; 9] = [
         "includeStatement",
         "wheneverStatement",
         "declareCursorStatement",
@@ -118,6 +118,8 @@ pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
         "declareSectionStatement",
         "declareDatabaseStatement",
         "declareStatementStatement",
+        "varStatement",
+        "arraylenStatement",
     ];
     exec.is_node_named("execSQLStatement")
         && first_below(exec, "sqlStatement").is_some_and(|s| !DECLARATIONS.iter().any(|d| s.has_child(d)))

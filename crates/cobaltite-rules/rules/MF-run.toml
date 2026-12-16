@@ -20,10 +20,6 @@
 #   "innermost", but not told for files. Nor would it matter yet: every program with a
 #   declarative for a mode is refused by files.declaratives-after-close.
 # - display-numbers: not for all items, see below.
-# - files.advancing-names: TAB and FORMFEED are told (HRLHLHPDF205, and lhpdf205 of Server
-#   Express 5.0), and C01 to C12 are in the list of names of the mainframe compilers there, but
-#   not what they do. WRITE AFTER POSITIONING puts 1 to 9 and A to C in the record for channels
-#   1 to 12 (HRLHLHPDFC0E), which does not tell what ADVANCING C01 does either.
 # - objects: classes of Micro Focus are its own (native, .NET and JVM COBOL), not as IBM has
 #   them for Java, which is the only other value.
 format = 1
@@ -103,8 +99,14 @@ environment = "micro-focus"
 # - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
 # Programs which show one of these are refused, as nothing was found: COMP-3 with a sign, USAGE
 # DISPLAY with SIGN LEADING which is not separate, and COMP-X. The manuals only tell that these
-# get a separate sign (HRLHLHPDF80D, 12.1.13 of Net Express 3.0, lhpdf80d of Server Express 5.0),
-# not where it goes, and no example shows one. DISPSIGN is only for the dialects of the
+# get a separate sign (HRLHLHPDF80D, 12.1.13 of Net Express 3.0, 12.1.13 of Server Express 2.0
+# (lrpdf8.htm, general rule 1: "When operands in a DISPLAY statement have USAGE other than DISPLAY,
+# or have included signs, they are converted to USAGE DISPLAY with separate sign. The size of the
+# operand is taken as the size after conversion."), lhpdf80d of Server Express 5.0),
+# not where it goes, and no example shows one. A newer search of the same manuals (Net Express 3.0,
+# 3.1, Server Express 1.0, 2.0, Object COBOL 4.1 and 4.1.20 for UNIX) found nothing more on COMP-3
+# with a sign, SIGN LEADING which is not separate, or COMP-X: the COMP-1 and COMP-2 formats
+# (-.9(8)E-99 and -.9(18)E-99, same rule) are the only other thing there. DISPSIGN is only for the dialects of the
 # mainframe (the directive in Enterprise Developer 11.0).
 display-numbers = "micro-focus"
 # So there is no other value for these.
@@ -171,6 +173,12 @@ length-of-record = "micro-focus"
 rest-of-area = "spaces"
 # (HRLHLHPDFC0E)
 write-without-advancing = "next-line"
+# On DOS, Windows and OS/2 a WRITE which references C01 to C12, S01 to S05 or CSP acts as if the
+# AFTER 1 phrase had been specified (the Programmer's Guide of Object COBOL 4.1, prdevc.htm,
+# Function Names and Printer Channels; Windows is assumed, see byte-order). TAB and FORMFEED
+# are function-names there too (HRLHLHPDF205): FORMFEED makes a new page, and TAB is refused,
+# as no page tells what the next vertical tab position is.
+advancing-names = "as-after-1"
 # With the default run-time switches N (on, HRRTRHRTSW0N) and T (off, HRRTRHRTSW0P): a NUL before
 # each character up to x"1F" when written, which is taken away when read; no tabs are written
 # for spaces, but tabs which are read become spaces up to the next tab stop, every 8 columns.
@@ -257,6 +265,7 @@ tables = "by-sequence"
 "run.files.length-of-record" = "manual"
 "run.files.rest-of-area" = "open"
 "run.files.write-without-advancing" = "manual"
+"run.files.advancing-names" = "manual"
 "run.files.line-sequential" = "manual"
 "run.files.missing-for-update" = "manual"
 "run.files.too-large-length" = "manual"

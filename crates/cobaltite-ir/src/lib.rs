@@ -65,7 +65,7 @@ pub use outside::Outside;
 pub use pointers::{Address, Based};
 pub use rules::{file_rules, shape, style, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
-pub use sql::{declared_uses, occurrence, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+pub use sql::{declared_uses, occurrence, AreasUse, ArrayLen, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
 pub use cics::{Cics, CicsArea, CicsCommand, CicsValue, EibKind, InProgram, ANY_KEY, CONDITIONS, EIB, EIB_FIELDS, EIB_SIZE, KEYS};
 
@@ -153,6 +153,9 @@ pub struct Program {
     /// LOW-VALUE are already what they are by it.
     pub collation: Option<Rc<Collation>>,
     pub rules: Rules,
+    /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
+    /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
 }
 
 impl Program {

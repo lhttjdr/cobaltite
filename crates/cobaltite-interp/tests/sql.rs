@@ -1373,9 +1373,10 @@ fn ansi_arrays() {
     let other = open.replace("SQL{FOR :N OPEN c", "SQL{OPEN c");
     let text = run(query, &other).1.unwrap_err();
     assert!(text.contains("the manual says that the sizes must be the same"), "{text}");
-    // A cursor for a statement with RETURNING: OPEN ... INTO DESCRIPTOR gets the rows.
-    let dml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'INSERT INTO EMP ...'\nwith = { 'ENAME-DAT(1)' = 'Tom', 'ENAME-DAT(2)' = 'Dick' }\nrows = [[8001], [8002]]\n";
-    let insert = format!("{values} MOVE 'Tom' TO ENAME-DAT(1). MOVE 'Dick' TO ENAME-DAT(2).
+    // INTO DESCRIPTOR of OPEN is for RETURNING, and the manual does not say which descriptor the host
+    // variables of RETURNING belong to.
+    let dml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'INSERT INTO EMP ...'\nrows = [[8001], [8002]]\n";
+    let insert = format!("{values}
         SQL{{FOR :N ALLOCATE DESCRIPTOR 'in'}}. SQL{{FOR :N ALLOCATE DESCRIPTOR 'out'}}.
         SQL{{PREPARE d FROM :DML-STATEMENT}}.
         SQL{{SET DESCRIPTOR 'in' COUNT = 2}}.
@@ -1387,15 +1388,10 @@ fn ansi_arrays() {
         SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :EMPNO-TYP, LENGTH = :EMPNO-LEN}}.
         SQL{{FOR :N SET DESCRIPTOR 'out' VALUE 1 REF DATA = :EMPNO-OUT}}.
         SQL{{DECLARE d1 CURSOR FOR d}}.
-        SQL{{FOR :N OPEN d1 USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}}.
-        DISPLAY EMPNO-OUT(1). DISPLAY EMPNO-OUT(2). DISPLAY SQLCODE.");
-    assert_eq!(run(dml, &insert), ("+000008001\n+000008002\n+000000000\n".to_string(), Ok(0)));
-    // A returning clause needs REF DATA.
-    let text = run(dml, &insert.replace("VALUE 1 REF DATA = :EMPNO-OUT", "VALUE 1 DATA = :EMPNO-OUT")).1.unwrap_err();
-    assert!(text.contains("requires the REF form of SET DESCRIPTOR"), "{text}");
-    // INTO DESCRIPTOR is for a statement with RETURNING.
-    let text = run(query, &open.replace("SQL{FOR :N OPEN c USING DESCRIPTOR 'in'}", "SQL{FOR :N OPEN c USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}")).1.unwrap_err();
-    assert!(text.contains("INTO DESCRIPTOR is for a statement with RETURNING"), "{text}");
+        SQL{{FOR :N OPEN d1 USING DESCRIPTOR 'in' INTO DESCRIPTOR 'out'}}.");
+    let text = run(dml, &insert).1.unwrap_err();
+    assert!(text.contains("does not say which descriptor the host variables of RETURNING belong to"), "{text}");
+
 }
 /// Pro*COBOL: COMMIT with COMMENT ends the current transaction as COMMIT does; COMMIT FORCE commits
 /// only the in-doubt transaction, and leaves the current one (G E-11, 3-17).
@@ -1418,7 +1414,11 @@ fn commit_of_pro_cobol() {
     let for_update = "SELECT NAME FROM CUST FOR UPDATE";
     assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x'}"), ("A    \n".to_string(), Err(unknown.to_string())));
     assert_eq!(after(for_update, "SQL{COMMIT FORCE '22.31.83'}"), stays);
-    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' FORCE 'y'}"), stays);
+    // RELEASE comes after COMMENT, and is not shown after FORCE (G E-11).
+    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(after(for_update, "SQL{COMMIT WORK COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT WORK RELEASE}"), stays);
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT RELEASE}"), stays);
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
@@ -1427,9 +1427,635 @@ fn commit_of_pro_cobol() {
     refused("SQL{COMMIT COMMENT '123456789012345678901234567890123456789012345678901'}.", "has a comment of 51 characters, of which there can be 50 at most");
     // Fifty characters are allowed.
     assert!(lowered_for(&source("SQL{COMMIT COMMENT '12345678901234567890123456789012345678901234567890'}."), true).is_ok());
-    // The manual does not show RELEASE with COMMENT or FORCE.
-    refused("SQL{COMMIT COMMENT 'x' RELEASE}.", "not understood");
+    // COMMENT and FORCE are alternatives, and RELEASE follows COMMENT, not FORCE.
+    refused("SQL{COMMIT COMMENT 'x' FORCE 'y'}.", "not understood");
+    refused("SQL{COMMIT FORCE 'x' RELEASE}.", "not understood");
     refused("SQL{COMMIT RELEASE FORCE 'x'}.", "not understood");
     let errors = lowered(&source("SQL{COMMIT FORCE '22.31.83'}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: COMMIT FORCE '22.31.83', as COMMENT and FORCE of COMMIT are of Pro*COBOL")), "{errors:?}");
+}
+
+/// Pro*COBOL: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its
+/// base table as that of a view is (G E-23, E-40, E-64). The manual does not allow that for a query
+/// with more than names of columns, one table and a WHERE clause.
+#[test]
+fn subquery_as_the_table() {
+    let run = |procedure: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+        ((out, result), d)
+    };
+    let (shown, d) = run("MOVE 7 TO N. SQL{DELETE FROM (SELECT A FROM T WHERE A = :N) WHERE B = 1}. DISPLAY SQLCODE.");
+    assert_eq!(shown, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
+    assert_eq!(run("SQL{UPDATE (SELECT A FROM T) SET A = :N}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(run("SQL{INSERT INTO (SELECT * FROM U) VALUES (:N)}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(run("SQL{DELETE FROM (SELECT A FROM T WHERE B IN (SELECT B FROM U))}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let why = "as the subquery of its table";
+    refused("SQL{DELETE FROM (SELECT DISTINCT A FROM T)}.", &format!("{why} has DISTINCT"));
+    refused("SQL{DELETE FROM (SELECT A FROM T UNION SELECT A FROM U)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
+    refused("SQL{DELETE FROM (SELECT A FROM T ORDER BY A)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
+    refused("SQL{DELETE FROM (SELECT A FROM T GROUP BY A)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
+    refused("SQL{DELETE FROM (SELECT COUNT(*) FROM T)}.", &format!("{why} has more than names of columns in its list of columns"));
+    refused("SQL{DELETE FROM (SELECT A + 1 FROM T)}.", &format!("{why} has more than names of columns in its list of columns"));
+    refused("SQL{DELETE FROM (SELECT A FROM T, U)}.", &format!("{why} is not a single table"));
+    refused("SQL{DELETE FROM (SELECT A FROM (SELECT A FROM T))}.", &format!("{why} is not a single table"));
+    let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
+}
+
+/// Pro*COBOL: EXPLAIN PLAN, AUDIT, NOAUDIT, ANALYZE and COMMENT ON, whose syntax and what they do
+/// to a transaction are in the SQL Language Reference 23 (chapter 10, and the statements).
+#[test]
+fn explain_and_auditing_statements() {
+    let run = |procedure: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+        ((out, result), d)
+    };
+    let ((shown, result), d) = run("MOVE 7 TO N. SQL{EXPLAIN PLAN SET STATEMENT_ID = 'P' INTO PLAN_TABLE FOR SELECT A FROM T WHERE A = :N}. DISPLAY SQLCODE.");
+    assert_eq!((shown.as_str(), result), ("+0000000000\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "EXPLAIN PLAN SET STATEMENT_ID = 'P' INTO PLAN_TABLE FOR SELECT A FROM T WHERE A = :N");
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
+    for statement in [
+        "EXPLAIN PLAN FOR UPDATE T SET A = 1",
+        "AUDIT SELECT TABLE BY hr",
+        "AUDIT POLICY pol BY USERS WITH GRANTED ROLES DBA",
+        "AUDIT CONTEXT NAMESPACE userenv ATTRIBUTES current_user, db_name BY hr",
+        "NOAUDIT SELECT ON hr.employees WHENEVER SUCCESSFUL",
+        "NOAUDIT POLICY pol BY hr",
+        "ANALYZE TABLE orders PARTITION (P1) COMPUTE STATISTICS FOR ALL INDEXED COLUMNS SIZE 2",
+        "ANALYZE INDEX inv_ix VALIDATE STRUCTURE CASCADE ONLINE",
+        "ANALYZE TABLE customers LIST CHAINED ROWS INTO chained_rows",
+        "ANALYZE CLUSTER personnel DELETE STATISTICS",
+        "COMMENT ON TABLE hr.employees IS 'People'",
+        "COMMENT ON COLUMN hr.employees.job_id IS 'Job'",
+    ] {
+        let ((shown, result), d) = run(&format!("SQL{{{statement}}}. DISPLAY SQLCODE."));
+        assert_eq!((shown.as_str(), result), ("+0000000000\n", Ok(0)), "{statement}");
+        assert_eq!(d.statements()[0].text, statement);
+    }
+
+    // AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and
+    // after themselves, and so close the cursors which a COMMIT closes; EXPLAIN PLAN is one of data
+    // manipulation, and does not.
+    let after = |query: &str, end: &str| {
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer(query, "rows = [['A'], ['B']]"));
+        let text = format!("SQL{{DECLARE C1 CURSOR FOR {query}}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME. {end} SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.");
+        let (out, result, _) = outcome_for(&toml, &source(&text), true);
+        (out, result)
+    };
+    let unknown = |by: &str| {
+        Err(format!("whether the cursor C1 is still open after {by} depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME"))
+    };
+    let for_update = "SELECT NAME FROM CUST FOR UPDATE";
+    for (end, by) in [
+        ("SQL{AUDIT SELECT TABLE}", "AUDIT"),
+        ("SQL{NOAUDIT SELECT TABLE}", "NOAUDIT"),
+        ("SQL{ANALYZE TABLE T COMPUTE STATISTICS}", "ANALYZE"),
+        ("SQL{COMMENT ON TABLE T IS 'x'}", "COMMENT"),
+        ("SQL{EXECUTE IMMEDIATE 'AUDIT SELECT TABLE'}", "AUDIT"),
+        ("SQL{EXECUTE IMMEDIATE 'NOAUDIT SELECT TABLE'}", "NOAUDIT"),
+        ("SQL{EXECUTE IMMEDIATE 'ANALYZE TABLE T COMPUTE STATISTICS'}", "ANALYZE"),
+        ("SQL{EXECUTE IMMEDIATE 'COMMENT ON TABLE T IS ''x'''}", "COMMENT"),
+    ] {
+        assert_eq!(after(for_update, end), ("A    \n".to_string(), unknown(by)), "{end}");
+    }
+    let stays = ("A    \nB    \n".to_string(), Ok(0));
+    assert_eq!(after(for_update, "SQL{EXPLAIN PLAN FOR SELECT A FROM T2}"), stays);
+    assert_eq!(after(for_update, "SQL{EXECUTE IMMEDIATE 'EXPLAIN PLAN FOR SELECT A FROM T2'}"), stays);
+    // A cursor which is not FOR UPDATE stays open across them with MODE=ORACLE.
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{AUDIT SELECT TABLE}"), stays);
+}
+
+/// Oracle dynamic SQL Method 4 of Pro*COBOL (G chapter 11): the SQLDA which the program declares,
+/// SQLADR, SQLNUL and SQLPRC, DESCRIBE BIND VARIABLES FOR, DESCRIBE SELECT LIST FOR, OPEN ... USING
+/// DESCRIPTOR and FETCH ... USING DESCRIPTOR.
+#[test]
+fn oracle_method_4() {
+    let data = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 3 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 SELDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 SELDVAR OCCURS 3 TIMES.
+      10 SELDV PIC S9(9) COMP.
+      10 SELDFMT PIC S9(9) COMP.
+      10 SELDVLN PIC S9(9) COMP.
+      10 SELDFMTL PIC S9(4) COMP.
+      10 SELDVTYP PIC S9(4) COMP.
+      10 SELDI PIC S9(9) COMP.
+      10 SELDH-VNAME PIC S9(9) COMP.
+      10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDI-VNAME PIC S9(9) COMP.
+      10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDFCLP PIC S9(9) COMP.
+      10 SELDFCRCP PIC S9(9) COMP.
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 XBNDDIVNAME. 05 BND-DI-VNAME OCCURS 3 TIMES PIC X(10).
+01 XSELDI. 05 SEL-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XSELDV. 05 SEL-DV OCCURS 3 TIMES PIC X(10).
+01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 DYN-STATEMENT PIC X(80) VALUE "SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS".
+01 J PIC S9(4) COMP.
+01 PRECISION PIC S9(9) COMP.
+01 SCALE PIC S9(9) COMP.
+01 NULL-STATUS PIC S9(9) COMP.
+01 DISPLAY-LENGTH PIC S9(9) COMP.
+"#;
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let procedure = r#"
+MOVE 3 TO SQLDNUM IN BNDDSC.
+MOVE 3 TO SQLDNUM IN SELDSC.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 3
+    MOVE SPACES TO BND-DV(J)
+    MOVE SPACES TO BND-DH-VNAME(J)
+    MOVE SPACES TO BND-DI-VNAME(J)
+    MOVE SPACES TO SEL-DV(J)
+    MOVE SPACES TO SEL-DH-VNAME(J)
+    MOVE 10 TO BNDDH-MAX-VNAMEL(J)
+    MOVE 10 TO BNDDI-MAX-VNAMEL(J)
+    MOVE 10 TO SELDH-MAX-VNAMEL(J)
+    MOVE 0 TO BND-DI(J)
+    MOVE 0 TO SEL-DI(J)
+    CALL "SQLADR" USING BND-DV(J) BNDDV(J)
+    CALL "SQLADR" USING BND-DH-VNAME(J) BNDDH-VNAME(J)
+    CALL "SQLADR" USING BND-DI(J) BNDDI(J)
+    CALL "SQLADR" USING BND-DI-VNAME(J) BNDDI-VNAME(J)
+    CALL "SQLADR" USING SEL-DV(J) SELDV(J)
+    CALL "SQLADR" USING SEL-DH-VNAME(J) SELDH-VNAME(J)
+    CALL "SQLADR" USING SEL-DI(J) SELDI(J)
+END-PERFORM.
+SQL{PREPARE SQLSTMT FROM :DYN-STATEMENT}.
+SQL{DECLARE EMPCURSOR CURSOR FOR SQLSTMT}.
+SQL{DESCRIBE BIND VARIABLES FOR SQLSTMT INTO BNDDSC}.
+DISPLAY SQLDFND IN BNDDSC.
+DISPLAY BNDDH-CUR-VNAMEL(1).
+DISPLAY BND-DH-VNAME(1).
+MOVE SQLDFND IN BNDDSC TO SQLDNUM IN BNDDSC.
+MOVE 1 TO BNDDVTYP(1).
+MOVE "625" TO BND-DV(1).
+MOVE 3 TO BNDDVLN(1).
+SQL{OPEN EMPCURSOR USING DESCRIPTOR BNDDSC}.
+SQL{DESCRIBE SELECT LIST FOR SQLSTMT INTO SELDSC}.
+DISPLAY SQLDFND IN SELDSC.
+MOVE SQLDFND IN SELDSC TO SQLDNUM IN SELDSC.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > SQLDNUM IN SELDSC
+    CALL "SQLNUL" USING SELDVTYP(J) SELDVTYP(J) NULL-STATUS
+    DISPLAY SELDVTYP(J) NULL-STATUS
+    IF SELDVTYP(J) = 2
+        CALL "SQLPRC" USING SELDVLN(J) PRECISION SCALE
+        DISPLAY PRECISION SCALE
+        IF PRECISION = 0
+            MOVE 10 TO DISPLAY-LENGTH
+        ELSE
+            COMPUTE DISPLAY-LENGTH = PRECISION + 2
+        END-IF
+        MOVE DISPLAY-LENGTH TO SELDVLN(J)
+    END-IF
+    MOVE 1 TO SELDVTYP(J)
+END-PERFORM.
+DISPLAY SEL-DH-VNAME(2).
+SQL{FETCH EMPCURSOR USING DESCRIPTOR SELDSC}.
+DISPLAY "[" SEL-DV(1) "]".
+DISPLAY "[" SEL-DV(2) "]".
+DISPLAY "[" SEL-DV(3) "]".
+DISPLAY SEL-DI(1) SEL-DI(2) SEL-DI(3).
+DISPLAY SQLCODE.
+SQL{CLOSE EMPCURSOR}.
+"#;
+    // DESCRIBE SELECT LIST FOR ... is the same as DESCRIBE ... INTO (G 11-17), so both forms run,
+    // with the columns answer by the text of the prepared statement.
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS'\nwith = { 'BONUS' = 625 }\nrows = [['MARTIN', 7654, 482.50]]\n\
+        [[sql]]\nstatement = 'SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS'\ncolumns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'EMPNO', oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 }, { name = 'COMM', oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 1 }]\n";
+    // The manual's example has 482.50 in a NUMBER(7,2) column, coerced to VARCHAR2 with a length of 9,
+    // right-justified: the rows of the description have the number as they write it (482.5), as they
+    // do not tell its scale.
+    let expected = "+000000001\n\
+        +0005\n\
+        BONUS     \n\
+        +000000003\n\
+        +0001+000000001\n\
+        +0002+000000000\n\
+        +000000004+000000000\n\
+        +0002+000000001\n\
+        +000000007+000000002\n\
+        EMPNO     \n\
+        [MARTIN    ]\n\
+        [  7654    ]\n\
+        [    482.5 ]\n\
+        +000000000+000000000+000000000\n\
+        +0000000000\n";
+    let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, expected);
+    let plain = procedure.replace("DESCRIBE SELECT LIST FOR SQLSTMT INTO SELDSC", "DESCRIBE SQLSTMT INTO SELDSC");
+    assert_ne!(plain, procedure);
+    let (out, result, _) = outcome_with(toml, &program(&plain), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, expected);
+}
+
+/// EXECUTE ... USING DESCRIPTOR of Oracle dynamic SQL Method 4 (G 11-17, 11-29, 11-30): a statement
+/// which is not a query, with the values in the bind SQLDA, and FOR :n of host tables.
+#[test]
+fn oracle_method_4_execute() {
+    let data = r#"
+01 BNDDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 BNDDVAR OCCURS 3 TIMES.
+      10 BNDDV PIC S9(9) COMP.
+      10 BNDDFMT PIC S9(9) COMP.
+      10 BNDDVLN PIC S9(9) COMP.
+      10 BNDDFMTL PIC S9(4) COMP.
+      10 BNDDVTYP PIC S9(4) COMP.
+      10 BNDDI PIC S9(9) COMP.
+      10 BNDDH-VNAME PIC S9(9) COMP.
+      10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-VNAME PIC S9(9) COMP.
+      10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 BNDDFCLP PIC S9(9) COMP.
+      10 BNDDFCRCP PIC S9(9) COMP.
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(10).
+01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
+01 TBL. 05 TBL-E OCCURS 2 TIMES PIC X(5).
+01 DYN-STATEMENT PIC X(80) VALUE "DELETE FROM T WHERE ID = :ID".
+01 N PIC S9(4) COMP VALUE 2.
+"#;
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let procedure = r#"
+MOVE 1 TO SQLDNUM IN BNDDSC.
+MOVE 10 TO BNDDH-MAX-VNAMEL(1).
+CALL "SQLADR" USING BND-DV(1) BNDDV(1)
+CALL "SQLADR" USING BND-DH-VNAME(1) BNDDH-VNAME(1)
+SQL{PREPARE S1 FROM :DYN-STATEMENT}.
+SQL{DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC}.
+DISPLAY SQLDFND IN BNDDSC.
+MOVE 1 TO BNDDVTYP(1).
+MOVE "7" TO BND-DV(1).
+MOVE 1 TO BNDDVLN(1).
+SQL{EXECUTE S1 USING DESCRIPTOR BNDDSC}.
+DISPLAY SQLCODE.
+MOVE "100" TO TBL-E(1).
+MOVE "200" TO TBL-E(2).
+MOVE 1 TO BNDDVTYP(1).
+MOVE 5 TO BNDDVLN(1).
+CALL "SQLADR" USING TBL-E(1) BNDDV(1)
+SQL{FOR :N EXECUTE S1 USING DESCRIPTOR BNDDSC}.
+DISPLAY SQLCODE.
+"#;
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'DELETE FROM T WHERE ID = :ID'\nwith = { 'ID' = 7 }\nsqlcode = 0\n\
+        [[sql]]\nstatement = 'DELETE FROM T WHERE ID = :ID'\nwith = { 'ID(1)' = 100, 'ID(2)' = 200 }\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    // SQLDFND = 1 (the placeholder ID); SQLCODE 0 after each EXECUTE, matched by the values.
+    assert_eq!(out, "+000000001\n+0000000000\n+0000000000\n", "{out}");
+}
+
+/// FETCH ... FOR :n USING DESCRIPTOR of Oracle dynamic SQL Method 4: the table of buffers of each
+/// select-list item, one after the other at SELDVLN bytes (G 11-29).
+#[test]
+fn oracle_method_4_fetch_for() {
+    let data = r#"
+01 SELDSC.
+   05 SQLDNUM PIC S9(9) COMP.
+   05 SQLDFND PIC S9(9) COMP.
+   05 SELDVAR OCCURS 2 TIMES.
+      10 SELDV PIC S9(9) COMP.
+      10 SELDFMT PIC S9(9) COMP.
+      10 SELDVLN PIC S9(9) COMP.
+      10 SELDFMTL PIC S9(4) COMP.
+      10 SELDVTYP PIC S9(4) COMP.
+      10 SELDI PIC S9(9) COMP.
+      10 SELDH-VNAME PIC S9(9) COMP.
+      10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDI-VNAME PIC S9(9) COMP.
+      10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+      10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+      10 SELDFCLP PIC S9(9) COMP.
+      10 SELDFCRCP PIC S9(9) COMP.
+01 XSELDV. 05 SEL-DV OCCURS 2 TIMES PIC X(5).
+01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 2 TIMES PIC X(10).
+01 XSELDI. 05 SEL-DI OCCURS 2 TIMES PIC S9(9) COMP.
+01 DYN-STATEMENT PIC X(80) VALUE "SELECT NAME FROM T".
+01 N PIC S9(4) COMP VALUE 2.
+"#;
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    };
+    let procedure = r#"
+MOVE 1 TO SQLDNUM IN SELDSC.
+MOVE 10 TO SELDH-MAX-VNAMEL(1).
+CALL "SQLADR" USING SEL-DV(1) SELDV(1)
+CALL "SQLADR" USING SEL-DH-VNAME(1) SELDH-VNAME(1)
+CALL "SQLADR" USING SEL-DI(1) SELDI(1)
+SQL{PREPARE S1 FROM :DYN-STATEMENT}.
+SQL{DECLARE C1 CURSOR FOR S1}.
+SQL{OPEN C1}.
+SQL{DESCRIBE SELECT LIST FOR S1 INTO SELDSC}.
+MOVE 1 TO SELDVTYP(1).
+MOVE 5 TO SELDVLN(1).
+SQL{FOR :N FETCH C1 USING DESCRIPTOR SELDSC}.
+DISPLAY "[" SEL-DV(1) "]".
+DISPLAY "[" SEL-DV(2) "]".
+DISPLAY SEL-DI(1) SEL-DI(2).
+DISPLAY SQLCODE.
+SQL{CLOSE C1}.
+"#;
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT NAME FROM T'\nrows = [['AAA'], ['BBB']]\n\
+        [[sql]]\nstatement = 'SELECT NAME FROM T'\ncolumns = [{ name = 'NAME', oracle-type = 1, oracle-length = 5, nullable = 0 }]\n";
+    let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, "[AAA  ]\n[BBB  ]\n+000000000+000000000\n+0000000000\n", "{out}");
+}
+
+/// SQLADR, SQLPRC, SQLPR2 and SQLNUL of Pro*COBOL (G 11-10, 11-14, 11-15): precision and scale
+/// in the low and next-higher bytes of the length, the high bit of the datatype code and the NULL
+/// status, and the exceptions of SQLPR2.
+#[test]
+fn oracle_sqlda_routines() {
+    let data = "01 LEN PIC S9(9) COMP. 01 PRECISION PIC S9(9) COMP. 01 SCALE PIC S9(9) COMP.
+        01 TYP PIC S9(4) COMP-5. 01 NULL-STATUS PIC S9(9) COMP.
+        01 BUF. 05 BUF-B PIC X(8). 01 ADDR PIC S9(9) COMP.";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let procedure = r#"
+MOVE 1794 TO LEN.
+CALL "SQLPRC" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+MOVE 1533 TO LEN.
+CALL "SQLPRC" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+MOVE 32385 TO LEN.
+CALL "SQLPRC" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+CALL "SQLPR2" USING LEN PRECISION SCALE.
+DISPLAY PRECISION SCALE.
+MOVE -32766 TO TYP.
+CALL "SQLNUL" USING TYP TYP NULL-STATUS.
+DISPLAY TYP NULL-STATUS.
+MOVE 2 TO TYP.
+CALL "SQLNUL" USING TYP TYP NULL-STATUS.
+DISPLAY TYP NULL-STATUS.
+CALL "SQLADR" USING BUF ADDR.
+IF ADDR = 0 DISPLAY "NO ADDRESS" ELSE DISPLAY "ADDRESS".
+"#;
+    let (out, result, _) = outcome_with("", &program(procedure), Some(OracleOptions::default()));
+    assert_eq!(result, Ok(0), "{out}");
+    // 1794 = 7 * 256 + 2: precision 7, scale 2. 1533 = 5 * 256 + 253: precision 5, scale -3.
+    // 32385 = 126 * 256 + 129: FLOAT or DOUBLE PRECISION (Table 11-4 on 11-15): SQLPRC gives zero,
+    // SQLPR2 gives 126 and -127. -32766 has the high bit set: VARCHAR2 (1) which allows NULL.
+    let expected = "+000000007+000000002\n\
+        +000000005-000000003\n\
+        +000000000+000000000\n\
+        +000000126-000000127\n\
+        +00002+000000001\n\
+        +00002+000000000\n\
+        ADDRESS\n";
+    assert_eq!(out, expected);
+}
+
+/// Pro*COBOL: EXEC SQL VAR equivalences a host variable to an external datatype, which changes
+/// how it is converted (G 4-34 to 4-38, E-66), and ARRAYLEN gives the dimension of a host table
+/// (G 6-12, 6-13).
+#[test]
+fn var_and_arraylen_of_pro_cobol() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    // CHARF keeps trailing blanks on input, VARCHAR2 strips them (G 4-23).
+    let decl = "01 VC PIC X(5) VALUE \"AB   \".
+        EXEC SQL VAR VC IS CHARF END-EXEC.
+        01 VV PIC X(5) VALUE \"AB   \".
+        EXEC SQL VAR VV IS VARCHAR2 END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"UPDATE T SET A = :VC\"\nwith = { VC = \"AB   \" }\nsqlcode = 0\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VV\"\nwith = { VV = \"AB\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{UPDATE T SET A = :VC}. SQL{UPDATE T SET A = :VV}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // RAW sends the bytes as they are, not as the number which they hold (G 4-6).
+    let decl = "01 RN PIC S9(4) COMP VALUE 8257. EXEC SQL VAR RN IS RAW(2) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"UPDATE T SET A = :RN\"\nwith = { RN = \" A\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{UPDATE T SET A = :RN}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // STRING writes a LOW-VALUE after the text, which input stops at (G 4-7).
+    let decl = "01 VS PIC X(6). EXEC SQL VAR VS IS STRING(6) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :VS FROM T\"\nrows = [[\"ABC\"]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VS\"\nwith = { VS = \"ABC\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{SELECT X INTO :VS FROM T}. SQL{UPDATE T SET A = :VS}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // RAW with bytes from the description.
+    let decl = "01 VB PIC X(4). EXEC SQL VAR VB IS RAW(4) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :VB FROM T\"\nrows = [[{ hex = \"41424344\" }]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VB\"\nwith = { VB = \"ABCD\" }\nsqlcode = 0\n";
+    assert_eq!(run(toml, decl, "SQL{SELECT X INTO :VB FROM T}. SQL{UPDATE T SET A = :VB}. DISPLAY SQLCODE."), ("+0000000000\n".to_string(), Ok(0)));
+    // The scale of DISPLAY rounds the value to it (G 4-34).
+    let decl = "01 SAL PIC S9(6)V99 DISPLAY SIGN LEADING SEPARATE. EXEC SQL VAR SAL IS DISPLAY(8,2) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :SAL FROM T\"\nrows = [[3.456]]\n";
+    let procedure = "SQL{SELECT X INTO :SAL FROM T}. IF SAL = 3.46 DISPLAY 'ROUND' END-IF. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("ROUND\n+0000000000\n".to_string(), Ok(0)));
+
+    // With ANSI dynamic SQL, TYPE and LENGTH can be those of the external datatype of VAR
+    // (Table 11-2 on 11-12), which is RAW here instead of the character string of PIC X.
+    let ansi_options = {
+        let given = vec!["DYNAMIC=ANSI".to_string()];
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let decl = "01 V-RAW PIC X(4) VALUE \"ABCD\". EXEC SQL VAR V-RAW IS RAW(4) END-EXEC.
+        01 TYP PIC S9(9) COMP VALUE 23. 01 LEN PIC S9(9) COMP VALUE 4.";
+    let procedure = "SQL{ALLOCATE DESCRIPTOR 'in'}. SQL{PREPARE s FROM 'INSERT INTO T VALUES (?)'}.
+        SQL{SET DESCRIPTOR 'in' COUNT = 1}.
+        SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :TYP, LENGTH = :LEN, DATA = :V-RAW}.
+        SQL{EXECUTE s USING DESCRIPTOR 'in'}. DISPLAY SQLCODE.";
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"INSERT INTO T VALUES (?)\"\nwith = { '?1' = 'ABCD' }\nsqlcode = 0\n";
+    let (out, result, _) = outcome_with(toml, &program(decl, procedure), ansi_options);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+
+    // LONG VARCHAR: a group whose first item is the length and the second the text (G 4-35).
+    let decl = "01 VL. 05 VL-LEN PIC S9(9) COMP. 05 VL-TXT PIC X(5).
+        EXEC SQL VAR VL IS LONG VARCHAR(5) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"SELECT X INTO :VL FROM T\"\nrows = [[\"AB\"]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = :VL\"\nwith = { VL = \"AB\" }\nsqlcode = 0\n";
+    let procedure = "SQL{SELECT X INTO :VL FROM T}. IF VL-LEN = 2 DISPLAY 'LEN2' END-IF. SQL{UPDATE T SET A = :VL}. DISPLAY SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("LEN2\n+0000000000\n".to_string(), Ok(0)));
+
+    // ARRAYLEN: only the dimension which the host variable holds of the table is used (G 6-12).
+    let decl = "01 DIM PIC S9(9) COMP. 01 TBL PIC X(2) OCCURS 5.
+        EXEC SQL ARRAYLEN TBL (DIM) END-EXEC.";
+    let toml = "[[sql]]\nstatement = \"INSERT INTO T1 (A) VALUES (:TBL)\"\nwith = { 'TBL(1)' = 'AA', 'TBL(2)' = 'BB' }\nsqlcode = 0\n";
+    let procedure = "MOVE 2 TO DIM. MOVE 'AA' TO TBL(1). MOVE 'BB' TO TBL(2). MOVE 'CC' TO TBL(3). MOVE 'DD' TO TBL(4). MOVE 'EE' TO TBL(5).
+        SQL{INSERT INTO T1 (A) VALUES (:TBL)}. DISPLAY SQLCODE SQLERRD(3).";
+    assert_eq!(run(toml, decl, procedure), ("+0000000000+0000000002\n".to_string(), Ok(0)));
+
+    // What the manual does not allow is refused.
+    let refused = |declarations: &str, expected: &str| {
+        let errors = lowered_for(&program(declarations, "DISPLAY 'X'."), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("01 DIM2 PIC S9(4) COMP. 01 TBL PIC X OCCURS 2. EXEC SQL ARRAYLEN TBL (DIM2) END-EXEC.", "as the dimension of ARRAYLEN has to be a 4-byte integer host variable");
+    refused("01 DIM PIC S9(9) COMP. 01 ONE PIC X. EXEC SQL ARRAYLEN ONE (DIM) END-EXEC.", "as ARRAYLEN is for a host table");
+    refused("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "as VARCHAR needs at least 3");
+    let errors = lowered_for(&program("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "DISPLAY 'X'."), false).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as VAR is of Pro*COBOL")), "{errors:?}");
+    // With DECLARE_SECTION=YES the VAR itself has to be in a Declare Section (G 4-34).
+    let decl = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+        01 W PIC X(5).
+        EXEC SQL END DECLARE SECTION END-EXEC.
+        EXEC SQL VAR W IS CHARF END-EXEC.";
+    let options = {
+        let given = vec!["DECLARE_SECTION=YES".to_string()];
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let errors = lowered_with(&program(decl, "DISPLAY 'X'."), options).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC SQL VAR has to be in a Declare Section")), "{errors:?}");
+}
+
+/// Pro*COBOL: a group of two items at level 49 is a VARCHAR only with VARCHAR=YES, as the
+/// default is VARCHAR=NO and it is then two host variables (G 4-21, 14-31); and indicators
+/// which are groups, or fewer than the items, or one elementary table for a table of groups
+/// (G 4-20, 7-15).
+#[test]
+fn groups_and_indicators_of_pro_cobol() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |toml: &str, declarations: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(declarations, procedure), true);
+        (out, result)
+    };
+    let decl = "01 V. 49 V-LEN PIC S9(4) COMP. 49 V-TEXT PIC X(5).";
+    // With the default VARCHAR=NO, :V is two host variables.
+    let toml = "[[sql]]\nstatement = \"SELECT A, B INTO :V FROM T\"\nrows = [[2, \"ab\"]]\n";
+    let procedure = "SQL{SELECT A, B INTO :V FROM T}. DISPLAY V-LEN V-TEXT SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("+0002ab   +0000000000\n".to_string(), Ok(0)));
+    // With VARCHAR=YES it is a VARCHAR.
+    let toml = "[[sql]]\nstatement = \"SELECT A INTO :V FROM T\"\nrows = [[\"ab\"]]\n";
+    let procedure = "SQL{SELECT A INTO :V FROM T}. DISPLAY V-LEN '[' V-TEXT ']' SQLCODE.";
+    let (out, result, _) = outcome_with(toml, &program(decl, procedure), options(&["VARCHAR=YES"]));
+    assert_eq!((out.as_str(), result), ("+0002[ab   ]+0000000000\n", Ok(0)));
+    // A VARCHAR of PIC N or PIC G is refused (G 4-21).
+    let decl_n = "01 V. 49 V-LEN PIC S9(4) COMP. 49 V-TEXT PIC N(5).";
+    let errors = lowered_with(&program(decl_n, "SQL{SELECT A INTO :V FROM T}."), options(&["VARCHAR=YES"])).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as a VARCHAR of PIC N or PIC G")), "{errors:?}");
+    let decl_g = "01 V. 49 V-LEN PIC S9(4) COMP. 49 V-TEXT PIC G(5).";
+    let errors = lowered_with(&program(decl_g, "SQL{SELECT A INTO :V FROM T}."), options(&["VARCHAR=YES"])).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as a VARCHAR of PIC N or PIC G")), "{errors:?}");
+
+    // An indicator group for a group, and fewer indicators than items (G 4-20).
+    let decl = "01 DEP. 05 DH PIC X(2). 05 DM PIC X(2).
+        01 DEP-IND. 05 DH-IND PIC S9(4) COMP. 05 DM-IND PIC S9(4) COMP.
+        01 G3. 05 G3A PIC X(2). 05 G3B PIC X(2). 05 G3C PIC X(2).
+        01 G3-IND. 05 G3IA PIC S9(4) COMP. 05 G3IB PIC S9(4) COMP.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B INTO :DEP:DEP-IND FROM T\"\nrows = [[\"AB\", { null = true }]]\n\
+        [[sql]]\nstatement = \"SELECT A, B, C INTO :G3:G3-IND FROM T\"\nrows = [[\"a1\", { null = true }, \"c3\"]]\n";
+    let procedure = "MOVE SPACES TO DM G3B.
+        SQL{SELECT A, B INTO :DEP:DEP-IND FROM T}. DISPLAY '[' DH ']' '[' DM ']' DH-IND DM-IND.
+        SQL{SELECT A, B, C INTO :G3:G3-IND FROM T}. DISPLAY '[' G3A ']' '[' G3B ']' '[' G3C ']' G3IA G3IB.";
+    assert_eq!(run(toml, decl, procedure), ("[AB][  ]+0000-0001\n[a1][  ][c3]+0000-0001\n".to_string(), Ok(0)));
+
+    // One elementary indicator table for a table of groups (G 7-15).
+    let decl = "01 EG OCCURS 2 TIMES. 05 EGA PIC X(2). 05 EGB PIC X(2).
+        01 EG-IND PIC S9(4) COMP OCCURS 2 TIMES.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B INTO :EG:EG-IND FROM T\"\nrows = [[\"x1\", \"y1\"], [\"x2\", \"y2\"]]\n";
+    let procedure = "SQL{SELECT A, B INTO :EG:EG-IND FROM T}. DISPLAY EGA(1) EGB(1) EG-IND(1) EGA(2) EGB(2) EG-IND(2) SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("x1y1+0000x2y2+0000+0000000000\n".to_string(), Ok(0)));
+
+    // An indicator group table with fewer indicators than the group items.
+    let decl = "01 GT OCCURS 2 TIMES. 05 GA PIC X(2). 05 GB PIC X(2). 05 GC PIC X(2).
+        01 GIT OCCURS 2 TIMES. 10 GIT-A PIC S9(4) COMP. 10 GIT-B PIC S9(4) COMP.";
+    let toml = "[[sql]]\nstatement = \"SELECT A, B, C INTO :GT:GIT FROM T\"\nrows = [[\"a1\", { null = true }, \"c1\"], [\"a2\", \"b2\", \"c2\"]]\n";
+    let procedure = "MOVE SPACES TO GB(1).
+        SQL{SELECT A, B, C INTO :GT:GIT FROM T}. DISPLAY GA(1) GB(1) GC(1) GIT-A(1) GIT-B(1) GA(2) GB(2) GC(2) GIT-A(2) GIT-B(2) SQLCODE.";
+    assert_eq!(run(toml, decl, procedure), ("a1  c1+0000-0001a2b2c2+0000+0000+0000000000\n".to_string(), Ok(0)));
+}
+
+/// Pro*COBOL: a WHENEVER holds to the end of the source file, also for the SQL statements of the
+/// program units after it (G 8-15, E-69). The action is put at the statement, so its paragraph is
+/// one of the program with the statement.
+#[test]
+fn whenever_across_programs() {
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.
+        PROCEDURE DIVISION.
+        SQL{WHENEVER SQLERROR GOTO ERR}.
+        CALL 'I'. DISPLAY 'BACK'. STOP RUN.
+        ERR. DISPLAY 'ERR-M'. STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. I. PROCEDURE DIVISION.
+        SQL{DELETE FROM T1}. DISPLAY 'I GOES ON'.
+        GOBACK.
+        ERR. DISPLAY 'ERR-I'. GOBACK.
+        END PROGRAM I. END PROGRAM M.";
+    let text = text.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    let toml = answer("DELETE FROM T1", "sqlcode = -1");
+    let (out, result, _) = outcome_for(&toml, &text, true);
+    assert_eq!((out.as_str(), result), ("ERR-I\nBACK\n", Ok(0)));
+
+    // Another WHENEVER for the same outcome replaces it, also across the program units.
+    let reset = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.
+        PROCEDURE DIVISION.
+        EXEC SQL WHENEVER SQLERROR GOTO ERR END-EXEC.
+        CALL 'I'. DISPLAY 'BACK'. STOP RUN.
+        ERR. DISPLAY 'ERR-M'. STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. I. PROCEDURE DIVISION.
+        EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+        EXEC SQL DELETE FROM T1 END-EXEC. DISPLAY 'I GOES ON'.
+        GOBACK.
+        ERR. DISPLAY 'ERR-I'. GOBACK.
+        END PROGRAM I. END PROGRAM M.";
+    let (out, result, _) = outcome_for(&toml, reset, true);
+    assert_eq!((out.as_str(), result), ("I GOES ON\nBACK\n", Ok(0)));
 }

@@ -44,6 +44,14 @@ pub struct Sql<P> {
     pub using_ansi: Option<AnsiDescriptor<P>>,
     /// For Pro*COBOL with DYNAMIC=ANSI: INTO [SQL] DESCRIPTOR of EXECUTE, OPEN and FETCH.
     pub into_ansi: Option<AnsiDescriptor<P>>,
+    /// For Pro*COBOL: the SQLDA of Oracle dynamic SQL Method 4 which DESCRIBE ... INTO names,
+    /// with `true` if it is DESCRIBE BIND VARIABLES (Pro*COBOL Programmer's Guide, chapter 11).
+    pub describes_oracle: Option<(OracleSqlda<P>, bool)>,
+    /// For Pro*COBOL: USING DESCRIPTOR of OPEN and EXECUTE with an SQLDA of Oracle dynamic SQL
+    /// Method 4.
+    pub using_oracle: Option<OracleSqlda<P>>,
+    /// For Pro*COBOL: USING DESCRIPTOR of FETCH with an SQLDA of Oracle dynamic SQL Method 4.
+    pub into_oracle: Option<OracleSqlda<P>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -122,6 +130,43 @@ pub struct Descriptor<P> {
     pub binary_floats: bool,
 }
 
+/// An SQLDA of Oracle dynamic SQL Method 4, which the program declares in COBOL (Pro*COBOL
+/// Programmer's Guide, Figure 11-1 on 11-4). The items which hold addresses are numbers, which
+/// `CALL "SQLADR"` sets. The places are those of the first item of the table: [`Occurrence`]
+/// gives the others.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct OracleSqlda<P> {
+    /// SQLDNUM: the most items which DESCRIBE can put there.
+    pub room: P,
+    /// SQLDFND: what DESCRIBE found, and its negative if there are more than SQLDNUM.
+    pub found: P,
+    /// How many occurrences the table of the items (SELDVAR or BNDDVAR) has.
+    pub dimension: u64,
+    /// SELDV / BNDDV: the address of the data buffer.
+    pub value: P,
+    /// SELDFMT / BNDDFMT: the address of the conversion format.
+    pub fmt: P,
+    /// SELDVLN / BNDDVLN: the length of the data buffer, or for NUMBER its precision and scale.
+    pub vlen: P,
+    /// SELDFMTL / BNDDFMTL: the length of the conversion format.
+    pub fmt_len: P,
+    /// SELDVTYP / BNDDVTYP: the datatype code, and for a select-list column the NULL status.
+    pub kind: P,
+    /// SELDI / BNDDI: the address of the indicator.
+    pub indicator: P,
+    /// SELDH-VNAME / BNDDH-VNAME: the address of the buffer of the name.
+    pub name: P,
+    /// SELDH-MAX-VNAMEL / BNDDH-MAX-VNAMEL: how long that buffer is.
+    pub name_max: P,
+    /// SELDH-CUR-VNAMEL / BNDDH-CUR-VNAMEL: the length of the name which DESCRIBE put there.
+    pub name_len: P,
+    /// SELDI-VNAME / BNDDI-VNAME: the address, the length and the maximum length of the
+    /// buffer of the indicator's name, if the SQLDA has them.
+    pub indicator_name: Option<P>,
+    pub indicator_name_max: Option<P>,
+    pub indicator_name_len: Option<P>,
+}
+
 /// A descriptor of ANSI dynamic SQL of Pro*COBOL (Programmer's Guide 10.2, chapter 10), by
 /// its scope and its name.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -184,6 +229,10 @@ pub struct Host<P> {
     /// How many there are, if it is a table. The last subscript of its places tells
     /// which one it is, and is 1 here.
     pub occurs: Option<u64>,
+    /// What EXEC SQL VAR gave it (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-36).
+    pub external: Option<External>,
+    /// What EXEC SQL ARRAYLEN says how many elements of a table are used (G 6-12, 6-13).
+    pub arraylen: Option<ArrayLen<P>>,
 }
 
 impl<P: Occurrence> Host<P> {
@@ -194,8 +243,153 @@ impl<P: Occurrence> Host<P> {
             value: self.value.occurrence(n),
             indicator: self.indicator.as_ref().map(|p| p.occurrence(n)),
             occurs: None,
+            external: self.external.clone(),
+            arraylen: None,
         }
     }
+}
+
+/// The dimension of a host table from EXEC SQL ARRAYLEN.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ArrayLen<P> {
+    /// The host variable which stores the dimension.
+    pub dimension: P,
+    /// With the keyword EXECUTE (G 6-13).
+    pub execute: bool,
+}
+
+/// The external datatypes which EXEC SQL VAR assigns (G Table 4-2 on 4-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ExternalType {
+    Char,
+    CharF,
+    CharZ,
+    Date,
+    Decimal,
+    Display,
+    DisplayTrailing,
+    Float,
+    Integer,
+    Long,
+    LongRaw,
+    LongVarchar,
+    LongVarraw,
+    Number,
+    OverpunchLeading,
+    OverpunchTrailing,
+    Raw,
+    Rowid,
+    String,
+    Unsigned,
+    UnsignedDisplay,
+    Varchar,
+    Varchar2,
+    Varnum,
+    Varraw,
+}
+
+impl ExternalType {
+    /// The code of Table 4-2 on page 4-3. CHAR is 96 here, as PICX=CHARF is the default (4-23).
+    pub fn code(self) -> i32 {
+        match self {
+            ExternalType::Char | ExternalType::CharF => 96,
+            ExternalType::CharZ => 97,
+            ExternalType::Date => 12,
+            ExternalType::Decimal => 7,
+            ExternalType::Display => 91,
+            ExternalType::DisplayTrailing => 152,
+            ExternalType::Float => 4,
+            ExternalType::Integer => 3,
+            ExternalType::Long => 8,
+            ExternalType::LongRaw => 24,
+            ExternalType::LongVarchar => 94,
+            ExternalType::LongVarraw => 95,
+            ExternalType::Number => 2,
+            ExternalType::OverpunchLeading => 172,
+            ExternalType::OverpunchTrailing => 154,
+            ExternalType::Raw => 23,
+            ExternalType::Rowid => 11,
+            ExternalType::String => 5,
+            ExternalType::Unsigned => 68,
+            ExternalType::UnsignedDisplay => 153,
+            ExternalType::Varchar => 9,
+            ExternalType::Varchar2 => 1,
+            ExternalType::Varnum => 6,
+            ExternalType::Varraw => 15,
+        }
+    }
+
+    /// The name of Table 4-2.
+    pub fn name(self) -> &'static str {
+        match self {
+            ExternalType::Char => "CHAR",
+            ExternalType::CharF => "CHARF",
+            ExternalType::CharZ => "CHARZ",
+            ExternalType::Date => "DATE",
+            ExternalType::Decimal => "DECIMAL",
+            ExternalType::Display => "DISPLAY",
+            ExternalType::DisplayTrailing => "DISPLAY TRAILING",
+            ExternalType::Float => "FLOAT",
+            ExternalType::Integer => "INTEGER",
+            ExternalType::Long => "LONG",
+            ExternalType::LongRaw => "LONG RAW",
+            ExternalType::LongVarchar => "LONG VARCHAR",
+            ExternalType::LongVarraw => "LONG VARRAW",
+            ExternalType::Number => "NUMBER",
+            ExternalType::OverpunchLeading => "OVERPUNCH LEADING",
+            ExternalType::OverpunchTrailing => "OVERPUNCH TRAILING",
+            ExternalType::Raw => "RAW",
+            ExternalType::Rowid => "ROWID",
+            ExternalType::String => "STRING",
+            ExternalType::Unsigned => "UNSIGNED",
+            ExternalType::UnsignedDisplay => "UNSIGNED DISPLAY",
+            ExternalType::Varchar => "VARCHAR",
+            ExternalType::Varchar2 => "VARCHAR2",
+            ExternalType::Varnum => "VARNUM",
+            ExternalType::Varraw => "VARRAW",
+        }
+    }
+
+    /// The bytes of the length field which the host variable has, or `None` if it has none.
+    pub fn varying(self) -> Option<usize> {
+        match self {
+            ExternalType::Varchar | ExternalType::Varraw => Some(2),
+            ExternalType::LongVarchar | ExternalType::LongVarraw => Some(4),
+            _ => None,
+        }
+    }
+
+    /// Whether it is a character string which is not numeric.
+    pub fn is_text(self) -> bool {
+        matches!(
+            self,
+            ExternalType::Char
+                | ExternalType::CharF
+                | ExternalType::CharZ
+                | ExternalType::Long
+                | ExternalType::LongVarchar
+                | ExternalType::String
+                | ExternalType::Varchar
+                | ExternalType::Varchar2
+        )
+    }
+
+    /// Whether it is binary data.
+    pub fn is_raw(self) -> bool {
+        matches!(self, ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw)
+    }
+}
+
+/// What EXEC SQL VAR gives a host variable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct External {
+    pub kind: ExternalType,
+    /// The length or precision and scale which the VAR statement gives.
+    pub length: Option<u64>,
+    pub precision: Option<i64>,
+    pub scale: Option<i64>,
+    /// CONVBUFSZ, which only tells the runtime how large its conversion buffer is (4-36).
+    pub conv_buffer: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -343,6 +537,31 @@ impl<P> Sql<P> {
             describes_ansi: self.describes_ansi.as_ref().map(|(d, is_input)| (d.map(f), *is_input)),
             using_ansi: self.using_ansi.as_ref().map(|d| d.map(f)),
             into_ansi: self.into_ansi.as_ref().map(|d| d.map(f)),
+            describes_oracle: self.describes_oracle.as_ref().map(|(d, is_bind)| (d.map(f), *is_bind)),
+            using_oracle: self.using_oracle.as_ref().map(|d| d.map(f)),
+            into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
+        }
+    }
+}
+
+impl<P> OracleSqlda<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> OracleSqlda<Q> {
+        OracleSqlda {
+            room: f(&self.room),
+            found: f(&self.found),
+            dimension: self.dimension,
+            value: f(&self.value),
+            fmt: f(&self.fmt),
+            vlen: f(&self.vlen),
+            fmt_len: f(&self.fmt_len),
+            kind: f(&self.kind),
+            indicator: f(&self.indicator),
+            name: f(&self.name),
+            name_max: f(&self.name_max),
+            name_len: f(&self.name_len),
+            indicator_name: self.indicator_name.as_ref().map(&mut *f),
+            indicator_name_max: self.indicator_name_max.as_ref().map(&mut *f),
+            indicator_name_len: self.indicator_name_len.as_ref().map(&mut *f),
         }
     }
 }
@@ -461,7 +680,14 @@ impl<P> SqlText<P> {
 
 impl<P> Host<P> {
     pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Host<Q> {
-        Host { name: self.name.clone(), value: self.value.map(f), indicator: self.indicator.as_ref().map(&mut *f), occurs: self.occurs }
+        Host {
+            name: self.name.clone(),
+            value: self.value.map(f),
+            indicator: self.indicator.as_ref().map(&mut *f),
+            occurs: self.occurs,
+            external: self.external.clone(),
+            arraylen: self.arraylen.as_ref().map(|a| ArrayLen { dimension: f(&a.dimension), execute: a.execute }),
+        }
     }
 }
 

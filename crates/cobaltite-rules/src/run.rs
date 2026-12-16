@@ -304,6 +304,20 @@ pub enum SameArea {
     Storage,
 }
 
+/// What ADVANCING with a name for a channel of the printer does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum AdvancingNames {
+    /// To the channel which the name says, or with CSP nowhere. IBM has only C01 here, for
+    /// the next page; what the others do depends on the printer.
+    ByName,
+    /// To the next page, whatever the name is.
+    Page,
+    /// As AFTER ADVANCING 1 LINE, whatever BEFORE or AFTER the statement has. Micro Focus
+    /// has this for C01 to C12, S01 to S05 and CSP on DOS, Windows and OS/2 (the
+    /// Programmer's Guide of Object COBOL 4.1, prdevc.htm).
+    AsAfterOne,
+}
+
 /// What OPEN I-O and EXTEND do with a file which is neither OPTIONAL nor NOT OPTIONAL and
 /// is not there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -345,7 +359,7 @@ const SELDOM_NEEDED: Run = Run {
     finds_files_before_modes: Some(false),
     external_files_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
-    channels_are_pages: Some(false),
+    advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),
     shares_sort_return: Some(false),
     has_java_objects: Some(false),
@@ -616,9 +630,12 @@ run_rules! {
     cancel_closes_externals: bool = "files.external-after-cancel", |v| choice(v, &[("open", false), ("closed", true)]);
     /// See [`SameArea`].
     same_area: SameArea = "files.same-area", |v| choice(v, &[("no-effect", SameArea::NoEffect), ("record-area-if-keyed", SameArea::RecordAreaIfKeyed), ("storage", SameArea::Storage)]);
-    /// ADVANCING with any name for a channel of the printer goes to the next page.
-    /// Otherwise to that channel, or with CSP nowhere.
-    channels_are_pages: bool = "files.advancing-names", |v| choice(v, &[("by-name", false), ("page", true)]);
+    /// See [`AdvancingNames`].
+    advancing_names: AdvancingNames = "files.advancing-names", |v| choice(v, &[
+        ("by-name", AdvancingNames::ByName),
+        ("page", AdvancingNames::Page),
+        ("as-after-1", AdvancingNames::AsAfterOne),
+    ]);
     /// In a file with LINAGE each record is a whole line, also with AFTER
     /// ADVANCING, which then is like BEFORE. Otherwise AFTER moves first.
     pages_have_whole_lines: bool = "files.lines-of-page", |v| choice(v, &[("by-advancing", false), ("whole", true)]);

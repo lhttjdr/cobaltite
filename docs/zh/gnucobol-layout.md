@@ -1,6 +1,6 @@
 # GnuCOBOL 的记录布局
 
-本文是英文版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) 的翻译，以英文版为准；译自提交 `78f4056`。
+本文是英文版 [`docs/gnucobol-layout.md`](../gnucobol-layout.md) 的翻译，以英文版为准；译自提交 `5bec3e5e`。
 
 cobc 3.2 在其默认配置（`-std=default`）、64 位下如何布局记录。这就是 `--dialect GC` 所遵循的：大小在 [GC.toml](../../crates/cobaltite-rules/rules/GC.toml) 中，偏移在 [layout.rs](../../crates/cobaltite-semantics/src/layout.rs) 中。
 

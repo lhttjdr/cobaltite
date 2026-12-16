@@ -161,6 +161,14 @@ impl Memory for Storage<'_> {
         Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
     }
 
+    fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Spot, Wrong> {
+        let range = self.addresses.storage_at(address, name)?;
+        if range.len() < size {
+            return Err(Wrong::Text(addresses::fewer_bytes(name, size, range.len())));
+        }
+        Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
+    }
+
     fn part_of(&self, p: &Spot, offset: usize, size: usize, kind: Kind) -> Spot {
         match p {
             Spot::At { ptr, name, step, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone(), step: *step },

@@ -1,6 +1,6 @@
 # プログラムの入力の記述
 
-この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `1255b78b` です。
+この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
 `cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、`ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
 
@@ -209,7 +209,7 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 ### Pro*COBOL の記述子
 
-`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します： `ALLOCATE`、 `DEALLOCATE`、 `SET`、 `GET DESCRIPTOR`、 `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE`、 `OPEN`、 `FETCH` の `USING` または `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。このオプションがなければ拒否されます。記述子はプログラムの実行中ずっと存在し、 `GLOBAL` のものはすべてのファイルから、 `LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
+`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します：`ALLOCATE`、`DEALLOCATE`、`SET`、`GET DESCRIPTOR`、`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE` と `OPEN` の `USING [SQL] DESCRIPTOR`、および `FETCH` の `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。`EXECUTE` と `OPEN` の `INTO DESCRIPTOR` は拒否されます：マニュアルは `RETURNING` のホスト変数がどの記述子に属するかを述べていません。このオプションがなければ拒否されます。記述子はプログラムの実行中ずっと存在し、`GLOBAL` のものはすべてのファイルから、`LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
 
 `DESCRIBE OUTPUT` には `columns` を持つ回答が必要で、各列にデータベースが示す内容を書きます：
 
@@ -222,7 +222,9 @@ columns = [
 ]
 ```
 
-`oracle-type` はデータベースが返す型コードです： `TYPE_CODE=ORACLE` では Oracle の型、 `TYPE_CODE=ANSI` では Table 10-1 の ANSI コードまたは Oracle コードの負の値です。 `oracle-length` は `LENGTH` で、NCHAR では文字数、それ以外はバイト数です。ほかは任意です： `precision`、 `scale`、 `nullable`（列が NULL を持てるなら 1）、 `octet-length`、 `internal-length`、 `character-set`、 `national-character`（NCHAR または NVARCHAR2 なら 2、文字列の列なら 1、それ以外は 0）。列には Db2 の `type` と `length` か、これらのいずれか一方だけを指定します。 `DESCRIBE INPUT` は `COUNT` とホスト変数の名前（文のテキストに書かれているとおり）を返します。
+`oracle-type` はデータベースが返す型コードです：`TYPE_CODE=ORACLE` では Oracle の型、`TYPE_CODE=ANSI` では Table 10-1 の ANSI コードまたは Oracle コードの負の値です。`oracle-length` は `LENGTH` で、NCHAR では文字数、それ以外はバイト数です。ほかは任意です：`precision`、`scale`、`nullable`（列が NULL を持てるなら 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR または NVARCHAR2 なら 2、文字列の列なら 1、それ以外は 0）。列には Db2 の `type` と `length` か、これらかのどちらかを書き、両方は書きません。`DESCRIBE INPUT` は `COUNT` とバインド変数の名前（文のテキストに書かれているとおり）を返します。
+
+Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する集団項目で、名前にはコロンも引用符も付けません： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`、および `OPEN`、 `EXECUTE`、 `FETCH` の `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2、第 11 章。未対応の点は `docs/todo.md` #22 を参照）。 `DESCRIBE BIND VARIABLES FOR` は準備済み文のテキストからプレースホルダの名前を得るので、回答は要りません。 `DESCRIBE SELECT LIST FOR` は `DESCRIBE OUTPUT` と同じく `columns` を持つ回答が必要で、SQLDA では `nullable` が必須、NUMBER の列では `precision` と `scale` も必要です。 `OPEN` と `EXECUTE ... USING DESCRIPTOR` は SQLDA が指すバッファからバインド変数の値を読み、文のテキストにある名前で回答を照合します。 `FETCH ... USING DESCRIPTOR` は SQLDA の型と長さに従って行をそれらのバッファへ入れます。
 
 ### 一つのソースのプログラム
 

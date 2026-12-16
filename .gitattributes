@@ -2,3 +2,7 @@
 tools/golden-parser/expected/** -text
 
 tools/golden-parser/*.tsv -text
+
+# The checksums are of their bytes too.
+reference/README.md -text
+reference/SHA256SUMS -text

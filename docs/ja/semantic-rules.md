@@ -1,6 +1,6 @@
 # ファイルに書かれた意味の規則
 
-この文書は英語版 [`docs/semantic-rules.md`](../semantic-rules.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `f6f4cc1` です。
+この文書は英語版 [`docs/semantic-rules.md`](../semantic-rules.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
 
 **状態**：記憶域、転記と比較、実行時に起こること、およびその他いくつかのものについて規則ファイルがあります。[作業の順序](#作業の順序)を参照してください。残りは提案です。まだ決めるべきことは[決定事項](#決定事項)にあります。
 
@@ -294,13 +294,14 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) は `--dialect ISO:1985`、つまり COBOL 85 規格のためのものです。規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。関数の追補はその本文にはありません。これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../todo.md#the-cobol-85-test-suite)。
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、そのうち 52 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 5 つはわかっておらず、ファイルにその理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、そのうち 53 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 4 つはわかっておらず、ファイルにその理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
 
-11 個の規則は、Micro Focus だけのための値を持ちます：
+12 個の規則は、Micro Focus だけのための値を持ちます：
 
 - `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
 - `files.length-of-record = "micro-focus"`：長さの異なるレコードを持つファイルは独自のヘッダを持ちます。
 - `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。
+- `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
 - `comp-5 = "wraps"`（`COMP-5` と `COMP-X` 用）：PICTURE に符号がなくても負の数を 2 の補数として受け取り、サイズエラーがあるかどうかは PICTURE の桁によります。

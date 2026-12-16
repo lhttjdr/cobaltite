@@ -54,6 +54,9 @@ pub(crate) struct Texts<'a> {
     open: RefCell<HashMap<Question, bool>>,
     /// How much more to try.
     left: Shared<usize>,
+    /// Whether the SQL is that of Pro*COBOL, and whether VARCHAR=YES (G 4-21, 14-31).
+    oracle: bool,
+    varchar: bool,
 }
 
 /// Where an item is given a value.
@@ -82,7 +85,7 @@ struct Build {
 }
 
 impl<'a> Texts<'a> {
-    pub fn new(programs: &'a [Program], id: ProgramId) -> Texts<'a> {
+    pub fn new(programs: &'a [Program], id: ProgramId, oracle: bool, varchar: bool) -> Texts<'a> {
         let p = &programs[id];
         let resolved = |r: &Reference| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None };
         Texts {
@@ -93,6 +96,8 @@ impl<'a> Texts<'a> {
             back: Back::new(&p.flow),
             open: RefCell::default(),
             left: Shared::new(0),
+            oracle,
+            varchar,
         }
     }
 
@@ -106,6 +111,19 @@ impl<'a> Texts<'a> {
         inside.into_iter().find_map(|c| self.target(&c))
     }
 
+    /// Whether the two items of a group are those of a VARCHAR: PIC X(n) VARYING, or the
+    /// implicit group at level 49 which is one only with VARCHAR=YES, or for another precompiler
+    /// than Pro*COBOL (G 4-21, 14-31).
+    fn is_varying(&self, group: ItemId, length: ItemId, text: ItemId) -> bool {
+        let items = &self.p.items;
+        let varying_clause = items[length].is_varying_part() && items[text].is_varying_part();
+        let implicit = items[length].level == 49
+            && items[text].level == 49
+            && items[group].level <= 48
+            && (!self.oracle || self.varchar);
+        varying_clause || implicit
+    }
+
     /// What can be in an item when a step is executed. `None` stands for a text
     /// of which nothing is known. Never empty.
     pub fn at(&self, name: &Rc<Tree>, step: StepId) -> Vec<Option<String>> {
@@ -114,7 +132,7 @@ impl<'a> Texts<'a> {
             Some(Target { program, definition: Definition::Item(i) }) if program == self.id => {
                 // Of a VARCHAR, which has its length first, only the text.
                 let text = match self.p.items[i].children[..] {
-                    [_, text] if self.p.items[text].level == 49 || self.p.items[text].is_varying_part() => text,
+                    [length, text] if self.is_varying(i, length, text) => text,
                     _ => i,
                 };
                 self.before(text, step)

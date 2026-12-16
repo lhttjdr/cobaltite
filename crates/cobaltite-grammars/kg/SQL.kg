@@ -50,6 +50,8 @@ def sqlStatement =
     | callStatement
     | associateLocatorsStatement
     | allocateCursorStatement
+    | varStatement
+    | arraylenStatement
     | withSelectStatement
     
     | alterStatement
@@ -59,6 +61,11 @@ def sqlStatement =
     | truncateStatement
     | grantStatement
     | revokeStatement
+    | explainPlanStatement
+    | auditStatement
+    | noauditStatement
+    | analyzeStatement
+    | commentStatement
     | signalStatement
     | locatorStatement
 
@@ -432,7 +439,7 @@ def selectStatement =
 end
 
 def insertStatement =
-    [ arrayRows ] INSERT INTO tableName [ targetPartition ]
+    [ arrayRows ] INSERT INTO ( tableName [ targetPartition ] | subquery )
     [ insertColumns ]
     [ insertSource ]
     [ insertRows ]
@@ -823,12 +830,15 @@ def fetchStatement =
   end
 end
 
+# Pro*COBOL: COMMIT [WORK] [COMMENT 'text'] [RELEASE], and COMMIT [WORK] FORCE 'text' [, integer]
+# (G E-11; the syntax diagram of the 26 guide, img/commit.png). COMMENT and FORCE are
+# alternatives, and RELEASE comes after COMMENT, not after FORCE.
 def commitStatement =
     COMMIT [WORK | TRANSACTION]
-    ( RELEASE | HOLD
-    | [ commitComment ]
-      [ commitForce ]
-    )
+    [ RELEASE | HOLD
+    | commitComment [RELEASE]
+    | commitForce
+    ]
 
   # A comment for the current transaction, which the server keeps if it becomes in doubt.
   where def commitComment =                          # [Pro*COBOL E-11, 3-17]
@@ -1013,11 +1023,76 @@ def withSelectStatement =
   end
 end
 
+# Pro*COBOL: host variable equivalencing (G 4-34 to 4-36, E-66).
+def varStatement =
+    VAR bareHostParameterName
+    ( IS externalDataType [ varTypeParameters ] [ varConvBuf ]
+    | varConvBuf
+    )
+    [unknown: --> eof]
+
+  where def varTypeParameters =
+      '(' numericLiteral [ ',' ( signedNumericLiteral | numericLiteral ) ] ')'
+  end
+
+  where def varConvBuf =
+      CONVBUFSZ [IS] '(' numericLiteral ')'
+  end
+end
+
+def externalDataType =
+    ( LONG RAW
+    | LONG VARCHAR
+    | LONG VARRAW
+    | DISPLAY TRAILING
+    | DISPLAY
+    | OVERPUNCH LEADING
+    | OVERPUNCH TRAILING
+    | UNSIGNED DISPLAY
+    | UNSIGNED
+    | CHARF
+    | CHARZ
+    | CHAR
+    | DATE
+    | DECIMAL
+    | FLOAT
+    | INTEGER
+    | LONG
+    | NUMBER
+    | RAW
+    | ROWID
+    | STRING
+    | VARCHAR2
+    | VARCHAR
+    | VARNUM
+    | VARRAW
+    )
+end
+
+# Pro*COBOL: the dimension of a host table which a PL/SQL block binds (G 6-12, 6-13).
+def arraylenStatement =
+    ARRAYLEN bareHostParameterName
+    '(' bareHostParameterName ')'
+    [ EXECUTE ]
+    [unknown: --> eof]
+end
+
 def describeStatement =
     # Statement names follow COBOL conventions (AK001A-DYNSQL)
-    DESCRIBE [ INPUT | OUTPUT ] cobolWord
-    ( describeInto | describeUsing )
+    DESCRIBE
+    ( describeOracle
+    | [ INPUT | OUTPUT ] cobolWord ( describeInto | describeUsing )
+    )
     [unknown: --> eof]
+
+  # [Pro*COBOL Oracle Dynamic SQL Method 4] (G 11-17, 11-22 to 11-25):
+  # DESCRIBE BIND VARIABLES FOR statement INTO bind-descriptor,
+  # DESCRIBE SELECT LIST FOR statement INTO select-descriptor.
+  where def describeOracle =
+      ( BIND VARIABLES FOR cobolWord INTO descriptorName
+      | SELECT LIST FOR cobolWord INTO descriptorName
+      )
+  end
 
   where def describeInto =
       INTO descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
@@ -1075,6 +1150,186 @@ end
 ## ############################################################################
 ## Data Definition Language Statements
 ## ----------------------------------------------------------------------------
+
+# EXPLAIN PLAN: its clauses, and the statement which it explains, are those of Oracle (SQL Language
+# Reference 23, EXPLAIN PLAN). The Pro*COBOL Programmer's Guide only names it (Table 2-1).
+def explainPlanStatement =
+    EXPLAIN PLAN
+    [ explainStatementId ]
+    [ explainInto ]
+    FOR explainableStatement
+
+  where def explainStatementId =
+      SET STATEMENT_ID '=' stringLiteral
+  end
+
+  where def explainInto =  INTO tableName  end
+
+  where def explainableStatement =
+      ( selectStatement
+      | withSelectStatement
+      | insertStatement
+      | updateStatement
+      | deleteStatement
+      | mergeStatement
+      | createStatement
+      | alterStatement
+      )
+  end
+end
+
+# AUDIT and NOAUDIT: traditional and unified auditing (SQL Language Reference 23, AUDIT and
+# NOAUDIT). The Pro*COBOL Programmer's Guide has no syntax of them, only their names in Table 2-1.
+def auditStatement =
+    AUDIT
+    ( auditingPolicyClause
+    | auditingContextClause
+    | auditingTraditional
+    )
+    [unknown: --> eof]
+
+  where def auditingPolicyClause =
+      POLICY identifier [ auditingBy ] [ auditingExcept ] [ auditingWhenever ]
+  end
+
+  where def auditingExcept =  EXCEPT auditingNames  end
+end
+
+def noauditStatement =
+    NOAUDIT
+    ( noauditingPolicyClause
+    | auditingContextClause
+    | auditingTraditional
+    )
+    [unknown: --> eof]
+
+  where def noauditingPolicyClause =
+      POLICY identifier [ auditingBy ] [ auditingWhenever ]
+  end
+end
+
+private def auditingContextClause =
+    CONTEXT NAMESPACE identifier ATTRIBUTES auditingNames [ auditingBy ]
+end
+
+private def auditingTraditional =
+    ( auditingObjectClause
+    | NETWORK
+    | DIRECT_PATH LOAD
+    | auditingOperationClause
+    )
+    [ auditingBy ]
+    [ auditingAccess ]
+    [ auditingWhenever ]
+    [ auditingContainer ]
+end
+
+private def auditingObjectClause =
+    auditingOperation (',' auditingOperation)* ON auditingTarget
+end
+
+private def auditingOperationClause =
+    auditingOperation (',' auditingOperation)*
+end
+
+# An operation of auditing is one or more words, as SELECT TABLE or DELETE ANY TABLE; the
+# boundaries stop it at the next clause or comma.
+private def auditingOperation =
+    auditingWord+
+end
+
+private def auditingWord =
+    (%not (',' | ON | BY | WHENEVER | CONTAINER | EXCEPT)) identifier
+end
+
+private def auditingTarget =
+    ( DEFAULT
+    | DIRECTORY identifier
+    | MINING MODEL tableName
+    | SQL TRANSLATION PROFILE tableName
+    | tableName
+    )
+    [ DEFAULT ]
+end
+
+private def auditingBy =
+    BY ( USERS WITH GRANTED ROLES auditingNames
+       | (%not (ACCESS | SESSION)) auditingNames
+       )
+end
+
+private def auditingNames =
+    identifier (',' identifier)*
+end
+
+private def auditingAccess =
+    BY ( SESSION | ACCESS )
+end
+
+private def auditingWhenever =
+    WHENEVER [NOT] SUCCESSFUL
+end
+
+private def auditingContainer =
+    CONTAINER '=' ( CURRENT | ALL )
+end
+
+# ANALYZE TABLE, INDEX and CLUSTER (SQL Language Reference 23, ANALYZE).
+def analyzeStatement =
+    ANALYZE
+    ( TABLE tableName
+    | INDEX tableName
+    | CLUSTER tableName
+    )
+    [ analyzePartition ]
+    [ analyzeWhat ]
+    [unknown: --> eof]
+
+  where def analyzePartition =
+      ( PARTITION | SUBPARTITION )
+      [ FOR ]
+      '(' ( identifier | numericLiteral | stringLiteral )
+          (',' ( identifier | numericLiteral | stringLiteral ))* ')'
+  end
+
+  where def analyzeWhat =
+      ( COMPUTE [SYSTEM] STATISTICS [ analyzeFor ]
+      | ESTIMATE [SYSTEM] STATISTICS
+          [ SAMPLE numericLiteral ( ROW | ROWS | PERCENT ) ]
+          [ analyzeFor ]
+      | DELETE [SYSTEM] STATISTICS
+      | LIST CHAINED ROWS [ INTO tableName ]
+      | VALIDATE REF UPDATE [ SET DANGLING TO NULL ]
+      | VALIDATE STRUCTURE
+          ( CASCADE [FAST] | ONLINE | OFFLINE | INTO tableName )*
+      )
+  end
+
+  where def analyzeFor =
+      FOR ( TABLE
+          | ALL [INDEXED] COLUMNS [ SIZE numericLiteral ]
+          | COLUMNS ( columnReference [ SIZE numericLiteral ]
+                      (',' columnReference [ SIZE numericLiteral ])* )
+          )
+  end
+end
+
+# COMMENT ON (SQL Language Reference 23, COMMENT).
+def commentStatement =
+    COMMENT ON
+    ( COLUMN tableName
+    | TABLE tableName
+    | MATERIALIZED VIEW tableName
+    | MINING MODEL tableName
+    | OPERATOR tableName
+    | INDEXTYPE tableName
+    | EDITION identifier
+    | PROPERTY GRAPH tableName
+    | AUDIT POLICY identifier
+    )
+    IS stringLiteral
+    [unknown: --> eof]
+end
 
 def alterStatement =
     ALTER
@@ -1846,7 +2101,7 @@ def tableName =
   where def catalogName =  identifier  end
 end
 
-def targetTable =  ( ONLY '(' tableName ')' | tableName [ targetPartition ] )   end
+def targetTable =  ( ONLY '(' tableName ')' | tableName [ targetPartition ] | subquery )   end
 
 # The partition of the table which a statement changes: its name (G E-23, E-40, E-64).
 def targetPartition =

@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{figurative_bytes, Collation, Decimal, Figurative, Kind, Repr, SignPlace};
-use cobaltite_rules::SameArea;
+use cobaltite_rules::{AdvancingNames, SameArea};
 use cobaltite_semantics::{Definition, OtherName, Target};
 
 use crate::lower::Lowerer;
@@ -16,6 +16,15 @@ type Part = crate::syntax::Part;
 
 /// An order of characters; `None` if it is that of their bytes.
 pub(crate) type Order = Option<Rc<Collation>>;
+
+/// What ADVANCING with a name from SPECIAL-NAMES does.
+pub enum Channel {
+    /// A fixed advance: to the next page, or so many lines.
+    Advance(Advance),
+    /// AFTER ADVANCING 1 LINE, also where the statement says BEFORE (Micro Focus on DOS,
+    /// Windows and OS/2, for C01 to C12, S01 to S05 and CSP).
+    AfterOne,
+}
 
 /// All nodes with this name in a program, without those of programs in it.
 pub(crate) fn all_below(unit: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
@@ -182,25 +191,29 @@ impl Lowerer<'_> {
     }
 
     /// Where WRITE goes for a name after ADVANCING, if it is one for that.
-    pub fn channel(&self, node: &Rc<Tree>) -> Result<Option<Advance>> {
+    pub fn channel(&self, node: &Rc<Tree>) -> Result<Option<Channel>> {
         let Some((_, o)) = self.special(node).filter(|s| s.1.kind == "mnemonic name") else { return Ok(None) };
         let name = system_name(o).unwrap_or_default();
         let is_one = |letter: char, last: u8| {
             name.strip_prefix(letter).filter(|n| n.len() == 2).and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=last).contains(&n))
         };
-        if is_one('C', 12) || is_one('S', 5) || name == "CSP" {
+        let is_channel = is_one('C', 12) || is_one('S', 5) || name == "CSP";
+        if is_channel {
             self.needs("run.files.advancing-names", node)?;
         }
         match name.as_str() {
-            "FORMFEED" => Ok(Some(Advance::Page)),
-            _ if !is_one('C', 12) && !is_one('S', 5) && name != "CSP" => {
-                error(node, format!("not supported: ADVANCING with a name for {name}"))
-            }
-            _ if self.rules.channels_are_pages => Ok(Some(Advance::Page)),
-            "C01" => Ok(Some(Advance::Page)),
-            "CSP" => Ok(Some(Advance::Lines(Expression::Number(Decimal::ZERO)))),
-            // What is there depends on how the printer is set up.
-            _ => error(node, format!("not supported: ADVANCING with a name for {name}: only C01 and CSP")),
+            "FORMFEED" => Ok(Some(Channel::Advance(Advance::Page))),
+            _ if !is_channel => error(node, format!("not supported: ADVANCING with a name for {name}")),
+            _ => match self.rules.advancing_names {
+                AdvancingNames::Page => Ok(Some(Channel::Advance(Advance::Page))),
+                AdvancingNames::AsAfterOne => Ok(Some(Channel::AfterOne)),
+                AdvancingNames::ByName => match name.as_str() {
+                    "C01" => Ok(Some(Channel::Advance(Advance::Page))),
+                    "CSP" => Ok(Some(Channel::Advance(Advance::Lines(Expression::Number(Decimal::ZERO))))),
+                    // What is there depends on how the printer is set up.
+                    _ => error(node, format!("not supported: ADVANCING with a name for {name}: only C01 and CSP")),
+                },
+            },
         }
     }
 

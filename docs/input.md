@@ -249,6 +249,21 @@ execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS
 (`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
 not have one. `statement` can leave out the `FOR :N` before the statement.
 
+### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
+
+`EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66),
+which changes what it sends and what it receives. `CHARF` keeps trailing blanks, `VARCHAR2` strips
+them, `STRING` and `CHARZ` end with LOW-VALUE, `RAW` sends the bytes as they are, `VARCHAR`,
+`VARRAW`, `LONG VARCHAR` and `LONG VARRAW` have a length field before the data (which a group can
+hold as its first item), and the scale of `DECIMAL` and `DISPLAY` rounds the value. ANSI dynamic SQL
+takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set. The types `DATE`,
+`NUMBER`, `VARNUM` and `ROWID` keep the bytes of the description and of the host variable as they
+are. `CONVBUFSZ` has no effect, as there is no conversion between character sets. A host variable
+of `PIC N` or `PIC G` cannot have a VAR.
+
+`EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12,
+6-13): a statement uses that many elements, or fewer if the table is shorter.
+
 ### DESCRIBE
 
 Only the `SQLDA` of Db2 is filled, with the names of columns:
@@ -274,7 +289,7 @@ of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`
 
 With `--precompiler-option DYNAMIC=ANSI`, or `MODE=ANSI`, Pro*COBOL keeps the descriptors of ANSI dynamic SQL:
 `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and
-`USING` or `INTO [SQL] DESCRIPTOR` of `EXECUTE`, `OPEN` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2, chapter 10).
+`USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH` (Pro\*COBOL Programmer's Guide 10.2, chapter 10). `INTO DESCRIPTOR` of `EXECUTE` and `OPEN` is refused: the manual does not say which descriptor the host variables of `RETURNING` belong to.
 Without the option they are refused. The descriptors live as long as the program runs; `GLOBAL` ones are known to all
 files, `LOCAL` ones (the default) only to the file which allocated them.
 
@@ -295,6 +310,17 @@ NCHAR and otherwise in bytes. The others are optional: `precision`, `scale`, `nu
 NULL values), `octet-length`, `internal-length`, `character-set`, `national-character` (2 for NCHAR or NVARCHAR2, 1
 for a character column, 0 otherwise). A column has either `type` and `length` of Db2 or these, not both.
 `DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
+
+The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or
+quotes: `DESCRIBE [SELECT LIST FOR] statement INTO group`, `DESCRIBE BIND VARIABLES FOR statement INTO group`,
+and `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2,
+chapter 11; see `docs/todo.md` #22 for what is not there). `DESCRIBE BIND VARIABLES FOR` takes the names of the
+placeholders from the text of the prepared statement, so it needs no answer. `DESCRIBE SELECT LIST FOR`
+needs one with `columns`, as for `DESCRIBE OUTPUT`, and for the SQLDA `nullable` is required, and `precision`
+and `scale` for a NUMBER column. `OPEN` and `EXECUTE ... USING DESCRIPTOR` take the values of the bind
+variables from the buffers which the SQLDA addresses, and match an answer by their names in the text of the
+statement; `FETCH ... USING DESCRIPTOR` puts the rows into those buffers, with the types and lengths of the
+SQLDA.
 
 ### Programs of one source
 
@@ -333,6 +359,7 @@ any, they are those of MODE=ORACLE.
 | `END_OF_FETCH` | 100 or 1403: the `SQLCODE` when there is no row (14-14). `not-found` of the description wins. |
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
 | `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
+| `VARCHAR` | YES: a group of two items at level 49 is a VARCHAR; NO is the default, and it is then two host variables (4-21, 14-31). |
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow

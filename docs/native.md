@@ -137,18 +137,32 @@ writes LLVM IR as text. What the generated code does itself:
   `cbl_store` and the like), with the numbers which the interpreter computes with. Where that
   can be found to be the same when compiling, the code does it itself, with integers of 128
   bits (`cobaltite-llvm`'s `emit/inline.rs`): `COMPUTE`, `ADD`, `SUBTRACT` and `MULTIPLY`
-  without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
-  items are binary integers (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`) or zoned
-  (`DISPLAY`) or packed (`COMP-3`) integers without a decimal point, and the
-  operators are `+`, `-` and `*`. Each expression has the bounds of its values, from the bytes
+  with or without `ROUNDED` and `ON SIZE ERROR`, comparisons of numbers, and subscripts, when all
+  items are binary (`BINARY`, `COMP`, `COMP-4`, `COMP-5`, `COMP-X`), zoned (`DISPLAY`) or
+  packed (`COMP-3`) numbers, and the
+  operators are `+`, `-` and `*`. Division is in the code only by a constant which is not
+  zero, and only where the rules limit the decimals of a quotient to its form, which is what
+  IBM does: GnuCOBOL and Micro Focus compute quotients with 38 and 40 decimals, which 128 bits
+  do not hold. Each expression has the bounds of its values, from the bytes
   of its items as the runtime reads them; it is only done if no value can get past 38 digits,
   nor past the digits of the form where the rules compute with decimals of limited digits, so
-  that nothing can fail or be cut off but where the item is stored. That is done as
+  that nothing can fail or be cut off but where the item is stored. A sum has the decimals of
+  the operand which has more of them, a product those of both, a quotient those of its form;
+  where an item has fewer
+  decimals than the value, they are cut off, and where it has more they are filled with zeros.
+  `ROUNDED` shifts half of the last decimal to be cut off away from zero before cutting, as
+  `Number::put` rounds. `ON SIZE ERROR` asks of the value, before it is stored, whether the item
+  holds it, by the same digits or bytes as below, a signed item of whole bytes having a range
+  which is not the same either way of zero. A value which fits is stored
+  in the code; one which does not goes back to the runtime as a literal (`cbl_n_literal`), and
+  `cbl_store` then takes the path the size error always took, so that the code does not have the
+  runtime's rules twice. What is stored is done as
   `cobaltite_runtime::Number::put` does: without a sign the absolute value, the digits of the
   picture for `BINARY` under `TRUNC(STD)` and the like, and else what fits the bytes. Zoned
   and packed items are read and written as `Number::get` and `Number::put` do it, with the
   sign in the first or the last digit, in a character of its own, or in the last half byte;
   bytes which are not a number end the run as `cbl_n_item` ends it (`cbl_not_a_number`). A
+  subscript is only in the code if it has no decimals. A
   subscript which is not within its table ends the run with the message of `cbl_occurrence`
   (`cbl_bad_occurrence`). Subscripts within an expression which the runtime computes are left
   to it, as after a fault it does not check them. Not done at all where a program follows
