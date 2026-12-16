@@ -493,7 +493,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    and are refused by the first which is not supported. The directives of theirs which are refused, one by
    one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
    to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
-   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes.
+   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes. So are
+   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`.
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
@@ -502,8 +503,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
    | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
    | `BS2000` | BS2000 | not started |  |
-   | `BYTEMODEMOVE` | the 12 of IBM | in progress | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | in progress | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
    | `COBOL370"1"` | COBOL371 | not started |  |
    | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
    | `DBCS"2"` | VSC21 to VSC24 | not started |  |
@@ -511,31 +511,25 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `DOSVS` | DOSVS | not started |  |
    | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
    | `ENTCOBOL` | ENTCOBOL | not started |  |
-   | `HOSTCONTZERO` | the 12 of IBM | in progress | mf-rules |
-   | `HOSTFD` | the 12 of IBM | in progress | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTFD` | the 12 of IBM | refused | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MAPNAME` | the 12 of IBM | in progress | mf-rules |
    | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NODYNAM` | the 12 of IBM | in progress | mf-rules |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | in progress | mf-rules |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
    | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RDW` | the 12 of IBM | in progress | mf-rules |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `SYSPUNCH"80"` | the 12 of IBM | in progress | mf-rules |
    | `TRACE` | OSVS, DOSVS | not started |  |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
    | `VSC2"4"` | VSC24 | not started |  |
-   | `ZWB` | the 12 of IBM | in progress | mf-rules |
 
 
 

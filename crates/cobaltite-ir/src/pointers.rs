@@ -288,6 +288,9 @@ impl Lowerer<'_> {
         if target.is_node_named("addressOf") || pointer_in(&pointer).is_some_and(|p| p.of_program) {
             return unsupported(s);
         }
+        if self.program.settings.record_words {
+            return error(s, "not supported: a pointer which goes up or down with RDW, as the 4 bytes before the record area of a file, where RDW puts the length of the record, are not kept here");
+        }
         let by = self.number_of(self.value(value)?, value)?;
         if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {
             return error(value, "not supported: this number for a pointer to go up or down by, as it is not an integer");

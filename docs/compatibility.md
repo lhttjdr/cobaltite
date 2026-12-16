@@ -1204,7 +1204,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `PERFORM-TYPE`, `QUOTE`, `RECMODE`, `SAA`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MAPNAME`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `SAA`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYSPUNCH`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1456,6 +1456,34 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, is refused, as those are not kept from one call to the next here. Java refuses records which are
   unlinked in a program which is called.
+- `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
+  within it, after its start, moves one byte after the other, so that what was moved is moved again:
+  `MOVE X(1:5) TO X(2:5)` makes all of `X` its first character. Without it, the default, several bytes are moved at
+  once, how many depends on the system, so such a `MOVE` stops the program; so does one to a justified item, and one to
+  more items after such a one, as it is not known whether they get what the source was or what it is then. Other
+  dialects take the source before they move it. Java refuses such moves where the items can overlap.
+- `NODYNAM` of Micro Focus (HRCDRHCDIR8O): `CANCEL` does nothing, for programs called with a literal or with an item.
+- `MAPNAME` of Micro Focus (HRCDRHCDIR8X): the names of the outermost programs and those of `CALL` with a literal are
+  cut to 8 characters, a digit at their start is made a letter, `0` `J` and `1` to `9` `A` to `I`, and each hyphen `0`.
+  The names of the programs in others are not changed, so a `CALL` whose name it changes and which is the name of such
+  a program is refused; so are `CANCEL` and `SET ... TO ENTRY` with a name which it changes, of which the page tells
+  nothing, and two outermost programs to which it gives the same name. `ENTRY` is not supported in any case.
+- `HOSTCONTZERO` of Micro Focus (HRCDRHCDIRCT): with `RECORD CONTAINS 0` the length of the records comes from the
+  catalog of Enterprise Server, so such a file is refused with it.
+- `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
+  `READ` gave. They are not kept here: a subscript which reaches them, 0 or less, ends the program as any subscript out
+  of range does, and pointers cannot go up or down with it, as one could point to them.
+- `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
+  (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it is not for users, HRCDRHCDIR9B), and
+  `HOST-NUMCOMPARE` stops the program at any comparison which it can apply to, so `ZWB` is taken without effect.
+  `SYSPUNCH"n"` (HRCDRHCDIR7I) is only the length of the records of `SYSPUNCH`, and `DISPLAY UPON SYSPUNCH` is refused,
+  so it is taken without effect too.
+- Refused for Micro Focus: `COBFSTATCONV` (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1), as the
+  module which the environment variable `COBFSTATCONV` names, which converts the file statuses, is not called;
+  `HOSTFD` (HRCDRHCDIR8S), as the record area of a file is there only while the file is open, and using it else "may"
+  give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Server Express 2.0), which
+  make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
+  happens to what does not fit the records or at the end of the file.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
   item, is cut to `n` characters. The manual does not tell whether the names of the programs in the same source are
   cut as well: a call is refused when such a program has the name which another is cut to, or when the name is in an
