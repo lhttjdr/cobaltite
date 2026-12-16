@@ -30,6 +30,9 @@ pub struct Sql<P> {
     pub through: Option<(Box<Descriptor<P>>, bool)>,
     /// Its step in the flow of the program, see `cobaltite_semantics::Flow`.
     pub step: usize,
+    /// For Pro*COBOL, which has the defaults of MODE=ORACLE (Pro*COBOL Programmer's Guide 10.2,
+    /// 14-22), not those of Db2.
+    pub oracle: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -168,6 +171,9 @@ pub struct Cursor<P> {
     pub has_rowsets: bool,
     /// Another program of the same source declares it.
     pub is_foreign: bool,
+    /// An UPDATE or DELETE of the source has CURRENT OF it, which makes Pro*COBOL add FOR UPDATE
+    /// to its query (Pro*COBOL Programmer's Guide 10.2, 3-12).
+    pub current_of: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -197,6 +203,8 @@ pub struct SqlArea<P> {
     /// for the area of another one.
     pub uses_state: bool,
     pub uses_count: bool,
+    /// SQLERRM, SQLERRML, SQLERRMC or all of the SQLCA.
+    pub uses_message: bool,
     /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
     pub reads_total: bool,
     pub reads_first: bool,
@@ -213,6 +221,7 @@ impl<P> Default for SqlArea<P> {
             warnings: None,
             uses_state: false,
             uses_count: false,
+            uses_message: false,
             reads_total: false,
             reads_first: false,
         }
@@ -225,6 +234,7 @@ impl<P> Default for SqlArea<P> {
 pub struct AreasUse {
     pub state: bool,
     pub count: bool,
+    pub message: bool,
     pub total: bool,
     pub first: bool,
 }
@@ -235,6 +245,7 @@ impl AreasUse {
         for a in areas {
             out.state |= a.uses_state;
             out.count |= a.uses_count;
+            out.message |= a.uses_message;
             out.total |= a.reads_total;
             out.first |= a.reads_first;
         }
@@ -265,6 +276,7 @@ impl<P> Sql<P> {
             describes: self.describes.as_ref().map(|d| Box::new(d.map(f))),
             through: self.through.as_ref().map(|(d, is_into)| (Box::new(d.map(f)), *is_into)),
             step: self.step,
+            oracle: self.oracle,
         }
     }
 }
@@ -365,8 +377,8 @@ impl<P> Cursor<P> {
             Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
             Query::Prepared(name) => Query::Prepared(name.clone()),
         };
-        let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, .. } = *self;
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign }
+        let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of }
     }
 }
 
@@ -381,6 +393,7 @@ impl<P> SqlArea<P> {
             warnings: self.warnings.as_ref().map(&mut *f),
             uses_state: self.uses_state,
             uses_count: self.uses_count,
+            uses_message: self.uses_message,
             reads_total: self.reads_total,
             reads_first: self.reads_first,
         }
