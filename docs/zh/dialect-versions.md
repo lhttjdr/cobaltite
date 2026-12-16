@@ -78,6 +78,15 @@
 
 23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。因此这些级别保留的词与 22 相同：没有增加任何词，9.0 至 11.0 的发行说明也没有提到新的保留字。较旧的手册（Object COBOL 4.1、Net Express 3.0 至 4.0、Server Express 1.0、2.0 和 5.0）早于这些级别。
 
+Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0"（docs-be.rocketsoftware.com，`visualcobol_rn12_120_pdf`）把 `LANGLEVEL"23"` 归于 10.0，`"24"` 归于 11.0，与手册一致。`MFLEVEL` 改名为 `LANGLEVEL`，以及 `ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` 的值 `"MF"` 改为 `"ROCKET"`，这份说明也都归于 11.0，而不是 12.0。说明没有提到 12.0 的保留字。按 "What's New in Visual COBOL 12.0"（第 22、23、25 页）和 "Significant Changes in Release 12.0"（第 105 页），12.0 对程序的改变是：
+
+- 控制字面量（control literals）：一种新的字面量，其中的转义字符表示换行、制表等控制字符。说明没有给出语法，所以不支持。
+- `CHECKDIV"ILZERO"`：没有 `ON SIZE ERROR` 时除以零的结果为 0。`TRUNC"ACU"`：`MOVE` 的目标是 `COMP-5` 项时按十进制截断。这两个值在这里都被拒绝，和这些指令其他没有规则的值一样。
+- 新指令 `JVMGENERICREFERENCE` 只用于 JVM COBOL。
+- 运行时系统在锁定文件时，把指向同一文件的硬链接当作同一个文件；打开期间被替换的文件当作新文件。
+
+因此这里没有 12.0 这个版本：与 10.0 和 11.0 一样，保留字是级别 22 的那些。
+
 Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。`TRANSACTION` 自 3.0 起已不存在。
 
 手册的位置（2026-12）：

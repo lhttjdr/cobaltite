@@ -293,8 +293,8 @@ Open:
    of precompilers.
 4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
-5. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
-   (October 2026). What they added has not been looked up.
+5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
+   looked up.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
 
 ## Record layouts of GnuCOBOL
@@ -690,42 +690,9 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 4 of the rules for executing programs are not known for Micro Focus, and one
-only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which tells which manuals were searched
-(all Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0,
-Object COBOL 4.1, Server Express 2.0 and 5.0, COBOL for UNIX on HP MPE/iX 5.0). Not found: `sort.sort-return`,
-`files.declaratives-after-close`. `objects` is not a value
-we have: the classes of Micro Focus are not those of IBM.
-`files.first-declarative` is only told for `USE BEFORE REPORTING` (HRLHLHRWRI1C), as `innermost`; it does not matter
-until `files.declaratives-after-close` is known, as every declarative for a mode needs that.
-`files.advancing-names` was found on 2026-12-16 in the Programmer's Guide of Object COBOL 4.1 (`prdevc.htm`,
-Function Names and Printer Channels), which the earlier search did not read: on DOS, Windows and OS/2 a `WRITE`
-which references `C01` to `C12`, `S01` to `S05` or `CSP` acts as if the `AFTER 1` phrase had been specified.
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml) has `advancing-names = "as-after-1"`. The same guide of
-Server Express 2.0 tells only of UNIX, where the channels are lines of the form which `COBLPFORM` sets.
-The most important is how `DISPLAY` shows `COMP-3` with a sign, `SIGN LEADING` which is not separate, and
-`COMP-X`: nothing was found but that they get a separate sign (HRLHLHPDF80D). A positive `COMP-5` has a `+` in front,
-as an example of the manual shows (BINARY-LONG in GUID-B798A606 of 9.0). That positive numbers of USAGE `DISPLAY`
-have a `+` at the end is still only concluded. For these the manuals are not clear either, and programs are refused:
-computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`. The manuals
-only tell that floating point results are not exact and depend on the platform (HRLHLPDF603S005), and that `SQRT`
-gives floating point if the result is not an integer (HRLHLHPDF71D), not with which precision.
-
-Searched again on 2026-12-16 in the older manuals, which are now under `C:\Users\lhttjdr\.cobaltite\manuals\micro-focus\`
-(Net Express 3.0 and 3.1, Server Express 1.0 and 2.0, Object COBOL 4.1 and 4.1.20 for UNIX): no more than
-above. Server Express 2.0, 12.1.13 `The DISPLAY Statement` (`lrpdf8.htm`, general rule 1) has the same rule
-as HRLHLHPDF80D (USAGE other than DISPLAY or included signs become USAGE DISPLAY with separate sign; the
-size is that after conversion), and the formats of COMP-1 and COMP-2 (`-.9(8)E-99`, `-.9(18)E-99`). It says
-nothing of where the separate sign goes, nor of COMP-X. `SORT-RETURN` there is only `S9(4) COMP` and ends
-SORT or MERGE (`lrclan.htm`, `lrpdfa.htm` 14.1.1), not whether another program has its own; Object COBOL 4.1
-`cyadir.htm` tells `RETURN-CODE` of a called program, not `SORT-RETURN`. `C01` to `C12` are in the
-table of function names of SPECIAL-NAMES (`lrpdf2.htm` Table 6-1), which does not tell what `ADVANCING C01`
-does; the `WRITE` rule (`lrpdfc.htm`) tells channels by the integers 1 to 9 and A, B, C, not C01 to C12.
-The Programmer's Guide of the same book (`prdevc.htm`) tells it: that of Object COBOL 4.1 for DOS, Windows and
-OS/2 (they act as `AFTER 1`, see above), and that of Server Express 2.0 for UNIX, where they are emulated by line
-feeds and form feeds at the lines which `COBLPFORM` gives.
-The `USE` statement there tells no more of the files of a declarative for a mode than HRLHLHPDFC0C did.
-Object COBOL 4.1 and 4.1.20 for UNIX here have the Programmer's Guide, not the Language Reference.
+**Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
+searched, is in [semantic-rules.md](semantic-rules.md#run-time-rules): programs which depend on it are refused, and
+only a new manual can change that.
 
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
@@ -748,7 +715,12 @@ Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initi
 
 - Object references are not executed for Micro Focus, so `INITIALIZE` of them (made `NULL` from the level MF15
   on, as pointers are, or copied by `FASTINIT`) and `REPLACING OBJECT-REFERENCE` are refused. They need classes
-  of Micro Focus first.
+  of Micro Focus first. What `INITIALIZE` does to them is told (HRLHLHPDF90B, the same in Visual COBOL and
+  Enterprise Developer 3.0 to 11.0): `NULL` with `INITPTR`, and `FASTINIT` copies them like pointers. What is missing
+  is creating objects: the syntax of classes is there (HRLHLHOOXT01 to 08 of Visual COBOL 11.0, lrooxt of Net Express
+  3.0 and Server Express 2.0, Object COBOL 4.1), but an object is made by a method of the supplied class library, such
+  as `new` of `Base`, which "OO Programming with Object COBOL" and the class library reference tell (INVOKE, lrpdf9 of
+  Net Express 3.0 and HRLHLHPDF90D); these books are not here.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
