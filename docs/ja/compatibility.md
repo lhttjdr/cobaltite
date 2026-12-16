@@ -2,7 +2,7 @@
 
 [English](../compatibility.md) · [简体中文](../zh/compatibility.md) · 日本語
 
-この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `10705401` です。
+この文書は英語版 [`docs/compatibility.md`](../compatibility.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `ba59da53` です。
 
 2026 年 12 月 13 日時点の状態です。[README](README.md) に概要があります。
 
@@ -117,7 +117,10 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | --- | --- |
 | IBM | 注記：その Language Reference はこれを `BY VALUE` でのみ認めている |
 | GnuCOBOL | 収まれば 4 バイトの `COMP-5`、収まらなければ 8 バイト。小数点があれば常に 8 バイトで、小数点は取り除かれる。cobc 3.2 で測定 |
-| その他 | わかっていない |
+| Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負이면 `COMP`。アドレスが 8 バイトの場合は拒否されます。マニュアルは 32 ビットについてしか述べていないからです |
+| NetCOBOL | 拒否：その Language Reference には `CALL` の引数に数字定数がありません |
+| COBOL2002 | `BY VALUE` のみ。そこでは 4 バイトの 2 進数。それ以外では拒否されます |
+| その他 | わかっていない：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL、ISO 規格（1985、2002、2014、2023） |
 
 ### プログラムが使用する製品
 
