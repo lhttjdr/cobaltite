@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{AdvancingNames, ByValue, FirstValue, MissingForUpdate, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
+pub use run::{AdvancingNames, ByValue, FirstValue, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -29,6 +29,9 @@ pub struct Rules {
     /// The dialect whose syntax it has, as the grammars name them: `MF:12`.
     pub syntax: Option<String>,
     pub storage: Storage,
+    /// The most characters of a user-defined word, which is wrong if longer. For Micro Focus see
+    /// IDENTIFIERLEN in [`Settings`](crate::options::Settings).
+    pub name_length: Option<usize>,
     /// ASSIGN TO can have the name of an item with the file's name in it.
     /// Otherwise such a name is only for the operating system.
     pub assign_to_items: Option<bool>,

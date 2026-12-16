@@ -211,3 +211,27 @@ fn two_directives_on_one_line() {
         assert!(r.valid, "{line}: {:?}", r.errors);
     }
 }
+
+/// ACU-UNDERSCORE of Micro Focus (GUID-EBF6F038): underscores in COBOL words are hyphens, also
+/// in reserved words, but not in literals nor between EXEC and END-EXEC.
+#[test]
+fn underscores_as_hyphens() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let statements = "DISPLAY WS_A 'B_C'\nEXEC SQL SELECT X_Y INTO :WS_A FROM T_Z END-EXEC\nMOVE WS_A TO WS-A.";
+    let text = |before: &str| {
+        let r = parse(&program(before, "01 WS_A PIC X.", statements), mf);
+        assert!(r.valid, "{:?}", r.errors);
+        r.tree.unwrap().all_text()
+    };
+    let on = text("$SET ACU-UNDERSCORE");
+    assert!(on.contains("01 WS-A PIC X") && on.contains("DISPLAY WS-A 'B_C'") && on.contains("MOVE WS-A TO WS-A"), "{on}");
+    assert!(on.contains("SELECT X_Y INTO :WS_A FROM T_Z"), "{on}");
+    let off = text("");
+    assert!(off.contains("01 WS_A PIC X") && off.contains("MOVE WS_A TO WS-A"), "{off}");
+    assert!(text("$SET ACU-UNDERSCORE NOACU-UNDERSCORE").contains("01 WS_A PIC X"));
+    let dialect = text("$SET DIALECT\"ACU\"");
+    assert!(dialect.contains("01 WS-A PIC X"), "{dialect}");
+    // WORKING_STORAGE is WORKING-STORAGE.
+    let source = program("$SET ACU-UNDERSCORE", "", "STOP RUN.").replace("WORKING-STORAGE", "WORKING_STORAGE");
+    assert!(parse(&source, mf).valid);
+}

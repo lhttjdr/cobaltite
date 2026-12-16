@@ -20,13 +20,44 @@ pub struct NoteText {
     unseen: Unseen,
     /// Whether this is in the text of NOTE.
     in_note: bool,
+    places: NotePlaces,
     /// The parts of a literal in the text of NOTE which are still to come.
     note_parts: VecDeque<Data>,
 }
 
+/// Where NOTE is the NOTE statement: in the procedure division (HRLHLHPDFA05), and before any
+/// division, as in a copybook. After the header of another division NOTE is a name, as in
+/// `CLASS NOTE IS 'A'`, reserved or not.
+#[derive(Default)]
+pub(crate) struct NotePlaces {
+    outside_procedure: bool,
+    /// The last word of program text, to know the division from `x DIVISION`.
+    last_word: Option<String>,
+}
+
+impl NotePlaces {
+    /// Takes each word of program text outside the text of NOTE; whether it is NOTE where NOTE is
+    /// the statement.
+    pub(crate) fn is_note(&mut self, word: &str) -> bool {
+        let is_note = !self.outside_procedure && word.eq_ignore_ascii_case("NOTE");
+        if word.eq_ignore_ascii_case("DIVISION") {
+            self.outside_procedure = !self.last_word.as_deref().is_some_and(|w| w.eq_ignore_ascii_case("PROCEDURE"));
+        }
+        self.last_word = Some(word.to_string());
+        is_note
+    }
+}
+
 impl NoteText {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> NoteText {
-        NoteText { source, dialect, unseen: Unseen::default(), in_note: false, note_parts: VecDeque::new() }
+        NoteText {
+            source,
+            dialect,
+            unseen: Unseen::default(),
+            in_note: false,
+            places: NotePlaces::default(),
+            note_parts: VecDeque::new(),
+        }
     }
 
     /// What comes next, with the literals in the text of NOTE split up. That text ends at the
@@ -57,7 +88,7 @@ impl NoteText {
             } else if t.text() == "." {
                 self.in_note = false;
             }
-        } else if is_word(t, "NOTE") && self.dialect.reserves("NOTE") == Some(true) {
+        } else if is_word(t, t.text()) && self.places.is_note(t.text()) && self.dialect.reserves("NOTE") == Some(true) {
             self.in_note = true;
         }
         Some(d)

@@ -56,6 +56,9 @@ fn grammars() -> Rc<Grammars> {
 /// * K3IOA, K3IOB, K3SNA, K3SNB: copybooks which Java could not parse;
 /// * K101A, KP004, SM208A: they cannot be parsed, at the same place as in Java,
 ///   but the last match is a paragraph, whose period Micro Focus may leave out;
+/// * KP010: a word of about 340 characters, alone, which Java's limit of 31 refused
+///   at its start; words have no limit in the parser now, as each dialect has its own,
+///   so it still cannot be parsed, but only after the word;
 /// * all others: text which Java skips as water is understood now. Only the
 ///   tokens' kind differs (land, not water) or the added nodes; what is valid
 ///   did not change. For some invalid files only the error differs.

@@ -651,7 +651,7 @@ fn pointers() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused("DISPLAY P.", "P is a pointer, which can only be in SET, a condition, CALL or USING, not in DISPLAY");
-    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE, as there are no object references");
+    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE");
     // HRLHLHPDFC03: other sections are only for the dialect OS390.
     refused("SET ADDRESS OF R TO NULL.", "the address of R cannot be set: it has to be a whole record, one of the LINKAGE SECTION");
     refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");
@@ -1233,4 +1233,27 @@ fn declare_in_recursive_programs() {
                   if i > 0 compute M = i - 1 call 'RSUB' using M end-if\ncompute r = i.\n\
                   END PROGRAM RSUB.\n";
     assert_eq!(shown(lowered_source(source)), "+0000000000 +0000000000\n+0000000001 +0000000002\n+0000000002 +0000000004\n");
+}
+
+/// IDENTIFIERLEN (GUID-E0DE015B): only so much of a name counts, 128 bytes by default, so longer
+/// names are refused.
+#[test]
+fn identifier_length() {
+    let of = |length: usize| "A".repeat(length);
+    let source = |set: &str, length: usize| fixed(set, &format!("01 {} PIC X.", of(length)), &format!("{}.\n    DISPLAY \"OK\"", of(length + 1)));
+    let lowered = |set: &str, length: usize| lowered_as(&source(set, length), SourceFormat::VARIABLE, None);
+    assert_eq!(shown(Ok(lowered("IDENTIFIERLEN\"62\"", 61).unwrap())), "OK\n");
+    let e = lowered("IDENTIFIERLEN\"62\"", 62).unwrap_err();
+    let long = |n: usize, what: &str| format!("not supported: the name {}, which has more than 62 {what}", of(n));
+    assert!(e.iter().any(|e| e.contains(&long(63, "bytes"))), "{e:?}");
+    assert!(!e.iter().any(|e| e.contains(&long(62, "bytes"))), "{e:?}");
+    let e = lowered("IDENTIFIERLEN\"30\"", 30).unwrap_err();
+    assert!(e.iter().any(|e| e.contains(&format!("the name {}, which has more than 30 characters", of(31)))), "{e:?}");
+    // 128 bytes by default, beyond what the parser once took.
+    assert_eq!(shown(Ok(lowered("", 99).unwrap())), "OK\n");
+    assert_eq!(shown(Ok(lowered("", 127).unwrap())), "OK\n");
+    let e = lowered("", 128).unwrap_err();
+    assert!(e.iter().any(|e| e.contains(&format!("not supported: the name {}, which has more than 128 bytes", of(129)))), "{e:?}");
+    let e = lowered("IDENTIFIERLEN\"40\"", 1).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: the option IDENTIFIERLEN\"40\"")), "{e:?}");
 }
