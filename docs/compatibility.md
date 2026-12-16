@@ -150,6 +150,7 @@ They are compared with the parameter only where it is known how they are passed:
 | Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. With addresses of 8 bytes it is refused, as the manual tells only of 32 bits |
 | NetCOBOL | refused: its Language Reference has no numeric literal among the arguments of `CALL` |
 | COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
+| the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
 
 ### Products which programs use
 
