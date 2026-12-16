@@ -116,8 +116,20 @@ impl Lowerer<'_> {
             }
             _ => return unsupported(s),
         };
+        // The item is undefined after ON EXCEPTION of format 6 of Micro Focus (HRLHLHPDF801), so its
+        // statements must not read it. Those after the ACCEPT, and those of what they perform, are
+        // not looked at.
+        if let Outside::Variable { to, .. } = &what {
+            if rule == Surroundings::MicroFocus {
+                self.undefined_on_failure = Some(to.clone());
+            }
+        }
         self.add(Operation::Outside(what), s);
         self.exceptions(phrase, "onException", "notOnException", s, context);
+        self.undefined_on_failure = None;
+        if let Some(read) = self.undefined_read.take() {
+            return error(s, format!("not supported: {read} after ON EXCEPTION of ACCEPT ... FROM ENVIRONMENT, which leaves the item undefined"));
+        }
         Ok(true)
     }
 

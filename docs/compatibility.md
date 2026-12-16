@@ -1227,7 +1227,7 @@ environment variables of the computer. With `--input` both are [in the descripti
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist the manual leaves the receiver undefined; here it gets spaces, and `ON EXCEPTION` runs |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist `ON EXCEPTION` runs, and the receiver is undefined (Visual COBOL and Enterprise Developer 4.0 to 11.0; 3.0, Net Express, Server Express and Object COBOL do not have the format): here it is not changed, statements of `ON EXCEPTION` which read it are refused, and a use of it later, until something is put there, ends the program, by the rules for the bytes which `READ` leaves undefined (in `cobaltite run` and compiled programs; Java does not run the statement) |
 | `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
 | Spaces at the end of what a variable is set to | are cut off | are part of it |
 | `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |
@@ -1872,7 +1872,7 @@ position.
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
-| Object-oriented COBOL | ✘ |
+| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, as `run` has them; not yet the other classes of the class library, the NilObject and class extensions. For IBM ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by

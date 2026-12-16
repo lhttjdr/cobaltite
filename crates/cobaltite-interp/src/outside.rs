@@ -2,6 +2,7 @@
 //! `cobaltite_runtime::outside`, which compiled programs share.
 
 use cobaltite_ir::{Operand, Outside, Place};
+use cobaltite_rules::Surroundings;
 use cobaltite_runtime::outside::{is_same_variable, name_of_variable, variable};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
@@ -52,11 +53,14 @@ impl Machine<'_> {
             }
             Outside::Value(to) => {
                 let name = self.changed.name();
-                self.variable_into(&name, to)?
+                self.variable_into(&name, to, false)?
             }
             Outside::Variable { name, to } => {
                 let name = self.name_of_variable(name)?;
-                self.variable_into(&name, to)?
+                // Format 6 of ACCEPT of Micro Focus leaves the item undefined (HRLHLHPDF801), so it is
+                // not changed; cobc puts spaces.
+                let keeps = self.rules().surroundings == Surroundings::MicroFocus;
+                self.variable_into(&name, to, keeps)?
             }
             Outside::SetValue(value) => match self.changed.name_to_set() {
                 Some(name) => self.set_variable(&name, value)?,
@@ -91,7 +95,8 @@ impl Machine<'_> {
     }
 
     /// Whether there is one.
-    fn variable_into(&mut self, name: &str, to: &Place) -> Result1<bool> {
+    /// Puts the value of a variable into an item; spaces if it is not there, but with `keeps`.
+    fn variable_into(&mut self, name: &str, to: &Place, keeps: bool) -> Result1<bool> {
         let described = self.described.as_ref().map(|d| d.description());
         let value = self
             .changed
@@ -103,7 +108,13 @@ impl Machine<'_> {
                 },
             })
             .map_err(Problem::Text)?;
-        self.put_outside(to, value.as_deref().unwrap_or_default())?;
+        if value.is_some() || !keeps {
+            self.put_outside(to, value.as_deref().unwrap_or_default())?;
+        } else {
+            // It is undefined: a use of it ends the program, see cobaltite_ir::undefined.
+            let range = self.range(to)?;
+            self.undefined.mark_accepted(range);
+        }
         Ok(value.is_some())
     }
 

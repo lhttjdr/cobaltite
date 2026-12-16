@@ -19,6 +19,7 @@ pub mod dli;
 mod levels;
 mod meta;
 pub mod markup;
+pub mod objects;
 pub mod outside;
 mod pointers;
 mod programs;
@@ -44,7 +45,7 @@ use cobaltite_runtime::{
 pub use calls::CallMeta;
 pub use communication::CdMeta;
 pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
-pub use meta::{Constant, FileMeta, Meta, ProgramMeta, VERSION};
+pub use meta::{Constant, FileMeta, Meta, ProgramMeta, UnitMeta, VERSION};
 pub use strings::NONE;
 
 /// A number which was computed, in the kind of arithmetic of its statement.
@@ -189,6 +190,8 @@ pub struct Ctx {
     console: Option<cobaltite_console::Console>,
     /// The documents which XML PARSE is at.
     documents: Vec<markup::Document>,
+    /// The objects of native OO COBOL of Micro Focus.
+    objects: objects::Objects,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -284,6 +287,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         masks: Vec::new(),
         on_screen: Default::default(),
         documents: Vec::new(),
+        objects: objects::Objects::default(),
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);

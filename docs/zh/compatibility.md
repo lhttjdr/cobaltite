@@ -600,7 +600,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`、`ARGUMENT-VALUE`、`COMMAND-LINE`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ `ACCEPT` 的格式 6（Enterprise Developer 4.0 到 11.0 的 HRLHLHPDF801），名称须放在字母数字数据项中，不能是文字，接收项也须是字母数字项；`DISPLAY ... UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE` 设定的值优先。变量不存在时，手册说接收项的值不定；这里放入空格，并执行 `ON EXCEPTION` |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ `ACCEPT` 的格式 6（Enterprise Developer 4.0 到 11.0 的 HRLHLHPDF801），名称须放在字母数字数据项中，不能是文字，接收项也须是字母数字项；`DISPLAY ... UPON ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE` 设定的值优先。变量不存在时执行 `ON EXCEPTION`，接收项的值不定（Visual COBOL 和 Enterprise Developer 4.0 到 11.0；3.0、Net Express、Server Express 和 Object COBOL 没有这个格式）：这里不改变它，`ON EXCEPTION` 中读取它的语句会被拒绝；之后在放入新值之前使用它，程序会终止，规则与 `READ` 留下的未定义字节相同（`cobaltite run` 和编译后的程序都是如此；Java 不执行这个语句） |
 | `SET ENVIRONMENT` | ✔ | ✘ 其手册中没有 |
 | 变量所设值末尾的空格 | 被截去 | 是值的一部分 |
 | 对不存在的实参编号 `DISPLAY ... UPON ARGUMENT-NUMBER` | 异常 | 手册未定义，因此程序出错终止 |
@@ -875,7 +875,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同 |
 | DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ 与 `run` 中相同 |
-| 面向对象 COBOL | ✘ |
+| 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，与 `run` 相同；类库的其他类、NilObject 和类扩展尚未支持。IBM ✘ |
 
 在 Linux 和 Windows 上测试过，参见 [native.md](native.md#windows)。在 Linux 上，COBOL 85 测试套件中，按 `IBM` 的规则，全部 392 个程序都能编译；按 `GC` 和 `ISO:1985` 的规则，403 个中有 395 个能编译，只有通信模块的 8 个除外，它们需要输入描述；每个程序给出的报告都与 `cobaltite run` 给出的相同。
 

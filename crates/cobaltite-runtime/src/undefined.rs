@@ -1,12 +1,22 @@
-//! Bytes of record areas which READ left undefined, as the interpreter and compiled programs
-//! keep them; `cobaltite_ir::undefined` has the rules.
+//! Bytes of record areas which READ left undefined, and items which ACCEPT ... FROM ENVIRONMENT of
+//! Micro Focus left undefined, as the interpreter and compiled programs keep them;
+//! `cobaltite_ir::undefined` has the rules.
 
 use std::ops::Range;
 
-/// Ranges of addresses, each with the name of the file whose READ left it undefined.
+/// What left bytes undefined.
+#[derive(Clone)]
+enum Cause {
+    /// READ of the file of this name.
+    Read(String),
+    /// ACCEPT ... FROM ENVIRONMENT, without the variable.
+    Accept,
+}
+
+/// Ranges of addresses, each with what left it undefined.
 #[derive(Default)]
 pub struct Marks {
-    marks: Vec<(Range<usize>, String)>,
+    marks: Vec<(Range<usize>, Cause)>,
 }
 
 impl Marks {
@@ -21,7 +31,15 @@ impl Marks {
 
     pub fn mark(&mut self, range: Range<usize>, file: &str) {
         if !range.is_empty() {
-            self.marks.push((range, file.to_string()));
+            self.marks.push((range, Cause::Read(file.to_string())));
+        }
+    }
+
+    /// The item of ACCEPT ... FROM ENVIRONMENT, whose variable is not there.
+    pub fn mark_accepted(&mut self, range: Range<usize>) {
+        if !range.is_empty() {
+            self.defines(range.clone());
+            self.marks.push((range, Cause::Accept));
         }
     }
 
@@ -31,13 +49,13 @@ impl Marks {
             return;
         }
         let mut rest = Vec::new();
-        for (r, file) in std::mem::take(&mut self.marks) {
+        for (r, cause) in std::mem::take(&mut self.marks) {
             let (before, after) = (r.start..range.start.min(r.end), range.end.max(r.start)..r.end);
             if !before.is_empty() {
-                rest.push((before, file.clone()));
+                rest.push((before, cause.clone()));
             }
             if !after.is_empty() {
-                rest.push((after, file));
+                rest.push((after, cause));
             }
         }
         self.marks = rest;
@@ -46,7 +64,8 @@ impl Marks {
     /// The bytes of `name` are used: the message if some of them are undefined.
     pub fn check(&self, range: Range<usize>, name: &str) -> Result<(), String> {
         match self.marks.iter().find(|(r, _)| r.start < range.end && range.start < r.end) {
-            Some((_, file)) => Err(text(name, file)),
+            Some((_, Cause::Read(file))) => Err(text(name, file)),
+            Some((_, Cause::Accept)) => Err(accepted_text(name)),
             None => Ok(()),
         }
     }
@@ -57,4 +76,10 @@ pub fn text(name: &str, file: &str) -> String {
     format!(
         "{name} is used, but READ left it undefined, as the record of {file} was shorter (\"READ statement notes\" in the Language Reference of 6.4)"
     )
+}
+
+/// Why a program ends which uses the item of ACCEPT ... FROM ENVIRONMENT of Micro Focus when the
+/// variable was not there.
+pub fn accepted_text(name: &str) -> String {
+    format!("{name} is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)")
 }
