@@ -583,8 +583,11 @@ impl Finder<'_> {
         from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));
         let parts: Vec<_> = from.filter(has_text_in).collect();
         let [part] = &parts[..] else { return vec![None] };
-        let texts = match first_below(part, "hostParameterName").or_else(|| part.is_node_named("hostParameterName").then(|| part.clone())) {
+        let name = ["hostParameterName", "bareHostParameterName"].iter().find_map(|n| first_below(part, n).or_else(|| part.is_node_named(n).then(|| part.clone())));
+        let texts = match name {
             Some(name) => self.texts.at(&name, step),
+            // Pro*COBOL: without its quotes (G E-32).
+            None if part.is_node_named("unquotedText") => vec![Some(text_of(part))],
             None => vec![calls::text_in(&text_of(part))],
         };
         texts.into_iter().map(|t| t.and_then(|t| self.text(&t))).collect()
@@ -786,10 +789,12 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
         let way = match c.name().unwrap_or_default() {
             "tableReference" | "mergeSourceTable" => Some(Way::In),
             "targetTable" | "insertStatement" | "mergeStatement" | "truncateStatement" => Some(Way::Out),
+            // Neither: it only locks them.
+            "lockTableStatement" => Some(Way::None),
             _ => None,
         };
-        if let (Some(way), Some(name)) = (way, c.child_named("tableName")) {
-            out.push((joined(&name), way));
+        if let Some(way) = way {
+            out.extend(c.children_named("tableName").iter().map(|name| (joined(name), way)));
         }
         collect_tables(&c, out);
     }

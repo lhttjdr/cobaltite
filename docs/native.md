@@ -450,4 +450,7 @@ The tests of GitHub Actions run on Windows (`windows-latest`), whose clang is on
       COBALTITE_CLANG=…/clang COBALTITE_NIST_COMPILE=1 COBALTITE_NIST=NC \
           cargo test --release -p cobaltite-cli --test nist -- --nocapture
 
-Both build the runtime first, and are skipped when there is no clang.
+Both build the runtime first. `tests/compile.rs` is skipped when there is no clang; `tests/nist.rs`
+fails then, and when the runtime cannot be built, as compiling was asked for. Without
+`COBALTITE_GOLDEN=full` it only takes a few programs, as without `COBALTITE_NIST_COMPILE`.
+

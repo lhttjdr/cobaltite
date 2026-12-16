@@ -203,7 +203,7 @@ def declareCursorStatement =
       )
 
     where def cursorSetOperator =
-        ( UNION | EXCEPT | INTERSECT ) [ ALL | DISTINCT ]
+        ( UNION | EXCEPT | MINUS | INTERSECT ) [ ALL | DISTINCT ]
     end
 
     # ORDER BY over column names or positions, then updatability /isolation keywords
@@ -228,6 +228,7 @@ def selectStatement =
     [into]
     [from]            [ unknown: --> nextBlockOrEnd ]
     [`where]          [ unknown: --> nextBlockOrEnd ]
+    [hierarchy]       [ unknown: --> nextBlockOrEnd ]
     [groupBy]         [ unknown: --> nextBlockOrEnd ]
     [having]          [ unknown: --> nextBlockOrEnd ]
     [orderBy]         [ unknown: --> nextBlockOrEnd ]
@@ -270,7 +271,7 @@ def selectStatement =
 
       # Keywords that can directly follow a select item, a bare alias must not take them.
       where private def reservedAfterSelectItem =
-          ( INTO | FROM | UNION | EXCEPT | INTERSECT )
+          ( INTO | FROM | UNION | EXCEPT | MINUS | INTERSECT )
       end
     end
   end
@@ -310,7 +311,34 @@ def selectStatement =
     # inside a subquery, so they bound the clause unconditionally.
     where private def whereBoundary =
         ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY
-                     | FETCH FIRST | UNION | EXCEPT | INTERSECT )
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY )
+        | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
+    end
+  end
+
+  # Oracle: START WITH and CONNECT BY, in either order (SELECT in the Pro*COBOL Programmer's
+  # Guide, E-60). Their conditions are bounded as that of WHERE.
+  where def hierarchy =
+      ( startWith [connectBy] | connectBy [startWith] )
+
+    where def startWith =  START WITH hierarchyCondition  end
+    where def connectBy =  CONNECT BY hierarchyCondition  end
+
+    where private def hierarchyCondition =
+        ( %balancing
+              <{ '(' } { ')' }>
+              <{ '[' } { ']' }>
+              <{ '{' } { '}' }>
+              <{ leftBracketTrigraph } { rightBracketTrigraph }>
+            ( ( searchCondition
+              | unknown : _*
+              ) %upto { hierarchyBoundary } )
+        )
+    end
+
+    where private def hierarchyBoundary =
+        ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | START WITH | CONNECT BY
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT )
         | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
     end
   end
@@ -341,7 +369,7 @@ def selectStatement =
 
     where private def havingBoundary =
         ( %notnested ( FROM | WHERE | GROUP BY | ORDER BY
-                     | FETCH FIRST | UNION | EXCEPT | INTERSECT )
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT )
         | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
     end
   end
@@ -385,16 +413,17 @@ def selectStatement =
       QUERYNO numericLiteral
   end
 
-  # UNION / EXCEPT / INTERSECT chain the select with another full select.
+  # UNION / EXCEPT / INTERSECT chain the select with another full select. MINUS is the EXCEPT of
+  # Oracle (SELECT in the Pro*COBOL Programmer's Guide, E-60).
   # Trailing clauses (ORDER BY, WITH UR, ...) belong to the last one,
   # which MUST be a selectStatement, so they are consumed there.
   where def setOperator =
-      ( UNION | EXCEPT | INTERSECT ) [ ALL | DISTINCT ]
+      ( UNION | EXCEPT | MINUS | INTERSECT ) [ ALL | DISTINCT ]
   end
 
   where private def nextBlockOrEnd =
-      ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST | WINDOW
-      | FOR | WITH | OPTIMIZE | QUERYNO | UNION | EXCEPT | INTERSECT | eof )
+      ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST | WINDOW | START WITH | CONNECT BY
+      | FOR | WITH | OPTIMIZE | QUERYNO | UNION | EXCEPT | MINUS | INTERSECT | eof )
   end 
 end
 
@@ -709,7 +738,8 @@ def locatorStatement =                               # [IBM DB2 SQL Statements]
 end
 
 def lockTableStatement =
-    LOCK TABLE tableName
+    # One or more tables (the Pro*COBOL Programmer's Guide, 3-17).
+    LOCK TABLE tableName ( ',' tableName )*
     [ PART numericLiteral ]                          # [IBM DB2 SQL Statements]
     [ IN ( SHARE | EXCLUSIVE ) MODE ]
     [unknown: --> eof]
@@ -847,9 +877,16 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 end
 
+# Pro*COBOL: the host variable can be without its colon (G 10-17), and the text, which "can only
+# be a DELETE, INSERT, or UPDATE statement", without its quotes (G E-32).
 def executeImmediateStatement =
     EXECUTE IMMEDIATE
-    ( extendedValueExpression | unknown: --> eof )
+    ( bareHostParameterSpecification (%at eof)
+    | extendedValueExpression (%at eof)
+    | unquotedText: ( deleteStatement | insertStatement | updateStatement )
+    | extendedValueExpression
+    | unknown: --> eof
+    )
     [unknown: --> eof]
 end
 
@@ -1648,7 +1685,7 @@ def tableReferenceList =
       ( %notnested ( ','
                    | INNER | LEFT | RIGHT | FULL | CROSS | JOIN
                    | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST
-                   | UNION | EXCEPT | INTERSECT )
+                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY )
       | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
   end
 end
@@ -1668,7 +1705,8 @@ def tableReference =
       | ON | USING
       | WHERE | GROUP | HAVING | ORDER | FETCH | WINDOW
       | FOR | WITH
-      | UNION | EXCEPT | INTERSECT
+      | UNION | EXCEPT | MINUS | INTERSECT
+      | START WITH | CONNECT BY                       # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
       )
   end

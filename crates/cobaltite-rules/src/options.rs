@@ -663,6 +663,24 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("NOZEROLENGTHFALSE", ""), ("NOZWB", ""),
 ];
 
+/// The defaults of other directives, from "Default" on the page of each in the manual of Visual
+/// COBOL 11.0, where it does not depend on another setting. As every other value of these is
+/// refused, to set one changes nothing. A directive which comes to do something must leave this
+/// list.
+const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
+    ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
+    ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
+    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
+    ("NODIRECTIVESINCOMMENTS", ""), ("NODPCINSUBSCRIPT", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
+    ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
+    ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
+    ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""),
+    ("NOMVS", ""), ("NATIVE", "ASCII"), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
+    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("PRESERVECASE", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
+    ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
+    ("TERMPAGE", ""), ("NOTRUNCCALLNAME", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
+];
+
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
 /// rules/MF-run.toml.
 fn micro_focus(s: &Setting, _: &Rules) -> Effect {
@@ -728,7 +746,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
         ("FLAGAS", Some(severity)) => Effect::FlagAs(severity.chars().next().map(|c| c.to_ascii_uppercase())),
         ("NOFLAGAS", _) if is_plain => Effect::FlagAs(None),
-        _ if counts_elsewhere(s) || MF_DEFAULTS.iter().any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
+        _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
 }
@@ -838,6 +856,12 @@ mod tests {
         // Nothing changes, so it does not matter where it is.
         let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
+        let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
+        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "NATIVE\"EBCDIC\"", "OLDBLANKLINE"] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
         for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"EBCDIC\"", "MS", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");

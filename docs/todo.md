@@ -38,10 +38,12 @@ Precompiler options:
    (14-13), VARCHAR (14-31), PICX (14-25), UNSAFE_NULL (14-30), SELECT_ERROR (14-27), DYNAMIC and TYPE_CODE
    (14-14, 14-29), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9), DEFINE (14-14), COMMON_PARSER (11.1 and
    later). Their defaults are not all followed either, see 13 to 18. **run**
-2. `EXEC ORACLE OPTION (...)` in the PROCEDURE DIVISION refuses the program (checked); in the DATA DIVISION it is
-   skipped, so ORACA=YES does nothing (G 14-5 to 14-7). **run**
-3. `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` leave nothing out: both branches are compiled, executed
-   and searched for tables (G 2-18, "Conditional Precompilations"). **parse, find**
+2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
+   where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
+   are done.
+3. Done: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` and `ENDIF` on a line of their own are directives (G 2-18).
+   CMS, MVS, UNIX and VMS, which Pro*COBOL may define itself, refuse the program unless defined; other symbols
+   count as not defined, with a remark. Which symbols a Pro*COBOL defines is not known beyond these four.
 
 Declarations and host variables:
 
@@ -54,9 +56,14 @@ Declarations and host variables:
    the item is converted (G 4-34 to 4-36, E-66, 6-12). **parse, run**
 8. An indicator which is a group, for a host variable which is a group, is refused; so is one elementary indicator
    table for a table of groups, or fewer indicators than items (G 4-20, 7-15). **run**
-9. A value longer than its host variable is an error of the description, not a truncation with the length in the
-   indicator and `SQLWARN1` (G 4-18, 5-5, 7-7); no answer can set `SQLWARN` at all (G 8-8). **run**
-10. NULL without an indicator is an error of the description, not SQLCODE -1405 (G 4-19, 14-30, UNSAFE_NULL=NO). **run**
+9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
+   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-18, 8-8). Without an indicator the program is refused when it happens: the
+   manual says on 5-5 that this is an error with MODE=ORACLE, on 7-7 that there is no error but a warning, and on 7-14
+   that it is no error with DBMS=V7 or V8. A number too large, and a text for `PIC N`, are still errors of the
+   description. No answer can set `SQLWARN` (G 8-8). **run**
+10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-14,
+    UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
+    ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
 11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
     NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
     (G 8-17). `PIC N` values of input are read as UTF-8 (to check). **run**
@@ -74,17 +81,15 @@ Statements:
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
       **find**
-13. `ROLLBACK TO sp` without the word SAVEPOINT, and `ROLLBACK FORCE`, are executed as a whole ROLLBACK, which ends
-    every cursor (G E-56, E-57). **run**
-14. COMMIT ends the cursors which are not WITH HOLD and ROLLBACK all of them, as with Db2; with the default
-    CLOSE_ON_COMMIT=NO they stay open (G 3-11, 14-11). DDL commits before and after itself (G 3-10, E-57), which is
-    not counted. **run**
-15. OPEN of an open cursor is refused; with MODE=ORACLE it is opened again (G E-52, 14-22). **run**
-16. The end of the rows is SQLCODE +100 unless a description says `not-found = 1403`; the default of Pro*COBOL is
-    +1403 (G 14-14, 8-11). **run**
-17. `SQLERRD(3)` is not set by SELECT INTO, nor by FETCH into host variables which are not tables (G 8-6, 8-8, E-35). **run**
-18. `MINUS` is not a set operator: the tables after it are not found (checked); `START WITH` and `CONNECT BY` stay as
-    text, so a host variable in them refuses the program (G E-60). `LOCK TABLE` gives no table (checked). **find, parse**
+13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
+14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
+    with MODE=ORACLE and CLOSE_ON_COMMIT=NO (G 3-10, 3-11, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
+    RENAME, REVOKE and TRUNCATE, also when they fail (G 3-10, E-57, Table 2-1). A FETCH of such a cursor then needs
+    an answer. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart.
+15. Done: OPEN of an open cursor opens it again (G 14-22, 5-10).
+16. Done: the end of the rows is SQLCODE +1403 with `--sql oracle`, unless the description says `not-found` (G 14-14).
+17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6, 8-8).
+18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
 19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
 20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file
     (G E-69, 8-15). **run**
@@ -101,8 +106,7 @@ Dynamic SQL:
     | OUTPUT ... USING [SQL] DESCRIPTOR`, `GLOBAL` and `LOCAL`, a descriptor named by a literal (checked for OPEN),
     `INTO DESCRIPTOR` after `USING` of EXECUTE and OPEN, and `FOR` without a colon are not understood; a host
     variable which holds the name of a descriptor is taken for the descriptor (G ch. 10, 10-9 to 10-19). **parse, run**
-24. `EXECUTE IMMEDIATE` with the text not in quotes (checked) or a host variable without its colon is refused
-    (G E-32, 10-17). **run**
+24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
 25. A PL/SQL block of method 2 cannot give values back through USING (G 9-22), and the tables in a block of dynamic
     SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**
 
@@ -235,6 +239,20 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
 - Always parsed again are the sentences with tokens which `REPLACING` puts in more than
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
+
+## Speed of parsing
+
+- Embedded SQL with nested subqueries takes time in proportion to the number of tokens
+  times how deep they are nested, though programs take time in proportion to their size
+  (`parse_speed time sql`). Each `WHERE`, search condition and term in parentheses in
+  `SQL.kg` has its own `%upto` (`whereBoundary`, `or`, `and`, `%notnested ')'`) and its
+  own `%balancing`. As `%notnested` looks at the balancer of its own level, every level
+  tests its boundary at every token within it, and the answers of the levels may differ.
+  How often a limiter was tried, for subqueries nested 1 to 6 deep: 872, 2,056, 3,678,
+  5,748, 8,301 and 11,267. It could be one `%balancing` for the whole statement, with
+  the boundaries of the levels told apart by how deep the parentheses are, or the
+  operands of `AND` and `OR` found by one pass over the tokens. Either may change the
+  trees, which are now those of Koopa.
 
 ## Translating to Java
 
@@ -384,9 +402,8 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
   their parameters are known in the section, but not their types, and the arguments are not checked
-  against them (GUID-7241BE36). A section with `RETURNING` used as a function, `DISPLAY ADDVARS(I1, I2)`, is
-  taken for an item with subscripts and reported as not defined. Locals of `DECLARE` are reported as not
-  defined as well, also outside such sections.
+  against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
+  a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
