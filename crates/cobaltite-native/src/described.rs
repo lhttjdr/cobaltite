@@ -34,6 +34,8 @@ pub(crate) struct Described {
     pub(crate) taken: Taken,
     /// How much of `ims` the run used.
     pub(crate) dli: cobaltite_description::dli::exec::Counts,
+    /// How many values of `keys` the run took.
+    pub(crate) typed: cobaltite_description::screens::Typed,
 }
 
 /// An item of a program which a description can name, as `cobaltite_ir::Datum` has it.
@@ -63,15 +65,6 @@ pub enum DataArea {
     Other,
 }
 
-/// What a description can have which compiled programs do not do, by its key.
-fn not_compiled(d: &Description) -> Option<&'static str> {
-    let all = [
-        // Compiled programs have no screens.
-        (d.keys.is_some(), "keys"),
-    ];
-    all.into_iter().find(|a| a.0).map(|a| a.1)
-}
-
 fn wrong(text: &str) -> ! {
     eprintln!("{text}");
     std::process::exit(2)
@@ -86,16 +79,13 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
     // As `cobaltite run`: what cannot be used ends the run before it starts.
     let described = std::env::var_os("COBALTITE_INPUT").map(|path| {
         let description = Description::read(&PathBuf::from(path)).unwrap_or_else(|e| wrong(&e.to_string()));
-        if let Some(key) = not_compiled(&description) {
-            wrong(&format!("{}: compiled programs do not have `{key}` of a description of the input", description.name));
-        }
         if has_arguments {
             wrong("With COBALTITE_INPUT the arguments are in that file, so the program cannot be given any.");
         }
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let taken = Taken::new(&description);
         let dli = cobaltite_description::dli::exec::Counts::new(&description);
-        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken, dli }
+        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken, dli, typed: Default::default() }
     });
     let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
@@ -223,6 +213,7 @@ impl Ctx {
         if let Some(d) = &self.described {
             let name = &d.description.name;
             d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
+            d.typed.unused(&d.description).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
             d.calls.unused(&d.description).for_each(|what| eprintln!("{name}: not used: {what}"));
             cobaltite_description::sql::unused(&d.description, &d.answers).for_each(|what| eprintln!("{name}: not used: {what}"));
             d.taken.unused(&d.description).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
