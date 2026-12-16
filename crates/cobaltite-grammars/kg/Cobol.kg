@@ -2730,7 +2730,7 @@ def columnClause =
     
     ( %except(MF) integerLiteral (integerLiteral)+     # report-writer: one for each
     | [PLUS | '+' | %except(MF) MINUS | '-'] (integer (%not (OF | IN | '(')) | identifier | %except(MF) literal)
-    | %only(ACU MF) (%not integer)                   # screen: the next column
+    | %only(ACU MF) %at (%not integer)               # screen: the next column
     )
 end
 
@@ -2891,7 +2891,7 @@ def lineClause =
       %only(MF) identifier
 
     | # screen: the next line
-      %only(ACU MF) (%not integer)
+      %only(ACU MF) %at (%not integer)
     )      
 
   where private def value =
