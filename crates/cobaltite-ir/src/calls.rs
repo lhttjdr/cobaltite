@@ -627,6 +627,7 @@ impl Lowerer<'_> {
             return error(node, format!("SIZE can only follow a numeric literal, and not {text}"));
         }
         if let Some(n) = self.floating_literal(node).filter(|_| !is_length) {
+            self.refuses_double(node)?;
             if self.rules.passes_integers() {
                 return error(node, "not supported: a literal in floating point BY VALUE, as cobc passes something else");
             }

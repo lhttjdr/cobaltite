@@ -1375,6 +1375,18 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   8.0, in Japanese, which the first download of the books here left out). Its default is `NOLOCALSOURCEFORMAT`, so
   without it the format set in a copybook stays after it. `$SET` can turn it on and off anywhere. Other dialects keep
   the rule of the standard, where the format ends with the copybook.
+- `ACU` of Micro Focus, which `DIALECT"ACU"` and `ACUOPT` set, sets `ACUSYNC`, `ACUCOMMENT`, `ACU-UNDERSCORE`,
+  `LOCALSOURCEFORMAT`, `MFSYNC"8"`, `ALIGN"8 OPT"`, `COMP-5"1"`, `COMP-6"3"`, `DISPLAY"CRT"`, `IDENTIFIERLEN"62"`,
+  `NOMFCOMMENT`, `NORESEQ`, `SIGN"ACU"` and `TRUNC"ACU"` (GUID-338E190E, Visual COBOL 8.0), and allows the extensions of
+  ACUCOBOL-GT in its chapter (GUID-E09B1605). Of those: `LENGTH OF` an item of a table needs no subscripts, and that
+  of a table without its own subscript is the whole table, 240 for 20 occurrences of 12 bytes, in the procedure
+  division and in level 78 constants; `H"..."` is the same as `X"..."`; `B#`, `O#`, `X#` and `H#` write a number in
+  binary, octal or hexadecimal, up to 4294967295, as it becomes "an unsigned long", which has 32 bits "in most cases"
+  (larger ones are refused), and `DISPLAY` shows it in decimal digits. Floating-point literals of the procedure
+  division are refused with it, as it keeps them as `USAGE DOUBLE` (also 2.1.2.1, page 2-5, of the ACUCOBOL-GT 8.1.3 manual),
+  whose value can differ from the decimal one, such as that of `0.3E0`. `ACCEPT FROM CENTURY-DATE`, `ACCEPT FROM
+  ENVIRONMENT`, `SET ENVIRONMENT`, `INSPECT ... TRAILING` and the other extensions there are refused, as before.
+  `NOACU` after `ACU` is refused, as its page does not tell which directives it sets back.
 - `REMAINDER"1"`, the default, computes the remainder "by the algorithm of ANSI 85", and `REMAINDER"2"` with an
   auxiliary quotient which has a sign and digits enough, as IBM's compilers (HRCDRHCDIR96). By the rules of `DIVIDE`
   that quotient is identifier-3 (HRLHLHPDF80E), and ANSI X3.23-1985 tells that where it is edited or `ROUNDED` it is a

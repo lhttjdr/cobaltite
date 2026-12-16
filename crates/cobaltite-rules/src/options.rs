@@ -108,6 +108,9 @@ pub struct Settings {
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
     pub clears_after_write: bool,
+    /// ACU of Micro Focus, which DIALECT"ACU" sets: the syntax of ACUCOBOL-GT, where it means
+    /// something else than for Micro Focus (GUID-338E190E, GUID-E09B1605).
+    pub acu: bool,
     /// DISPLAY"CRT" of Micro Focus, which DIALECT"ACU" and DIALECT"RM" set: a DISPLAY without UPON is
     /// as with UPON CRT (GUID-4A9B6F3D). DISPLAY"CONSOLE", its default, sets it back.
     pub displays_on_crt: bool,
@@ -198,6 +201,8 @@ enum Effect {
     KeepLinks(bool),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
+    /// ACU of Micro Focus, with the directives it sets, or NOACU.
+    Acu(bool),
 
     /// Why it is not supported, if there is more to say.
     Refused(&'static str),
@@ -272,6 +277,7 @@ impl Settings {
             no_mf: false,
             folds_call_names: false,
             clears_after_write: false,
+            acu: false,
             displays_on_crt: false,
             host_num_move: false,
             host_num_compare: false,
@@ -413,10 +419,22 @@ impl Settings {
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
-            Effect::Dialect(directives) => {
-                for each in settings(directives).expect("the lists of DIALECT and NORM are directives") {
+            // ACU sets its directives in the same way, and ACU in such a list only itself.
+            Effect::Dialect(_) | Effect::Acu(true) => {
+                if matches!(effect, Effect::Acu(_)) {
+                    self.acu = true;
+                }
+                let directives = match effect {
+                    Effect::Dialect(directives) => directives,
+                    _ => ACU_SETS,
+                };
+                for each in settings(directives).expect("the lists of DIALECT, NORM and ACU are directives") {
                     let effect = match by_set(family)(&each, &self.rules) {
                         Effect::Dialect(_) => Effect::None,
+                        Effect::Acu(on) => {
+                            self.acu = on;
+                            Effect::None
+                        }
                         effect => effect,
                     };
                     if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
@@ -425,6 +443,11 @@ impl Settings {
                     }
                 }
             }
+            // Its default; after ACU its page does not tell what it sets back.
+            Effect::Acu(false) if self.acu => {
+                return Err(refused(&format!("the option {}", s.text), "after ACU, as its page does not tell which directives it sets back"));
+            }
+            Effect::Acu(false) => {}
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
@@ -1000,6 +1023,10 @@ const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
 ];
 
 /// What NORM sets (HRCDRHCDIR5R).
+/// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
+const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
+    IDENTIFIERLEN"62" NOMFCOMMENT NORESEQ SIGN"ACU" TRUNC"ACU""#;
+
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
 
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
@@ -1202,6 +1229,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         // NORM sets what RM changes back (HRCDRHCDIR5R).
         ("NORM", _) if is_plain => Effect::Dialect(NORM),
+        ("ACU", _) if is_plain => Effect::Acu(true),
+        ("NOACU", _) if is_plain => Effect::Acu(false),
         ("RM", _) => Refused("as it sets OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
@@ -1383,6 +1412,16 @@ mod tests {
         }
         assert_eq!(set("MFSYNC\"4\" NOMFSYNC").rules.storage.sync.comp_x, plain);
         assert_eq!(set("ACUSYNC").rules, Rules::of(Dialect::MicroFocus));
+        // ACU sets others (GUID-338E190E), and so does DIALECT"ACU". What NOACU sets
+        // back after it is not told.
+        for text in ["ACU", "DIALECT\"ACU\""] {
+            let s = set(text);
+            assert!(s.acu && s.displays_on_crt, "{text}");
+            assert_eq!(s.rules.storage.embedded_sign, set("SIGN\"ACU\"").rules.storage.embedded_sign, "{text}");
+        }
+        assert!(!set("NOACU").acu);
+        let refused = refusals(Dialect::MicroFocus, Line::Set("ACU NOACU".into()), Place::BeforeAll);
+        assert!(refused.iter().any(|e| e.contains("after ACU")), "{refused:?}");
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));

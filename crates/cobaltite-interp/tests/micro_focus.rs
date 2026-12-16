@@ -1148,6 +1148,35 @@ fn comp_2_as_decimal() {
     assert!(errors.iter().any(|e| e.contains("SIGN\"VAX\", whose signs no manual tells")), "{errors:?}");
 }
 
+/// The extensions of ACUCOBOL-GT which ACU allows (GUID-E09B1605): LENGTH OF a table
+/// without its subscript is the whole table, H"..." is X"...", and B#, O#, X# and H#
+/// write numbers. Floating-point literals, which it keeps as USAGE DOUBLE, are refused.
+#[test]
+fn acu_extensions() {
+    let lower = |set: &str, data: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let data = "01 MY-DATA.\n   03 MY-TABLE OCCURS 20 TIMES.\n      05 MY-ELEMENT-1 PIC X(10).\n      05 MY-ELEMENT-2 PIC 99.\n\
+                01 DATA-SIZE PIC 9(4).\n01 HX PIC XX.\n01 N PIC 9(10).\n78 WHOLE VALUE LENGTH OF MY-TABLE.";
+    let procedure = "    MOVE LENGTH OF MY-ELEMENT-1 TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE LENGTH OF MY-TABLE TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE LENGTH OF MY-TABLE(1) TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE WHOLE TO DATA-SIZE DISPLAY DATA-SIZE\n    MOVE H\"4142\" TO HX DISPLAY HX\n    \
+                     MOVE B#11111111 TO N DISPLAY N\n    MOVE O#377 TO N DISPLAY N\n    MOVE X#00FF TO N DISPLAY N\n    DISPLAY H#FF";
+    let wanted = "0010\n0240\n0012\n0240\nAB\n0000000255\n0000000255\n0000000255\n255\n";
+    // ACU sets DISPLAY"CRT", which needs a screen.
+    for set in ["ACU DISPLAY\"CONSOLE\"", "DIALECT\"ACU\" DISPLAY\"CONSOLE\""] {
+        assert_eq!(shown(lower(set, data, procedure)), wanted, "{set}");
+    }
+    let refused = |set: &str, procedure: &str, expected: &str| {
+        let errors = lower(set, data, procedure).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("ACU", "    MOVE 0.3E0 TO N", "a floating-point literal with ACU");
+    refused("ACU", "    MOVE X#100000000 TO N", "more than 4294967295");
+    refused("ACU", "    MOVE X#FG TO N", "not a number in base 16");
+    refused("MFSYNC", "    MOVE LENGTH OF MY-TABLE TO DATA-SIZE", "needs 1 subscripts, not 0");
+    refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
+}
+
 /// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
 /// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
 /// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
