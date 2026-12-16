@@ -48,7 +48,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ◐ the Language References of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, pages of that of Server Express 5.0, and other books of Object COBOL 4.1 and 4.1.20 and Server Express 1.0 and 2.0, from the Wayback Machine: see [reference](../reference/README.md) |
 | `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – | ✘ |
 | | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ the Language References of 3.0 to 9.0, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) with pages of other books; none of 2.x: see [reference](../reference/README.md) |
-| | Visual COBOL, Enterprise Developer 10.0, 11.0 (`LANGLEVEL` 23, 24; taken as `MF:22`) ⁶ | manual, in part ¹ | ◐ | ◐ | ◐ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | Visual COBOL, Enterprise Developer 10.0, 11.0, 12.0 (`LANGLEVEL` 23, 24; taken as `MF:22`) ⁶ | reserved words, manual, in part ¹; release notes of 12.0 | ◐ | ◐ | ◐ | – | ✔ the Language References of 10.0 and 11.0, in Japanese: see [reference](../reference/README.md); release notes of 12.0: [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | nothing | ◐ | ✘ | ✘ | – | ◐ release notes |
@@ -95,7 +95,7 @@ added to each version. What came with an update is taken to be there from the st
 ⁶ The numbers are the levels of the directive `MFLEVEL` (`LANGLEVEL` since 11.0): 10 is COBOL 3.2, 11 Net
 Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 its 3.0 and 22 its 8.0.
 All are in [dialect-versions.md](dialect-versions.md). Levels 23 (10.0) and 24 (11.0)
-reserve the words of 22, as their tables are the same.
+reserve the words of 22, as their tables are the same; 12.0 adds no level (Cumulative Changes 12.0).
 
 ⁷ Those on which GnuCOBOL and the manual of IBM agree.
 
@@ -928,7 +928,7 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -942,6 +942,16 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
   has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are.
+- Visual COBOL 11.0 renamed `MFLEVEL` and `MF` to `LANGLEVEL`, `MFCOMMENT` to `ALTCOMMENT` and `MFSYNC` to `SYNC`,
+  and the value `"MF"` to `"ROCKET"` in `ARITHMETIC`, `COPYSEARCH`, `DIALECT`, `FLAG`, `FP-ROUNDING`, `PERFORM-TYPE`
+  and `SIGN`; the old names still work and do the same ("What was new in 11.0", page 28 of the Cumulative Changes of
+  12.0). The new names are taken as the old ones. `SIGN"MF"` is `SIGN"ASCII"` (HRCDRHCDIR61). `FP-ROUNDING` has no
+  value `"MF"` on its page (HRCDRHCDIR8R) and `COPYSEARCH` is not supported, so these stay refused with either name.
+- `CHECKDIV"ILZERO"` and `TRUNC"ACU"`, which 12.0 changed, are refused. The first is only in the release notes of
+  12.0, for managed COBOL (a division by zero without `ON SIZE ERROR` gives 0). The second is only in what
+  `DIALECT"ACU"` sets (GUID-04C1CFF2 of 11.0) and in those notes, which tell only that a `MOVE` to `COMP-5` is cut
+  to the digits of the picture. The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
+  neither value; there are no pages of 12.0 here or at amc.rocketsoftware.co.jp.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
