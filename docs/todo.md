@@ -651,7 +651,6 @@ no longer reserved is reported. Left out:
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
   `ISO2002`.
-- Keywords in `EXEC ... END-EXEC` are not checked: what the preprocessors of SQL and CICS need is not told.
 - A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
   whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
