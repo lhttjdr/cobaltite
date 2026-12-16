@@ -109,18 +109,47 @@ fn giving() {
     check_groups_by("mf-giving", &[group], &[], Dialect::MicroFocus);
 }
 
-/// GIVING is refused where the item is not COMP-5, as the bytes of the system area are not
-/// told for others here.
+/// GIVING of other items puts their bytes into the system area (HRLHLHPDF804): the item after
+/// GIVING of the CALL gets them if it has the same type and usage, else the program ends, and
+/// RETURN-CODE gets them as a MOVE of what was given.
 #[test]
-fn giving_refused() {
-    let refused = |main: &str, sub: &str, expected: &str| {
-        let data = "01 B PIC S9(9) BINARY.\n01 R PIC S9(9) COMP-5.\n01 T PIC X(4) VALUE 'abcd'.";
-        let group = [program("M", data, "", "", main), program("SUB", data, "", "", sub)];
-        let errors = translated_together(&group, Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+fn giving_other_items() {
+    let data = "01 B PIC S9(9) BINARY VALUE 258.\n01 D PIC S9(4) VALUE -12.\n01 P PIC S9(7) COMP-3 VALUE 1234567.\n\
+                01 T PIC X(4) VALUE 'abcd'.\n01 F COMP-1 VALUE 1.5.\n01 R PIC S9(9) COMP-5.\n01 E PIC -9(10).\n01 Z PIC 9.";
+    let main = "CALL 'GIVEB' GIVING B DISPLAY B CALL 'GIVEB' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVED' GIVING D DISPLAY D CALL 'GIVED' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEP' GIVING P MOVE P TO E DISPLAY E CALL 'GIVEP' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEF' GIVING F DISPLAY F \
+                MOVE 1 TO Z CALL 'MIXED' USING BY VALUE Z GIVING B DISPLAY B \
+                MOVE 2 TO Z CALL 'MIXED' USING BY VALUE Z GIVING R DISPLAY R \
+                MOVE 1 TO Z CALL 'MIXED' USING BY VALUE Z MOVE RETURN-CODE TO E DISPLAY E \
+                MOVE 0 TO Z CALL 'MIXED' USING BY VALUE Z MOVE RETURN-CODE TO E DISPLAY E \
+                MOVE 0 TO RETURN-CODE STOP RUN.";
+    let sub = |name: &str, procedure: &str| program(name, "01 B PIC S9(9) BINARY VALUE 77777.\n01 D PIC S9(4) VALUE -345.\n\
+        01 P PIC S9(7) COMP-3 VALUE -7654321.\n01 T PIC X(4) VALUE 'wxyz'.\n01 F COMP-1 VALUE -0.25.", "01 L PIC 9.", "", procedure);
+    let subs = || vec![
+        sub("GIVET", "GOBACK GIVING T."),
+        sub("GIVEB", "GOBACK GIVING B."),
+        sub("GIVED", "GOBACK GIVING D."),
+        sub("GIVEP", "GOBACK GIVING P."),
+        sub("GIVEF", "GOBACK GIVING F."),
+        program("MIXED", "01 B PIC S9(9) BINARY VALUE 99.", "01 L PIC 9.", "USING BY VALUE L",
+                "MOVE 4 TO RETURN-CODE IF L = 1 GOBACK GIVING B END-IF IF L = 2 GOBACK GIVING 6 END-IF GOBACK."),
+    ];
+    let with = |id: &str, main: &str| {
+        // Each group has programs of its own names, as all classes are in one folder.
+        let all = [vec![program(id, data, "", "", main)], subs()].concat();
+        all.into_iter().map(|s| s.replace("GIVE", &format!("G{id}")).replace("MIXED", &format!("M{id}"))).collect::<Vec<_>>()
     };
-    refused("CALL 'SUB' GIVING B STOP RUN.", "GOBACK GIVING 5.", "CALL of SUB with BY VALUE or RETURNING");
-    refused("CALL 'SUB' STOP RUN.", "GOBACK GIVING T.", "GIVING of T, which is not an integer in COMP-5");
+    let groups = [
+        // Not of the same type and usage: the program ends, as in the interpreter.
+        with("GIVM1", "CALL 'GIVET' GIVING R DISPLAY 'NO' STOP RUN."),
+        with("GIVM2", "MOVE 2 TO Z CALL 'MIXED' USING BY VALUE Z GIVING B DISPLAY 'NO' STOP RUN."),
+        with("GIVM", main),
+    ];
+    check_groups_by("mf-giving-items", &groups, &[], Dialect::MicroFocus);
+    let errors = translated_together(&with("GIVM3", "CALL 'GIVET' STOP RUN."), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("RETURN-CODE from what GGIVM3T gives back, T, which is not an integer")), "{errors:?}");
 }
 
 /// The program which runs first gives the system the area as a number (HRLHLHPDF907).

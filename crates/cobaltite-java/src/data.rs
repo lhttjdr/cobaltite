@@ -705,7 +705,9 @@ impl<'a> Translator<'a> {
             let code = if self.uses_return_code { "returnCode" } else { "0" };
             fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
             fields.push("    private long givenArea;\n    private boolean isGiven;".into());
-            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        isGiven = false;\n        return area;\n    }}"));
+            fields.push("    /** The type and usage of what GIVING put there, and of what systemArea() gave. */\n    private String givenKind;\n    String areaKind;".into());
+            let comp_5 = cobaltite_ir::system_area(self.ir).map(|a| crate::calls::area_kind(&Kind::Number(a.1), self.ir.rules.is_little_endian)).unwrap_or_default();
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        isGiven = false;\n        return area;\n    }}"));
         }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));

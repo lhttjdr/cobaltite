@@ -455,8 +455,8 @@ For Micro Focus, from its Language Reference:
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. An item which is not a number is refused: HRLHLHPDF804 has it take the type of what is given back, but the page on programs of RM/COBOL without `DIALECT"RM"` (GUID-DE0AF376 of Visual COBOL 8.0) says that it has to be a number, and no other page here tells more. With a program which has `RETURNING` it is as for IBM.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
-- The Java translation gives back and gets only integers in `COMP-5` through the system area: `GIVING` of
-  `GOBACK` and `EXIT PROGRAM` of another item, of `ADDRESS OF`, and `CALL ... GIVING` into another item are refused.
+- The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from
+  what is not an integer, such as an alphanumeric item after `GIVING`, is refused.
 
 With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
 that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error; asking

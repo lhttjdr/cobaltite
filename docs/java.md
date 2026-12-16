@@ -174,9 +174,11 @@ interpreter decides what is right, and the tests compare with it.
   `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
   `systemArea()` gives that, or else its RETURN-CODE. After the call the item after `GIVING` or
   `RETURNING` gets it, or else the RETURN-CODE of the program which called; the program which runs
-  first gives it to `System.exit`. Only integers in `COMP-5` are given and get it, as they have
-  the bytes of the area as they are, and `GIVING ADDRESS OF` gives an address, which a pointer after
-  `GIVING` of the `CALL` gets; others are refused.
+  first gives it to `System.exit`. An integer in `COMP-5` is given as its value; another item as its
+  bytes, which `givenArea` has as `COMP-5` of the size of the area would, and `GIVING ADDRESS OF` as the address.
+  `givenKind` tells the type and usage of what was given, as the interpreter tells them apart: the item after
+  `GIVING` of the `CALL` has to have the same, or the program ends, and gets the bytes (`area_kind` in `calls.rs`).
+  RETURN-CODE gets them as a `MOVE` of what was given, which is refused for what is not an integer.
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
   of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
   `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
