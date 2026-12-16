@@ -11,7 +11,11 @@
 //! number which is set stays set: each write which can put other bytes into it takes it
 //! out of the analysis. Paths are more than there can be, never fewer.
 //!
-//! Where the analysis cannot tell, the number is in an area: in a table, with REDEFINES,
+//! Each occurrence of a table with at most 64 of them is followed alone: a number stored
+//! with subscripts which are all numbers sets that one, with others it sets none and reads
+//! none of them, and a use with others uses all.
+//!
+//! Where the analysis cannot tell, the number is in an area: in a larger table, with REDEFINES,
 //! GLOBAL or EXTERNAL, used by programs in this one, given to a CALL, changed by ACCEPT
 //! of a line, STRING, UNSTRING, INSPECT REPLACING or CONVERTING or a file, and in programs
 //! with pointers, ALTER or ends which go elsewhere than the blocks say. INSPECT TALLYING
@@ -29,7 +33,10 @@ use crate::places::number_of;
 use crate::stored::Format;
 use crate::Translator;
 
-/// Why a number which is alone is in an area.
+/// The most occurrences of a table whose items are followed each alone.
+const MAX_OCCURRENCES: usize = 64;
+
+/// Why a number is in an area.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Unset {
     /// The program can use it before it sets it.
@@ -109,9 +116,10 @@ impl Translator<'_> {
             }
             let is_redefined = |g: ItemId| p.items[g].redefines.is_some() || p.items.iter().any(|x| x.redefines == Some(g));
             let is_shared = |g: ItemId| p.items[g].global || p.items[g].external;
-            let is_alone = starts.len() == 1 && !chain.iter().any(|&g| is_redefined(g) || is_shared(g));
-            match is_alone {
-                true => candidates.push((i, starts[0]..starts[0] + size)),
+            // Each occurrence of a small table is a candidate of its own (`Analysis::exact`).
+            let is_tracked = starts.len() <= MAX_OCCURRENCES && !chain.iter().any(|&g| is_redefined(g) || is_shared(g));
+            match is_tracked {
+                true => candidates.extend(starts.iter().map(|&s| (i, s..s + size))),
                 false => out.push((i, Unset::Unknown)),
             }
         }
@@ -119,7 +127,9 @@ impl Translator<'_> {
             return (out, by_value);
         }
         let unknown = |candidates: &[(ItemId, Range<usize>)], out: &mut Vec<(ItemId, Unset)>| {
-            out.extend(candidates.iter().map(|c| (c.0, Unset::Unknown)));
+            let mut items: Vec<ItemId> = candidates.iter().map(|c| c.0).collect();
+            items.dedup();
+            out.extend(items.into_iter().map(|i| (i, Unset::Unknown)));
         };
         let is_followed = self.ir.blocks.iter().all(|b| {
             !matches!(b.end, End::Altered { .. } | End::XmlEvent(_) | End::Invoke(_) | End::Cics { .. } | End::Dli { .. } | End::Debug { .. })
@@ -163,20 +173,29 @@ impl Translator<'_> {
                     Role::Unknown => not_known.extend(analysis.touched(q)),
                     Role::Set | Role::Changed => {
                         let all = analysis.set(q);
-                        not_known.extend(analysis.touched(q).into_iter().filter(|&n| Some(n) != all));
+                        let others = analysis.touched(q).into_iter().filter(|&n| Some(n) != all && !analysis.stores_into(q, n));
+                        not_known.extend(others);
                     }
                     Role::Used => {}
                 }
             }
         }
         let maybe = analysis.used_before_set(self.ir);
+        // An item is in an area if one of its occurrences has to be; not known comes first.
+        let mut why: Vec<(ItemId, Unset)> = Vec::new();
         for (n, (i, _)) in candidates.iter().enumerate() {
-            match () {
-                _ if not_known.contains(&n) => out.push((*i, Unset::Unknown)),
-                _ if maybe.contains(&n) => out.push((*i, Unset::UsedBefore)),
-                _ => {}
+            let this = match () {
+                _ if not_known.contains(&n) => Unset::Unknown,
+                _ if maybe.contains(&n) => Unset::UsedBefore,
+                _ => continue,
+            };
+            match why.iter_mut().find(|w| w.0 == *i) {
+                Some(w) if this == Unset::Unknown => w.1 = this,
+                Some(_) => {}
+                None => why.push((*i, this)),
             }
         }
+        out.extend(why);
         (out, by_value)
     }
 }
@@ -188,13 +207,28 @@ struct Analysis<'a> {
 }
 
 impl Analysis<'_> {
+    /// Where a place is if its subscripts are all numbers: one occurrence. Subscripts are
+    /// checked when the program is executed, so they are from 1 to their `max`.
+    fn exact(&self, q: &Place) -> Option<Range<usize>> {
+        if q.slides.is_some() || q.cut.is_some() || q.part.is_some() {
+            return None;
+        }
+        let mut address = q.address;
+        for s in &q.subscripts {
+            let cobaltite_ir::Expression::Number(n) = &s.value else { return None };
+            let n = u64::try_from(n.to_integer()?).ok().filter(|n| (1..=s.max).contains(n))?;
+            address += (n - 1) as usize * s.stride;
+        }
+        Some(address..address + q.size)
+    }
+
     /// The bytes which a place can be: where its subscripts, reference modification or
     /// OCCURS DEPENDING ON can move it, all of its record.
     fn range(&self, q: &Place) -> Range<usize> {
-        if q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none() {
-            return q.address..q.address + q.size;
+        match self.exact(q) {
+            Some(r) => r,
+            None => self.records.iter().find(|r| r.contains(&q.address)).cloned().unwrap_or(0..self.memory),
         }
-        self.records.iter().find(|r| r.contains(&q.address)).cloned().unwrap_or(0..self.memory)
     }
 
     /// The candidates whose bytes a place can have.
@@ -209,9 +243,15 @@ impl Analysis<'_> {
 
     /// The candidate which a number is stored into, all of it.
     fn set(&self, q: &Place) -> Option<usize> {
-        let is_whole = q.area == Area::Own && q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none();
-        let n = self.candidates.iter().position(|c| Some(c.0) == q.item && c.1 == (q.address..q.address + q.size))?;
-        (is_whole && number_of(q).is_some()).then_some(n)
+        let r = self.exact(q).filter(|_| q.area == Area::Own && number_of(q).is_some())?;
+        self.candidates.iter().position(|c| Some(c.0) == q.item && c.1 == r)
+    }
+
+    /// Whether a number stored there is stored into all of one occurrence of the candidate
+    /// `n`: then, whichever it is, that is a number, and the candidate is not read.
+    fn stores_into(&self, q: &Place, n: usize) -> bool {
+        let is_whole = q.part.is_none() && q.cut.is_none() && q.slides.is_none();
+        q.area == Area::Own && is_whole && number_of(q).is_some() && q.item == Some(self.candidates[n].0)
     }
 
     /// Those which can be used while they may not be set yet.
@@ -271,9 +311,13 @@ impl Analysis<'_> {
                 operation_roles(o, &mut roles);
                 // What it reads comes first.
                 for (q, role) in &roles {
-                    if matches!(role, Role::Used | Role::Changed | Role::Unknown) || self.set(q).is_none() {
-                        maybe.extend(self.touched(q).into_iter().filter(|&n| unset[n]));
-                    }
+                    let reads = |n: usize| match role {
+                        Role::Used | Role::Changed | Role::Unknown => true,
+                        // A number stored into one occurrence, if it is not known which, does
+                        // not read the others.
+                        Role::Set => self.set(q).is_none() && !self.stores_into(q, n),
+                    };
+                    maybe.extend(self.touched(q).into_iter().filter(|&n| unset[n] && reads(n)));
                 }
                 for (q, role) in &roles {
                     if let (Role::Set | Role::Changed, Some(n)) = (role, self.set(q)) {

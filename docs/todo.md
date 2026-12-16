@@ -192,7 +192,15 @@ refused with an error. Still missing, with what is probably needed most first:
     - a `CALL ... BY REFERENCE`: when the program which is called is translated with it, whether it
       reads the item before it sets it;
     - `REDEFINES`, and the records of files: their bytes, followed for each description;
-    - tables, a `MOVE` of characters or into a group, and comparisons of characters.
+    - a `MOVE` of characters or into a group, and comparisons of characters;
+    - tables which a loop fills. Each occurrence of a table with at most 64 is followed alone, but
+      a number stored with a subscript which is not a number sets none of them. A loop which
+      sets all of them would have to be proved to: its subscripts start at 1 and go up by 1, the
+      condition ends it after the last occurrence (of each phrase with `AFTER` as well), it
+      stores into the occurrence each time whatever happens in it, and nothing else changes the
+      subscript or leaves the loop. A `PERFORM ... TIMES` which adds to the subscript itself
+      cannot be proved so. Of the programs of `IBM` that would be about 22 numbers: NC233A (7),
+      NC237A (6), NC238A (4), NC134A (3, `TIMES`), NC131A and NC135A.
     - where it is known to have still its bytes from the start, what a statement gets from them
       could be a constant, computed when it is translated with the code of the interpreter, and
       where it is known to be set, the field. This needs whether a number may be set besides
