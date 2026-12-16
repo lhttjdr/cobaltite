@@ -818,7 +818,21 @@ def fetchStatement =
 end
 
 def commitStatement =
-    COMMIT [WORK | TRANSACTION] [RELEASE | HOLD]
+    COMMIT [WORK | TRANSACTION]
+    ( RELEASE | HOLD
+    | [ commitComment ]
+      [ commitForce ]
+    )
+
+  # A comment for the current transaction, which the server keeps if it becomes in doubt.
+  where def commitComment =                          # [Pro*COBOL E-11, 3-17]
+      COMMENT stringLiteral
+  end
+
+  # An in-doubt distributed transaction, which is not the current one.
+  where def commitForce =                            # [Pro*COBOL E-11, 3-17]
+      FORCE stringLiteral [',' numericLiteral]
+  end
 end
 
 def setStatement =

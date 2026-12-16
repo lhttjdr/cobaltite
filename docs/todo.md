@@ -77,11 +77,10 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): `COMMIT ... COMMENT` and `FORCE` (E-11); `DELETE ... PARTITION (p)` and a
-    subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON`
-    (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37);
-    `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to
-    E-50, 13-8 to 13-18). **parse**
+12. Not understood (checked for each): `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64);
+    `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`,
+    `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS`
+    (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -107,6 +106,8 @@ Statements:
       Supplement: they say only that a SQL-CURSOR variable "is implemented as a COBOL group item in the code that
       Pro*COBOL generates" (6-22). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the options.
       **parse, run**
+    - `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE` is not understood: where `RELEASE` stands among them
+      the manual does not show (E-11). **parse**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
@@ -142,10 +143,12 @@ Dynamic SQL:
     is NOT FOUND without one (G 5-7, E-23, E-40, E-64, 8-15).
 28. Done: `FOR :n OPEN`, which tells how many elements of the tables of `USING` are processed (G 7-12, E-51, 9-21).
 29. Done: `CALL ... INTO`, which receives the value that the function returns, with its indicator (G E-9, 6-16).
+30. Done: `COMMIT ... COMMENT`, which ends the current transaction as `COMMIT` does, and `COMMIT ... FORCE`, which
+    commits only the in-doubt transaction and leaves the current one (G E-11, 3-17).
 
 Names of tables:
 
-30. Done: a database link after a table or a procedure is told apart from its name (see input.md).
+31. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 
