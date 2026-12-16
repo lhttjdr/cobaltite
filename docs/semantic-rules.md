@@ -372,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 56 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 57 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -396,12 +396,12 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 51 of them, most from the manuals of Visual
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 52 of them, most from the manuals of Visual
 COBOL 8.0 and with its default directives. Each tells the page where it is. The other 5 are not known, and the file
 says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
-Ten rules have values which are only for Micro Focus:
+Eleven rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
@@ -419,6 +419,10 @@ Ten rules have values which are only for Micro Focus:
   before each control character; tabs which are read become spaces; and such files can be opened `I-O`, see
   [compatibility](compatibility.md#line-sequential-files-of-micro-focus). The others have `as-bytes`: control
   characters are data, as the manual of IBM tells.
+- `files.missing-for-update = "created"`: `OPEN I-O` and `EXTEND` take a file which is neither `OPTIONAL` nor `NOT OPTIONAL`
+  as `OPTIONAL`, and make it with the status 05 if it is not there, as the default directive `OPTIONAL-FILE` has it.
+  `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35, and `EXTEND` of such a file is refused, as the manual
+  makes the file in `OPEN` but the directive tells otherwise. The others have `"error"`, 35 for both.
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
   a sign in front if they can have one, also a `+`, and those of USAGE `DISPLAY` have it at the end: `12345-`. `COMP` has the digits of its picture, and `COMP-5` one more:
   512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
@@ -475,7 +479,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 45 of the 56 rules in `run`, `run.files` and `run.sort` (not `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the two for Micro Focus, `comp-5` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 46 of the 57 rules in `run`, `run.files` and `run.sort` (not `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the two for Micro Focus, `comp-5` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```
@@ -514,6 +518,9 @@ The programs from `PROBE13` on are for `run`, with one rule each:
   `PROBENO` must not exist. Where names have to be assigned to files outside of the
   program, as on z/OS, all but `PROBENO` need that. `PROBEX1` is indexed, with an alternate
   key. `PROBE50` makes `PROBEX1` as well, and names `PROBEX2`, which it does not open.
+- `PROBE61`, for `files.missing-for-update`, opens `PROBEN2` for `I-O` and `PROBEN3` for `EXTEND`, which
+  must not exist, and so does not need to be assigned to them on z/OS. It makes them where they are
+  taken as `OPTIONAL`.
 - A program which cannot open its files displays `NOT MEASURED` and the `FILE STATUS`, and
   the rule is then among those which were not measured. This is to be expected of
   `files.length-of-record` and `files.write-without-advancing` on z/OS: their programs read

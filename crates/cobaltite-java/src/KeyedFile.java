@@ -218,6 +218,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile optionalForUpdate() {
+        super.optionalForUpdate();
+        return this;
+    }
+
+    @Override
     KeyedFile lengthsFrom(int smallest) {
         super.lengthsFrom(smallest);
         return this;
@@ -330,7 +336,7 @@ final class KeyedFile extends CobolFile {
         boolean wasMissing = false;
         try {
             path = path();
-            wasMissing = isOptional() && newMode != Mode.OUTPUT && Files.notExists(path);
+            wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             if (isInDirectory || isMissing) {

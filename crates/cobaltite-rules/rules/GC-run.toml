@@ -52,6 +52,8 @@ rest-of-area = "kept"
 write-without-advancing = "same-line"
 # What else GnuCOBOL does with lines goes by files.status.
 line-sequential = "as-bytes"
+# Measured with cobc 3.2 (PROBE61), also with the other values of -std: 35 for both.
+missing-for-update = "error"
 too-large-length = "cut"
 status = "gnucobol"
 declaratives-after-close = "yes"
