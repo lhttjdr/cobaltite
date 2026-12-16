@@ -157,6 +157,15 @@ list, though the tables up to 5.0 have them among the reserved words, too. A few
 context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
 `NAME`. `TRANSACTION` is gone since 3.0.
 
+A reserved word is no mnemonic name, also not after the name of a device, as `PRINTER` in `SYSOUT IS PRINTER`:
+it is reported. A mnemonic name is a user-defined word (HRLHLHPDF205 of Enterprise Developer 11.0, lhpdf205 of
+Server Express 5.0, lrpdf2 of Net Express 4.0 and Object COBOL 4.1), and reserved words are apart from user-defined
+words, system names and function names (HRLHLHCLANU005, lrclan). That a function name can stand
+where a mnemonic name is used does not let it define one. `PRINTER`, `CONSOLE` and `SYSOUT` are in the tables of
+reserved words from Object COBOL 4.1 on (lrares; MF3, MF1 and `OSVS` in HRLHLHARES01U005), so where they are reserved
+they are no mnemonic names. `CONSOLE IS CRT` is a clause of its own. Not reported for other dialects, whose rules
+for this were not looked up.
+
 Where the manuals are (2026-12):
 
 - Micro Focus: `https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`, with

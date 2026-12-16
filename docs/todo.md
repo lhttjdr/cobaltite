@@ -512,9 +512,6 @@ no longer reserved is reported. Left out:
   Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
   for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
   Visual COBOL and Enterprise Developer here; no other manual here has that diagram.
-- What is left out is reported at the word before it, as a missing period, or at the first word of the source.
-  A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
-  before a `COPY` is not reported: the copybook may hold it.
 - Of the limits of `VSC2"1"` and `"2"` (HRCDRHCDIR76), the scope terminator of a statement which can have
   conditional phrases but has none is reported, but not those of `IF`, `EVALUATE`, `PERFORM` and `SEARCH`: whether
   their conditions or `WHEN` count as conditional phrases is not told. The levels 3 and 4 are not told apart.
@@ -536,15 +533,6 @@ no longer reserved is reported. Left out:
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
   `ISO2002`.
-- A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
-  whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
-  function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
-  COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
-  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005). Looked up
-  in Visual COBOL 11.0, Server Express 5.0 and Object COBOL 4.1 without more: there `PRINTER` is a function
-  name (HRLHLHPDF205, which lets a function name be used where a mnemonic name can, which is not defining
-  one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
-  `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

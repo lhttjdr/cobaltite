@@ -89,6 +89,8 @@ Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません
 
 Micro Focus が文脈依存と呼ぶ語は、ほかの場所では名前なので一覧に入っていません。ただし 5.0 までの表はそれらを予約語の中にも入れています。いくつかは後になって文脈依存になりました：6.0 の表は `PARSE`、`ENCODING` などを、2.3 の表は `NAME` を移しています。`TRANSACTION` は 3.0 からなくなっています。
 
+予約語は呼び名になりません。装置名の後でも同じで、たとえば `SYSOUT IS PRINTER` の `PRINTER` は報告されます。呼び名は利用者定義語であり（Enterprise Developer 11.0 の HRLHLHPDF205、Server Express 5.0 の lhpdf205、Net Express 4.0 と Object COBOL 4.1 の lrpdf2）、予約語は利用者定義語、システム名、関数名のいずれとも重なりません（HRLHLHCLANU005、lrclan）。呼び名を使える場所に機能名を使えるからといって、それで呼び名を定義できるわけではありません。`PRINTER`、`CONSOLE`、`SYSOUT` は Object COBOL 4.1 以降の予約語表にあり（lrares。HRLHLHARES01U005 ではそれぞれ MF3、MF1、`OSVS`）、予約語である場合は呼び名になりません。`CONSOLE IS CRT` は独立した句です。他の方言ではこの規則を調べていないので報告しません。
+
 マニュアルのある場所（2026-12）：
 
 - Micro Focus：`https://www.amc.rocketsoftware.co.jp/manuals/<product>/Eclipse/`。`HRLHLHARES01U005.html`（予約語）、`HRLHLHARES04.html`（文脈依存語）、`HRCDRHCDIR4E.html`（レベル）があります。製品は `VC40`、`VC60`、`VC80`、`VC100`、`VC110`、`ED30` などです。すべてのバージョンの変更は docs-be.rocketsoftware.com の "Cumulative Changes from Server Express to Visual COBOL" にあります。これらはプログラムで読めます。
