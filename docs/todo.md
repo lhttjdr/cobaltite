@@ -693,26 +693,6 @@ no longer reserved is reported. Left out:
   literals are split up again after COPY and REPLACE, which still see them, so a `COPY` which follows such a
   note on its line, as in `NOTE DON'T. COPY A.`, is not seen.
 
-`ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` in `$SET` of Micro Focus are refused by `options.rs`, as they are in
-no list there, although their pages say that they only change the reserved words (Server Express 2.0 `cyadir.htm`,
-the same in Object COBOL 4.1 and Server Express 1.0: syntax check, `$SET` Initial, and `=` surrounded by spaces in
-`ADDSYN`, `MAKESYN` and `OVERRIDE`). They cannot be taken off that list by themselves, as the change of the words
-is made for GnuCOBOL only. What is in the way:
-- `micro_focus()` has no arm for them; the GnuCOBOL one returns `Effect::None` because the parser does them, but
-  for Micro Focus nothing does. `check --dialect MF` reports each as `uncertain: not supported: the option ...` and
-  the program is otherwise taken as if the directive were not there.
-- `WordDirectives` is a `Copy` record of flags (`no_mf`, `no_ans85`, `osvs`, `dosvs`, `vsc2`, `mf_level`, `flag`,
-  `flag_as`) with no place for words which are reserved or not, nor for synonyms, and `WordDirectives::set` has no
-  arm for them. `Dialect::with_directives` goes by it for Micro Focus, and `Dialect::reserves` asks
-  `word_directives.reserves`, which reads only the lists of words.
-- The words which `ADDRSV` adds, those which `OVERRIDE` takes away, and the synonyms of `ADDSYN` and `MAKESYN`
-  are in `Dialect::set_words` and the rewrite of `ReservedWords::nxt2`, which run only when the dialect is `GC`
-  (`reserved.rs`), and `self.words` is filled only from `Dialect::words`, which `Dialect::with_words` sets only for
-  GnuCOBOL (`only_gnucobol("[names.words]")`).
-- The grammar of `$SET` has `setting: name [parameter ['=' parameter]]`, one parameter, while the page of
-  `ADDRSV` has one or more quoted words: `$SET ADDRSV "FOO" "BAR"` is not taken as an option at all (`check
-  --dialect MF` says nothing of it).
-
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
 for the Language References, and `sh tools/mf-manuals/jobs-guides.sh` for the File Handling, Programmer's

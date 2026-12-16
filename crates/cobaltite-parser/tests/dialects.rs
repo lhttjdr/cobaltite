@@ -932,7 +932,7 @@ fn directives_from_outside() {
     let with = |outside: &[&str], set: &str, data: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
         let directives = Directives::gather(&folder, None, &lines).unwrap();
-        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives));
+        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
         let source = format!("{set}{}", program(data, "STOP RUN."));
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
