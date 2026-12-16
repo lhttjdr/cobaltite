@@ -64,6 +64,11 @@ pub fn cobol_tokens(
     let tokens = TokenSeparator::new(Box::new(area));
     let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
     let comments = if executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+    // The text of NOTE has no literals, also for COPY and REPLACE.
+    let comments: Box<dyn Source> = match dialect {
+        Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
+        None => comments,
+    };
 
     let preprocessing = project.is_preprocessing(file);
     let grammar = cobaltite_grammars::COBOL;

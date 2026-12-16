@@ -622,6 +622,14 @@ pub struct DataTransfer {
     /// Only seen when the program was executed with these inputs, see
     /// [`ExecutedSql`]. Empty if the text of the program tells it.
     pub inputs: Vec<String>,
+    /// The table, cursor or other store is only found from the part of the text of dynamic SQL
+    /// which is known. Not set for the store of SQL which is not known itself.
+    #[serde(default)]
+    pub partial: bool,
+    /// The texts of dynamic SQL which it was found from, see [`ExecutedSql::text`]: a part which
+    /// is not known is U+FFFC. Empty if the text of the program tells it.
+    #[serde(default)]
+    pub texts: Vec<String>,
 }
 
 /// A dynamic SQL statement which was seen when a program was executed. The

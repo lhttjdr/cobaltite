@@ -8,9 +8,9 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
-use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, Target, Usage};
+use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
 use crate::files::wrong_files;
 use crate::nested::{agree_on_files, elsewhere, Outer};
@@ -135,6 +135,8 @@ pub(crate) struct Lowerer<'a> {
     pub starts_at_entry: bool,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
+    /// For each SQL statement: the CONTEXT USE before it.
+    pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
     pub errors: Vec<Error>,
 }
 
@@ -158,12 +160,18 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
         return Err(whole("there is no program"));
     }
     let (mut out, mut errors) = (Vec::new(), Vec::new());
+    // Pro*COBOL: WHENEVER holds to the end of the source file, also in the program units after
+    // the one in which it is (Pro*COBOL Programmer's Guide 10.2, 8-15, E-69).
+    let whenever = model.pro_cobol.then(|| {
+        let root = std::iter::successors(Some(model.programs[0].node.clone()), |n| n.parent()).last().expect("it has a root");
+        crate::sql::whenever_across_units(&root)
+    });
     // Those which contain others come before these.
     let mut known: Vec<Outer> = Vec::new();
     for id in 0..model.programs.len() {
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
-        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, &mut lowerer);
+        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer);
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
@@ -200,6 +208,7 @@ fn program<'a>(
     utf8: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
+    whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
     lowerer: &mut Option<Lowerer<'a>>,
 ) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
@@ -291,6 +300,7 @@ fn program<'a>(
         dib: None,
         starts_at_entry: false,
         whenever: HashMap::new(),
+        contexts: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -365,7 +375,11 @@ fn program<'a>(
     l.foreign_cursors(model);
     match &division {
         Some(division) => {
-            crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever);
+            match whenever {
+                Some(all) => l.whenever = all.clone(),
+                None => crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever),
+            }
+            crate::sql::context_use(division, &mut None, &mut l.contexts);
             l.entry_and_procedures(division);
         }
         None => {
@@ -1230,6 +1244,21 @@ impl<'a> Lowerer<'a> {
         if item.usage == Usage::Index {
             return Ok(Kind::Number(self.index()));
         }
+        if let Some(pseudo) = item.usage.sql_pseudo() {
+            return Ok(match pseudo {
+                // SQL-CONTEXT is as long as the S9(9) COMP items which the manual passes for
+                // one to a subprogram (G 12-5, 12-6), and a handle is what they hold.
+                SqlPseudo::Context => Kind::Number(Number {
+                    repr: if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary },
+                    digits: 9,
+                    scale: 0,
+                    signed: true,
+                }),
+                // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
+                // value which COBOL moves, as pointer items of the length of an address.
+                _ => Kind::Pointer(Pointer { is_little: self.rules.has_little_pointers(), of_program: false }),
+            });
+        }
         if let Some(pointer) = self.pointer_usage(&item.usage) {
             return Ok(Kind::Pointer(pointer));
         }
@@ -1251,6 +1280,16 @@ impl<'a> Lowerer<'a> {
             Usage::Other(text) => text.clone(),
             u => format!("{u:?}"),
         };
+        // Its characters are in the code page of the locale (Object COBOL 4.1, prnals), Shift
+        // JIS or EUC (HRLHLHEDBC0N); MOVE turns those of one byte into the characters of two
+        // bytes that match them (HRLHLHEDBC0Y), by no table a manual has.
+        if matches!(&item.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE") {
+            return no(format!(
+                "has USAGE {}: its characters of two bytes are in the code page of the locale, Shift JIS or EUC, and no \
+                 manual tells which of them MOVE makes of characters of one byte",
+                usage()
+            ));
+        }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which

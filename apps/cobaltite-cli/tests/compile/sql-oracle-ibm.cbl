@@ -1,0 +1,131 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAMAIN.
+      * Pro*COBOL: Oracle dynamic SQL Method 4 with SQLADR, SQLNUL and
+      * SQLPRC, a NUMBER which is not coerced, EXEC SQL VAR, and the
+      * routines SQLGLM and SQLGLS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+       01 BNDDSC.
+          05 SQLDNUM PIC S9(9) COMP.
+          05 SQLDFND PIC S9(9) COMP.
+          05 BNDDVAR OCCURS 1 TIMES.
+             10 BNDDV PIC S9(9) COMP.
+             10 BNDDFMT PIC S9(9) COMP.
+             10 BNDDVLN PIC S9(9) COMP.
+             10 BNDDFMTL PIC S9(4) COMP.
+             10 BNDDVTYP PIC S9(4) COMP.
+             10 BNDDI PIC S9(9) COMP.
+             10 BNDDH-VNAME PIC S9(9) COMP.
+             10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+             10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+             10 BNDDFCLP PIC S9(9) COMP.
+             10 BNDDFCRCP PIC S9(9) COMP.
+       01 SELDSC.
+          05 SQLDNUM PIC S9(9) COMP.
+          05 SQLDFND PIC S9(9) COMP.
+          05 SELDVAR OCCURS 2 TIMES.
+             10 SELDV PIC S9(9) COMP.
+             10 SELDFMT PIC S9(9) COMP.
+             10 SELDVLN PIC S9(9) COMP.
+             10 SELDFMTL PIC S9(4) COMP.
+             10 SELDVTYP PIC S9(4) COMP.
+             10 SELDI PIC S9(9) COMP.
+             10 SELDH-VNAME PIC S9(9) COMP.
+             10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+             10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+             10 SELDFCLP PIC S9(9) COMP.
+             10 SELDFCRCP PIC S9(9) COMP.
+       01 BND-DI PIC S9(9) COMP.
+       01 BND-DV PIC X(10).
+       01 BND-DH-VNAME PIC X(10).
+       01 XSELDI. 05 SEL-DI OCCURS 2 TIMES PIC S9(9) COMP.
+       01 XSELDV. 05 SEL-DV OCCURS 2 TIMES PIC X(10).
+       01 XSELDH. 05 SEL-DH-VNAME OCCURS 2 TIMES PIC X(10).
+       01 DYN-STATEMENT PIC X(60)
+          VALUE "SELECT ENAME, COMM FROM EMP WHERE EMPNO = :NO".
+       01 SEL-FMT PIC X(6) VALUE "07.+02".
+       01 J PIC S9(4) COMP.
+       01 PREC PIC S9(9) COMP.
+       01 SCAL PIC S9(9) COMP.
+       01 NULL-STATUS PIC S9(9) COMP.
+       01 NB PIC X(21) VALUE ALL "Z".
+           EXEC SQL VAR NB IS NUMBER END-EXEC.
+       01 MSG PIC X(100).
+       01 MSG-MAX PIC S9(9) COMP VALUE 100.
+       01 MSG-LEN PIC S9(9) COMP.
+       01 STM PIC X(80).
+       01 STM-LEN PIC S9(9) COMP.
+       01 FC PIC S9(9) COMP.
+       PROCEDURE DIVISION.
+           MOVE 1 TO SQLDNUM IN BNDDSC.
+           MOVE 2 TO SQLDNUM IN SELDSC.
+           MOVE SPACES TO BND-DV BND-DH-VNAME XSELDV XSELDH.
+           MOVE 10 TO BNDDH-MAX-VNAMEL(1).
+           MOVE 0 TO BND-DI.
+           CALL "SQLADR" USING BND-DV BNDDV(1).
+           CALL "SQLADR" USING BND-DH-VNAME BNDDH-VNAME(1).
+           CALL "SQLADR" USING BND-DI BNDDI(1).
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 2
+               MOVE 10 TO SELDH-MAX-VNAMEL(J)
+               MOVE 0 TO SEL-DI(J)
+               CALL "SQLADR" USING SEL-DV(J) SELDV(J)
+               CALL "SQLADR" USING SEL-DH-VNAME(J) SELDH-VNAME(J)
+               CALL "SQLADR" USING SEL-DI(J) SELDI(J)
+           END-PERFORM.
+           EXEC SQL PREPARE S1 FROM :DYN-STATEMENT END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.
+           EXEC SQL DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC
+           END-EXEC.
+           DISPLAY SQLDFND IN BNDDSC " " BND-DH-VNAME.
+           MOVE 1 TO BNDDVTYP(1).
+           MOVE "7654" TO BND-DV.
+           MOVE 4 TO BNDDVLN(1).
+           EXEC SQL OPEN C1 USING DESCRIPTOR BNDDSC END-EXEC.
+           EXEC SQL DESCRIBE SELECT LIST FOR S1 INTO SELDSC END-EXEC.
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 2
+               CALL "SQLNUL" USING SELDVTYP(J) SELDVTYP(J)
+                   NULL-STATUS
+               DISPLAY SEL-DH-VNAME(J) " " SELDVTYP(J) " " NULL-STATUS
+               IF SELDVTYP(J) = 2
+                   CALL "SQLPRC" USING SELDVLN(J) PREC SCAL
+                   DISPLAY "NUMBER(" PREC "," SCAL ")"
+                   MOVE 10 TO SELDVLN(J)
+               ELSE
+                   MOVE 1 TO SELDVTYP(J)
+               END-IF
+           END-PERFORM.
+           EXEC SQL FETCH C1 USING DESCRIPTOR SELDSC END-EXEC.
+           DISPLAY "[" SEL-DV(1) "]".
+           IF SEL-DV(2)(1:4) = X"C2055333"
+               DISPLAY "COMM IN THE FORMAT OF ORACLE"
+           END-IF.
+           EXEC SQL CLOSE C1 END-EXEC.
+      * COMM again, as a packed decimal with a conversion format.
+           MOVE 7 TO SELDVTYP(2).
+           MOVE 4 TO SELDVLN(2).
+           CALL "SQLADR" USING SEL-FMT SELDFMT(2).
+           MOVE 6 TO SELDFMTL(2).
+           EXEC SQL OPEN C1 USING DESCRIPTOR BNDDSC END-EXEC.
+           EXEC SQL FETCH C1 USING DESCRIPTOR SELDSC END-EXEC.
+           IF SEL-DV(2)(1:4) = X"0048250C"
+               DISPLAY "COMM AS DECIMAL"
+           END-IF.
+           EXEC SQL CLOSE C1 END-EXEC.
+           EXEC SQL SELECT COMM INTO :NB FROM EMP END-EXEC.
+           IF NB(1:4) = X"C2055333" AND NB(5:1) = "Z"
+               DISPLAY "VAR NUMBER"
+           END-IF.
+           EXEC SQL DELETE FROM EMP WHERE EMPNO = 1 END-EXEC.
+           DISPLAY SQLCODE " " SQLERRML.
+           CALL "SQLGLM" USING MSG MSG-MAX MSG-LEN.
+           DISPLAY MSG-LEN " " MSG(1:40).
+           MOVE 80 TO STM-LEN.
+           CALL "SQLGLS" USING STM STM-LEN FC.
+           DISPLAY STM-LEN " " FC " " STM(1:40).
+           STOP RUN.

@@ -52,7 +52,7 @@ pub use picture::{Category, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, NumericArguments, Rules};
-pub use storage::{Sign, Usage};
+pub use storage::{Sign, SqlPseudo, Usage};
 pub use uses::{correspond, Access, Use};
 pub use syntax::{not_understood, octal_literal, NotUnderstood, text_of, word_count};
 
@@ -604,13 +604,18 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.pro_cobol = options.pro_cobol;
     model.oracle = options.oracle;
     build::programs(tree, &mut model, &options.rules, &options.directives);
+    if options.pro_cobol {
+        pro_cobol::included_areas(&mut model, &options.oracle);
+    }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
     }
     resolve::references(&mut model, options);
+    // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
+    let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
-        flow::analyze(p);
+        flow::analyze(p, whenevers.as_ref());
     }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, options);

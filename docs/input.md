@@ -57,6 +57,7 @@ reported, as it can be a mistake.
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
+| `bfiles` | opening or reading a BFILE of Pro\*COBOL is an error | the files of BFILEs, see "LOBs of Pro\*COBOL" below |
 | `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
@@ -95,9 +96,14 @@ Without that it is an error. Parameters at the end can be left out; then the pro
 without them, except for `cobaltite sql` (see below).
 
 What is `"unknown"` can only be moved on as characters, by a MOVE of characters to characters
-which are not JUSTIFIED; what it is moved to is then not known either. Any other use of it ends
-the program with an error which names the parameter: a comparison, arithmetic, DISPLAY, STRING,
-INSPECT, a call of a program which is not in the run, or a statement for files. It can be put into
+which are not JUSTIFIED, or by STRING of characters into characters; what it is moved to is then
+not known either. STRING keeps what is not known of its target where it puts nothing. With
+`DELIMITED BY` an item which is not all known is only taken if the delimiter is found before its
+first byte which is not known; otherwise where it is is not known, and the program ends. Any other
+use of it ends the program with an error which names the parameter: a comparison, arithmetic,
+DISPLAY, STRING of or into national characters or numbers, or with a delimiter or POINTER which is
+not known, UNSTRING, INSPECT, functions such as TRIM, a call of a program which is not in the run,
+or a statement for files. It can be put into
 the text of a dynamic SQL statement, which is then known only in part (see below). Compiled
 programs do not have it.
 
@@ -249,6 +255,18 @@ execution, for as many rows as the shortest table, `FOR :N INSERT`, `FOR :N ROWS
 (`EXECUTE` of HiRDB) say. For `INSERT ... VALUES` the `row-count` is that number if its own entry does
 not have one. `statement` can leave out the `FOR :N` before the statement.
 
+### Keywords of Pro*COBOL as names
+
+A variable may have the name of one of the keywords of Pro*COBOL (G appendix B on B-1 to B-3; 256
+words, the same in 10.1, 10.2 and 11.2). Appendix B says that such a name cannot be "used as
+variables in your program(s)", but 2-5 says that "any valid COBOL identifier can be used as a host
+variable identifier", and the manual's own programs and examples declare variables with these names
+and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sample Program ORACON
+(chapter 12 of 10.1, 10.2, 11.2 and 26), `PRECISION` and `SCALE` in Sample Program 10 (11-33),
+`FILENAME` and `DIRECTORY` (13-6, 13-19), `DATA` (10-15), and `HOUR` and `MINUTE` (4-17). They are
+therefore not refused. "An error may result if they are used as the name of a database object such
+as a column" (B-1) is the database, which is not here.
+
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
 `EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66),
@@ -256,13 +274,172 @@ which changes what it sends and what it receives. `CHARF` keeps trailing blanks,
 them, `STRING` and `CHARZ` end with LOW-VALUE, `RAW` sends the bytes as they are, `VARCHAR`,
 `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` have a length field before the data (which a group can
 hold as its first item), and the scale of `DECIMAL` and `DISPLAY` rounds the value. ANSI dynamic SQL
-takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set. The types `DATE`,
-`NUMBER`, `VARNUM` and `ROWID` keep the bytes of the description and of the host variable as they
-are. `CONVBUFSZ` has no effect, as there is no conversion between character sets. A host variable
-of `PIC N` or `PIC G` cannot have a VAR.
+takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set. `NUMBER` and
+`VARNUM` hold the internal format of Oracle numbers (an exponent byte and up to 20 base-100 digits,
+G 8.0.5 4-13, Table 4-13 on 4-38 of 10.2), which a number of the description is put in; only the
+bytes of the number are set, after a length byte for VARNUM, and the rest stays as it was. On input
+NUMBER takes all bytes of the host variable, VARNUM as many as its length byte says. `DATE` holds
+the 7 bytes of Table 4-3 on 4-4, which a text `YYYY-MM-DD` or `YYYY-MM-DD HH:MI:SS` of the
+description is put in (a negative year is before the Common Era), and which input gives as
+`YYYY-MM-DD HH:MI:SS`. `{ hex = ... }` puts its bytes as they are into any of them. `ROWID` keeps the
+bytes of the description and of the host variable as they are: the manuals say that one "can
+assume nothing about its contents" (10.2, 4-7) and that its size is system-specific (8.0.5, 4-14).
+`CONVBUFSZ` has no effect, as there is no conversion between character sets. A host variable of
+`PIC N` or `PIC G` cannot have a VAR.
 
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12,
-6-13): a statement uses that many elements, or fewer if the table is shorter.
+6-13): a statement uses that many elements, or fewer if the table is shorter. When a host table of
+`EXECUTE ... USING` has `ARRAYLEN ... EXECUTE`, each host variable there has to be such a table or
+a scalar, else the program is in error, as Pro*COBOL gives an error when it precompiles (6-13).
+A host table in a block of PL/SQL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`) is passed whole, or
+as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): `with` gives the
+elements, as `NAMES(1)`. The manual has such tables only as input, so an answer which sets one with
+`sets` is refused.
+
+Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the
+default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is
+refused (G 4-21, 14-31).
+
+The indicator of a host group can be a group (of which there can be fewer than the items, the
+first ones) or an elementary indicator table; for a table of groups it can be one elementary
+indicator table (G 4-20, 7-15). A shorter elementary indicator table for an elementary host table
+is refused.
+
+`EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE
+and COMMENT are data definition statements, which commit before and after themselves as the other
+data definition statements do (SQL Language Reference 23, chapter 10).
+
+`CALL "SQLGLM"` gives the full message of the last answer with `message` (`SQLERRMC` holds its
+first 70 bytes and `SQLERRML` their length), cut to MAX-SIZE and at most 512 bytes, blank-padded in
+MSG-TEXT, with its length in MSG-LENGTH. `CALL "SQLGLS"` gives the text of the most recently parsed
+SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE
+IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the
+buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT,
+FETCH, ROLLBACK and RELEASE). Both work in the interpreter and in compiled programs. The
+Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the
+message is what `message` of the description has.
+
+A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE`
+and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones
+back with `sets`, named by the host variable of USING or by the placeholder of the block; the
+tables in the block are found from its statements (G 9-22).
+
+### Pseudotypes of Pro*COBOL
+
+`SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB` and `SQL-BFILE` are
+pseudotypes of Pro*COBOL for host variables without a picture (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+What the precompiler makes of them is mostly not told: a `SQL-CURSOR` variable "is implemented as a COBOL
+group item in the code that Pro*COBOL generates" (6-22), without its fields, and the others are handles to
+memory which `ALLOCATE` gives (E-7, E-37). Checked in the Programmer's Guide of 8.0.5 to 26, the Release Notes
+of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8 Supplement: no version tells more.
+Here they are opaque handles. `SQL-CONTEXT` has the 4 bytes of the `S9(9) COMP` items which the manual's
+example passes to a subprogram that redeclares them as `SQL-CONTEXT` (12-5, 12-6), and counts as a signed
+binary number of 9 digits. The others have the length of an address of the dialect, and count as pointer
+items, so COBOL statements do not compute with them, and the description of the input puts no value into them.
+
+### Handles and runtime contexts of Pro*COBOL
+
+`ALLOCATE :v` and `FREE :v` take a host variable of `SQL-CURSOR`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`,
+`SQL-NCLOB` or `SQL-BFILE`, and `CONTEXT ALLOCATE :c` and `CONTEXT FREE :c` one of `SQL-CONTEXT` (E-7, E-14,
+E-15, E-37, 13-6); another one is refused. None asks the database: `ALLOCATE` puts a new handle into the
+variable, which is not 0, and `FREE` gives it back. `CONTEXT FREE` puts a null pointer, 0, into the variable
+(E-15); `FREE` does not, as the manual does not say so. `FREE` of a handle which is not allocated, or no
+more, stops the run, as the manual only says that it has to be (E-15, E-37). `ALLOCATE` and `FREE` of a
+table of locators are for as many elements as `FOR :n` says, or for all (13-6).
+
+`CONTEXT USE :c` and `CONTEXT USE DEFAULT` count for the executable statements after them in the source, as
+`WHENEVER` does (12-6, E-15). Each runtime context has its own connections (12-7, example 1), so here its own
+prepared statements, open cursors and descriptors: a cursor opened in one is not open in another. A statement
+after `CONTEXT USE :c` with a context which is not allocated stops the run (12-6, E-15).
+
+`ENABLE THREADS` needs the precompiler option THREADS=YES, and is refused without it (E-27). It must be
+executed once, before all other executable statements (12-6, E-27); a second one, or one after another
+statement, stops the run, as the manual does not say which error it is. With THREADS=YES each executable
+statement other than `ENABLE THREADS`, `CONTEXT ALLOCATE` and `CONTEXT FREE` must be after a `CONTEXT USE` of
+a context, not of `DEFAULT`, or it is refused, as the precompiler does (12-5, 14-29). The threads themselves
+are not started here: COBOL starts them, not SQL.
+
+`FETCH :cv` and `CLOSE :cv` of a cursor variable are parsed, and refused: the query of a cursor variable is
+opened in a block of PL/SQL or a stored procedure (6-22 to 6-26), and neither tells its rows.
+
+### LOBs of Pro*COBOL
+
+A locator of `SQL-BLOB`, `SQL-CLOB` or `SQL-NCLOB` gets an empty LOB from `ALLOCATE` (13-5); one of
+`SQL-BFILE` has no file until `LOB FILE SET` or a statement gives it one (13-6). A statement which gets a LOB
+into such a host variable takes it from its answer: the text of a CLOB or NCLOB, a text or `{ hex = "..." }` for
+a BLOB, and `"directory/filename"` for a BFILE, split at the first `/`. NULL is a locator which is not
+initialized, and needs no indicator (13-8). The other way round, a locator in `VALUES` or `WITH` gives the
+database the text of the CLOB, the bytes of the BLOB in hexadecimal, two upper-case digits each, or
+`directory/filename`, and NULL if it is not initialized. A host variable of `SQL-ROWID` keeps the text which an
+answer gives it in the same way. A block of PL/SQL, also one of dynamic SQL, sets a locator through the
+`sets` of its answer, as an OUT or IN OUT parameter, which the manual implies when it allows only IN for a
+locator written through the LOB Buffering Subsystem and not flushed (13-7); such a locator, and `SELECT` into
+a locator for which buffering is enabled, stop the run.
+
+The files of BFILEs are in the description of the input, by the alias of their `DIRECTORY` and their `FILENAME`
+as `LOB FILE SET` or `BFILENAME` give them, which must be the same, also in case:
+
+```toml
+[[bfiles]]
+directory = "LOB_DIR"
+filename = "image.gif"
+content = { hex = "474946383961" }  # or a text
+```
+
+The statements of LOBs (13-8 to 13-19, E-42 to E-50) are executed without asking the database. Amounts and
+offsets are of bytes for BLOBs and BFILEs, of characters for CLOBs and NCLOBs, and an offset starts at 1, which
+is also its default (13-7, 13-8):
+
+- `READ` reads from the offset into the buffer, whose length is `WITH LENGTH`, else that of the host variable,
+  the text of `VARCHAR`, or what follows the length field of `EXEC SQL VAR`; characters are put in as UTF-8,
+  and only as many as fit. An amount of 0, or one larger than the buffer, reads by polling: each `READ` gives
+  the next piece, and the one which reaches the end gives NOT FOUND, 1403 or what MODE makes of it, with the
+  amount of that last piece (13-15, 13-20). Read at once, NOT FOUND comes only when the offset is after the
+  end. A CLOB is padded with spaces in a buffer of fixed length; for a BLOB the rest of the buffer is left as
+  it was. A BFILE must have been opened by that locator (13-16).
+- `WRITE` writes the buffer at the offset, or at the end with `APPEND`, with zero bytes or spaces before it if
+  that is after the end; `ONE`, the default, writes the amount, which the buffer must have; `FIRST`, `NEXT` and
+  `LAST` write each piece after the one before, and `LAST` puts the sum into the amount, which must not be
+  less than that of `FIRST` (13-17). `NEXT` and `LAST` with an offset are refused, as the manual does not
+  have one there.
+- `COPY` and `LOAD FROM FILE` stop at the end of the source without an error, and fill a gap with zero bytes
+  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB as UTF-8, without converting them,
+  and needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
+- `ERASE` overwrites with zero bytes or spaces up to the end, and returns how many (13-12); `TRIM` to a
+  length larger than the current one is an error (13-17); `APPEND` adds a LOB of the same type (13-8).
+- `ASSIGN` makes both locators refer to the same LOB, or file (13-9); a BFILE is open only by the locator
+  which opened it (13-14).
+- `CREATE TEMPORARY` gives an empty temporary LOB, and `FREE TEMPORARY` frees it and leaves the locator not
+  initialized (13-10, 13-13).
+- `OPEN` opens a LOB READ ONLY, its default, or READ WRITE, and `CLOSE` closes it; for an internal LOB that is
+  of the LOB, for a BFILE of the locator (13-14). At most 32 LOBs and 10 BFILEs are open at once, the latter
+  being the default of `SESSION_MAX_OPEN_FILES`. `FILE CLOSE ALL` closes all BFILEs (13-12).
+- `DESCRIBE` puts the attributes into their host variables, and SQLERRD(3) tells how many (13-18, 13-19).
+  `DIRECTORY` and `FILENAME` are cut to fit, and their indicator gets their length then. `CHUNKSIZE` is
+  refused, as the database chooses it.
+- `ENABLE BUFFERING`, `DISABLE BUFFERING` and `FLUSH BUFFER` follow whether buffering is enabled; writes are
+  made at once, but as with the LOB Buffering Subsystem, other statements than `ASSIGN`, `READ` and `WRITE`
+  with such a locator, writing after the end, `DISABLE BUFFERING` before `FLUSH`, and `COMMIT` before it,
+  are refused (13-7, 13-11).
+
+The manual calls these errors, without saying which: they stop the run. A LOB or BFILE which is not
+initialized; a locator which is not allocated; types which differ in `APPEND`, `ASSIGN` and `COPY`; a BFILE
+where only an internal LOB is meant, or the other way round; writing to a LOB opened READ ONLY, or to a
+BFILE; closing what is not open; `COMMIT` while a LOB is open (13-9); and locators of different databases in
+one statement (13-7). What the manual leaves open stops the run as well: changing the empty LOB of
+`ALLOCATE`, which is in no table; changing a LOB of a table whose row was not locked, by `FOR UPDATE` or by
+the `INSERT` or `UPDATE` whose `RETURNING` gave it (13-5); a locator of a LOB of a table after its transaction
+ended, by `COMMIT`, `ROLLBACK` or a data definition statement (13-3); and opening what is open. `ROLLBACK`
+discards the LOBs which are open (13-9). An amount or offset beyond 4 gigabytes is
+an error too (13-7).
+
+### COMMIT of Pro*COBOL
+
+`COMMIT` has `COMMENT 'text'` and `FORCE 'text' [, integer]` as alternatives, and `RELEASE` comes after
+`COMMIT [WORK]` or after `COMMENT`, not after `FORCE` (G E-11):
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`.
+`COMMIT` with `COMMENT` ends the current transaction as `COMMIT` does; `COMMIT FORCE` commits only the
+in-doubt transaction and leaves the current one, so it does not close a cursor which is FOR UPDATE (G 3-17, E-11).
 
 ### DESCRIBE
 
@@ -311,16 +488,94 @@ NULL values), `octet-length`, `internal-length`, `character-set`, `national-char
 for a character column, 0 otherwise). A column has either `type` and `length` of Db2 or these, not both.
 `DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
 
+The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) have it: TYPE_CODE=ORACLE takes
+those codes, TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. For a host variable of
+`PIC X(n)`, VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data, LONG VARCHAR (94) and LONG
+VARRAW (95) one of four, and RAW (23) and LONG RAW (24) are the bytes as they are (4-6 to 4-8), as `EXEC SQL VAR`
+gives them. With value semantics TYPE has to be set before DATA. What is refused, as the manuals do not tell it:
+
+- NUMBER (2), VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
+  and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING, as the manual does not
+  say which COBOL datatypes they are for;
+- LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
+  anything but VARCHAR2 (1) and LONG (8), as it is "undefined for fixed-length character types" (10-12, 10-19);
+  RETURNED_LENGTH in `PIC S9(9) COMP`, which 10-4 does not allow and the example on 10-6 has;
+- what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not (10-10,
+  10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number of the bind
+  variables, OPEN without USING for a statement which has them (10-18), and an item number which is not above 0
+  (10-11). Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
+  statements give them. Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
+  Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
+  Guide 1.8, and the SQL Language Reference 19, 23 and 26;
+- INTO DESCRIPTOR of EXECUTE and OPEN, which is for the returning clause of DML (10-17, 10-18): no manual says which
+  descriptor the host variables of RETURNING belong to, nor has an example (the Programmer's Guide 8.0.5 to 26, the
+  SQL Language Reference 19, 23 and 26, the Pro\*C/C++ Programmer's Guide 19).
+
+`FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
+INTO.
+
 The SQLDA of Oracle dynamic SQL Method 4 is a group item of the program, named without a colon or
 quotes: `DESCRIBE [SELECT LIST FOR] statement INTO group`, `DESCRIBE BIND VARIABLES FOR statement INTO group`,
 and `USING DESCRIPTOR group` of `OPEN`, `EXECUTE` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2,
-chapter 11; see `docs/todo.md` #22 for what is not there). `DESCRIBE BIND VARIABLES FOR` takes the names of the
+chapter 11). `DESCRIBE BIND VARIABLES FOR` takes the names of the
 placeholders from the text of the prepared statement, so it needs no answer. `DESCRIBE SELECT LIST FOR`
 needs one with `columns`, as for `DESCRIBE OUTPUT`, and for the SQLDA `nullable` is required, and `precision`
 and `scale` for a NUMBER column. `OPEN` and `EXECUTE ... USING DESCRIPTOR` take the values of the bind
 variables from the buffers which the SQLDA addresses, and match an answer by their names in the text of the
 statement; `FETCH ... USING DESCRIPTOR` puts the rows into those buffers, with the types and lengths of the
-SQLDA.
+SQLDA. A buffer of the external datatypes NUMBER (2), FLOAT (4), VARNUM (6), VARCHAR (9), ROWID (11),
+DATE (12), VARRAW (15), RAW (23), LONG RAW (24), LONG VARCHAR (94) and LONG VARRAW (95) has the format which
+EXEC SQL VAR gives them (Table 11-2 on 11-12 refers to chapter 4 for it), with the length field of VARCHAR and
+the like in the buffer; so a NUMBER column which is not coerced is fetched in the internal format of Oracle
+(11-14). DECIMAL (7) needs a conversion format string, `PP.+SS` or `PP.-SS` at the address in SELDFMT or
+BNDDFMT with its length in SELDFMTL or BNDDFMTL, which gives its precision and scale (11-7, 11-8): the
+format is only read for it, as the manual has formats only for packed decimals, and a negative scale is
+refused. STRING (5) and CHARZ (97) are refused, as Table 11-2 has them for EXEC SQL VAR only, UNSIGNED
+(68) as it has it as not supported, and DISPLAY (91) as the SQLDA has no scale for it.
+
+More of Method 4, as it is here:
+
+- The SQLDA is found by the names of its fields (11-4 to 11-10): SQLDNUM, SQLDFND, and a table which
+  OCCURS (SELDVAR or BNDDVAR) of SELD*/BNDD* V, FMT, VLN, FMTL, VTYP, I, H-VNAME, H-MAX-VNAMEL,
+  H-CUR-VNAMEL, and optionally I-VNAME, I-MAX-VNAMEL and I-CUR-VNAMEL. SELDFCLP/BNDDFCLP and
+  SELDFCRCP/BNDDFCRCP (reserved, zero, 11-10) are not looked at. `DESCRIBE statement INTO group` is
+  `DESCRIBE SELECT LIST FOR` (11-17).
+- `CALL "SQLADR"` stores the address of BUFFER in ADDRESS (11-10); `CALL "SQLPRC"` and `CALL "SQLPR2"`
+  give the precision and scale of a length (11-14, 11-15); `CALL "SQLNUL"` clears the high bit of a datatype
+  code and gives the NULL status (11-15). They work in the interpreter and in compiled programs, as the
+  SQLDA does.
+- DESCRIBE BIND VARIABLES FOR sets SQLDFND (negative when there are more than SQLDNUM, 11-5), the names of
+  the placeholders and their lengths (and those of indicators, written `:NAME:IND`), and the datatype codes
+  to zero (11-11). A `?` placeholder, whose name is not told, gets `?`. A name longer than MAX-VNAMEL is
+  refused, as the manual does not tell what Oracle writes then (11-9). A statement with RETURNING ... INTO
+  is refused: Method 4 does not support DML RETURNING (11-1).
+- DESCRIBE SELECT LIST FOR sets SQLDFND, the names, the internal datatype codes of Table 11-1 with the high
+  bit set when the column allows NULL (11-8, 11-15), and SELDVLN: `oracle-length`, or for NUMBER the
+  precision in the next-higher byte and the scale in the low byte (11-7, 11-14). The manual does not tell how
+  a negative scale is written there; here the low byte is a signed byte of two's complement. Not told either
+  in the Programmer's Guide 10.1 to 26, the Pro*COBOL Supplement 1.8 or the Pro*C/C++ Programmer's Guide 1.8.
+- SQLPRC gives zero for "certain SQL datatypes" (11-15): here those whose scale is -127, which Table 11-4 on
+  11-15 has for FLOAT, FLOAT(n), REAL and DOUBLE PRECISION; SQLPR2 gives them back.
+- FETCH left-justifies characters and right-justifies numbers (11-28), and sets the indicator to -1 for a
+  NULL, 0, or the length when a text is cut (11-8). A NUMBER of the rows of the description goes into a
+  character buffer as the description writes it, as the rows do not tell the scale of the column: 482.50 in
+  a NUMBER(7,2) column is 482.5 there.
+- The indicator at SELDI/BNDDI is written as a fullword of 4 bytes: Figure 11-1 (11-4) declares PIC S9(4)
+  COMP, the examples on 11-18 and 11-26 PIC S9(9) COMP. With `FOR :n` of EXECUTE and FETCH, the element for
+  the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 4
+  bytes after the one before it, which is not told either.
+- OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
+  what happens then.
+- The names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM, which a short list of the fields of Method 4
+  had, are in no SQLDA of Method 4 of the Programmer's Guide 8.0.5 to 26: SELTYP, SELPREC, SELLEN and SELNAME
+  are items of ANSI dynamic SQL (10-6), and SELSCL and SELNUL do not occur at all.
+
+### WHENEVER of Pro*COBOL
+
+The scope of a `WHENEVER` is positional: it holds to the end of the source file, also for the SQL
+statements of the program units after the one it is in, until another `WHENEVER` for the same
+condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
+names is one of the program with the statement; with none of that name there, it is not defined.
 
 ### Programs of one source
 
@@ -342,6 +597,33 @@ With `--sql hirdb` it is there without a copybook, as the preprocessor of HiRDB 
 same one in all programs. It is refused for dialects with addresses of 64 bits, where its numbers
 depend on the operating system.
 
+### The SQLCA and the answers of Pro*COBOL
+
+With MODE=ORACLE and ANSI13 the status is in the SQLCA, which has to be in the scope of the SQL
+statements (G 2-7, 2-20, in the Programmer's Guide of 8.0.5 to 26); a program with an `SQLCODE` of its
+own and no SQLCA is refused. Only 8-9 hints otherwise ("if you have explicitly declared SQLCODE and
+not included SQLCA"), and it is about SQLGLM. With NESTED=YES, the default, the SQLCA, ORACA and SQLDA
+of `EXEC SQL INCLUDE` are GLOBAL, so a nested program without its own has them (2-17, 14-23); one
+which the program declares itself is as it is written, and with NESTED=NO none is GLOBAL.
+`EXEC SQL INCLUDE SQLCA.ANX` gives an SQLCA which is EXTERNAL (2-20); a file of that name is found
+before `SQLCA.cpy`. The ORACA is not filled: it is only with ORACA=YES (8-17, 14-24), which is refused.
+
+An answer can set the flags SQLWARN2 to SQLWARN4 of the SQLCA (8-8, 8-9), which then set SQLWARN0:
+
+```toml
+[[sql]]
+statement = "SELECT AVG(SAL) ..."
+rows = [[1500]]
+sqlwarn = [2]          # NULLs were left out of a group function
+```
+
+SQLWARN1 is set when a text is cut, and SQLWARN5 to 7 are not in use. `WHENEVER SQLWARNING` is for
+SQLWARN0 too, also with `sqlcode = 0` (8-11). A text longer than its host variable is cut, with its
+length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30). A number too
+large for its host variable is an error of Oracle, SQLSTATE 22003 with ORA-01438 or ORA-01455 (4-31,
+Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give it as `sqlcode` and
+`sqlstate`, and a row with such a number is refused. What `PIC N` sends are its characters.
+
 ### Options of Pro*COBOL
 
 The options of Pro*COBOL which change what a program does are given as on its command line:
@@ -360,6 +642,14 @@ any, they are those of MODE=ORACLE.
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
 | `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
 | `VARCHAR` | YES: a group of two items at level 49 is a VARCHAR; NO is the default, and it is then two host variables (4-21, 14-31). |
+| `ASSUME_SQLCODE` | YES: with MODE=ANSI or ANSI14, `SQLCODE` is a status variable also outside the Declare Section, and has to be declared (Table 8-6 on 8-29). Not with DECLARE_SECTION=NO (8-28). |
+| `DBMS` | V7 or V8: a text cut without an indicator is no error (7-4). For a host table without an indicator table it is refused, as the Guide of 8.0.5 says that this stops with ORA-01406 (10-6). |
+| `PICX` | VARCHAR2: `EXEC SQL VAR ... IS CHAR` is VARCHAR2 (1), which strips trailing blanks, and the type code of a PIC X in ANSI dynamic SQL is 1 (4-23, 4-37, 14-25). The answers are matched without trailing blanks either way. |
+| `SELECT_ERROR` | NO: a `SELECT ... INTO` which finds more rows than it can hold gives no error; with ORDER BY it takes the first ones, without it the rows are not known, so the answer has to give those which it gets (14-27). |
+| `COMMON_PARSER` | YES: a host variable without its colon is refused (Programmer's Guide 11.2, 14-33). Its other restrictions there are of the precompiler with a database, which is not here. |
+| `DEFINE` | A symbol of `EXEC ORACLE IFDEF` (2-18, 14-14), as `--define` is. |
+| `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
+| `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
@@ -372,7 +662,10 @@ description.
 ## Finding dynamic SQL
 
 The desktop application does the same with **Execute to find SQL…** under **Data**, and
-shows the tables in its picture. On the command line,
+shows the tables in its picture. The line to a table found so tells, when the pointer is on it,
+the inputs, the text of each statement it was found from, with `…` for a part which is not known,
+and whether it was only found from such a part. The API has these as `inputs`, `texts` and
+`partial` of a `DataTransfer`. On the command line,
 `cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
 description, and prints the statements which it has put together, and their tables:
 

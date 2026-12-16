@@ -146,6 +146,7 @@ impl WordDirectives {
                 ("VSC2", None) => self.vsc2 = Some(4),
                 ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
                 ("NOVSC2", _) => self.vsc2 = None,
+                ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
                 ("FLAGAS", Some(severity)) => self.flag_as = severity.chars().next().map(|c| c.to_ascii_uppercase()),
@@ -154,8 +155,8 @@ impl WordDirectives {
                     let ibm = WordDirectives { no_mf: true, no_ans85: true, ..WordDirectives::NONE };
                     let flag = |flag| WordDirectives { flag: Some(flag), flag_as: Some('S'), ..ibm };
                     self = match dialect {
-                        // Its page does not have FLAG (HRCDRHCDIRB7).
-                        "MF" => WordDirectives { flag: self.flag, flag_as: self.flag_as, ..WordDirectives::NONE },
+                        // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
+                        "MF" | "ROCKET" => WordDirectives { flag: self.flag, flag_as: self.flag_as, ..WordDirectives::NONE },
                         "ANS85" => WordDirectives { no_mf: true, no_ans85: false, ..self },
                         "OSVS" => WordDirectives { osvs: true, ..flag("OSVS") },
                         "DOSVS" => WordDirectives { dosvs: true, ..flag("DOSVS") },
@@ -763,7 +764,50 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).collect()
+        // What only the file control section and data division tell: a split key in READ and START
+        // (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG), and a procedure pointer as the program of CALL
+        // (GUID-53ED6D97). The grammar takes all of them for data names.
+        let split_keys = tree.filter(|_| flag.is_some()).map(split_key_uses).unwrap_or_default();
+        let pointers = tree.filter(|_| flag.is_some()).map(procedure_pointer_calls).unwrap_or_default();
+        let contextual = split_keys.into_iter().chain(pointers).filter_map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let flag = flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        let right_names = tree.filter(|_| flag.is_some()).map(relative_subscript_data_names).unwrap_or_default().into_iter().filter_map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let flag = flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        // Format 3 of WRITE (record sequential) has NOT INVALID KEY and END-WRITE, which VS COBOL II
+        // does not have; format 4 (relative and indexed) has them in VS COBOL II (HRLHLHPDFC33IMG,
+        // HRLHLHPDFC34IMG of Enterprise Developer 11.0). The grammar takes both for format 4.
+        let write_flag = flag.filter(|f| *f == "VSC2");
+        let level = this.word_directives.vsc2.unwrap_or(4);
+        let writes = tree.filter(|_| write_flag.is_some()).map(|t| by_write_formats(t, write_flag.unwrap_or_default(), level)).unwrap_or_default().into_iter().filter_map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let flag = write_flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -832,6 +876,7 @@ const NOT_KEYWORDS: &[&str] = &[
     "functionName",
     "pictureString",
     "commentEntry",
+    "programIdComment",
     "noteText",
     "paragraphNote",
     "copyStatement",
@@ -914,8 +959,9 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
             continue;
         }
         match (name.replace('-', "").as_str(), parts.get(i + 1)) {
-            ("MFCOMMENT", _) => *is = true,
-            ("NOMFCOMMENT", _) => *is = false,
+            // ALTCOMMENT is its name since Visual COBOL 11.0.
+            ("MFCOMMENT" | "ALTCOMMENT", _) => *is = true,
+            ("NOMFCOMMENT" | "NOALTCOMMENT", _) => *is = false,
             ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f == "FREE",
             // A dialect which is not known is refused by the semantic analysis.
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
@@ -1334,6 +1380,311 @@ fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
     found
 }
 
+/// Visits the nodes of a tree in document order.
+fn walk(tree: &Rc<Tree>, f: &mut impl FnMut(&Rc<Tree>)) {
+    f(tree);
+    for c in tree.children() {
+        walk(&c, f);
+    }
+}
+
+/// The name of the first `dataName` in a tree and the token where it starts.
+fn first_data_name(tree: &Rc<Tree>) -> Option<(String, TokenRef)> {
+    if tree.is_node_named("dataName") {
+        let name = tree.program_text().trim().to_ascii_uppercase();
+        return Some((name, tree.start_token()?));
+    }
+    for c in tree.children() {
+        if let Some(found) = first_data_name(&c) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// A split key in READ and START (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG of Enterprise Developer
+/// 11.0): the file control section names it in RECORD KEY or ALTERNATE RECORD KEY with a
+/// concatenation of data names, and READ and START use it as a data name. The grammar cannot tell
+/// it from a data name, so the names of the split keys of the program are collected first.
+fn split_key_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut split = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("recordKeyDefinition") {
+            return;
+        }
+        let is_split = n.tokens().iter().any(|t| {
+            let text = t.text();
+            text == "=" || text.eq_ignore_ascii_case("SOURCE")
+        });
+        if !is_split {
+            return;
+        }
+        if let Some(name) = n.children().into_iter().find(|c| c.is_node_named("identifier")).and_then(|i| first_data_name(&i)) {
+            split.insert(name.0);
+        }
+    });
+    if split.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("readStatement") {
+            let mut key = false;
+            for c in n.children() {
+                if c.is_token() {
+                    if c.text().eq_ignore_ascii_case("KEY") {
+                        key = true;
+                    }
+                    continue;
+                }
+                if !key {
+                    continue;
+                }
+                if c.is_node_named("qualifiedDataName") {
+                    if let Some((name, token)) = first_data_name(&c) {
+                        if split.contains(&name) {
+                            found.push((token, "split key in READ"));
+                        }
+                    }
+                }
+                break;
+            }
+        } else if n.is_node_named("startStatement") {
+            let mut key = false;
+            let mut relop = false;
+            for c in n.children() {
+                if c.is_token() {
+                    if c.text().eq_ignore_ascii_case("KEY") {
+                        key = true;
+                    }
+                    continue;
+                }
+                if !key {
+                    continue;
+                }
+                if c.is_node_named("relop") {
+                    relop = true;
+                    continue;
+                }
+                if !relop {
+                    continue;
+                }
+                if c.is_node_named("identifier") {
+                    if let Some((name, token)) = first_data_name(&c) {
+                        if split.contains(&name) {
+                            found.push((token, "split key in START"));
+                        }
+                    }
+                    break;
+                }
+                if c.is_node_named("literal") {
+                    break;
+                }
+            }
+        }
+    });
+    found
+}
+
+/// A data name after `+` or `-` of an index name in a relative subscript (HRLHLHCLANU045F002 of
+/// Enterprise Developer 11.0): only Micro Focus has it, and the grammar takes any word there for
+/// an integer constant. The names of the data items of the program tell it from a constant.
+fn relative_subscript_data_names(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut data = BTreeSet::new();
+    let mut constants = BTreeSet::new();
+    walk(tree, &mut |n| {
+        let entry = match n.name() {
+            Some("dataDescriptionEntry") => {
+                n.children().into_iter().find(|c| c.is_node_named("entryName")).and_then(|e| first_data_name(&e))
+            }
+            Some("constantEntry") => {
+                let mut found = None;
+                walk(n, &mut |c| {
+                    if found.is_none() && c.is_node_named("entryName") {
+                        found = first_data_name(c);
+                    }
+                });
+                found
+            }
+            _ => None,
+        };
+        if let Some((name, _)) = entry {
+            if n.is_node_named("constantEntry") {
+                constants.insert(name);
+            } else {
+                data.insert(name);
+            }
+        }
+    });
+    data.retain(|name| !constants.contains(name));
+    if data.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("relativeSubscript") {
+            return;
+        }
+        let right = n.children().into_iter().find(|c| c.is_node_named("integer"));
+        let Some(right) = right else { return };
+        let text = right.program_text().trim().to_ascii_uppercase();
+        if data.contains(&text) {
+            if let Some(token) = right.start_token() {
+                found.push((token, "data name after + or - of an index name"));
+            }
+        }
+    });
+    found
+}
+
+/// A procedure pointer as the program of CALL (GUID-53ED6D97 of Enterprise Developer 11.0): it is
+/// an identifier there, and only the data division tells it from a data name by its usage.
+fn procedure_pointer_calls(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut pointers = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("dataDescriptionEntry") {
+            return;
+        }
+        let is_pointer = n
+            .children()
+            .into_iter()
+            .find(|c| c.is_node_named("usageClause"))
+            .is_some_and(|u| u.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("PROCEDURE-POINTER")));
+        if !is_pointer {
+            return;
+        }
+        let name = n.children().into_iter().find(|c| c.is_node_named("entryName")).and_then(|e| first_data_name(&e));
+        if let Some((name, _)) = name {
+            pointers.insert(name);
+        }
+    });
+    if pointers.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("callStatement") {
+            return;
+        }
+        let program = n.children().into_iter().find(|c| c.is_node_named("programName"));
+        let name = program.and_then(|p| first_data_name(&p));
+        if let Some((name, token)) = name {
+            if pointers.contains(&name) {
+                found.push((token, "procedure pointer in CALL"));
+            }
+        }
+    });
+    found
+}
+
+/// NOT INVALID KEY and END-WRITE in format 3 of WRITE, of a record sequential file, which VS
+/// COBOL II does not have; format 4, of relative and indexed files, has them in VS COBOL II
+/// (HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of Enterprise Developer 11.0). The grammar takes both
+/// for format 4. The versions 1 and 2 of VS COBOL II lack NOT INVALID KEY in either format, and
+/// the first one lacks a bare END-WRITE too, which the marks of the grammar tell.
+fn by_write_formats(tree: &Rc<Tree>, flag: &str, level: u8) -> Vec<(TokenRef, &'static str)> {
+    if flag != "VSC2" || level < 3 {
+        return Vec::new();
+    }
+    let find = |t: &Rc<Tree>, name: &str| {
+        let mut todo = vec![t.clone()];
+        while let Some(n) = todo.pop() {
+            for c in n.children().into_iter().rev() {
+                if c.is_node_named(name) {
+                    return Some(c);
+                }
+                if c.has_children() {
+                    todo.push(c);
+                }
+            }
+        }
+        None
+    };
+    let file_name = |t: &Rc<Tree>| find(t, "fileName").map(|n| n.program_text().trim().to_ascii_uppercase());
+    let word = |t: &Rc<Tree>, words: &[&str]| {
+        t.tokens().into_iter().find(|k| words.iter().any(|w| k.text().eq_ignore_ascii_case(w)))
+    };
+    let mut organizations: BTreeMap<String, String> = BTreeMap::new();
+    let mut files: BTreeSet<String> = BTreeSet::new();
+    let mut records: BTreeMap<String, String> = BTreeMap::new();
+    let mut writes: Vec<Rc<Tree>> = Vec::new();
+    walk(tree, &mut |n| match n.name() {
+        Some("selectStatement") => {
+            if let Some(file) = file_name(n) {
+                let organization = find(n, "organizationClause")
+                    .and_then(|o| word(&o, &["LINE", "RELATIVE", "INDEXED"]))
+                    .map(|t| t.text().to_ascii_uppercase())
+                    .unwrap_or_else(|| "SEQUENTIAL".to_string());
+                organizations.insert(file, organization);
+            }
+        }
+        Some("fileSection") => {
+            let mut file: Option<String> = None;
+            for c in n.children() {
+                if c.is_node_named("fileDescriptionEntry") {
+                    file = if find(&c, "fdFileDescriptionEntry").is_some() {
+                        let name = file_name(&c);
+                        if let Some(name) = &name {
+                            files.insert(name.clone());
+                        }
+                        name
+                    } else {
+                        None
+                    };
+                } else if c.is_node_named("recordDescriptionEntry") {
+                    if let Some(file) = &file {
+                        let name = find(&c, "entryName").and_then(|e| first_data_name(&e));
+                        if let Some((name, _)) = name {
+                            records.insert(name, file.clone());
+                        }
+                    }
+                } else if c.is_node_named("copyStatement") {
+                    // What is copied may hold file descriptions, which the parse on its own
+                    // does not have here.
+                    file = None;
+                }
+            }
+        }
+        Some("writeStatement") => writes.push(n.clone()),
+        _ => {}
+    });
+    let mut found = Vec::new();
+    for write in writes {
+        let children = write.children();
+        let mut file = None;
+        for c in &children {
+            if c.is_node_named("fileName") {
+                file = file_name(c);
+                break;
+            }
+            if c.is_node_named("recordName") {
+                file = first_data_name(c).and_then(|(name, _)| records.get(&name).cloned());
+                break;
+            }
+        }
+        let Some(file) = file else { continue };
+        if !files.contains(&file) {
+            continue;
+        }
+        if let Some(o) = organizations.get(&file) {
+            if o == "RELATIVE" || o == "INDEXED" || o == "LINE" {
+                continue;
+            }
+        }
+        let not_invalid = children.iter().find(|c| c.is_node_named("notInvalidKey")).and_then(|n| n.start_token());
+        if let Some(token) = not_invalid {
+            found.push((token, "NOT INVALID KEY of a WRITE to a sequential file"));
+        }
+        let end = children.iter().find(|c| c.is_node_named("end")).and_then(|e| e.start_token());
+        if let Some(token) = end {
+            if token.text().eq_ignore_ascii_case("END-WRITE") {
+                found.push((token, "END-WRITE of a WRITE to a sequential file"));
+            }
+        }
+    }
+    found
+}
+
 /// What only the files of a format have, which the grammar does not know: where it is, and what
 /// is flagged there. A file is of the format which its SELECT names, a sort file if an SD
 /// describes it, and a report file if its FD has a REPORT clause.
@@ -1470,4 +1821,22 @@ pub(crate) fn unknown_dialect(grammars: &Grammars) -> Option<(String, String)> {
         let unknown = m.dialects.iter().find(|d| Term::new(d).is_none())?;
         Some((unknown.to_string(), m.rule.to_string()))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do
+    /// what the old names do.
+    #[test]
+    fn names_of_visual_cobol_11() {
+        let set = |text: &str| WordDirectives::NONE.set(text);
+        assert_eq!(set("FLAG\"ROCKET\" FLAGAS\"S\""), set("FLAG\"MF\" FLAGAS\"S\""));
+        assert_eq!(set("FLAG\"rocket\"").flag, Some("MF"));
+        assert_eq!(set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"ROCKET\""), set("FLAG\"VSC2\" DIALECT\"ANS85\" DIALECT\"MF\""));
+        assert_eq!(set("NOLANGLEVEL"), set("NOMF"));
+        assert!(!mf_comment("NOALTCOMMENT", true) && mf_comment("NOALTCOMMENT ALTCOMMENT", false));
+        assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
+    }
 }

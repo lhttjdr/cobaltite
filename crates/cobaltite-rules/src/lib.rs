@@ -268,7 +268,7 @@ pub enum NumericArguments {
     GnuCobol,
     /// As Micro Focus passes them BY REFERENCE and BY CONTENT: an integer of 32 bits, without
     /// the decimal point, in COMP-X if it is not negative and in COMP if it is (HRLHLHPDF804 of
-    /// Visual COBOL 6.0 to 11.0). What it does with 64 bits is not told.
+    /// Visual COBOL and Enterprise Developer 4.0 to 11.0), also with addresses of 64 bits.
     MicroFocus,
     /// As COBOL2002 has them: only BY VALUE, where they are 4 bytes in binary
     /// (16.3.2 of the 拡張仕様編, 17.1.3 of the ユーザーズガイド).
@@ -308,6 +308,9 @@ pub enum UsageSize {
     CompX,
     /// Packed, without a sign.
     TwoDigitsPerByte,
+    /// Two bytes for each position of a picture of N, B, / and 0, as USAGE
+    /// NCHAR of Micro Focus.
+    TwoBytesEach,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

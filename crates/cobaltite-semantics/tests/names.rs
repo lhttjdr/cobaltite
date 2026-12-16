@@ -315,3 +315,138 @@ fn sections_as_functions_and_declared_names() {
     let s = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\n{data}\nPROCEDURE DIVISION.\n{procedure}");
     assert_eq!(issues_of(&s, Dialect::MicroFocus), ["L1 is not defined", "SHOWIT is not defined", "L2 is not defined"]);
 }
+
+/// Parameters must have their defaults last and be BY VALUE, as HRLHLHPDF601 of Visual COBOL
+/// 9.0 has it (GUID-5F718DAC).
+#[test]
+fn parameterized_section_headers() {
+    let procedure = "BAD SECTION (REFERENCE P1 AS BINARY-LONG = 1).\nDISPLAY P1.\n\
+                     BAD2 SECTION (P1 AS BINARY-LONG = 1, P2 AS BINARY-LONG).\nDISPLAY P1 P2.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        "",
+        procedure,
+        &[
+            "P1 has a default value, so it must be BY VALUE",
+            "P2 has no default value, so it cannot come after P1, which has one",
+        ],
+    );
+}
+
+/// A parameter and a DECLARE local have their type in the section (HRLHLHPDF601 of Visual
+/// COBOL 9.0, GUID-E7356F19).
+#[test]
+fn parameterized_section_parameter_types() {
+    let data = "WORKING-STORAGE SECTION.\n01 A1 PIC A(4) VALUE \"ABCD\".\n01 X1 PIC X(4) VALUE \"ABCD\".";
+    let procedure = "TYPES SECTION (P1 AS BINARY-LONG).\n\
+                     MOVE A1 TO P1.\nMOVE X1 TO P1.\n\
+                     DECLARE L1 AS BINARY-LONG.\nMOVE A1 TO L1.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        data,
+        procedure,
+        &[
+            "A1 is alphabetic, so it cannot be moved to P1, which is numeric",
+            "A1 is alphabetic, so it cannot be moved to L1, which is numeric",
+        ],
+    );
+}
+
+/// PERFORM gives a parameterized section its arguments and receives its value; either has to
+/// fit the type of the other (GUID-FF194F09 and GUID-7241BE36 of Visual COBOL 9.0).
+#[test]
+fn parameterized_section_arguments() {
+    let data = "WORKING-STORAGE SECTION.\n01 I1 BINARY-LONG VALUE 3.\n01 I2 BINARY-LONG VALUE 4.\n\
+                01 A1 PIC A(4) VALUE \"ABCD\".\n01 X1 PIC X(4) VALUE \"ABCD\".";
+    let one = "ONE SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG).\nDISPLAY P1 P2.\n";
+    let addvars = "ADDVARS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG = 9) RETURNING RES AS BINARY-LONG.\nADD P1 P2 GIVING RES.\n";
+    let byref = "BYREF SECTION (REFERENCE P1 AS BINARY-LONG).\nDISPLAY P1.\n";
+    let ret = "RET SECTION (P1 AS BINARY-LONG) RETURNING RES AS BINARY-LONG.\nADD P1 1 GIVING RES.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        data,
+        &format!(
+            "MAIN SECTION.\nPERFORM ONE (I1).\nPERFORM ONE (I1, I2, I1).\nPERFORM ADDVARS (I1).\n\
+             PERFORM ONE (A1, I2).\nPERFORM BYREF (X1).\nPERFORM RET (I1) RETURNING A1.\n\
+             DISPLAY ADDVARS(A1, I2).\nGOBACK.\n{one}{addvars}{byref}{ret}"
+        ),
+        &[
+            "ONE needs an argument for P2",
+            "ONE has 2 parameters, but 3 arguments are given",
+            "A1 is alphabetic, so it cannot be moved to P1, which is numeric",
+            "X1 does not have the same definition as P1, which is passed BY REFERENCE by BYREF",
+            "RES of RET is numeric, so it cannot be moved to A1, which is alphabetic",
+            "A1 is alphabetic, so it cannot be moved to P1, which is numeric",
+        ],
+    );
+}
+
+/// BY CONTENT needs a BY REFERENCE parameter, and what is passed BY REFERENCE has to have the
+/// TYPEDEF of the parameter, except for one byte of PIC X (GUID-7241BE36 of Visual COBOL 9.0).
+#[test]
+fn parameterized_section_by_reference_and_content() {
+    let data = "WORKING-STORAGE SECTION.\n01 I1 BINARY-LONG VALUE 3.\n01 I2 BINARY-LONG VALUE 4.\n\
+                01 TD TYPEDEF.\n 05 A PIC 9(4).\n01 TD2 TYPEDEF.\n 05 B PIC 9(4).\n\
+                01 TX TYPEDEF PIC X.\n01 G1 TD.\n01 H1 TD2.\n01 G2 PIC X(4).\n01 C1 PIC X.\n01 C2 PIC X(2).";
+    let one = "ONE SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG).\nDISPLAY P1 P2.\n";
+    let byref_t = "BYREF-T SECTION (REFERENCE P1 AS TD).\nDISPLAY P1.\n";
+    let byref_x = "BYREF-X SECTION (REFERENCE P1 AS TX).\nDISPLAY P1.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        data,
+        &format!(
+            "MAIN SECTION.\nPERFORM ONE (BY CONTENT I1, I2).\n\
+             PERFORM BYREF-T (REFERENCE G1).\nPERFORM BYREF-T (REFERENCE H1).\nPERFORM BYREF-T (REFERENCE G2).\n\
+             PERFORM BYREF-X (REFERENCE C1).\nPERFORM BYREF-X (REFERENCE C2).\nGOBACK.\n{one}{byref_t}{byref_x}"
+        ),
+        &[
+            "I1 is passed BY CONTENT, but P1 of ONE is not BY REFERENCE",
+            "H1 is of the TYPEDEF TD2, but P1 of BYREF-T is of the TYPEDEF TD and is passed BY REFERENCE",
+            "G2 does not have the same definition as P1, which is passed BY REFERENCE by BYREF-T",
+            "C2 does not have the same definition as P1, which is passed BY REFERENCE by BYREF-X",
+        ],
+    );
+}
+
+/// A parameterized section can be PERFORMed without arguments only where they are optional.
+#[test]
+fn parameterized_section_needs_arguments() {
+    let data = "WORKING-STORAGE SECTION.\n01 I1 BINARY-LONG VALUE 3.";
+    let one = "ONE SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG).\nDISPLAY P1 P2.\n\
+               TWO SECTION (P1 AS BINARY-LONG = 1).\nDISPLAY P1.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        data,
+        &format!("MAIN SECTION.\nPERFORM ONE.\nPERFORM TWO.\nGOBACK.\n{one}"),
+        &["ONE needs an argument for P1", "ONE needs an argument for P2"],
+    );
+    // A paragraph in a parameterized section is only for GO TO in it (GUID-4987D1E4).
+    let para = "MAIN SECTION.\nPERFORM SUBPARA.\nGOBACK.\nSEC SECTION (P1 AS BINARY-LONG).\nSUBPARA.\nDISPLAY P1.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        "",
+        para,
+        &["SUBPARA cannot be PERFORMed, as it is a paragraph in the parameterized section SEC"],
+    );
+}
+
+/// A local declared with DECLARE cannot have a group TYPEDEF (GUID-A509BE56 of Visual COBOL
+/// 9.0 to 11.0).
+#[test]
+fn declared_local_types() {
+    let data = "WORKING-STORAGE SECTION.\n01 TD TYPEDEF.\n 05 A PIC 9(4).\n01 TE TYPEDEF PIC X(4).";
+    let procedure = "MAIN SECTION.\nDECLARE L1 AS TD.\nDECLARE L2 AS TE.\nDISPLAY L1 L2.\n";
+    check(
+        Dialect::MicroFocus,
+        "",
+        data,
+        procedure,
+        &["TD is a group TYPEDEF, so it cannot be the type of a local item"],
+    );
+}

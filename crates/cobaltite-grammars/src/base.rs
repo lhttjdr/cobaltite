@@ -389,6 +389,96 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             }
         }),
     );
+    // A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0): to the
+    // end of the line in free format, and in fixed or variable format to a word in area A. Free
+    // format has no area A, so there it also ends before a word which starts another paragraph
+    // or division, as `PROGRAM-ID. P. DATA DIVISION.` on one line. It is only there when the
+    // program name is followed by something else than a period, the words of the attributes of
+    // the program or such a word, so that it does not take a period, `IS INITIAL` or what comes
+    // next for a comment.
+    b.simple_rule(
+        g,
+        "programIdComment",
+        native("programIdComment", |parse, _g| {
+            let Some(Data::Token(peek)) = parse.peek() else { return false };
+            let free = peek.has_tag(Tag::FREE);
+            let fixed_or_variable = !free;
+            loop {
+                let Some(d) = parse.peek() else { return false };
+                let Data::Token(token) = &d else {
+                    parse.skip();
+                    continue;
+                };
+                if free && token.has_tag(Tag::END_OF_LINE) {
+                    return false;
+                }
+                let text = token.text().to_uppercase();
+                if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) || text.trim().is_empty() {
+                    parse.skip();
+                    continue;
+                }
+                break;
+            }
+            let mut first = true;
+            let mut saw_something = false;
+            loop {
+                let d = parse.forward();
+                let Some(data) = &d else { return saw_something };
+                let Data::Token(token) = data else { continue };
+                if free && token.has_tag(Tag::END_OF_LINE) {
+                    parse.rewind_data(data);
+                    return saw_something;
+                }
+                if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) {
+                    continue;
+                }
+                let text = token.text().to_uppercase();
+                if text.trim().is_empty() {
+                    continue;
+                }
+                let area_a = fixed_or_variable && token.start().column() <= 11;
+                let next_part = free && (END_OF_COMMENT_ENTRY_MARKERS.contains(&text.as_str()) || matches!(text.as_str(), "ID" | "IDENTIFICATION"));
+                if first {
+                    let attribute = matches!(text.as_str(), "." | "IS" | "AS" | "COMMON" | "INITIAL" | "RECURSIVE" | "PROGRAM" | "RESIDENT");
+                    let statement = matches!(text.as_str(), "END" | "OPTIONS" | "REPLACE" | "COPY");
+                    if area_a || attribute || next_part || (free && statement) {
+                        return false;
+                    }
+                    first = false;
+                } else if area_a || next_part {
+                    parse.rewind_data(data);
+                    return saw_something;
+                }
+                saw_something = true;
+            }
+        }),
+    );
+    // Where a procedure division without its header can start; takes nothing. It follows another
+    // part of the program, so statements alone, as in a copybook, are not a program. In fixed and
+    // variable format it starts in area A, with the name of a paragraph or section or with
+    // DECLARATIVES, as the body has no header before its sentences there; so what a division
+    // before it could not take, in area B, is not tried as one.
+    b.simple_rule(
+        g,
+        "procedureWithoutHeader",
+        native("procedureWithoutHeader", |parse, _g| {
+            if !parse.accepted_program_text() {
+                return false;
+            }
+            loop {
+                let Some(d) = parse.peek() else { return false };
+                let Data::Token(token) = &d else {
+                    parse.skip();
+                    continue;
+                };
+                if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) || token.text().trim().is_empty() {
+                    parse.skip();
+                    continue;
+                }
+                return token.has_tag(Tag::FREE) || token.start().column() <= 11;
+            }
+        }),
+    );
     // The text of NOTE (OS/VS COBOL, HRLHLHPDFA05): up to the separator period.
     b.simple_rule(g, "noteText", native("noteText", |parse, _g| skip_note(parse, false)));
     // NOTE as the first sentence of a paragraph makes all of it a comment: up to what is

@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
-use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tags, TokenRef};
+use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tag, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 pub use crate::kept::Kept;
 use crate::names::Names;
@@ -1104,6 +1104,15 @@ impl<'g> Parse<'g> {
     pub fn last_token(&self) -> Option<&TokenRef> {
         self.asked_stack.set(true);
         self.last_pushed_token()
+    }
+
+    /// Whether program text, not comments or blanks, was accepted since the last commit at the
+    /// top: in the unit which is being parsed.
+    pub fn accepted_program_text(&self) -> bool {
+        self.asked_stack.set(true);
+        self.pending.iter().filter_map(|d| d.as_token()).any(|t| {
+            !t.is_skipped() && t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty()
+        })
     }
 
     fn last_pushed_token(&self) -> Option<&TokenRef> {

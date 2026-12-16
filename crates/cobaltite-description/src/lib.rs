@@ -74,6 +74,8 @@ pub struct Description {
     pub sql: Vec<Answer>,
     /// For SQL statements without an answer, if they do not get anything.
     pub other_sql: Option<Ending>,
+    /// The files of BFILEs of Pro*COBOL, which the server has (Pro*COBOL Programmer's Guide 10.2, 13-1, 13-6).
+    pub bfiles: Vec<Bfile>,
     /// The SQLCODE if there are no more rows, if the description says it.
     pub not_found: Option<i32>,
 }
@@ -218,6 +220,9 @@ pub struct Ending {
     pub message: Option<String>,
     /// SQLERRD(3)
     pub rows: Option<i32>,
+    /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
+    /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
+    pub warnings: Vec<u8>,
 }
 
 /// A value in a row.
@@ -361,6 +366,7 @@ impl Description {
             sql: Vec::new(),
             other_sql: None,
             not_found: None,
+            bfiles: Vec::new(),
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -506,6 +512,7 @@ impl Description {
             "parameters" => self.parameters = tables(key, item)?.into_iter().map(parameter).collect::<Read<_>>()?,
             "calls" => self.calls = tables(key, item)?.into_iter().map(|t| call(t, source)).collect::<Read<_>>()?,
             "sql" => self.sql = tables(key, item)?.into_iter().map(|t| answer(t, source)).collect::<Read<_>>()?,
+            "bfiles" => self.bfiles = tables(key, item)?.into_iter().map(bfile).collect::<Read<_>>()?,
             "other-sql" => {
                 let (mut ending, mut has_code) = (Ending::default(), false);
                 for (key, item) in table(key, item)?.iter() {
@@ -623,6 +630,38 @@ fn parameter((table, span): Entry) -> Read<Parameter> {
     Ok(Parameter { name, value, values, rest })
 }
 
+/// A file which a BFILE of Pro*COBOL names, by the alias of its DIRECTORY and its FILENAME, as
+/// `LOB FILE SET` and `BFILENAME` give them (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-12).
+#[derive(Clone, Debug)]
+pub struct Bfile {
+    pub directory: String,
+    pub filename: String,
+    /// The bytes of the file: those of a text, or `{ hex = "..." }`.
+    pub content: Vec<u8>,
+}
+
+fn bfile((table, span): Entry) -> Read<Bfile> {
+    let (mut directory, mut filename, mut content) = (None, None, None);
+    for (key, item) in table.iter() {
+        match key {
+            "directory" => directory = Some(text(key, item)?),
+            "filename" => filename = Some(text(key, item)?),
+            "content" => {
+                content = Some(match value_of(key, item)? {
+                    Value::Text(t) => t.into_bytes(),
+                    Value::Bytes(b) => b,
+                    Value::Number(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
+                })
+            }
+            _ => return Err(unknown(key, "a BFILE", item)),
+        }
+    }
+    match (directory, filename, content) {
+        (Some(directory), Some(filename), Some(content)) => Ok(Bfile { directory, filename, content }),
+        _ => Err(("a BFILE must have a directory, a filename and a content".into(), span)),
+    }
+}
+
 fn call((table, span): Entry, source: &str) -> Read<Call> {
     let (mut program, mut sets, mut return_code, mut repeats, mut is_missing) = (None, Vec::new(), None, false, false);
     let mut returns = None;
@@ -662,6 +701,19 @@ impl Ending {
             }
             "message" => self.message = Some(text(key, item)?),
             "row-count" => self.rows = Some(integer(key, item)?),
+            // SQLWARN1 is set when a text is cut, which the rows tell; 5, 6 and 7 are no longer
+            // in use (8-8, 8-9).
+            "sqlwarn" => {
+                let wrong = || ("sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]".to_string(), item.span());
+                let all = item.as_array().ok_or_else(wrong)?;
+                for n in all.iter() {
+                    match n.as_integer() {
+                        Some(n @ 2..=4) if !self.warnings.contains(&(n as u8)) => self.warnings.push(n as u8),
+                        _ => return Err(wrong()),
+                    }
+                }
+                self.warnings.sort();
+            }
             _ => return Ok(false),
         }
         Ok(true)

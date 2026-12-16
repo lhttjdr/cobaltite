@@ -5,8 +5,8 @@
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
 Still open:
 
-- The picture in the desktop application shows the tables, but not the text of each
-  statement; the terminal has that. It was not tried in the window.
+- The picture in the desktop application shows the text of each statement on the line to its
+  tables (see input.md), but it was not tried in the window, only type-checked.
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as subset pointers of DL/I.
 
@@ -18,10 +18,9 @@ cobaltite was found not to have, checked here as noted:
 - For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
   `@` with the name of a database link, for each item over all its assignments, without the flow of control.
   `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: done for MOVE, see "Parameters" in input.md. Still to do: STRING,
-  INSPECT, UNSTRING and functions such as TRIM over bytes which are not known stop the program, though
-  STRING of characters could move them on as MOVE does; the GUI and the API do not show that a table was
-  found from part of a text (`Transfer::partial`).
+- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
+  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
+  are not known stop the program.
 
 ## Pro*COBOL
 
@@ -33,16 +32,6 @@ reading the code.
 
 Precompiler options:
 
-1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE, UNSAFE_NULL and VARCHAR
-   are taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with
-   the status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28); VARCHAR makes a group of two items
-   at level 49 a VARCHAR (14-31, 4-21; see 5), and cannot be given inline. Not yet: PICX (14-25),
-   SELECT_ERROR (14-27), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9, Table 8-6), DEFINE (14-14),
-   COMMON_PARSER (11.1 and later); they are refused. With MODE=ANSI14 the manual says on 3-11 and 3-12 that COMMIT
-   and ROLLBACK close all cursors, but Table 14-1 that CLOSE_ON_COMMIT is NO: they may be closed. With ANSI14, 8-2
-   says that SQLSTATE is not supported, Table 8-5 that it is a status variable: refused. What OPEN of an open
-   cursor does with MODE=ANSI is not told (5-11): refused. A compiled program refuses what would not be known, as
-   a NULL with UNSAFE_NULL=YES (5-4). **run**
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
@@ -53,43 +42,14 @@ Precompiler options:
 Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
-5. Done: a group of two items at level 49 is a VARCHAR only with VARCHAR=YES; with the default VARCHAR=NO of
-   Pro*COBOL it is a group of two host variables (G 4-21, 14-31). A VARCHAR of `PIC N` or `PIC G` is refused.
-6. `SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB`, `SQL-BFILE` are not usages
-   (checked for SQL-CURSOR; G Table 4-6, 4-27, 6-23, 12-6, 13-5). **parse**
-7. Done in part: `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are understood (G 4-34 to 4-36, E-66, 6-12,
-   6-13). VAR changes how the item is converted: text which keeps or strips blanks, LOW-VALUE at the end of
-   `STRING` and `CHARZ`, raw bytes, the length field of `VARCHAR`/`VARRAW`/`LONG VARCHAR`/`LONG VARRAW`, the
-   scale of `DECIMAL` and `DISPLAY`, and the type code and length of ANSI dynamic SQL; ARRAYLEN sets how many
-   elements of a host table a statement uses. What is not there: a host table in a PL/SQL block, which is
-   what the manual has for ARRAYLEN (6-12, 6-13), is still refused (see 25); the check of all tables of
-   `EXECUTE ... USING` when one has `ARRAYLEN ... EXECUTE` (6-13) is not done; `DATE`, `NUMBER`, `VARNUM`
-   and `ROWID` keep the bytes as they are, as the description of the input has no such values (their internal
-   formats are in Table 4-3 on 4-4 and Table 4-13 on 4-38); `CONVBUFSZ` has no effect, as there is no
-   conversion between character sets. **run**
-8. Done: an indicator which is a group for a host group, one elementary indicator table for a table of groups,
-   and fewer indicators than the items of a group (G 4-20, 7-15); a shorter elementary indicator table for an
-   elementary host table is still refused.
-9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
-   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
-   manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4
-   that it is no error with DBMS=V7 or V8. With MODE=ANSI, ANSI14 and ANSI13 it is cut without an error, and
-   SQLSTATE is 01004 (G 5-5, Table 8-4 on 8-23). A number too large, and a text for `PIC N`, are still errors of the
-   description. No answer can set `SQLWARN` (G 8-8). **run**
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
     UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
     ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
-11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
-    NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
-    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). With MODE=ORACLE an SQLCODE of its own,
-    without the SQLCA, is taken as the status variable, which the manual does not say: with MODE=ORACLE "you use
-    SQLCODE, declared by including SQLCA" (G 2-8). **run**
 
 Statements:
 
-12. Not understood (checked for each): cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
-    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
-    statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Refused though parsed (see "Handles and runtime contexts of Pro*COBOL" in input.md): `FETCH` and `CLOSE` of a
+    cursor variable `:cv`, whose query is opened in PL/SQL, which gives no rows (6-22 to 6-26). **run**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
@@ -107,16 +67,6 @@ Statements:
       only that `FOR` sets the number of table elements (7-12). That host variables are all scalars or all arrays it
       says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it says nothing, in
       10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide. **run**
-    - Cursor variables (`ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv`), `CONTEXT ALLOCATE`, `USE` and `FREE`, and
-      the `LOB` statements stay refused, and not only because they are not parsed: each needs a host variable of a
-      pseudotype, SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE (E-7, E-37, 6-22,
-      12-6, 4-25), and no manual tells what the precompiler replaces it with. Looked for in the Programmer's Guide of
-      8.0.5 to 26, the Release Notes of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8
-      Supplement: they say only that a SQL-CURSOR variable "is implemented as a COBOL group item in the code that
-      Pro*COBOL generates" (6-22). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the options.
-      **parse, run**
-    - `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE` is not understood: where `RELEASE` stands among them
-      the manual does not show (E-11). **parse**
     - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
       table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
@@ -133,110 +83,10 @@ Statements:
     says `not-found` (G 14-14).
 17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6).
 18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
-19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
-20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file
-    (G E-69, 8-15). **run**
-21. Words of Pro*COBOL as names are not refused (G appendix B). **parse**
 
 Dynamic SQL:
 
-22. Done in part: Oracle dynamic SQL Method 4 (G ch. 11). The grammar takes `DESCRIBE BIND VARIABLES FOR statement
-    INTO bind-descriptor` and `DESCRIBE SELECT LIST FOR statement INTO select-descriptor` (G 11-17, 11-22 to 11-25),
-    and `DESCRIBE statement INTO select-descriptor`. `INTO descriptor` of DESCRIBE, and `USING DESCRIPTOR` of OPEN,
-    EXECUTE and FETCH, name an SQLDA of the program when it is a group name without a colon or quotes (G 11-22), and
-    one of ANSI dynamic SQL when it is a literal or a host variable. The SQLDA which the program declares (G 11-4 to
-    11-10) has SQLDNUM, SQLDFND, and a table which OCCURS (SELDVAR or BNDDVAR) whose fields are SELD*/BNDD*: V, FMT,
-    VLN, FMTL, VTYP, I, H-VNAME, H-MAX-VNAMEL, H-CUR-VNAMEL, and optionally I-VNAME, I-MAX-VNAMEL and I-CUR-VNAMEL.
-    SELDFCLP/BNDDFCLP and SELDFCRCP/BNDDFCRCP (reserved, zero, 11-10) and the rest of the layout are not looked at;
-    the fields are found by those names, not by the layout.
-    In the interpreter `CALL "SQLADR"` stores the address of BUFFER in ADDRESS (11-10); `CALL "SQLPRC"` and
-    `CALL "SQLPR2"` extract the precision and scale from the low and next-higher bytes of the length (11-14, 11-15,
-    Table 11-4); `CALL "SQLNUL"` clears the high bit of the datatype code and gives the NULL status (11-15).
-    DESCRIBE BIND VARIABLES FOR sets SQLDFND (negative when more than SQLDNUM, 11-5), puts the placeholder names and
-    their lengths into the buffers of BNDDH-VNAME and BNDDH-CUR-VNAMEL (and the names of indicators, written
-    `:NAME:IND`, into BNDDI-*), and sets the datatype codes to zero (11-11). DESCRIBE SELECT LIST FOR sets SQLDFND,
-    the names, the internal datatype codes of Table 11-1 (11-11) with the high bit set when the column allows NULL
-    (11-8, 11-15), and SELDVLN: `oracle-length`, or for NUMBER the precision in the next-higher byte and the scale in
-    the low byte (11-7, 11-14). OPEN and EXECUTE ... USING DESCRIPTOR read the bind values from the buffers by the
-    external datatypes of Table 11-2 (11-11, 11-12), and an answer matches them by the names of the placeholders of
-    the statement. FETCH ... USING DESCRIPTOR puts the rows into the buffers by SELDVTYP and SELDVLN, left-justifying
-    characters and right-justifying numbers (11-28), and sets the indicator to -1 for a NULL, 0, or a positive
-    number when truncated (11-8). `FOR :n` of EXECUTE and FETCH is for host tables: the element for the next row
-    of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29). A `columns` entry of the description
-    needs `nullable`, and `precision` and `scale` for a NUMBER column (see input.md). What is not there:
-    - the compiled path: it has none of SQLADR, SQLPRC, SQLPR2 and SQLNUL, nor the SQLDA of Method 4;
-    - the external datatypes other than VARCHAR2 (1), LONG (8), CHARF (96) and INTEGER (3): Table 11-2 (11-11,
-      11-12) lists NUMBER (2), FLOAT (4), STRING (5), VARNUM (6), DECIMAL (7), VARCHAR (9), ROWID (11), DATE (12),
-      VARRAW and RAW (15, 23, 24, 94, 95), UNSIGNED (68), DISPLAY (91), CHARZ (97), CURSOR (102) and MLSLABEL (106),
-      but not the bytes which each buffer has; they are refused when used;
-    - a select-list item or bind variable of the internal type NUMBER (2) which is not coerced before OPEN or FETCH
-      (the internal Oracle format, 11-14);
-    - the conversion format strings SELDFMT/BNDDFMT and their lengths SELDFMTL/BNDDFMTL (11-6, 11-7): nothing is
-      done with them;
-    - a name longer than MAX-VNAMEL when DESCRIBE puts it in (the manual does not tell what Oracle writes then, 11-9):
-      refused; the name of a `?` placeholder (not told) is written as `?`;
-    - a NUMBER given in the rows of the description is put into a character buffer as it is written there: the rows
-      do not tell the scale of the column, so 482.50 in a NUMBER(7,2) column, written `482.50` in the description,
-      is in the description as 482.5 (its digits as the description has them) and right-justified as such;
-    - the description of the input does not tell what OPEN or EXECUTE does when the number of placeholders is not
-      SQLDNUM: refused.
-    What the manual leaves open:
-    - the two bytes of the precision and scale of NUMBER in SELDVLN: the manual says only "the low and next-higher
-      bytes" (11-7, 11-14) and not how a negative scale is written. Here the low byte is a signed byte of two's
-      complement and the next-higher byte is the precision. Checked in the Programmer's Guide 10.1, 10.2, 11.1,
-      11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26, the Pro*COBOL Supplement 1.8 and the Pro*C/C++ Programmer's Guide
-      1.8, and it is not told there either;
-    - which datatypes SQLPRC gives zero for: the manual says "certain SQL datatypes" (11-15). A scale of -127, which
-      Table 11-4 on 11-15 has for FLOAT, FLOAT(n), REAL and DOUBLE PRECISION, is taken to be what SQLPRC puts to
-      zero and what SQLPR2 gives back;
-    - the size of the buffer whose address is in SELDI/BNDDI: Figure 11-1 (11-4) declares PIC S9(4) COMP and the
-      examples on 11-18 and 11-26 PIC S9(9) COMP. A fullword of 4 bytes is written (and an indicator of a table is
-      taken to have 4 bytes between its elements, which is not told either);
-    - what DESCRIBE BIND VARIABLES does with a statement which has RETURNING ... INTO (Method 4 does not support DML
-      RETURNING, 11-1): refused;
-    - the names SELLN, SELTYP, SELPREC, SELSCL, SELNUL and SELNAM which a short list of the fields of Method 4 had:
-      the SQLDA of Method 4 has none of them in any version checked. SELTYP, SELPREC, SELLEN and SELNAME are items
-      of ANSI dynamic SQL (GET/SET DESCRIPTOR, 10-6), and SELSCL and SELNUL do not occur in the Programmer's Guide
-      8.0.5 to 26 at all; the precision and scale of a NUMBER are in SELDVLN, and its NULL status in the high bit
-      of SELDVTYP.
-23. Done in part: ANSI dynamic SQL (G ch. 10, appendix E). With DYNAMIC=ANSI `ALLOCATE`, `DEALLOCATE`, `SET` and `GET
-    DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING` or `INTO [SQL] DESCRIPTOR` of
-    EXECUTE, OPEN and FETCH are understood and executed, with `GLOBAL` or `LOCAL` and a name in a literal or a host
-    variable; `FOR n` is understood. Without DYNAMIC=ANSI they are refused. TYPE_CODE=ORACLE takes the codes of Table
-    11-2 (11-12), TYPE_CODE=ANSI those of Table 10-1 (10-3) and the negative of an Oracle code. A column of `columns`
-    has `oracle-type` and `oracle-length` for DESCRIBE OUTPUT (see input.md). What is not there:
-    - the Oracle types NUMBER (2), VARNUM (6), DATE (12), VARCHAR (9), RAW (23), LONG RAW (24) and the like for the
-      DATA of an item, and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING: the
-      manual does not say which COBOL datatype the ANSI types are for, and Table 11-2 has the others as formats which
-      no COBOL datatype has (4-4 to 4-8);
-    - LENGTH without a value when TYPE_CODE=ANSI (the default lengths are not in the manual), RETURNED_LENGTH for
-      anything but VARCHAR2 (1) and LONG (8) ("undefined for fixed-length character types", 10-12, 10-19), and
-      RETURNED_LENGTH in PIC S9(9) COMP, which 10-4 does not allow and the example on 10-6 has;
-    - what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not
-      (10-10, 10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number
-      of the bind variables, OPEN without USING for a statement which has them (10-18), and an `item_number` which is
-      not above 0 (10-11). Looked for in the Programmer's Guide 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1,
-      12.2, 18, 19, 20, 21, 23 and 26 (chapter 10, appendix E, Table 8-4), the Release Notes 12.1 to 23, Getting
-      Started 8.1.6 to 10.2, the Pro*COBOL Supplement and the Pro*C/C++ Programmer's Guide 1.8, and the SQL Language
-      Reference 19, 23 and 26. Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index",
-      but not which statements give them; in the text of the PDF their Oracle errors are not aligned with their rows.
-    - the names of bind variables which DESCRIBE INPUT gives are those of the text of the statement, as it is written.
-    What the manual leaves open:
-    - INTO DESCRIPTOR of EXECUTE and OPEN is refused: the manual says that it is for the DML returning clause (10-17,
-      10-18), but not which descriptor the host variables of RETURNING belong to. Looked for in the Programmer's
-      Guide 8.0.5 to 26 (chapter 10, appendix E, the sample programs), the SQL Language Reference 19, 23 and 26
-      ("output bind variables" is only in the example "Inserting Using Bind Variables", without a definition or
-      descriptors), and the Pro*C/C++ Programmer's Guide 19 (ANSI Dynamic SQL, "The DML Returning Clause", Method 4):
-      they say that EXECUTE has two descriptors "to support DML RETURNING", that the INTO clause "implements" it,
-      and that returning clauses are not supported with value semantics, but none says which descriptor the host
-      variables are in, and none has an example with RETURNING and a descriptor. The Pro*C/C++ guide says that a
-      returning clause which affects more than a single row is not supported by ANSI dynamic SQL.
-    - FETCH ... USING DESCRIPTOR is taken as INTO DESCRIPTOR: the example on 10-7 writes USING, the syntax on 10-19
-      INTO.
 24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
-25. A PL/SQL block of method 2 cannot give values back through USING (G 9-22), and the tables in a block of dynamic
-    SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**
-
 26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
 27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and
     is NOT FOUND without one (G 5-7, E-23, E-40, E-64, 8-15).
@@ -247,9 +97,6 @@ Dynamic SQL:
 31. Done: `PARTITION (p)` of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
 32. Done: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its base table as
     that of a view is (G E-23, E-40, E-64).
-33. Done: `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON`, whose syntax is that of the SQL Language
-    Reference 23 (the Pro*COBOL Programmer's Guide only names them, Table 2-1); AUDIT, NOAUDIT, ANALYZE and COMMENT
-    are data definition statements which commit, and EXPLAIN PLAN is not (SQL Language Reference 23, chapter 10).
 
 Names of tables:
 
@@ -277,8 +124,8 @@ Open:
    of precompilers.
 4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
    2014 may have removed.
-5. Versions which are newer than those we know: Enterprise COBOL 6.5 (2025) and Visual COBOL 12.0
-   (October 2026). What they added has not been looked up.
+5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
+   looked up.
 6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
 7. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
@@ -334,11 +181,6 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
 
 ## Calls
 
-- Micro Focus: what a numeric literal which is passed `BY REFERENCE` or `BY CONTENT` is with 64 bits is
-  in no manual here. HRLHLHPDF804 of Visual COBOL 6.0, 7.0, 10.0 and 11.0 and of Enterprise Developer 6.0
-  and 11.0 has the same sentence, which tells of 32 bits. Visual COBOL 5.0, Object COBOL 4.1, Net Express
-  3.0 to 4.0 and Server Express 2.0 have no such sentence, and the last three say that the literals there
-  must be nonnumeric. It is refused with rules which have addresses of 8 bytes.
 - Hitachi: `COBOL2002 言語 標準仕様編` 10.8.4 `CALL` is not among the manuals here. Looked up were 16.3.2
   of `COBOL2002 言語 拡張仕様編`, in the four editions which are here and in the page of the 2017 edition in
   HTML, and 17.1.3 of `COBOL2002 ユーザーズガイド` in HTML: a constant is only in the `BY VALUE` phrase; a
@@ -543,23 +385,10 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-Seen in programs, and not parsed yet:
-
-- `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` is accepted as colours, by one program. A search of the web
-  did not find the short names either, nor does the manual of Visual COBOL 8.0: its ACCEPT and DISPLAY of the
-  directive MS have only `BACKGROUND-COLOR` and `FOREGROUND-COLOR` (HRLHLHDMSO01U909, U910). `BCOLOR` and `FCOLOR`
-  are no syntax: they are words in the value of the item of a CONTROL clause, read when the program runs
-  (HRLHLHPDF509), as `BCOLOR=3` or `BCOLOR IS BLUE`.
-- `BACK` and `FORE` are in no manual we have: U908 to U911 are the same in all versions of Visual COBOL and
-  Enterprise Developer from 3.0 to 11.0, and the old English manuals leave the syntax of MS to a book which is
-  not here ("Language Reference – Additional Topics", lrasyn of Net Express 3.0). So no dialect has them.
-
 Parsed, but not executed, and partly not checked:
 
-- Parameterized sections of Visual COBOL 9.0 (GUID-5F718DAC, format 4 of PERFORM in GUID-FF194F09):
-  their parameters are known in the section, but not their types, and the arguments are not checked
-  against them (GUID-7241BE36). What `DECLARE` declares is known to the end of the paragraph or section; whether
-  a statement such as `IF` is a block of its own too is not told (GUID-E7356F19).
+- Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
+  open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
   is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
   (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
@@ -577,9 +406,7 @@ with `OCCURS` (one occurrence or all? "the size of the storage allocated for" it
 Express 4.0, Server Express 2.0 and Object COBOL 4.1, and "the current number of bytes of storage used by" it,
 HRLHLHCLANU020 and lrclan, do not tell), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
 they are used before the items are laid out, as in a `PICTURE` (other expressions are worked out, by the rule
-`types.constant-logic`); and the
-XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
-`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. `COPY ... PREFIXING` leaves out a copybook with
+`types.constant-logic`). `COPY ... PREFIXING` leaves out a copybook with
 `ADDRESS` in it, as the Japanese page names "アドレス名" among what is prefixed and no page we have explains it
 (HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0, Enterprise Developer 3.0 to 11.0; not in Net Express 3.0 to 4.0, Server
 Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page could
@@ -601,13 +428,9 @@ no longer reserved is reported. Left out:
   of the marks: in the identification division, the environment division, the data division with the screen
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
-  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them. In the
-  procedure division these are left: a split key in `READ` and `START`; a
-  procedure pointer in `CALL`, which only the data division tells from an identifier; `WRITE` format 3, whose
-  `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
-  the procedure division (HRLHLHPDF601), which only methods can do here. Other dialects of FLAG as errors are
-  refused, as what they lack is not known.
-- In the identification division, functions, subscripts and the report writer these are left (HRLHLHCLANU045F002,
+  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
+  Other dialects of FLAG as errors are refused, as what they lack is not known.
+- In functions and subscripts these are left (HRLHLHCLANU045F002,
   HRLHLHRWRI0G of Enterprise Developer 11.0):
   - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
     `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
@@ -616,17 +439,10 @@ no longer reserved is reported. Left out:
     form of what is in the parentheses is told: the manual says so in all 18 versions of HRLHLHCLANU045F004.
     With `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` no function can be defined (the REPOSITORY paragraph, the
     prototypes and the definitions are flagged for them), so there the parentheses are those of a subscript.
-  - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
-    whether it is flagged needs to know whether the word is a constant.
-  - A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.`, which is Micro Focus
-    (HRLHLHPDFX02): where it ends is not told, and what may follow the program name in area A is not limited
-    to what ends the other comment entries: `REPLACE OFF.` of SM208A is a statement there, which a comment
-    entry took when it was tried.
   - The functions `NUMVAL-F`, `TEST-NUMVAL` and `TEST-NUMVAL-C` are flagged for `OSVS`, `DOSVS` and `VSC2`,
     but their syntax diagrams have no box (GUID-966A7D65, GUID-C1E6F5C5, GUID-2F3635EB of Enterprise Developer
     11.0, the same in the 12 versions which have them), as little as that of `TEST-NUMVAL-F`, which is not
     flagged. Whether they are to be flagged is not told.
-  A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
   Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
   Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
   for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
@@ -634,9 +450,6 @@ no longer reserved is reported. Left out:
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
   A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
   before a `COPY` is not reported: the copybook may hold it.
-- Of the limits of `VSC2"1"` and `"2"` (HRCDRHCDIR76), the scope terminator of a statement which can have
-  conditional phrases but has none is reported, but not those of `IF`, `EVALUATE`, `PERFORM` and `SEARCH`: whether
-  their conditions or `WHEN` count as conditional phrases is not told. The levels 3 and 4 are not told apart.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
@@ -651,11 +464,6 @@ no longer reserved is reported. Left out:
   these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
   it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
   be fetched then.
-- The words of the levels 23 and 24 of `MF` (`LANGLEVEL` since 11.0) are not known, so these levels change
-  nothing. The page of the directive names them (HRCDRHCDIR4E of Visual COBOL 11.0: 23 is 10.0, the default
-  is 24), but the tables of reserved words (HRLHLHARES01U005) of 8.0, 10.0 and 11.0, of Visual COBOL and
-  Enterprise Developer, are the same, no word in them has `MF23` or `MF24`, and no release notes name new
-  reserved words. Whether these levels add none is not told.
 - `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
@@ -669,33 +477,6 @@ no longer reserved is reported. Left out:
   name (HRLHLHPDF205, which lets a function name be used where a mnemonic name can, which is not defining
   one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
   `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
-- Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
-  `$COBDIR/etc/cobopt` and `COBOPT` (on UNIX alone, as the manual has it), `--directives` and the files
-  `DIRECTIVES` or `USE` name are read; `DIALECT` and the other settings of a project of the IDE are not. Of the
-  options of `cob` only `-C` is taken, whose text is as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): what
-  else in them sets directives is not told. Looked up in all the manuals here, and in those of the worktree
-  `mf-rules` (Server Express 2.0), which ways to write `-C` are shown: in single quotes (`cob -C 'addsyn "low"
-  == "lowlight"' a.cbl`, HRCDRHCDIR13, 4C and 50 of Visual COBOL 11.0, cyadir of Server Express 2.0), in double
-  quotes (`cob filename -C "[ directives ] preprocess( preproc ) [ preproc-params ]"`, prprep of Server Express
-  2.0) and without quotes (`cob class1.cbl -C jvmgen -C ilref(class2)`, HRCDRHCDIRBT of Visual COBOL 11.0,
-  GUID-5A026D58 of Visual COBOL 8.0). No manual shows `-C` joined to its text, as `-CNOMF`, which is therefore
-  not taken. The pages about `cobopt` and `COBOPT` apart from GUID-BC811861 (BKCYCYAENV of Enterprise Developer
-  3.0 and Visual COBOL 3.0, fhname of Net Express 3.0) tell no more.
-- `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
-  of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
-  syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported. Searched all the manuals here,
-  from Object COBOL 4.1 to Visual COBOL and Enterprise Developer 11.0: these words are only in the tables of
-  reserved words (lrares, HRLHLHARES01U005), and `ACTUAL` only in `ACTUAL-PARAMS`.
-- NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
-  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1). Looked up in
-  all the manuals here and in those of the worktree `mf-rules`: the pages which have both NOTE and free format
-  are only tables of contents; the sections "Free Format" (lrintr of Net Express 3.0, 3.1 and 4.0, Server Express
-  2.0 and Object COBOL 4.1, which lrcpro refers to) say that there is no distinction between area A and area B,
-  and nothing of NOTE.
-- A quote in the text of NOTE, as in `NOTE DON'T.`, starts no literal only where the dialect of the sources is
-  given and reserves NOTE at that point (Micro Focus with `OSVS`, `DOSVS` or `VSC2` 1 or 2, Fujitsu): the
-  literals are split up again after COPY and REPLACE, which still see them, so a `COPY` which follows such a
-  note on its line, as in `NOTE DON'T. COPY A.`, is not seen.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -717,18 +498,11 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 
 ## Execute more of COBOL
 
-**Micro Focus comes first.** 4 of the rules for executing programs are not known for Micro Focus, and one
-only in part, see [MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which tells which manuals were searched and
-what they have. Not found: `sort.sort-return`, `files.declaratives-after-close`, and so `files.first-declarative`;
-`objects` is not a value we have. The books which the download still brings (Net Express 5.0 to 6.0, Server Express
-2.2 to 6.0, Mainframe Express, Enterprise Developer 2.1) are to be searched for these too.
-The most important is how `DISPLAY` shows `COMP-3` with a sign, `SIGN LEADING` which is not separate, and
-`COMP-X`: nothing was found but that they get a separate sign (HRLHLHPDF80D). A positive `COMP-5` has a `+` in front,
-as an example of the manual shows (BINARY-LONG in GUID-B798A606 of 9.0). That positive numbers of USAGE `DISPLAY`
-have a `+` at the end is still only concluded. For these the manuals are not clear either, and programs are refused:
-computing with `COMP-1` and `COMP-2`, exponents which are not integers, and functions such as `SQRT`. The manuals
-only tell that floating point results are not exact and depend on the platform (HRLHLPDF603S005), and that `SQRT`
-gives floating point if the result is not an integer (HRLHLHPDF71D), not with which precision.
+**Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
+searched, is in [semantic-rules.md](semantic-rules.md#run-time-rules): programs which depend on it are refused, and
+only a new manual can change that.
+The books which the download still brings (Net Express 5.0 to 6.0, Server Express 2.2 to 6.0, Mainframe Express,
+Enterprise Developer 2.1) are to be searched for these too.
 
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the
@@ -743,30 +517,20 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
-- `GOBACK GIVING` of an item smaller than the system area is refused: 804 says the value can be smaller than
-  the area, but no page tells what the rest of the area then has, which `RETURN-CODE` of the caller would get.
-  The compiled programs were only tested with addresses of 4 bytes (test `system_area_of_addresses` has 8).
-  The page of RTNCODE-SIZE (HRCDRHCDIR5S) says that when the caller's `RETURN-CODE` is the larger one, the bytes
-  beyond the value are undefined; 907 and 908 want the item to have just the size of the area.
-- No page tells more of the item after `CALL ... GIVING` than its size, type and usage (804, lrpdf8 of Net
-  Express 3.0); `DIALECT"RM"` allows any type there (GUID-FFB75D4D), but what the default does not allow is
-  not told.
-- The type and usage of the item after `CALL ... GIVING` are checked by usage only for numbers (not their
-  sign or digits), as 804 names only "type and usage". `COMP-5` and `COMP-X` are told apart by the order of
-  their bytes, so not on a machine with the highest byte first.
+- `GIVING` of `GOBACK` and `CALL` was only tested in compiled programs with addresses of 4 bytes (the
+  interpreter also with 8, test `system_area_of_addresses`). What the manuals tell is in
+  [compatibility.md](compatibility.md#by-value-and-returning).
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
-- No page tells the size of `FUNCTION-POINTER`, so the rules of MF do not have it, and such items are refused.
-  It is only in the table of reserved words (MF12) and the lists of JSON and XML GENERATE, in all versions
-  here; an example of JSON GENERATE redefines a `PIC S9(9) COMP-5` with one (GUID-7D25F3CC), which is no rule.
-- `FASTINIT` with `OCCURS DEPENDING ON`: 90B does not tell, and the page of the directive FASTINIT
-  (GUID-4ADDAE29) is not here, though `toc.tsv` lists it.
 - Object references are not executed for Micro Focus, so `INITIALIZE` of them (made `NULL` from the level MF15
   on, as pointers are, or copied by `FASTINIT`) and `REPLACING OBJECT-REFERENCE` are refused. They need classes
-  of Micro Focus first.
-- `FASTINIT` is refused after a table with `OCCURS DEPENDING ON` and in an item of variable length, where the
-  elements are not at fixed places.
+  of Micro Focus first. What `INITIALIZE` does to them is told (HRLHLHPDF90B, the same in Visual COBOL and
+  Enterprise Developer 3.0 to 11.0): `NULL` with `INITPTR`, and `FASTINIT` copies them like pointers. What is missing
+  is creating objects: the syntax of classes is there (HRLHLHOOXT01 to 08 of Visual COBOL 11.0, lrooxt of Net Express
+  3.0 and Server Express 2.0, Object COBOL 4.1), but an object is made by a method of the supplied class library, such
+  as `new` of `Base`, which "OO Programming with Object COBOL" and the class library reference tell (INVOKE, lrpdf9 of
+  Net Express 3.0 and HRLHLHPDF90D); these books are not here.
 
 National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).

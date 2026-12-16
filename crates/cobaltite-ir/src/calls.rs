@@ -465,6 +465,12 @@ impl Lowerer<'_> {
         if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(&name, format!("{} after RETURNING has to be a number", to.name));
         }
+        // Micro Focus: HRLHLHPDF804 wants the item to have the type of what is given back, but
+        // the page on programs of RM/COBOL without DIALECT"RM" (GUID-DE0AF376 of Visual COBOL
+        // 8.0) says that it has to be a number. As the pages do not agree, others are refused.
+        if self.rules.by_value == ByValue::SystemArea && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
+            return error(&name, format!("not supported: {} after GIVING, which is not a number, as the manual does not agree with itself there", to.name));
+        }
         Ok(Returning::Item(to))
     }
 
@@ -501,12 +507,10 @@ impl Lowerer<'_> {
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
             }
             // Micro Focus: an integer of 32 bits, in COMP-X if it is not negative and in COMP if
-            // it is, without the decimal point (HRLHLHPDF804 of Visual COBOL 6.0 to 11.0). What
-            // it does with 64 bits is not told.
+            // it is, without the decimal point (HRLHLHPDF804 of Visual COBOL and Enterprise
+            // Developer 4.0 to 11.0). Also with addresses of 64 bits: the sentence has no condition,
+            // while the one on BY VALUE beside it tells 32 and 64 bits apart.
             Operand::Number(n, _) if self.program.settings.rules.numeric_arguments == Some(cobaltite_rules::NumericArguments::MicroFocus) => {
-                if self.address_size() != Some(4) {
-                    return error(node, format!("not supported: {} passed otherwise than BY VALUE, as the manual tells of 32 bits only", text_of(node)));
-                }
                 if !(-(1i128 << 31)..1i128 << 32).contains(&n.value) {
                     return error(node, format!("not supported: {}, which does not fit in the 32 bits in which it is passed", text_of(node)));
                 }

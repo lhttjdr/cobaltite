@@ -39,6 +39,8 @@ const ORACLE: &[(&str, &str)] = &[
     ("SQLCA5.cpy", include_str!("../builtin/oracle/SQLCA5.cpy")),
     ("ORACA.cpy", include_str!("../builtin/oracle/ORACA.cpy")),
     ("ORACA5.cpy", include_str!("../builtin/oracle/ORACA5.cpy")),
+    // EXEC SQL INCLUDE SQLCA.ANX: the SQLCA which is EXTERNAL (Pro*COBOL Programmer's Guide 10.2, 2-20).
+    ("SQLCA.ANX", include_str!("../builtin/oracle/SQLCA.ANX")),
 ];
 
 const DB2: &[(&str, &str)] = &[

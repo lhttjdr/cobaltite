@@ -180,6 +180,13 @@ def programDefinition =
         [dataDivision | omittedDataDivision]
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
         [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS) programDefinition)*
+        | # [MF] The header of the procedure division can be left out (HRLHLHPDF602IMG of
+          # Enterprise Developer 11.0), but only where the division itself is there, after
+          # another part of the program: statements alone, as in a copybook, are no program. As
+          # the procedure division is the last one, the body goes to the end of the program: what
+          # a division before it could not take is no procedure.
+          procedureWithoutHeader omittedProcedureDivisionHeader procedureDivisionBodyWithoutHeader
+          (%at (eof | END PROGRAM | compilerDirective))
         | omittedProcedureDivision
         ]
     )
@@ -205,6 +212,7 @@ private def omittedProgramId = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at [eof] en
 private def omittedEnvironmentDivision = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
 private def omittedDataDivision = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
 private def omittedProcedureDivision = %except(FLAGOSVS FLAGDOSVS) %at [eof] end
+private def omittedProcedureDivisionHeader = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) %at [eof] end
 # The header may be in what is copied.
 private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at SELECT end
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2) %at (%not COPY) end
@@ -216,11 +224,20 @@ private def typeStart =
     )
 end
 
+# [MF] A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0).
+def commentEntryAfterProgramName =
+    %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) programIdComment
+end
+
 def programIdParagraph =
     # [MF] AS is Micro Focus and the standard of 2002, COMMON and INITIAL of 1985, RECURSIVE OS/VS COBOL
     # and Micro Focus (HRLHLHPDFX02 of Enterprise Developer 11.0).
-    PROGRAM-ID [.] programName [%except(IBM ILE TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) AS literal]
-      [[IS] !( %except(FLAGOSVS FLAGDOSVS) COMMON | (%except(FLAGOSVS FLAGDOSVS) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2) RECURSIVE) ) [PROGRAM]] [.]
+    PROGRAM-ID [.] programName
+      [commentEntryAfterProgramName]
+      [%except(IBM ILE TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2) AS literal]
+      [[IS] !( %except(FLAGOSVS FLAGDOSVS) COMMON | (%except(FLAGOSVS FLAGDOSVS) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2) RECURSIVE) ) [PROGRAM]]
+      [.]
+      [commentEntryAfterProgramName]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3320,6 +3337,19 @@ def procedureDivision =
 
     where def raising = %except(IBM ILE TANDEM ACU RM MF ISO<2002)  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
   end
+end
+
+# [MF] The body of a procedure division whose header is left out (HRLHLHPDF602IMG of Enterprise
+# Developer 11.0). The body has to be there, as the header is only left out of a procedure
+# division.
+# No keywords are added to the program by this body, as the statement and paragraph starts of a
+# procedure division do not belong to the keywords of the divisions before it.
+private def %nokeywords procedureDivisionBodyWithoutHeader =
+    [declaratives]
+    ( (sentence)+ (paragraph)* (section)*
+    | (paragraph)+ (section)*
+    | (section)+
+    )
 end
 
 

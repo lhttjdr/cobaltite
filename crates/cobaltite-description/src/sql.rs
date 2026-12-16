@@ -7,14 +7,16 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, External, ExternalType, FetchFrom, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
-use cobaltite_rules::oracle::{Mode, OracleOptions};
+use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Repr, SignPlace, Style};
 
 use crate::given::give;
 use crate::{words, Answer, Cell, Column, Description, Ending, Value};
+
+mod lob;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
 pub trait Memory {
@@ -104,15 +106,75 @@ pub struct Session<P = ()> {
     pub outcome: Option<SqlOutcome>,
     /// Why it is not known how the last statement ended: only part of its text was known.
     pub unknown: Option<String>,
+    /// Pro*COBOL: the handles which ALLOCATE and CONTEXT ALLOCATE gave, which are not freed,
+    /// with what each is for; and the last one which was given.
+    handles: HashMap<u64, HandleKind>,
+    /// The locators of LOBs and the ROWIDs, by their handles, and the LOBs (13-3, 4-25).
+    locators: HashMap<u64, lob::Locator>,
+    lobs: Vec<lob::Lob>,
+    rowids: HashMap<u64, Option<String>>,
+    /// How many transactions have ended, by their database: a locator of a LOB of a table is
+    /// not for a later one (13-3).
+    transactions: HashMap<Option<String>, u64>,
+    last_handle: u64,
+    /// What is of each runtime context of Pro*COBOL, while another one is used: each has its
+    /// own connections, and so its own statements, cursors and descriptors (12-6).
+    contexts: HashMap<u64, Contexted<P>>,
+    /// ENABLE THREADS was executed, and an executable statement was (E-27).
+    threads: bool,
+    /// The full text of the message of the last error, which CALL "SQLGLM" gives (Pro*COBOL
+    /// Programmer's Guide 10.2, 8-9).
+    pub last_message: Option<String>,
+    /// The text of the most recently parsed SQL statement and its function code, which
+    /// CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide 10.2, 8-16).
+    pub last_statement: Option<(String, i32)>,
+    executed: bool,
+}
+
+/// What a runtime context of Pro*COBOL has of a [`Session`].
+struct Contexted<P> {
+    prepared: HashMap<(usize, String), String>,
+    open: HashMap<(usize, String), Open>,
+    descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
+}
+
+impl<P> Default for Contexted<P> {
+    fn default() -> Contexted<P> {
+        Contexted { prepared: HashMap::new(), open: HashMap::new(), descriptors: HashMap::new() }
+    }
 }
 
 impl<P> Default for Session<P> {
     fn default() -> Session<P> {
-        Session { prepared: HashMap::new(), open: HashMap::new(), descriptors: HashMap::new(), outcome: None, unknown: None }
+        Session {
+            prepared: HashMap::new(),
+            open: HashMap::new(),
+            descriptors: HashMap::new(),
+            outcome: None,
+            unknown: None,
+            handles: HashMap::new(),
+            last_handle: 0,
+            locators: HashMap::new(),
+            lobs: Vec::new(),
+            rowids: HashMap::new(),
+            transactions: HashMap::new(),
+            contexts: HashMap::new(),
+            threads: false,
+            executed: false,
+            last_message: None,
+            last_statement: None,
+        }
     }
 }
 
 impl<P> Session<P> {
+    /// Puts what is of a runtime context in place of what is of the one in use.
+    fn swap_context(&mut self, other: &mut Contexted<P>) {
+        std::mem::swap(&mut self.prepared, &mut other.prepared);
+        std::mem::swap(&mut self.open, &mut other.open);
+        std::mem::swap(&mut self.descriptors, &mut other.descriptors);
+    }
+
     /// After a unit of work, which ended by this: the cursors which may be closed then. With
     /// Pro*COBOL (`oracle`) COMMIT and ROLLBACK close the cursors which are FOR UPDATE, or of
     /// CURRENT OF; with CLOSE_ON_COMMIT=YES all others too, but not those WITH HOLD (Pro*COBOL
@@ -290,6 +352,351 @@ struct Result2 {
 }
 
 /// What comes after `FOR :N`.
+/// Whether a text of dynamic SQL is a block of PL/SQL, which begins with BEGIN or DECLARE.
+fn is_plsql_block(text: &str) -> bool {
+    let words = words(text);
+    match words.first().map(String::as_str) {
+        Some("BEGIN" | "DECLARE") => true,
+        Some("EXECUTE") => matches!(words.get(1).map(String::as_str), Some("BEGIN" | "DECLARE")),
+        _ => false,
+    }
+}
+
+/// A number in the internal format of Oracle, which the external types NUMBER and VARNUM have:
+/// an exponent byte, whose high-order bit is set for positive numbers, with the base-100
+/// exponent in the low-order 7 bits with an offset of 65, then up to 20 base-100 digits, each
+/// plus 1, or for negative numbers taken from 101 and then 102 unless there are 20 (Pro*COBOL
+/// Programmer's Guide 8.0.5, 4-13; the examples of Table 4-13 of 10.2). Zero is the byte 128.
+fn oracle_number_bytes(n: Decimal) -> Result<Vec<u8>, String> {
+    if n.is_zero() {
+        return Ok(vec![128]);
+    }
+    let magnitude = n.value.unsigned_abs().to_string();
+    // Where the decimal point is, from the left of the digits.
+    let mut point = magnitude.len() as i64 - n.scale as i64;
+    let mut digits = magnitude.into_bytes();
+    if point.rem_euclid(2) == 1 {
+        digits.insert(0, b'0');
+        point += 1;
+    }
+    if digits.len() % 2 == 1 {
+        digits.push(b'0');
+    }
+    let mut pairs: Vec<u8> = digits.chunks(2).map(|p| (p[0] - b'0') * 10 + (p[1] - b'0')).collect();
+    let mut exponent = point / 2 - 1;
+    while pairs.first() == Some(&0) {
+        pairs.remove(0);
+        exponent -= 1;
+    }
+    while pairs.last() == Some(&0) {
+        pairs.pop();
+    }
+    if pairs.len() > 20 {
+        return Err(format!("{} has more digits than the 20 base-100 digits of a NUMBER of Oracle", written(n)));
+    }
+    if !(-65..=62).contains(&exponent) {
+        return Err(format!("{} is out of the range of a NUMBER of Oracle", written(n)));
+    }
+    let mut out = Vec::with_capacity(pairs.len() + 2);
+    if n.is_negative() {
+        out.push((62 - exponent) as u8);
+        out.extend(pairs.iter().map(|d| 101 - d));
+        if pairs.len() < 20 {
+            out.push(102);
+        }
+    } else {
+        out.push((193 + exponent) as u8);
+        out.extend(pairs.iter().map(|d| d + 1));
+    }
+    Ok(out)
+}
+
+/// The number of the bytes of the internal format of Oracle, of [`oracle_number_bytes`].
+fn oracle_number_of(bytes: &[u8]) -> Result<Decimal, String> {
+    let shown = || bytes.iter().map(|b| b.to_string()).collect::<Vec<_>>().join(", ");
+    let Some((&first, rest)) = bytes.split_first() else { return Err("there are no bytes of a NUMBER of Oracle".into()) };
+    if first == 128 {
+        return Ok(Decimal::new(0, 0));
+    }
+    let negative = first & 0x80 == 0;
+    let (exponent, digits): (i64, Vec<u8>) = if negative {
+        let end = rest.iter().position(|&b| b == 102).unwrap_or(rest.len());
+        let digits = rest[..end].iter().map(|&b| if (2..=101).contains(&b) { Some(101 - b) } else { None }).collect::<Option<Vec<_>>>();
+        (62 - first as i64, digits.ok_or_else(|| format!("the bytes {} are not a NUMBER of Oracle", shown()))?)
+    } else {
+        let digits = rest.iter().map(|&b| if (1..=100).contains(&b) { Some(b - 1) } else { None }).collect::<Option<Vec<_>>>();
+        (first as i64 - 193, digits.ok_or_else(|| format!("the bytes {} are not a NUMBER of Oracle", shown()))?)
+    };
+    if digits.is_empty() || digits.len() > 20 {
+        return Err(format!("the bytes {} are not a NUMBER of Oracle", shown()));
+    }
+    // The digits are a whole number, times 100 to the power of the exponent less their count less one.
+    let too_large = || format!("the NUMBER of Oracle of the bytes {} is too large", shown());
+    let mut value: i128 = 0;
+    for &d in &digits {
+        value = value.checked_mul(100).and_then(|v| v.checked_add(d as i128)).ok_or_else(too_large)?;
+    }
+    let mut scale = 2 * (digits.len() as i64 - 1 - exponent);
+    while scale < 0 {
+        value = value.checked_mul(10).ok_or_else(too_large)?;
+        scale += 1;
+    }
+    let mut n = Decimal::new(if negative { -value } else { value }, scale as i32);
+    while n.scale > 0 && n.value % 10 == 0 {
+        n = Decimal::new(n.value / 10, n.scale - 1);
+    }
+    Ok(n)
+}
+
+/// A date in the 7 bytes of the DATE of Oracle: century and year in excess-100 notation, month,
+/// day, and hour, minute and second in excess-1 notation (Pro*COBOL Programmer's Guide 10.2,
+/// Table 4-3 on 4-4). The text is `YYYY-MM-DD`, with ` HH:MI:SS` after it or not; a year before
+/// the Common Era is negative.
+fn oracle_date_bytes(text: &str) -> Result<[u8; 7], String> {
+    let bad = || format!("{text:?} is not a date, which is YYYY-MM-DD or YYYY-MM-DD HH:MI:SS");
+    let (date, time) = text.trim().split_once(' ').unwrap_or((text.trim(), "00:00:00"));
+    let (negative, date) = match date.strip_prefix('-') {
+        Some(d) => (true, d),
+        None => (false, date),
+    };
+    let numbers = |t: &str, n: usize| -> Option<Vec<i64>> {
+        let parts: Vec<i64> = t.split(|c| c == '-' || c == ':').map(|p| p.parse().ok()).collect::<Option<_>>()?;
+        (parts.len() == n).then_some(parts)
+    };
+    let (Some(d), Some(t)) = (numbers(date, 3), numbers(time.trim(), 3)) else { return Err(bad()) };
+    let year = if negative { -d[0] } else { d[0] };
+    let fits = (-4712..=9999).contains(&year) && year != 0 && (1..=12).contains(&d[1]) && (1..=31).contains(&d[2]);
+    if !fits || !(0..24).contains(&t[0]) || !(0..60).contains(&t[1]) || !(0..60).contains(&t[2]) {
+        return Err(bad());
+    }
+    // "Dates before the Common Era (B.C.E.) are less than 100. ... For [January 1, 4712 B.C.E.],
+    // the century byte is 53 and the year byte is 88."
+    let (century, year) = if year < 0 { (100 - year.abs() / 100, 100 - year.abs() % 100) } else { (100 + year / 100, 100 + year % 100) };
+    Ok([century as u8, year as u8, d[1] as u8, d[2] as u8, (t[0] + 1) as u8, (t[1] + 1) as u8, (t[2] + 1) as u8])
+}
+
+/// The text of the 7 bytes of a DATE of Oracle, of [`oracle_date_bytes`].
+fn oracle_date_of(bytes: &[u8]) -> Result<String, String> {
+    let shown = || bytes.iter().map(|b| b.to_string()).collect::<Vec<_>>().join(", ");
+    let [c, y, month, day, hour, minute, second] = bytes else { return Err(format!("a DATE of Oracle has 7 bytes, not {}", bytes.len())) };
+    let year = if *c < 100 { -((100 - *c as i64) * 100 + (100 - *y as i64)) } else { (*c as i64 - 100) * 100 + (*y as i64 - 100) };
+    let fits = (-4712..=9999).contains(&year) && year != 0 && (1..=12).contains(month) && (1..=31).contains(day);
+    if !fits || !(1..=24).contains(hour) || !(1..=60).contains(minute) || !(1..=60).contains(second) {
+        return Err(format!("the bytes {} are not a DATE of Oracle", shown()));
+    }
+    let sign = if year < 0 { "-" } else { "" };
+    Ok(format!("{sign}{:04}-{month:02}-{day:02} {:02}:{:02}:{:02}", year.abs(), hour - 1, minute - 1, second - 1))
+}
+
+/// The external datatype of a buffer of Oracle dynamic SQL Method 4 whose code is in SELDVTYP or
+/// BNDDVTYP, other than the characters and INTEGER, with the kind of its `len` bytes. Their
+/// formats are those of EXEC SQL VAR: "For more information about the datatypes and their
+/// formats, see 'The Oracle Database 10g Datatypes'" (Table 11-2 on 11-12), and the length field
+/// of VARCHAR and the like is in the buffer (its note 2).
+/// `format`: the precision and scale of the conversion format string in SELDFMT or BNDDFMT, which
+/// is only for packed decimals (11-7, 11-8).
+fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) -> Result<(External, Kind), String> {
+    let text = |kind| Ok((External { kind, length: None, precision: None, scale: None, conv_buffer: None }, Kind::Text));
+    match code {
+        7 => {
+            let Some((precision, scale)) = format else {
+                return Err(format!("not supported: the external datatype 7 (DECIMAL) in {field} without a conversion format string, which gives its precision and scale (Pro*COBOL Programmer's Guide 11-7, 11-8)"));
+            };
+            if !(0..=precision as i32).contains(&scale) || !(1..=38).contains(&precision) {
+                return Err(format!("not supported: the format {precision:02}.{scale:+03} of {field}, which is no PIC S9(n)V9(m) COMP-3 (Pro*COBOL Programmer's Guide 11-7, 11-12)"));
+            }
+            if len != precision as usize / 2 + 1 {
+                return Err(format!("{field}: a packed decimal of {precision} digits has {} bytes, not {len}", precision / 2 + 1));
+            }
+            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true };
+            Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None }, Kind::Number(number)))
+        }
+        2 => text(ExternalType::Number),
+        6 => text(ExternalType::Varnum),
+        9 => text(ExternalType::Varchar),
+        11 => text(ExternalType::Rowid),
+        12 => text(ExternalType::Date),
+        15 => text(ExternalType::Varraw),
+        23 => text(ExternalType::Raw),
+        24 => text(ExternalType::LongRaw),
+        94 => text(ExternalType::LongVarchar),
+        95 => text(ExternalType::LongVarraw),
+        4 => {
+            let floating = match len {
+                4 => Floating::Short,
+                8 => Floating::Long,
+                _ => return Err(format!("not supported: {field} is {len} for the external datatype 4 (FLOAT), which is COMP-1 or COMP-2: 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)")),
+            };
+            Ok((External { kind: ExternalType::Float, length: None, precision: None, scale: None, conv_buffer: None }, Kind::Floating(floating)))
+        }
+        5 | 97 => Err(format!("not supported: the external datatype {code} in {field}, which is \"for use in an EXEC SQL VAR statement only\" (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)")),
+        68 => Err(format!("not supported: the external datatype 68 (UNSIGNED) in {field}, which Table 11-2 on 11-12 has as \"not supported\"")),
+        91 => Err(format!("not supported: the external datatype 91 (DISPLAY) in {field}: its scale is not in the SQLDA of Method 4, whose conversion format strings are only for packed decimals (Pro*COBOL Programmer's Guide 11-7, 11-12)")),
+        _ => Err(format!("not supported: the external datatype {code} in {field} (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)")),
+    }
+}
+
+/// The start of a text with at most `size` bytes, cut at a character.
+fn prefix_bytes(text: &str, size: usize) -> &str {
+    let mut end = text.len().min(size);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+/// The SQL function code of a statement, of Table 8-8 of the Pro*COBOL Programmer's Guide 10.2
+/// and Table A-1 of the Oracle Call Interface Programmer's Guide. `0` if there is none, as the
+/// manual says for CONNECT, COMMIT, FETCH, ROLLBACK and RELEASE.
+fn sql_function_code(text: &str) -> i32 {
+    let w = words(text);
+    let at = |i: usize| w.get(i).map(String::as_str).unwrap_or_default();
+    let word = |i: usize| {
+        let mut i = i;
+        while matches!(at(i), "OR" | "REPLACE" | "PUBLIC" | "UNIQUE" | "GLOBAL" | "TEMPORARY" | "LOCAL") && at(i + 1) != "" {
+            i += 1;
+        }
+        at(i)
+    };
+    match at(0) {
+        "SELECT" | "WITH" => 4,
+        "INSERT" => 3,
+        "UPDATE" => 5,
+        "DELETE" => 9,
+        "COMMIT" | "ROLLBACK" | "CONNECT" | "FETCH" | "RELEASE" => 0,
+        "SAVEPOINT" => 56,
+        "GRANT" => 28,
+        "REVOKE" => 29,
+        "COMMENT" => 38,
+        "AUDIT" => 39,
+        "NOAUDIT" => 40,
+        "RENAME" => 37,
+        "LOCK" => 35,
+        "EXPLAIN" => 27,
+        "ANALYZE" => match at(1) {
+            "TABLE" => 62,
+            "INDEX" => 63,
+            "CLUSTER" => 64,
+            _ => 0,
+        },
+        "TRUNCATE" => match at(1) {
+            "CLUSTER" => 86,
+            _ => 85,
+        },
+        "SET" => match at(1) {
+            "ROLE" => 2,
+            "TRANSACTION" => 33,
+            "CONSTRAINTS" => 90,
+            _ => 0,
+        },
+        "EXECUTE" => 34,
+        "BEGIN" | "DECLARE" | "CALL" => 34,
+        "CREATE" => match word(1) {
+            "TABLE" => 1,
+            "CLUSTER" => 18,
+            "VIEW" => 10,
+            "ROLE" => 12,
+            "SEQUENCE" => 13,
+            "SCHEMA" => 17,
+            "USER" => 19,
+            "INDEX" => 20,
+            "PROCEDURE" => 24,
+            "SYNONYM" => 30,
+            "DATABASE" => 44,
+            "TABLESPACE" => 49,
+            "TRIGGER" => 59,
+            "PROFILE" => 65,
+            "TYPE" => {
+                let i = [1, 2, 3].into_iter().find(|&i| at(i) == "TYPE").unwrap_or(1);
+                if at(i + 1) == "BODY" { 81 } else { 77 }
+            }
+            "FUNCTION" => 91,
+            "PACKAGE" => {
+                let i = [1, 2, 3].into_iter().find(|&i| at(i) == "PACKAGE").unwrap_or(1);
+                if at(i + 1) == "BODY" { 97 } else { 94 }
+            }
+            "LIBRARY" => 84,
+            "BITMAPFILE" => 87,
+            "DIRECTORY" => 157,
+            "JAVA" => 160,
+            "OPERATOR" => 163,
+            "INDEXTYPE" => 164,
+            "SUMMARY" => 171,
+            "DIMENSION" => 174,
+            "CONTEXT" => 177,
+            "OUTLINE" => 180,
+            _ => 0,
+        },
+        "ALTER" => match at(1) {
+            "SEQUENCE" => 14,
+            "PROCEDURE" => 25,
+            "TABLE" => 26,
+            "INDEX" => 41,
+            "DATABASE" => 45,
+            "TABLESPACE" => 50,
+            "SESSION" => 52,
+            "USER" => 53,
+            "TRACING" => 58,
+            "TRIGGER" => 60,
+            "PROFILE" => 67,
+            "ROLE" => 79,
+            "TYPE" => {
+                let i = [1, 2].into_iter().find(|&i| at(i) == "TYPE").unwrap_or(1);
+                if at(i + 1) == "BODY" { 82 } else { 80 }
+            }
+            "VIEW" => 88,
+            "FUNCTION" => 92,
+            "PACKAGE" => {
+                let i = [1, 2].into_iter().find(|&i| at(i) == "PACKAGE").unwrap_or(1);
+                if at(i + 1) == "BODY" { 98 } else { 95 }
+            }
+            "JAVA" => 161,
+            "INDEXTYPE" => 166,
+            "SUMMARY" => 172,
+            "DIMENSION" => 175,
+            "OPERATOR" => 183,
+            "OUTLINE" => 179,
+            _ => 0,
+        },
+        "DROP" => match word(1) {
+            "ROLE" => 6,
+            "VIEW" => 7,
+            "TABLE" => 8,
+            "USER" => 11,
+            "SEQUENCE" => 16,
+            "INDEX" => 21,
+            "CLUSTER" => 22,
+            "PROCEDURE" => 68,
+            "PROFILE" => 66,
+            "SYNONYM" => 31,
+            "DATABASE" => 43,
+            "TABLESPACE" => 51,
+            "TRIGGER" => 61,
+            "TYPE" => {
+                let i = [1, 2, 3].into_iter().find(|&i| at(i) == "TYPE").unwrap_or(1);
+                if at(i + 1) == "BODY" { 83 } else { 78 }
+            }
+            "FUNCTION" => 93,
+            "PACKAGE" => {
+                let i = [1, 2, 3].into_iter().find(|&i| at(i) == "PACKAGE").unwrap_or(1);
+                if at(i + 1) == "BODY" { 99 } else { 96 }
+            }
+            "LIBRARY" => 84,
+            "BITMAPFILE" => 89,
+            "DIRECTORY" => 158,
+            "JAVA" => 162,
+            "INDEXTYPE" => 165,
+            "OPERATOR" => 167,
+            "SUMMARY" => 173,
+            "DIMENSION" => 176,
+            "CONTEXT" => 178,
+            "OUTLINE" => 181,
+            _ => 0,
+        },
+        _ => 0,
+    }
+}
+
 /// `n` with this scale, rounded to the nearest (half away from zero), as the scale of DECIMAL
 /// and DISPLAY in EXEC SQL VAR means (Pro*COBOL Programmer's Guide 10.2, 4-34).
 fn decimal_at_scale(n: Decimal, scale: i32) -> Option<Decimal> {
@@ -398,7 +805,8 @@ const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
     let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false };
-    let result = x.sql(s);
+    let result = x.in_context(s);
+    x.session.executed = true;
     if let Some(out) = seen {
         *out = x.seen;
     }
@@ -420,13 +828,116 @@ struct Executing<'a, 'b, M: Memory> {
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// In the runtime context of Pro*COBOL which CONTEXT USE gives, if there is one.
+    fn in_context(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        let Some(h) = &s.context else { return self.sql(s) };
+        let handle = self.handle_of(h)?;
+        if self.session.handles.get(&handle) != Some(&HandleKind::Context) {
+            let text = short(&s.text);
+            return wrong(format!("not supported: {text}, as the runtime context in {} of CONTEXT USE is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15)", h.name));
+        }
+        let mut state = self.session.contexts.remove(&handle).unwrap_or_default();
+        self.session.swap_context(&mut state);
+        let result = self.sql(s);
+        self.session.swap_context(&mut state);
+        self.session.contexts.insert(handle, state);
+        result
+    }
+
+    /// The handle in a host variable of a handle: a number for SQL-CONTEXT, else a pointer.
+    fn handle_of(&self, h: &Host<M::Place>) -> Done<u64> {
+        let HostValue::Item(p) = &h.value else { unreachable!("a handle is one item") };
+        match self.m.kind(p) {
+            Kind::Number(_) => Ok(self.number(p)?.to_integer().and_then(|n| u64::try_from(n).ok()).unwrap_or(0)),
+            Kind::Pointer(pointer) => {
+                let bytes = self.m.bytes(p)?;
+                let mut all = [0u8; 8];
+                let n = bytes.len().min(8);
+                if pointer.is_little {
+                    all[..n].copy_from_slice(&bytes[..n]);
+                    Ok(u64::from_le_bytes(all))
+                } else {
+                    all[8 - n..].copy_from_slice(&bytes[bytes.len() - n..]);
+                    Ok(u64::from_be_bytes(all))
+                }
+            }
+            _ => unreachable!("a handle is a number or a pointer"),
+        }
+    }
+
+    fn put_handle(&mut self, h: &Host<M::Place>, handle: u64) -> Done<()> {
+        let HostValue::Item(p) = &h.value else { unreachable!("a handle is one item") };
+        let value = match self.m.kind(p) {
+            Kind::Number(_) => Value::Number(Decimal::new(handle as i128, 0)),
+            Kind::Pointer(pointer) => {
+                let size = self.m.bytes(p)?.len();
+                let bytes = if pointer.is_little { handle.to_le_bytes() } else { handle.to_be_bytes() };
+                let bytes = if pointer.is_little { bytes[..size.min(8)].to_vec() } else { bytes[8 - size.min(8)..].to_vec() };
+                Value::Bytes(bytes)
+            }
+            _ => unreachable!("a handle is a number or a pointer"),
+        };
+        self.set_place(p, &value)
+    }
+
+    /// ALLOCATE, FREE, CONTEXT ALLOCATE, CONTEXT FREE and ENABLE THREADS of Pro*COBOL, which
+    /// do not ask the database.
+    fn handle_statement(&mut self, s: &Sql<M::Place>) -> Done<Result2> {
+        let text = short(&s.text);
+        match &s.action {
+            SqlAction::EnableThreads => {
+                if self.session.threads {
+                    return wrong(format!("not supported: {text} for the second time: the manual says that it is executed only once, and that more than one is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27)"));
+                }
+                if self.session.executed {
+                    return wrong(format!("not supported: {text} after another executable SQL statement: the manual says that it must be before all others, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27)"));
+                }
+                self.session.threads = true;
+            }
+            SqlAction::Allocate { host, kind } => {
+                // A table is taken as far as FOR says, or whole (13-6).
+                for h in self.each_of(s, host)? {
+                    self.session.last_handle += 1;
+                    let handle = self.session.last_handle;
+                    self.session.handles.insert(handle, *kind);
+                    self.allocated(handle, *kind);
+                    self.put_handle(&h, handle)?;
+                }
+            }
+            SqlAction::Free { host, kind } => {
+                for h in self.each_of(s, host)? {
+                    let handle = self.handle_of(&h)?;
+                    if self.session.handles.get(&handle) != Some(kind) {
+                        let pages = if *kind == HandleKind::Context { "E-15" } else { "E-37" };
+                        return wrong(format!("not supported: {text}, as {} is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, {pages})", h.name));
+                    }
+                    self.session.handles.remove(&handle);
+                    self.session.locators.remove(&handle);
+                    self.session.rowids.remove(&handle);
+                    // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
+                    if *kind == HandleKind::Context {
+                        self.session.contexts.remove(&handle);
+                        self.put_handle(&h, 0)?;
+                    }
+                }
+            }
+            _ => unreachable!("it is a statement of a handle"),
+        }
+        Ok(Result2::default())
+    }
+
     fn sql(&mut self, s: &Sql<M::Place>) -> Done<()> {
-        // What only changes a descriptor of ANSI dynamic SQL does not ask the database.
-        if matches!(
-            s.action,
-            SqlAction::AllocateDescriptor { .. } | SqlAction::DeallocateDescriptor { .. } | SqlAction::SetDescriptor { .. } | SqlAction::GetDescriptor { .. }
-        ) {
-            let result = self.ansi_statement(s)?;
+        // What only changes a descriptor of ANSI dynamic SQL, or a handle of Pro*COBOL, does not
+        // ask the database.
+        let local = match s.action {
+            SqlAction::AllocateDescriptor { .. } | SqlAction::DeallocateDescriptor { .. } | SqlAction::SetDescriptor { .. } | SqlAction::GetDescriptor { .. } => {
+                Some(self.ansi_statement(s)?)
+            }
+            SqlAction::Allocate { .. } | SqlAction::Free { .. } | SqlAction::EnableThreads => Some(self.handle_statement(s)?),
+            SqlAction::Lob(ref l) => Some(self.lob_statement(s, l)?),
+            _ => None,
+        };
+        if let Some(result) = local {
             let what = words(&s.text);
             self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
             self.session.unknown = None;
@@ -574,7 +1085,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
         self.session.unknown = None;
+        // Pro*COBOL: what must be done before a transaction is committed (13-7, 13-9).
+        if s.oracle.is_some() {
+            let w = words(&s.text);
+            let commits = w.first().is_some_and(|f| f == "COMMIT" && !w.iter().any(|x| x == "FORCE") || DEFINITIONS.contains(&f.as_str()));
+            if commits {
+                self.before_commit(s)?;
+            }
+        }
         let mut result = self.answered(s, other.as_deref(), &values)?;
+        if let Some(message) = &result.ending.message {
+            self.session.last_message = Some(message.clone());
+        }
+        // The text of the SQL statement which CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide
+        // 10.2, 8-16).
+        let parsed = match &s.action {
+            SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } => dynamic.clone().or_else(|| other.clone()).unwrap_or_else(|| s.text.clone()),
+            SqlAction::ExecutePrepared { .. } | SqlAction::Describe { .. } | SqlAction::Open { .. } => other.clone().unwrap_or_else(|| s.text.clone()),
+            _ => s.text.clone(),
+        };
+        self.session.last_statement = Some((parsed.clone(), sql_function_code(&parsed)));
         self.truncated = false;
         if !s.into.is_empty() {
             let is_table = s.into.iter().any(|h| h.occurs.is_some());
@@ -636,7 +1166,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
         }
         self.tell(&result, what, s)?;
+        // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
+        // sets a flag.
+        let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
         self.session.outcome = match code {
+            0 if warned => Some(SqlOutcome::Warning),
             0 => None,
             c if c == not_found(description, s) => Some(SqlOutcome::NotFound),
             c if c < 0 => Some(SqlOutcome::Error),
@@ -666,6 +1200,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(by) = ended_by {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
             self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, Some(&database));
+            self.transaction_ended(database, by == "ROLLBACK");
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
@@ -769,8 +1304,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let answer = self.answer(s, other, values);
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
         let for_others = || Result2 { ending: description.other_sql.clone().unwrap_or_default(), is_other: true, ..Result2::default() };
+        let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && other.is_some_and(is_plsql_block);
         if let Ok(a) = &answer {
-            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) {
+            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
             }
@@ -938,6 +1474,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 returned(s, a, description)
             }
+            // A PL/SQL block of dynamic SQL Method 2 takes its host variables all in USING, and
+            // assigns the output ones there too (Pro*COBOL Programmer's Guide 10.2, 9-22).
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if dynamic_block => {
+                let a = answer?;
+                if a.rows.is_some() {
+                    return wrong(format!("the answer in line {} of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
+                }
+                if !a.sets.is_empty() {
+                    self.set_by_dynamic_call(s, other.unwrap_or_default(), a)?;
+                }
+                only(&a.ending)
+            }
             _ if s.into.iter().any(|h| h.occurs.is_some()) => {
                 let (a, n) = (answer?, self.row_count(s, None)? as usize);
                 let given = a.rows.as_ref().map_or(n, |r| r.len());
@@ -972,6 +1520,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What is in a host variable, as a text.
     fn host_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
+        if let Some(value) = self.handle_value(h)? {
+            return Ok(value);
+        }
         if let Some(i) = &h.indicator {
             if self.number(i)?.is_negative() {
                 return Ok(None);
@@ -1003,6 +1554,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             let (data, _) = self.external_data(h, e)?;
+            let name = || self.m.name(match &h.value {
+                HostValue::Item(p) => p,
+                HostValue::Varying { text, .. } => text,
+            });
+            // NUMBER takes all bytes of the host variable, VARNUM as many as its first byte says
+            // (Pro*COBOL Programmer's Guide 8.0.5, 4-13, 4-19), DATE 7 (10.2, 4-4).
+            let internal = match e.kind {
+                ExternalType::Number => Some(oracle_number_of(data).map(written)),
+                ExternalType::Varnum => {
+                    let n = data.first().map_or(0, |&n| n as usize);
+                    if n == 0 || n > data.len().saturating_sub(1) {
+                        return wrong(format!("the length byte of the VARNUM {} is {n}, which is not from 1 to {}", name(), data.len().saturating_sub(1)));
+                    }
+                    Some(oracle_number_of(&data[1..=n]).map(written))
+                }
+                ExternalType::Date => Some(oracle_date_of(data)),
+                _ => None,
+            };
+            match internal {
+                Some(Ok(text)) => return Ok(Some(text)),
+                Some(Err(why)) => return wrong(format!("{}: {why}", name())),
+                None => {}
+            }
             let text = match e.kind {
                 // CHARF does not strip trailing blanks on input (G 4-23); STRING and CHARZ are
                 // terminated by LOW-VALUE (4-7).
@@ -1019,10 +1593,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 | ExternalType::LongRaw
                 | ExternalType::Varraw
                 | ExternalType::LongVarraw
-                | ExternalType::Date
-                | ExternalType::Number
-                | ExternalType::Rowid
-                | ExternalType::Varnum => String::from_utf8_lossy(data).into_owned(),
+                // The manuals tell nothing of its bytes: "you can assume nothing about its
+                // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
+                | ExternalType::Rowid => String::from_utf8_lossy(data).into_owned(),
                 _ => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
             };
             return Ok(Some(text));
@@ -1092,6 +1665,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The characters. Spaces at the end of an item of fixed length do not count.
     fn host_text(&self, value: &HostValue<M::Place>) -> Done<String> {
         match value {
+            // PIC N holds national characters, which are UTF-16 (see `cobaltite_runtime::national`).
+            HostValue::Item(p) if self.m.kind(p).is_national() => {
+                let bytes = self.m.bytes(p)?;
+                match cobaltite_runtime::characters_of_national(bytes) {
+                    Ok(text) => Ok(String::from_utf8_lossy(&text).trim_end_matches(' ').to_string()),
+                    Err(_) => wrong(format!("{} has no national characters", self.m.name(p))),
+                }
+            }
             HostValue::Item(p) => {
                 let bytes = self.m.bytes(p)?;
                 Ok(String::from_utf8_lossy(bytes).trim_end_matches(' ').to_string())
@@ -1350,6 +1931,36 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// The precision and scale of the conversion format string of item `j` of the SQLDA `d` of
+    /// Method 4, "PP.+SS or PP.-SS", if SELDFMTL(j) or BNDDFMTL(j) is not zero. It is only read for
+    /// DECIMAL (7): "You can currently use it only for COBOL packed decimals" (Pro*COBOL
+    /// Programmer's Guide 11-7, 11-8). `prefix` is SEL or BND.
+    fn method4_format(&self, d: &OracleSqlda<M::Place>, j: u64, prefix: &str, code: u16) -> Done<Option<(u32, i32)>> {
+        if code != 7 {
+            return Ok(None);
+        }
+        let n = self.sqlda_number(&d.fmt_len.occurrence(j))?;
+        if n == 0 {
+            return Ok(None);
+        }
+        let what = format!("the conversion format of {prefix}DFMT({j})");
+        let Some(at) = u64::try_from(self.sqlda_number(&d.fmt.occurrence(j))?).ok().filter(|&a| a != 0) else {
+            return wrong(format!("{what} has no address: CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-7)"));
+        };
+        let Ok(size) = usize::try_from(n) else { return wrong(format!("{prefix}DFMTL({j}) is {n}")) };
+        let p = self.m.at_number_address(at, size, Kind::Text, &what)?;
+        let text = String::from_utf8_lossy(self.m.bytes(&p)?).trim().to_string();
+        let parsed = text.split_once('.').and_then(|(pp, ss)| {
+            let sign = ss.chars().next().filter(|c| matches!(c, '+' | '-'))?;
+            let (p, s): (u32, i32) = (pp.parse().ok()?, ss[1..].parse().ok()?);
+            Some((p, if sign == '-' { -s } else { s }))
+        });
+        match parsed {
+            Some(f) => Ok(Some(f)),
+            None => wrong(format!("{what} is {text:?}, which is not PP.+SS or PP.-SS (Pro*COBOL Programmer's Guide 11-7)")),
+        }
+    }
+
     /// The bind values which the SQLDA `d` addresses, for OPEN or EXECUTE of the prepared
     /// statement `text` (Pro*COBOL Programmer's Guide 11-6, 11-7, 11-11 to 11-13). `rows`: for
     /// how many rows, with FOR n of host tables; `None` or 1 without it.
@@ -1416,9 +2027,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             let p = self.m.at_number_address(at, size, binary(digits), &what)?;
                             written(self.number(&p)?)
                         }
-                        other => return wrong(format!(
-                            "not supported: the external datatype {other} of BNDDVTYP({j}) for a bind variable (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)"
-                        )),
+                        other => {
+                            let (e, kind) = match method4_type(other, len as usize, &format!("BNDDVTYP({j})"), self.method4_format(d, j, "BND", other)?) {
+                                Ok(t) => t,
+                                Err(why) => return wrong(why),
+                            };
+                            let p = self.m.at_number_address(at, len as usize, kind, &what)?;
+                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None };
+                            self.host_value(&h)?.unwrap_or_default()
+                        }
                     })
                 };
                 out.push((shown, value));
@@ -1503,9 +2120,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         self.give(what.clone(), &p, value)?;
                     }
                     other => {
-                        return wrong(format!(
-                            "not supported: the external datatype {other} of SELDVTYP({j}) for a FETCH (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)"
-                        ))
+                        let (e, kind) = match method4_type(other, len as usize, &format!("SELDVTYP({j})"), self.method4_format(d, j, "SEL", other)?) {
+                            Ok(t) => t,
+                            Err(why) => return wrong(why),
+                        };
+                        let p = self.m.at_number_address(at, len as usize, kind, &what)?;
+                        self.set_external_host(&what, &p, &e, value)?;
                     }
                 }
             }
@@ -1612,7 +2232,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 0 => None,
                 _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None });
         }
         Ok(out)
     }
@@ -1640,6 +2260,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for (h, cell) in s.into.iter().zip(row) {
             let one = occurrence.map(|n| h.occurrence(n));
             let h = one.as_ref().unwrap_or(h);
+            if self.put_handle_value(s, h, cell)? {
+                continue;
+            }
             let indicated = match cell {
                 // With UNSAFE_NULL=YES "the value of the host variable is undefined" (5-4).
                 Cell::Null if h.indicator.is_none() && s.oracle.is_some_and(|o| o.unsafe_null) => {
@@ -1658,14 +2281,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the description of the input has NULL for {}, which has no indicator", h.name));
                 }
                 Cell::Null => -1,
-                Cell::Value(v) => match self.fitted(s, h, v)? {
+                Cell::Value(v) => match self.fitted(s, h, v, occurrence.is_some())? {
                     Some((cut, length)) => {
                         self.set_host(h, &cut)?;
                         self.truncated = true;
                         length
                     }
                     None => {
-                        self.set_host(h, v)?;
+                        match self.set_host(h, v) {
+                            // Oracle cannot convert a number too large for its host variable (4-31), which is
+                            // SQLSTATE 22003, with ORA-01438 or ORA-01455 (Table 8-4 on 8-24).
+                            Err(Wrong::Text(why)) if s.oracle.is_some() && matches!(v, Value::Number(_)) && why.contains("does not fit into") => {
+                                return wrong(format!(
+                                    "{why}: Oracle gives an error then, with SQLSTATE 22003 and ORA-01438 or ORA-01455 (Pro*COBOL \
+                                     Programmer's Guide 10.2, 4-31, Table 8-4 on 8-24), which the guide does not tell apart; the \
+                                     description of the input can give that as `sqlcode` and `sqlstate`: {}",
+                                    short(&s.text)
+                                ));
+                            }
+                            r => r?,
+                        }
                         0
                     }
                 },
@@ -1680,36 +2315,67 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// For Pro*COBOL, a text which is longer than its host variable of characters: as much of
     /// it as fits, and how long it is, which the indicator gets (Pro*COBOL Programmer's Guide
     /// 10.2, 4-4, 4-19, 8-9). Without an indicator the manual does not agree with itself.
-    fn fitted(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value) -> Done<Option<(Value, i128)>> {
+    /// `is_table`: it is an element of a host table, which has rows of its own.
+    fn fitted(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value, is_table: bool) -> Done<Option<(Value, i128)>> {
         let Value::Text(t) = value else { return Ok(None) };
+        // These have their own format, not the text (G 4-4, 4-6, 4-8).
+        if h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Date | ExternalType::Number | ExternalType::Varnum)) {
+            return Ok(None);
+        }
         let place = match &h.value {
             HostValue::Item(p) => p,
             HostValue::Varying { text, .. } => text,
         };
         let kind = self.m.kind(place);
         let is_external_text = h.external.as_ref().is_some_and(|e| e.kind.is_text() || e.kind.is_raw());
-        if s.oracle.is_none() || (!is_external_text && (kind.is_national() || matches!(kind, Kind::Number(_) | Kind::Floating(_)))) {
+        let Some(o) = s.oracle else { return Ok(None) };
+        if !is_external_text && matches!(kind, Kind::Number(_) | Kind::Floating(_)) {
             return Ok(None);
         }
+        // PIC N and PIC G count in characters, and so does the indicator then (4-30).
+        let national = !is_external_text && kind.is_national();
         let size = match (&h.value, &h.external) {
+            _ if national => self.m.bytes(place)?.len() / 2,
             (HostValue::Item(_), Some(e)) if e.kind.varying().is_some() => self.m.bytes(place)?.len().saturating_sub(e.kind.varying().unwrap_or(0)),
             (HostValue::Item(_), Some(e)) if matches!(e.kind, ExternalType::String | ExternalType::CharZ) => self.m.bytes(place)?.len().saturating_sub(1),
             _ => self.m.bytes(place)?.len(),
         };
-        if t.len() <= size {
+        let length = if national { t.encode_utf16().count() } else { t.len() };
+        if length <= size {
             return Ok(None);
         }
-        // With MODE=ANSI, ANSI14 and ANSI13 that is no error (4-20, 14-22).
-        if h.indicator.is_none() && s.oracle.is_some_and(|o| o.mode == Mode::Oracle) {
+        let unit = if national { "characters" } else { "bytes" };
+        // With DBMS=V7 or V8 that is no error (7-4); the Guide of 8.0.5 says that a host table without
+        // an indicator table stops with ORA-01406 then (10-6).
+        if h.indicator.is_none() && is_table && o.dbms != Dbms::Native {
             return wrong(format!(
-                "not supported: the description of the input has {t:?} for {}, which has {size} bytes and no indicator: the \
+                "not supported: the description of the input has {t:?} for {}, which has {size} {unit} and no indicator: with DBMS=V7 \
+                 or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on \
+                 10-6 that it stops a host table without an indicator table with ORA-01406: {}",
+                h.name,
+                short(&s.text)
+            ));
+        }
+        // With MODE=ANSI, ANSI14 and ANSI13 that is no error (4-20, 14-22).
+        if h.indicator.is_none() && o.dbms == Dbms::Native && o.mode == Mode::Oracle {
+            return wrong(format!(
+                "not supported: the description of the input has {t:?} for {}, which has {size} {unit} and no indicator: the \
                  Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: {}",
                 h.name,
                 short(&s.text)
             ));
         }
-        let end = (0..=size).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
-        Ok(Some((Value::Text(t[..end].to_string()), t.len() as i128)))
+        let cut: String = if national {
+            let mut n = 0;
+            t.chars().take_while(|c| {
+                n += c.len_utf16();
+                n <= size
+            }).collect()
+        } else {
+            let end = (0..=size).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
+            t[..end].to_string()
+        };
+        Ok(Some((Value::Text(cut), length as i128)))
     }
 
     /// Pro*COBOL with UNSAFE_NULL=NO, its default, stops at a NULL for a host variable without
@@ -1797,6 +2463,34 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             bytes[cap] = 0;
             return Ok(());
         }
+        // NUMBER and VARNUM get only the bytes of the number, with its length before it for
+        // VARNUM, and the rest is left as it was (Pro*COBOL Programmer's Guide 8.0.5, 4-13,
+        // 4-19); DATE gets 7 bytes (10.2, 4-4). Bytes of the description are put as they are.
+        if matches!(e.kind, ExternalType::Number | ExternalType::Varnum | ExternalType::Date) && !matches!(value, Value::Bytes(_)) {
+            let internal = match (e.kind, value) {
+                (ExternalType::Date, Value::Text(t)) => oracle_date_bytes(t).map(|d| d.to_vec()),
+                (ExternalType::Date, _) => Err("a DATE needs a text, YYYY-MM-DD or YYYY-MM-DD HH:MI:SS".to_string()),
+                (_, Value::Number(n)) => oracle_number_bytes(*n),
+                (_, Value::Text(t)) => Decimal::parse(t.trim()).ok_or_else(|| format!("{t:?} is not a number")).and_then(oracle_number_bytes),
+                (_, Value::Bytes(_)) => unreachable!("is not bytes"),
+            };
+            let mut data = match internal {
+                Ok(d) => d,
+                Err(why) => return wrong(format!("{name}: {why}")),
+            };
+            if e.kind == ExternalType::Varnum {
+                data.insert(0, data.len() as u8);
+            }
+            let size = self.m.bytes_mut(p)?.len();
+            if data.len() > size {
+                return wrong(format!("{name} has {size} bytes, but the {} needs {}", e.kind.name(), data.len()));
+            }
+            if e.kind == ExternalType::Date && size != 7 {
+                return wrong(format!("{name} has {size} bytes, but a DATE has 7"));
+            }
+            self.m.bytes_mut(p)?[..data.len()].copy_from_slice(&data);
+            return Ok(());
+        }
         if e.kind.is_text() || e.kind.is_raw() || matches!(e.kind, ExternalType::Date | ExternalType::Number | ExternalType::Rowid | ExternalType::Varnum) {
 
             let size = self.m.bytes(p)?.len();
@@ -1836,6 +2530,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let Some(h) = s.uses.iter().find(is_it) else {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
+            if h.occurs.is_some() {
+                let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
+                return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
+            }
+            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
+                continue;
+            }
+            self.set_host(h, value)?;
+            if let Some(i) = &h.indicator {
+                self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// What a block of PL/SQL of dynamic SQL gives back through USING: a name is that of a
+    /// host variable of USING, or the placeholder of the text which it stands for.
+    fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<()> {
+        let (inputs, _, _) = binds(text);
+        for (item, value) in &a.sets {
+            let wanted = item.text.trim_start_matches(':');
+            let by_name = s.uses.iter().find(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(wanted));
+            let by_placeholder = || {
+                let at = inputs.iter().position(|n| n.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(wanted)))?;
+                s.uses.get(at)
+            };
+            let Some(h) = by_name.or_else(by_placeholder) else {
+                return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
+            };
+            if h.occurs.is_some() {
+                let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
+                return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
+            }
+            // A locator of a LOB, or a ROWID, as in `set_by_call` (13-7).
+            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
+                continue;
+            }
             self.set_host(h, value)?;
             if let Some(i) = &h.indicator {
                 self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
@@ -1907,15 +2638,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let Some((length, text)) = &area.message {
             let message = ending.message.as_deref().unwrap_or_default();
-            self.set_place(text, &Value::Text(message.to_string()))?;
-            self.set_place(length, &Value::Number(Decimal::new(message.len() as i128, 0)))?;
+            // Its size only: what is in it may not be known, and is replaced.
+            let size = self.m.bytes_mut(text)?.len();
+            let stored = prefix_bytes(message, size);
+            self.set_place(text, &Value::Text(stored.to_string()))?;
+            self.set_place(length, &Value::Number(Decimal::new(stored.len() as i128, 0)))?;
         }
-        // SQLWARN0 and SQLWARN1 are 'W' when a text was cut (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
+        // SQLWARN0 and SQLWARN1 are 'W' when a text was cut, SQLWARN2 to SQLWARN4 as the answer says,
+        // and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
+        if !ending.warnings.is_empty() && s.oracle.is_none() {
+            return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL, whose flags it sets: {}", short(&s.text)));
+        }
         if let Some(p) = &area.warnings {
-            // An SQLCA may have fewer flags than two.
             let size = self.m.bytes_mut(p)?.len();
-            let flags = if self.truncated { &"WW"[..size.min(2)] } else { "" };
-            self.set_place(p, &Value::Text(flags.to_string()))?;
+            let mut flags = vec![b' '; 8];
+            if self.truncated {
+                flags[1] = b'W';
+            }
+            for &n in &ending.warnings {
+                flags[n as usize] = b'W';
+            }
+            if flags[1..].contains(&b'W') {
+                flags[0] = b'W';
+            }
+            // An SQLCA may have fewer flags than these: those of a text cut are then left out.
+            if let Some(&n) = ending.warnings.iter().find(|&&n| n as usize >= size) {
+                return wrong(format!("the answer sets SQLWARN{n}, but the SQLWARN of the program has only {size} flags"));
+            }
+            let text = String::from_utf8(flags[..size.min(8)].to_vec()).expect("it is ASCII");
+            self.set_place(p, &Value::Text(text.trim_end().to_string()))?;
         }
         Ok(())
     }
@@ -1932,6 +2683,11 @@ fn several_rows<P>(s: &Sql<P>, a: &Answer, n: usize, description: &Description) 
         None if ending.code < 0 || ending.code == not_found(description, s) => &[],
         None => return lacks(a, "rows", "this statement gets rows"),
         Some(all) if all.len() > n => {
+            if let Some(first) = selected_anyway(s, a, n)? {
+                let rows = first.to_vec();
+                let count = (ending.code >= 0).then_some(rows.len());
+                return Ok(Result2 { rows, ending, count, ..Result2::default() });
+            }
             let text = short(&s.text);
             return wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets {n}: {text}", a.line, all.len()));
         }
@@ -1952,8 +2708,35 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
         None if ending.code < 0 || ending.code == not_found(description, s) => Ok(Result2 { ending, ..Result2::default() }),
         None => lacks(a, "rows", "this statement gets a row"),
         Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
-        Some(all) => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
+        Some(all) => match selected_anyway(s, a, 1)? {
+            Some(first) => Ok(Result2 { rows: first.to_vec(), ending, ..Result2::default() }),
+            None => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
+        },
     }
+}
+
+/// With SELECT_ERROR=NO, a SELECT ... INTO which finds more rows than its host variables can
+/// hold gives no error: with ORDER BY the first rows, without it rows which are not known
+/// (Pro*COBOL Programmer's Guide 10.2, 14-27, 5-5, 7-6). `n`: how many it holds. `None` if
+/// that is not so, and the rows of the answer are then too many.
+fn selected_anyway<'a, P>(s: &Sql<P>, a: &'a Answer, n: usize) -> Done<Option<&'a [Vec<Cell>]>> {
+    let Some(rows) = a.rows.as_deref() else { return Ok(None) };
+    let all = words(&s.text);
+    let is_select = all.first().is_some_and(|w| w == "SELECT" || w == "WITH");
+    if s.oracle.is_none_or(|o| o.select_error) || !is_select || rows.len() <= n {
+        return Ok(None);
+    }
+    if !all.windows(2).any(|w| w[0] == "ORDER" && w[1] == "BY") {
+        return wrong(format!(
+            "not supported: the answer in line {} of the description of the input has {} rows, but this statement gets {n}: with \
+             SELECT_ERROR=NO and without ORDER BY a random row is selected (Pro*COBOL Programmer's Guide 10.2, 14-27), so give the \
+             rows which it gets: {}",
+            a.line,
+            rows.len(),
+            short(&s.text)
+        ));
+    }
+    Ok(Some(&rows[..n]))
 }
 
 /// For a CALL ... INTO: the value which the function returns (G E-9, 6-16). What happens when
@@ -2452,7 +3235,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::SetDescriptor { name, set } => {
                 let key = self.ansi_key(name)?;
                 let mut area = self.ansi_area(&key)?;
-                let r = self.ansi_set(&key, &mut area, set);
+                let r = self.ansi_set(s.oracle.unwrap_or_default(), &key, &mut area, set);
                 self.session.descriptors.insert(key, area);
                 r?;
                 Ok(ok)
@@ -2469,7 +3252,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// What SET DESCRIPTOR sets.
-    fn ansi_set(&mut self, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
+    fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
         match set {
             AnsiSet::Count(number) => {
                 let n = self.sql_number(number)?;
@@ -2503,11 +3286,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             entry.data = Some(if *is_ref {
                                 AnsiData::Ref(host.clone())
                             } else {
+                                // The values are taken as TYPE says, if it is set before DATA.
+                                let typed = self.ansi_typed(o, entry.kind, host);
                                 let mut values = Vec::new();
                                 for at in 1..=count {
-                                    values.push(self.host_value(&host.occurrence(at))?);
+                                    values.push(self.host_value(&typed.occurrence(at))?);
                                 }
-                                AnsiData::Value(host.clone(), values)
+                                AnsiData::Value(typed, values)
                             })
                         }
                         AnsiItem::Indicator => {
@@ -2639,6 +3424,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if matches!(entry.data, Some(AnsiData::Ref(_))) {
                         return wrong(format!("not supported: {what}, as the item has REF DATA, which has the value in its host variable already (Pro*COBOL Programmer's Guide 10.2, 10-6)"));
                     }
+                    let host = &self.ansi_typed(o, entry.kind, host);
                     self.ansi_external(o, what, host, entry)?;
                     self.set_host(host, value)?;
                 }
@@ -2661,6 +3447,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// as Table 11-2 on page 11-12 and the datatypes of chapter 4 have them. Without them, which
     /// only TYPE_CODE=ORACLE allows (10-3), they are those of the host variable. The type code
     /// is that of Oracle, and the length that of the data.
+    /// The host variable of the DATA of an item, with the external datatype which its TYPE gives it,
+    /// where that has a format of bytes which PIC X(n) can hold: VARCHAR (9) and VARRAW (15) with a
+    /// length field of two bytes, LONG VARCHAR (94) and LONG VARRAW (95) with one of four, and RAW
+    /// (23) and LONG RAW (24) as they are (Pro*COBOL Programmer's Guide 10.2, 4-6 to 4-8, Table 11-2
+    /// on 11-12). It is then converted as EXEC SQL VAR would have it (4-34). Others are as they were.
+    fn ansi_typed(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>) -> Host<M::Place> {
+        let HostValue::Item(p) = &host.value else { return host.clone() };
+        if host.external.is_some() || !matches!(self.m.kind(p), Kind::Text) {
+            return host.clone();
+        }
+        // With TYPE_CODE=ANSI an Oracle type is the negative of its code (10-3).
+        let code = kind.map(|c| if o.type_code_ansi { -c } else { c });
+        let external = match code {
+            Some(9) => ExternalType::Varchar,
+            Some(15) => ExternalType::Varraw,
+            Some(23) => ExternalType::Raw,
+            Some(24) => ExternalType::LongRaw,
+            Some(94) => ExternalType::LongVarchar,
+            Some(95) => ExternalType::LongVarraw,
+            _ => return host.clone(),
+        };
+        Host { external: Some(External { kind: external, length: None, precision: None, scale: None, conv_buffer: None }), ..host.clone() }
+    }
+
     fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
         if let Some(e) = &host.external {
             return self.ansi_external_var(o, what, host, e, entry);
@@ -2684,7 +3494,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (true, None) => return no("TYPE is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)".into()),
             (false, None) => {
                 if is_text {
-                    96
+                    // PICX=VARCHAR2 makes PIC X VARCHAR2 (1), as it was before Pro*COBOL 8.0 (4-23, 14-25).
+                    if o.picx == Picx::Varchar2 { 1 } else { 96 }
                 } else if is_binary {
                     3
                 } else if is_packed {
@@ -2712,7 +3523,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (_, Some(c)) => {
                 let c = if o.type_code_ansi { c.checked_neg().unwrap_or(0) } else { c };
                 match c {
-                    1 if o.mode != Mode::Ansi => return no("VARCHAR2 (1) is for PIC X(n) when MODE=ANSI (Table 11-2 on page 11-12)".into()),
+                    1 if o.mode != Mode::Ansi && o.picx != Picx::Varchar2 => return no("VARCHAR2 (1) is for PIC X(n) when MODE=ANSI (Table 11-2 on page 11-12)".into()),
                     1 | 8 | 11 | 96 if is_text => c,
                     3 if is_binary => 3,
                     7 if is_packed => 7,
@@ -2725,7 +3536,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     91 => return no("DISPLAY (91) is for a number with a sign of its own before it".into()),
                     2 => return no("NUMBER (2) has the internal format of Oracle, which no COBOL datatype has (page 4-7)".into()),
                     5 | 97 => return no(format!("the Oracle type {c} is for an EXEC SQL VAR statement only (Table 11-2 on page 11-12)")),
-                    6 | 9 | 12 | 15 | 23 | 24 | 94 | 95 => return no(format!("the Oracle type {c} is not supported for the data of a descriptor")),
+                    9 | 15 | 23 | 24 | 94 | 95 => return no(format!("the Oracle type {c} is for the bytes of PIC X(n) (4-6 to 4-8)")),
+                    6 | 12 => return no(format!("the Oracle type {c} has the internal format of Oracle, which no COBOL datatype has (Table 4-3 on 4-4)")),
                     68 => return no("UNSIGNED (68) is not supported (Table 11-2 on page 11-12)".into()),
                     _ => return no(format!("{c} is not a type code of Table 11-2 on page 11-12")),
                 }
@@ -2806,6 +3618,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let host = match data {
                 AnsiData::Value(h, _) | AnsiData::Ref(h) => h,
             };
+            let host = &self.ansi_typed(o, entry.kind, host);
             self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             let count = match rows {
                 Some(a) => {
@@ -2821,7 +3634,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for at in 1..=count as u64 {
                 let value = match data {
                     AnsiData::Value(_, v) => v.get(at as usize - 1).cloned().flatten(),
-                    AnsiData::Ref(h) => self.host_value(&h.occurrence(at))?,
+                    AnsiData::Ref(_) => self.host_value(&host.occurrence(at))?,
                 };
                 let is_null = match &entry.indicator {
                     Some(AnsiNumber::Value(v)) => v.get(at as usize - 1).is_some_and(|n| *n < 0),
@@ -2861,6 +3674,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }) else {
                     return Err(ansi_not_set(&what));
                 };
+                let host = &self.ansi_typed(o, entry.kind, host);
                 kinds.push(self.ansi_external(o, &what, &host.occurrence(1), entry)?);
                 match array {
                     Some(a) => entry.fits(a, &what)?,
@@ -2911,8 +3725,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 self.set_place(&p, &ansi_number(n))?;
                             }
                             if let Some(AnsiData::Ref(h)) = &entry.data {
-                                let h = h.occurrence(at);
-                                let indicated = match self.fitted(s, &h, v)? {
+                                let h = self.ansi_typed(o, entry.kind, h).occurrence(at);
+                                let indicated = match self.fitted(s, &h, v, array.is_some())? {
                                     Some((cut, length)) => {
                                         self.set_host(&h, &cut)?;
                                         self.truncated = true;
@@ -3013,5 +3827,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         })();
         self.session.descriptors.insert(key, area);
         r
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The examples of Table 4-13 on 4-38 of the Pro*COBOL Programmer's Guide 10.2.
+    #[test]
+    fn numbers_of_oracle() {
+        let cases: [(i128, &[u8]); 6] = [
+            (5, &[193, 6]),
+            (-5, &[62, 96, 102]),
+            (2767, &[194, 28, 68]),
+            (-2767, &[61, 74, 34, 102]),
+            (100000, &[195, 11]),
+            (1234567, &[196, 2, 24, 46, 68]),
+        ];
+        for (n, bytes) in cases {
+            assert_eq!(oracle_number_bytes(Decimal::new(n, 0)).as_deref(), Ok(bytes), "{n}");
+            assert_eq!(oracle_number_of(bytes).map(written), Ok(n.to_string()), "{n}");
+        }
+        assert_eq!(oracle_number_bytes(Decimal::new(0, 0)), Ok(vec![128]));
+        assert_eq!(oracle_number_bytes(Decimal::new(125, 2)), Ok(vec![193, 2, 26]));
+        assert_eq!(oracle_number_of(&[193, 2, 26]).map(written).as_deref(), Ok("1.25"));
+        assert_eq!(oracle_number_bytes(Decimal::new(5, 3)), Ok(vec![191, 51]));
+        assert_eq!(oracle_number_of(&[191, 51]).map(written).as_deref(), Ok("0.005"));
+        assert!(oracle_number_of(&[193, 0]).is_err());
+    }
+
+    /// Table 4-3 on 4-4, and the epoch, January 1, 4712 B.C.E.
+    #[test]
+    fn dates_of_oracle() {
+        assert_eq!(oracle_date_bytes("1994-10-17 13:23:12"), Ok([119, 194, 10, 17, 14, 24, 13]));
+        assert_eq!(oracle_date_of(&[119, 194, 10, 17, 14, 24, 13]).as_deref(), Ok("1994-10-17 13:23:12"));
+        assert_eq!(oracle_date_bytes("-4712-01-01"), Ok([53, 88, 1, 1, 1, 1, 1]));
+        assert_eq!(oracle_date_of(&[53, 88, 1, 1, 1, 1, 1]).as_deref(), Ok("-4712-01-01 00:00:00"));
+        assert!(oracle_date_bytes("1994-13-01").is_err());
     }
 }
