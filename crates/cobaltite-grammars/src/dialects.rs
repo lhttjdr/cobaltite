@@ -428,6 +428,24 @@ impl Dialect {
         self.name == "GC"
     }
 
+    /// Whether underscores in COBOL words are hyphens: ACU-UNDERSCORE of Micro Focus, which
+    /// DIALECT"ACU" and ACU set, and which is off by default (GUID-EBF6F038), as the directives
+    /// from outside the source have it.
+    pub fn has_underscores_as_hyphens(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| acu_underscore(t, is)))
+    }
+
+    /// Whether underscores in COBOL words are hyphens after this directive, when they were or
+    /// were not before: `$SET` with ACU-UNDERSCORE, NOACU-UNDERSCORE, ACU or DIALECT.
+    pub fn underscores_as_hyphens_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        acu_underscore(&text, before)
+    }
+
     /// Whether a line with `*` in the first column of fixed or variable format is a comment
     /// line: the directive MFCOMMENT of Micro Focus, which is on by default (HRCDRHCDIR4F), unless
     /// the directives from outside the source turn it off.
@@ -1160,6 +1178,31 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
             _ => {}
         }
     }
+}
+
+/// Whether ACU-UNDERSCORE holds after directives with this text after `SET`, when it did or did
+/// not before.
+fn acu_underscore(text: &str, before: bool) -> bool {
+    let parts = set_parts(text);
+    let mut is = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("ACUUNDERSCORE" | "ACU", _) => is = true,
+            ("NOACUUNDERSCORE", _) => is = false,
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    is = acu_underscore(directives, is);
+                }
+            }
+            _ => {}
+        }
+    }
+    is
 }
 
 #[derive(Debug, PartialEq)]
