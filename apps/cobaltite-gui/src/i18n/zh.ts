@@ -174,6 +174,7 @@ export const zh: Messages = {
     none: "没有用到文件、表、画面或其他程序。",
     seen: "仅在执行时发现",
     seenWith: (inputs) => `仅在使用以下输入执行时发现：${inputs.join("、")}`,
+    partial: "仅从文本的已知部分找到",
     execute: "执行以查找 SQL…",
     executeHint: "使用输入描述执行程序，并在图中显示它拼出的 SQL 所用的表",
     executeCommand: "执行以查找动态 SQL…",

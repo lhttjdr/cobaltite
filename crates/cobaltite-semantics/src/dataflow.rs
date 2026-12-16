@@ -80,6 +80,9 @@ pub struct Transfer {
     pub inputs: Vec<String>,
     /// It is only found from part of the text of dynamic SQL, as the rest of it is not known.
     pub partial: bool,
+    /// The texts of dynamic SQL which it was found from when the program was executed, with
+    /// [`UNKNOWN_PART`] for each part which is not known. Empty if the text of the program tells it.
+    pub texts: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -150,6 +153,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         order: 0,
         unsure: false,
         input: None,
+        executed: None,
         partial: false,
         oracle: context.oracle,
         database: String::new(),
@@ -166,8 +170,10 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         f.statement(statement);
         for e in context.executed.iter().filter(|e| e.step == id) {
             f.input = Some(e.input.clone());
+            f.executed = Some(e.text.clone());
             f.dynamic(vec![f.text(&e.text)]);
             f.input = None;
+            f.executed = None;
         }
         for (number, call) in p.calls.iter().enumerate().filter(|(_, c)| c.step == id && !c.by_cics) {
             let (way, unsure) = passed_on(call, context.passed.get(number), statement);
@@ -187,7 +193,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
     // can have another way.
     type Key = (Option<usize>, usize, Option<(bool, bool)>);
     let mut transfers: BTreeMap<Key, Transfer> = BTreeMap::new();
-    for ((step, _), Found { store, way, unsure, input, partial }) in f.found {
+    for ((step, _), Found { store, way, unsure, input, executed, partial }) in f.found {
         let StepKind::Statement(statement) = &p.flow.steps[step].kind else { continue };
         let procedure = p.flow.steps[step].procedure;
         let (reads, writes) = (matches!(way, Way::In | Way::Both), matches!(way, Way::Out | Way::Both));
@@ -201,6 +207,7 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
             reached: false,
             inputs: Vec::new(),
             partial: true,
+            texts: Vec::new(),
         });
         t.reads |= reads;
         t.partial &= partial;
@@ -209,6 +216,9 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
         t.reached |= !p.flow.complete || reach.steps[step] || input.is_some();
         if let Some(input) = input.filter(|i| !t.inputs.contains(i)) {
             t.inputs.push(input);
+        }
+        if let Some(text) = executed.filter(|e| !t.texts.contains(e)) {
+            t.texts.push(text);
         }
         if !t.statements.iter().any(|s| Rc::ptr_eq(s, statement)) {
             t.statements.push(statement.clone());
@@ -256,6 +266,8 @@ struct Found {
     unsure: bool,
     /// What it is known from, if not from the text of the program.
     input: Option<String>,
+    /// The text of dynamic SQL it is known from, with `input`.
+    executed: Option<String>,
     partial: bool,
 }
 
@@ -289,6 +301,8 @@ struct Finder<'a> {
     unsure: bool,
     /// See [`Found::input`].
     input: Option<String>,
+    /// See [`Found::executed`].
+    executed: Option<String>,
     /// See [`Given::partial`].
     partial: bool,
     /// See [`Context::oracle`].
@@ -307,7 +321,7 @@ impl Finder<'_> {
             self.stores.len() - 1
         });
         self.order += 1;
-        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone(), partial: self.partial };
+        let found = Found { store: number, way, unsure: self.unsure, input: self.input.clone(), executed: self.executed.clone(), partial: self.partial };
         self.found.insert((self.step, self.order), found);
     }
 

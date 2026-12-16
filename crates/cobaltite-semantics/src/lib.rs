@@ -604,6 +604,9 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.pro_cobol = options.pro_cobol;
     model.oracle = options.oracle;
     build::programs(tree, &mut model, &options.rules, &options.directives);
+    if options.pro_cobol {
+        pro_cobol::included_areas(&mut model, &options.oracle);
+    }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);
