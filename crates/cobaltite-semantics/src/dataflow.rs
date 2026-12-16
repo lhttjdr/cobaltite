@@ -795,6 +795,15 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
         };
         if let Some(way) = way {
             out.extend(c.children_named("tableName").iter().map(|name| (joined(name), way)));
+            // The table of a subquery which is the table of the statement is changed as well, as
+            // the base table of a view is.
+            if matches!(c.name().unwrap_or_default(), "targetTable" | "insertStatement") {
+                for subquery in c.children_named("subquery") {
+                    if let Some(name) = subquery.descendant(&["selectStatement", "from", "tableReferenceList", "tableReference", "tableName"]) {
+                        out.push((joined(&name), way));
+                    }
+                }
+            }
         }
         collect_tables(&c, out);
     }

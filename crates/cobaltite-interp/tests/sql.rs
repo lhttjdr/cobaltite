@@ -1433,3 +1433,36 @@ fn commit_of_pro_cobol() {
     let errors = lowered(&source("SQL{COMMIT FORCE '22.31.83'}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: COMMIT FORCE '22.31.83', as COMMENT and FORCE of COMMIT are of Pro*COBOL")), "{errors:?}");
 }
+
+/// Pro*COBOL: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its
+/// base table as that of a view is (G E-23, E-40, E-64). The manual does not allow that for a query
+/// with more than names of columns, one table and a WHERE clause.
+#[test]
+fn subquery_as_the_table() {
+    let run = |procedure: &str| {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+        ((out, result), d)
+    };
+    let (shown, d) = run("MOVE 7 TO N. SQL{DELETE FROM (SELECT A FROM T WHERE A = :N) WHERE B = 1}. DISPLAY SQLCODE.");
+    assert_eq!(shown, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
+    assert_eq!(run("SQL{UPDATE (SELECT A FROM T) SET A = :N}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(run("SQL{INSERT INTO (SELECT * FROM U) VALUES (:N)}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(run("SQL{DELETE FROM (SELECT A FROM T WHERE B IN (SELECT B FROM U))}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
+
+    let refused = |procedure: &str, expected: &str| {
+        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    let why = "as the subquery of its table";
+    refused("SQL{DELETE FROM (SELECT DISTINCT A FROM T)}.", &format!("{why} has DISTINCT"));
+    refused("SQL{DELETE FROM (SELECT A FROM T UNION SELECT A FROM U)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
+    refused("SQL{DELETE FROM (SELECT A FROM T ORDER BY A)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
+    refused("SQL{DELETE FROM (SELECT A FROM T GROUP BY A)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
+    refused("SQL{DELETE FROM (SELECT COUNT(*) FROM T)}.", &format!("{why} has more than names of columns in its list of columns"));
+    refused("SQL{DELETE FROM (SELECT A + 1 FROM T)}.", &format!("{why} has more than names of columns in its list of columns"));
+    refused("SQL{DELETE FROM (SELECT A FROM T, U)}.", &format!("{why} is not a single table"));
+    refused("SQL{DELETE FROM (SELECT A FROM (SELECT A FROM T))}.", &format!("{why} is not a single table"));
+    let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
+}
