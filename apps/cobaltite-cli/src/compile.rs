@@ -47,11 +47,12 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
     write(&ll_file, &ll)?;
     let mut command = Command::new(&clang);
     command.arg("-O2").arg("-Wno-override-module").arg(&ll_file).arg(&native).arg("-o").arg(output);
-    if cfg!(windows) {
-        command.args(["-lws2_32", "-luserenv", "-lntdll", "-lbcrypt", "-ladvapi32", "-lkernel32"]);
-    } else {
-        command.args(["-s", "-lpthread", "-ldl", "-lm", "-lgcc_s", "-lc"]);
+    // The MSVC linker does not strip.
+    if !cfg!(windows) {
+        command.arg("-s");
     }
+    let libraries = if cfg!(windows) { cobaltite_cli::link::WINDOWS } else { cobaltite_cli::link::OTHERS };
+    command.args(libraries.iter().map(|l| format!("-l{l}")));
     let status = command.status();
     let _ = std::fs::remove_file(&ll_file);
     match status {

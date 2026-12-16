@@ -45,8 +45,8 @@ refuse a description with `keys`, as they have no screens, before the program st
 
 LLVM is not linked into cobaltite, and does not have to be built with it: any clang of LLVM
 17 or later will do, as the IR uses opaque pointers. The tests use the official build of LLVM
-20.1.8 for Linux. The program is linked with `-O2` and stripped. It has been tried only on
-Linux; [Windows](#windows) tells what is known for Windows.
+20.1.8 for Linux. The program is linked with `-O2`, and stripped but on Windows. It is tested on
+Linux and Windows; [Windows](#windows) tells what is known there.
 
 ## How it is made
 
@@ -354,39 +354,36 @@ is no promise that programs which an older one compiled work with a newer runtim
 
 ## Windows
 
-Compiled programs have not been linked on Windows yet. What is known:
+The tests of GitHub Actions run on Windows (`windows-latest`), whose clang is on the `PATH`, so
+`tests/compile.rs` compiles, links and executes its programs there as well, and they do what
+`cobaltite run` does. What is known:
 
 - **The code.** The LLVM IR has no target triple, so clang compiles it for the machine it
-  runs on. The IR of every program in `tests/compile` was compiled with clang 20.1.8 for
-  `x86_64-pc-windows-msvc` (`clang --target=x86_64-pc-windows-msvc -O2 -c`), and gave a COFF
-  object each time. The calls of the runtime pass only pointers and integers of up to 64 bits,
-  which the two calling conventions pass alike.
+  runs on, `x86_64-pc-windows-msvc`. The calls of the runtime pass only pointers and integers
+  of up to 64 bits, which the two calling conventions pass alike.
 - **The runtime.** `cargo build --release -p cobaltite-native` on Windows makes
   `target\release\cobaltite_native.lib`, which `--native-lib` finds next to `cobaltite.exe`.
   It has to be built for the same target as the program: with the Rust of
-  `x86_64-pc-windows-msvc`, clang links for MSVC, which needs the linker and libraries of
-  Visual Studio (the Build Tools, which the Rust of that target needs anyway), and clang of
-  LLVM for Windows. The Rust of `x86_64-pc-windows-gnu` would need clang for MinGW instead.
-- **The link.** `cobaltite compile` gives clang `-lws2_32 -luserenv -lntdll -lbcrypt
-  -ladvapi32 -lkernel32` on Windows. These were written before anything was tried, and are to
-  be checked against what the standard library of Rust needs on the machine:
+  `x86_64-pc-windows-msvc`, clang links with the linker and the libraries of Visual Studio
+  (the Build Tools and the Windows SDK, which the Rust of that target needs anyway). The Rust
+  of `x86_64-pc-windows-gnu` would need clang for MinGW instead.
+- **The link.** `cobaltite compile` gives clang the libraries of
+  `cobaltite_cli::link::WINDOWS`. A test on Windows checks that they are those which rustc
+  tells that the runtime needs:
 
-      cargo rustc --release -p cobaltite-native --crate-type staticlib -- --print native-static-libs
+      cargo rustc -p cobaltite-native --lib -- --print native-static-libs
 
-  It lists the libraries; any which `compile.rs` lacks are to be added there (`dbghelp` can be
-  among them). The library of Rust is built against the C runtime in a DLL (`/MD`), while clang
-  for MSVC links the static one (`libcmt`) unless told otherwise: if the link warns that
-  `libcmt` conflicts with other libraries, or fails on symbols of the C runtime, clang needs
-  `-fms-runtime-lib=dll`, which is the option `/defaultlib:msvcrt` of that list stands for.
-- **The program.** Whether clang adds `.exe` to `-o prog` has not been seen; `-o prog.exe`
-  is the safe name, and `tests/compile.rs` and `tests/nist.rs` name programs without `.exe`,
-  which is to be checked there. `-s` is not given on Windows, as the MSVC linker does not
-  strip. The program gets its arguments from the library of Rust (`GetCommandLineW`), and
-  finds its files with the paths and variables which `cobaltite run` uses.
-
-To try it: build cobaltite and the runtime, put clang on the `PATH` or in `COBALTITE_CLANG`,
-and run `cargo test --release -p cobaltite-cli --test compile`, which compiles and executes
-the programs of `tests/compile` and compares them with `cobaltite run`.
+  `compile` has to tell nothing when it compiles a program of `tests/compile` but the rules
+  which are only assumed, so the tests fail if the linker warns. The library of Rust is built
+  against the C runtime in a DLL (`/MD`, which `/defaultlib:msvcrt` in that list stands for),
+  while clang for MSVC links the static one (`libcmt`) unless it gets `-fms-runtime-lib=dll`;
+  whether the linker warns of that is to be seen in the tests of GitHub Actions.
+- **The program.** Whether clang adds `.exe` to `-o prog` is still to be seen: the tests name
+  programs without `.exe`, and Windows finds either. `-s` is not given on Windows, as the
+  MSVC linker does not strip. The program gets its arguments from the library of Rust
+  (`GetCommandLineW`), and finds its files with the paths and variables which `cobaltite run`
+  uses.
+- **The COBOL 85 test suite** has not been compiled on Windows.
 
 ## Tests
 

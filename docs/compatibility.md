@@ -1089,10 +1089,10 @@ position.
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | XML, JSON, screens, object-oriented COBOL | ✘ |
 
-It has been tried only on Linux. Of the COBOL 85 test suite, all 392 programs are compiled by
-the rules of `IBM`, and 395 of 403 by those of `GC` and of `ISO:1985`, all but the 8 of the
-communication module, which need a description of their input; each gives the report which
-`cobaltite run` gives.
+It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
+COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by
+those of `GC` and of `ISO:1985`, all but the 8 of the communication module, which need a
+description of their input; each gives the report which `cobaltite run` gives.
 
 ## What it was compared with
 

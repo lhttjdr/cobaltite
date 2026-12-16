@@ -513,8 +513,11 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 
 - `keys` of a description of the input needs screens, which compiled programs do not have yet.
   Both are planned on their own, after CICS and DL/I: they are not part of the work for those.
-- Screens, DL/I, XML and JSON, object-oriented COBOL.
-- Windows: not linked yet; [native.md](native.md#windows) tells what is known and what to
-  check.
+- Screens, XML and JSON, object-oriented COBOL.
+- Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
+  of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
+  change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells
+  what is known.
+- The COBOL 85 test suite compiled on Windows (`COBALTITE_NIST_COMPILE=1` of `tests/nist.rs`).
 - Speed: numbers which fit in 64 bits could be computed inline, where that is provably the
   same as the runtime does.

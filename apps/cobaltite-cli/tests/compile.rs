@@ -71,6 +71,12 @@ fn compiled_programs_do_what_run_does() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;
         }
+        // Nothing else, such as a warning of the linker.
+        let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed")).count();
+        if !compiled.stdout.is_empty() || told > 0 {
+            wrong.push(format!("{name}: compile told more than the rules which are only assumed\n{}", shown(&compiled)));
+            continue;
+        }
         let executed = Command::new(&program)
             .args(&arguments)
             .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
@@ -148,4 +154,31 @@ fn what_is_not_supported_is_reported() {
     assert!(errors.contains("refused.cbl:8:12: not supported when compiling: ACCEPT FROM ESCAPE KEY"), "{errors}");
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
+}
+
+/// The libraries which `compile` links a program with on Windows are those which rustc tells
+/// that the runtime needs, as a static library: a new version of Rust can need others. What
+/// rustc tells besides the libraries, such as `/defaultlib:msvcrt` for the C runtime, the linker
+/// gets from the runtime itself; if it does not go with what clang gives, the linker warns, and
+/// `compiled_programs_do_what_run_does` fails.
+#[cfg(windows)]
+#[test]
+fn the_libraries_are_those_which_the_runtime_needs() {
+    let profile = Path::new(env!("CARGO_BIN_EXE_cobaltite")).parent().unwrap();
+    let mut rustc = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
+    rustc.args(["rustc", "-p", "cobaltite-native", "--lib", "--target-dir"]).arg(profile.parent().unwrap());
+    if !cfg!(debug_assertions) {
+        rustc.arg("--release");
+    }
+    let o = rustc.args(["--", "--print", "native-static-libs"]).output().unwrap();
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let Some(told) = errors.lines().find_map(|l| l.split_once("native-static-libs:")).map(|(_, all)| all.to_string()) else {
+        panic!("rustc did not tell the libraries\n{}", shown(&o));
+    };
+    let mut needed: Vec<&str> = told.split_whitespace().filter_map(|l| l.strip_suffix(".lib")).collect();
+    needed.sort_unstable();
+    needed.dedup();
+    let mut given = cobaltite_cli::link::WINDOWS.to_vec();
+    given.sort_unstable();
+    assert_eq!(given, needed, "cobaltite_cli::link::WINDOWS is not what rustc tells: {}", told.trim());
 }

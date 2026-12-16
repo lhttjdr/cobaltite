@@ -2,6 +2,18 @@
 
 pub mod semantic;
 
+pub mod link {
+    //! The libraries of the system which `cobaltite compile` links a program with, besides the
+    //! runtime. On Windows they are to be those which the standard library of Rust needs, as
+    //! `--print native-static-libs` of rustc tells for the runtime, and a test checks that.
+
+    /// For Windows, as names of `-l`.
+    pub const WINDOWS: &[&str] = &["ws2_32", "userenv", "ntdll", "bcrypt", "advapi32", "kernel32"];
+
+    /// For the other systems, as names of `-l`.
+    pub const OTHERS: &[&str] = &["pthread", "dl", "m", "gcc_s", "c"];
+}
+
 pub mod report {
     //! Per-file statistics in the format of `tools/golden-parser`.
 
