@@ -408,7 +408,9 @@ PROGRAM PROG
 
 描述中没有的参数对 `cobaltite sql` 也存在，就像它对整个参数写了 `rest = "unknown"` 一样。文本部分来自这种字节的动态语句，在打印时每个未知的部分写作 `…`，其表由其余部分找出，例如 `CLEAR writes CUST2023, from part of the text, with a.toml`。其余部分不做任何猜测：语句做什么是未知的，因此它放入 SQLCA 或宿主变量中的内容也是未知的，使用这些内容（如 WHENEVER 所做的那样）会结束程序。这种语句的游标不能打开，也不能被描述。全部来自这种字节的语句是未知的 SQL。
 
-在 Pro*COBOL 的 PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中，`EXECUTE IMMEDIATE` 的表也属于程序本身表明的表，只要其文本是以下之一：字面量；宿主变量，带有程序可能放进去的文本，与 `EXEC SQL EXECUTE IMMEDIATE :TXT` 相同；或者块中的一个变量，它只在声明中或用 `:=` 得到字面量，且别处不出现，例如在 `INTO` 之后或作为实参。其他文本，例如用 `||` 拼成的，是未知的 SQL。在块或存储过程之后，交给它的宿主变量是未知的，因为它可能改变了它，直到程序再往里放别的东西。
+在 Pro*COBOL 的 PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中，`EXECUTE IMMEDIATE` 的表也属于程序本身表明的表，只要其文本是以下之一：字面量；宿主变量，带有程序可能放进去的文本，与 `EXEC SQL EXECUTE IMMEDIATE :TXT` 相同；或者块中的一个变量，它只在声明中或用 `:=` 得到字面量，且别处不出现，例如在 `INTO` 之后或作为实参。其他文本，例如用 `||` 拼成的，是未知的 SQL。
+
+这样的块会解析其结构（PL/SQL Language Reference 23，第 13 章）：声明（带值的变量和常量、游标、过程和函数，以及原样保留的 TYPE、SUBTYPE 和 PRAGMA）、语句（`:=`、IF、CASE、LOOP、WHILE 和 FOR、EXIT 和 CONTINUE、嵌套块、调用、OPEN、FETCH 和 CLOSE、带 INTO、USING 和 RETURNING 的 `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、标签以及 SQL 语句）和异常处理程序。表达式不解析：只知道其中的宿主变量、括号以及括号里的查询。块只读取的宿主变量，例如在条件中或查询的 WHERE 中，在块之后保持不变。块可能改变的宿主变量，例如 `:=` 或 `INTO` 的目标、实参（过程可以改变它）、USING 的绑定或游标变量，在块之后是未知的，直到程序再往里放别的东西；存储过程的任何宿主变量也是如此。结构无法理解的块，例如条件中有 CASE 表达式、某条语句不属于上述任何一种且含有其中的关键字，或者某条不在此列表中且自身包含语句的 PL/SQL 语句，按以前的方式处理：只知道其中的 SQL 语句和宿主变量，每个宿主变量都可能被改变。解析 PL/SQL 只为此用途：它不会被执行，其错误也不会报告。
 
 对于 Pro*COBOL（`--sql oracle`），其后用 `@` 指名数据库链接的表或过程，例如 `SCOTT.EMP@REMOTE.EXAMPLE.COM`，显示为 `SCOTT.EMP through the database link REMOTE.EXAMPLE.COM`。对于其他数据库，`@` 是名字的一部分。
 对 Pro*COBOL，`AT` 和数据库名写在答案所对应的语句前面：`AT REMOTE DELETE FROM T1` 需要 `statement = "AT REMOTE DELETE ..."`，因为 `DELETE ...` 的答案是给默认数据库的。用 `AT :DB-NAME` 时写成 `"AT :DB-NAME DELETE ..."`，再用 `with = { DB-NAME = "ORACLE1" }` 区分不同的数据库。游标的 `OPEN` 带有其 `DECLARE` 的 `AT`；`PREPARE`、`EXECUTE` 和 `DESCRIBE` 带有其语句的 `DECLARE STATEMENT` 的 `AT`。`COMMIT` 和 `ROLLBACK` 只关闭同一数据库上的游标。表显示为 `EMP at the database REMOTE`。

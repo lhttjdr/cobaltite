@@ -728,9 +728,23 @@ its `EXECUTE IMMEDIATE` are among those which the program itself tells, when the
 these: a literal; a host variable, with the texts which the program can have put into it, as for
 `EXEC SQL EXECUTE IMMEDIATE :TXT`; or a variable of the block which is given only literals, in its
 declaration or with `:=`, and is named nowhere else, as after `INTO` or as an argument. Any other
-text, as one put together with `||`, is SQL which is not known. After a block or a stored
-procedure, a host variable which it was given is not known, as it may have changed it, until the
-program puts something else into it.
+text, as one put together with `||`, is SQL which is not known.
+
+The structure of such a block is parsed (PL/SQL Language Reference 23, chapter 13): its
+declarations (variables and constants with their values, cursors, procedures and functions, and
+TYPE, SUBTYPE and PRAGMA as they are), its statements (`:=`, IF, CASE, LOOP, WHILE and FOR,
+EXIT and CONTINUE, nested blocks, calls, OPEN, FETCH and CLOSE, `EXECUTE IMMEDIATE` with INTO,
+USING and RETURNING, RETURN, RAISE, GOTO, NULL, labels and the statements of SQL) and its
+exception handlers. Expressions are not parsed: only their host variables, their parentheses and
+the queries in those are known. A host variable which the block only reads, as in a condition or
+in the WHERE of a query, is the same after it. One which it can change, as the target of `:=` or
+`INTO`, an argument, which a procedure can change, a bind of USING or a cursor variable, is not
+known after it until the program puts something else into it; neither is any host variable of a
+stored procedure. A block whose structure is not understood, as one with a CASE expression in a
+condition, a statement which none of these is and which has one of their words in it, or a
+statement of PL/SQL which is not in this list and has its own statements, is taken as before:
+its statements of SQL and its host variables are known, and every host variable may be changed.
+The PL/SQL is parsed only for this: it is not executed, and its errors are not reported.
 
 For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
 `SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link

@@ -928,6 +928,72 @@ fn blocks_of_pl_sql() {
     assert_eq!(nodes(&r, "plsqlSql"), ["UPDATE EMP SET SAL = :SAL WHERE EMPNO = :EMPNO", "SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO", "SELECT A FROM T2"]);
     assert_eq!(nodes(&r, "executeStatement"), ["EXECUTE S1 USING :X"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    assert_eq!(nodes(&r, "plsqlBlock").len(), 2);
+    assert_eq!(nodes(&r, "plsqlIf"), ["IF :EMP-NAME:IND-NAME IS NULL THEN RAISE NAME_MISSING; END IF;"]);
+    assert_eq!(nodes(&r, "plsqlLoop"), ["FOR R IN (SELECT A FROM T2) LOOP N := N + 1; END LOOP;"]);
+    assert_eq!(nodes(&r, "plsqlAssignment"), ["N := N + 1;"]);
+}
+
+/// The structure of a block of PL/SQL (PL/SQL Language Reference 23, ch. 13), and a block whose
+/// structure is not understood, of which only the SQL and the host variables are known.
+#[test]
+fn structure_of_pl_sql() {
+    let r = free(&code("EXEC SQL EXECUTE
+          DECLARE
+            N NUMBER(5) := 0;
+            S VARCHAR2(200) DEFAULT 'DELETE FROM T1';
+            C CONSTANT NUMBER NOT NULL := 1;
+            E EXCEPTION;
+            TYPE NAMES IS TABLE OF EMP.ENAME%TYPE INDEX BY BINARY_INTEGER;
+            CURSOR CE (D NUMBER) IS SELECT ENAME FROM EMP WHERE DEPTNO = D;
+            PROCEDURE LOG (M IN VARCHAR2) IS BEGIN INSERT INTO LOG VALUES (M); END LOG;
+          BEGIN
+            <<OUTER>>
+            FOR I IN 1 .. :COUNT LOOP
+              IF I > 10 THEN EXIT OUTER; ELSIF MOD(I, 2) = 0 THEN CONTINUE; ELSE N := N + I; END IF;
+            END LOOP OUTER;
+            FOR J IN 1..10 LOOP NULL; END LOOP;
+            WHILE N > 0 LOOP N := N - 1; EXIT WHEN N = 5; END LOOP;
+            LOOP NULL; EXIT; END LOOP;
+            CASE :KIND WHEN 1 THEN :X := 'A'; WHEN 2 THEN NULL; ELSE RAISE E; END CASE;
+            OPEN CE(10); FETCH CE INTO :NAME; CLOSE CE;
+            OPEN :CV FOR SELECT * FROM DEPT;
+            EXECUTE IMMEDIATE S;
+            EXECUTE IMMEDIATE 'SELECT A FROM T3 WHERE B = :1' INTO :A USING IN :B, OUT :C;
+            BEGIN UPDATE EMP SET SAL = SAL * 2; EXCEPTION WHEN NO_DATA_FOUND THEN NULL; END;
+            LOG('done');
+            DBMS_OUTPUT.PUT_LINE(N);
+            COMMIT;
+          EXCEPTION
+            WHEN E OR TOO_MANY_ROWS THEN ROLLBACK; RAISE;
+            WHEN OTHERS THEN :ERR := SQLCODE;
+          END;
+        END-EXEC.
+        EXEC SQL EXECUTE BEGIN IF CASE WHEN :A = 1 THEN 1 END = 1 THEN DELETE FROM T4; END IF; END; END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "plsqlBlockStatement").len(), 2);
+    // The outer block and the one in it; the second statement is not understood.
+    assert_eq!(nodes(&r, "plsqlBlock").len(), 2, "{}", r.to_xml(false));
+    assert_eq!(nodes(&r, "plsqlVariable").len(), 4);
+    assert_eq!(nodes(&r, "plsqlValue"), ["0", "'DELETE FROM T1'", "1"]);
+    assert_eq!(nodes(&r, "plsqlOtherDeclaration").len(), 1);
+    assert_eq!(nodes(&r, "plsqlCursor").len(), 1);
+    assert_eq!(nodes(&r, "plsqlSubprogram").len(), 1);
+    assert_eq!(nodes(&r, "plsqlLabel"), ["<<OUTER>>"]);
+    assert_eq!(nodes(&r, "plsqlLoop").len(), 4);
+    assert_eq!(nodes(&r, "plsqlIf").len(), 1);
+    assert_eq!(nodes(&r, "plsqlCase").len(), 1);
+    assert_eq!(nodes(&r, "plsqlDynamicText"), ["S", "'SELECT A FROM T3 WHERE B = :1'"]);
+    assert_eq!(nodes(&r, "plsqlInto"), ["INTO :NAME", "INTO :A"]);
+    assert_eq!(nodes(&r, "plsqlBind"), ["IN :B", "OUT :C"]);
+    assert_eq!(nodes(&r, "plsqlCall"), ["LOG('done');", "DBMS_OUTPUT.PUT_LINE(N);", "COMMIT;", "ROLLBACK;"]);
+    assert_eq!(nodes(&r, "plsqlAssignment"), ["N := N + I;", "N := N - 1;", ":X := 'A';", ":ERR := SQLCODE;"]);
+    assert_eq!(nodes(&r, "plsqlHandler").len(), 3);
+    assert_eq!(
+        nodes(&r, "plsqlSql"),
+        ["SELECT ENAME FROM EMP WHERE DEPTNO = D", "INSERT INTO LOG VALUES (M)", "SELECT * FROM DEPT", "UPDATE EMP SET SAL = SAL * 2", "DELETE FROM T4"]
+    );
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
 
 /// OMITTED leaves out an argument of a function which has a prototype, and JAPANESE is a class

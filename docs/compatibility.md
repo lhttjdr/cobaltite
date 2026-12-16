@@ -153,7 +153,8 @@ COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQ
 `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
 Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which, and
 cursor variables in dynamic SQL, which the manual does not support. A block of PL/SQL is executed as a `CALL`
-is, by its answer; the PL/SQL in it is not.
+is, by its answer; the PL/SQL in it is not, though its structure is parsed to find its tables and what it
+does with its host variables (see [Finding dynamic SQL](input.md#finding-dynamic-sql)).
 What else is open is in todo.md.
 
 ¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,
