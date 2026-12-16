@@ -27,6 +27,9 @@ pub enum Repr {
     /// USAGE NATIONAL: the same in UTF-16.
     National(SignPlace),
     Packed,
+    /// A digit in each byte, 0 to 9, and after them a byte for the sign if it has one: COMP-2
+    /// with COMP2"DECIMAL" of Micro Focus, as ACUCOBOL-GT has it.
+    Decimal,
     /// Big-endian, and only holds what the picture says.
     Binary,
     /// Big-endian, and holds whatever fits its bytes, as GnuCOBOL has it without
@@ -107,6 +110,18 @@ impl Signs {
     /// はデータ項目を負として扱います").
     fn packed_negative(self, half: u8) -> bool {
         half == 0xD || half == 0xB && self != Signs::Ncr
+    }
+
+    /// The byte after the digits of a decimal number with a sign: D if negative, and if positive
+    /// B with `-Dca` and C with `-Dcb`, `-Dci`, `-Dcm`, `-Dcn` and `-Dcr` (the Reference Manual of
+    /// ACUCOBOL-GT 8.1.3, 5-70). `None` with VAX, which that table leaves out.
+    pub fn decimal(self, negative: bool) -> Option<u8> {
+        match (negative, self) {
+            (_, Signs::Vax) => None,
+            (true, _) => Some(0x0D),
+            (false, Signs::Acu) => Some(0x0B),
+            (false, _) => Some(0x0C),
+        }
     }
 
     /// Whether that half byte is a valid sign.
@@ -223,6 +238,20 @@ impl Number {
                     half if self.signed && self.signs.packed_negative(half) => -value,
                     _ => value,
                 }
+            }
+            Repr::Decimal => {
+                let (digits, sign) = match bytes.split_last() {
+                    Some((last, digits)) if self.signed => (digits, Some(*last)),
+                    _ => (bytes, None),
+                };
+                let mut value = 0i128;
+                for &d in digits {
+                    if d > 9 {
+                        return Err(Fault::NotNumeric);
+                    }
+                    value = value * 10 + d as i128;
+                }
+                if sign.is_some() && sign == self.signs.decimal(true) { -value } else { value }
             }
             Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => {
@@ -413,6 +442,11 @@ impl Number {
                 let sign = bytes.last().map_or(0, |b| b & 15);
                 self.get(bytes).is_ok() && self.signs.packed_valid(self.signed, sign)
             }
+            Repr::Decimal => {
+                let sign = bytes.last().copied();
+                let sign_ok = !self.signed || sign.is_some() && (sign == self.signs.decimal(true) || sign == self.signs.decimal(false));
+                self.get(bytes).is_ok() && sign_ok
+            }
             Repr::National(_) => unreachable!("is narrow"),
             Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => true,
         }
@@ -495,6 +529,20 @@ impl Number {
                 for (i, b) in bytes.iter_mut().rev().enumerate() {
                     let low = if i == 0 { sign } else { next() };
                     *b = next() << 4 | low;
+                }
+            }
+            Repr::Decimal => {
+                let digits = match bytes.split_last_mut() {
+                    Some((last, digits)) if self.signed => {
+                        *last = self.signs.decimal(value < 0).expect("signs which decimal numbers have");
+                        digits
+                    }
+                    _ => bytes,
+                };
+                let mut rest = value.unsigned_abs();
+                for b in digits.iter_mut().rev() {
+                    *b = (rest % 10) as u8;
+                    rest /= 10;
                 }
             }
             Repr::Zoned(place) => {
@@ -660,5 +708,24 @@ mod tests {
         assert_eq!(packed(Signs::Ncr, true).get(&[0x01, 0x2B]).unwrap().value, 12);
         assert_eq!(packed(Signs::Ascii, true).get(&[0x01, 0x2B]).unwrap().value, -12);
         assert!(packed(Signs::Ncr, true).is_valid(&[0x01, 0x2B]) && !packed(Signs::Ascii, true).is_valid(&[0x01, 0x2B]));
+    }
+
+    /// The examples of 5-71 of the Reference Manual of ACUCOBOL-GT 8.1.3, and the signs of 5-70.
+    #[test]
+    fn decimal_numbers() {
+        let decimal = |signs, signed, digits, scale| Number { repr: Repr::Decimal, digits, scale, signed, signs };
+        assert_eq!(stored(decimal(Signs::Acu, false, 3, 0), 3, "123"), [1, 2, 3]);
+        assert_eq!(stored(decimal(Signs::Acu, true, 3, 0), 4, "-123"), [1, 2, 3, 0x0D]);
+        assert_eq!(stored(decimal(Signs::Acu, false, 6, 1), 6, "12345.6"), [1, 2, 3, 4, 5, 6]);
+        assert_eq!(stored(decimal(Signs::Acu, true, 6, 1), 7, "-12345.6"), [1, 2, 3, 4, 5, 6, 0x0D]);
+        for (signs, plus) in [(Signs::Acu, 0x0B), (Signs::Ascii, 0x0C), (Signs::Ebcdic, 0x0C), (Signs::Mbp, 0x0C), (Signs::Ncr, 0x0C), (Signs::Realia, 0x0C)] {
+            let n = decimal(signs, true, 2, 0);
+            assert_eq!(stored(n, 3, "12"), [1, 2, plus], "{signs:?}");
+            assert_eq!(n.get(&[1, 2, plus]).unwrap().value, 12, "{signs:?}");
+            assert_eq!(n.get(&[1, 2, 0x0D]).unwrap().value, -12, "{signs:?}");
+            assert!(n.is_valid(&[1, 2, plus]) && n.is_valid(&[1, 2, 0x0D]) && !n.is_valid(&[1, 2, 0x0E]), "{signs:?}");
+        }
+        assert!(decimal(Signs::Acu, false, 2, 0).get(b"12").is_err());
+        assert!(!decimal(Signs::Acu, false, 2, 0).is_valid(b"12"));
     }
 }

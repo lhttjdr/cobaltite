@@ -15,7 +15,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
-use cobaltite_grammars::dialects::Dialect;
+use cobaltite_grammars::dialects::{as_directive, Dialect};
 
 use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renaming};
 use super::statement::{self, Line};
@@ -211,6 +211,12 @@ impl CopyInclude {
                 can_start_copy_here = statement::is_blank_text(t.text());
             }
             let d = line.pop_front().unwrap();
+            // TRUNCCOPY, which changes the names of the COPY statements after it.
+            if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
+                if let Some(directive) = as_directive(t).filter(|_| dialect.name == "MF") {
+                    self.dialect = Some(dialect.with_directives([directive]));
+                }
+            }
             self.pending.push_back(d);
         }
     }
@@ -228,7 +234,21 @@ impl CopyInclude {
     }
 
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
-        let Some(text_name) = statement::all_text_of(copy, "textName") else { return false };
+        let Some(mut text_name) = statement::all_text_of(copy, "textName") else { return false };
+        // TRUNCCOPY cuts the name to its length (HRCDRHCDIR9A).
+        if let Some(length) = self.dialect.and_then(|d| d.word_directives.copy_names) {
+            let length = usize::from(length);
+            if text_name.starts_with(['"', '\'']) {
+                if text_name.chars().count() > length + 2 {
+                    self.problems.push(format!(
+                        "not supported: COPY {text_name} with TRUNCCOPY, as the manual does not tell whether a literal, with its folder and extension, is cut"
+                    ));
+                    return false;
+                }
+            } else if let Some((at, _)) = text_name.char_indices().nth(length) {
+                text_name.truncate(at);
+            }
+        }
         let library_name = statement::all_text_of(copy, "libraryName");
         // Left out where it cannot be done, so that the program is known to be incomplete.
         let renaming = match self.renaming(copy, library_name.as_deref()) {

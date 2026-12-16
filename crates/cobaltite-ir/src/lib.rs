@@ -57,7 +57,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_returning, is_little, is_of_type, not_of_type, passed, system_area, Passed};
+pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
 pub use cobaltite_rules::{ByValue, Pointers, ProgramNames, Screens, Surroundings};
@@ -157,6 +157,12 @@ pub struct Program {
     /// procedure comes back from any PERFORM which ends there, see [`cobaltite_runtime::performs`].
     /// `None` with PERFORM-TYPE"MF", and for others, where only the innermost one does.
     pub buckets: Option<cobaltite_runtime::performs::Buckets>,
+    /// How a MOVE of characters to an item which starts within the source is made, for Micro Focus:
+    /// `Some(true)` with BYTE-MODE-MOVE, one byte after the other, so that what was moved is moved
+    /// again; `Some(false)` without it, when it ends the program, as several bytes are moved at once,
+    /// how many depends on the system (HRCDRHCDIR8G). `None` for others, where the source is taken
+    /// before it is moved.
+    pub byte_moves: Option<bool>,
     /// The special register RETURN-CODE.
     pub return_code: Place,
     /// The special register SORT-RETURN, if the program uses it.
@@ -323,6 +329,10 @@ pub enum Operation {
     /// SET for an object reference, to the object of another one or to none. With a class the
     /// object has to be one of that class, or of one which inherits from it.
     SetObject { to: Place, from: Option<Place>, class: Option<String> },
+    /// [MF] SET for an object reference, to the class object of a class, which the data item of
+    /// its name in CLASS-CONTROL refers to (5.1.2 of "OO Programming with Object COBOL"). The
+    /// class is the file which names it at run time.
+    SetClass { to: Place, class: String },
     /// SET for pointers. The address is found once, before.
     Point { to: Vec<Place>, at: Address },
     /// SET ... UP BY for a pointer, also for DOWN. What `by` has after the point is cut off.

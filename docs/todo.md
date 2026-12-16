@@ -296,14 +296,10 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5` and `ADDRESS OF`: other
-  items would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
 - Pointers in Java (`crates/cobaltite-java/src/pointers.rs`): the address of a parameter which the program only passes on, of a
   parameter of a parameterized section, and of a copy `BY CONTENT` or `BY VALUE` for a parameter whose address the
-  program uses, would need Java to have the parameter as the storage of the argument, which it has as a copy.
-- Refused for Micro Focus only because Java does not have them yet: a parameterized section which also uses
-  what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
-  a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
+  program uses, would need Java to have the parameter as the storage of the argument for good, which it has as a copy, or for a
+  section shares only for the `PERFORM`.
 
 ## Before publishing
 
@@ -476,7 +472,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
    IBM and Micro Focus: there only those which the Language Reference of the version or level has
    (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, the levels below 11.
+   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, levels 7 to 9, whose books are not here.
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
@@ -486,7 +482,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    and are refused by the first which is not supported. The directives of theirs which are refused, one by
    one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
    to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
-   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes.
+   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes. So are
+   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`.
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
@@ -495,8 +492,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
    | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
    | `BS2000` | BS2000 | not started |  |
-   | `BYTEMODEMOVE` | the 12 of IBM | in progress | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | in progress | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
    | `COBOL370"1"` | COBOL371 | not started |  |
    | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
    | `DBCS"2"` | VSC21 to VSC24 | not started |  |
@@ -504,38 +500,25 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    | `DOSVS` | DOSVS | not started |  |
    | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
    | `ENTCOBOL` | ENTCOBOL | not started |  |
-   | `FPROUNDING"ENTCOBOL"` | ENTCOBOL | in progress | cf |
-   | `FPROUNDING"OS390"` | OS390 | in progress | cf |
-   | `FPROUNDING"OSVS"` | OSVS, DOSVS | in progress | cf |
-   | `FPROUNDING"VSC2"` | VSC21 to VSC24, MVS | in progress | cf |
-   | `HOSTCONTZERO` | the 12 of IBM | in progress | mf-rules |
-   | `HOSTFD` | the 12 of IBM | in progress | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | in progress | mf-rules |
+   | `HOSTFD` | the 12 of IBM | refused | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MAPNAME` | the 12 of IBM | in progress | mf-rules |
    | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NODYNAM` | the 12 of IBM | in progress | mf-rules |
    | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `ODOOSVS` | OSVS, DOSVS | in progress | cf |
    | `OS390` | OS390 | not started |  |
    | `OSVS` | OSVS | not started |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | in progress | mf-rules |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
    | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RDW` | the 12 of IBM | in progress | mf-rules |
    | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
    | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
-   | `RTNCODESIZE"2"` | the 12 of IBM | in progress | cf |
    | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
    | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `SYSPUNCH"80"` | the 12 of IBM | in progress | mf-rules |
    | `TRACE` | OSVS, DOSVS | not started |  |
-   | `TRUNCCOPY"8"` | the 12 of IBM | in progress | cf |
    | `VSC2"1"` | VSC21 | not started |  |
    | `VSC2"2"` | VSC22 | not started |  |
    | `VSC2"3"` | VSC23 | not started |  |
    | `VSC2"4"` | VSC24 | not started |  |
-   | `ZWB` | the 12 of IBM | in progress | mf-rules |
 
 
 
@@ -546,7 +529,7 @@ Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` w
 with other types than those in [compatibility.md](compatibility.md#what-can-be-executed): graphic ones (464, 468, 472) need
 DBCS, binary ones (908, 912) bytes in a description, and LOBs, locators, file references, `ROWID` and the XML flags
 of `SQLNAME` were not looked at. `EXECUTE ... FOR 0 ROWS` is refused, though the SQL Reference of Db2 allows 0 to 32767.
-`DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
+`DESCRIBE INPUT`, labels, and the `SQLDA` of HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
 declares, without `USING`. `DESCRIBE INPUT` needs its page of the SQL Reference of Db2, which was not read.
 `SQLERRD(1)` is not set, as the documents of Db2 13 for z/OS do not agree: "Description of SQLCA fields" in the SQL Reference
@@ -572,12 +555,10 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, Dictionary and Bag, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The data item which each class of `CLASS-CONTROL` has with its name, "the object handle for the class" (11.7),
-  which needs class names as values outside `INVOKE`.
-- `WITH DATA`, `EXTEND`, the `PROCEDURE DIVISION` of a class, OOCTRL, a "doesNotUnderstand" of a class's own with
+- `WITH DATA`, the `PROCEDURE DIVISION` of a class, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
 - Methods of the NilObject other than `equal` and `shallowCopy`, which get messages to null: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
@@ -586,8 +567,8 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | As collections, with keys; dictionaries are made from a clone of Association (opcolu), which needs classes made at run time. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag "ofReferences" is executed (see compatibility.md); Array waits for the pages of SequencedCollection, OrderedCollection for its own. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary "ofValues" with Association itself as the template, of objects, is executed (see compatibility.md). Clones of Association with intrinsic keys or data (7.3) need classes made at run time; "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | The intrinsic classes are templates cloned for each size of `PIC X`, `COMP-X` and `COMP-5` data (opcolu); classes made at run time are not executed. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray, `withValue`, `withLengthValue`, `display`, `getValue`, `setValue`, `sizeInBytes`, `equal` of the same length, `finalize` and `isClass` are executed (see compatibility.md); its other methods wait, among them `new` and `withLength`, whose "contents are undefined", `hash`, "calculated from its contents" in a way the page does not tell, `description`, whose text it does not tell, and the comparisons with code pages and DBCS. ByteArray and DBCSCharacterArray: not read. |
 | Callback, entryCallback, ThreadedCallback | A message or an entry point which is invoked later; ThreadedCallback needs threads. |

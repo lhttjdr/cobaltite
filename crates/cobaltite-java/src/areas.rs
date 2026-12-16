@@ -201,6 +201,11 @@ impl Translator<'_> {
         for r in pointed {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // A parameter BY REFERENCE of a parameterized section is the storage of its argument
+        // (`sections.rs`).
+        for r in self.shared_by_sections() {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // FASTINIT copies the bytes of FILLER items in the first element of a table to the others.
         let mut fast: Vec<ItemId> = Vec::new();
         for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {

@@ -1127,6 +1127,27 @@ fn comp_1_as_binary() {
     assert_eq!(execute("COMP1\"BINARY\" NOTRUNC"), "-00123\n000000002\n-07616\n");
 }
 
+/// COMP2"DECIMAL": a digit in each byte, and a byte for the sign after them, D if negative, and
+/// if positive C, or B with SIGN"ACU" (GUID-01D331BD, and 5-70 of the Reference Manual of
+/// ACUCOBOL-GT 8.1.3). With COMP2"FLOAT", the default, it is a floating-point item.
+#[test]
+fn comp_2_as_decimal() {
+    let execute = |set: &str, data: &str, procedure: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    let float = "01 A COMP-2 VALUE 1.5.\n01 E PIC -9.9.";
+    assert_eq!(execute("COMP2\"FLOAT\"", float, "    MOVE A TO E DISPLAY E"), " 1.5\n");
+    let data = "01 U PIC 9(3) COMP-2 VALUE 123.\n01 UR REDEFINES U PIC X(3).\n01 S PIC S9V9 COMP-2 VALUE -1.5.\n\
+                01 SR REDEFINES S PIC X(3).\n01 E PIC -9(3).9.";
+    let procedure = "    DISPLAY LENGTH OF U ' ' LENGTH OF S\n    IF UR = X\"010203\" DISPLAY 'U' END-IF\n    \
+                     IF SR = X\"01050D\" DISPLAY 'S-' END-IF\n    MOVE S TO E DISPLAY E\n    ADD 3 TO S\n    \
+                     IF SR = X\"01050C\" DISPLAY 'S+C' END-IF\n    IF SR = X\"01050B\" DISPLAY 'S+B' END-IF\n    \
+                     MOVE S TO E DISPLAY E\n    ADD 1 TO U MOVE U TO E DISPLAY E";
+    let shown_after = |sign: &str| format!("000000003 000000003\nU\nS-\n-001.5\nS+{sign}\n 001.5\n 124.0\n");
+    assert_eq!(execute("COMP2\"DECIMAL\"", data, procedure), shown_after("C"));
+    assert_eq!(execute("COMP2\"DECIMAL\" SIGN\"ACU\"", data, procedure), shown_after("B"));
+    let errors = lowered_as(&fixed("COMP2\"DECIMAL\" SIGN\"VAX\"", data, procedure), SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("SIGN\"VAX\", whose signs no manual tells")), "{errors:?}");
+}
+
 /// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
 /// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
 /// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
@@ -1410,4 +1431,159 @@ fn identifier_length() {
     assert!(e.iter().any(|e| e.contains(&format!("not supported: the name {}, which has more than 128 bytes", of(129)))), "{e:?}");
     let e = lowered("IDENTIFIERLEN\"40\"", 1).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: the option IDENTIFIERLEN\"40\"")), "{e:?}");
+}
+
+/// FP-ROUNDING (HRCDRHCDIR8R): with a sending item in floating point, as a floating-point literal,
+/// all receivers are rounded; not with NOFP-ROUNDING, the default, nor with FP-ROUNDING"ISO2002".
+#[test]
+fn rounding_after_floating_point() {
+    let data = "01 N PIC 999.\n01 M PIC 9V9.\n01 R PIC 9.";
+    let procedure = "    COMPUTE N = +7.6E0 DISPLAY N\n    COMPUTE N M = 7.66 * 1.0E0 DISPLAY N ' ' M\n    COMPUTE N = 7.7 + 1 DISPLAY N\n    \
+                     MOVE 1 TO N ADD 1.5E0 TO N DISPLAY N\n    COMPUTE N = 7.6 ON SIZE ERROR COMPUTE N = 1.5E0\n    END-COMPUTE END-COMPUTE DISPLAY N";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "007\n007 76\n008\n002\n007\n");
+    for set in ["NOFP-ROUNDING", "FP-ROUNDING\"ISO2002\"", "FPROUNDING\"VSC2\" NOFPROUNDING"] {
+        assert_eq!(execute(set), execute(""), "{set}");
+    }
+    for set in ["FP-ROUNDING\"VSC2\"", "FP-ROUNDING\"OSVS\"", "FP-ROUNDING\"ENTCOBOL\"", "FP-ROUNDING\"OS390\"", "FPROUNDING\"COBOL370\""] {
+        assert_eq!(execute(set), "008\n008 77\n008\n003\n007\n", "{set}");
+    }
+    let e = lowered_as(&fixed("FP-ROUNDING\"VSC2\"", data, "    DIVIDE 7.5E0 BY 2 GIVING N REMAINDER R"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e[0].contains("REMAINDER with FP-ROUNDING and a floating-point literal"), "{e:?}");
+}
+
+/// RTNCODE-SIZE"2" (HRCDRHCDIR5S): RETURN-CODE is PIC S9(4) COMP, so with TRUNC it holds 4
+/// digits, and without TRUNC what 2 bytes do. Two programs whose RETURN-CODE differ in size are
+/// not called, as bytes are then undefined or lost.
+#[test]
+fn size_of_return_code() {
+    let procedure = "    MOVE 12345 TO RETURN-CODE\n    ADD 1 TO RETURN-CODE\n    IF RETURN-CODE = 12346 DISPLAY 'ALL'\n    ELSE DISPLAY 'CUT' END-IF\n    MOVE 0 TO RETURN-CODE";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, "01 X PIC X.", procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "ALL\n");
+    assert_eq!(execute("RTNCODESIZE\"4\""), "ALL\n");
+    assert_eq!(execute("RTNCODESIZE\"2\""), "CUT\n");
+    assert_eq!(execute("RTNCODESIZE\"2\" RTNCODESIZE\"4\""), "ALL\n");
+    assert_eq!(execute("RTNCODESIZE\"2\" NOTRUNC"), "ALL\n");
+    // 32768 is more than S9(4) COMP holds in 2 bytes.
+    let more = "    MOVE 32767 TO RETURN-CODE\n    ADD 1 TO RETURN-CODE ON SIZE ERROR DISPLAY 'SIZE' END-ADD\n    MOVE 0 TO RETURN-CODE";
+    assert_eq!(shown(lowered_as(&fixed("RTNCODESIZE\"2\" NOTRUNC", "01 X PIC X.", more), SourceFormat::FIXED, None)), "SIZE\n");
+    // Each program with a size of its own.
+    let program = |set: &str, name: &str, procedure: &str| {
+        let lines = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n{procedure}\n    GOBACK.");
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let run = |called: &str| {
+        let mut all = lowered_as(&program("", "MAIN", "    CALL 'SUB'\n    DISPLAY 'BACK'"), SourceFormat::FIXED, None).unwrap();
+        all.extend(lowered_as(&program(called, "SUB", "    MOVE 7 TO RETURN-CODE"), SourceFormat::FIXED, None).unwrap());
+        shown(Ok(all))
+    };
+    assert_eq!(run(""), "BACK\n");
+    assert!(run("RTNCODESIZE\"2\"").contains("MAIN calls SUB, whose RETURN-CODE has 2 bytes and its own 4"), "{}", run("RTNCODESIZE\"2\""));
+}
+
+/// BYTE-MODE-MOVE (HRCDRHCDIR8G): a MOVE of characters to an item which starts within the source
+/// moves one byte after the other, so that what was moved is moved again. Without it several bytes
+/// are moved at once, how many depends on the system, so such a MOVE ends the program.
+#[test]
+fn byte_mode_move() {
+    let data = "01 G.\n    05 X PIC X(6) VALUE \"ABCDEF\".\n    05 Y PIC X(2) VALUE \"YZ\".\n01 H.\n    05 H1 PIC X(2) VALUE \"AB\".\n    05 H2 PIC X(3) JUSTIFIED.";
+    let run = |set: &str, procedure: &str| shown(Ok(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap()));
+    assert_eq!(run("BYTE-MODE-MOVE", "    MOVE X(1:5) TO X(2:5)\n    DISPLAY X"), "AAAAAA\n");
+    assert_eq!(run("BYTEMODEMOVE", "    MOVE X(1:4) TO X(3:4)\n    DISPLAY X"), "ABABAB\n");
+    // A longer target is filled with spaces after what was moved.
+    assert_eq!(run("BYTE-MODE-MOVE", "    MOVE X(1:2) TO G(2:5)\n    DISPLAY G"), "AAA   YZ\n");
+    // The other way round, and without overlapping, as without it.
+    for set in ["BYTE-MODE-MOVE", ""] {
+        assert_eq!(run(set, "    MOVE X(2:5) TO X(1:5)\n    DISPLAY X"), "BCDEFF\n", "{set}");
+        assert_eq!(run(set, "    MOVE X(1:2) TO Y\n    DISPLAY G"), "ABCDEFAB\n", "{set}");
+    }
+    let without = "to an item which starts within it, without BYTE-MODE-MOVE";
+    for set in ["", "NOBYTE-MODE-MOVE", "BYTE-MODE-MOVE NOBYTEMODEMOVE"] {
+        let out = run(set, "    MOVE X(1:5) TO X(2:5)\n    DISPLAY X");
+        assert!(out.starts_with("not supported: a MOVE from X") && out.contains(without), "{set}: {out}");
+    }
+    // Whether the targets after it get what the source was or what it is then.
+    let out = run("BYTE-MODE-MOVE", "    MOVE X(1:3) TO X(2:3) Y\n    DISPLAY G");
+    assert!(out.starts_with("not supported: a MOVE from X") && out.contains("to more items after one which starts within it"), "{out}");
+    assert_eq!(run("BYTE-MODE-MOVE", "    MOVE X(1:3) TO Y X(2:3)\n    DISPLAY G"), "AAAAEFAB\n");
+    // To a justified item.
+    let out = run("BYTE-MODE-MOVE", "    MOVE H TO H2\n    DISPLAY H");
+    assert!(out.starts_with("not supported: a MOVE from H to a justified item which starts within it"), "{out}");
+}
+
+/// NODYNAM (HRCDRHCDIR8O): CANCEL does nothing, whether the program was called with a literal or
+/// an item.
+#[test]
+fn no_dynam() {
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NAME PIC X VALUE \"S\".\n\
+             PROCEDURE DIVISION.\n    CALL \"S\"\n    CANCEL \"S\"\n    CALL NAME\n    CANCEL NAME\n    CALL \"S\"\n    STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\n\
+             PROCEDURE DIVISION.\n    ADD 1 TO K\n    DISPLAY K\n    EXIT PROGRAM.\nEND PROGRAM S.\nEND PROGRAM T.",
+        )
+    };
+    let run = |set: &str| shown(Ok(lowered_as(&source(set), SourceFormat::FIXED, None).unwrap()));
+    assert_eq!(run(""), "1\n1\n1\n");
+    assert_eq!(run("NODYNAM"), "1\n2\n3\n");
+    assert_eq!(run("NODYNAM DYNAM"), "1\n1\n1\n");
+}
+
+/// MAPNAME (HRCDRHCDIR8X): the names of the outermost programs and of CALL with a literal are cut to
+/// 8 characters, a digit at the start is made a letter and each hyphen 0.
+#[test]
+fn map_names() {
+    let source = |set: &str, called: &str, cancel: bool, inner: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let cancel = if cancel { format!("    CANCEL \"{called}\"\n") } else { String::new() };
+        set + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL \"{called}\"\n{cancel}    STOP RUN.\nEND PROGRAM T.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. 1ST-PROGRAM.\nPROCEDURE DIVISION.\n    DISPLAY \"S\"\n    CALL \"{inner}\"\n    EXIT PROGRAM.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. {inner}.\nPROCEDURE DIVISION.\n    DISPLAY \"IN\"\n    EXIT PROGRAM.\nEND PROGRAM {inner}.\nEND PROGRAM 1ST-PROGRAM."
+        ))
+    };
+    let lowered = |set: &str, called: &str, cancel: bool, inner: &str| lowered_as(&source(set, called, cancel, inner), SourceFormat::FIXED, None);
+    let run = |set: &str, called: &str| shown(Ok(lowered(set, called, false, "INNER").unwrap()));
+    assert_eq!(run("MAPNAME", "1ST-PROGRAM-OF-ALL"), "S\nIN\n");
+    assert_eq!(run("MAPNAME", "AST0PROG"), "S\nIN\n");
+    assert_eq!(run("", "1ST-PROGRAM"), "S\nIN\n");
+    assert!(!run("", "1ST-PROGRAM-OF-ALL").starts_with('S'));
+    // Those of the programs in others are not changed.
+    let e = lowered("MAPNAME", "1ST-PROGRAM", false, "IN-IT").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: CALL of IN-IT, which MAPNAME makes IN0IT")), "{e:?}");
+    // Of CANCEL the page tells nothing.
+    let e = lowered("MAPNAME", "1ST-PROGRAM", true, "INNER").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: CANCEL of 1ST-PROGRAM with MAPNAME")), "{e:?}");
+    assert_eq!(shown(Ok(lowered("MAPNAME NODYNAM", "1ST-PROGRAM", true, "INNER").unwrap())), "S\nIN\n");
+}
+
+/// HOSTCONTZERO (HRCDRHCDIRCT): with RECORD CONTAINS 0 the length of the records is that of the
+/// catalog of Enterprise Server. RDW (HRCDRHCDIR95): the 4 bytes before the record area have the
+/// length of the record, which is not kept, so pointers cannot go up or down.
+#[test]
+fn host_files() {
+    let source = |set: &str, contains: &str, procedure: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f.dat\".\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F{contains}.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n\
+             PROCEDURE DIVISION.\n{procedure}\n    DISPLAY \"OK\"\n    STOP RUN."
+        ))
+    };
+    let lowered = |set: &str, contains: &str, procedure: &str| lowered_as(&source(set, contains, procedure), SourceFormat::FIXED, None);
+    let pointer = "    SET P TO ADDRESS OF R\n    SET P UP BY 1";
+    assert!(lowered("", " RECORD CONTAINS 0", "").is_ok());
+    let e = lowered("HOSTCONTZERO", " RECORD CONTAINS 0", "").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: RECORD CONTAINS 0 with HOSTCONTZERO")), "{e:?}");
+    assert!(lowered("HOSTCONTZERO", " RECORD CONTAINS 10", "").is_ok());
+    assert!(lowered("HOSTCONTZERO NOHOSTCONTZERO", " RECORD CONTAINS 0", "").is_ok());
+    assert!(lowered("", "", pointer).is_ok());
+    let e = lowered("RDW", "", pointer).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: a pointer which goes up or down with RDW")), "{e:?}");
+    assert!(lowered("RDW NORDW", "", pointer).is_ok());
 }

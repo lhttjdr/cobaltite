@@ -121,12 +121,20 @@ fn variables_of_gnucobol() {
     fails(Dialect::MicroFocus, "SET ENVIRONMENT 'EV' TO 'x'.", "not supported");
 }
 
-/// Format 6 of ACCEPT (GUID-8DFE6307 of Enterprise Developer 4.0 to 11.0).
+/// Format 6 of ACCEPT for Micro Focus (GUID-8DFE6307 of Enterprise Developer 4.0 to 11.0).
 #[test]
 fn variables_of_micro_focus() {
-    let accept = |procedure: &str, expected: &str| check(Dialect::MicroFocus, procedure, expected);
-    accept("ACCEPT X FROM ENVIRONMENT 'EV' DISPLAY X ACCEPT X FROM ENVIRONMENT NM DISPLAY X.", "hello   \nhello   \n");
-    accept("ACCEPT X FROM ENVIRONMENT 'NOPE' ON EXCEPTION MOVE 'EXC' TO W NOT ON EXCEPTION MOVE 'OK' TO W END-ACCEPT DISPLAY W.", "EXC\n");
-    accept("ACCEPT X FROM ENVIRONMENT 'EV' NOT EXCEPTION MOVE 'OK' TO W END-ACCEPT DISPLAY W.", "OK \n");
-    fails(Dialect::MicroFocus, "ACCEPT Z FROM ENVIRONMENT 'EV'.", "has to be alphanumeric");
+    let mf = |procedure: &str, expected: &str| check(Dialect::MicroFocus, procedure, expected);
+    let accept = "MOVE 'old' TO X ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION MOVE 'EXC' TO W NOT ON EXCEPTION MOVE 'OK' TO W END-ACCEPT DISPLAY W X";
+    mf(&format!("{accept}."), "OK hello   \n");
+    mf(&format!("MOVE 'NOPE' TO NM {accept}."), "EXC        \n");
+    mf(&format!("MOVE 'EMPTY' TO NM {accept}."), "OK         \n");
+    // What DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE set, with its spaces.
+    mf(&format!("MOVE 'QQ' TO NM DISPLAY 'QQ' UPON ENVIRONMENT-NAME DISPLAY 'z ' UPON ENVIRONMENT-VALUE {accept}."), "OK z       \n");
+    mf(&format!("DISPLAY 'EV' UPON ENVIRONMENT-NAME DISPLAY 'new' UPON ENVIRONMENT-VALUE {accept}."), "OK new     \n");
+    // It does not change the name for ENVIRONMENT-VALUE.
+    mf("DISPLAY 'SP' UPON ENVIRONMENT-NAME ACCEPT X FROM ENVIRONMENT NM ACCEPT V FROM ENVIRONMENT-VALUE DISPLAY X V.", "hello    12   \n");
+    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT 'EV'.", "has to be an alphanumeric data item here");
+    fails(Dialect::MicroFocus, "ACCEPT Z FROM ENVIRONMENT NM.", "Z has to be alphanumeric here");
+    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT N.", "has to be an alphanumeric data item here");
 }

@@ -80,9 +80,7 @@ impl Lowerer<'_> {
         let rule = self.rules.surroundings;
         let is_there = match from.as_str() {
             "ARGUMENT-NUMBER" | "ARGUMENT-VALUE" | "COMMAND-LINE" | "ENVIRONMENT-VALUE" => rule != Surroundings::None,
-            // Micro Focus has it as format 6 of ACCEPT (GUID-8DFE6307 of Enterprise Developer 4.0
-            // to 11.0): the value of the variable by the rules of MOVE, the exception phrases for
-            // a variable which does not exist, and both items alphanumeric.
+            // Format 6 of ACCEPT for Micro Focus (GUID-8DFE6307 of Enterprise Developer 4.0 to 11.0).
             "ENVIRONMENT" => matches!(rule, Surroundings::GnuCobol | Surroundings::MicroFocus),
             _ => false,
         };
@@ -106,7 +104,16 @@ impl Lowerer<'_> {
             ("ARGUMENT-VALUE", _) => Outside::NextArgument(to),
             ("COMMAND-LINE", _) => Outside::Line(to),
             ("ENVIRONMENT-VALUE", _) => Outside::Value(to),
-            (_, Some(name)) => Outside::Variable { name: self.name_outside(name)?, to },
+            (_, Some(name)) => {
+                // Syntax rule 6 of ACCEPT for Micro Focus: the name is an alphanumeric data item
+                // or a string object, not a literal.
+                let operand = self.name_outside(name)?;
+                let is_item = matches!(&operand, Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText));
+                if rule == Surroundings::MicroFocus && !is_item {
+                    return error(name, "the name of the environment variable has to be an alphanumeric data item here");
+                }
+                Outside::Variable { name: operand, to }
+            }
             _ => return unsupported(s),
         };
         self.add(Operation::Outside(what), s);
