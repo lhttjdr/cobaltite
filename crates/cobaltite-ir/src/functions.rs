@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Shown;
+use cobaltite_semantics::{Definition, Target};
 use cobaltite_runtime::{Decimal, Elementary, Number, Repr, Zone, MAX_DIGITS};
 
 use crate::environment::all_below;
@@ -805,11 +806,50 @@ impl Lowerer<'_> {
         if !upper(&of).starts_with("LENGTH OF ") {
             return Some(unsupported(literal));
         }
-        let length = self.measured(&item).and_then(|o| self.length(o, literal));
+        let measured = match self.acu_length(&item) {
+            Ok(Some(o)) => Ok(o),
+            Ok(None) => self.measured(&item),
+            Err(e) => Err(e),
+        };
+        let length = measured.and_then(|o| self.length(o, literal));
         Some(length.map(|e| match e {
             Expression::Number(n) => self.known_length(n),
             e => Value::Expression(e),
         }))
+    }
+
+    /// With ACU, LENGTH OF an item of a table needs no subscripts, and that of a
+    /// table without its own subscript is the whole table: of "03 my-table occurs 20
+    /// times" with "05 my-element-1 pic x(10)" and "05 my-element-2 pic 99", "MOVE
+    /// LENGTH OF my-element-1" is MOVE 10, "MOVE LENGTH OF my-table" MOVE 240, and
+    /// "MOVE LENGTH OF my-table(1)" MOVE 12, says the chapter on the extensions of
+    /// ACUCOBOL-GT (GUID-E09B1605, "LENGTH OF 式"). The subscripts left out are
+    /// taken as 1, as the size does not depend on them. None if it is not that.
+    fn acu_length(&self, item: &Rc<Tree>) -> Result<Option<Operand>> {
+        if !self.program.settings.acu {
+            return Ok(None);
+        }
+        let name = self.name(item)?;
+        if name.modifier.is_some() {
+            return Ok(None);
+        }
+        let Some(Target { program, definition: Definition::Item(id) }) = self.resolved(&name.node)? else { return Ok(None) };
+        let Some((up, owner)) = self.around(program) else { return Ok(None) };
+        let tables = owner.tables(id)?.len();
+        if name.subscripts.len() >= tables {
+            return Ok(None);
+        }
+        let mut subscripts = self.subscripts(&name.subscripts)?;
+        let is_table = owner.program.items[id].occurs.is_some();
+        let needs = if is_table { tables - 1 } else { tables };
+        while subscripts.len() < needs {
+            subscripts.push(Expression::Number(Decimal::new(1, 0)));
+        }
+        let place = match is_table {
+            true => owner.whole_table(id, &name.node, subscripts)?.0,
+            false => owner.place_of(Some(Definition::Item(id)), &name.node, subscripts)?,
+        };
+        Ok(Some(Operand::Item(self.seen(place, up))))
     }
 
     /// DISPLAY of LENGTH OF an item of which the length varies, such as XML-TEXT. It
@@ -921,7 +961,9 @@ impl Lowerer<'_> {
                     return error(node, "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown");
                 }
                 // An octal literal shows its number in decimal digits, measured with cobc 3.2.
-                let mut text = if text_of(node).starts_with('%') { n.value.to_string() } else { text_of(node) };
+                // So do those of ACU in binary, octal or hexadecimal, as they become a number.
+                let is_other = text_of(node).starts_with('%') || (self.program.settings.acu && text_of(node).contains('#'));
+                let mut text = if is_other { n.value.to_string() } else { text_of(node) };
                 if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
                     text.retain(|c| !matches!(c, '.' | ','));
                 }

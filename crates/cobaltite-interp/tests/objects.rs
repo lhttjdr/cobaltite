@@ -11,13 +11,16 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
-    let mut all = Vec::new();
+    let (mut all, mut trees) = (Vec::new(), Vec::new());
     for source in sources {
         let results = PARSER.with(|p| p.parse_string(source));
         assert!(results.valid, "{:?}\n{source}", results.errors);
         let rules = Rules::of(dialect);
         let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
-        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let tree = results.tree.unwrap();
+        cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
+        trees.push(tree.clone());
+        let model = cobaltite_semantics::analyze(&tree, options);
         let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true });
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
@@ -468,7 +471,7 @@ fn micro_focus_refused() {
     refused(&[&program("INVOKE A \"x\" ON EXCEPTION DISPLAY \"no\" END-INVOKE")], mf, "not supported: ON EXCEPTION of INVOKE");
     refused(&[&program("INITIALIZE A REPLACING OBJECT-REFERENCE BY N")], mf, "N is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     let one = |head: &str, class_object: &str| mf_class(head, "", class_object, "");
-    refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA");
+    refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA of ACCOUNT with BASE, whose source does not come before it");
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
 }
 
@@ -533,7 +536,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -749,7 +752,142 @@ fn micro_focus_class_extensions() {
     let itself = mf_class_of("Savings EXTEND Savings", "Savings", &all, "", "");
     refused(&[&program, &itself], mf, "the class extension SAVINGS has a name of its own, not that of the class it extends (17.3)");
     let with_data = mf_class_of("Extra EXTEND Savings WITH DATA", "Extra", &all, "", "");
-    refused(&[&program, &with_data], mf, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
+    refused(&[&program, &with_data], mf, "not supported: WITH DATA of EXTRA with SAVINGS, whose source does not come before it");
     let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
     refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
+}
+
+#[test]
+fn micro_focus_array_and_ordered_collection() {
+    // An Array "ofReferences" of two elements, at indices 1 and 2 (clarry00, clarry01, clarry02).
+    let make = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n\
+                INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                MOVE \"cherry\" TO X\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING U\n";
+    let statements = format!(
+        "{make}MOVE 2 TO L\nINVOKE Array \"ofReferences\" USING L RETURNING D\n\
+         MOVE 1 TO L\nINVOKE D \"atPut\" USING L S\nMOVE 2 TO L\nINVOKE D \"atPut\" USING L U\n\
+         INVOKE D \"at\" USING L RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"occurrencesOf\" USING T RETURNING L\nDISPLAY L\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+         INVOKE D \"first\" RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         MOVE 3 TO L\nINVOKE D \"at\" USING L RETURNING A"
+    );
+    assert_eq!(
+        mf_characters(&statements),
+        "cherry.\n+0000000001\n+0000000002\nbanana.\n\
+         L is 3, which is outside the bounds of the Array, 1 to 2, for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let statements = format!("{make}INVOKE Array \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING S");
+    assert_eq!(mf_characters(&statements), "elements cannot be added to an Array with \"add\", so it raises an exception, which ends the run as no exception handler is registered");
+    let statements = format!("{make}INVOKE Array \"ofReferences\" USING I RETURNING D\nINVOKE D \"occurrencesOf\" USING S RETURNING L");
+    assert_eq!(mf_characters(&statements), "not supported: \"occurrencesOf\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+    // An OrderedCollection, in the order of "add", "addFirst", "addLast" and the others
+    // (clordc00, cldyar00).
+    let statements = format!(
+        "{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+         INVOKE D \"add\" USING S\nINVOKE D \"addFirst\" USING U\nINVOKE D \"addLast\" USING T\n\
+         INVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"occurrencesOf\" USING T RETURNING L\nDISPLAY L\n\
+         MOVE 1 TO L\nINVOKE D \"at\" USING L RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"after\" USING U RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"removeFirst\" USING L\nINVOKE D \"first\" RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         MOVE 2 TO L\nINVOKE D \"addBeforeIndex\" USING U L\nINVOKE D \"at\" USING L RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"remove\" USING U\nINVOKE D \"includes\" USING U RETURNING R\nDISPLAY R\n\
+         INVOKE D \"capacity\" RETURNING L\nDISPLAY L\nINVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\n\
+         INVOKE D \"remove\" USING U"
+    );
+    assert_eq!(
+        mf_characters(&statements),
+        "+0000000003\n+0000000002\ncherry.\nbanana.\nbanana.\ncherry.\n000\n+0000000006\n000\n\
+         the OrderedCollection does not contain U for \"remove\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    // "you can't use "atPut" until you have added elements" (7.1).
+    let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nMOVE 1 TO L\nINVOKE D \"atPut\" USING L S");
+    assert_eq!(
+        mf_characters(&statements),
+        "L is 1, which is out of the bounds of the OrderedCollection, 1 to 0, for \"atPut\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE D \"first\" RETURNING A");
+    assert_eq!(mf_characters(&statements), "not supported: \"first\" of an empty OrderedCollection, as the class library reference does not tell what it does then");
+    // A collection in a collection would be compared by its own "equal" (clseqn0d).
+    let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE Bag \"ofReferences\" USING I RETURNING A\nINVOKE D \"add\" USING A\nINVOKE D \"includes\" USING A RETURNING R");
+    assert_eq!(mf_characters(&statements), "not supported: \"includes\" of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
+}
+
+#[test]
+fn micro_focus_class_initialization() {
+    // "Class initialization code is executed when the class is loaded by the RTS; it is only
+    // ever executed once", by the time "it receives its first message" (11.4.2): that of the
+    // class it inherits from first.
+    let started = mf_method("started", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "MOVE Started TO L");
+    let shared = "01 Started PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n    ADD 1 TO Started\n    DISPLAY \"account\"\n    EXIT PROGRAM.";
+    let account = mf_class("Account INHERITS FROM Base", shared, &started, "");
+    let all = [("Account", "account"), ("Savings", "savings"), ("Base", "base")];
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let savings = format!(
+        "CLASS-ID. Savings INHERITS FROM Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+         PROCEDURE DIVISION.\n    DISPLAY \"savings\"\n    EXIT PROGRAM.\n\
+         CLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Savings.\n"
+    );
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 H PIC 9.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let statements = "DISPLAY \"go\"\nINVOKE Account \"started\" RETURNING H\nDISPLAY H\n\
+                      INVOKE Account \"new\" RETURNING A\nINVOKE Account \"started\" RETURNING H\nDISPLAY H";
+    assert_eq!(outcome_in(&[&client(statements), &account], mf), "go\naccount\n1\n1\n");
+    let statements = "INVOKE Savings \"new\" RETURNING A\nINVOKE Savings \"started\" RETURNING H\nDISPLAY H\nINVOKE Account \"started\" RETURNING H\nDISPLAY H";
+    assert_eq!(outcome_in(&[&client(statements), &account, &savings], mf), "account\nsavings\n1\n1\n");
+    let extension = format!(
+        "CLASS-ID. Extra EXTEND Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}\n    Extra IS CLASS \"extra\".\n\
+         PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
+    );
+    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
+}
+
+#[test]
+fn micro_focus_with_data() {
+    // "WITH DATA, enables a class to access its superclass' data directly", whose definitions the
+    // Checker puts "at the start of the Object-Storage Sections for class and instance data"
+    // (11.3.2.1), so "the data item that gets updated is instanceItemA held in instance object
+    // B1's storage" (11.3.2.2).
+    let all = [("Account", "account"), ("Savings", "savings"), ("Extra", "extra"), ("Base", "base")];
+    let account_with = |head: &str| {
+        let object = [
+            "OBJECT-STORAGE SECTION.\n01 Item PIC X(5) VALUE \"start\".\n".to_string(),
+            mf_method("setItem", "LINKAGE SECTION.\n01 L PIC X(5).", " USING L", "MOVE L TO Item"),
+            mf_method("item", "LINKAGE SECTION.\n01 L PIC X(5).", " RETURNING L", "MOVE Item TO L"),
+        ];
+        mf_class_of(head, "Account", &all, "OBJECT-STORAGE SECTION.\n01 Made PIC 9 VALUE 3.\n", &object.concat())
+    };
+    let account = account_with("Account DATA IS PROTECTED INHERITS FROM Base");
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Own PIC 9 VALUE 7.\n".to_string(),
+        mf_method("show", "", "", "DISPLAY Item Own"),
+        mf_method("touch", "", "", "MOVE \"abcde\" TO Item"),
+    ];
+    let made = mf_method("made", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "MOVE Made TO L");
+    let savings = mf_class_of("Savings INHERITS FROM Account WITH DATA", "Savings", &all, &made, &object.concat());
+    let extra = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", &mf_method("peek", "", "", "DISPLAY \"peek \" Item"));
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 H PIC 9.\n01 X PIC X(5) VALUE \"hello\".\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let statements = "CALL \"extra\"\nINVOKE Savings \"new\" RETURNING A\nINVOKE A \"show\"\nINVOKE A \"setItem\" USING X\nINVOKE A \"show\"\n\
+                      INVOKE A \"touch\"\nINVOKE A \"item\" RETURNING X\nDISPLAY X\nINVOKE A \"peek\"\n\
+                      INVOKE Savings \"made\" RETURNING H\nDISPLAY H";
+    assert_eq!(outcome_in(&[&client(statements), &account, &savings, &extra], mf), "start7\nhello7\nabcde\npeek abcde\n3\n");
+    // "DATA IS PRIVATE cannot be specified explicitly or implicitly" (HRLHLHOOXT02); the class
+    // it inherits from is compiled first (15.2.1).
+    let private = account_with("Account INHERITS FROM Base");
+    refused(&[&client(""), &private, &savings], mf, "SAVINGS inherits WITH DATA from ACCOUNT, whose data is private");
+    refused(&[&client(""), &savings, &account], mf, "not supported: WITH DATA of SAVINGS with ACCOUNT, whose source does not come before it");
+    let crowded = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", "OBJECT-STORAGE SECTION.\n01 Mine PIC 9.\n");
+    refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
 }

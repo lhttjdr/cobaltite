@@ -1100,6 +1100,16 @@ fn parameterized_sections_performed_again() {
     refused("", "perform until a(1) > 2 end-perform goback.\na section(i1 as binary-long) returning r as binary-long.\nmove i1 to r.", "as a function in PERFORM");
 }
 
+/// ADDRESS OF a parameter of a parameterized section is the address of the argument BY
+/// REFERENCE, and of the copy BY CONTENT, which has storage of its own.
+#[test]
+fn addresses_of_parameters_of_sections() {
+    let data = "01 g pic x(4) value 'abcd'.\n01 h pic x(4) value 'efgh'.\n01 pp pointer.\n01 pn redefines pp pic 9(9) comp-5.\n01 t4 typedef pic x(4).";
+    let procedure = "set pp to address of g display pn perform a(reference g) perform a(content h) perform a(reference h) goback.\n\
+                     a section(reference k as t4).\nset pp to address of k display pn ' ' k.";
+    check(data, procedure, "0000065536\n0000065536 abcd\n0000065568 efgh\n0000065600 efgh\n");
+}
+
 /// TRUNC"ACU": a MOVE to COMP-5 cuts in decimal (the notes of Visual COBOL 12.0), and COMP is
 /// as with TRUNC"ANSI", the truncation of ACUCOBOL-GT without options.
 #[test]
@@ -1146,6 +1156,35 @@ fn comp_2_as_decimal() {
     assert_eq!(execute("COMP2\"DECIMAL\" SIGN\"ACU\"", data, procedure), shown_after("B"));
     let errors = lowered_as(&fixed("COMP2\"DECIMAL\" SIGN\"VAX\"", data, procedure), SourceFormat::FIXED, None).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("SIGN\"VAX\", whose signs no manual tells")), "{errors:?}");
+}
+
+/// The extensions of ACUCOBOL-GT which ACU allows (GUID-E09B1605): LENGTH OF a table
+/// without its subscript is the whole table, H"..." is X"...", and B#, O#, X# and H#
+/// write numbers. Floating-point literals, which it keeps as USAGE DOUBLE, are refused.
+#[test]
+fn acu_extensions() {
+    let lower = |set: &str, data: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let data = "01 MY-DATA.\n   03 MY-TABLE OCCURS 20 TIMES.\n      05 MY-ELEMENT-1 PIC X(10).\n      05 MY-ELEMENT-2 PIC 99.\n\
+                01 DATA-SIZE PIC 9(4).\n01 HX PIC XX.\n01 N PIC 9(10).\n78 WHOLE VALUE LENGTH OF MY-TABLE.";
+    let procedure = "    MOVE LENGTH OF MY-ELEMENT-1 TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE LENGTH OF MY-TABLE TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE LENGTH OF MY-TABLE(1) TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE WHOLE TO DATA-SIZE DISPLAY DATA-SIZE\n    MOVE H\"4142\" TO HX DISPLAY HX\n    \
+                     MOVE B#11111111 TO N DISPLAY N\n    MOVE O#377 TO N DISPLAY N\n    MOVE X#00FF TO N DISPLAY N\n    DISPLAY H#FF";
+    let wanted = "0010\n0240\n0012\n0240\nAB\n0000000255\n0000000255\n0000000255\n255\n";
+    // ACU sets DISPLAY"CRT", which needs a screen.
+    for set in ["ACU DISPLAY\"CONSOLE\"", "DIALECT\"ACU\" DISPLAY\"CONSOLE\""] {
+        assert_eq!(shown(lower(set, data, procedure)), wanted, "{set}");
+    }
+    let refused = |set: &str, procedure: &str, expected: &str| {
+        let errors = lower(set, data, procedure).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("ACU", "    MOVE 0.3E0 TO N", "a floating-point literal with ACU");
+    refused("ACU", "    MOVE X#100000000 TO N", "more than 4294967295");
+    refused("ACU", "    MOVE X#FG TO N", "not a number in base 16");
+    refused("MFSYNC", "    MOVE LENGTH OF MY-TABLE TO DATA-SIZE", "needs 1 subscripts, not 0");
+    refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
 }
 
 /// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
