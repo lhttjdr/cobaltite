@@ -222,10 +222,10 @@ impl Display for Operation {
             Operation::MessageCount { cd } => write!(f, "count messages by {cd}"),
             Operation::DisplayOnScreen(all) => {
                 write!(f, "display on the screen")?;
-                all.iter().try_for_each(|s| write!(f, " {s}"))
+                all.iter().try_for_each(|s| write!(f, " {}", ShowingOf(s)))
             }
             Operation::AcceptOnScreen(form) => {
-                write!(f, "accept on the screen {}", form.fields)?;
+                write!(f, "accept on the screen {}", ShowingOf(&form.fields))?;
                 optional(f, "status", &form.status)?;
                 optional(f, "cursor", &form.cursor)
             }
@@ -257,30 +257,34 @@ fn optional<T: Display>(f: &mut Formatter, word: &str, x: &Option<T>) -> Result 
     x.iter().try_for_each(|x| write!(f, " {word} {x}"))
 }
 
-impl Display for Showing {
+/// For the display of what is on the screen, whose types are not of this crate.
+struct ShowingOf<'a>(&'a Showing);
+struct PieceOf<'a>(&'a Piece);
+
+impl Display for ShowingOf<'_> {
     fn fmt(&self, f: &mut Formatter) -> Result {
-        match &self.at {
+        match &self.0.at {
             Corner::First => write!(f, "at the start")?,
             Corner::Behind => write!(f, "behind it")?,
             Corner::Packed(p) => write!(f, "at {p}")?,
             Corner::Numbers(line, column) => write!(f, "at {line}, {column}")?,
         }
         write!(f, " [")?;
-        for (i, p) in self.pieces.iter().enumerate() {
-            write!(f, "{}{p}", if i > 0 { "; " } else { "" })?;
+        for (i, p) in self.0.pieces.iter().enumerate() {
+            write!(f, "{}{}", if i > 0 { "; " } else { "" }, PieceOf(p))?;
         }
         write!(f, "]")
     }
 }
 
-impl Display for Piece {
+impl Display for PieceOf<'_> {
     fn fmt(&self, f: &mut Formatter) -> Result {
         let step = |f: &mut Formatter, name: &str, s: &Option<Step>| match s {
             None => Ok(()),
             Some(Step::To(n)) => write!(f, "{name} {n} "),
             Some(Step::By(n)) => write!(f, "{name} plus {n} "),
         };
-        match &self.spot {
+        match &self.0.spot {
             Spot::Offset(0) => {}
             Spot::Offset(n) => write!(f, "{n} on ")?,
             Spot::Grid { line, column } => {
@@ -288,7 +292,7 @@ impl Display for Piece {
                 step(f, "column", column)?;
             }
         }
-        match &self.what {
+        match &self.0.what {
             What::Nothing => write!(f, "nothing")?,
             What::Text { from, size } => {
                 write!(f, "{from}")?;
@@ -302,22 +306,22 @@ impl Display for Piece {
                 i.to.iter().try_for_each(|p| write!(f, " to {p}"))?;
             }
         }
-        optional(f, "foreground", &self.colours.foreground)?;
-        optional(f, "background", &self.colours.background)?;
+        optional(f, "foreground", &self.0.colours.foreground)?;
+        optional(f, "background", &self.0.colours.background)?;
         let flags = [
-            (self.colours.is_bright == Some(true), "bright"),
-            (self.colours.is_bright == Some(false), "dark"),
-            (self.colours.blinks, "blinking"),
-            (self.colours.is_reverse, "reverse"),
-            (self.colours.is_underlined, "underlined"),
-            (self.blank == Some(Blank::Screen), "blank screen"),
-            (self.blank == Some(Blank::Line), "blank line"),
-            (self.erase == Some(Erase::Screen), "erase screen"),
-            (self.erase == Some(Erase::Line), "erase line"),
-            (self.has_bell, "bell"),
+            (self.0.colours.is_bright == Some(true), "bright"),
+            (self.0.colours.is_bright == Some(false), "dark"),
+            (self.0.colours.blinks, "blinking"),
+            (self.0.colours.is_reverse, "reverse"),
+            (self.0.colours.is_underlined, "underlined"),
+            (self.0.blank == Some(Blank::Screen), "blank screen"),
+            (self.0.blank == Some(Blank::Line), "blank line"),
+            (self.0.erase == Some(Erase::Screen), "erase screen"),
+            (self.0.erase == Some(Erase::Line), "erase line"),
+            (self.0.has_bell, "bell"),
         ];
         flags.iter().filter(|x| x.0).try_for_each(|x| write!(f, " {}", x.1))?;
-        self.control.iter().try_for_each(|c| write!(f, " control {c}"))
+        self.0.control.iter().try_for_each(|c| write!(f, " control {c}"))
     }
 }
 

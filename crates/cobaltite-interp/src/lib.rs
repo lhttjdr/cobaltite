@@ -45,7 +45,8 @@ use cobaltite_runtime::{
 pub use cobaltite_description::moment;
 pub use described::Described;
 use pointers::Callable;
-pub use screens::{Terminal, Waited};
+pub use cobaltite_runtime::screen::{Terminal, Waited};
+use cobaltite_description::screens::Screens;
 pub use sql::Statement;
 
 /// Why a program did not come to its end.
@@ -288,7 +289,7 @@ struct Machine<'a> {
     /// CDs it is, after the first statement.
     terminals: cobaltite_mcs::cd::Terminals,
     terminal: Option<&'a mut dyn Terminal>,
-    on_screen: screens::OnScreen,
+    on_screen: cobaltite_description::screens::OnScreen,
     arguments: Vec<String>,
     changed: outside::Changed,
     objects: Vec<objects::Instance>,

@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Screens;
+use cobaltite_runtime::screen::program as generic;
 use cobaltite_runtime::screen::{can_edit, FieldOptions};
 use cobaltite_runtime::{figurative_bytes, Decimal, Figurative, Kind, Repr, SignPlace};
 use cobaltite_semantics::{Category, Definition, ItemId, OtherName, Target};
@@ -26,128 +27,26 @@ const MAX_SIZE: usize = 8191;
 /// Longer numbers are typed in another way.
 const MAX_FIXED: usize = 32;
 
+pub use cobaltite_runtime::screen::program::{Blank, Erase};
+
+impl generic::Parts for crate::cics::InProgram {
+    type Text = Operand;
+    type Number = Expression;
+    type Item = Place;
+}
+
 /// What one operand of DISPLAY does, or all of ACCEPT.
-#[derive(Debug)]
-pub struct Showing {
-    pub at: Corner,
-    pub pieces: Vec<Piece>,
-}
-
-/// Where it starts.
-#[derive(Debug)]
-pub enum Corner {
-    /// The upper left corner.
-    First,
-    /// Where the operand before it in the same statement ended.
-    Behind,
-    /// An item with the line in its first half, and the column in the other one.
-    Packed(Place),
-    /// The line and the column, see [`cobaltite_runtime::screen::Screen::place`].
-    Numbers(Expression, Expression),
-}
-
-/// An item on the screen, or something else which happens at a place.
-#[derive(Debug)]
-pub struct Piece {
-    pub spot: Spot,
-    /// How many columns it takes, for what is placed by its end. Only if it is in a
-    /// [`Spot::Grid`].
-    pub size: usize,
-    pub what: What,
-    pub colours: Colours,
-    pub blank: Option<Blank>,
-    pub erase: Option<Erase>,
-    pub has_bell: bool,
-    /// The item of the CONTROL clause, whose words change those of the clauses
-    /// when the item is shown or typed (HRLHLHPDF509).
-    pub control: Option<Place>,
-}
-
-#[derive(Debug)]
-pub enum Spot {
-    /// So many columns after the start.
-    Offset(usize),
-    /// By the clauses of the SCREEN SECTION. Without `line` it is the current one,
-    /// and without both it is right behind the item before.
-    Grid { line: Option<Step>, column: Option<Step> },
-}
-
-#[derive(Clone, Debug)]
-pub enum Step {
-    To(Expression),
-    /// From the end of the item before.
-    By(Expression),
-}
-
-#[derive(Debug)]
-pub enum What {
-    /// It only has a place.
-    Nothing,
-    /// With a size it is cut off or filled with spaces; a figurative constant is
-    /// repeated.
-    Text { from: Operand, size: Option<Expression> },
-    ClearToEnd,
-    ClearToEndOfLine,
-    ClearAll,
-    /// What is typed.
-    Field(Box<Input>),
-}
-
-#[derive(Debug)]
-pub struct Input {
-    /// What is edited.
-    pub place: Place,
-    /// For an item of the SCREEN SECTION: what gets it if something was typed.
-    pub to: Vec<Place>,
-    pub options: FieldOptions,
-}
-
-/// Those which are not told are as they were there, or in the SCREEN SECTION as
-/// after BLANK SCREEN.
-#[derive(Clone, Debug, Default)]
-pub struct Colours {
-    /// A literal can be up to 15. That of an item is taken modulo 8.
-    pub foreground: Option<Expression>,
-    pub background: Option<Expression>,
-    pub is_bright: Option<bool>,
-    pub blinks: bool,
-    pub is_reverse: bool,
-    pub is_underlined: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Blank {
-    Screen,
-    Line,
-}
-
-/// Up to the end of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Erase {
-    Screen,
-    Line,
-}
-
+pub type Showing = generic::Showing<crate::cics::InProgram>;
+pub type Corner = generic::Corner<crate::cics::InProgram>;
+pub type Piece = generic::Piece<crate::cics::InProgram>;
+pub type Spot = generic::Spot<crate::cics::InProgram>;
+pub type Step = generic::Step<crate::cics::InProgram>;
+pub type What = generic::What<crate::cics::InProgram>;
+pub type Input = generic::Input<crate::cics::InProgram>;
+pub type Colours = generic::Colours<crate::cics::InProgram>;
 /// ACCEPT. Fails if it was ended by a key for that.
-#[derive(Debug)]
-pub struct Form {
-    pub fields: Showing,
-    /// CRT STATUS
-    pub status: Option<Place>,
-    /// CURSOR
-    pub cursor: Option<Place>,
-    pub comma_is_point: bool,
-    /// Seconds, only for GnuCOBOL.
-    pub timeout: Option<Expression>,
-}
-
-/// A routine of the runtime system for the screen and the keyboard, which is called
-/// by a number.
-#[derive(Debug)]
-pub enum ScreenCall {
-    /// X"AF" with the function 1: switches some keys on or off.
-    Keys { function: Place, group: Place },
-}
+pub type Form = generic::Form<crate::cics::InProgram>;
+pub type ScreenCall = generic::ScreenCall<crate::cics::InProgram>;
 
 /// What a statement or a clause tells of an item.
 #[derive(Clone, Default)]
