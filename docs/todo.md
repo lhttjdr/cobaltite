@@ -383,6 +383,11 @@ no longer reserved is reported. Left out:
   To fix it, the text would have to be read before it is split into tokens, which only the parser can do, as
   it depends on `$SET OSVS` and on where NOTE is.
 
+`ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` in `$SET` of Micro Focus are refused by `options.rs`, as they are in
+no list there, although their pages say that they only change the reserved words. Taking them would be a change of
+the grammars: `Dialect::with_directives` applies them to the words of GnuCOBOL only, and for Micro Focus it goes by
+`WordDirectives`.
+
 Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
 `sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
 COBOL 4.1, of which 279 files are there. Not fetched at all: Net Express 3.1 (but two pages), 4.0, 5.0, 5.0 WrapPack 3,
@@ -494,8 +499,13 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
-  not in its lists in `options.rs`.
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and
+  others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the page of its dialect
+  which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
+  does not tell enough about, and for the file statuses which ISO 2002 adds. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`
+  or `SIGN"EBCDIC"`, for which the manuals we have do not tell what the compiler does. `DIALECT"RM"` is refused, as its page
+  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,

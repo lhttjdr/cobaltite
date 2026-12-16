@@ -42,6 +42,8 @@ const MAX_MEMORY: u64 = 1 << 31;
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
     pub id: sem::ProgramId,
+    /// The names of all programs of the source.
+    pub programs_named: Vec<&'a str>,
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
@@ -223,6 +225,7 @@ fn program<'a>(
     let l = lowerer.insert(Lowerer {
         program: p,
         id,
+        programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,
         outer_files: Vec::new(),
