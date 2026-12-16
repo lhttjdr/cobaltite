@@ -160,7 +160,11 @@ impl Lowerer<'_> {
         }
         let describes = described.map(|d| self.descriptor(&d).map(Box::new)).transpose()?;
         let (mut uses, mut into) = (Vec::new(), Vec::new());
-        self.hosts(&s, false, &mut uses, &mut into)?;
+        if s.is_node_named("plsqlBlockStatement") {
+            self.block_hosts(&s, &mut uses)?;
+        } else {
+            self.hosts(&s, false, &mut uses, &mut into)?;
+        }
         let rows = self.sql_rows(&s, &uses, &into)?;
         let action = match s.name().unwrap_or_default() {
             "describeStatement" => {
@@ -174,7 +178,8 @@ impl Lowerer<'_> {
                 SqlAction::Describe { name: name.unwrap_or_default().replace(' ', "") }
             }
             "associateLocatorsStatement" | "allocateCursorStatement" | "includeStatement" => return unsupported(&s),
-            "callStatement" => SqlAction::Call,
+            // A block of PL/SQL can set its host variables as well, as a procedure can.
+            "callStatement" | "plsqlBlockStatement" => SqlAction::Call,
             "prepareStatement" => SqlAction::Prepare { name: upper(&*part(&s, "identifier")?), from: self.dynamic(&s, "FROM")? },
             "executeStatement" => SqlAction::ExecutePrepared { name: upper(&*part(&s, "identifier")?) },
             "executeImmediateStatement" => SqlAction::ExecuteImmediate { from: self.dynamic(&s, "IMMEDIATE")? },
@@ -591,6 +596,26 @@ impl Lowerer<'_> {
     }
 
     // -- host variables ------------------------------------------------------
+
+    /// Those of a block of PL/SQL, each once. All have a colon: a name without one is of PL/SQL.
+    /// Which of them the block sets is only told by the description, as for CALL.
+    fn block_hosts(&self, node: &Rc<Tree>, uses: &mut Vec<Host>) -> Result<()> {
+        for c in node.children().into_iter().filter(|c| c.is_node()) {
+            if !c.is_node_named("hostParameterSpecification") {
+                self.block_hosts(&c, uses)?;
+                continue;
+            }
+            for h in self.host(&c)? {
+                if h.occurs.is_some() {
+                    return error(&c, format!("not supported: {}, as a table in a block of PL/SQL", text_of(&c)));
+                }
+                if !uses.iter().any(|u| u.name == h.name) {
+                    uses.push(h);
+                }
+            }
+        }
+        Ok(())
+    }
 
     /// `is_target`: those in the node get a value.
     fn hosts(&self, node: &Rc<Tree>, is_target: bool, uses: &mut Vec<Host>, into: &mut Vec<Host>) -> Result<()> {

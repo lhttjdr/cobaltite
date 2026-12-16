@@ -186,6 +186,7 @@ the file, and with `repeat = true` for all from then on.
 | `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
+| `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."` |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
 
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a

@@ -746,22 +746,30 @@ fn joined(name: &Rc<Tree>) -> String {
 /// The tables which an EXEC SQL statement names in its text, each with what is done
 /// with it: the kind of the statement, as `INSERT`, for the table which it changes, and
 /// `SELECT` for those which it reads from. A cursor is declared with a `SELECT`. Not the
-/// tables of SQL which is put together at run time.
+/// tables of SQL which is put together at run time. Those of a block of PL/SQL are those of
+/// the statements of SQL in it.
 pub fn sql_tables(exec: &Rc<Tree>) -> Vec<(String, String)> {
     let Some(s) = first_below(exec, "sqlStatement").and_then(|s| s.children().into_iter().find(|c| c.is_node() && !c.is_node_named("atDatabase"))) else {
         return Vec::new();
     };
+    let statements = match s.is_node_named("plsqlBlockStatement") {
+        true => s.children_named("plsqlSql").iter().filter_map(|p| p.children().into_iter().find(|c| c.is_node())).collect(),
+        false => vec![s],
+    };
+    let mut out: Vec<(String, String)> = statements.iter().flat_map(statement_tables).collect();
+    out.dedup();
+    out
+}
+
+fn statement_tables(s: &Rc<Tree>) -> Vec<(String, String)> {
     let kind = s.name().unwrap_or_default().trim_end_matches("Statement");
     let verb = match kind {
         "declareCursor" => "SELECT".to_string(),
         _ => kind.chars().flat_map(|c| if c.is_uppercase() { vec![' ', c] } else { vec![c.to_ascii_uppercase()] }).collect(),
     };
-    let mut out: Vec<(String, String)> = tables(exec)
-        .into_iter()
-        .map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() }))
-        .collect();
-    out.dedup();
-    out
+    // The node of INSERT is the one with the table which it changes.
+    let around = s.parent().unwrap_or_else(|| s.clone());
+    tables(&around).into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect()
 }
 
 /// The tables in an SQL statement. Those which WITH defines are not any.

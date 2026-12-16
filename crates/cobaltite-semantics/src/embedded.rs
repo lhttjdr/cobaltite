@@ -46,8 +46,9 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
     for c in node.children() {
         match c.name().unwrap_or_default() {
             "" => {}
-            // For another precompiler it is not a name.
-            "bareHostParameterSpecification" if !pro_cobol => {}
+            // For another precompiler it is not a name, nor in a block of PL/SQL, which has its
+            // own variables.
+            "bareHostParameterSpecification" if !pro_cobol || within.iter().any(|w| w == "plsqlBlockStatement") => {}
             "hostLabel" => out.push(HostName {
                 node: c.clone(),
                 qualifiers: Vec::new(),
@@ -78,8 +79,9 @@ fn sql_access(within: &[String]) -> Access {
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
         _ if is("executeInto") => Access::Write,
-        // Only the procedure knows which of its parameters it sets.
-        _ if is("callStatement") || is("descriptorName") => Access::Any,
+        // Only the procedure knows which of its parameters it sets, and the block of PL/SQL which
+        // of its host variables.
+        _ if is("callStatement") || is("plsqlBlockStatement") || is("descriptorName") => Access::Any,
         _ => Access::Read,
     }
 }

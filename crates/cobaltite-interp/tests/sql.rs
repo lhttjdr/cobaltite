@@ -841,3 +841,22 @@ fn databases_of_pro_cobol() {
     refused("SQL{AT REMOTE DECLARE S1 STATEMENT}. SQL{AT OTHER EXECUTE S1}.", "not supported: AT OTHER, as the statement is declared at a database as well");
     refused("SQL{AT :NAMES DELETE FROM T1}.", "not supported: AT :NAMES, as its host variable is not one item");
 }
+
+/// Pro*COBOL: a block of PL/SQL is executed as CALL is, and the description tells which of its
+/// host variables it sets; a name without a colon in it is a variable of PL/SQL (G E-28, chapter 6).
+#[test]
+fn blocks_of_pl_sql() {
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
+        ((out, result), d)
+    };
+    let block = "MOVE 7 TO N MOVE 'x' TO NAME. SQL{EXECUTE BEGIN SELECT NAME INTO :NAME FROM CUST WHERE N = :N; :N := :N + 1; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("EXECUTE BEGIN SELECT NAME INTO :NAME FROM CUST ...", "with = { N = 7 }\nsqlcode = 0\n[sql.sets]\nNAME = 'ABC'\nN = 8");
+    let (shown, d) = run(&toml, block);
+    assert_eq!(shown, ("ABC  +0008+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string())), (":N".to_string(), Some("7".to_string()))]);
+    let local = "SQL{EXECUTE DECLARE V NUMBER; BEGIN SELECT PRICE INTO V FROM CUST; END;}. DISPLAY SQLCODE.";
+    assert_eq!(run("other-sql = { sqlcode = -6550 }", local).0, ("-0000006550\n".to_string(), Ok(0)));
+    let errors = lowered_for(&source("SQL{EXECUTE BEGIN UPDATE T SET A = :NAMES; END;}."), true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: :NAMES, as a table in a block of PL/SQL")), "{errors:?}");
+}

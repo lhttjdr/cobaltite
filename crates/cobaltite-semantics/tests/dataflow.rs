@@ -365,3 +365,17 @@ fn databases_of_at() {
     oracle(&run, "A>EMP at REMOTE");
     oracle(&format!("A. {} {}", sql("DECLARE REMOTE DATABASE"), sql("DELETE FROM EMP")), "A>EMP");
 }
+
+/// Pro*COBOL: the tables of the statements of SQL in a block of PL/SQL (G E-28, chapter 6). A
+/// name without a colon there is a variable of PL/SQL.
+#[test]
+fn blocks_of_pl_sql() {
+    let block = "EXECUTE DECLARE N NUMBER; BEGIN SELECT A INTO N FROM DEPT WHERE B = :X; \
+        IF N > 0 THEN UPDATE EMP SET SAL = :N WHERE C = N; ELSE INSERT INTO LOG VALUES (N); END IF; \
+        DELETE FROM OLD; END;";
+    check_for(&format!("A. EXEC SQL {block} END-EXEC."), &[], "A<DEPT A>EMP A>LOG A>OLD", true);
+    let exec = parse_sql(block).unwrap();
+    let found = dataflow::sql_tables(&exec);
+    let expected = [("DEPT", "SELECT"), ("EMP", "UPDATE"), ("LOG", "INSERT"), ("OLD", "DELETE")];
+    assert_eq!(found, expected.map(|(t, v)| (t.to_string(), v.to_string())));
+}

@@ -39,6 +39,7 @@ def sqlStatement =
     | setStatement
     | getDiagnosticsStatement
     | prepareStatement
+    | plsqlBlockStatement
     | executeImmediateStatement
     | executeStatement
     | describeStatement
@@ -814,6 +815,35 @@ def prepareStatement =
       INTO ( descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
            | unknown: --> FROM
            )
+  end
+end
+
+# An anonymous block of PL/SQL, which Pro*COBOL takes as one statement (E-28, ch. 6). Only the
+# statements of SQL in it are known, so that their tables are found, and its host variables;
+# each statement of SQL is walled at its semicolon, or at the parenthesis which closes a query
+# in PL/SQL, as `FOR R IN (SELECT ...) LOOP`, so that it does not take the PL/SQL after it.
+def plsqlBlockStatement =                            # [Pro*COBOL E-28]
+    EXECUTE (%at (DECLARE | BEGIN))
+    ( plsqlSql
+    | hostParameterSpecification
+    | plsql: _
+    )*
+
+  where def plsqlSql =
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+            <{ leftBracketTrigraph } { rightBracketTrigraph }>
+          ( ( selectStatement
+            | withSelectStatement
+            | insertStatement
+            | updateStatement
+            | deleteStatement
+            | mergeStatement
+            | lockTableStatement
+            ) %upto { %notnested (';' | ')') } )
+      )
   end
 end
 
