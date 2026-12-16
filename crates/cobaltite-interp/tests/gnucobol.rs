@@ -44,6 +44,16 @@ fn outcome(source: &str, dialect: Dialect, mut input: &[u8]) -> String {
     text
 }
 
+/// A path in the temporary folder which no other call gives. The tests of
+/// this file run as threads of one process, so the process id alone does not
+/// keep two tests from writing one file: `rewritten_lines` once read a record
+/// with X'FF' which another test was writing.
+fn temporary(name: &str) -> std::path::PathBuf {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-{n}-{name}", std::process::id()))
+}
+
 fn source(data: &str, procedure: &str) -> String {
     format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
@@ -355,7 +365,7 @@ fn calls() {
 /// Relative files keep all of the area, and so do the records for SORT.
 #[test]
 fn areas_of_relative_files_and_sort() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-r", std::process::id()));
+    let file = temporary("r");
     let text = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
         SELECT R ASSIGN TO '{}' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N STATUS S.\nSELECT W ASSIGN TO 'w'.\n\
@@ -382,7 +392,7 @@ fn areas_of_relative_files_and_sort() {
 #[test]
 fn two_descriptions_of_one_file() {
     for (organization, key) in [("RELATIVE", "RELATIVE KEY"), ("INDEXED", "RECORD KEY")] {
-        let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-2{organization}", std::process::id()));
+        let file = temporary(&format!("2{organization}"));
         let text = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
             SELECT F1 ASSIGN TO {file:?} ORGANIZATION {organization} ACCESS DYNAMIC {key} K1 STATUS S1.\n\
@@ -418,7 +428,7 @@ fn two_descriptions_of_one_file() {
 /// of a relative file gives the part which fits, with 00.
 #[test]
 fn files_without_names_and_longer_records() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-long", std::process::id())).display().to_string();
+    let file = temporary("long").display().to_string();
     let text = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
         SELECT OPTIONAL C ASSIGN TO NC FILE STATUS FS.\nSELECT L ASSIGN TO NC LINE SEQUENTIAL FILE STATUS FS.\n\
@@ -445,7 +455,7 @@ fn files_without_names_and_longer_records() {
 #[test]
 fn directories_and_missing_ones() {
     let directory = std::env::temp_dir().display().to_string();
-    let missing = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-none", std::process::id())).join("x").display().to_string();
+    let missing = temporary("none").join("x").display().to_string();
     let program = |optional: &str, path: &str, organization: &str, procedure: &str| {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
@@ -487,7 +497,7 @@ fn directories_and_missing_ones() {
 /// of cobc 3.2.
 #[test]
 fn rewritten_lines() {
-    let path = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-lines", std::process::id()));
+    let path = temporary("lines");
     std::fs::write(&path, b"abcd\nef\r\nghijklm\nst\nuv\nno").unwrap();
     let text = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
@@ -513,7 +523,7 @@ fn rewritten_lines() {
 /// there is none, so the program ends with an error.
 #[test]
 fn declaratives_of_closed_files() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-d", std::process::id()));
+    let file = temporary("d");
     let text = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
         SELECT A ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 AR PIC X(4).\nPROCEDURE DIVISION.\n\
@@ -646,7 +656,7 @@ END PROGRAM M.
 /// is further in. For IBM it is the other way round.
 #[test]
 fn global_files() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-g", std::process::id()));
+    let file = temporary("g");
     let text = GLOBAL_FILES.replace('@', &file.display().to_string());
     let both = "abc\nend\ndA 46\ndA 42\nn1 dO 42\nafter b\n";
     assert_eq!(outcome(&text, Dialect::GnuCobol, b""), format!("{both}dI 42\nn1\nback abc00\ndA 41\n41\n"));
@@ -745,7 +755,7 @@ fn two_programs(all: [[&str; 4]; 2]) -> String {
 /// They are open for all programs which have them, with the same record.
 #[test]
 fn external_files() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-x", std::process::id()));
+    let file = temporary("x");
     let select = "SELECT F ASSIGN TO '@' STATUS S.";
     let fd = "FD F EXTERNAL.\n01 R PIC X(4).";
     let run = |all: [[&str; 4]; 2], dialect: Dialect| {
@@ -816,7 +826,7 @@ fn external_files() {
 /// SORT leaves out files which it cannot open. For IBM that is an error.
 #[test]
 fn sorting_without_files() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-s", std::process::id()));
+    let file = temporary("s");
     let text = format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
         SELECT A ASSIGN TO '{0}'.\nSELECT B ASSIGN TO '{0}.none' STATUS S.\nSELECT C ASSIGN TO '{0}.none/c'.\nSELECT W ASSIGN TO 'w'.\n\
@@ -842,7 +852,7 @@ fn sorting_without_files() {
 
 #[test]
 fn files() {
-    let folder = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}", std::process::id()));
+    let folder = temporary("files");
     std::fs::create_dir_all(&folder).unwrap();
     let path = |name: &str| format!("{}/{name}", folder.display()).replace('\\', "/");
     let text = format!(
@@ -1364,7 +1374,7 @@ fn altered_paragraphs() {
 
 #[test]
 fn closing_for_good_and_tapes() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-c", std::process::id()));
+    let file = temporary("c");
     let text = |kind: &str, procedure: &str| format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT A ASSIGN TO '{}' {kind} STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 R PIC X(4).\n\
@@ -1441,7 +1451,7 @@ fn corresponding() {
 
 #[test]
 fn optional_files() {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-o", std::process::id()));
+    let file = temporary("o");
     let text = |kind: &str, procedure: &str| format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT OPTIONAL A ASSIGN TO '{}' {kind} STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD A.\n01 R.\n05 K PIC X.\n05 L PIC X.\n\
@@ -1495,7 +1505,7 @@ fn optional_files() {
 /// DELETE and REWRITE of relative records which are not there, as cobc 3.2 has them.
 #[test]
 fn relative_records_which_are_missing() {
-    let file = std::env::temp_dir().join(format!("cobaltite-room-{}", std::process::id()));
+    let file = temporary("room");
     let text = |access: &str, procedure: &str| {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
@@ -1604,7 +1614,7 @@ fn names_for_devices() {
     let text = source(data, "ACCEPT X DISPLAY X(1:2) X(81:2) X(161:2) '.'.");
     assert_eq!(outcome(&text, Dialect::Ibm, b"ab\ncd\n"), "abcd  .\n");
 
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-d", std::process::id()));
+    let file = temporary("d");
     let text = |names: &str, advancing: &str| format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{names}.\n\
          INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
@@ -1669,7 +1679,7 @@ fn classes_of_characters() {
 /// A file F with this description and SELECT, and what is in it after the
 /// program, with `/` for the end of a line. `!` displays the FILE STATUS.
 fn with_file(name: &str, (kind, fd): (&str, &str), procedure: &str, dialect: Dialect) -> (String, String) {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-{name}-{dialect:?}", std::process::id()));
+    let file = temporary(&format!("{name}-{dialect:?}"));
     let _ = std::fs::remove_file(&file);
     let text = with_file_text(&file.display().to_string(), kind, fd, procedure);
     let shown = outcome(&text, dialect, b"").replace('\n', " ");
@@ -1727,7 +1737,7 @@ fn control_characters_in_lines() {
     let ibm = outcome(&write_lines(write), Dialect::Ibm, b"");
     assert_eq!(ibm.replace('\n', " "), "00 00 00 00 ");
 
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-control", std::process::id()));
+    let file = temporary("control");
     std::fs::write(&file, b"a\x01c\na\tc\na\x0Cc\nabc\x00\nabc\n").unwrap();
     let read = "OPEN INPUT F PERFORM 6 TIMES READ F! END-PERFORM CLOSE F.";
     let text = with_file_text(&file.display().to_string(), "LINE SEQUENTIAL", ".\n01 R PIC X(3).", read);
@@ -1737,7 +1747,7 @@ fn control_characters_in_lines() {
 }
 
 fn write_lines(procedure: &str) -> String {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-lines", std::process::id()));
+    let file = temporary("lines");
     with_file_text(&file.display().to_string(), "LINE SEQUENTIAL", ".\n01 R PIC X(3).", procedure)
 }
 
@@ -2016,7 +2026,7 @@ fn items_after_variable_tables() {
 
 /// One program with one file, which is not there before and after.
 fn shown_in_file(name: &str, source: &str) -> String {
-    let file = std::env::temp_dir().join(format!("cobaltite-gnucobol-{}-{name}", std::process::id()));
+    let file = temporary(name);
     let shown = outcome(&source.replace("FILE'", &format!("{}'", file.display())), Dialect::GnuCobol, b"");
     let _ = std::fs::remove_file(&file);
     shown
