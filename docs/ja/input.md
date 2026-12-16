@@ -54,7 +54,7 @@ WS-RATE = 1.0825
 | `communication` | `CD` を持つプログラムには `--mcs` が必要です | 後述を参照してください |
 | `sql` | SQL を実行するとエラーになります | 後述を参照してください |
 | `other-sql` | `sql` に応答のない SQL はエラーになります | 後述を参照してください |
-| `not-found` | 100。`--sql oracle` では 1403 | 行がない（残っていない）場合の `SQLCODE`。1403 は Pro\*COBOL のオプション END_OF_FETCH の既定値です（Pro\*COBOL Programmer's Guide 10.2、14-14） |
+| `not-found` | 100。`--sql oracle` では END_OF_FETCH の値：1403、MODE=ANSI では 100 | 行がない（残っていない）場合の `SQLCODE`。下の Pro\*COBOL のオプションを参照（Pro\*COBOL Programmer's Guide 10.2、14-14） |
 
 プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
 
@@ -212,6 +212,21 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 `COMMIT` の後の `WITH HOLD` のないカーソル、および `ROLLBACK` の後のすべてのカーソルは、データベースによって閉じられることも閉じられないこともあります。そのため、その時点の `FETCH` には専用のエントリが必要です。同じ理由で、開いているカーソルを開くとエラーになります。
 
 `SQLCA` の登録集は、`--preprocess` で見つからなければならず、組み込みのものには `--sql` が必要です。`--sql hirdb` では、HiRDB のプリプロセッサが追加するので、登録集なしで存在し、すべてのプログラムで同じものです。アドレスが 64 ビットの方言では拒否します。そこでは数値がオペレーティングシステムに依存するからです。
+
+### Pro*COBOL のオプション
+
+プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します： `--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
+
+| オプション | 変わること |
+|---|---|
+| `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、 `SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
+| `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
+| `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。 |
+| `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
+| `DYNAMIC`、 `TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
+| `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
+
+リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には何もしないオプションしか書けません。上の表のオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 
 ## 動的 SQL を見つける
 

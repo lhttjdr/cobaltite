@@ -33,6 +33,7 @@ mod layout;
 mod never;
 mod options;
 pub mod picture;
+pub mod pro_cobol;
 mod resolve;
 pub mod storage;
 mod syntax;
@@ -64,6 +65,8 @@ pub struct Options {
     /// Whether the SQL is for Pro*COBOL, which takes some host variables
     /// without a colon.
     pub pro_cobol: bool,
+    /// The options of its precompiler, if it is for Pro*COBOL.
+    pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// Items without a VALUE clause have a value from the start, as with
     /// GnuCOBOL.
     pub initialized: bool,
@@ -83,7 +86,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, initialized: false, transactions: Arc::default(), directives: Arc::default() }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default() }
     }
 }
 
@@ -100,6 +103,8 @@ pub struct Model {
     pub sqlca: AddedSqlca,
     /// Its SQL is for Pro*COBOL, of Oracle.
     pub pro_cobol: bool,
+    /// The options of the precompiler of Pro*COBOL.
+    pub oracle: cobaltite_rules::oracle::OracleOptions,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -597,6 +602,7 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
     model.pro_cobol = options.pro_cobol;
+    model.oracle = options.oracle;
     build::programs(tree, &mut model, &options.rules, &options.directives);
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
@@ -608,6 +614,9 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, options);
+    }
+    if options.pro_cobol {
+        pro_cobol::check_declare_sections(&mut model, &options.oracle);
     }
     uses::analyze(&mut model, options);
     for id in 0..model.programs.len() {

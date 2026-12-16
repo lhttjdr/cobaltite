@@ -54,7 +54,7 @@ WS-RATE = 1.0825
 | `communication` | 带 `CD` 的程序需要 `--mcs` | 见下文 |
 | `sql` | 执行 SQL 是错误 | 见下文 |
 | `other-sql` | 在 `sql` 中没有答复的 SQL 是错误 | 见下文 |
-| `not-found` | 100；`--sql oracle` 时为 1403 | 没有行（剩余）时的 `SQLCODE`；1403 是 Pro\*COBOL 选项 END_OF_FETCH 的默认值（Pro\*COBOL Programmer's Guide 10.2，14-14） |
+| `not-found` | 100；`--sql oracle` 时为 END_OF_FETCH 的值：1403，MODE=ANSI 时为 100 | 没有行（剩余）时的 `SQLCODE`；见下文 Pro\*COBOL 的选项（Pro\*COBOL Programmer's Guide 10.2，14-14） |
 
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
 
@@ -212,6 +212,21 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 在 `COMMIT` 之后，不带 `WITH HOLD` 的游标，以及在 `ROLLBACK` 之后的任何游标，可能关闭也可能不关闭，取决于数据库。所以此时 `FETCH` 需要自己的条目。出于同样的原因，打开已打开的游标是错误。
 
 `SQLCA` 的拷贝簿必须能被找到，需要 `--preprocess`，内置的则需要 `--sql`。使用 `--sql hirdb` 时，不需要拷贝簿它也存在，因为 HiRDB 的预处理器会加入它；所有程序中是同一个。对于地址为 64 位的方言，它被拒绝（报错），因为其中的数字取决于操作系统。
+
+### Pro*COBOL 的选项
+
+改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出： `--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
+
+| 选项 | 改变什么 |
+|---|---|
+| `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、 `SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
+| `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
+| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。 |
+| `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
+| `DYNAMIC`、 `TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
+| `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
+
+只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写那些不起作用的选项，因为手册规定上表中的选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 
 ## 查找动态 SQL
 
