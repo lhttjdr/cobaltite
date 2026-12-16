@@ -442,7 +442,10 @@ The tests of GitHub Actions run on Windows (`windows-latest`), whose clang is on
 - `COBALTITE_NIST_COMPILE=1` makes `tests/nist.rs` compile the programs of the COBOL 85 test
   suite instead of executing them with `cobaltite run`. Those which are compiled have to give
   the rows of the tables of `cobaltite run`; `target/tmp/nist-compiled/<dialect>/messages.tsv`
-  tells what keeps the others from being compiled, by how many programs it keeps.
+  tells what keeps the others from being compiled, by how many programs it keeps. A compiled
+  program is taken away once its row is that of the table; only those which differ stay there.
+  A program which is not compiled for another reason than that it is refused, such as a full
+  disk or a linker which failed, fails the test with its name.
 
       COBALTITE_CLANG=…/clang COBALTITE_NIST_COMPILE=1 COBALTITE_NIST=NC \
           cargo test --release -p cobaltite-cli --test nist -- --nocapture
