@@ -2021,7 +2021,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Err(why) => return wrong(why),
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
-                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None };
+                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None };
                             self.host_value(&h)?.unwrap_or_default()
                         }
                     })
@@ -2479,12 +2479,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let Some(h) = s.uses.iter().find(is_it) else {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
-            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
-                continue;
-            }
             if h.occurs.is_some() {
                 let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
+            }
+            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
+                continue;
             }
             self.set_host(h, value)?;
             if let Some(i) = &h.indicator {
@@ -2511,6 +2511,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if h.occurs.is_some() {
                 let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
+            }
+            // A locator of a LOB, or a ROWID, as in `set_by_call` (13-7).
+            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
+                continue;
             }
             self.set_host(h, value)?;
             if let Some(i) = &h.indicator {
