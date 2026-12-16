@@ -812,7 +812,9 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
   `LIST`, `MAP` and `OPT`. They are in lists in [options.rs](../crates/cobaltite-rules/src/options.rs). So are those of which
-  only the default does what we do, as `SIGN"ASCII"` for Micro Focus.
+  only the default does what we do, as `SIGN"ASCII"` for Micro Focus. For Micro Focus these are the settings of
+  `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
+  11.0, as `TERMPAGE` or `LITVAL-SIZE"4"`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
