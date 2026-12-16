@@ -478,7 +478,6 @@ no longer reserved is reported. Left out:
     `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it.
   - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
     whether it is flagged needs to know whether the word is a constant.
-  - `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0.
   - Data names in the `LABEL` clause of the file description of a report, for `VSC2`: the box could not be read
     with certainty.
   A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
@@ -519,19 +518,37 @@ no longer reserved is reported. Left out:
   one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
   `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 - Of the directives Micro Focus gets from outside the source (GUID-BC811861 of Visual COBOL 8.0), `cobol.dir`,
-  `--directives` and the files `DIRECTIVES` or `USE` name are read; `cobopt` and `COBOPT` of the `cob` command
-  are not, nor are `DIALECT` and the other settings of a project of the IDE.
+  `$COBDIR/etc/cobopt` and `COBOPT` (on UNIX alone, as the manual has it), `--directives` and the files
+  `DIRECTIVES` or `USE` name are read; `DIALECT` and the other settings of a project of the IDE are not. Of the
+  options of `cob` only `-C` is taken, whose text is as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): what
+  else in them sets directives is not told. Looked up in all the manuals here, and in those of the worktree
+  `mf-rules` (Server Express 2.0), which ways to write `-C` are shown: in single quotes (`cob -C 'addsyn "low"
+  == "lowlight"' a.cbl`, HRCDRHCDIR13, 4C and 50 of Visual COBOL 11.0, cyadir of Server Express 2.0), in double
+  quotes (`cob filename -C "[ directives ] preprocess( preproc ) [ preproc-params ]"`, prprep of Server Express
+  2.0) and without quotes (`cob class1.cbl -C jvmgen -C ilref(class2)`, HRCDRHCDIRBT of Visual COBOL 11.0,
+  GUID-5A026D58 of Visual COBOL 8.0). No manual shows `-C` joined to its text, as `-CNOMF`, which is therefore
+  not taken. The pages about `cobopt` and `COBOPT` apart from GUID-BC811861 (BKCYCYAENV of Enterprise Developer
+  3.0 and Visual COBOL 3.0, fhname of Net Express 3.0) tell no more.
 - `FILE-LIMIT`, `TRACK-AREA`, `TRACK-LIMIT`, `ACTUAL KEY` and `TOTALING` are reserved by `OSVS`, but the manual
   of Micro Focus has no syntax with them, so they are still `%except(MF)` or `%only(GC)`. None of the manuals here has such
   syntax; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is not supported. Searched all the manuals here,
   from Object COBOL 4.1 to Visual COBOL and Enterprise Developer 11.0: these words are only in the tables of
   reserved words (lrares, HRLHLHARES01U005), and `ACTUAL` only in `ACTUAL-PARAMS`.
 - NOTE in free format only comments up to the period, also as the first sentence of a paragraph, as there is
-  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1).
+  no area A. The manuals do not tell of free format here (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1). Looked up in
+  all the manuals here and in those of the worktree `mf-rules`: the pages which have both NOTE and free format
+  are only tables of contents; the sections "Free Format" (lrintr of Net Express 3.0, 3.1 and 4.0, Server Express
+  2.0 and Object COBOL 4.1, which lrcpro refers to) say that there is no distinction between area A and area B,
+  and nothing of NOTE.
 - A quote in the text of NOTE, as in `NOTE DON'T.`, starts no literal only where the dialect of the sources is
   given and reserves NOTE at that point (Micro Focus with `OSVS`, `DOSVS` or `VSC2` 1 or 2, Fujitsu): the
   literals are split up again after COPY and REPLACE, which still see them, so a `COPY` which follows such a
   note on its line, as in `NOTE DON'T. COPY A.`, is not seen.
+
+`ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` in `$SET` of Micro Focus are refused by `options.rs`, as they are in
+no list there, although their pages say that they only change the reserved words. Taking them would be a change of
+the grammars: `Dialect::with_directives` applies them to the words of GnuCOBOL only, and for Micro Focus it goes by
+`WordDirectives`.
 
 Old manuals of Micro Focus which are not here yet, though the Wayback Machine has them: run
 `sh tools/mf-manuals/jobs.sh` (see its README; it goes on where it stopped). Stopped on 2026-12-15 in Object
@@ -644,8 +661,13 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and others which are
-  not in its lists in `options.rs`.
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET` and `SIGN` with `EBCDIC`, `MS`, `COMS85`, `FDCLEAR` and
+  others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the page of its dialect
+  which is not supported (HRCDRHCDIR2P). `DIALECT"ISO2002"` is refused for `NOANS85`, which the page of `ANS85` (HRCDRHCDIR18)
+  does not tell enough about, and for the file statuses which ISO 2002 adds. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`
+  or `SIGN"EBCDIC"`, for which the manuals we have do not tell what the compiler does. `DIALECT"RM"` is refused, as its page
+  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,

@@ -2,7 +2,7 @@
 
 [English](../compatibility.md) · 简体中文 · [日本語](../ja/compatibility.md)
 
-本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `f6f4cc1`。
+本文是英文版 [`docs/compatibility.md`](../compatibility.md) 的翻译，以英文版为准；译自提交 `751b633d`。
 
 截至 2026 年 12 月 13 日的状态。[README](README.md) 中有概要。
 
@@ -468,15 +468,23 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 
 源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。
 
-对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`cobopt`、`COBOPT` 和 IDE 项目的 `DIALECT` 不会被读取。
+对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项在 `cobol.dir` 与这些之间生效（仅 UNIX）；IDE 项目的 `DIALECT` 不会被读取。
 
 严格模式下，`FLAG"OSVS"`、`FLAG"DOSVS"` 或 `FLAG"VSC2"` 加上 `FLAGAS"S"` 或 `"E"`（`DIALECT"OSVS"`、`"DOSVS"` 和 `"VSC21"` 到 `"VSC24"` 也会设置它们）会报告手册标为其他方言的语法，例如对 OS/VS COBOL 而言的 `EVALUATE` 或 `CALL` 的 `BY VALUE`（HRLHLHNOTN），范围是全部四个部、报表编写器、内部函数，以及 `COPY` 和 `REPLACE` 的 `LEADING` 与 `TRAILING`；省略的部分（如环境部）也会报告。其他方言的 `FLAG` 加上 `FLAGAS"S"` 或 `"E"` 会被拒绝。
 
 | | 改变程序行为的选项 |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`IBMCOMP`、`INTDATE`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`，以及它们带 `NO` 的形式 |
+| Micro Focus | `APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`，以及它们带 `NO` 的形式 |
 | GnuCOBOL | 带 `DYNAMIC` 或 `EXTERNAL` 的 `ASSIGN`、`ODOSLIDE` |
+
+- Micro Focus 的 `DIALECT"x"` 设定该方言页面列出的指令（HRCDRHCDIR2P），每条都如同单独给出。`DIALECT"MF"` 和 `DIALECT"ANS85"` 可以使用；其他方言会被拒绝，并指出其页面中第一条不受支持的指令。`DIALECT"MF"` 把各指令设为默认值，但它的页面既没有 `NOTRUNCCALLNAME` 也没有 `NODPC-IN-SUBSCRIPT`，这两条就保持原样。
+- Micro Focus 的 `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：两个长度为 0 的组之间，以及长度为 0 的数据项与表意常量之间的所有比较都为假，不论是什么关系。
+- Micro Focus 的 `TRUNCCALLNAME"n"`（HRCDRHCDIR99）：`CALL` 所调用的程序名，无论是文字还是数据项中的，都截为 `n` 个字符。手册没有说明同一源程序中的程序名是否也截断：某个这样的程序的名字与另一个名字被截断后相同，或者名字在一个能容纳截断后名字的数据项中时，该调用会被拒绝。名字超过 `n` 个字符的 `CANCEL` 和 `ENTRY` 会被拒绝，因为该页面只讲了 `CALL` 所调用的名字。
+- Micro Focus 的 `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：使用 `DECIMAL-POINT IS COMMA` 时，下标中数字之间的逗号（如 `A(1,2)`）是小数点；这样的下标会被拒绝。逗号旁边有空格时它是分隔符，如 `A(1, 2)`。
+- Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
+- Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。与 `CASE` 同时使用时会被拒绝。
+- Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。
 
 - **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。
 - **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息。

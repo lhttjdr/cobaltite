@@ -800,15 +800,14 @@ COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
 one they are refused. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
-folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). `cobopt`,
-`COBOPT` and the `DIALECT` of a project of the IDE are not read.
+folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read.
 
 In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `IBMCOMP`, `INTDATE`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, and their forms with `NO` |
+| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -818,6 +817,26 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
   11.0, as `TERMPAGE` or `LITVAL-SIZE"4"`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
   uncertain message for them.
+- `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
+  were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
+  directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
+  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are.
+- `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
+  item of length 0 and a figurative constant, are false, whatever the relation.
+- `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
+  item, is cut to `n` characters. The manual does not tell whether the names of the programs in the same source are
+  cut as well: a call is refused when such a program has the name which another is cut to, or when the name is in an
+  item which can hold it. `CANCEL` and `ENTRY` with a name of more than `n` characters are refused, as the page
+  tells only of the names which `CALL` calls.
+- `DPC-IN-SUBSCRIPT` of Micro Focus (HRCDRHCDIRCG): with `DECIMAL-POINT IS COMMA`, a comma between digits in a
+  subscript, as in `A(1,2)`, is a decimal point; such a subscript is refused. With a space next to the comma it is
+  a separator, as `A(1, 2)`.
+- `NOMF` of Micro Focus (HRCDRHCDIR4E): names of more than 30 characters are refused, as the page says that
+  `LANGLEVEL"10"` and below cut data names to 30 characters, but not which level `NOLANGLEVEL` is.
+- `FOLD-CALL-NAME"UPPER"` of Micro Focus (HRCDRHCDIR3F): the names which `CALL` and `CANCEL` use are in upper
+  case, as they are without `CASE` anyway. With `CASE` it is refused.
+- `MFCOMMENT` and `NOMFCOMMENT` of Micro Focus (HRCDRHCDIR4F) can be given anywhere: a line with `*` in its first
+  column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
   GnuCOBOL they stay for all which follow. An option which is too late in the file to count for what it should, such as
   `$SET NOTRUNC` between two programs, is refused.

@@ -1,6 +1,6 @@
 # 编译程序：工作原理
 
-本文是英文版 [`docs/native.md`](../native.md) 的翻译，以英文版为准；译自提交 `0495ce8`。
+本文是英文版 [`docs/native.md`](../native.md) 的翻译，以英文版为准；译自提交 `152adee`。
 
 `cobaltite compile` 用 LLVM 将 COBOL 程序生成本机程序。支持哪些内容见 [compatibility.md](compatibility.md#编译程序)；尚待完成的内容见 [todo.md](../todo.md#compile-programs)。本文面向修改 `crates/cobaltite-llvm` 和 `crates/cobaltite-native` 的人。
 
@@ -127,7 +127,7 @@ GitHub Actions 的测试在 Windows（`windows-latest`）上运行，其 clang �
 
 - **代码。** LLVM IR 没有目标三元组，所以 clang 为其运行的机器编译它，即 `x86_64-pc-windows-msvc`。对运行时的调用只传递指针和不超过 64 位的整数，两种调用约定对它们的传递方式相同。
 - **运行时。** 在 Windows 上，`cargo build --release -p cobaltite-native` 生成 `target\release\cobaltite_native.lib`，`--native-lib` 会在 `cobaltite.exe` 旁边找到它。它必须与程序为同一目标构建：使用 `x86_64-pc-windows-msvc` 的 Rust 时，clang 用 Visual Studio 的链接器和库进行链接（即 Build Tools 和 Windows SDK，该目标的 Rust 本来就需要它们）。`x86_64-pc-windows-gnu` 的 Rust 则需要 MinGW 版的 clang。
-- **链接。** `cobaltite compile` 给 clang 传递 `cobaltite_cli::link::LIBRARIES` 中的库，它们因系统而异。一个测试在每个系统上检查它们正是 rustc 所说的运行时所需的库：
+- **链接。** `cobaltite compile` 给 clang 传递 `cobaltite_cli::link::LIBRARIES` 中的库，它们因系统而异。在 Windows 上，它们还包括 winapi 为 crossterm（运行时的屏幕）列出的那些库，例如 `user32`。在 macOS 上，rustc 还会给出 `-framework CoreFoundation`，它收在 `cobaltite_cli::link::FRAMEWORKS` 中。一个测试在每个系统上检查它们正是 rustc 所说的运行时所需的库：
 
       cargo rustc -p cobaltite-native --lib -- --print native-static-libs
 
