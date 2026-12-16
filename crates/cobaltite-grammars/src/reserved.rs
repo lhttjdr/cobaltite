@@ -32,12 +32,20 @@ pub struct ReservedWords {
     in_note: bool,
     /// The parts of a literal in the text of NOTE which are still to come.
     note_parts: VecDeque<Data>,
+    /// ACU-UNDERSCORE: underscores in COBOL words are hyphens, see
+    /// [`Dialect::has_underscores_as_hyphens`].
+    hyphens: bool,
+    /// The word so far, in upper case, and whether this is between EXEC and END-EXEC, where the
+    /// words are not those of COBOL.
+    word: String,
+    in_exec: bool,
 }
 
 impl ReservedWords {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> ReservedWords {
         let words = dialect.words.cloned().unwrap_or_default();
-        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, note_parts: VecDeque::new() }
+        let hyphens = dialect.has_underscores_as_hyphens();
+        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, note_parts: VecDeque::new(), hyphens, word: String::new(), in_exec: false }
     }
 
     /// What cobc objects to in the directives which change reserved words, and in where
@@ -56,17 +64,35 @@ impl ReservedWords {
             // ADDSYN.
             if let Some(directive) = as_directive(t).filter(|_| self.dialect.name == "MF") {
                 self.dialect = self.dialect.with_directives([directive.clone()]);
+                self.hyphens = self.dialect.underscores_as_hyphens_after(&directive, self.hyphens);
                 if let Some(text) = set_text(&directive) {
                     let text = self.dialect.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
                     self.problems.extend(self.dialect.set_words(&text, &mut self.words));
                 }
             }
+            self.end_word();
             return Some(d);
         }
         let Some(t) = d.as_token() else { return Some(d) };
         if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.has_tag(Tag::COMMENT) || t.text().trim().is_empty() {
+            self.end_word();
             return Some(d);
         }
+        let d = match part(&d) {
+            Some(t) => {
+                let t = match self.hyphens && !self.in_exec && t.text().contains('_') {
+                    true => t.with_text(t.text().replace('_', "-")),
+                    false => t.clone(),
+                };
+                self.word.push_str(&t.text().to_ascii_uppercase());
+                Data::Token(t)
+            }
+            None => {
+                self.end_word();
+                d
+            }
+        };
+        let Some(t) = d.as_token() else { return Some(d) };
         if self.in_note {
             if !t.has_tag(Tag::FREE) && t.start().column() <= 11 {
                 self.in_note = false;
@@ -83,6 +109,16 @@ impl ReservedWords {
             self.in_note = true;
         }
         Some(d)
+    }
+
+    /// At the end of a word: whether EXEC starts or END-EXEC ends what is not COBOL.
+    fn end_word(&mut self) {
+        let word = std::mem::take(&mut self.word);
+        match word.as_str() {
+            "EXEC" | "EXECUTE" => self.in_exec = true,
+            "END-EXEC" => self.in_exec = false,
+            _ => {}
+        }
     }
 
     fn next_part(&mut self) -> Option<Data> {

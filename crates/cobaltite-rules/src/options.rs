@@ -1176,6 +1176,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // The grammars do it, see `Dialect::comments_by_sequence_numbers_after` in
         // cobaltite-grammars.
         ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
+        // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
+        ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
