@@ -690,6 +690,12 @@ fn screen_items_of_micro_focus() {
          05 LINE PLUS 1 COL NUMBER IS + 2 PIC 99 FROM N OCCURS 3 TIMES.\n05 LINE 3 VALUE 'X' ERASE EOL.",
     );
     assert_eq!(theirs, [""; 0]);
+    // LINE or COLUMN without a value, the next line or column: ACUCOBOL-GT and Micro Focus, but
+    // not GnuCOBOL. It takes no text, so it is reported at the word before it.
+    let next = "05 LINE COLUMN VALUE 'X'.";
+    assert_eq!(screen(next), [""; 0]);
+    let gnucobol = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\nSCREEN SECTION. 01 S1.\n{next}\nPROCEDURE DIVISION.\nDISPLAY S1.\n");
+    assert_eq!(objections(&gnucobol, "GC"), ["LINE", "COLUMN"]);
     for entry in [
         "05 GLOBAL LINE 1 VALUE 'X'.",
         "05 LINE 1 VALUE ZERO.",

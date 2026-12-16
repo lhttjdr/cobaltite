@@ -423,32 +423,17 @@ no longer reserved is reported. Left out:
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
-- These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
-  `ROUNDED` in `COMPUTE` (HRLHLHPDF809); how far the box of the configuration section goes (HRLHLHPDF202); where
-  `ANS85` is on the file description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
-  `RETURNING` in the header of the procedure division, whose icons read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390`
-  and `MVS` (HRLHLHDPF602). Each of these diagrams is the same image in all versions of Visual COBOL and Enterprise
-  Developer 3.0 to 11.0 which have it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English
-  pages, the next place to look, could not be fetched then. Enlarging them three times (nearest neighbour), which
-  made the boxes of `SEARCH`, `GO TO` and the report writer readable, is the next thing to try.
-- `SET ... UP BY` or `DOWN BY`: the diagram has `( LENGTH OF identifier-4 )` in parentheses (HRLHLHPDFC11IMG of
-  Enterprise Developer 11.0), while the rule writes `LENGTH OF identifier-4` without them, as do the rules of
-  Enterprise Developer 3.0 and Net Express 4.0. The grammar takes it without; whether the parentheses are part of
-  the syntax is not settled. The diagram of 3.0 (`lrpdfc11.gif`) is not downloaded.
+- `RETURNING` in format 1 of the header of the procedure division (GUID-429DB6B2, page HRLHLHDPF602 of Enterprise
+  Developer 11.0; the same image in 3.0 to 11.0): enlarged three times, its box reads `RM`, `ENTCOBOL`, `VSC2*`,
+  `OSVS`, `OS390` and `MVS`. `RM` and `MVS` are no icons of the notation (HRLHLHNOTN), and the rules of the same
+  page give `RETURNING` in a program, method or prototype the icons `ISO2002`, `MF`, `NET` and `JVM`. So the grammar
+  gives it no `FLAG` term; which of the two is meant is not settled. The English pages and `lrpdf603.gif` of Object
+  COBOL 4.1 (not downloaded) are the next places to look.
 - Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
   so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
   boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
   first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
   and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
-- Run `ACCEPT ... FROM ENVIRONMENT` for Micro Focus (format 6 of ACCEPT, GUID-8DFE6307 of Enterprise Developer 4.0 to
-  11.0): the parser takes it, but `accept_from_outside` (cobaltite-ir/src/outside.rs) runs it only for GnuCOBOL. By the
-  manual the identifier and the name are alphanumeric items or string objects, and the exception phrases are for a
-  variable which does not exist.
-- A dialect mark before a negative lookahead and nothing else, as `%except(MF) (%not KEY)`, is not reported: the
-  parse records no use of it (found with `escapeWithoutKey`, which `%except(MF) %at (%not KEY)` reports). Marks of
-  this form are the next column and the next line of a screen item (`%only(ACU MF) (%not integer)` in `columnClause`
-  and `lineClause`). Either the parser should record them, or they should take the `%at` form; then check what that
-  reports.
 - `WRITE ... AFTER POSITIONING` (HRLHLHPDFC32IMG of Enterprise Developer 11.0, icon `OSVS`): only after `AFTER`,
   and only with an identifier or an integer and `LINES`. `writeStatement` takes `POSITIONING` after `BEFORE` too,
   and with `PAGE`, `TAB`, `FORMFEED` and a mnemonic name. Whether OS/VS COBOL itself allows more is not settled;

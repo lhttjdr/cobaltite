@@ -118,6 +118,15 @@ fn variables_of_gnucobol() {
     accept("ACCEPT S FROM ENVIRONMENT 'NEG' DISPLAY S.", "-0003.50\n");
     accept("ACCEPT ED FROM ENVIRONMENT 'NEG' DISPLAY ED.", "  3.5\n");
     accept("SET ENVIRONMENT 'NEW' TO 'q  ' ACCEPT X FROM ENVIRONMENT 'NEW' DISPLAY X.", "q       \n");
-    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT 'EV'.", "not supported");
     fails(Dialect::MicroFocus, "SET ENVIRONMENT 'EV' TO 'x'.", "not supported");
+}
+
+/// Format 6 of ACCEPT (GUID-8DFE6307 of Enterprise Developer 4.0 to 11.0).
+#[test]
+fn variables_of_micro_focus() {
+    let accept = |procedure: &str, expected: &str| check(Dialect::MicroFocus, procedure, expected);
+    accept("ACCEPT X FROM ENVIRONMENT 'EV' DISPLAY X ACCEPT X FROM ENVIRONMENT NM DISPLAY X.", "hello   \nhello   \n");
+    accept("ACCEPT X FROM ENVIRONMENT 'NOPE' ON EXCEPTION MOVE 'EXC' TO W NOT ON EXCEPTION MOVE 'OK' TO W END-ACCEPT DISPLAY W.", "EXC\n");
+    accept("ACCEPT X FROM ENVIRONMENT 'EV' NOT EXCEPTION MOVE 'OK' TO W END-ACCEPT DISPLAY W.", "OK \n");
+    fails(Dialect::MicroFocus, "ACCEPT Z FROM ENVIRONMENT 'EV'.", "has to be alphanumeric");
 }

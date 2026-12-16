@@ -80,9 +80,10 @@ impl Lowerer<'_> {
         let rule = self.rules.surroundings;
         let is_there = match from.as_str() {
             "ARGUMENT-NUMBER" | "ARGUMENT-VALUE" | "COMMAND-LINE" | "ENVIRONMENT-VALUE" => rule != Surroundings::None,
-            // Micro Focus has it as format 6 of ACCEPT (Enterprise Developer 4.0 to 11.0), which
-            // is not run yet: see docs/todo.md.
-            "ENVIRONMENT" => rule == Surroundings::GnuCobol,
+            // Micro Focus has it as format 6 of ACCEPT (GUID-8DFE6307 of Enterprise Developer 4.0
+            // to 11.0): the value of the variable by the rules of MOVE, the exception phrases for
+            // a variable which does not exist, and both items alphanumeric.
+            "ENVIRONMENT" => matches!(rule, Surroundings::GnuCobol | Surroundings::MicroFocus),
             _ => false,
         };
         if !is_there {
