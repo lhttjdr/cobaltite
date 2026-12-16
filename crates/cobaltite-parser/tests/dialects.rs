@@ -91,7 +91,7 @@ fn words_with_numbers() {
     };
     // Not the name of a type.
     assert_eq!(who("01 A POINTER-32.", "CONTINUE."), ["ILE", "GC", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"]);
-    assert_eq!(uses("01 A PIC N MODE-2."), [("characterTypeClause".to_string(), 1)]);
+    assert_eq!(uses("01 A PIC N MODE-2."), [("omittedEnvironmentDivision".to_string(), 2), ("characterTypeClause".to_string(), 1)]);
 }
 
 #[test]
@@ -230,7 +230,8 @@ fn unmarked_mode_is_silent() {
     let r = CobolParser::new(config).unwrap().parse_string(&program("01 A COMP-X PIC 9.", "UNLOCK F."));
     assert!(r.valid && r.warnings.is_empty());
     let rules: Vec<&str> = r.dialect_uses.iter().map(|u| &*u.mark.rule).collect();
-    assert_eq!(rules, ["usageOperand", "unlockStatement"]);
+    // The program has no environment division, which the standard of 1974 needs.
+    assert_eq!(rules, ["omittedEnvironmentDivision", "usageOperand", "unlockStatement"]);
 }
 
 /// Whether each place with the word has it as a name.
@@ -697,7 +698,7 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
         let source = format!(
             "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
              INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X'.\n\
-             DATA DIVISION. FILE SECTION. FD F. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n\
+             DATA DIVISION. FILE SECTION. FD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n\
              PROCEDURE DIVISION.\nMAIN.\n{statements}\n"
         );
         objections(&source, "MF")
@@ -818,7 +819,7 @@ fn notes_of_os_vs_cobol() {
 fn micro_focus_without_its_own_words() {
     let with = |set: &str, data: &str, statements: &str| {
         let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              01 A PIC X(8). 01 N PIC 9(4).\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -840,7 +841,7 @@ fn micro_focus_without_its_own_words() {
     assert_eq!(with("$SET DIALECT\"ANS85\"\n", "01 INVOKE PIC X.", ""), [""; 0]);
     // Those of OS/VS COBOL stay reserved, those of the standard of 1974 too: the column of
     // DOS/VS COBOL does not have OUTPUT, but that of 1974 does.
-    let r = parse(&program("01 NOTE PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION"), "MF");
+    let r = parse(&program("01 NOTE PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION").replace("DATA DIVISION", "ENVIRONMENT DIVISION.\nDATA DIVISION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(texts, ["NOTE is a reserved word of Micro Focus MFLEVEL 22 with NOMF, NOANS85 and OSVS."]);
     assert_eq!(with("$SET DIALECT\"DOSVS\"\n", "01 OUTPUT PIC X.", ""), ["OUTPUT"]);
@@ -869,7 +870,7 @@ fn micro_focus_without_its_own_words() {
 fn levels_of_micro_focus() {
     let with = |set: &str, data: &str, statements: &str| {
         let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              01 A PIC X(8).\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -948,7 +949,7 @@ fn reserved_words_as_special_names_and_screen_names() {
 fn flags_of_micro_focus() {
     let with = |set: &str, statements: &str| {
         let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -1012,7 +1013,7 @@ fn flags_of_micro_focus_in_the_environment() {
         let source = format!(
             "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
              SPECIAL-NAMES.\n{names}.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO \"F\"{select}.\n\
-             DATA DIVISION. FILE SECTION.\nFD F{fd}.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n\
+             DATA DIVISION. FILE SECTION.\nFD F LABEL RECORDS ARE STANDARD{fd}.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n\
              PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -1050,7 +1051,7 @@ fn flags_of_micro_focus_in_the_environment() {
 fn flags_of_micro_focus_in_the_data_division() {
     let with = |set: &str, data: &str| {
         let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n{data}\n\
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION.\n{data}\n\
              PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -1081,7 +1082,7 @@ fn flags_of_micro_focus_in_the_data_division() {
 fn flags_of_micro_focus_in_the_rest() {
     let with = |set: &str, id: &str, statements: &str| {
         let source = format!(
-            "{set}{id}\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+            "{set}{id}\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              01 A PIC X(4). 01 T. 05 E PIC 9 OCCURS 3.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -1106,4 +1107,57 @@ fn flags_of_micro_focus_in_the_rest() {
     assert_eq!(with(vsc2, id, "ACCEPT A FROM LINE NUMBER."), ["A"]);
     assert_eq!(with(osvs, id, "DISPLAY A WITH NO ADVANCING."), ["WITH"]);
     assert_eq!(with(vsc2, id, "DISPLAY A WITH NO ADVANCING."), [""; 0]);
+}
+
+/// FLAG on what is left out (HRLHLHPDF101, HRLHLHPDF208, HRLHLHPDF301, HRLHLHPDF401, HRLHLHPDF402 and
+/// HRLHLHPDF601 of Enterprise Developer 11.0), and on the levels of VSC2 (HRCDRHCDIR76). What is left
+/// out goes by the word before it, or by the one after it at the start.
+#[test]
+fn flags_of_micro_focus_on_what_is_left_out() {
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
+    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let program = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                   INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"F\".\n\
+                   DATA DIVISION. FILE SECTION. FD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\n\
+                   WORKING-STORAGE SECTION. 01 A. 05 B PIC 9.\n\
+                   PROCEDURE DIVISION.\nDECLARATIVES.\nERRORS SECTION. USE AFTER ERROR PROCEDURE ON F.\nEND DECLARATIVES.\n\
+                   M SECTION.\nMAIN.\nSTOP RUN.\n";
+    let with = |set: &str, from: &str, to: &str| {
+        assert!(program.contains(from), "{from}");
+        objections(&format!("{set}{}", program.replacen(from, to, 1)), "MF")
+    };
+    assert_eq!(with(osvs, "", ""), [""; 0]);
+    assert_eq!(with(vsc2, "", ""), [""; 0]);
+    // Of the standard of 1985: no environment or data division, no LABEL RECORDS, no name.
+    assert_eq!(with(osvs, "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"F\".\n", ""), ["."]);
+    assert_eq!(with(vsc2, "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"F\".\n", ""), [""; 0]);
+    assert_eq!(with(osvs, " LABEL RECORDS ARE STANDARD", ""), ["F"]);
+    assert_eq!(with(vsc2, " LABEL RECORDS ARE STANDARD", ""), [""; 0]);
+    assert_eq!(with(osvs, "05 B PIC 9", "05 PIC 9"), ["05"]);
+    assert_eq!(with(vsc2, "05 B PIC 9", "05 PIC 9"), [""; 0]);
+    // Micro Focus: no header of the identification division, data division, file section or
+    // FILE-CONTROL, no PROGRAM-ID, no USE in a declarative section.
+    assert_eq!(with(vsc2, "IDENTIFICATION DIVISION. ", ""), ["PROGRAM-ID"]);
+    assert_eq!(with(vsc2, "IDENTIFICATION DIVISION. PROGRAM-ID. P.\n", ""), ["ENVIRONMENT"]);
+    assert_eq!(with(vsc2, "PROGRAM-ID. P.\n", ""), ["."]);
+    assert_eq!(with(vsc2, "FILE-CONTROL. ", ""), ["."]);
+    assert_eq!(with(vsc2, "DATA DIVISION. ", ""), ["."]);
+    assert_eq!(with(vsc2, "FILE SECTION. ", ""), ["."]);
+    assert_eq!(with(vsc2, " USE AFTER ERROR PROCEDURE ON F.", ""), ["."]);
+    // VS COBOL II 1.0 has scope terminators only after conditional phrases; 1.0 and 2.0 have
+    // no NOT phrases, CLASS nor SYMBOLIC CHARACTERS.
+    let first = "$SET VSC2\"1\" FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let second = "$SET VSC2\"2\" FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let third = "$SET VSC2\"3\" FLAG\"VSC2\" FLAGAS\"S\"\n";
+    let add = |set: &str, statement: &str| with(set, "STOP RUN.", &format!("{statement}\nSTOP RUN."));
+    assert_eq!(add(first, "ADD 1 TO B END-ADD."), ["END-ADD"]);
+    assert_eq!(add(first, "ADD 1 TO B ON SIZE ERROR CONTINUE END-ADD."), [""; 0]);
+    assert_eq!(add(first, "READ F END-READ."), ["END-READ"]);
+    assert_eq!(add(first, "READ F AT END CONTINUE END-READ."), [""; 0]);
+    assert_eq!(add(second, "ADD 1 TO B END-ADD."), [""; 0]);
+    assert_eq!(add(second, "ADD 1 TO B NOT ON SIZE ERROR CONTINUE END-ADD."), ["NOT"]);
+    assert_eq!(add(third, "ADD 1 TO B NOT ON SIZE ERROR CONTINUE END-ADD."), [""; 0]);
+    let class = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION. SPECIAL-NAMES. CLASS DIGIT IS \"0\" THRU \"9\".\n";
+    assert_eq!(with(second, "ENVIRONMENT DIVISION.\n", class), ["CLASS"]);
+    assert_eq!(with(third, "ENVIRONMENT DIVISION.\n", class), [""; 0]);
 }

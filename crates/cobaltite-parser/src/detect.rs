@@ -312,6 +312,10 @@ impl Detector {
             let line = word.start().linenumber;
             // Micro Focus may compile it with a directive which is not in the source.
             let who = self.set(|d| d.may_allow(&u.mark));
+            // As one which only FLAG takes away: it tells nothing of the dialect.
+            if who == self.set(|_| true) {
+                continue;
+            }
             let what = format!("{text} ({})", rule_in_words(&u.mark.rule));
             if matches!(self.names_in(who)[..], [one] if one != "ISO") {
                 self.exclusive.add(what.clone(), who, file, line);

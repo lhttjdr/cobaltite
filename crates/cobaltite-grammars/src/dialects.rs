@@ -25,7 +25,7 @@
 //! icons tell the dialects which have what is boxed; what has no box is of the standard of 1974,
 //! which all have (HRLHLHNOTN). An icon OSVS stands for DOS/VS COBOL too, which is OS/VS COBOL
 //! but for the special register COM-REG (HRLHLHDDVS01), and ANS85 for VS COBOL II, as the
-//! notation says, with the limits of its first release (HRCDRHCDIR76) as `FLAGVSC2<2`.
+//! notation says, with the limits of its releases 1.0 and 2.0 (HRCDRHCDIR76) as `FLAGVSC2<2` and `FLAGVSC2<3`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
