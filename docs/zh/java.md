@@ -45,7 +45,7 @@
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
 - **递归程序**同样只有一个对象。调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 把数据项复制到参数里，调用后再复制回去；`BY CONTENT` 只复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **指针**是 `long` 数值，即解释器给出的地址（`pointers.rs`、`Cobol.Addresses`）。一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。`DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 忘掉这些存储的地址。程序使用其地址的参数就在实参所在之处：调用者算出实参的地址（为此实参的记录是 `Cobol.Area`），参数在 `run()` 之前按记录的顺序通过 `pointTo` 得到它，与解释器在程序开始时所做的相同。所以程序放进去的内容调用者立即可见，缺少的实参给出 `NULL`（IBM 下没有地址的实参结束程序），对参数 `SET ADDRESS OF` 只改变程序看的位置。被拒绝的有：以副本（`BY CONTENT`、`BY VALUE`）调用这样的参数，因为 Java 不给副本地址；以及程序不按地址使用、只是继续传递的参数的地址，Java 里它是实参的副本，或只在调用期间共享存储。`ALLOCATE`、`FREE` 和指向程序的指针尚未实现。
+- **指针**是 `long` 数值，即解释器给出的地址（`pointers.rs`、`Cobol.Addresses`）。一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。`DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 忘掉这些存储的地址。程序使用其地址的参数就在实参所在之处：调用者算出实参的地址（为此实参的记录是 `Cobol.Area`），参数在 `run()` 之前按记录的顺序通过 `pointTo` 得到它，与解释器在程序开始时所做的相同。所以程序放进去的内容调用者立即可见，缺少的实参给出 `NULL`（IBM 下没有地址的实参结束程序），对参数 `SET ADDRESS OF` 只改变程序看的位置。被拒绝的有：以副本（`BY CONTENT`、`BY VALUE`）调用这样的参数，因为 Java 不给副本地址；以及程序不按地址使用、只是继续传递的参数的地址，Java 里它是实参的副本，或只在调用期间共享存储。`ALLOCATE` 给出新的存储（全为零，或 `INITIALIZED` 放入的内容），作为有自己地址的 `Cobol.Area`；与解释器相同，为它保留 2 的幂个字节，总共至多 2^30 字节，没有空间时指针得到 `NULL`。`FREE` 忘掉它的地址并使指针为 `NULL`；不是 `ALLOCATE` 给出的地址结束程序，但 GnuCOBOL 下什么也不做。位于指针所指记录中的实参与参数共享，所以该存储被释放后，被调程序也不能再用它。`SET ... TO ENTRY` 用同一套数给程序一个地址，每次相同，记在从地址到程序的表中，通过指针的 `CALL` 在那里找到它；`CANCEL` 使它失效，但 GnuCOBOL 下不会。嵌套在其他程序中的程序没有地址，会被拒绝；未知的名字也被拒绝，GnuCOBOL 下则为 `NULL`。
 
   解释器在哪里给出地址（`crates/cobaltite-interp/src`），以及 Java 在哪里给出：
 
@@ -54,8 +54,8 @@
   | 数据项的 `ADDRESS OF`：`SET`、比较、`INITIALIZE ... REPLACING DATA-POINTER`、`CALL ... ADDRESS OF` | `pointers.rs` 的 `address`、`address_at` | `pointers.rs` 的 `pointer_value` 生成的 `Cobol.address`、`Cobol.addressIn` |
   | 程序使用其地址的参数，在程序开始时 | `pointers.rs` 的 `tell_addresses` | `calls.rs` 的 `tell_addresses`：在 `run()` 之前 `pointTo` |
   | `GOBACK` 和 `EXIT PROGRAM` 的 `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` 的 `give_back` |
-  | `ALLOCATE` | `pointers.rs` 的 `new_storage` | ✘ 尚未实现 |
-  | `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | ✘ 尚未实现 |
+  | `ALLOCATE` | `pointers.rs` 的 `new_storage` | `pointers.rs` 的 `allocate` 生成的 `Cobol.Addresses.allocate` |
+  | `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | `calls.rs` 的 `program_address` 生成的 `Cobol.Addresses.ofProgram` |
   | Pro*COBOL 的 `CALL "SQLADR"` | `sql.rs` | ✘ Java 没有 `EXEC SQL` |
   | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java 没有 `EXEC CICS` |
   | DL/I 的 PCB | `dli.rs` | ✘ Java 没有 `EXEC DLI` |
