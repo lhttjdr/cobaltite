@@ -2295,6 +2295,76 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     assert_ne!(objections(headerless, "GC"), [""; 0]);
 }
 
+/// The JVM COBOL reference of Visual COBOL 11.0 (GUID-8C5F2B20), and what of it only Enterprise
+/// Developer 9.0 has.
+#[test]
+fn micro_focus_by_the_jvm_cobol_reference() {
+    let ok = |source: &str| {
+        let r = parse(source, "MF");
+        assert!(r.valid, "{source}\n{:?}", r.errors);
+        assert_eq!(objections(source, "MF"), [""; 0], "{source}");
+    };
+    let class = |members: &str| format!("CLASS-ID C1.\n01 F1 STRING.\n{members}\nEND CLASS C1.\n");
+    let method = |data: &str, statements: &str| {
+        class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD."))
+    };
+    // An indexer (GUID-3148BD21), and the words PROCEDURE DIVISION in a property (GUID-DC9A6B61).
+    ok(&class(
+        "01 ARR STRING OCCURS 100.\nINDEXER-ID STRING.\nPROCEDURE DIVISION USING BY VALUE I AS BINARY-LONG.\n\
+         GETTER.\nSET PROPERTY-VALUE TO ARR[I]\nSETTER.\nSET ARR[I] TO PROPERTY-VALUE\nEND INDEXER.",
+    ));
+    ok(&class("PROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY."));
+    // YIELDING in a signature (GUID-6B8BB4BF); PARAMS in the header (GUID-ED0FD1A6).
+    ok(&class("ITERATOR-ID EVENS YIELDING RES AS BINARY-LONG STATIC.\nPROCEDURE DIVISION.\nGOBACK.\nEND ITERATOR."));
+    ok(&class("METHOD-ID M2.\nPROCEDURE DIVISION USING PARAMS ARGS AS STRING OCCURS ANY.\nGOBACK.\nEND METHOD."));
+    // CONSTRAINTS without IS, with a type specifier (GUID-C9A2889E).
+    ok("CLASS-ID C2 USING T.\nCONSTRAINTS.\nCONSTRAIN T IMPLEMENTS TYPE IComparable REFERENCE TYPE.\nEND CLASS C2.\n");
+    // A type of attributes (GUID-61E69698), and NAME before a property in an attribute (GUID-88EDFF44).
+    ok("ATTRIBUTE-ID AUTHORATTRIBUTE PUBLIC USAGE IS CLASS METHOD MULTIPLE.\n01 AUTHORNAME STRING PROPERTY.\n\
+        METHOD-ID NEW (AUTH AS STRING).\nSET AUTHORNAME TO AUTH\nEND METHOD.\nEND ATTRIBUTE.\n");
+    ok(&class("01 BOOK STRING ATTRIBUTE AUTHOR(NAME AUTHORNAME = \"B. F.\")."));
+    // Constants with a type (GUID-AD6B1202, GUID-F371F594).
+    ok(&class("78 K1 BINARY-LONG VALUE 3 STATIC PUBLIC."));
+    ok("ENUM-ID E1.\n78 RED BINARY-LONG VALUE 1.\n78 BLUE BINARY-LONG VALUE 2.\nEND ENUM.\n");
+    // Expressions (GUID-CF8F85BD).
+    let locals = "01 A STRING OCCURS ANY. 01 N BINARY-LONG OCCURS ANY. 01 S STRING. 01 O TYPE C1. 01 D TYPE D1.";
+    for statement in [
+        "SET A TO TABLE OF (\"a\" \"b\")",
+        "SET N TO TABLE OF BINARY-LONG SIZE (3)",
+        "SET O TO NEW C1(PROPERTY F1 = \"a\")",
+        "INVOKE SELF::M2(PARAMETER X = 1)",
+        "SET S TO NAME OF TYPE C1",
+        "SET S TO NAME OF TYPE C1::M1",
+        "IF S CONTAINS \"a\" CONTINUE END-IF",
+        "INVOKE RUN D(1)",
+        "INVOKE AWAIT O::M3()",
+    ] {
+        ok(&method(locals, statement));
+    }
+    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0).
+    for statement in [
+        "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM",
+        "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
+        "PERFORM VARYING I AS BINARY-LONG FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM",
+        "PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM",
+        "PERFORM USING AUTO Z = NEW C1()\nCONTINUE\nEND-PERFORM",
+        "SET S TO S & \"a\"",
+    ] {
+        ok(&method(locals, statement));
+    }
+    // A section called as a function, with BY phrases (GUID-507DB86F of Enterprise Developer 9.0);
+    // COMPUTE of boolean items (format 2 of HRLHLHPDF809).
+    let program = |data: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n\
+             MAIN SECTION.\n{statements}\nSTOP RUN.\nADDS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\n\
+             ADD P1 P2 GIVING R.\n"
+        )
+    };
+    ok(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
+    ok(&program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2."));
+}
+
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
 #[test]
 fn micro_focus_by_the_other_diagrams() {

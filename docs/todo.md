@@ -415,13 +415,6 @@ no longer reserved is reported. Left out:
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
-- The JVM COBOL reference of 11.0 (84 diagrams, found in the fifth batch of the diagrams, see
-  [compatibility](compatibility.md)) has syntax the grammar refuses: `INDEXER-ID` ... `END INDEXER`, `ATTRIBUTE-ID`
-  ... `END ATTRIBUTE`, `YIELDING` in a signature, `CONSTRAINTS` without `IS`, the expressions `RUN`, `NAME OF`,
-  `CONTAINS`, `AWAIT`, more forms of `TABLE OF`, `PROP` in `NEW`, the `PROCEDURE DIVISION` of a property, level 78
-  with a type, `COMPUTE` of a condition (format 2 of HRLHLHPDF809). Enterprise Developer 9.0 has forms of
-  `PERFORM` of JVM COBOL (`AUTO`, `THROUGH` a literal, `VARYING` ... `UNTIL EXIT`, `USING` with more declarations)
-  and `BY` phrases in a section called as a function, which 10.0 left out; they are to be taken as well.
 - The other books of Micro Focus with syntax diagrams (the windowing syntax of ACUCOBOL-GT, `DISPLAY WINDOW`,
   `LINE` and `BOX` of BKUIUIWNSYS003F003 among them, the XML extensions and the like) are to be listed with their
   pages and diagrams, fetched and compared.
