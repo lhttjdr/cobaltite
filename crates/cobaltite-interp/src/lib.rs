@@ -1020,10 +1020,29 @@ impl<'a> Machine<'a> {
                     Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
                     _ => of_function,
                 };
+                let mut moved_over = false;
                 for t in to {
                     let range = self.range(t)?;
                     self.defines(&range);
-                    move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    let byte_moves = self.programs[self.current.program].byte_moves;
+                    if let (true, Operand::Item(p)) = (moved_over, from) {
+                        return Err(Problem::Text(cobaltite_runtime::moved_over(&p.name)));
+                    }
+                    let overlap = match (byte_moves, from) {
+                        (Some(_), Operand::Item(p)) => {
+                            let at = self.range(p)?;
+                            cobaltite_runtime::forward_overlap(&p.kind, at.clone(), &t.kind, range.start).map(|d| (at, d, p))
+                        }
+                        _ => None,
+                    };
+                    if let (Some(by_bytes), Some((at, distance, p))) = (byte_moves, overlap) {
+                        // What is there now: an earlier target can have changed it.
+                        let now = self.memory[at].to_vec();
+                        cobaltite_runtime::move_overlapping(by_bytes, &now, distance, &t.kind, &mut self.memory[range.clone()], &p.name).map_err(Problem::Text)?;
+                        moved_over = true;
+                    } else {
+                        move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    }
                     if !taken.is_empty() {
                         self.unknown.put(&taken, range);
                     }

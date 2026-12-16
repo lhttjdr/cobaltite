@@ -61,7 +61,7 @@ pub use forty::Forty;
 pub use float::Float;
 pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
-pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, move_to, Class, Figurative, Source, Style};
+pub use moves::{class_test, compare, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, Class, Figurative, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
 pub use number::{Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
