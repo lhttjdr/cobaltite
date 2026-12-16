@@ -41,8 +41,8 @@ const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
-    /// The SQL is for Pro*COBOL.
-    pub pro_cobol: bool,
+    /// The options of the precompiler, if the SQL is for Pro*COBOL.
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     pub id: sem::ProgramId,
     /// The program which contains it.
     pub outer: Outer<'a>,
@@ -114,6 +114,9 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The statements which DECLARE STATEMENT puts at a database: the name, AT, and whether
+    /// it is in this program.
+    pub statements_at: Vec<(String, Rc<Tree>, bool)>,
     /// The parts of the SQLCA which HiRDB adds.
     pub sqlca: Vec<Place>,
     pub communications: Vec<Communication>,
@@ -224,7 +227,7 @@ fn program<'a>(
     let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
     let l = lowerer.insert(Lowerer {
         program: p,
-        pro_cobol: model.pro_cobol,
+        oracle: model.pro_cobol.then_some(model.oracle),
         id,
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,
@@ -270,6 +273,7 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        statements_at: Vec::new(),
         sqlca: Vec::new(),
         communications: Vec::new(),
         cics_area: None,
@@ -344,6 +348,7 @@ fn program<'a>(
     }));
     values.extend(l.describe_screens());
     l.describe_outer_files();
+    l.statements_at(model);
     l.declared_cursors(&p.node);
     l.foreign_cursors(model);
     match &division {
@@ -456,6 +461,18 @@ impl<'a> Lowerer<'a> {
     fn check(&mut self) {
         for (node, why) in &self.program.refused {
             self.fail(Error { position: position(node), text: why.clone() });
+        }
+        if self.program.settings.no_mf {
+            // LANGLEVEL"10" and below cut data names to 30 characters (HRCDRHCDIR4E), but its page
+            // does not say which level NOLANGLEVEL is.
+            let p = &self.program;
+            let items = p.items.iter().filter_map(|i| Some((i.name.as_ref()?, i.name_node.as_ref()?)));
+            let others = p.conditions.iter().map(|c| (&c.name, &c.name_node)).chain(p.indexes.iter().map(|i| (&i.name, &i.name_node)));
+            let long = items.chain(others).chain(p.constants.iter().map(|c| (&c.name, &c.name_node))).filter(|(name, _)| name.chars().count() > 30);
+            let all = long.map(|(name, node)| Error { position: position(node), text: format!("not supported: the name {name}, which has more than 30 characters, with NOMF, as it is not known whether it is cut") }).collect::<Vec<_>>();
+            for e in all {
+                self.fail(e);
+            }
         }
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {

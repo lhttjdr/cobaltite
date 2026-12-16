@@ -1,6 +1,6 @@
 # 执行带 EXEC CICS 的程序
 
-本文是英文版 [`docs/cics.md`](../cics.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+本文是英文版 [`docs/cics.md`](../cics.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
 带 `EXEC CICS` 的程序作为一个任务执行，不需要 CICS；它用 `START` 启动的任务也一个接一个地执行。CICS 会给它的内容写在[其输入的描述](input.md)中的表 `cics` 里，从任务中输出的内容写到标准输出。描述中没有的内容是一个指出其名字的错误，决不会猜测。
 
@@ -100,22 +100,10 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - 程序所处理的条件不适用于它所调用的程序，与 `CBLPSHPOP(ON)` 相同。如果被包含的程序有一个只由其外层程序处理的条件，则被拒绝（报错）。
 - 未被处理的条件以其异常终止码结束任务，例如 `NOTFND` 对应 `AEIM`。这种情况和 `ABEND` 都转到该程序的 `HANDLE ABEND LABEL`，或用 `LINK` 启动它的那些程序的 `HANDLE ABEND LABEL`。COBOL 本身的错误，例如不是数字的数字项，与没有 CICS 时一样结束程序，不会转到那里。
 - `DELAY` 不等待：所描述的时间继续流逝。
-- 如果 `transactions` 指明了事务的程序，且该程序在源程序之中，`START` 启动的任务在当前任务结束后执行；否则与
-  `RETURN TRANSID` 一样只是写出。同一时刻只有一个任务。下一个任务是按 `INTERVAL`、`AFTER`、`TIME` 或 `AT` 最早到期的那个，
-  同时到期的则是最先启动的那个。API 参考把这类任务何时、按什么顺序执行留给了 CICS：这个顺序是 Cobaltite 自己的选择。
-  所描述的时间会推进到该任务到期之时。早于当前时间的 `TIME` 和 `AT` 会被拒绝，因为 API 参考没有清楚说明此时任务何时启动。
-- 每个任务有自己的 EIB，其 `EIBTRNID` 和 `EIBTRMID` 来自 `START`；`EIBTASKN`、`EIBAID` 和 `EIBCPOSN` 未知。它的
-  `RETRIEVE` 得到一次 `START` 给出的内容，之后是 `ENDDATA`；`ASSIGN STARTCODE` 给出 `S`，有 `FROM` 时给出 `SD`。
-  它得到 `START` 时通道的一份副本，此时 `RETRIEVE` 和 `ASSIGN STARTCODE` 会被拒绝。有 `TERMID` 时它的 `RECEIVE` 得到下一个
-  `input`；没有时 `SEND` 和 `RECEIVE` 会被拒绝。`SYNCPOINT ROLLBACK` 会取消在它之前由 `START PROTECT` 启动的任务。
-  任务的结束是一个同步点。未被处理的异常终止会结束整个运行，尚未执行的任务也随之不再执行。
-- 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后
-  即不复存在。`LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。
-  由于只有一个代码页，数据从不转换。带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API
-  参考没有说明这是否为 `LENGERR`。
-- `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。其长度与 CICS 一样向上取整为
-  16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。由于不知道 CICS 存储的上限，可能没有足够空间的
-  `GETMAIN` 会被拒绝，对已归还的存储执行 `FREEMAIN` 也会被拒绝。
+- 如果 `transactions` 指明了事务的程序，且该程序在源程序之中，`START` 启动的任务在当前任务结束后执行；否则与 `RETURN TRANSID` 一样只是写出。同一时刻只有一个任务。下一个任务是按 `INTERVAL`、`AFTER`、`TIME` 或 `AT` 最早到期的那个，同时到期的则是最先启动的那个。API 参考把这类任务何时、按什么顺序执行留给了 CICS：这个顺序是 Cobaltite 自己的选择。所描述的时间会推进到该任务到期之时。早于当前时间的 `TIME` 和 `AT` 会被拒绝，因为 API 参考没有清楚说明此时任务何时启动。
+- 每个任务有自己的 EIB，其 `EIBTRNID` 和 `EIBTRMID` 来自 `START`；`EIBTASKN`、`EIBAID` 和 `EIBCPOSN` 未知。它的 `RETRIEVE` 得到一次 `START` 给出的内容，之后是 `ENDDATA`；`ASSIGN STARTCODE` 给出 `S`，有 `FROM` 时给出 `SD`。它得到 `START` 时通道的一份副本，此时 `RETRIEVE` 和 `ASSIGN STARTCODE` 会被拒绝。有 `TERMID` 时它的 `RECEIVE` 得到下一个 `input`；没有时 `SEND` 和 `RECEIVE` 会被拒绝。`SYNCPOINT ROLLBACK` 会取消在它之前由 `START PROTECT` 启动的任务。任务的结束是一个同步点。未被处理的异常终止会结束整个运行，尚未执行的任务也随之不再执行。
+- 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后即不复存在。`LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。由于只有一个代码页，数据从不转换。带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API 参考没有说明这是否为 `LENGERR`。
+- `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。其长度与 CICS 一样向上取整为 16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。由于不知道 CICS 存储的上限，可能没有足够空间的 `GETMAIN` 会被拒绝，对已归还的存储执行 `FREEMAIN` 也会被拒绝。
 - `RESP2` 是 API 参考中为该条件给出的值。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC。所以文件按这种顺序排列，`DFHAID` 的键与 3270 上是相同的字符，但字节不同。`PF22` 和 `CLRPARTN` 在 ASCII 中没有对应字节。
 - 内置的拷贝簿没有 `DFHBMSCA` 的值。使用其中某个值的程序需要 IBM 的拷贝簿。

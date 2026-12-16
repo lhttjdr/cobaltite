@@ -23,7 +23,7 @@ use crate::convert::Retained;
 pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
-    let options = Options { rules, hirdb, pro_cobol, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone() };
+    let options = Options { rules, hirdb, pro_cobol, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone() };
     retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 
@@ -213,6 +213,7 @@ fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context)
         },
         name: s.name.clone(),
         detail: s.detail.clone(),
+        database: s.database.clone(),
         place: s.node.as_ref().map(|n| place(retained, n)),
     });
     let transfers = data.transfers.iter().filter_map(|t| {

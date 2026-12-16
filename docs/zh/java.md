@@ -1,6 +1,6 @@
 # 翻译为 Java：工作原理
 
-本文是英文版 [`docs/java.md`](../java.md) 的翻译，以英文版为准；译自提交 `50744e7`。
+本文是英文版 [`docs/java.md`](../java.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
 面向修改 `crates/cobaltite-java` 的人。支持哪些内容见 [compatibility.md](compatibility.md#翻译为-java)。
 
@@ -9,7 +9,7 @@
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
-- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、 `CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）。
+- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）。
 
 ## 各部分从哪里来
 
@@ -20,7 +20,7 @@
 1. 所有程序都被降低。需要 Java 没有对应物的编译器规则的内容，以规则名拒绝（报错）（`rules.rs`）。一个源单元中所有程序的数据项得到彼此不重复的编号（`nest.rs`）。
 2. `World`（`calls.rs`）包含名字、类，以及谁调用谁。递归被拒绝（报错）。它还找出哪些参数共享存储（`sharing.rs`）。
 3. 找出所有程序的单元（`procedures.rs`）和字段（`data.rs`），嵌套程序的在其外层程序之后。
-4. 写出方法，先写嵌套程序的。只有此时才知道哪些组项被作为整体使用，因而需要 `text()` 和 `set()` （`stored.rs`）。
+4. 写出方法，先写嵌套程序的。只有此时才知道哪些组项被作为整体使用，因而需要 `text()` 和 `set()`（`stored.rs`）。
 5. 写出声明和类。
 
 ## 决定
@@ -30,8 +30,8 @@
 - **IBM 的浮点**是十六进制的，是一个 `HexFloat`（`hexadecimal.rs`）。如果表达式中某部分是浮点，或接收结果的数据项是浮点，则全部用浮点计算，与 IBM 相同。`SQRT` 等函数也是如此。数字与解释器的相同，因为两者都舍入到最近的数。IBM 出现长度溢出（size error）的地方有 `HexFloat.SizeError`，它结束程序，或为 `ON SIZE ERROR` 而被捕获。`HexFloat` 保存它由之生成的字节，因为组项的 `MOVE` 可能给它任何结果都不会有的字节。
 - **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。
-- **下标 ALL** 是所有出现的流，为函数做成数组（`functions.rs` 中的 `every`）。对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方， `HexFloat.limitedSum` 和 `HexFloat.limited` 抛出 `HexFloat.SizeError`，所以 `ON SIZE ERROR` 在 `try` 中。对 IBM，其他实参与其他地方一样计算，带每一步的位数。在 IBM 用浮点计算函数的地方（对浮点数据项，或对 `MEAN` 等），它是 `HexFloat[]`（`hexadecimal.rs` 中的 `every_hexadecimal`、`all_arguments`）。
-- **对返回数字的函数的 DISPLAY** 像 GnuCOBOL 那样用 `Cobol.shownComputed` 显示：能容纳它的二进制数的位数，或者所需的位数。`MAX`、`MIN` 和 `MEDIAN` 显示它们所对应的那个实参，也包括下标 ALL 所代表的实参： `shown_arguments` 生成 `DISPLAY` 对每个实参所显示内容的 `String[]`，其中出现的路径代替数据项（`occurrence`）。`MEDIAN` 只有在实参个数为奇数时才如此，取相同者中的第一个（`Functions.shownMedian`）。
+- **下标 ALL** 是所有出现的流，为函数做成数组（`functions.rs` 中的 `every`）。对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.limitedSum` 和 `HexFloat.limited` 抛出 `HexFloat.SizeError`，所以 `ON SIZE ERROR` 在 `try` 中。对 IBM，其他实参与其他地方一样计算，带每一步的位数。在 IBM 用浮点计算函数的地方（对浮点数据项，或对 `MEAN` 等），它是 `HexFloat[]`（`hexadecimal.rs` 中的 `every_hexadecimal`、`all_arguments`）。
+- **对返回数字的函数的 DISPLAY** 像 GnuCOBOL 那样用 `Cobol.shownComputed` 显示：能容纳它的二进制数的位数，或者所需的位数。`MAX`、`MIN` 和 `MEDIAN` 显示它们所对应的那个实参，也包括下标 ALL 所代表的实参：`shown_arguments` 生成 `DISPLAY` 对每个实参所显示内容的 `String[]`，其中出现的路径代替数据项（`occurrence`）。`MEDIAN` 只有在实参个数为奇数时才如此，取相同者中的第一个（`Functions.shownMedian`）。
 - **RANDOM** 给出与解释器相同的数。一次运行中的所有程序从同一个状态继续，该状态初始为零。每条语句只调用它一次。在 `DISPLAY` 显示 `MAX` 或 `MIN` 的实参而其中有 `RANDOM` 的地方，先计算位置，然后恢复状态，再为显示的内容重新计算实参，与解释器相同（`Functions.pickedAgain`）。
 - **PERFORM 和 GO TO：** 只被 PERFORM 的段落是一个方法。如果有不只是提前返回的跳转，方法给出下一个段落，由一个循环继续执行它。
 - **在返回之前再次执行的 PERFORM** 在 Java 中的行为与 GnuCOBOL 的相同。解释器的行为与 Enterprise COBOL 相同。一条注释（`AGAIN`）指出这一点。
@@ -40,7 +40,7 @@
 - **嵌套程序**是内部类，在外层程序中有一个对象。所以它们像外层程序一样把 GLOBAL 数据作为字段使用。在一个源单元中，除 `run` 和 `closeFiles` 外，没有名字被使用两次。
 - **CANCEL** 生成一个新对象。在此之前用 `closeFiles()` 关闭程序的文件。如果名字在数据项中，它是一个 `switch`，与 `CALL` 相同。
 - **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则被拒绝（报错）。
-- **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，各分支也是如此。
+- **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
@@ -48,7 +48,7 @@
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **文件：** `read()` 在结束时返回 null。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
-- **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。 `READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。 `UNLOCK` 只设置 `FILE STATUS`。
+- **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。
 - **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()` 或 `varying()` 表示记录前的长度（`files.length-of-record`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。
@@ -63,10 +63,10 @@
 - **记录区的其余部分**在读取较短记录时按 GnuCOBOL 的规则保留。所以在 `read()` 之前由 `over(area.text())` 说明那里有什么。`READ ... INTO` 只得到读取的内容，`whole(text)`。在相对文件中，整个记录区连同记录的长度都被保留。
 - **SORT** 是 `CobolSort`（`sorting.rs`），一个内存中的列表。每个键是一个比较器，从记录的文本中取出它的部分。如果记录长度不同，每个记录保留属于它的末尾空格，但按 GnuCOBOL 的规则（`asGnuCobol`），所有记录都与记录区一样长。
 - **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。
-- **没有 `VALUE` 的数据**的初值是解释器给它的字节：IBM 为 `LOW-VALUES`，GnuCOBOL 为规则 `initialized` 放入的内容。文本就是这些字符，例如 `"\000".repeat(8)`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，如果程序在使用前总会先设置它，仍是字段，判断方法与 Java 判断变量是否已明确赋值相同（`assigned.rs`）。`PERFORM` 之后，只有在 `PERFORM` 之前和过程结尾处都可能未设的数才算可能未设，所以程序开头执行过一次的段落不影响后面的 `PERFORM`。只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。否则它在 `Cobol.Area` 中，并有注释说明原因：在某条路径上可能先读后写，或者无法确定。表的 occurrence 不超过 64 个时，下标都是数字的地方逐个跟踪。位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项都是如此。`BINARY`、`COMP-5` 和浮点数的任何字节都是数字，仍是字段。
-- **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。 `INITIALIZE` 是一个带出现次数的方法。
+- **没有 `VALUE` 的数据**的初值是解释器给它的字节：IBM 为 `LOW-VALUES`，GnuCOBOL 为规则 `initialized` 放入的内容。文本就是这些字符，例如 `"\000".repeat(8)`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，如果程序在使用前总会先设置它，仍是字段，判断方法与 Java 判断变量是否已明确赋值相同（`assigned.rs`）。`PERFORM` 之后，只有在 `PERFORM` 之前和过程结尾处都可能未设的数才算可能未设，所以程序开头执行过一次的段落不影响后面的 `PERFORM`。只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。否则它在 `Cobol.Area` 中，并有注释说明原因：在某条路径上可能先读后写，或者无法确定。出现不超过 64 个的表，在下标都是数字的地方，每个出现单独跟踪。对于位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项，这是无法确定的。`BINARY`、`COMP-5` 和浮点数的任何字节都是数字，仍是字段。
+- **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
 - **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。在第一个数据项之后还从其目标中取内容的，被拒绝（报错）。
-- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方， **INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
+- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
 - 在**编译器的规则**有影响的地方，以 `self.ir.rules` 询问它们。使用精确算术（GnuCOBOL）时，商带有其目标所需的小数位，如果除数是 100 这样的字面量则带全部小数位。如果还要由它计算其他内容，它有 38 位小数，如果被除数的小数位多于除数，则更多（`decimals_of`）。在这取决于函数（例如 `NUMVAL`）结果的地方，程序会像对浮点那样去判断。除以零在那里不改变任何东西，成为一个 `if`。如果还有可能结束程序、耗时较长或是 `RANDOM` 的函数，就无法事先测试：此时它是 `Functions.DivisionByZero`，会被捕获（`unless_any_is_zero`）。`MOD` 和 `REM` 中的零在那里结束程序，带 `ON SIZE ERROR` 时也是如此。
 - **有多个目标的长度溢出**设置一个 `boolean sizeError`，最后按它选择 `ON SIZE ERROR`。放不下的目标、或其自身的除法除以零的目标保持原样，其他的照常存储。`ADD` 和 `SUBTRACT CORRESPONDING` 的各对共用这个标志。带 `ROUNDED` 或 `ON SIZE ERROR` 的 `DIVIDE ... REMAINDER` 做两次除法，因为余数是未舍入的商的余数；商长度溢出后，只有 GnuCOBOL 仍存储余数（`divide_by_store`）。对带 `P` 的图像，只检查和存储它的数字；对数字编辑项，检查其图像中小数点前的位数（`checked_value`）。
@@ -76,10 +76,12 @@
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字的 `REPLACING` 和 `CONVERTING` 被拒绝，因为对 IBM，负数即使变成零也保留符号，而 Java 的数字表示不了。
 - **WHEN-COMPILED** 为程序启动的时间，与 `cobaltite run` 相同：`Cobol.STARTED`，在加载 `Cobol` 时取时间。属性 `cobaltite.clock` 为测试把这个时钟设为固定的。
 - 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
-- 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节： `READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`， `WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
+- 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
 - **日期和时间**来自 `Cobol.clock`，以便测试可以设置它。
-- 作为整体被设置的组项中，**数字项里的空格**变成零。其他不是数字的字符结束程序。每处都有一条注释。
+- 通过 `MOVE`（但不包括把 `ZERO` 传送到区位十进制数）、`ACCEPT`、`STRING`、`UNSTRING` 或 `INSPECT` **得到任意字符的组项中的数字项**，以及程序读取的记录中的数字项，在 `Cobol.Area` 中（`areas.rs` 中的 `items_with_any_characters`），以便像解释器中那样保留这些字符。数字只在被使用时才被检查；区位十进制数按其字符显示和传送（`xxxText()`），组项到数字的 `MOVE` 把字符放到那里（`setXxxText`）。在其他地方，例如嵌套程序读取的记录，这种数字中的空格变成零，其他不是数字的字符结束程序；每处都有一条注释。
 
 ## 测试
 
 `programs.rs`、`files_and_calls.rs`、`nested_and_shared.rs` 和 `keyed_and_sorted.rs` 包含针对每种特性的程序，还以文本形式比较整个类。`hexadecimal.rs` 用于 IBM 的浮点，`gnucobol.rs` 包含针对 GnuCOBOL 规则的程序，随机程序如果没有被拒绝，也按这些规则比较。`random.rs` 生成带有随机数据、字符串、控制流、记录、有多种描述或长度的记录、嵌套程序、记录长度不同的文件以及带键文件的程序；`COBALTITE_FUZZ` 是生成多少个，`COBALTITE_SEED` 是从哪里开始。它们需要 JDK（17 或更新）。将 `COBALTITE_COBC` 设为 `cobc` 的路径时，带注释 `AGAIN` 的程序会与 GnuCOBOL 比较；没有它时，这些程序被略过。
+
+`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。

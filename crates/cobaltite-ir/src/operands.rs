@@ -52,6 +52,9 @@ impl Lowerer<'_> {
                     node = inner[0].clone();
                 }
                 "qualifiedDataName" => {
+                    if self.program.settings.comma_in_subscripts && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
+                        return error(&node, "not supported: a comma between digits in subscripts with DPC-IN-SUBSCRIPT, which makes it a decimal point");
+                    }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
                     return Ok(Name { node: name, subscripts, modifier });
@@ -600,6 +603,23 @@ pub(crate) fn report_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
 
 fn is_all(subscript: &Rc<Tree>) -> bool {
     upper(subscript) == "ALL"
+}
+
+/// Whether the subscripts have a comma right between two digits, as in `A(1,2)`, which the
+/// grammar takes as two subscripts: with DECIMAL-POINT IS COMMA and DPC-IN-SUBSCRIPT of Micro
+/// Focus it is a decimal point. With a space before or after it, as in `A(1, 2)`, it is not.
+fn has_decimal_comma(name: &Rc<Tree>) -> bool {
+    let children = name.children();
+    let is_digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    (1..children.len().saturating_sub(1)).any(|i| {
+        let (Some(comma), Some(before), Some(after)) = (children[i].token(), children[i - 1].end_token(), children[i + 1].start_token()) else {
+            return false;
+        };
+        let touches = |a: &cobaltite_core::data::TokenRef, b: &cobaltite_core::data::TokenRef| {
+            a.end().linenumber == b.start().linenumber && a.end().position_in_line + 1 == b.start().position_in_line
+        };
+        comma.text() == "," && is_digits(before.text()) && is_digits(after.text()) && touches(&before, comma) && touches(comma, &after)
+    })
 }
 
 /// What is between the quotes, with double ones for single ones in it. `None`

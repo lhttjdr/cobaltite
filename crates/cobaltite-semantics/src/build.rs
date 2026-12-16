@@ -1220,10 +1220,15 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
 /// RELEASE_CURSOR, SQLCHECK and XREF, and ORACA=NO, its default (G 14-24).
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
-    const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
+    use cobaltite_rules::oracle::{not_inline, ONLY_HOW};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
         match oracle_option(&c) {
             Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") => {}
+            Some((name, value)) if not_inline(&name).is_some() => {
+                let page = not_inline(&name).unwrap_or_default();
+                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
+                refused.push((c, why));
+            }
             Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),
             None if is_oracle_condition(&c) => {
                 let text = c.all_text().split_whitespace().collect::<Vec<_>>().join(" ");

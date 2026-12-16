@@ -7,8 +7,19 @@ pub mod link {
     //! runtime, as names of `-l`. They are to be those which the standard library of Rust needs,
     //! as `--print native-static-libs` of rustc tells for the runtime, and a test checks that.
 
+    /// As rustc tells for Windows. The first nine come from winapi 0.3, which crossterm and
+    /// crossterm_winapi take for the screen of `cobaltite-console`: its build script names the
+    /// libraries of each header which a feature needs, and those of the headers which that one
+    /// needs. `winuser` of crossterm gives `user32`, and with `wingdi` `gdi32`, `msimg32`,
+    /// `opengl32` and `winspool`; `winbase` of crossterm_winapi gives `cfgmgr32`, and
+    /// `synchapi` `synchronization`. Of these the runtime only calls functions of `user32`, for
+    /// the keys which crossterm reads, but the others are named as well. The last ones are those
+    /// of the standard library.
     #[cfg(windows)]
-    pub const LIBRARIES: &[&str] = &["ws2_32", "userenv", "ntdll", "bcrypt", "advapi32", "kernel32"];
+    pub const LIBRARIES: &[&str] = &[
+        "advapi32", "cfgmgr32", "gdi32", "kernel32", "msimg32", "opengl32", "synchronization", "user32", "winspool", "ntdll", "userenv",
+        "ws2_32", "dbghelp",
+    ];
 
     /// As rustc tells for Linux; with a glibc before 2.34, `util`, `rt`, `pthread` and `dl` are
     /// libraries of their own.

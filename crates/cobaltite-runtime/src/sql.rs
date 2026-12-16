@@ -13,7 +13,7 @@ pub trait Occurrence: Sized {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Sql<P> {
-    /// As it is written, without EXEC SQL, and with single spaces.
+    /// As it is written, without EXEC SQL and AT, and with single spaces.
     pub text: String,
     pub action: SqlAction<P>,
     /// What it uses. Not the text of a dynamic statement, nor what is in the
@@ -30,9 +30,13 @@ pub struct Sql<P> {
     pub through: Option<(Box<Descriptor<P>>, bool)>,
     /// Its step in the flow of the program, see `cobaltite_semantics::Flow`.
     pub step: usize,
-    /// For Pro*COBOL, which has the defaults of MODE=ORACLE (Pro*COBOL Programmer's Guide 10.2,
-    /// 14-22), not those of Db2.
-    pub oracle: bool,
+    /// The database of Pro*COBOL at which it is executed, by its name or a host variable which
+    /// has the name: that of AT, or that of DECLARE STATEMENT for the statement which it
+    /// prepares or executes.
+    pub at: Option<SqlText<P>>,
+    /// For Pro*COBOL: the options of its precompiler, which tell what it does where Db2 does
+    /// something else (Pro*COBOL Programmer's Guide 10.2, chapter 14).
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -171,8 +175,10 @@ pub struct Cursor<P> {
     pub has_rowsets: bool,
     /// Another program of the same source declares it.
     pub is_foreign: bool,
+    /// The database of its DECLARE, as in `Sql`. OPEN, FETCH and CLOSE have none of their own.
+    pub at: Option<SqlText<P>>,
     /// An UPDATE or DELETE of the source has CURRENT OF it, which makes Pro*COBOL add FOR UPDATE
-    /// to its query (Pro*COBOL Programmer's Guide 10.2, 3-12).
+    /// to its query (Pro*COBOL Programmer's Guide 10.2, 3-16).
     pub current_of: bool,
 }
 
@@ -276,6 +282,7 @@ impl<P> Sql<P> {
             describes: self.describes.as_ref().map(|d| Box::new(d.map(f))),
             through: self.through.as_ref().map(|(d, is_into)| (Box::new(d.map(f)), *is_into)),
             step: self.step,
+            at: self.at.as_ref().map(|t| t.map(f)),
             oracle: self.oracle,
         }
     }
@@ -378,7 +385,8 @@ impl<P> Cursor<P> {
             Query::Prepared(name) => Query::Prepared(name.clone()),
         };
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of }
+        let at = self.at.as_ref().map(|t| t.map(f));
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of }
     }
 }
 

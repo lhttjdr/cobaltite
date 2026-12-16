@@ -88,12 +88,7 @@ The other `-std` of cobc 3.2 were measured the same way, 64-bit, with seeds 77 a
 | `rm` | `GC,GC+RM` | both of the last two |
 | `gcos` | `GC,GC+GCOS` | 2, 4 or 8 bytes, and its words for usages: `COMP` is `COMP-3`, `COMP-1` `BINARY-SHORT`, `COMP-2` `BINARY-LONG`, `COMP-5` and `COMP-8` `PACKED-DECIMAL`, `COMP-9` `FLOAT`, `COMP-10` `FLOAT-LONG` and `COMP-15` `FLOAT-EXTENDED` |
 
-How programs are executed with these was measured afterwards with the programs of `cobaltite probe`
-(`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`; with
-the others some rules could not be measured, so programs are refused, see [todo.md](todo.md#record-layouts-of-gnucobol).
-
-
-For this the tool takes `--std`, which it passes to cobc in a configuration of its own: it
+To measure the layouts, the tool takes `--std`, which it passes to cobc in a configuration of its own: it
 includes the one of that `-std`, and writes to the console, as `acu` and `realia` otherwise
 show `DISPLAY` on the screen. It finds the places of the items with `BINARY-DOUBLE UNSIGNED`
 and `ADDRESS OF`, with `-freserved` for the words which some configurations do not reserve,
@@ -103,3 +98,7 @@ have no `ADDRESS OF`, so for these `--words default` gives cobc the reserved wor
 its words change what the usages are. The parser gets the words of the rules.
 
 32-bit was not measured, as there was no cobc for it.
+
+How programs are executed with these was measured afterwards with the programs of `cobaltite probe`
+(`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`; with
+the others some rules could not be measured, so programs are refused, see [todo.md](todo.md#record-layouts-of-gnucobol).

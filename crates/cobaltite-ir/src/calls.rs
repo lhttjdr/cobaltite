@@ -297,12 +297,28 @@ impl Lowerer<'_> {
                 error(node, format!("{} cannot have the name of a program", p.name))
             }
             Operand::National(t) => match cobaltite_runtime::characters_of_national(&t) {
-                Ok(t) => Ok(Operand::Text(t)),
+                Ok(t) => self.not_cut(Operand::Text(t), node),
                 Err(_) => unsupported(node),
             },
-            Operand::Item(_) | Operand::Text(_) => Ok(name),
+            Operand::Item(_) | Operand::Text(_) => self.not_cut(name, node),
             _ => unsupported(node),
         }
+    }
+
+    /// TRUNCCALLNAME of Micro Focus cuts the names of called programs (HRCDRHCDIR99). Whether it
+    /// does so for programs in the same source as well is not told, and so a name which would be
+    /// cut is refused: a literal which is longer, or an item which can have a longer one.
+    fn not_cut(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
+        let length = match &name {
+            Operand::Text(t) => t.iter().rposition(|c| *c != b' ').map_or(0, |i| i + 1),
+            Operand::Item(p) => p.size,
+            _ => 0,
+        };
+        if length > most {
+            return error(node, format!("not supported: a name of a program of more than {most} characters with TRUNCCALLNAME"));
+        }
+        Ok(name)
     }
 
     pub fn call(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
