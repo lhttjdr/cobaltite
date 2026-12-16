@@ -609,7 +609,7 @@ executed is gone after it, but not what `GETMAIN` gave.
 `ACCEPT` and `DISPLAY` for the screen, the `SCREEN SECTION`, `CONSOLE IS CRT`, `CURSOR` and `CRT STATUS` are
 executed with `--dialect MF`, by the manual of Visual COBOL 8.0. Without a terminal they need the
 [keys](input.md#keys) in a description of the input. Nothing of this was compared with a compiler. Compiled programs
-(`cobaltite compile`) execute it as well, but only with `keys`: they have no terminal yet.
+(`cobaltite compile`) execute it as well.
 
 Supported are positions by `AT` and `(line, column)`, groups as several fields, the figurative constants which clear
 something, colours, and the options after `WITH` but those below. Of the routines which are called by a number only
@@ -647,8 +647,7 @@ driver and what was seen: what is on the screen and in which colours, the cursor
 and then the items, the `CRT STATUS` and the `CURSOR`. A test without a terminal executes the same programs and compares,
 and each one either does the same or is refused: 243 do the same, 108 are refused, and 9 depend on settings of the environment
 such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
-`-std=ibm` and `-std=mf`. Compiled programs execute it as well, but only with `keys`, as they have
-no terminal yet.
+`-std=ibm` and `-std=mf`. Compiled programs execute it as well.
 
 Supported:
 

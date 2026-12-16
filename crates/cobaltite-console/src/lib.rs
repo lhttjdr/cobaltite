@@ -1,11 +1,12 @@
-//! The terminal as the screen of ACCEPT and DISPLAY of Micro Focus and of GnuCOBOL.
+//! The terminal as the screen of ACCEPT and DISPLAY of Micro Focus and of GnuCOBOL, for
+//! `cobaltite run` and for compiled programs. It is not in `cobaltite-runtime`, so that
+//! what does not use a terminal does not need crossterm.
 
 use std::io::{self, Write};
 
 use std::time::{Duration, Instant};
 
-use cobaltite_interp::{Terminal, Waited};
-use cobaltite_runtime::screen::{Cell, Key, Look, Screen};
+use cobaltite_runtime::screen::{Cell, Key, Look, Screen, Terminal, Waited};
 use crossterm::event::{poll, read, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::style::{Attribute, Color, Print, SetAttribute, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{disable_raw_mode, enable_raw_mode, size, Clear, ClearType, DisableLineWrap, EnableLineWrap};

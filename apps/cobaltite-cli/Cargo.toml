@@ -14,6 +14,7 @@ anstream = "1"
 anstyle = "1"
 cobaltite-api = { path = "../../crates/cobaltite-api" }
 cobaltite-backend = { path = "../../crates/cobaltite-backend" }
+cobaltite-console = { path = "../../crates/cobaltite-console" }
 cobaltite-core = { path = "../../crates/cobaltite-core" }
 cobaltite-cobol = { path = "../../crates/cobaltite-cobol" }
 cobaltite-copybooks = { path = "../../crates/cobaltite-copybooks" }
@@ -29,7 +30,6 @@ cobaltite-rules = { path = "../../crates/cobaltite-rules" }
 cobaltite-runtime = { path = "../../crates/cobaltite-runtime" }
 cobaltite-semantics = { path = "../../crates/cobaltite-semantics" }
 cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
-crossterm = "0.29"
 serde_json = "1"
 sha2 = "0.10"
 

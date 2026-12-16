@@ -589,6 +589,7 @@ dependencies = [
  "cobaltite-api",
  "cobaltite-backend",
  "cobaltite-cobol",
+ "cobaltite-console",
  "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
@@ -604,7 +605,6 @@ dependencies = [
  "cobaltite-semantics",
  "cobaltite-terminal",
  "cobaltite-xpath",
- "crossterm",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -616,6 +616,14 @@ dependencies = [
  "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
+]
+
+[[package]]
+name = "cobaltite-console"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-runtime",
+ "crossterm",
 ]
 
 [[package]]
@@ -753,6 +761,7 @@ dependencies = [
 name = "cobaltite-native"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-console",
  "cobaltite-description",
  "cobaltite-mcs",
  "cobaltite-rules",
