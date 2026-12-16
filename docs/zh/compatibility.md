@@ -85,6 +85,33 @@
 
 ⁹ 程序可以按此标准执行。标准将布局留给编译器决定，因此布局采用 GnuCOBOL 的，`cobaltite layout` 用 `!` 标出依赖于此的内容。这些规则以及每条规则的依据，见 [ISO1985.toml](../../crates/cobaltite-rules/rules/ISO1985.toml)。
 
+### 预编译器
+
+Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选项可以选择它的版本，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
+
+| 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁵ | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md) |
+| | 10.1、10.2 | 手册 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| | 11.1、11.2 ¹⁵ | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
+| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 18、19 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 20、21 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
+| | 23 | 10.2 的手册；部分内容依据本版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+
+¹¹ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
+
+¹² 不选择 Pro\*COBOL 的版本：任何版本都接受所有版本的语句，所以较晚出现的语句，如 8.1.5 的 LOB 语句和 8.1.6 的 `ENABLE THREADS`，在较早的版本中也不报告。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
+
+¹³ 它的关键字（附录 B）不会因用作名称而被拒绝，因为手册自相矛盾：它自己的程序就把其中一些用作宿主变量。见 todo.md。
+
+¹⁴ 各版本相同。可以执行：查询、游标（包括可滚动游标和 `WITH HOLD`）、`INSERT`、`UPDATE`、`DELETE` 和 `RETURNING`、宿主表和 `FOR`、`VARCHAR` 和 `EXEC SQL VAR`、指示变量、方法 1 到 4 的动态 SQL 和 ANSI 动态 SQL、`COMMIT`、`ROLLBACK` 和保存点、`WHENEVER`、`CONNECT` 和 `AT`、作为宿主变量的伪类型、`ALLOCATE` 和 `FREE`、运行时上下文、`ENABLE THREADS`，以及 [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项。带理由拒绝：LOB 语句、游标变量的 `FETCH` 和 `CLOSE`，以及 `FOR :n ALLOCATE`。PL/SQL 块像 `CALL` 一样按其回答执行；块中的 PL/SQL 本身不执行。其余未完成的内容见 todo.md。
+
+¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理。
+
 ### 不做比较的编译器
 
 有些厂商不允许为了与其他产品比较结果而执行其编译器。我们认为 IBM、Micro Focus（包括 ACUCOBOL-GT 和 RM/COBOL）、Fujitsu 和 Hitachi 的编译器属于这种情况。因此 Cobaltite 没有与它们做过比较，今后也不会。这并不是尚待填补的空白。我们对这些方言的了解来自手册和其他已公开的文档。
