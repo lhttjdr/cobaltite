@@ -204,11 +204,16 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   117 µs a line for one level to 658 for six (`parse_speed time sql`). Where balancers
   listen, every limiter is still tried at every token, as the balancers remember what
   they found while it read; leaving out the tries which can not match there brought six
-  levels to 311, but made `embedded_select_with_a_subquery` invalid. Why the balancers
-  then find something else was not found out: maybe they are told of other tokens, or
-  told with another stack. Rules are also not remembered where balancers listen
-  (`Parse::limits_key` is `None`), which may make each level read what is in it again;
-  this was not checked. Otherwise it could be one `%balancing` for the whole statement,
+  levels to 311, but `embedded_select_with_a_subquery` then has its `WHERE` as water. The
+  balancers of the `WHERE` find that the `)` of the subquery closes their pair only while
+  a limiter is tried, without limits; with them, the `%notnested ')'` of the subquery
+  stops their try (see compatibility.md). Koopa keeps such matches on purpose (37fc33c),
+  but it may be by chance that only a limiter finds them. Letting the balancers look
+  past the limiters of other levels might make the tries unneeded, but may change trees
+  where Koopa's differ: to be decided first. Rules are not remembered where balancers
+  listen (`match_scoped`): with one to six levels each rule is matched at the same place
+  2.9, 3.2, 3.4, 3.7, 4.0 and 4.3 times on average, so the deeper levels do read what is
+  in them again. Otherwise it could be one `%balancing` for the whole statement,
   with the boundaries of the levels told apart by how deep the parentheses are, or the
   operands of `AND` and `OR` found by one pass over the tokens. Either may change the
   trees, which are now those of Koopa.

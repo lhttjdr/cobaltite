@@ -372,7 +372,15 @@ first looks at the token which comes next, once for each place, and a parser whi
 not start with it is not tried. This is done only where trying would not tell the
 balancers about the tokens it reads: in the tries of the balancers themselves, and where
 there is no balancer. Elsewhere the balancers remember what they found while a limiter
-was tried, and not trying changes the trees (`embedded_select_with_a_subquery`). The
+was tried, and not trying changes the trees (`embedded_select_with_a_subquery`): a
+balancer notes a pair at the token before its parenthesis, and tries what closes it with
+the limits which apply. In `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A` the
+`%notnested ')'` of the subquery stops the stream at its `)`, so the balancers of the
+`WHERE` around it do not find that `)` closes their pair when the parser reads `T2`.
+They find it only while the `whereBoundary` of the `WHERE` is tried at `T2`, as limits
+do not apply then, and keep it for when the parser reads `T2` again. Koopa does the same:
+keeping such matches is its fix for this program (37fc33c, which brought the test), but
+nothing there tells why the balancers can not find the `)` again by themselves. The
 trees did not change: the tests, the golden files in full, and `parse_speed digest` of
 the made-up SQL (`parse_speed write-sql`) and of the programs of the tests give the same
 as before.
