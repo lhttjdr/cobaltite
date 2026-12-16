@@ -26,6 +26,11 @@ impl Undefined {
         }
     }
 
+    /// The item of ACCEPT ... FROM ENVIRONMENT, whose variable is not there.
+    pub(crate) fn mark_accepted(&mut self, ptr: *const u8, len: u64) {
+        self.marks.mark_accepted(ptr as usize..ptr as usize + len as usize);
+    }
+
     pub(crate) fn has_read(&mut self, record: *const u8, size: usize, length: usize, file: u32) {
         self.read = Some((record as usize, size, length, file));
     }

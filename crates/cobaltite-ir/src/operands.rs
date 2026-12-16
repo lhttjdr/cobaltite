@@ -364,6 +364,17 @@ impl Lowerer<'_> {
         }
     }
 
+    /// With ACU those in the procedure division "are stored internally as USAGE
+    /// DOUBLE" (ACUCOBOL-GT 8.1.3, 2.1.2.1, page 2-5; GUID-E09B1605,
+    /// "浮動小数点リテラル"), which is not what the decimal value gives, such as
+    /// 0.3E0, and computing with them is in floating point.
+    pub fn refuses_double(&self, node: &Tree) -> Result<()> {
+        match self.program.settings.acu {
+            true => error(node, "not supported: a floating-point literal with ACU, as it is a USAGE DOUBLE"),
+            false => Ok(()),
+        }
+    }
+
     /// One with an exponent, such as `1.5E-3`.
     pub fn floating_literal(&self, node: &Tree) -> Option<Result<Decimal>> {
         let text = text_of(node).to_uppercase();
@@ -430,7 +441,9 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
-        if let Some(hex) = upper.strip_prefix('X').and_then(unquoted).flatten() {
+        // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
+        let hex = upper.strip_prefix('X').or_else(|| upper.strip_prefix('H').filter(|_| self.program.settings.acu));
+        if let Some(hex) = hex.and_then(unquoted).flatten() {
             let digits: Option<Vec<u8>> = hex.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
             return match digits {
                 Some(d) if !d.is_empty() && d.len() % 2 == 0 => {
@@ -440,6 +453,9 @@ impl Lowerer<'_> {
             };
         }
         if let Some(literal) = self.national_literal(text, node) {
+            return literal;
+        }
+        if let Some(literal) = self.acu_number(&upper, node) {
             return literal;
         }
         if upper.starts_with('%') {
@@ -459,6 +475,31 @@ impl Lowerer<'_> {
             }
             None => unsupported(node),
         }
+    }
+
+    /// With ACU a number can be written in binary, octal or hexadecimal, such as
+    /// B#11111111, O#377, X#FF and H#FF, all 255; the zeros after # are ignored,
+    /// and it becomes "an unsigned long integer", which has 32 bits in most cases,
+    /// so 4294967295 at most (GUID-E09B1605, "数値リテラル"; ACUCOBOL-GT 8.1.3,
+    /// 2.1.2.1). Larger ones are refused, as that size is not always so.
+    fn acu_number(&self, upper: &str, node: &Tree) -> Option<Result<Operand>> {
+        if !self.program.settings.acu {
+            return None;
+        }
+        let (radix, digits) = upper.split_once('#')?;
+        let radix = match radix {
+            "B" => 2,
+            "O" => 8,
+            "X" | "H" => 16,
+            _ => return None,
+        };
+        if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
+            return Some(error(node, format!("{upper} is not a number in base {radix}")));
+        }
+        Some(match u32::from_str_radix(digits, radix) {
+            Ok(n) => Ok(Operand::Number(Decimal::new(n.into(), 0), n.to_string().len() as u32)),
+            Err(_) => error(node, format!("not supported: {upper}, which is more than 4294967295, as the size of an unsigned long is not always 32 bits")),
+        })
     }
 
     // -- values --------------------------------------------------------------
@@ -518,7 +559,10 @@ impl Lowerer<'_> {
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,
             "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" | "octalLiteral" => {
                 match self.floating_literal(node) {
-                    Some(number) if !self.rules.is_limited() => self.without_exponent(number?, node)?,
+                    Some(number) if !self.rules.is_limited() => {
+                        self.refuses_double(node)?;
+                        self.without_exponent(number?, node)?
+                    }
                     Some(number) => return Ok(Value::Expression(Expression::Float(number?))),
                     None => self.literal(node)?,
                 }
@@ -563,11 +607,38 @@ impl Lowerer<'_> {
 
     // -- expressions ---------------------------------------------------------
 
+    /// ARITHMETIC"VSC2", "ENTCOBOL" and "OS390" of Micro Focus cut intermediate results as the mainframe,
+    /// but "the maximum integer and decimal places" are 18 each, and "truncation of intermediate results
+    /// stops at the point in the expression where this limit is reached"; with an operand or an operation
+    /// in floating point "all truncation of intermediate results stops" (HRLHLPDF603S005). It is not told
+    /// what is done then, so such expressions are refused. To be asked after [`shape`].
+    pub(crate) fn host_arithmetic(&self, e: &Expression, node: &Tree) -> Result<()> {
+        if !self.program.settings.has_host_arithmetic() {
+            return Ok(());
+        }
+        if e.is_float() {
+            return error(node, "not supported: floating point in an expression with the ARITHMETIC of the mainframe, where Micro Focus stops cutting intermediate results");
+        }
+        fn widest(e: &Expression) -> Option<Form> {
+            match e {
+                Expression::Negate(e) => widest(e),
+                Expression::Binary { left, right, form, .. } if form.integer <= 18 && form.decimals <= 18 => widest(left).or_else(|| widest(right)),
+                Expression::Binary { form, .. } => Some(*form),
+                _ => None,
+            }
+        }
+        match widest(e) {
+            Some(form) => error(node, format!("not supported: an intermediate result with {} digits before the point and {} after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting them at 18", form.integer, form.decimals)),
+            None => Ok(()),
+        }
+    }
+
     /// With the decimals which the statement needs at least.
     pub fn expression(&self, node: &Rc<Tree>, wanted: u32) -> Result<Expression> {
         let mut e = self.raw(node)?;
         let wanted = wanted.max(decimals(&e));
         shape(&mut e, wanted, most_digits(&self.rules));
+        self.host_arithmetic(&e, node)?;
         Ok(e)
     }
 

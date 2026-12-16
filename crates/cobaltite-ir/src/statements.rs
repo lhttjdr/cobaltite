@@ -79,11 +79,21 @@ impl Lowerer<'_> {
     }
 
     pub fn add(&mut self, operation: Operation, node: &Tree) {
+        if let Some((item, read @ None)) = &mut self.undefined {
+            if crate::unknown::places(&operation).is_some_and(|all| all.iter().any(|p| overlaps(p, item))) {
+                *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+            }
+        }
         self.blocks[self.current].operations.push((operation, position(node)));
     }
 
     /// Ends the current block, and goes on with another one.
     pub fn end(&mut self, end: End, node: &Tree, next: BlockId) {
+        if let (Some((item, read @ None)), End::Branch { condition, .. }) = (&mut self.undefined, &end) {
+            if crate::undefined::condition_uses(condition).iter().any(|p| overlaps(p, item)) {
+                *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+            }
+        }
         let block = &mut self.blocks[self.current];
         (block.end, block.end_position) = (end, position(node));
         self.current = next;
@@ -232,6 +242,7 @@ impl Lowerer<'_> {
 
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
+            "readyTraceStatement" | "resetTraceStatement" if self.program.settings.ignores_trace() => Ok(()),
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),
@@ -398,6 +409,7 @@ impl Lowerer<'_> {
                 }
                 let wanted = decimals(&value);
                 shape(&mut value, wanted, most_digits(&self.rules));
+                self.host_arithmetic(&value, s)?;
                 self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
                 for (cut, place, node) in after {
                     self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
@@ -959,6 +971,12 @@ impl Lowerer<'_> {
             let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
             return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
         }
+        // The quotient as an intermediate result.
+        if self.program.settings.has_host_arithmetic() {
+            let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
+            shape(&mut quotient, t.decimals(), most_digits(&self.rules));
+            self.host_arithmetic(&quotient, s)?;
+        }
         let checked = has_size_error(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
         self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);
@@ -990,6 +1008,7 @@ impl Lowerer<'_> {
         let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
         let most = most_digits(&self.rules);
         let form = shape(&mut value, wanted, most);
+        self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
         for t in targets {
             let with = match update {
@@ -1039,8 +1058,13 @@ impl Lowerer<'_> {
         let start_of = |l: &mut Self, body: &Option<Rc<Tree>>| if body.is_some() { l.block() } else { after };
         let (yes_start, no_start) = (start_of(self, &yes), start_of(self, &no));
         self.end(End::Branch { condition, yes: yes_start, no: no_start }, s, after);
-        for (start, body) in [(yes_start, yes), (no_start, no)] {
+        let on_failure = self.undefined_on_failure.take();
+        for (n, (start, body)) in [(yes_start, yes), (no_start, no)].into_iter().enumerate() {
+            let outer = (n == 0 && on_failure.is_some()).then(|| std::mem::replace(&mut self.undefined, on_failure.clone().map(|p| (p, None))));
             self.body(start, body, after, s, context);
+            if let Some(outer) = outer {
+                self.undefined_read = std::mem::replace(&mut self.undefined, outer).and_then(|(_, read)| read);
+            }
         }
     }
 
@@ -1598,4 +1622,9 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
 /// not in the statements of ON SIZE ERROR.
 fn has_floating_literal(n: &Rc<Tree>) -> bool {
     !n.is_node_named("nestedStatements") && (n.is_node_named("floatingPoint") || n.children().iter().any(has_floating_literal))
+}
+
+/// Whether two places can have bytes in common, with all occurrences of their tables.
+fn overlaps(a: &Place, b: &Place) -> bool {
+    a.area == b.area && a.address < b.address + b.size && b.address < a.address + a.size
 }

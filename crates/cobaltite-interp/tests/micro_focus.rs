@@ -1158,6 +1158,35 @@ fn comp_2_as_decimal() {
     assert!(errors.iter().any(|e| e.contains("SIGN\"VAX\", whose signs no manual tells")), "{errors:?}");
 }
 
+/// The extensions of ACUCOBOL-GT which ACU allows (GUID-E09B1605): LENGTH OF a table
+/// without its subscript is the whole table, H"..." is X"...", and B#, O#, X# and H#
+/// write numbers. Floating-point literals, which it keeps as USAGE DOUBLE, are refused.
+#[test]
+fn acu_extensions() {
+    let lower = |set: &str, data: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let data = "01 MY-DATA.\n   03 MY-TABLE OCCURS 20 TIMES.\n      05 MY-ELEMENT-1 PIC X(10).\n      05 MY-ELEMENT-2 PIC 99.\n\
+                01 DATA-SIZE PIC 9(4).\n01 HX PIC XX.\n01 N PIC 9(10).\n78 WHOLE VALUE LENGTH OF MY-TABLE.";
+    let procedure = "    MOVE LENGTH OF MY-ELEMENT-1 TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE LENGTH OF MY-TABLE TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE LENGTH OF MY-TABLE(1) TO DATA-SIZE DISPLAY DATA-SIZE\n    \
+                     MOVE WHOLE TO DATA-SIZE DISPLAY DATA-SIZE\n    MOVE H\"4142\" TO HX DISPLAY HX\n    \
+                     MOVE B#11111111 TO N DISPLAY N\n    MOVE O#377 TO N DISPLAY N\n    MOVE X#00FF TO N DISPLAY N\n    DISPLAY H#FF";
+    let wanted = "0010\n0240\n0012\n0240\nAB\n0000000255\n0000000255\n0000000255\n255\n";
+    // ACU sets DISPLAY"CRT", which needs a screen.
+    for set in ["ACU DISPLAY\"CONSOLE\"", "DIALECT\"ACU\" DISPLAY\"CONSOLE\""] {
+        assert_eq!(shown(lower(set, data, procedure)), wanted, "{set}");
+    }
+    let refused = |set: &str, procedure: &str, expected: &str| {
+        let errors = lower(set, data, procedure).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("ACU", "    MOVE 0.3E0 TO N", "a floating-point literal with ACU");
+    refused("ACU", "    MOVE X#100000000 TO N", "more than 4294967295");
+    refused("ACU", "    MOVE X#FG TO N", "not a number in base 16");
+    refused("MFSYNC", "    MOVE LENGTH OF MY-TABLE TO DATA-SIZE", "needs 1 subscripts, not 0");
+    refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
+}
+
 /// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
 /// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
 /// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
@@ -1596,4 +1625,96 @@ fn host_files() {
     let e = lowered("RDW", "", pointer).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: a pointer which goes up or down with RDW")), "{e:?}");
     assert!(lowered("RDW NORDW", "", pointer).is_ok());
+}
+
+/// ARITHMETIC"VSC2", "ENTCOBOL" and "OS390" (HRLHLPDF603S005): the intermediate results of the
+/// mainframe, but Micro Focus stops cutting them at 18 digits before or after the point, and in floating
+/// point, so that those are refused.
+#[test]
+fn host_arithmetic() {
+    let data = "01 A PIC 9(10) VALUE 3.\n01 B PIC 9(10) VALUE 4.\n01 C PIC 9(4) VALUE 5.\n01 X PIC 9(18).";
+    let lowered = |set: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let small = "    COMPUTE X = C * C + C\n    DISPLAY X";
+    for set in ["", "ARITHMETIC\"VSC2\"", "ARITHMETIC\"ENTCOBOL\"", "ARITHMETIC\"OS390\""] {
+        assert_eq!(shown(lowered(set, small)), "000000000000000030\n", "{set}");
+    }
+    let large = "    COMPUTE X = A * B\n    DISPLAY X";
+    assert_eq!(shown(lowered("", large)), "000000000000000012\n");
+    for set in ["ARITHMETIC\"VSC2\"", "ARITHMETIC\"ENTCOBOL\""] {
+        let e = lowered(set, large).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("not supported: an intermediate result with 20 digits before the point")), "{set} {e:?}");
+    }
+    assert_eq!(shown(lowered("ARITHMETIC\"VSC2\" ARITHMETIC\"MF\"", large)), "000000000000000012\n");
+}
+
+/// NOSEG (HRCDRHCDIR5V): all segments are 0, so that none is as at first each time control comes to it.
+#[test]
+fn no_segments() {
+    let procedure = "M SECTION.\nM1.\n    PERFORM S50\n    PERFORM S50\n    STOP RUN.\nS50 SECTION 50.\nP.\n    GO TO A.\n\
+                     A.\n    DISPLAY \"A\"\n    ALTER P TO PROCEED TO B\n    GO TO E.\nB.\n    DISPLAY \"B\".\nE.\n    EXIT.";
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n{procedure}"))
+    };
+    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
+    assert_eq!(run(""), "A\nA\n");
+    assert_eq!(run("NOSEG"), "A\nB\n");
+    assert_eq!(run("NOSEG SEG"), "A\nA\n");
+}
+
+/// TRACE (HRCDRHCDIR71): with NOTRACE, the default, READY TRACE and RESET TRACE do nothing; with TRACE
+/// they show the names of paragraphs in a way which is not told.
+#[test]
+fn trace() {
+    let lowered = |set: &str| lowered_as(&fixed(set, "", "    READY TRACE\n    DISPLAY \"X\"\n    RESET TRACE"), SourceFormat::FIXED, None);
+    assert_eq!(shown(lowered("")), "X\n");
+    assert_eq!(shown(lowered("TRACE NOTRACE")), "X\n");
+    assert!(lowered("TRACE").is_err());
+}
+
+/// REPORT-LINE (HRCDRHCDIR5M): how long a line of a report can be, 256 by default. What happens to
+/// longer ones is not told.
+#[test]
+fn report_line() {
+    let source = |set: &str, column: usize| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f.txt\".\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R.\nREPORT SECTION.\nRD R.\n01 D TYPE DE LINE PLUS 1.\n    03 COLUMN {column} PIC XX VALUE \"AB\".\n\
+             PROCEDURE DIVISION.\n    STOP RUN."
+        ))
+    };
+    let lowered = |set: &str, column: usize| lowered_as(&source(set, column), SourceFormat::FIXED, None);
+    assert!(lowered("", 255).is_ok());
+    let e = lowered("", 256).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: a line of 257 characters, longer than the 256 of REPORT-LINE")), "{e:?}");
+    let e = lowered("REPORTLINE\"132\"", 132).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("longer than the 132 of REPORT-LINE")), "{e:?}");
+    assert!(lowered("REPORTLINE\"300\"", 256).is_ok());
+}
+
+/// RECMODE"OSVS" (HRCDRHCDIR5H): a file has records of one length only if all are described with it;
+/// RECORD CONTAINS does not make them so, as it does with RECMODE"F" and "COBOL370".
+#[test]
+fn record_mode_osvs() {
+    let source = |set: &str, records: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f.dat\".\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD CONTAINS 20 CHARACTERS.\n{records}\nPROCEDURE DIVISION.\n    STOP RUN."
+        ))
+    };
+    let fixed = |set: &str, records: &str| {
+        let programs = lowered_as(&source(set, records), SourceFormat::FIXED, None).unwrap();
+        programs[0].files[0].organization == cobaltite_runtime::files::Organization::Fixed
+    };
+    let different = "01 R1 PIC X(10).\n01 R2 PIC X(20).";
+    assert!(fixed("", different));
+    assert!(fixed("RECMODE\"COBOL370\"", different));
+    assert!(!fixed("RECMODE\"OSVS\"", different));
+    assert!(!fixed("RECMODE\"VSC21\"", different));
+    assert!(fixed("RECMODE\"OSVS\"", "01 R1 PIC X(10).\n01 R2 PIC X(10)."));
 }
