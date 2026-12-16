@@ -264,6 +264,27 @@ of `PIC N` or `PIC G` cannot have a VAR.
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12,
 6-13): a statement uses that many elements, or fewer if the table is shorter.
 
+### Pseudotypes of Pro*COBOL
+
+`SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB` and `SQL-BFILE` are
+pseudotypes of Pro*COBOL for host variables without a picture (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+What the precompiler makes of them is mostly not told: a `SQL-CURSOR` variable "is implemented as a COBOL
+group item in the code that Pro*COBOL generates" (6-22), without its fields, and the others are handles to
+memory which `ALLOCATE` gives (E-7, E-37). Checked in the Programmer's Guide of 8.0.5 to 26, the Release Notes
+of 12.1 to 23, the Precompilers 1.8 Programmer's Guide and the Pro*COBOL 1.8 Supplement: no version tells more.
+Here they are opaque handles. `SQL-CONTEXT` has the 4 bytes of the `S9(9) COMP` items which the manual's
+example passes to a subprogram that redeclares them as `SQL-CONTEXT` (12-5, 12-6), and counts as a signed
+binary number of 9 digits. The others have the length of an address of the dialect, and count as pointer
+items, so COBOL statements do not compute with them, and the description of the input puts no value into them.
+
+### COMMIT of Pro*COBOL
+
+`COMMIT` has `COMMENT 'text'` and `FORCE 'text' [, integer]` as alternatives, and `RELEASE` comes after
+`COMMIT [WORK]` or after `COMMENT`, not after `FORCE` (G E-11):
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`.
+`COMMIT` with `COMMENT` ends the current transaction as `COMMIT` does; `COMMIT FORCE` commits only the
+in-doubt transaction and leaves the current one, so it does not close a cursor which is FOR UPDATE (G 3-17, E-11).
+
 ### DESCRIBE
 
 Only the `SQLDA` of Db2 is filled, with the names of columns:

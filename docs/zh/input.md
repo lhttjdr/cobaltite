@@ -195,6 +195,16 @@ rows = [["SMITH"]]
 
 带表的 `SELECT ... INTO` 在行数少于出现次数时需要 `sqlcode`，因为文档没有说明这种情况。带表的 `INSERT`、`UPDATE`、`DELETE` 和 `EXECUTE` 是一次执行，行数取最短的表，或按 `FOR :N INSERT`、`FOR :N ROWS`（Db2）或 `BY :N ROWS`（HiRDB 的 `EXECUTE`）所述。对 `INSERT ... VALUES`，如果其条目没有 `row-count`，则 `row-count` 就是该数字。`statement` 可以省略语句前的 `FOR :N`。
 
+### Pro*COBOL 的伪类型
+
+`SQL-CURSOR`、`SQL-CONTEXT`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 和 `SQL-BFILE` 是 Pro*COBOL 的伪类型，用于没有 PICTURE 的宿主变量（G Table 4-6，4-12、4-25、6-23、12-6、13-5）。预编译器把它们换成什么，手册大多没有说明：`SQL-CURSOR` 变量「在 Pro*COBOL 生成的代码中实现为一个 COBOL 组项」（6-22），但没有给出它的字段；其余的是指向 `ALLOCATE` 所分配内存的句柄（E-7、E-37）。查过 8.0.5 到 26 的 Programmer's Guide、12.1 到 23 的 Release Notes、Precompilers 1.8 Programmer's Guide 和 Pro*COBOL 1.8 Supplement：没有哪个版本说得更多。这里把它们当作不透明的句柄：`SQL-CONTEXT` 占 4 字节，与手册示例中传给子程序、在子程序里重新声明为 `SQL-CONTEXT` 的 `S9(9) COMP` 项相同（12-5、12-6），并作为 9 位的带符号二进制数；其余的与方言的地址等长，并作为指针项，所以 COBOL 语句不对它们做运算，输入的描述也不会把值放入它们。
+
+### Pro*COBOL 的 COMMIT
+
+`COMMIT` 的 `COMMENT 'text'` 和 `FORCE 'text' [, integer]` 是二选一，`RELEASE` 写在 `COMMIT [WORK]` 或 `COMMENT` 之后，不在 `FORCE` 之后（G E-11）：
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`。
+带 `COMMENT` 的 `COMMIT` 与普通 `COMMIT` 一样结束当前事务；`COMMIT FORCE` 只提交处于 in-doubt 状态的那个事务，不影响当前事务，所以不会关闭 FOR UPDATE 的游标（G 3-17、E-11）。
+
 ### DESCRIBE
 
 只填写 Db2 的 `SQLDA`，并带有列名：

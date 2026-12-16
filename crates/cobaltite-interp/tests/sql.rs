@@ -2021,3 +2021,22 @@ fn groups_and_indicators_of_pro_cobol() {
         SQL{SELECT A, B, C INTO :GT:GIT FROM T}. DISPLAY GA(1) GB(1) GC(1) GIT-A(1) GIT-B(1) GA(2) GB(2) GC(2) GIT-A(2) GIT-B(2) SQLCODE.";
     assert_eq!(run(toml, decl, procedure), ("a1  c1+0000-0001a2b2c2+0000+0000+0000000000\n".to_string(), Ok(0)));
 }
+
+/// Pro*COBOL: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB and SQL-BFILE
+/// are the pseudotypes of host variables (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+/// SQL-CONTEXT is as long as the S9(9) COMP items which the manual passes for one (12-5, 12-6,
+/// where it also says that CONTEXT FREE puts a null pointer in it); the others are handles, as
+/// long as an address, to the memory which ALLOCATE gives (E-7, E-37).
+#[test]
+fn pseudotypes_of_pro_cobol_are_host_variables() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let decl = "01 CUR-VAR SQL-CURSOR. 01 MY-CTX SQL-CONTEXT. 01 MY-ROWID SQL-ROWID.
+        01 A-BLOB SQL-BLOB. 01 A-CLOB SQL-CLOB. 01 MY-NCLOB SQL-NCLOB. 01 A-BFILE SQL-BFILE.";
+    let procedure = "MOVE 5 TO MY-CTX. DISPLAY MY-CTX.
+        SQL{INSERT INTO T VALUES (:CUR-VAR, :MY-ROWID, :A-BLOB, :A-CLOB, :MY-NCLOB, :A-BFILE)}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &program(decl, procedure), true);
+    assert_eq!((out.as_str(), result), ("+000000005\n+0000000000\n", Ok(0)));
+}

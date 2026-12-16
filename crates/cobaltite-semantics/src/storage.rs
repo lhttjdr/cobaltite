@@ -34,7 +34,38 @@ pub enum Usage {
     Other(String),
 }
 
+/// The pseudotypes of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, Table 4-6 on 4-12),
+/// which stand for a handle to memory of the runtime of Pro*COBOL. For most of them the
+/// manual says no more: SQL-CURSOR "is implemented as a COBOL group item in the code that
+/// Pro*COBOL generates" (6-22), without its fields; SQL-ROWID and the LOB locators are
+/// allocated with ALLOCATE (E-7) and "point to" what they name (4-25, 13-5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SqlPseudo {
+    Cursor,
+    Context,
+    Rowid,
+    Blob,
+    Clob,
+    Nclob,
+    Bfile,
+}
+
 impl Usage {
+    /// The pseudotype of Pro*COBOL which this is, if it is one.
+    pub fn sql_pseudo(&self) -> Option<SqlPseudo> {
+        let Usage::Other(u) = self else { return None };
+        Some(match u.as_str() {
+            "SQL-CURSOR" => SqlPseudo::Cursor,
+            "SQL-CONTEXT" => SqlPseudo::Context,
+            "SQL-ROWID" => SqlPseudo::Rowid,
+            "SQL-BLOB" => SqlPseudo::Blob,
+            "SQL-CLOB" => SqlPseudo::Clob,
+            "SQL-NCLOB" => SqlPseudo::Nclob,
+            "SQL-BFILE" => SqlPseudo::Bfile,
+            _ => return None,
+        })
+    }
+
     /// From the text of a `usageOperand`, upper case.
     pub fn from_text(text: &str) -> Usage {
         let first = text.split_whitespace().next().unwrap_or_default();
@@ -111,7 +142,7 @@ impl Usage {
             | Usage::Pointer
             | Usage::ProcedurePointer
             | Usage::ObjectReference => true,
-            Usage::Other(text) => matches!(rules.storage.usage(first_word(text)), Some(UsageSize::Bytes(_))),
+            Usage::Other(text) => self.sql_pseudo().is_some() || matches!(rules.storage.usage(first_word(text)), Some(UsageSize::Bytes(_))),
             _ => false,
         }
     }
@@ -149,7 +180,17 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Usage::Pointer | Usage::ObjectReference => return s.address.ok_or_else(|| unknown("addresses")),
         Usage::ProcedurePointer => return s.procedure_pointer.ok_or_else(|| unknown("USAGE PROCEDURE-POINTER")),
         Usage::Bit if s.bit.is_none() => return Err(unknown("USAGE BIT")),
-        // Pro*COBOL's: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-CLOB...
+        // Pro*COBOL's pseudotypes (Table 4-6 on 4-12): a handle to memory of its runtime.
+        // SQL-CONTEXT is as long as the S9(9) COMP items which its manual passes to a
+        // subprogram for a SQL-CONTEXT (12-5, 12-6); the others are as long as an address,
+        // as they "point to" what ALLOCATE gave them (4-25, 13-5, E-7, E-37).
+        Usage::Other(_) if usage.sql_pseudo().is_some() => {
+            return match usage.sql_pseudo() {
+                Some(SqlPseudo::Context) => Ok(4),
+                Some(_) => s.address.ok_or_else(|| unknown("the address of a pseudotype of Pro*COBOL")),
+                None => unreachable!("it is a pseudotype"),
+            };
+        }
         Usage::Other(u) if u.starts_with("SQL-") => {
             return Err(NoSize::Unknown(format!("{u} is replaced by the precompiler, and its manual does not tell by what")))
         }
@@ -238,6 +279,8 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
         Usage::Index => s.index.as_ref(),
         Usage::Pointer | Usage::ObjectReference => s.address.as_ref(),
         Usage::ProcedurePointer => s.procedure_pointer.as_ref(),
+        Usage::Other(u) if usage.sql_pseudo() == Some(SqlPseudo::Context) => s.binary.as_ref(),
+        Usage::Other(_) if usage.sql_pseudo().is_some() => s.address.as_ref(),
         Usage::Other(u) => s.usage(first_word(u)),
     };
     alignment?.get(size)
@@ -308,5 +351,29 @@ mod tests {
         assert_eq!((x("9(2)"), x("9(4)"), x("9(5)"), x("9(18)")), (Ok(1), Ok(2), Ok(4), Ok(8)));
         assert!(size("9(2)", "COMP-X", Dialect::Fujitsu).is_err());
         assert!(size("1(4)", "BIT", Dialect::Ibm).is_err());
+    }
+}
+
+#[cfg(test)]
+mod sql_pseudotype_tests {
+    use super::*;
+    use cobaltite_rules::Dialect;
+
+    #[test]
+    fn sizes_of_pro_cobol_pseudotypes() {
+        let gc = Rules::of(Dialect::GnuCobol);
+        let ibm = Rules::of(Dialect::Ibm);
+        let size = |u: &str, rules: &Rules| size_of(None, &Usage::from_text(u), None, rules);
+        // SQL-CONTEXT is as long as S9(9) COMP on every compiler.
+        for rules in [&gc, &ibm] {
+            assert_eq!(size("SQL-CONTEXT", rules), Ok(4));
+        }
+        // The handles are as long as an address: 8 for GnuCOBOL, 4 for IBM.
+        for u in ["SQL-CURSOR", "SQL-ROWID", "SQL-BLOB", "SQL-CLOB", "SQL-NCLOB", "SQL-BFILE"] {
+            assert_eq!(size(u, &gc), Ok(8), "{u}");
+            assert_eq!(size(u, &ibm), Ok(4), "{u}");
+        }
+        // Any other name of SQL is still not known.
+        assert!(size("SQL-FOO", &gc).is_err());
     }
 }
