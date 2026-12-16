@@ -473,9 +473,11 @@ no longer reserved is reported. Left out:
     `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it.
   - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
     whether it is flagged needs to know whether the word is a constant.
-  - Data names in the `LABEL` clause of the file description of a report, for `VSC2`: the box could not be read
-    with certainty.
   A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
+  Looked up, and not left: `TEST-NUMVAL-F` has a page of its own without a box (GUID-65449310 of Enterprise
+  Developer 10.0 and 11.0); data names in the `LABEL` clause of the file description of a report are flagged
+  for `VSC2`, as the icon `OSVS` is on their box in HRLHLHRWRI01IMG, which is the same in the 18 versions of
+  Visual COBOL and Enterprise Developer here; no other manual here has that diagram.
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
   A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
   before a `COPY` is not reported: the copybook may hold it.
