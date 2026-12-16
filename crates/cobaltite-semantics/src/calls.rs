@@ -657,8 +657,14 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
             } else if let Some(l) = place.child_named("literal").filter(|l| first_below(l, "concatenatedLiteral").is_none()) {
                 a.size = first_below(&l, "alphanumericLiteral").and_then(|l| length(&text_of(&l)));
                 a.is_number = first_below(&l, "numericLiteral").is_some_and(|l| !l.has_child("identifier"));
-                if a.is_number && rules.numeric_arguments == Some(NumericArguments::GnuCobol) {
-                    (a.size, a.number) = numeric_literal(&text_of(&l)).unzip();
+                match rules.numeric_arguments {
+                    Some(NumericArguments::GnuCobol) if a.is_number => (a.size, a.number) = numeric_literal(&text_of(&l)).unzip(),
+                    // An integer of 32 bits, in COMP-X if it is not negative and in COMP if it is,
+                    // without the decimal point (HRLHLHPDF804).
+                    Some(NumericArguments::MicroFocus) if a.is_number && passing != Passing::Value => {
+                        (a.size, a.number) = (Some(4), Some(Number { form: Form::Binary, scale: 0, is_native: false }));
+                    }
+                    _ => {}
                 }
                 a.room = a.size;
             }
@@ -721,13 +727,26 @@ fn numeric_literal(text: &str) -> Option<(u64, Number)> {
 /// Reports numeric literals which the compiler does not know how to pass,
 /// whatever program gets them.
 pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
-    if rules.numeric_arguments != Some(NumericArguments::OnlyByValue) {
-        return;
-    }
-    let all = p.calls.iter().flat_map(|c| c.arguments.iter().flatten());
-    let wrong: Vec<Argument> = all.filter(|a| a.is_number && a.passing != Passing::Value).cloned().collect();
-    for a in wrong {
-        p.issue(Certainty::Remark, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
+    let all = || p.calls.iter().flat_map(|c| c.arguments.iter().flatten()).filter(|a| a.is_number).cloned().collect::<Vec<Argument>>();
+    match rules.numeric_arguments {
+        Some(NumericArguments::OnlyByValue) => {
+            for a in all().into_iter().filter(|a| a.passing != Passing::Value) {
+                p.issue(Certainty::Remark, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
+            }
+        }
+        // COBOL2002: a constant is only in the BY VALUE phrase (16.3.2 of the 拡張仕様編).
+        Some(NumericArguments::Hitachi) => {
+            for a in all().into_iter().filter(|a| a.passing != Passing::Value) {
+                p.issue(Certainty::Sure, &a.place, format!("not supported: {}, as COBOL2002 has constants in CALL only BY VALUE", a.text));
+            }
+        }
+        // NetCOBOL: literal-2 must be a nonnumeric literal (6.4.6 of the Language Reference).
+        Some(NumericArguments::Fujitsu) => {
+            for a in all() {
+                p.issue(Certainty::Sure, &a.place, format!("not supported: {}, as NetCOBOL has no numeric literal among the arguments of CALL", a.text));
+            }
+        }
+        _ => {}
     }
 }
 

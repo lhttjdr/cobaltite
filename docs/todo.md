@@ -205,10 +205,18 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
 
 ## Calls
 
-- How Micro Focus, Fujitsu and Hitachi pass a numeric literal to `CALL` is not
-  in our rules (`numeric-literals` in `crates/cobaltite-rules/rules`), so it is not
-  compared with the parameter. The documentation of Visual COBOL has to be read
-  with a browser.
+- Micro Focus: what a numeric literal which is passed `BY REFERENCE` or `BY CONTENT` is with 64 bits is
+  in no manual here. HRLHLHPDF804 of Visual COBOL 6.0, 7.0, 10.0 and 11.0 and of Enterprise Developer 6.0
+  and 11.0 has the same sentence, which tells of 32 bits. Visual COBOL 5.0, Object COBOL 4.1, Net Express
+  3.0 to 4.0 and Server Express 2.0 have no such sentence, and the last three say that the literals there
+  must be nonnumeric. It is refused with rules which have addresses of 8 bytes.
+- Hitachi: `COBOL2002 言語 標準仕様編` 10.8.4 `CALL` is not among the manuals here. Looked up were 16.3.2
+  of `COBOL2002 言語 拡張仕様編`, in the four editions which are here and in the page of the 2017 edition in
+  HTML, and 17.1.3 of `COBOL2002 ユーザーズガイド` in HTML: a constant is only in the `BY VALUE` phrase; a
+  numeric one has 9 digits at most and no decimal point, and is passed as 4 bytes in binary.
+- Fujitsu: the Japanese `COBOL文法書` of NetCOBOL V10.2 and V10.5 could not be read, as no text can be
+  taken from those PDF files. The Language Reference of V11.0, V11.1 and V12.2, 6.4.6, syntax rule 8: a
+  literal there must be nonnumeric.
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.

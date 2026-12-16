@@ -277,6 +277,12 @@ For Micro Focus, from its Language Reference:
 - Other items and literals of up to the size of the system area are passed as they are, to a parameter with the same description.
   Alphanumeric and national literals also need fewer than 8 characters.
 - Items in floating point, larger ones and parts of items are refused.
+- A numeric literal which is passed `BY REFERENCE` or `BY CONTENT` is an integer of 32 bits without its
+  decimal point: in `COMP-X` if it is not negative, in `COMP` if it is. The parameter has to have the same
+  description. The manual tells nothing of 64 bits: there such a literal is refused.
+- NetCOBOL has no numeric literal among the arguments of `CALL` (6.4.6 of its Language Reference, syntax
+  rule 8). COBOL2002 has constants only in `BY VALUE`, where a numeric one is 4 bytes in binary (16.3.2 of
+  the 拡張仕様編, 17.1.3 of the ユーザーズガイド). Both are refused elsewhere.
 - `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
   system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
   as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it

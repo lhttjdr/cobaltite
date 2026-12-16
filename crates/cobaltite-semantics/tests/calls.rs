@@ -215,10 +215,9 @@ fn numeric_literals() {
     gnu("2147483648", "PIC S9(18) COMP-5", &[]);
     gnu("1.5", "PIC S9(16)V9 COMP-5", &[]);
     gnu("1.5", "PIC S9(9) COMP-5", &["!1.5 has 1 decimal, but P of SUB has 0"]);
-    // How it is passed is only known for GnuCOBOL.
-    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
-        assert_eq!(findings_of(dialect, "CALL 'SUB' USING 5.", P, " USING P", "DISPLAY P."), Vec::<String>::new());
-    }
+    // How it is passed is only known for GnuCOBOL and Micro Focus.
+    assert_eq!(findings_of(Dialect::Ibm, "CALL 'SUB' USING 5.", P, " USING P", "DISPLAY P."), Vec::<String>::new());
+    assert_eq!(findings_of(Dialect::MicroFocus, "CALL 'SUB' USING 5.", P, " USING P", "DISPLAY P."), ["!5 is binary, but P of SUB is DISPLAY"]);
     // It is converted, or that is missing.
     gnu("BY VALUE 5", "PIC S9(9) COMP-5", &["!5 is passed by value, but SUB expects P by reference"]);
     let by_value = findings_of(Dialect::GnuCobol, "CALL 'SUB' USING BY VALUE 5.", P, " USING BY VALUE P", "DISPLAY P.");
@@ -427,4 +426,27 @@ fn what_is_done_with_commareas() {
     // CALL does not pass a COMMAREA.
     let call = program("MAIN", "01 L PIC X.", "", "CALL 'SUB'.");
     assert_eq!(texts(&[units(&call), units(&sub)]), none);
+}
+
+/// What the manuals of Micro Focus, Hitachi and Fujitsu say of a numeric literal among the
+/// arguments of CALL.
+#[test]
+fn numeric_literals_of_other_compilers() {
+    let issues = |dialect, procedure: &str| {
+        let m = model(&program("MAIN", "01 L PIC X.", "", procedure), dialect);
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let call = "CALL 'SUB' USING 5 BY CONTENT -1.5 'A' BY VALUE 5.";
+    assert_eq!(issues(Dialect::MicroFocus, call), Vec::<String>::new());
+    let hitachi = |n: &str| format!("not supported: {n}, as COBOL2002 has constants in CALL only BY VALUE");
+    assert_eq!(issues(Dialect::Hitachi, call), [hitachi("5"), hitachi("-1.5")]);
+    assert_eq!(issues(Dialect::Hitachi64, "CALL 'SUB' USING BY VALUE 5."), Vec::<String>::new());
+    let fujitsu = |n: &str| format!("not supported: {n}, as NetCOBOL has no numeric literal among the arguments of CALL");
+    assert_eq!(issues(Dialect::Fujitsu, call), [fujitsu("5"), fujitsu("-1.5"), fujitsu("5")]);
+    // Micro Focus: an integer of 32 bits in binary, which is compared with the parameter.
+    let linked = |linkage: &str, caller: &str| findings_of(Dialect::MicroFocus, caller, linkage, " USING P", "DISPLAY P.");
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING 5."), Vec::<String>::new());
+    assert_eq!(linked("01 P PIC S9(9)V99 COMP.", "CALL 'SUB' USING 5."), ["!SUB uses 5 bytes of P, but 5 has only 4 bytes"]);
+    assert_eq!(linked("01 P PIC S9(7)V99 COMP.", "CALL 'SUB' USING 5."), ["!5 has 0 decimals, but P of SUB has 2"]);
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY VALUE 5."), ["!5 is passed by value, but SUB expects P by reference"]);
 }
