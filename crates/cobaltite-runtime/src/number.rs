@@ -5,6 +5,7 @@ use std::borrow::Cow;
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 
+use crate::charset;
 use crate::decimal::power;
 use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
@@ -103,9 +104,24 @@ impl Number {
         }
     }
 
+    /// Whether its bytes are characters of an EBCDIC run unit, which are read and written as the
+    /// same ASCII ones with the signs of IBM (`CHARSET"EBCDIC"` sets `SIGN"EBCDIC"`,
+    /// HRCDRHCDIR1T).
+    fn is_ebcdic(&self) -> bool {
+        matches!(self.repr, Repr::Zoned(_)) && charset::ebcdic()
+    }
+
     pub fn get(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
         if let Some(n) = self.narrow() {
-            return n.get(&narrow(bytes));
+            return charset::as_ascii(|| n.get(&narrow(bytes)));
+        }
+        if self.is_ebcdic() {
+            // Only characters of the ASCII half can be digits or signs.
+            let ascii = charset::ascii_view(bytes);
+            if ascii.iter().any(|b| *b >= 0x80) {
+                return Err(Fault::NotNumeric);
+            }
+            return charset::as_ascii(|| self.get(&ascii));
         }
         let value = match self.repr {
             Repr::Zoned(_) => {
@@ -195,15 +211,16 @@ impl Number {
     }
 
     /// A character with a sign in it as the digit without the sign, and whether the sign is
-    /// negative. Other characters are as they are. With the signs of IBM those of Micro Focus
-    /// are read as well, which its runtime does (HRCDRHCDIR61).
+    /// negative, of ASCII bytes (with EBCDIC those of [`charset::ascii_view`]). Other characters
+    /// are as they are. With the signs of IBM those of Micro Focus are read as well, which its
+    /// runtime does (HRCDRHCDIR61), but not with EBCDIC, whose page does not tell it.
     pub(crate) fn without_sign(&self, b: u8) -> (u8, bool) {
         match b {
             b'{' if self.ebcdic_sign => (b'0', false),
             b'A'..=b'I' if self.ebcdic_sign => (b - b'A' + b'1', false),
             b'}' if self.ebcdic_sign => (b'0', true),
             b'J'..=b'R' if self.ebcdic_sign => (b - b'J' + b'1', true),
-            b'p'..=b'y' if self.ebcdic_sign => (b & !MINUS, true),
+            b'p'..=b'y' if self.ebcdic_sign && !charset::viewed() => (b & !MINUS, true),
             _ if self.ebcdic_sign => (b, false),
             _ if b & 0xF0 == 0x70 => (b & !MINUS, true),
             _ => (b, false),
@@ -222,9 +239,14 @@ impl Number {
 
     /// Its digits as characters, without the sign. Those of a zoned number
     /// are as they are, even if they are no digits.
+    /// With EBCDIC they are EBCDIC.
     pub(crate) fn characters(&self, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
         if let Some(n) = self.narrow() {
             return n.characters(&narrow(bytes));
+        }
+        if charset::ebcdic() {
+            let bytes = if self.is_ebcdic() { charset::ascii_view(bytes) } else { bytes.to_vec() };
+            return charset::as_ascii(|| self.characters(&bytes)).map(|c| charset::from_ascii_view(&c));
         }
         if let Repr::Zoned(_) = self.repr {
             return Ok(self.zoned(bytes).0.into_owned());
@@ -240,6 +262,16 @@ impl Number {
             let mut all = narrow(bytes);
             n.put_characters(&mut all, new)?;
             bytes.copy_from_slice(&widen(&all));
+            return Ok(());
+        }
+        if charset::ebcdic() {
+            let new = charset::ascii_view(new);
+            if !self.is_ebcdic() {
+                return charset::as_ascii(|| self.put_characters(bytes, &new));
+            }
+            let mut ascii = charset::ascii_view(bytes);
+            charset::as_ascii(|| self.put_characters(&mut ascii, &new))?;
+            bytes.copy_from_slice(&charset::from_ascii_view(&ascii));
             return Ok(());
         }
         let old = self.characters(bytes)?;
@@ -263,7 +295,11 @@ impl Number {
     /// Whether the bytes are a number of this kind.
     pub(crate) fn is_valid(&self, bytes: &[u8]) -> bool {
         if let Some(n) = self.narrow() {
-            return n.is_valid(&narrow(bytes));
+            return charset::as_ascii(|| n.is_valid(&narrow(bytes)));
+        }
+        if self.is_ebcdic() {
+            let ascii = charset::ascii_view(bytes);
+            return charset::as_ascii(|| self.is_valid(&ascii));
         }
         match self.repr {
             Repr::Zoned(place) => {
@@ -353,8 +389,14 @@ impl Number {
     fn write(&self, bytes: &mut [u8], value: i128) {
         if let Some(n) = self.narrow() {
             let mut all = vec![0; bytes.len() / 2];
-            n.write(&mut all, value);
+            charset::as_ascii(|| n.write(&mut all, value));
             bytes.copy_from_slice(&widen(&all));
+            return;
+        }
+        if self.is_ebcdic() {
+            let mut ascii = vec![0; bytes.len()];
+            charset::as_ascii(|| self.write(&mut ascii, value));
+            bytes.copy_from_slice(&charset::from_ascii_view(&ascii));
             return;
         }
         let n = bytes.len();

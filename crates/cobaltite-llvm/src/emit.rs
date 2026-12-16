@@ -419,6 +419,16 @@ impl<'a> Gen<'a> {
         self.line("unreachable");
     }
 
+    /// A name of a program which the runtime takes as it takes one in an item: in the characters
+    /// of the program, which are EBCDIC with CHARSET"EBCDIC" (the IR has it in ASCII).
+    fn name_global(&mut self, name: &[u8]) -> String {
+        if !self.programs[self.program].ebcdic {
+            return self.bytes_global(name);
+        }
+        let ebcdic: Vec<u8> = name.iter().map(|b| cobaltite_runtime::charset::to_ebcdic(*b).expect("the IR gives names of ASCII")).collect();
+        self.bytes_global(&ebcdic)
+    }
+
     fn bytes_global(&mut self, bytes: &[u8]) -> String {
         self.next += 1;
         let name = format!("@c{}.{}", self.program, self.next);
@@ -467,6 +477,7 @@ impl<'a> Gen<'a> {
                 name: p.name.clone(),
                 rules: p.rules,
                 comma_is_point: p.comma_is_point,
+                ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),
                 parent: p.parent.map(|p| p as u32),
                 is_common: p.is_common,
@@ -1140,7 +1151,7 @@ impl<'a> Gen<'a> {
                 // statement is executed.
                 let program = self.program;
                 let (ptr, len, is_dynamic) = match name {
-                    Operand::Text(bytes) => (self.bytes_global(bytes), bytes.len().to_string(), !self.programs[program].calls_statically),
+                    Operand::Text(bytes) => (self.name_global(bytes), bytes.len().to_string(), !self.programs[program].calls_statically),
                     Operand::Item(p) => {
                         let at = self.place(p);
                         (at.ptr, at.len, true)
@@ -2743,7 +2754,7 @@ impl<'a> Gen<'a> {
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
                     Ok(None) => {
-                        let g = self.bytes_global(name.as_bytes());
+                        let g = self.name_global(name.as_bytes());
                         self.described(&g, &name.len().to_string(), Some(&name), arguments, returning, then);
                         match otherwise {
                             Some(o) => {

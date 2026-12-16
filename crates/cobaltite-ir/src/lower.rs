@@ -8,6 +8,7 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
+use cobaltite_runtime::charset::{self, Charset};
 use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
@@ -173,7 +174,21 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
     for id in 0..model.programs.len() {
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
-        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer);
+        // What the runtime makes of constants, as the values of items, is in the characters of the program.
+        let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
+        let lowered = charset::within(charset, || program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let node = &model.programs[id].node;
+        let lowered = match lowered {
+            // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
+            Ok(p) if model.programs[id].settings.native_ebcdic && !p.ebcdic => {
+                Err(vec![Error { position: position(node), text: "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\", which would compare ASCII characters in the order of EBCDIC".into() }])
+            }
+            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p, &position(node)) {
+                refused if refused.is_empty() => Ok(p),
+                refused => Err(refused),
+            },
+            other => other,
+        };
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
@@ -442,6 +457,7 @@ fn program<'a>(
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
+        ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         local: std::mem::take(&mut l.local),
         frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
@@ -782,9 +798,9 @@ impl<'a> Lowerer<'a> {
             FirstValue::Spaces => {
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
-                    out.push((r.1, vec![b' '; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                    out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![b' '; 4])));
+                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); 4])));
             }
         }
         for (i, item) in p.items.iter().enumerate() {
@@ -853,9 +869,9 @@ impl<'a> Lowerer<'a> {
             return all.all(|b| b == Some(first)).then_some(first);
         }
         match self.kind_of(id).ok()? {
-            Kind::Text | Kind::RightText => Some(b' '),
+            Kind::Text | Kind::RightText => Some(charset::local(b' ')),
             // Zero has a sign in a digit with the signs of IBM.
-            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(b'0'),
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(charset::local(b'0')),
             _ => None,
         }
     }
@@ -1228,6 +1244,21 @@ impl<'a> Lowerer<'a> {
     }
 
     pub fn kind_of(&self, id: ItemId) -> Result<Kind> {
+        let kind = self.kind_with_any_characters(id)?;
+        let what = match &kind {
+            _ if !self.is_ebcdic() => None,
+            Kind::Edited(_) | Kind::NationalEdited(_) => Some("edited items"),
+            Kind::National | Kind::RightNational | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
+            Kind::Dbcs => Some("DBCS items"),
+            _ => None,
+        };
+        match what {
+            Some(what) => error(&self.program.items[id].node, crate::ebcdic::not_yet(what)),
+            None => Ok(kind),
+        }
+    }
+
+    fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
@@ -1366,8 +1397,13 @@ impl<'a> Lowerer<'a> {
 
     /// Whether a zoned item has the signs of IBM in its digits: see `storage.embedded-sign` in
     /// cobaltite-rules.
+    /// Whether its data and literals are EBCDIC (`CHARSET"EBCDIC"`).
+    pub(crate) fn is_ebcdic(&self) -> bool {
+        self.program.settings.rules.storage.ebcdic == Some(true)
+    }
+
     fn ebcdic_sign(&self, repr: Repr) -> bool {
-        matches!(repr, Repr::Zoned(_)) && self.program.settings.rules.storage.ebcdic_signs == Some(true)
+        matches!(repr, Repr::Zoned(_)) && (self.program.settings.rules.storage.ebcdic_signs == Some(true) || self.is_ebcdic())
     }
 
     /// What an item with a picture holds, or why that is not supported.
@@ -1544,6 +1580,13 @@ impl<'a> Lowerer<'a> {
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
         if !self.utf8 && !text.is_ascii() {
             return error(node, "not supported: characters other than ASCII, unless the source is in UTF-8");
+        }
+        if self.is_ebcdic() {
+            // As the literals of the mainframe (prnals 8.11 of Server Express 2.0).
+            return match text.bytes().map(charset::to_ebcdic).collect::<Option<Vec<u8>>>() {
+                Some(bytes) => Ok(bytes),
+                None => error(node, "not supported: characters other than ASCII with CHARSET\"EBCDIC\", as only those are converted to EBCDIC for now"),
+            };
         }
         Ok(text.as_bytes().to_vec())
     }

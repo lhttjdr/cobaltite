@@ -464,6 +464,11 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `crates/cobaltite-ir/src/functions.rs`). Without `--strict` the parser takes the functions of all
    dialects, so the marks of the grammar do not help there. The version of IBM is that of `syntax` in the
    rules (`syntax = "IBM:6.2"`): `--dialect IBM:6.2` with `--rules` does not change it.
+2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
+   [compatibility.md](compatibility.md#options-in-the-source)): next the whole table of CDRA (`S-RC-D`, of which only
+   0x00 to 0x7F is in `crates/cobaltite-runtime/src/charset.rs`), so that other bytes are converted and not refused; then
+   line sequential files and the printer (8.11.1 of prnals), `ASSIGN` with an item, other files by their bytes,
+   edited items, intrinsic functions, and the other directives of the dialects which set it.
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
@@ -525,7 +530,7 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `SIGN` with `acu`, `mbp`, `ncr`,
   `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L) tell only that they are for Microsoft COBOL V1 and V2
   or IBM COBOL 1.00, not what they change, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
@@ -534,8 +539,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
-  which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`, which is supported only in part (see [compatibility.md](compatibility.md#options-in-the-source)),
+  and their other directives are not taken yet. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

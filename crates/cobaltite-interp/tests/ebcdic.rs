@@ -1,0 +1,124 @@
+//! CHARSET"EBCDIC" of Micro Focus (HRCDRHCDIR1T): data and literals are EBCDIC, of CCSID 37, and
+//! are converted to ASCII for DISPLAY, from it for ACCEPT, and for names of programs in items
+//! (prnals 8.11 of Server Express 2.0). From the manuals, not compared with a compiler.
+
+use cobaltite_interp::{now, run_in, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = std::sync::Arc::new((*Rules::of(Dialect::MicroFocus)).clone());
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// A program in fixed format with `$SET` of `options`, and the programs after it.
+fn source(options: &str, data: &str, procedure: &str, after: &str) -> String {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    format!("      $SET {options}\n")
+        + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN.\n{after}"
+        ))
+}
+
+/// What the programs show with this input, or how they fail.
+fn shown(source: &str, input: &[u8]) -> String {
+    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut out = Vec::new();
+    let world = World { input: &mut &input[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    match run_in(&programs, world) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
+#[track_caller]
+fn refused(source: &str, expected: &str) {
+    let errors = lowered(source).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+const EBCDIC: &str = "CHARSET\"EBCDIC\"";
+
+/// Literals are EBCDIC, as the bytes which a hexadecimal literal gives show; SPACE and ZERO are
+/// X"40" and X"F0".
+#[test]
+fn literals_and_figurative_constants() {
+    let data = "01 T PIC X(3) VALUE 'Ab1'.\n01 S PIC X(3).\n01 Z PIC X(2) VALUE ZERO.\n01 Q PIC X VALUE QUOTE.";
+    let procedure = "    IF T = X'C182F1' DISPLAY 'LITERAL' END-IF\n    MOVE 'A' TO S\n    IF S = X'C14040' DISPLAY 'PADDED' END-IF\n\
+                     \x20   IF Z = X'F0F0' DISPLAY 'ZERO' END-IF\n    IF Q = X'7F' DISPLAY 'QUOTE' END-IF\n    DISPLAY T ' ' S '|' Z Q";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "LITERAL\nPADDED\nZERO\nQUOTE\nAb1 A  |00\"\n");
+}
+
+/// Zoned digits are F0 to F9, and the sign is in the last digit as on the mainframe: C for
+/// positive, D for negative, also without SIGN"EBCDIC", which CHARSET"EBCDIC" sets at the end
+/// (HRCDRHCDIR1T; HRLHLHCLANU933).
+#[test]
+fn zoned_numbers() {
+    let data = "01 N PIC S9(3) VALUE -12.\n01 X REDEFINES N PIC X(3).\n01 U PIC 9(3) VALUE 5.\n01 Y REDEFINES U PIC X(3).\n\
+                01 P PIC S9(3) VALUE 7.\n01 Z REDEFINES P PIC X(3).\n01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -4.\n01 W REDEFINES L PIC X(4).";
+    let procedure = "    IF X = X'F0F1D2' DISPLAY 'NEGATIVE' END-IF\n    IF Y = X'F0F0F5' DISPLAY 'UNSIGNED' END-IF\n\
+                     \x20   IF Z = X'F0F0C7' DISPLAY 'POSITIVE' END-IF\n    IF W = X'60F0F0F4' DISPLAY 'SEPARATE' END-IF\n\
+                     \x20   ADD 20 TO N COMPUTE U = N * 3\n    DISPLAY X ' ' U\n    MOVE X'F1F2D3' TO X\n    ADD 1 TO N\n    DISPLAY X\n\
+                     \x20   IF N NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE '123' TO X\n    IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF";
+    // 8 is F0F0C8, which DISPLAY shows as "00H"; -122 is F1F2D2, "12K".
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "NEGATIVE\nUNSIGNED\nPOSITIVE\nSEPARATE\n00H 024\n12K\nNUMERIC\nNOT NUMERIC\n");
+}
+
+/// Characters compare by their bytes, the order of EBCDIC, which NATIVE"EBCDIC" is
+/// (HRCDRHCDIR4I): lower case letters before upper case ones, and letters before digits.
+#[test]
+fn order_of_ebcdic() {
+    let data = "01 A PIC X VALUE 'a'.\n01 B PIC X VALUE 'A'.\n01 C PIC X VALUE '1'.";
+    let procedure = "    IF A < B AND B < C DISPLAY 'EBCDIC'\n    ELSE DISPLAY 'ASCII' END-IF\n    IF A IS ALPHABETIC-LOWER AND C IS NUMERIC\n    DISPLAY 'CLASSES' END-IF";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "EBCDIC\nCLASSES\n");
+    assert_eq!(shown(&source("CHARSET\"ASCII\"", data, procedure, ""), b""), "ASCII\nCLASSES\n");
+}
+
+/// ACCEPT converts the line from ASCII, also for a number; a character which is not converted
+/// is refused.
+#[test]
+fn accept() {
+    let data = "01 T PIC X(4).\n01 N PIC 9(3).\n01 Y REDEFINES N PIC X(3).";
+    let procedure = "    ACCEPT T\n    IF T = X'C1C24040' DISPLAY 'CONVERTED' END-IF\n    ACCEPT N\n    IF Y = X'F0F4F2' DISPLAY 'NUMBER' END-IF\n    DISPLAY T N\n    ACCEPT T";
+    assert_eq!(
+        shown(&source(EBCDIC, data, procedure, ""), "AB\n042\n\u{e9}\n".as_bytes()),
+        "CONVERTED\nNUMBER\nAB  042\nnot supported: ACCEPT with the byte X\"C3\", as only the characters of ASCII 0x00 to 0x7F are converted to and from EBCDIC (CHARSET\"EBCDIC\")"
+    );
+}
+
+/// What DISPLAY cannot convert yet is refused, not shown as it is.
+#[test]
+fn display_of_other_bytes() {
+    let procedure = "    MOVE X'C141' TO T\n    DISPLAY T";
+    assert_eq!(
+        shown(&source(EBCDIC, "01 T PIC X(2).", procedure, ""), b""),
+        "not supported: DISPLAY with the byte X\"41\", as only the characters of ASCII 0x00 to 0x7F are converted to and from EBCDIC (CHARSET\"EBCDIC\")"
+    );
+}
+
+/// The name of a program in an item is converted to ASCII for CALL and CANCEL; a literal is the
+/// name itself.
+#[test]
+fn names_of_programs() {
+    let after = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    DISPLAY 'IN SUB'\n    GOBACK.\nEND PROGRAM SUB.\nEND PROGRAM T.";
+    let procedure = "    MOVE 'SUB' TO P\n    CALL P\n    CANCEL P\n    CALL 'SUB'";
+    assert_eq!(shown(&source(EBCDIC, "01 P PIC X(8).", procedure, after), b""), "IN SUB\nIN SUB\n");
+}
+
+/// What is not supported yet with CHARSET"EBCDIC" is refused with the reason.
+#[test]
+fn not_yet() {
+    let with = |data: &str, procedure: &str| source(EBCDIC, data, procedure, "");
+    refused(&with("01 E PIC -9(3).", "    DISPLAY E"), "not supported: edited items with CHARSET\"EBCDIC\"");
+    refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION UPPER-CASE(T)"), "not supported: intrinsic functions with CHARSET\"EBCDIC\"");
+    refused(&with("01 T PIC X(3).", "    DISPLAY 'HOME' UPON ENVIRONMENT-NAME"), "not supported: ACCEPT and DISPLAY other than those of the standard with CHARSET\"EBCDIC\"");
+    // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC.
+    refused(&source("NATIVE\"EBCDIC\"", "01 T PIC X.", "    DISPLAY T", ""), "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\"");
+    // CHARSET"ASCII" sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
+    assert!(lowered(&source("NATIVE\"EBCDIC\" CHARSET\"ASCII\"", "01 T PIC X.", "    DISPLAY T", "")).is_ok());
+}

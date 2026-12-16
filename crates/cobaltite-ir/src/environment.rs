@@ -95,8 +95,13 @@ impl Lowerer<'_> {
             let kind = only(&kind)?;
             return match kind.name().unwrap_or_default() {
                 "explicitAlphabetType" => Ok(Some(Rc::new(l.explicit(&kind)?))),
+                // The order of the bytes: with CHARSET"EBCDIC" NATIVE is EBCDIC (HRCDRHCDIR1T, 4I).
+                "nativeAlphabetType" => Ok(None),
+                "asciiAlphabetType" | "standard1AlphabetType" | "standard2AlphabetType" if self.is_ebcdic() => {
+                    error(name, crate::ebcdic::not_yet(&format!("the order of ASCII for {wanted}")))
+                }
                 // Characters are in ASCII here.
-                "nativeAlphabetType" | "asciiAlphabetType" | "standard1AlphabetType" | "standard2AlphabetType" => Ok(None),
+                "asciiAlphabetType" | "standard1AlphabetType" | "standard2AlphabetType" => Ok(None),
                 _ => error(name, format!("not supported: the order of characters of {wanted}, which is {}", text_of(&kind))),
             };
         }

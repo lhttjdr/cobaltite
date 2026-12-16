@@ -12,6 +12,7 @@
 //! COMP-5 little-endian.
 
 pub mod calls;
+pub mod charset;
 pub mod cics;
 pub mod dli;
 pub mod connection;

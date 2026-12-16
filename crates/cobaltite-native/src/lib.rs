@@ -196,6 +196,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     if meta.version != VERSION {
         end_before(&format!("the program was compiled for version {} of the runtime, which is {VERSION}", meta.version));
     }
+    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
+    if let Some(p) = meta.programs.iter().find(|p| p.ebcdic != meta.programs[0].ebcdic) {
+        end_before(&format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", meta.programs[0].name, p.name));
+    }
+    cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     // As `cobaltite run` does.
     let stdout = io::stdout();
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
@@ -989,7 +994,8 @@ pub unsafe extern "C" fn cbl_display_constant(ctx: *mut Ctx, id: u32) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: bool, to_errors: bool) {
     let ctx = &mut *ctx;
-    let mut text = std::mem::take(&mut ctx.shown);
+    let text = std::mem::take(&mut ctx.shown);
+    let mut text = statements::written(&text, "DISPLAY").unwrap_or_else(|t| ctx.fail(&t));
     if newline {
         text.push(b'\n');
     }
@@ -1009,7 +1015,8 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: b
 #[no_mangle]
 pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     let ctx = &mut *ctx;
-    let mut text = std::mem::take(&mut ctx.shown);
+    let text = std::mem::take(&mut ctx.shown);
+    let mut text = statements::written(&text, "STOP").unwrap_or_else(|t| ctx.fail(&t));
     text.push(b'\n');
     if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
         ctx.fail("not supported: STOP with a literal while the screen is used, as it was not measured");

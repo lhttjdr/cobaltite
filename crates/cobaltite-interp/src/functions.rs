@@ -223,7 +223,8 @@ impl Machine<'_> {
     /// STOP with a literal. A line, also an empty one, makes the program go on,
     /// and so does the end of the input.
     pub(crate) fn pause(&mut self, text: &Operand) -> Result1<()> {
-        let mut text = self.displayed(text)?;
+        let text = self.displayed(text)?;
+        let mut text = statements::written(&text, "STOP").map_err(Problem::Text)?;
         text.push(b'\n');
         if self.uses_screen() && self.has_screens_of_gnucobol() {
             return Err(Problem::Text("not supported: STOP with a literal while the screen is used, as it was not measured".into()));

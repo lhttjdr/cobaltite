@@ -226,7 +226,7 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    let routine = crate::programs::name_in(name, len).to_uppercase();
+    let Ok(routine) = crate::programs::name_in(name, len).map(|n| n.to_uppercase()) else { return false };
     matches!(routine.as_str(), "SQLADR" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS")
 }
 
@@ -285,7 +285,7 @@ fn oracle_put_text(ctx: &mut Ctx, arg: (*mut u8, u64, u32), text: &str, what: &s
 /// `ptrs`, `lens` and `kinds` have `count` places each, as the program gives them.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, kinds: *const u32, count: u64) {
-    let routine = crate::programs::name_in(name, len).to_uppercase();
+    let routine = crate::programs::name_in(name, len).unwrap_or_else(|t| (*ctx).fail(&t)).to_uppercase();
     let args: Vec<(*mut u8, u64, u32)> = (0..count as usize).map(|i| (*ptrs.add(i), *lens.add(i), *kinds.add(i))).collect();
     let ctx = &mut *ctx;
     let (message, last) = ctx.described.as_ref().map(|d| (d.sql.last_message.clone(), d.sql.last_statement.clone())).unwrap_or((None, None));
