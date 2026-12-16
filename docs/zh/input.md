@@ -54,6 +54,7 @@ WS-RATE = 1.0825
 | `communication` | 带 `CD` 的程序需要 `--mcs` | 见下文 |
 | `sql` | 执行 SQL 是错误 | 见下文 |
 | `other-sql` | 在 `sql` 中没有答复的 SQL 是错误 | 见下文 |
+| `bfiles` | 打开或读取 Pro\*COBOL 的 BFILE 是错误 | BFILE 的文件，见下文「Pro\*COBOL 的 LOB」 |
 | `not-found` | 100；`--sql oracle` 时为 END_OF_FETCH 的值：1403，MODE=ANSI 时为 100 | 没有行（剩余）时的 `SQLCODE`；见下文 Pro\*COBOL 的选项（Pro\*COBOL Programmer's Guide 10.2，14-14） |
 
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
@@ -201,13 +202,40 @@ rows = [["SMITH"]]
 
 ### Pro*COBOL 的句柄与运行时上下文
 
-`ALLOCATE :v` 和 `FREE :v` 接受 `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 或 `SQL-BFILE` 的宿主变量，`CONTEXT ALLOCATE :c` 和 `CONTEXT FREE :c` 接受 `SQL-CONTEXT` 的宿主变量（E-7、E-14、E-15、E-37、13-6）；其他类型的变量被拒绝。它们都不访问数据库：`ALLOCATE` 把一个不为 0 的新句柄放入变量，`FREE` 把它交还。`CONTEXT FREE` 把空指针（0）放入变量（E-15）；`FREE` 不这样做，因为手册没有这样说。对没有分配或已经释放的句柄执行 `FREE` 会使运行停止，因为手册只说它必须已经分配（E-15、E-37）。用于定位器表的 `FOR :n ALLOCATE`（13-6）被拒绝。
+`ALLOCATE :v` 和 `FREE :v` 接受 `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 或 `SQL-BFILE` 的宿主变量，`CONTEXT ALLOCATE :c` 和 `CONTEXT FREE :c` 接受 `SQL-CONTEXT` 的宿主变量（E-7、E-14、E-15、E-37、13-6）；其他类型的变量被拒绝。它们都不访问数据库：`ALLOCATE` 把一个不为 0 的新句柄放入变量，`FREE` 把它交还。`CONTEXT FREE` 把空指针（0）放入变量（E-15）；`FREE` 不这样做，因为手册没有这样说。对没有分配或已经释放的句柄执行 `FREE` 会使运行停止，因为手册只说它必须已经分配（E-15、E-37）。定位器表的 `ALLOCATE` 和 `FREE` 作用于 `FOR :n` 所说的那么多个元素，没有 `FOR` 时作用于全部（13-6）。
 
 `CONTEXT USE :c` 和 `CONTEXT USE DEFAULT` 像 `WHENEVER` 一样，作用于源代码中位于其后的可执行语句（12-6、E-15）。每个运行时上下文有自己的连接（12-7 的示例 1），因此这里也有自己的预编译语句、打开的游标和描述符：在一个上下文中打开的游标，在另一个上下文中不是打开的。在 `CONTEXT USE :c` 之后、而 `:c` 没有分配时执行语句，会使运行停止（12-6、E-15）。
 
 `ENABLE THREADS` 需要预编译选项 THREADS=YES，否则被拒绝（E-27）。它必须执行一次，且在所有其他可执行语句之前（12-6、E-27）；第二次执行，或在其他语句之后执行，会使运行停止，因为手册没有说是哪个错误。THREADS=YES 时，除 `ENABLE THREADS`、`CONTEXT ALLOCATE` 和 `CONTEXT FREE` 外，每个可执行语句都必须位于某个上下文（不是 `DEFAULT`）的 `CONTEXT USE` 之后，否则像预编译器一样拒绝（12-5、14-29）。线程本身不在这里启动：启动线程的是 COBOL，不是 SQL。
 
-游标变量的 `FETCH :cv` 和 `CLOSE :cv` 能被解析，但被拒绝：游标变量的查询是在 PL/SQL 块或存储过程中打开的（6-22 到 6-26），两者都不给出它的行。LOB 语句（E-42 到 E-50、13-8 到 13-18）能被解析，并按手册标注的 IN 或 IN OUT 知道哪些宿主变量会被设置；它们被拒绝，因为输入的描述中没有 LOB。
+游标变量的 `FETCH :cv` 和 `CLOSE :cv` 能被解析，但被拒绝：游标变量的查询是在 PL/SQL 块或存储过程中打开的（6-22 到 6-26），两者都不给出它的行。
+
+### Pro*COBOL 的 LOB
+
+`SQL-BLOB`、`SQL-CLOB` 或 `SQL-NCLOB` 的定位器由 `ALLOCATE` 得到一个空的 LOB（13-5）；`SQL-BFILE` 的定位器在 `LOB FILE SET` 或某个语句给它文件之前没有文件（13-6）。把 LOB 取进这种宿主变量的语句，从它的回答中取值：CLOB 或 NCLOB 是文本，BLOB 是文本或 `{ hex = "..." }`，BFILE 是 `"directory/filename"`，在第一个 `/` 处分开。NULL 是未初始化的定位器，不需要指示变量（13-8）。反过来，`VALUES` 或 `WITH` 中的定位器给数据库的是 CLOB 的文本、BLOB 的字节的十六进制（每个字节两位大写数字）或 `directory/filename`，未初始化时为 NULL。`SQL-ROWID` 的宿主变量同样保存回答给它的文本。
+
+BFILE 的文件写在输入的描述中，按 `LOB FILE SET` 或 `BFILENAME` 给出的 `DIRECTORY` 别名和 `FILENAME` 查找，两者必须完全相同，大小写也要相同：
+
+```toml
+[[bfiles]]
+directory = "LOB_DIR"
+filename = "image.gif"
+content = { hex = "474946383961" }  # 或文本
+```
+
+LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数量和偏移量对 BLOB 和 BFILE 以字节计，对 CLOB 和 NCLOB 以字符计；偏移量从 1 开始，默认也是 1（13-7、13-8）：
+
+- `READ` 从偏移量处读入缓冲区。缓冲区的长度是 `WITH LENGTH`，否则是宿主变量的长度、`VARCHAR` 的文本部分，或 `EXEC SQL VAR` 的长度字段之后的部分；字符按 UTF-8 放入，只放得下的那么多。数量为 0 或大于缓冲区时按轮询方式读：每个 `READ` 给出下一段，到达末尾的那一段给出 NOT FOUND（1403，或 MODE 规定的值），数量是这最后一段的长度（13-15、13-20）。一次读完时，只有偏移量在末尾之后才给出 NOT FOUND。定长缓冲区中的 CLOB 用空格补齐；BLOB 则保留缓冲区其余部分原样。BFILE 必须已由该定位器打开（13-16）。
+- `WRITE` 把缓冲区写到偏移量处，带 `APPEND` 时写到末尾；如果位置在末尾之后，先填零字节或空格。`ONE`（默认）写入数量所指的部分，缓冲区必须有这么多；`FIRST`、`NEXT` 和 `LAST` 把每段接在上一段之后写入，`LAST` 把总数放进数量，总数不得少于 `FIRST` 的数量（13-17）。带偏移量的 `NEXT` 和 `LAST` 被拒绝，因为手册中那里没有偏移量。
+- `COPY` 和 `LOAD FROM FILE` 到源的末尾就停止，不报错，空隙用零字节或空格填充（13-10、13-14）。`LOAD` 把文件的字节作为 UTF-8 不经转换放入 CLOB，并像 `READ` 一样要求 BFILE 已由该定位器打开；手册没有对 `LOAD` 这样说。
+- `ERASE` 用零字节或空格覆盖到末尾为止，并返回覆盖了多少（13-12）；`TRIM` 到比当前长度更长是错误（13-17）；`APPEND` 追加同一类型的 LOB（13-8）。
+- `ASSIGN` 使两个定位器指向同一个 LOB 或文件（13-9）；BFILE 只对打开它的那个定位器是打开的（13-14）。
+- `CREATE TEMPORARY` 给出一个空的临时 LOB，`FREE TEMPORARY` 释放它，并使定位器成为未初始化（13-10、13-13）。
+- `OPEN` 以 READ ONLY（默认）或 READ WRITE 打开 LOB，`CLOSE` 关闭它；对内部 LOB 这属于 LOB 本身，对 BFILE 属于定位器（13-14）。同时最多打开 32 个 LOB 和 10 个 BFILE，后者是 `SESSION_MAX_OPEN_FILES` 的默认值。`FILE CLOSE ALL` 关闭所有 BFILE（13-12）。
+- `DESCRIBE` 把各属性放入对应的宿主变量，SQLERRD(3) 给出个数（13-18、13-19）。`DIRECTORY` 和 `FILENAME` 被截断以适应宿主变量，此时其指示变量得到原来的长度。`CHUNKSIZE` 被拒绝，因为它由数据库决定。
+- `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 记录是否启用了缓冲；写入立即生效，但与 LOB Buffering Subsystem 一样，对这种定位器执行 `ASSIGN`、`READ`、`WRITE` 以外的语句、写到末尾之后、在 `FLUSH` 之前 `DISABLE BUFFERING` 以及在 `FLUSH` 之前 `COMMIT` 都被拒绝（13-7、13-11）。
+
+手册称为错误、但没有说是哪个错误的，会使运行停止：未初始化的 LOB 或 BFILE；未分配的定位器；`APPEND`、`ASSIGN` 和 `COPY` 中类型不同；只用于内部 LOB 的地方用了 BFILE，或反之；写入以 READ ONLY 打开的 LOB 或写入 BFILE；关闭没有打开的东西；LOB 打开时 `COMMIT`（13-9）；以及一个语句中混用不同数据库的定位器（13-7）。手册没有说明的情况也使运行停止：修改 `ALLOCATE` 给出的、不属于任何表的空 LOB；修改其行没有被锁定的表中的 LOB（锁定由 `FOR UPDATE`，或由给出它的 `RETURNING` 所在的 `INSERT` 或 `UPDATE` 完成，13-5）；在其事务由 `COMMIT`、`ROLLBACK` 或数据定义语句结束之后使用表中 LOB 的定位器（13-3）；以及打开已经打开的东西。`ROLLBACK` 丢弃打开着的 LOB（13-9）。超过 4 GB 的数量或偏移量也是错误（13-7）。
 
 ### Pro*COBOL 的 COMMIT
 

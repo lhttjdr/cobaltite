@@ -86,9 +86,7 @@ Declarations and host variables:
 Statements:
 
 12. Refused though parsed (see "Handles and runtime contexts of Pro*COBOL" in input.md): `FETCH` and `CLOSE` of a
-    cursor variable `:cv`, whose query is opened in PL/SQL, which gives no rows (6-22 to 6-26); all `LOB`
-    statements, as the description of the input has no LOBs (E-42 to E-50, 13-8 to 13-18); `FOR :n ALLOCATE` of
-    tables of locators (13-6). **run**
+    cursor variable `:cv`, whose query is opened in PL/SQL, which gives no rows (6-22 to 6-26). **run**
     - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
       itself is not parsed. **parse**
     - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.

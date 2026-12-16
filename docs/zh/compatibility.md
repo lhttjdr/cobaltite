@@ -108,7 +108,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选
 
 ¹³ 它的关键字（附录 B）不会因用作名称而被拒绝，因为手册自相矛盾：它自己的程序就把其中一些用作宿主变量。见 todo.md。
 
-¹⁴ 各版本相同。可以执行：查询、游标（包括可滚动游标和 `WITH HOLD`）、`INSERT`、`UPDATE`、`DELETE` 和 `RETURNING`、宿主表和 `FOR`、`VARCHAR` 和 `EXEC SQL VAR`、指示变量、方法 1 到 4 的动态 SQL 和 ANSI 动态 SQL、`COMMIT`、`ROLLBACK` 和保存点、`WHENEVER`、`CONNECT` 和 `AT`、作为宿主变量的伪类型、`ALLOCATE` 和 `FREE`、运行时上下文、`ENABLE THREADS`，以及 [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项。带理由拒绝：LOB 语句、游标变量的 `FETCH` 和 `CLOSE`，以及 `FOR :n ALLOCATE`。PL/SQL 块像 `CALL` 一样按其回答执行；块中的 PL/SQL 本身不执行。其余未完成的内容见 todo.md。
+¹⁴ 各版本相同。可以执行：查询、游标（包括可滚动游标和 `WITH HOLD`）、`INSERT`、`UPDATE`、`DELETE` 和 `RETURNING`、宿主表和 `FOR`、`VARCHAR` 和 `EXEC SQL VAR`、指示变量、方法 1 到 4 的动态 SQL 和 ANSI 动态 SQL、`COMMIT`、`ROLLBACK` 和保存点、`WHENEVER`、`CONNECT` 和 `AT`、作为宿主变量的伪类型、`ALLOCATE` 和 `FREE`（也包括表）、运行时上下文、`ENABLE THREADS`、LOB 语句（BFILE 来自输入的描述），以及 [Pro\*COBOL 的选项](input.md#procobol-的选项)中的选项。带理由拒绝：游标变量的 `FETCH` 和 `CLOSE`，以及手册称为错误但没有说是哪个错误的 LOB 操作。PL/SQL 块像 `CALL` 一样按其回答执行；块中的 PL/SQL 本身不执行。其余未完成的内容见 todo.md。
 
 ¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理。
 

@@ -57,6 +57,7 @@ reported, as it can be a mistake.
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
+| `bfiles` | opening or reading a BFILE of Pro\*COBOL is an error | the files of BFILEs, see "LOBs of Pro\*COBOL" below |
 | `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
@@ -284,8 +285,8 @@ items, so COBOL statements do not compute with them, and the description of the 
 E-15, E-37, 13-6); another one is refused. None asks the database: `ALLOCATE` puts a new handle into the
 variable, which is not 0, and `FREE` gives it back. `CONTEXT FREE` puts a null pointer, 0, into the variable
 (E-15); `FREE` does not, as the manual does not say so. `FREE` of a handle which is not allocated, or no
-more, stops the run, as the manual only says that it has to be (E-15, E-37). `FOR :n ALLOCATE`, for tables
-of locators (13-6), is refused.
+more, stops the run, as the manual only says that it has to be (E-15, E-37). `ALLOCATE` and `FREE` of a
+table of locators are for as many elements as `FOR :n` says, or for all (13-6).
 
 `CONTEXT USE :c` and `CONTEXT USE DEFAULT` count for the executable statements after them in the source, as
 `WHENEVER` does (12-6, E-15). Each runtime context has its own connections (12-7, example 1), so here its own
@@ -300,9 +301,75 @@ a context, not of `DEFAULT`, or it is refused, as the precompiler does (12-5, 14
 are not started here: COBOL starts them, not SQL.
 
 `FETCH :cv` and `CLOSE :cv` of a cursor variable are parsed, and refused: the query of a cursor variable is
-opened in a block of PL/SQL or a stored procedure (6-22 to 6-26), and neither tells its rows. The statements
-of LOBs (E-42 to E-50, 13-8 to 13-18) are parsed, with which of their host variables are set, as the manual
-marks them IN or IN OUT; they are refused, as the description of the input does not have LOBs.
+opened in a block of PL/SQL or a stored procedure (6-22 to 6-26), and neither tells its rows.
+
+### LOBs of Pro*COBOL
+
+A locator of `SQL-BLOB`, `SQL-CLOB` or `SQL-NCLOB` gets an empty LOB from `ALLOCATE` (13-5); one of
+`SQL-BFILE` has no file until `LOB FILE SET` or a statement gives it one (13-6). A statement which gets a LOB
+into such a host variable takes it from its answer: the text of a CLOB or NCLOB, a text or `{ hex = "..." }` for
+a BLOB, and `"directory/filename"` for a BFILE, split at the first `/`. NULL is a locator which is not
+initialized, and needs no indicator (13-8). The other way round, a locator in `VALUES` or `WITH` gives the
+database the text of the CLOB, the bytes of the BLOB in hexadecimal, two upper-case digits each, or
+`directory/filename`, and NULL if it is not initialized. A host variable of `SQL-ROWID` keeps the text which an
+answer gives it in the same way.
+
+The files of BFILEs are in the description of the input, by the alias of their `DIRECTORY` and their `FILENAME`
+as `LOB FILE SET` or `BFILENAME` give them, which must be the same, also in case:
+
+```toml
+[[bfiles]]
+directory = "LOB_DIR"
+filename = "image.gif"
+content = { hex = "474946383961" }  # or a text
+```
+
+The statements of LOBs (13-8 to 13-19, E-42 to E-50) are executed without asking the database. Amounts and
+offsets are of bytes for BLOBs and BFILEs, of characters for CLOBs and NCLOBs, and an offset starts at 1, which
+is also its default (13-7, 13-8):
+
+- `READ` reads from the offset into the buffer, whose length is `WITH LENGTH`, else that of the host variable,
+  the text of `VARCHAR`, or what follows the length field of `EXEC SQL VAR`; characters are put in as UTF-8,
+  and only as many as fit. An amount of 0, or one larger than the buffer, reads by polling: each `READ` gives
+  the next piece, and the one which reaches the end gives NOT FOUND, 1403 or what MODE makes of it, with the
+  amount of that last piece (13-15, 13-20). Read at once, NOT FOUND comes only when the offset is after the
+  end. A CLOB is padded with spaces in a buffer of fixed length; for a BLOB the rest of the buffer is left as
+  it was. A BFILE must have been opened by that locator (13-16).
+- `WRITE` writes the buffer at the offset, or at the end with `APPEND`, with zero bytes or spaces before it if
+  that is after the end; `ONE`, the default, writes the amount, which the buffer must have; `FIRST`, `NEXT` and
+  `LAST` write each piece after the one before, and `LAST` puts the sum into the amount, which must not be
+  less than that of `FIRST` (13-17). `NEXT` and `LAST` with an offset are refused, as the manual does not
+  have one there.
+- `COPY` and `LOAD FROM FILE` stop at the end of the source without an error, and fill a gap with zero bytes
+  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB as UTF-8, without converting them,
+  and needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
+- `ERASE` overwrites with zero bytes or spaces up to the end, and returns how many (13-12); `TRIM` to a
+  length larger than the current one is an error (13-17); `APPEND` adds a LOB of the same type (13-8).
+- `ASSIGN` makes both locators refer to the same LOB, or file (13-9); a BFILE is open only by the locator
+  which opened it (13-14).
+- `CREATE TEMPORARY` gives an empty temporary LOB, and `FREE TEMPORARY` frees it and leaves the locator not
+  initialized (13-10, 13-13).
+- `OPEN` opens a LOB READ ONLY, its default, or READ WRITE, and `CLOSE` closes it; for an internal LOB that is
+  of the LOB, for a BFILE of the locator (13-14). At most 32 LOBs and 10 BFILEs are open at once, the latter
+  being the default of `SESSION_MAX_OPEN_FILES`. `FILE CLOSE ALL` closes all BFILEs (13-12).
+- `DESCRIBE` puts the attributes into their host variables, and SQLERRD(3) tells how many (13-18, 13-19).
+  `DIRECTORY` and `FILENAME` are cut to fit, and their indicator gets their length then. `CHUNKSIZE` is
+  refused, as the database chooses it.
+- `ENABLE BUFFERING`, `DISABLE BUFFERING` and `FLUSH BUFFER` follow whether buffering is enabled; writes are
+  made at once, but as with the LOB Buffering Subsystem, other statements than `ASSIGN`, `READ` and `WRITE`
+  with such a locator, writing after the end, `DISABLE BUFFERING` before `FLUSH`, and `COMMIT` before it,
+  are refused (13-7, 13-11).
+
+The manual calls these errors, without saying which: they stop the run. A LOB or BFILE which is not
+initialized; a locator which is not allocated; types which differ in `APPEND`, `ASSIGN` and `COPY`; a BFILE
+where only an internal LOB is meant, or the other way round; writing to a LOB opened READ ONLY, or to a
+BFILE; closing what is not open; `COMMIT` while a LOB is open (13-9); and locators of different databases in
+one statement (13-7). What the manual leaves open stops the run as well: changing the empty LOB of
+`ALLOCATE`, which is in no table; changing a LOB of a table whose row was not locked, by `FOR UPDATE` or by
+the `INSERT` or `UPDATE` whose `RETURNING` gave it (13-5); a locator of a LOB of a table after its transaction
+ended, by `COMMIT`, `ROLLBACK` or a data definition statement (13-3); and opening what is open. `ROLLBACK`
+discards the LOBs which are open (13-9). An amount or offset beyond 4 gigabytes is
+an error too (13-7).
 
 ### COMMIT of Pro*COBOL
 

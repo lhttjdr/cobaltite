@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, External, ExternalType, FetchFrom, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, External, ExternalType, FetchFrom, HandleKind, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
@@ -15,6 +15,8 @@ use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Repr, SignP
 
 use crate::given::give;
 use crate::{words, Answer, Cell, Column, Description, Ending, Value};
+
+mod lob;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
 pub trait Memory {
@@ -105,8 +107,15 @@ pub struct Session<P = ()> {
     /// Why it is not known how the last statement ended: only part of its text was known.
     pub unknown: Option<String>,
     /// Pro*COBOL: the handles which ALLOCATE and CONTEXT ALLOCATE gave, which are not freed,
-    /// with `true` for a runtime context; and the last one which was given.
-    handles: HashMap<u64, bool>,
+    /// with what each is for; and the last one which was given.
+    handles: HashMap<u64, HandleKind>,
+    /// The locators of LOBs and the ROWIDs, by their handles, and the LOBs (13-3, 4-25).
+    locators: HashMap<u64, lob::Locator>,
+    lobs: Vec<lob::Lob>,
+    rowids: HashMap<u64, Option<String>>,
+    /// How many transactions have ended, by their database: a locator of a LOB of a table is
+    /// not for a later one (13-3).
+    transactions: HashMap<Option<String>, u64>,
     last_handle: u64,
     /// What is of each runtime context of Pro*COBOL, while another one is used: each has its
     /// own connections, and so its own statements, cursors and descriptors (12-6).
@@ -139,6 +148,10 @@ impl<P> Default for Session<P> {
             unknown: None,
             handles: HashMap::new(),
             last_handle: 0,
+            locators: HashMap::new(),
+            lobs: Vec::new(),
+            rowids: HashMap::new(),
+            transactions: HashMap::new(),
             contexts: HashMap::new(),
             threads: false,
             executed: false,
@@ -466,7 +479,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn in_context(&mut self, s: &Sql<M::Place>) -> Done<()> {
         let Some(h) = &s.context else { return self.sql(s) };
         let handle = self.handle_of(h)?;
-        if self.session.handles.get(&handle) != Some(&true) {
+        if self.session.handles.get(&handle) != Some(&HandleKind::Context) {
             let text = short(&s.text);
             return wrong(format!("not supported: {text}, as the runtime context in {} of CONTEXT USE is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15)", h.name));
         }
@@ -528,23 +541,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 self.session.threads = true;
             }
-            SqlAction::Allocate { host, is_context } => {
-                self.session.last_handle += 1;
-                let handle = self.session.last_handle;
-                self.session.handles.insert(handle, *is_context);
-                self.put_handle(host, handle)?;
-            }
-            SqlAction::Free { host, is_context } => {
-                let handle = self.handle_of(host)?;
-                if self.session.handles.get(&handle) != Some(is_context) {
-                    let pages = if *is_context { "E-15" } else { "E-37" };
-                    return wrong(format!("not supported: {text}, as {} is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, {pages})", host.name));
+            SqlAction::Allocate { host, kind } => {
+                // A table is taken as far as FOR says, or whole (13-6).
+                for h in self.each_of(s, host)? {
+                    self.session.last_handle += 1;
+                    let handle = self.session.last_handle;
+                    self.session.handles.insert(handle, *kind);
+                    self.allocated(handle, *kind);
+                    self.put_handle(&h, handle)?;
                 }
-                self.session.handles.remove(&handle);
-                // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
-                if *is_context {
-                    self.session.contexts.remove(&handle);
-                    self.put_handle(host, 0)?;
+            }
+            SqlAction::Free { host, kind } => {
+                for h in self.each_of(s, host)? {
+                    let handle = self.handle_of(&h)?;
+                    if self.session.handles.get(&handle) != Some(kind) {
+                        let pages = if *kind == HandleKind::Context { "E-15" } else { "E-37" };
+                        return wrong(format!("not supported: {text}, as {} is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, {pages})", h.name));
+                    }
+                    self.session.handles.remove(&handle);
+                    self.session.locators.remove(&handle);
+                    self.session.rowids.remove(&handle);
+                    // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
+                    if *kind == HandleKind::Context {
+                        self.session.contexts.remove(&handle);
+                        self.put_handle(&h, 0)?;
+                    }
                 }
             }
             _ => unreachable!("it is a statement of a handle"),
@@ -560,6 +581,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some(self.ansi_statement(s)?)
             }
             SqlAction::Allocate { .. } | SqlAction::Free { .. } | SqlAction::EnableThreads => Some(self.handle_statement(s)?),
+            SqlAction::Lob(ref l) => Some(self.lob_statement(s, l)?),
             _ => None,
         };
         if let Some(result) = local {
@@ -710,6 +732,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
         self.session.unknown = None;
+        // Pro*COBOL: what must be done before a transaction is committed (13-7, 13-9).
+        if s.oracle.is_some() {
+            let w = words(&s.text);
+            let commits = w.first().is_some_and(|f| f == "COMMIT" && !w.iter().any(|x| x == "FORCE") || DEFINITIONS.contains(&f.as_str()));
+            if commits {
+                self.before_commit(s)?;
+            }
+        }
         let mut result = self.answered(s, other.as_deref(), &values)?;
         self.truncated = false;
         if !s.into.is_empty() {
@@ -802,6 +832,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(by) = ended_by {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
             self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, Some(&database));
+            self.transaction_ended(database, by == "ROLLBACK");
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
@@ -1108,6 +1139,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What is in a host variable, as a text.
     fn host_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
+        if let Some(value) = self.handle_value(h)? {
+            return Ok(value);
+        }
         if let Some(i) = &h.indicator {
             if self.number(i)?.is_negative() {
                 return Ok(None);
@@ -1748,7 +1782,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 0 => None,
                 _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None });
         }
         Ok(out)
     }
@@ -1776,6 +1810,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for (h, cell) in s.into.iter().zip(row) {
             let one = occurrence.map(|n| h.occurrence(n));
             let h = one.as_ref().unwrap_or(h);
+            if self.put_handle_value(s, h, cell)? {
+                continue;
+            }
             let indicated = match cell {
                 // With UNSAFE_NULL=YES "the value of the host variable is undefined" (5-4).
                 Cell::Null if h.indicator.is_none() && s.oracle.is_some_and(|o| o.unsafe_null) => {
@@ -1972,6 +2009,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let Some(h) = s.uses.iter().find(is_it) else {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
+            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
+                continue;
+            }
             self.set_host(h, value)?;
             if let Some(i) = &h.indicator {
                 self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
