@@ -571,7 +571,7 @@ impl DataBuilder<'_> {
             Some(v) if v.is_node_named("constantValueClause") => {
                 let earlier = |n: &str| self.p.constants.iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
                 // Those with items are worked out once these are laid out.
-                match crate::constant_expressions::value(&v, self.rules.constant_logic, &earlier, &|_| None) {
+                match crate::constant_expressions::value(&v, self.rules.constant_logic, &earlier, &|_| None, &|_| None) {
                     Some(n) => n.to_string(),
                     None => constant_value(&v),
                 }

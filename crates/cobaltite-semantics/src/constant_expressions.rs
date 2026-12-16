@@ -24,12 +24,14 @@ enum Piece {
 
 /// The value of the expression in the clause, if it is not just a literal and
 /// all of it can be worked out. `constant` gives the value of an earlier
-/// constant, `length` the bytes of an item, once they are known.
+/// constant, `length` the bytes of an item, once they are known, and `offset` the
+/// value of `START OF` an item, or with `None` that of `NEXT`.
 pub(crate) fn value(
     clause: &Rc<Tree>,
     logic: Option<ConstantLogic>,
     constant: &dyn Fn(&str) -> Option<String>,
     length: &dyn Fn(&str) -> Option<i64>,
+    offset: &dyn Fn(Option<&str>) -> Option<i64>,
 ) -> Option<i64> {
     let mut pieces = Vec::new();
     for c in clause.children() {
@@ -44,7 +46,7 @@ pub(crate) fn value(
     if !has_operator && is_literal {
         return None;
     }
-    let mut e = Evaluation { pieces: &pieces, at: 0, logic, constant, length };
+    let mut e = Evaluation { pieces: &pieces, at: 0, logic, constant, length, offset };
     let v = e.expression()?;
     (e.at == pieces.len()).then_some(v)
 }
@@ -77,6 +79,7 @@ struct Evaluation<'a> {
     logic: Option<ConstantLogic>,
     constant: &'a dyn Fn(&str) -> Option<String>,
     length: &'a dyn Fn(&str) -> Option<i64>,
+    offset: &'a dyn Fn(Option<&str>) -> Option<i64>,
 }
 
 impl Evaluation<'_> {
@@ -137,6 +140,15 @@ impl Evaluation<'_> {
             let v = self.expression()?;
             return self.take(")").then_some(v);
         }
+        if self.take("NEXT") {
+            return (self.offset)(None);
+        }
+        if self.take("START") {
+            self.take("OF");
+            let Some(Piece::Operand { text, is_name: true, .. }) = self.pieces.get(self.at) else { return None };
+            self.at += 1;
+            return (self.offset)(Some(&text.to_uppercase()));
+        }
         if self.take("LENGTH") || self.take("SIZE") {
             self.take("OF");
             let Some(Piece::Operand { text, figurative, is_name }) = self.pieces.get(self.at) else { return None };
@@ -196,8 +208,59 @@ pub(crate) fn after_layout(p: &mut Program) {
             let layout = item.layout.filter(|l| !l.moves && item.occurs.is_none())?;
             i64::try_from(layout.size).ok()
         };
-        if let Some(v) = value(&clause, logic, &earlier, &length) {
+        let offset = |name: Option<&str>| match name {
+            Some(n) => {
+                let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
+                let (id, _) = named.next().filter(|_| named.next().is_none())?;
+                let layout = known_offset(p, id)?;
+                i64::try_from(layout.offset).ok()
+            }
+            None => next(p, &p.constants[i].node),
+        };
+        if let Some(v) = value(&clause, logic, &earlier, &length, &offset) {
             p.constants[i].value = v.to_string();
+        }
+    }
+}
+
+/// The layout of an item, if its offset is what `START OF` and `NEXT` give: from the start of the
+/// level 01 record of the LINKAGE SECTION or the EXTERNAL record which it is in (HRLHLHPDF40R of
+/// Visual COBOL 11.0, lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1). Others
+/// count from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION, and no page tells
+/// where the records are placed there: only that one level 01 item starts a multiple of `ALIGN`
+/// bytes after the one before (the directive ALIGN of Server Express 2.0, cyadir).
+fn known_offset(p: &Program, id: crate::ItemId) -> Option<crate::Layout> {
+    let mut record = id;
+    while let Some(parent) = p.items[record].parent {
+        record = parent;
+    }
+    let item = &p.items[id];
+    let is_counted = p.items[record].section == crate::Section::Linkage || p.items[record].external;
+    item.layout.filter(|l| is_counted && !l.moves && item.renames.is_none())
+}
+
+/// What `NEXT` in the constant gives: the offset of the next byte after the data description before
+/// it, or after the first element of a table (HRLHLHPDF40R, and the example HRLHLHEXAM0B: after a group
+/// that is where its first item starts). `None` if that is not an item whose offset is known, see
+/// [`known_offset`], or if a constant or a condition is between them.
+fn next(p: &Program, constant: &Rc<Tree>) -> Option<i64> {
+    let mut entries = Vec::new();
+    entries_in(&p.node, &mut entries);
+    let at = entries.iter().position(|e| Rc::ptr_eq(e, constant))?;
+    let before = entries.get(at.checked_sub(1)?)?;
+    let id = p.items.iter().position(|item| Rc::ptr_eq(&item.node, before))?;
+    let layout = known_offset(p, id)?;
+    let after = if p.items[id].is_group() { layout.offset } else { layout.offset + layout.size };
+    i64::try_from(after).ok()
+}
+
+/// The entries of the data division in their order. Those of programs inside come after them.
+fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().into_iter().filter(|c| c.is_node()) {
+        match c.name() {
+            Some("dataDescriptionEntry" | "constantEntry") => out.push(c),
+            Some("procedureDivision") => {}
+            _ => entries_in(&c, out),
         }
     }
 }
