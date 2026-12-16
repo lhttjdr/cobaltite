@@ -680,16 +680,33 @@ impl<'a> Machine<'a> {
                 return otherwise.ok_or_else(|| Problem::Text(statements::no_program(&name)));
             }
         };
-        let is_called_again = self.is_called_again(id)?;
-        self.check_returning(&self.programs[id], returning)?;
-        cobaltite_ir::check_return_codes(&self.programs[self.current.program], &self.programs[id], returning).map_err(Problem::Text)?;
+        self.check_call(id, returning)?;
         let parameters = self.parameters_for(id, arguments)?;
-        let base = self.load(id)?;
-        let local = if is_called_again { self.activation(id) } else { base };
         let copies = match self.programs.iter().any(|p| p.uses_pointers) {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
             false => Vec::new(),
         };
+        self.enter_program(id, parameters, copies, returning, then)
+    }
+
+    /// Whether a program can be called with this RETURNING, or without.
+    fn check_call(&self, id: usize, returning: Option<&Returning>) -> Result1<()> {
+        self.check_returning(&self.programs[id], returning)?;
+        cobaltite_ir::check_return_codes(&self.programs[self.current.program], &self.programs[id], returning).map_err(Problem::Text)
+    }
+
+    /// Calls a program with its parameters where they are.
+    fn enter_program(
+        &mut self,
+        id: usize,
+        parameters: Vec<Option<Range<usize>>>,
+        copies: Vec<Range<usize>>,
+        returning: Option<&'a Returning>,
+        then: BlockId,
+    ) -> Result1<BlockId> {
+        let is_called_again = self.is_called_again(id)?;
+        let base = self.load(id)?;
+        let local = if is_called_again { self.activation(id) } else { base };
         let performs = match is_called_again {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),

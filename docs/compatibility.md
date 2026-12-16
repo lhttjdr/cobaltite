@@ -1197,6 +1197,46 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
   handler is registered (20.2.6). A collection as an element of another one is refused, as its
   "equal" compares its elements (clseqn0d).
+- Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
+  an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
+  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template
+  is an intrinsic class of the library, COBOLComp5 (`COBOLComp5 is class "comp5"`, clcmp500),
+  cobolcompx (`cobolcompx is class "compx"`, clcmpx00) or cobolpicx (`cobolpicx is class "picx"`,
+  clpicx00), which "can store data" four, four and one byte long, or a clone which `newClass`
+  made for another length: "only data of the same length can be stored in collections"
+  (18.2.1, clintr0j); a COMP-X item is at most eight bytes long (18.3.1), and so is a COMP-5 one
+  here, as no page tells its "maximumSize". `newClass` of Association takes the templates of the
+  key and of the data, or null for a part which is an object (7.3). The methods are those
+  above, with data of the length of the template where they take or give back an element:
+  "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
+  template are equal when their bytes are. Refused: other messages to intrinsic classes, and
+  `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2); `new` of an intrinsic class;
+  an IdentitySet "ofValues", and an IdentityDictionary with intrinsic keys, which have no object
+  references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
+  as no page tells what it puts into the data then; and objects and data in one collection, as
+  "You can't mix objects and intrinsics inside a single collection" (7.2).
+- Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
+  "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up
+  to six object references, whose "addresses ... are stored" (clcalb06); that of entryCallback
+  the name of an entry-point and the object references (clentr09). The name ends at a space, as
+  `getMessage` gives it back with "the space terminator" in 81 characters (clentr06). `invoke`
+  passes the stored parameters, as they are then, followed by its own, to the method of the
+  receiver or to the program, and gives back what it gives back (clcalb05, clentr08); more than
+  six parameters for `new` or nine for `invoke` raise an exception. Also executed: `getReceiver`
+  (clcalb04), `getParameter` (clentr07), `equal`, by the receiver and the message, which have no
+  case, or by the entry-point (clcalb02, clentr04), `active`, whether the method for the
+  receiver or the program is executing (clentr01), and `finalize` (clcalb03, clentr05).
+  Refused: a receiver which is null or an object of the class library, and messages which only
+  Base or Behavior answers, as only methods written in COBOL are invoked; a name longer than 30
+  characters, as "The maximum message length is 30 characters" and the pages do not tell what
+  happens to a longer one, or with x"00" in it; parameters BY VALUE, or BY CONTENT for `new`;
+  `invoke` of an entryCallback with four to nine parameters, as its page says that "The maximum
+  number of parameters that can be passed with the invoke call is three" but lists nine;
+  `getParameter` outside the stored parameters; `equal` of an entryCallback with a Callback or
+  with a name which differs only by case; `finalize` of an entryCallback whose program is
+  executing, as the page tells only that it destroys one "if it is not on the stack";
+  `description`, whose value the pages do not tell, the methods for dependents and
+  `prepareToBeSaved`. ThreadedCallback is not executed.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -1295,14 +1335,14 @@ These are refused:
   of strings which differ only by spaces at their end, as the page does not tell whether they are
   equal; one of the two classes with the other, as an argument or in a collection; and reading or
   writing past the end of an item. A class which inherits from CharacterArray.
-- Of Dictionary: clones of Association, made by "newClass", whose keys or data are intrinsic data
-  (7.3); "ofAssociations", which stores instances of Association; the methods which depend on the
-  order of the entries, which the reference does not tell, as `keys`, `do` and `display`; keys or
-  data of a class which has an "equal" or "hash" of its own, as methods written in COBOL are not
-  executed from the class library; and a CharacterArray compared with an object of another class.
-- Of Bag: "ofValues", which needs a clone of an intrinsic class; `remove` of an element which it
-  does not have, which the page does not tell; null elements; `copy`; and iterators.
-  The other classes of the library are listed in [todo.md](todo.md).
+- Of Dictionary: "ofAssociations", which stores instances of Association; the methods which
+  depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
+  `display`; keys or data of a class which has an "equal" or "hash" of its own, as methods
+  written in COBOL are not executed from the class library; and a CharacterArray compared with
+  an object of another class.
+- Of Bag: `remove` of an element which it does not have, which the page does not tell; null
+  elements; `copy`; and iterators. The other classes of the library are listed in
+  [todo.md](todo.md).
 
 ### The command line and the environment
 
@@ -1949,7 +1989,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
