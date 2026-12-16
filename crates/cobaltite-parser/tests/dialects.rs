@@ -630,14 +630,13 @@ fn micro_focus_does_not_have_these() {
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4). 01 B PIC 9(4).";
     let names = "CONFIGURATION SECTION. SPECIAL-NAMES.";
     let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
-    let cases: [(String, String, &str); 40] = [
+    let cases: [(String, String, &str); 38] = [
         (format!("{names} DECIMAL-POINT IS PERIOD."), ws.into(), "CONTINUE."),
         (format!("{names} LOCALE L IS 'ja_JP'."), ws.into(), "CONTINUE."),
         (format!("{names} ALPHABET AL FOR ALPHANUMERIC IS NATIVE."), ws.into(), "CONTINUE."),
         (format!("{names} CLASS CL IS 'A' THRU 'Z' IN AL."), ws.into(), "CONTINUE."),
         ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' PROCESSING MODE IS SEQUENTIAL.".into(), fd.into(), "CONTINUE."),
         ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' ACCESS MODE IS MANUAL.".into(), fd.into(), "CONTINUE."),
-        ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' SHARING WITH READ ONLY.".into(), fd.into(), "CONTINUE."),
         (file.into(), "FILE SECTION. FD F RECORD IS R. 01 R. 05 K PIC X(5).".into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 A PIC X(5) ALIGNED.".into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 T TYPEDEF STRONG. 05 F PIC X.".into(), "CONTINUE."),
@@ -652,7 +651,6 @@ fn micro_focus_does_not_have_these() {
         ("".into(), ws.into(), "MOVE FUNCTION CONCATENATE(A A) TO A."),
         ("".into(), ws.into(), "ACCEPT A FROM YYYYMMDD."),
         ("".into(), ws.into(), "DISPLAY A LINE PLUS 1."),
-        ("".into(), ws.into(), "ADD N B GIVING N."),
         ("".into(), ws.into(), "CALL 'X' RETURNING OMITTED."),
         ("".into(), ws.into(), "CONTINUE AFTER 1 SECONDS."),
         (file.into(), fd.into(), "DELETE F FILE."),
@@ -2263,6 +2261,38 @@ fn micro_focus_by_the_diagrams_of_the_statements() {
     // More groups of SET TO TRUE or FALSE, MF JVM NET (GUID-5A2A8882).
     assert_eq!(flagged(conditions, "SET F1 TO FALSE F2 TO TRUE."), icons);
     assert_eq!(flagged(conditions, "SET F1 TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
+}
+
+/// What only the diagrams of Enterprise Developer and Visual COBOL 3.0 to 10.0 have (the fifth
+/// batch): ADD without TO before GIVING (lrpdf807), CALL of a nested program or a prototype
+/// (lrpdf829, ISO2002 MF) and SHARING WITH READ ONLY (lrpdf206 to 209).
+#[test]
+fn micro_focus_by_the_diagrams_of_3_0() {
+    let file = "INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' SHARING WITH READ ONLY.";
+    let fd = "FILE SECTION. FD F. 01 R PIC X.";
+    let ws = "WORKING-STORAGE SECTION. 01 N PIC 9(4). 01 B PIC 9(4).";
+    assert_eq!(micro_focus(file, fd, "CONTINUE."), [""; 0]);
+    assert_eq!(micro_focus("", ws, "ADD N B GIVING N."), [""; 0]);
+    assert!(parse(&program("01 N PIC 9(4). 01 B PIC 9(4).", "ADD N B GIVING N."), "MF").to_xml(false).contains("<giving>"));
+    for call in ["CALL NESTED.", "CALL 'X' AS NESTED.", "CALL 'X' AS PROTO1."] {
+        assert_eq!(micro_focus("", ws, call), [""; 0], "{call}");
+    }
+    let with = |flag: &str, statements: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. {ws}\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("ANS85", "CALL NESTED."), ["NESTED"]);
+    assert_eq!(with("ISO2002", "CALL NESTED."), [""; 0]);
+    assert_eq!(with("ANS85", "ADD N B GIVING N."), [""; 0]);
+    // The header of the working-storage section left out where it comes first (GUID-CDE1F36E of
+    // 5.0 to 7.0); elsewhere it would hide a wrong entry of the section before.
+    assert_eq!(micro_focus("", "01 A PIC X. 01 B PIC 9.\nLINKAGE SECTION. 01 L PIC X.", "DISPLAY A B."), [""; 0]);
+    let headerless = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n01 A PIC X.\nPROCEDURE DIVISION.\nDISPLAY A.\n";
+    assert!(parse(headerless, "MF").to_xml(false).contains("<workingStorageSection>"));
+    assert_ne!(objections(headerless, "GC"), [""; 0]);
 }
 
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
