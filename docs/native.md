@@ -413,7 +413,8 @@ The tests of GitHub Actions run on Windows (`windows-latest`), whose clang is on
   (the Build Tools and the Windows SDK, which the Rust of that target needs anyway). The Rust
   of `x86_64-pc-windows-gnu` would need clang for MinGW instead.
 - **The link.** `cobaltite compile` gives clang the libraries of
-  `cobaltite_cli::link::LIBRARIES`, which differ by the system. A test checks on each system
+  `cobaltite_cli::link::LIBRARIES`, which differ by the system. On Windows they are also those which
+  winapi names for crossterm, the screen of the runtime, such as `user32`. A test checks on each system
   that they are those which rustc tells that the runtime needs:
 
       cargo rustc -p cobaltite-native --lib -- --print native-static-libs
