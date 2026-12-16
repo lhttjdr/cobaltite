@@ -261,6 +261,12 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             place(pointer, out);
             expression(by, out);
         }
+        Operation::Allocate { size, first, to, .. } => {
+            expression(size, out);
+            first.iter().for_each(|o| operand(o, out));
+            to.iter().for_each(|t| place(t, out));
+        }
+        Operation::Free { pointer } => place(pointer, out),
         // These are refused where the statement is.
         _ => {}
     }
@@ -417,6 +423,14 @@ impl<'a> Translator<'a> {
                 self.fields.externals.insert(chain[0], n);
             }
             used.extend(chain);
+        }
+        // A record where a pointer says is there when only its address is used.
+        for b in &self.ir.based {
+            let is_used = places.iter().any(|q| q.item.is_none() && q.area == b.pointer.area && q.address == b.pointer.address);
+            if is_used && !self.is_section_parameter(b.record) && p.has(b.record) {
+                bases.entry(b.record).or_insert(None);
+                used.insert(b.record);
+            }
         }
         for (item, address) in self.find_keys(&used) {
             let chain = self.fields.chain(p, item);
@@ -847,7 +861,7 @@ impl<'a> Translator<'a> {
         let i = &self.program.items[item];
         let number = self.format(item);
         let java = match number.and_then(|n| n.java(size_of(i))) {
-            _ if i.usage == Usage::Pointer => "long",
+            _ if i.usage.is_pointer() => "long",
             Some(java) => java,
             None if is_text(i) => "String",
             None => {
@@ -855,7 +869,7 @@ impl<'a> Translator<'a> {
                 return Ok(None);
             }
         };
-        let all = match i.usage == Usage::Pointer {
+        let all = match i.usage.is_pointer() {
             true => self.first_pointers(item),
             false => self.initial_values(item, number)?,
         };
@@ -1058,11 +1072,11 @@ impl<'a> Translator<'a> {
                 });
                 continue;
             }
-            if i.usage == Usage::Pointer && !self.initializes_pointers() {
+            if i.usage.is_pointer() && !self.initializes_pointers() {
                 continue;
             }
             let value = match i.usage {
-                Usage::Pointer => "0".to_string(),
+                _ if i.usage.is_pointer() => "0".to_string(),
                 _ => match self.initialized(c) {
                     Some(value) => value,
                     None => return error(&i.node, "not supported in Java: INITIALIZE of a group with this item"),

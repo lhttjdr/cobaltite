@@ -23,9 +23,9 @@ fn different(rules: &[(bool, &'static str, [&'static str; 2])]) -> Option<(&'sta
 }
 
 /// Whether COMP-1 and COMP-2 are `float` and `double`, and all of their digits
-/// are computed with.
+/// are computed with, or for Micro Focus the first 40.
 pub(crate) fn has_floats(rules: &ir::Rules) -> bool {
-    rules.has_binary_floats && rules.is_exact()
+    rules.has_binary_floats && (rules.is_exact() || rules.precision == Precision::Forty)
 }
 
 /// Whether they are those of the mainframe, and expressions with one of them are

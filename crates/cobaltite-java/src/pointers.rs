@@ -8,9 +8,9 @@
 
 use std::collections::HashSet;
 
-use cobaltite_ir::{Address, Expression, Place, Pointers, Relation};
+use cobaltite_ir::{Address, Expression, Operand, Place, Pointers, Relation};
 use cobaltite_runtime::Kind;
-use cobaltite_semantics::{ItemId, LocalRole, Section, Usage};
+use cobaltite_semantics::{ItemId, LocalRole, Section};
 
 use crate::data::size_of;
 use crate::syntax::Result;
@@ -23,7 +23,7 @@ impl<'a> Translator<'a> {
         self.ir.based.iter().map(|b| b.record).filter(|&r| !self.is_section_parameter(r)).collect()
     }
 
-    fn is_section_parameter(&self, record: ItemId) -> bool {
+    pub(crate) fn is_section_parameter(&self, record: ItemId) -> bool {
         self.program.locals.iter().any(|l| l.item == record && matches!(l.role, LocalRole::Parameter { .. }))
     }
 
@@ -76,7 +76,7 @@ impl<'a> Translator<'a> {
     }
 
     fn is_pointer_item(&self, p: &Place) -> bool {
-        p.item.is_some_and(|i| self.program.items[i].usage == Usage::Pointer) && matches!(&*p.kind, Kind::Pointer(_))
+        p.item.is_some_and(|i| self.program.items[i].usage.is_pointer()) && matches!(&*p.kind, Kind::Pointer(_))
     }
 
     /// The piece of storage which the interpreter gives an address for, of the storage of an
@@ -120,7 +120,7 @@ impl<'a> Translator<'a> {
                 None if self.is_pointer_item(p) => self.path(p),
                 None => self.no(format!("the pointer {}", p.name)),
             },
-            Address::Program(_) => self.no("pointers to programs"),
+            Address::Program(name) => self.program_address(name),
         }
     }
 
@@ -138,6 +138,11 @@ impl<'a> Translator<'a> {
     /// SET pointers, or SET ADDRESS OF.
     pub fn point(&mut self, to: &[Place], at: &Address) -> Result<()> {
         let address = self.pointer_value(at)?;
+        self.point_to(to, address)
+    }
+
+    /// Pointers, or records where pointers say, get an address.
+    fn point_to(&mut self, to: &[Place], address: String) -> Result<()> {
         // The address is found once.
         let value = match to.len() > 1 && !address.ends_with('L') {
             true => {
@@ -158,6 +163,54 @@ impl<'a> Translator<'a> {
                 return self.no(format!("SET of {}", t.name));
             }
         }
+        Ok(())
+    }
+
+    /// ALLOCATE: new storage, with zeros, or what INITIALIZED puts there, and its address, or
+    /// NULL if there is no room for it.
+    pub fn allocate(&mut self, size: &Expression, first: Option<&Operand>, pieces: &[(usize, Vec<u8>)], to: &[Place]) -> Result<()> {
+        let size = self.number(size)?;
+        let address = self.method.names.add("address");
+        self.method.line(format!("long {address} = Cobol.Addresses.allocate({});", size.argument()));
+        if first.is_some() || !pieces.is_empty() {
+            self.method.open(&format!("if ({address} != 0)"));
+            let block = self.method.names.add("block");
+            self.method.line(format!("Cobol.Area {block} = Cobol.Addresses.block({address});"));
+            match first {
+                Some(Operand::Figurative(f)) => {
+                    let unit = match f {
+                        cobaltite_runtime::Figurative::All(t) => crate::texts::quoted(t),
+                        _ => crate::texts::quoted(&cobaltite_runtime::figurative_bytes(f, 1)),
+                    };
+                    self.method.line(format!("{block}.set(Cobol.filled({unit}, {block}.text().length()));"));
+                }
+                Some(o) => {
+                    let text = self.text(o, 1)?;
+                    self.method.line(format!("{block}.set({});", text.code));
+                }
+                None => {}
+            }
+            for (offset, bytes) in pieces {
+                self.method.line(format!("{block}.put({}, {}, {});", offset + 1, bytes.len(), crate::texts::quoted(bytes)));
+            }
+            self.method.close("");
+        }
+        self.point_to(to, address)
+    }
+
+    /// FREE: the storage of ALLOCATE is gone, and the pointer is NULL. With the rules of
+    /// GnuCOBOL nothing happens to another address.
+    pub fn free(&mut self, pointer: &Place) -> Result<()> {
+        let value = match self.based_at(pointer) {
+            Some(record) => format!("{}.address()", self.area_name(record)?),
+            None if self.is_pointer_item(pointer) => self.path(pointer)?,
+            None => return self.no(format!("FREE of {}", pointer.name)),
+        };
+        let name = crate::texts::quoted(pointer.name.as_bytes());
+        let gnucobol = self.ir.rules.has_gnucobol_pointers();
+        self.method.open(&format!("if (Cobol.Addresses.free({value}, {name}, {gnucobol}))"));
+        self.point_to(std::slice::from_ref(pointer), "0L".into())?;
+        self.method.close("");
         Ok(())
     }
 

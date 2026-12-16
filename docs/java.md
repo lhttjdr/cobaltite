@@ -46,7 +46,10 @@ interpreter decides what is right, and the tests compare with it.
   decimals such a number has, so a quotient which needs that is `Cobol.quotient`, and what it is made of gets
   its decimals with `setScale` (`Translator::exact`). `Cobol.compareFloating` is for two
   items or literals which are also equal if they differ a little. As characters they are the
-  bytes of the number (`Format` in `stored.rs`).
+  bytes of the number (`Format` in `stored.rs`). For Micro Focus `DISPLAY` shows them with an exponent, with 8 and
+  18 digits, such as `-.12500000E-01` (`Cobol.showWithExponent`). The IR refuses computing and comparing with them for
+  Micro Focus, as no manual tells how that is done ([semantic-rules.md](semantic-rules.md)), so they are only moved,
+  shown and in groups.
 - **Floating point of IBM** is hexadecimal, and a `HexFloat` (`hexadecimal.rs`). If something in an
   expression is in floating point, or an item which gets the result is, then all of it is computed
   with them, as IBM does it. So are functions such as `SQRT`. The digits are those which the
@@ -135,8 +138,14 @@ interpreter decides what is right, and the tests compare with it.
   at once, a missing argument gives `NULL` (for IBM one without an address ends the program), and `SET ADDRESS OF` the
   parameter only changes where the program looks. Refused: such a parameter called with a copy (`BY CONTENT`,
   `BY VALUE`), as Java gives copies no address, and the address of a parameter which the program does not use by its
-  address but only passes on, which Java has as a copy of the argument, or shares only during the call. `ALLOCATE`,
-  `FREE` and pointers to programs are not there yet.
+  address but only passes on, which Java has as a copy of the argument, or shares only during the call. `ALLOCATE` gives new storage, with zeros or
+  what `INITIALIZED` puts there, as a `Cobol.Area` with an address of its own; as in the interpreter a power of 2 is
+  kept for it, of at most 2^30 bytes in all, and without room the pointer gets `NULL`. `FREE` forgets its addresses and
+  makes the pointer `NULL`; an address which `ALLOCATE` did not give ends the program, but for GnuCOBOL nothing happens.
+  An argument in a record where a pointer says is shared with the parameter, so that it is gone for the program called
+  when that storage is freed. `SET ... TO ENTRY` gives a program an address from the same numbers, the same each time,
+  in a table from addresses to programs, where `CALL` through the pointer finds it; `CANCEL` takes it away, but for
+  GnuCOBOL. A program in another one has no address and is refused, as is an unknown name, which is `NULL` for GnuCOBOL.
 
   Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
 
@@ -145,8 +154,8 @@ interpreter decides what is right, and the tests compare with it.
   | `ADDRESS OF` an item: `SET`, comparisons, `INITIALIZE ... REPLACING DATA-POINTER`, `CALL ... ADDRESS OF` | `address`, `address_at` in `pointers.rs` | `Cobol.address`, `Cobol.addressIn` from `pointer_value` in `pointers.rs` |
   | A parameter whose address the program uses, when it starts | `tell_addresses` in `pointers.rs` | `tell_addresses` in `calls.rs`: `pointTo` before `run()` |
   | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
-  | `ALLOCATE` | `new_storage` in `pointers.rs` | ✘ not yet |
-  | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | ✘ not yet |
+  | `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
+  | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
   | `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ✘ Java has no `EXEC SQL` |
   | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
   | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |

@@ -222,7 +222,7 @@ impl<'a> Translator<'a> {
 
     fn statement_itself(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         match s.name().unwrap_or_default() {
-            "moveStatement" | "setStatement" | "declareStatement" => {
+            "moveStatement" | "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
                 for o in self.operations(s) {
                     self.operation(o, s)?;
                 }
@@ -289,6 +289,8 @@ impl<'a> Translator<'a> {
             }
             Operation::Point { to, at } => self.point(to, at)?,
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
+            Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
+            Operation::Free { pointer } => self.free(pointer)?,
             _ => return unsupported(s),
         }
         Ok(())
