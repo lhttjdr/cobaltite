@@ -80,7 +80,11 @@ impl Layouter<'_> {
             let other: Vec<String> = ["typeName", "dataName", "qualifier"].iter().filter_map(|n| c.child_named(n)).map(|n| name_of(&n)).collect();
             let other = other.join(" ");
             let what = if c.is_node_named("sameAsClause") { "one item" } else { "TYPEDEF" };
-            let text = format!("the length of {name} is not known: there is no {what} {other} before it");
+            let text = if self.rules.micro_focus_types == Some(true) {
+                format!("the length of {name} is not known: TYPE {other} is for a type of .NET or JVM in managed COBOL")
+            } else {
+                format!("the length of {name} is not known: there is no {what} {other} before it")
+            };
             self.p.issue(Certainty::Unsure, &node, text);
             return None;
         }

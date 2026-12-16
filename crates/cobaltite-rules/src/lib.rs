@@ -51,6 +51,9 @@ pub struct Rules {
     /// An item with TYPE or SAME AS can also have clauses which describe its
     /// storage, such as PICTURE, and items in it.
     pub add_to_types: Option<bool>,
+    /// TYPEDEF and USAGE with the name of a type are as the manual of Micro Focus has them
+    /// (HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 11.0), which is not as GnuCOBOL has them.
+    pub micro_focus_types: Option<bool>,
     /// COMPUTE can set and change addresses.
     pub compute_addresses: Option<bool>,
     /// How numeric literals are passed to programs.
