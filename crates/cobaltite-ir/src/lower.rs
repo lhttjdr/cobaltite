@@ -183,7 +183,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
             Ok(p) if model.programs[id].settings.native_ebcdic && !p.ebcdic => {
                 Err(vec![Error { position: position(node), text: "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\", which would compare ASCII characters in the order of EBCDIC".into() }])
             }
-            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p, &position(node)) {
+            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p) {
                 refused if refused.is_empty() => Ok(p),
                 refused => Err(refused),
             },

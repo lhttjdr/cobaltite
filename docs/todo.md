@@ -465,7 +465,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    dialects, so the marks of the grammar do not help there. The version of IBM is that of `syntax` in the
    rules (`syntax = "IBM:6.2"`): `--dialect IBM:6.2` with `--rules` does not change it.
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): next other files by their bytes, `SORT` and `MERGE`,
+   [compatibility.md](compatibility.md#options-in-the-source)): next `SORT` and `MERGE`,
    edited items, intrinsic functions, and the other directives of the dialects which set it.
 
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`

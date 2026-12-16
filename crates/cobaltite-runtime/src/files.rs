@@ -446,7 +446,7 @@ impl SequentialFile {
             let n = size.min(record.len());
             record[..n].copy_from_slice(&all[..n]);
             if !self.rules.keeps_rest_of_area {
-                record[n..].fill(b' ');
+                record[n..].fill(charset::local(b' '));
             }
             open.last_read = Some(size);
             *length = size;
@@ -475,7 +475,7 @@ impl SequentialFile {
                 return FAILED;
             }
             if !self.rules.keeps_rest_of_area {
-                record[size..].fill(b' ');
+                record[size..].fill(charset::local(b' '));
             }
             open.last_read = Some(size);
             *length = size;
@@ -489,7 +489,7 @@ impl SequentialFile {
         }
         open.last_read = Some(n);
         if n < record.len() && !self.rules.keeps_rest_of_area {
-            record[n..].fill(b' ');
+            record[n..].fill(charset::local(b' '));
         }
         if n < record.len() && !self.rules.has_gnucobol_statuses { WRONG_LENGTH } else { OK }
     }

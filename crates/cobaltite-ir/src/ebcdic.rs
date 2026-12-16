@@ -5,11 +5,10 @@
 //! CALL and ASSIGN with an item (prnals 8.11 of Server Express 2.0). Only the ACCEPT and DISPLAY
 //! of the standard are supported there. So far the compiler converts literals and names, and
 //! the runtime DISPLAY, ACCEPT, the records of line sequential files and printers, FILE STATUS
-//! and the names of files; what else gives or takes characters is refused here.
+//! and the names of files. Records of other files are kept as they are, in EBCDIC, as on the
+//! mainframe (8.11.1). What else gives or takes characters is refused here.
 
 use std::collections::BTreeMap;
-
-use cobaltite_runtime::files::Organization;
 
 use crate::{End, Error, Input, Operation, Position, Program};
 
@@ -20,13 +19,8 @@ pub(crate) fn not_yet(what: &str) -> String {
 
 /// What a program with `CHARSET"EBCDIC"` does which is not supported yet: the first place of
 /// each.
-pub(crate) fn refused(program: &Program, position: &Position) -> Vec<Error> {
+pub(crate) fn refused(program: &Program) -> Vec<Error> {
     let mut found: BTreeMap<&str, Position> = BTreeMap::new();
-    // Text files and printers convert their records; others are taken as they are.
-    let is_text = |f: &crate::File| matches!(f.organization, Organization::Lines | Organization::Print) && f.keyed.is_none();
-    if program.files.iter().any(|f| !f.is_for_sort && !is_text(f)) {
-        found.insert("files other than line sequential ones and printers", position.clone());
-    }
     for block in &program.blocks {
         for (operation, at) in &block.operations {
             if let Some(what) = operation_refused(operation) {

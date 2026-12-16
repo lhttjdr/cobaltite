@@ -184,24 +184,64 @@ fn line_sequential_files_and_printers() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// Records of other files are taken as they are, which is not supported yet.
+/// Records of other files are kept as they are, in EBCDIC as on the mainframe (8.11.1 of prnals),
+/// and the keys of an indexed file are in the order of their bytes: lower case letters, upper case
+/// letters, then digits (8.11.3).
 #[test]
 fn other_files() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-ebcdic-other-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
     let lines = [
         "IDENTIFICATION DIVISION.",
         "PROGRAM-ID. T.",
         "ENVIRONMENT DIVISION.",
         "INPUT-OUTPUT SECTION.",
         "FILE-CONTROL.",
-        "    SELECT F ASSIGN TO 'f' ORGANIZATION SEQUENTIAL.",
+        &format!("    SELECT F ASSIGN TO '{}'", path("f")),
+        "    ORGANIZATION SEQUENTIAL.",
+        &format!("    SELECT X ASSIGN TO '{}'", path("x")),
+        "    ORGANIZATION INDEXED ACCESS DYNAMIC",
+        "    RECORD KEY K FILE STATUS S.",
         "DATA DIVISION.",
         "FILE SECTION.",
         "FD F.",
         "01 R PIC X(4).",
+        "FD X.",
+        "01 Q.",
+        "   02 K PIC X.",
+        "   02 V PIC X(3).",
+        "WORKING-STORAGE SECTION.",
+        "01 S PIC XX.",
         "PROCEDURE DIVISION.",
+        "    OPEN OUTPUT F",
+        "    MOVE 'Ab' TO R",
+        "    WRITE R",
+        "    CLOSE F",
         "    OPEN INPUT F",
+        "    READ F",
+        "    IF R = X'C1824040' DISPLAY 'SEQUENTIAL ' R END-IF",
+        "    CLOSE F",
+        "    OPEN OUTPUT X",
+        "    MOVE '1' TO K",
+        "    WRITE Q",
+        "    MOVE 'A' TO K",
+        "    WRITE Q",
+        "    MOVE 'a' TO K",
+        "    WRITE Q",
+        "    CLOSE X",
+        "    OPEN INPUT X",
+        "    PERFORM 3 TIMES",
+        "        READ X NEXT",
+        "        DISPLAY K WITH NO ADVANCING",
+        "    END-PERFORM",
+        "    READ X NEXT AT END CONTINUE END-READ",
+        "    DISPLAY ' ' S",
+        "    CLOSE X",
         "    STOP RUN.",
     ];
     let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
-    refused(&source, "not supported: files other than line sequential ones and printers with CHARSET\"EBCDIC\"");
+    assert_eq!(shown(&source, b""), "SEQUENTIAL Ab  \naA1 10\n");
+    assert_eq!(std::fs::read(path("f")).unwrap(), b"\xC1\x82\x40\x40");
+    std::fs::remove_dir_all(&folder).unwrap();
 }

@@ -1025,8 +1025,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `NATIVE` (HRCDRHCDIR4I of Visual COBOL 11.0) says "索引ファイルの場合は、キーが常に ASCII 照合順序で並べられています"
     (keys of indexed files are always in the order of ASCII). We read the page `NATIVE` as about `NATIVE"EBCDIC"`
     with ASCII data, and 8.11.3 as about EBCDIC data: in both the keys are in the order of their stored bytes, which
-    are EBCDIC with `CHARSET"EBCDIC"`. Other files than those above are refused for now.
-  - Refused for now, with the reason: other files, `SORT` and `MERGE`, edited, national and DBCS items, intrinsic functions,
+    are EBCDIC with `CHARSET"EBCDIC"`. Records of other files are kept as they are, in EBCDIC: "data accessible
+    to the user (such as file records and Working-Storage) should always appear exactly as on the mainframe" (8.11.1).
+  - Refused for now, with the reason: `SORT` and `MERGE`, edited, national and DBCS items, intrinsic functions,
     the extensions of Micro Focus to `ACCEPT` and `DISPLAY` (8.11.2 says that they are not supported with EBCDIC
     data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
     debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
