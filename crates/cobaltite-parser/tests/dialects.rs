@@ -1264,6 +1264,121 @@ fn flags_of_micro_focus_for_the_standard_of_1974() {
     }
 }
 
+/// The dialects of FLAG which do not have what a rule in the text of the Language Reference of
+/// Enterprise Developer 11.0 with these icons allows: OSVS stands for DOS/VS COBOL too, and ANS85
+/// for VS COBOL II (HRLHLHNOTN); the others have the icons of `ICON_DIALECTS`.
+fn lacking(icons: &[&str]) -> Vec<&'static str> {
+    let has = |any: &[&str]| icons.iter().any(|i| any.contains(i));
+    let all: [(&'static str, &[&str]); 8] = [
+        ("OSVS", &["OSVS"]),
+        ("DOSVS", &["OSVS"]),
+        ("VSC2", &["VSC2", "ANS85"]),
+        ("ANS85", &["ANS85"]),
+        ("COBOL370", &["ANS85", "VSC2", "COB370"]),
+        ("OS390", &["ANS85", "VSC2", "COB370", "OS390"]),
+        ("ENTCOBOL", &["ANS85", "VSC2", "COB370", "OS390", "ENT"]),
+        ("ISO2002", &["ANS85", "ISO2002"]),
+    ];
+    all.into_iter().filter(|(_, with)| !has(with)).map(|(flag, _)| flag).collect()
+}
+
+/// The dialects of FLAG with FLAGAS"S" which object to the program.
+fn flagging(source: &str) -> Vec<&'static str> {
+    let all = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"];
+    all.into_iter().filter(|f| !objections(&format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n{source}"), "MF").is_empty()).collect()
+}
+
+/// FLAG of the rules in the text of the Language Reference of Enterprise Developer 11.0 which
+/// have icons (`tools/mf-manuals/texticon-review.tsv`).
+#[test]
+fn flags_of_micro_focus_by_the_icons_of_rules() {
+    let source = |data: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9. 01 C PIC X(4). 01 G. 05 H PIC X. 05 K PIC X. 01 G2. 05 H PIC X.\n\
+             01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I.\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        )
+    };
+    let none = source("", "MOVE A TO B.");
+    assert_eq!(flagging(&none), [""; 0]);
+    let cases: &[(&[&str], String)] = &[
+        // HRLHLHPDF60A: THEN for THAN; = TO, > THAN and < THAN.
+        (&["OSVS", "MF"], source("", "IF A GREATER THEN B STOP RUN.")),
+        (&["OSVS"], source("", "IF A > THAN B STOP RUN.")),
+        (&["OSVS"], source("", "IF A = TO B STOP RUN.")),
+        // HRLHLHPDF90A and HRLHLHPDFC01: NEXT SENTENCE with END-IF and END-SEARCH.
+        (&["VSC2", "MF"], source("", "IF A = B NEXT SENTENCE END-IF.")),
+        (&["VSC2", "MF"], source("", "SEARCH E WHEN E(I) = 1 NEXT SENTENCE END-SEARCH.")),
+        // HRLHLHPDFC07: the receiving item of STRING reference-modified.
+        (&["MF", "OS390"], source("", "STRING K DELIMITED SIZE INTO C(1:2).")),
+        // HRLHLHPDF60U: CORRESPONDING with reference modification, which ANS85 forbids.
+        (&["MF"], source("", "MOVE CORRESPONDING G(1:2) TO G2.")),
+        // HRLHLHPDF804: GIVING, in either order, and OMITTED.
+        (&["MF"], source("", "CALL \"Q\" GIVING A.")),
+        (&["MF"], source("", "CALL \"Q\" GIVING A USING B.")),
+        (&["MF"], source("", "CALL \"Q\" USING OMITTED.")),
+        // HRLHLHCPRO01U: THEN or AND between imperative statements.
+        (&["OSVS"], source("", "MOVE A TO B THEN MOVE B TO A.")),
+        (&["OSVS"], source("", "MOVE A TO B AND MOVE B TO A.")),
+        // HRLHLHPDFC06: statements after STOP RUN.
+        (&["OSVS", "VSC2", "MF"], source("", "STOP RUN MOVE A TO B.")),
+        // HRLHLHPDF40R: VALUES ARE in format 1.
+        (&["OSVS"], source("01 V PIC 9 VALUES ARE 1.", "MOVE A TO B.")),
+        // HRLHLHPDF40K: REDEFINES after PICTURE, and a qualified data-name-2.
+        (&["MF"], source("01 D PIC 9. 01 D2 PIC 9 REDEFINES D.", "MOVE A TO B.")),
+        (&["OSVS"], source("01 Q. 05 Q1 PIC 9. 05 Q2 REDEFINES Q1 OF Q PIC 9.", "MOVE A TO B.")),
+        // HRLHLHCLANU01: X, Z and H literals, concatenation.
+        (&["VSC2", "MF"], source("", "MOVE X\"41\" TO C.")),
+        (&["MF"], source("", "MOVE Z\"AB\" TO C.")),
+        (&["MF"], source("", "MOVE H\"41\" TO A.")),
+        (&["ISO2002", "MF", "XOPEN"], source("", "MOVE \"A\" & \"B\" TO C.")),
+        // HRLHLHPDFX01 and HRLHLHPDFX02: no period after AUTHOR, a literal for the program name.
+        (&["OSVS", "VSC2"], source("", "MOVE A TO B.").replace("PROGRAM-ID. P.", "PROGRAM-ID. P.\nAUTHOR ME.")),
+        (&["OSVS", "VSC2", "MF"], source("", "MOVE A TO B.").replace("PROGRAM-ID. P.", "PROGRAM-ID. \"P\".")),
+    ];
+    let with_files = |io: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R.\nSELECT L ASSIGN TO \"L\".\n{io}\
+             DATA DIVISION. FILE SECTION.\nFD F.\n01 R PIC X.\nFD L.\n01 LR PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        )
+    };
+    // Each with the program without the rule, whose flags it has as well.
+    let io = "I-O-CONTROL. SAME AREA FOR F L SAME RECORD AREA FOR F L.\n";
+    let more: &[(&[&str], String, String)] = &[
+        // HRLHLHPDFC05: THEN for THAN in START.
+        (&["MF"], with_files("", "START F KEY GREATER THAN R.").replace("THAN", "THEN"), with_files("", "START F KEY GREATER THAN R.")),
+        // HRLHLHPDFC0E: ADVANCING PAGE with END-OF-PAGE, not ANS85; END-OF-PAGE itself is ANS85.
+        (&["MF"], with_files("", "WRITE LR AFTER ADVANCING PAGE AT END-OF-PAGE MOVE 1 TO A."), with_files("", "WRITE LR AFTER ADVANCING PAGE.")),
+        // HRLHLHPDF20A: a period after each clause of I-O-CONTROL.
+        (&["OSVS", "VSC2"], with_files(&io.replacen(" SAME RECORD", ". SAME RECORD", 1), "MOVE 1 TO A."), with_files(io, "MOVE 1 TO A.")),
+        // HRLHLHPDF201: the header of the environment division left out, which is then the first.
+        (&["MF"], "CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n".to_string(), String::new()),
+    ];
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(icons, source)| {
+            let (got, wanted) = (flagging(source), lacking(icons));
+            (got != wanted).then(|| format!("{icons:?}: {got:?}, not {wanted:?}, in {}", source.lines().skip(5).collect::<Vec<_>>().join(" ")))
+        })
+        .collect();
+    let wrong: Vec<String> = wrong
+        .into_iter()
+        .chain(more.iter().filter_map(|(icons, source, plain)| {
+            let base = if plain.is_empty() { Vec::new() } else { flagging(plain) };
+            let got = flagging(source);
+            let lacks = lacking(icons);
+            let wanted: Vec<&str> = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]
+                .into_iter()
+                .filter(|f| lacks.contains(f) || base.contains(f))
+                .collect();
+            (got != wanted).then(|| format!("{icons:?}: {got:?}, not {wanted:?}, in {}", source.lines().skip(5).collect::<Vec<_>>().join(" ")))
+        }))
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// FLAG in the environment division and the file section (HRLHLHPDF205, HRLHLHPDF209 and
 /// HRLHLHPDF401 of Enterprise Developer 11.0).
 #[test]

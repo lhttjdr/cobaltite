@@ -1,6 +1,6 @@
 3	drop	lower case letters: the scanner takes them, no mark of the grammar sees them
 75	keep	X"nn" literal: VSC2 and MF, not OSVS
-76	keep	odd number of hexadecimal digits: MF only
+76	drop	the number of hexadecimal digits, which is in the characters of the literal
 77	keep	Z"..." literal: MF only
 78	keep	H"..." literal: MF only
 86	keep	concatenation of literals: ISO2002 MF XOPEN
@@ -14,7 +14,7 @@
 174	drop	a count (16 indexes), not a mark of the grammar
 200	drop	a limit of the directive OSVS itself, not of FLAG; reference modification is boxed without OSVS
 247	drop	needs to know which names are indexes (OSVS)
-321	keep	SKIP1/2/3 without period: VSC2 and MF
+321	drop	listing directives such as SKIP1 are taken out before the grammar sees the program
 399	keep	THEN or AND between imperative statements: OSVS only
 457	drop	comment lines, which the scanner drops
 475	drop	note that all dialects have the syntax, for FLAGSTD; no rule
@@ -45,8 +45,8 @@
 861	drop	unclear what more than the standard it allows
 880	drop	needs to know which names are indexes (OSVS)
 892	drop	a count (50 characters of a PICTURE), not a mark of the grammar
-911	keep	insertion character , last in a PICTURE: ANS85
-912	keep	insertion character . last in a PICTURE: ANS85
+911	drop	the characters of a PICTURE string, which is one token
+912	drop	the characters of a PICTURE string, which is one token
 948	keep	REDEFINES after PICTURE or USAGE: MF only
 950	drop	depends on the section (REDEFINES at level 01 in the FILE SECTION)
 955	keep	data-name-2 of REDEFINES not qualified in ANS85: the restriction of 956
@@ -58,7 +58,7 @@
 1110	drop	note that all dialects have the syntax, for FLAGSTD; no rule
 1175	keep	PROCEDURE DIVISION left out: ANS85
 1193	keep	PROCEDURE DIVISION header left out: MF only
-1194	keep	a literal in parentheses in a comparison: OSVS and VSC2
+1194	drop	a parenthesized operand is an arithmetic expression, and the grammar does not tell the kind of its literal there
 1195	keep	= TO, > THAN, < THAN: OSVS only
 1196	keep	THEN for THAN: OSVS and MF
 1229	keep	ZEROS and ZEROES in a sign condition: OSVS only (already marked)
@@ -85,7 +85,7 @@
 1779	drop	note that all dialects have the syntax, for FLAGSTD; no rule
 1873	keep	no NEXT SENTENCE with END-SEARCH in ANS85: the restriction of 1874
 1874	keep	NEXT SENTENCE with END-SEARCH: VSC2 and MF
-1875	keep	conditional statements in SEARCH WHEN: MF only
+1875	drop	the grammar takes any statement there; which is conditional depends on scope terminators
 1931	drop	the sign of an integer literal, which the grammar takes as part of the literal
 2006	drop	the format is MF only and boxed as a whole
 2008	drop	the format is MF only and boxed as a whole
