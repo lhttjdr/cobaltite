@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, OracleSqlda, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
@@ -41,6 +41,10 @@ pub trait Memory {
     fn hexadecimal(&self, p: &Self::Place) -> Result<Decimal, Wrong>;
     /// The place with so many bytes at the address which the pointer at `pointer` has.
     fn at_address(&self, pointer: &Self::Place, size: usize, kind: Kind, name: &str) -> Result<Self::Place, Wrong>;
+    /// The place with so many bytes at an address which is a number, as the addresses of the
+    /// SQLDA of Oracle dynamic SQL Method 4 are, which `CALL "SQLADR"` sets (Pro*COBOL
+    /// Programmer's Guide 11-10).
+    fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Self::Place, Wrong>;
     /// `size` bytes of a place which [`Memory::at_address`] gave, from `offset` on.
     fn part_of(&self, p: &Self::Place, offset: usize, size: usize, kind: Kind) -> Self::Place;
     /// The first of `count` places of `size` bytes, one after the other from the start of a
@@ -508,6 +512,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("not supported: {}, as its cursor is not declared for a prepared statement (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
             }
             values = self.ansi_values(o, d, other.as_deref().unwrap_or_default(), &inputs, for_rows)?;
+        } else if let Some(d) = &s.using_oracle {
+            if matches!(s.action, SqlAction::Open { .. }) && !matches!(self.cursor().query, Query::Prepared(_)) {
+                return wrong(format!("not supported: {}, as its cursor is not declared for a prepared statement (Pro*COBOL Programmer's Guide 11-22)", short(&s.text)));
+            }
+            values = self.oracle_values(d, other.as_deref().unwrap_or_default(), used)?;
         } else if s.oracle.is_some() && is_dynamic && !inputs.is_empty() && s.uses.is_empty() {
             return wrong(format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
         }
@@ -548,6 +557,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 result = self.null_without_indicator(s)?;
             }
         }
+        // Or into the buffers which the SQLDA of Oracle dynamic SQL Method 4 addresses.
+        if let Some(d) = &s.into_oracle {
+            let is_table = s.rows.is_some();
+            let mut is_null = false;
+            for (i, row) in result.rows.iter().enumerate() {
+                if !self.oracle_put_row(s, d, is_table.then_some(i as u64 + 1), row)? {
+                    is_null = true;
+                    break;
+                }
+            }
+            if is_null {
+                result = self.null_without_indicator(s)?;
+            }
+        }
         let code = result.ending.code;
         let what = match &s.action {
             SqlAction::Prepare { .. } | SqlAction::Describe { .. } => words(&s.text),
@@ -570,6 +593,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let (Some((d, is_input)), true) = (&s.describes_ansi, code >= 0) {
             self.ansi_describe(s, d, *is_input, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
+        }
+        if let (Some((d, is_bind)), true) = (&s.describes_oracle, code >= 0) {
+            self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
         }
         self.tell(&result, what, s)?;
         self.session.outcome = match code {
@@ -679,10 +705,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         match s.action {
-            _ if s.describes.is_some() || s.describes_ansi.is_some() => match answer {
+            _ if s.describes.is_some() || s.describes_ansi.is_some() || s.describes_oracle.is_some() => match answer {
                 Ok(a) => Ok(Result2 { ending: a.ending.clone(), columns: a.columns.clone(), ..Result2::default() }),
-                // DESCRIBE INPUT tells what the text of the statement has, which needs no answer.
+                // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell what the text of the statement
+                // has, which needs no answer.
                 Err(_) if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
+                Err(_) if s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) && description.other_sql.is_some() => Ok(for_others()),
                 Err(e) => Err(e),
             },
             SqlAction::Open { .. } => {
@@ -711,7 +739,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Fetch { ref from, is_rowset, .. } => {
                 let key = self.cursor_key();
                 let name = &key.1;
-                let is_table = s.into.iter().any(|h| h.occurs.is_some()) || s.into_ansi.is_some();
+                let is_table = s.into.iter().any(|h| h.occurs.is_some()) || s.into_ansi.is_some() || (s.into_oracle.is_some() && s.rows.is_some());
                 let size = match self.session.open.get(&key) {
                     _ if !is_rowset => None,
                     open => Some(open.map_or(1, |o| o.size)),
@@ -732,14 +760,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let may_count = c.scrolls && c.counts_rows != Some(false);
                 if let Ok(a) = answer {
                     let mut result = match n {
-                        _ if s.into.is_empty() && s.into_ansi.is_none() => match a.rows {
+                        _ if s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() => match a.rows {
                             Some(_) => return wrong(format!("the answer in line {} of the description of the input has rows, but this statement does not get any: {}", a.line, short(&s.text))),
                             None => Result2 { ending: a.ending.clone(), ..Result2::default() },
                         },
                         None => single_row(s, a, description)?,
                         Some(n) => several_rows(s, a, n as usize, description)?,
                     };
-                    if (n.is_some() || s.oracle.is_some()) && (!s.into.is_empty() || s.into_ansi.is_some()) && !is_rowset && result.ending.code >= 0 {
+                    if (n.is_some() || s.oracle.is_some()) && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && result.ending.code >= 0 {
                         // That of Oracle and HiRDB is for all which were fetched so far; with
                         // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
@@ -967,7 +995,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// does is not known, nor how it ends, so that the program cannot look at that. A cursor
     /// for such a statement cannot be opened, as what it fetches would not be known either.
     fn not_known(&mut self, s: &Sql<M::Place>, text: &str) -> Done<()> {
-        if matches!(s.action, SqlAction::Open { .. } | SqlAction::Describe { .. }) || s.describes.is_some() {
+        if matches!(s.action, SqlAction::Open { .. } | SqlAction::Describe { .. })
+            || s.describes.is_some()
+            || s.describes_ansi.is_some()
+            || s.describes_oracle.is_some()
+            || s.using_oracle.is_some()
+            || s.into_oracle.is_some()
+        {
             return wrong(format!("not supported: {}, as only part of the text of the statement is known: {text}", short(&s.text)));
         }
         let why = format!("an SQL statement of which only part of the text is known: {}", short(&s.text));
@@ -1033,6 +1067,307 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         Ok(())
+    }
+
+    // -- the SQLDA of Oracle dynamic SQL Method 4 -------------------------------------
+
+    /// A number of the SQLDA of Oracle dynamic SQL Method 4, as an integer.
+    fn sqlda_value(&self, p: &M::Place) -> Done<i128> {
+        match self.number(p)?.to_integer() {
+            Some(n) => Ok(n),
+            None => wrong(format!("{} is not an integer", self.m.name(p))),
+        }
+    }
+
+    /// The same, as the i64 which users of it want.
+    fn sqlda_number(&self, p: &M::Place) -> Done<i64> {
+        match i64::try_from(self.sqlda_value(p)?) {
+            Ok(n) => Ok(n),
+            Err(_) => wrong(format!("{} is too large", self.m.name(p))),
+        }
+    }
+
+    /// SQLDNUM, which has to be from 0 to the occurrences of the table of the SQLDA
+    /// (Pro*COBOL Programmer's Guide 11-5).
+    fn sqlda_room(&self, d: &OracleSqlda<M::Place>) -> Done<u64> {
+        let room = self.sqlda_number(&d.room)?;
+        if room < 0 || room > d.dimension as i64 {
+            return wrong(format!(
+                "SQLDNUM is {room}, but it has to be from 0 to {}, the number of occurrences of the table of the SQLDA (Pro*COBOL Programmer's Guide 11-5)",
+                d.dimension
+            ));
+        }
+        Ok(room as u64)
+    }
+
+    /// Puts the name of the `j`th item into the buffer whose address is in `address`, which has
+    /// `max` bytes, and its length into `length` (Pro*COBOL Programmer's Guide 11-6, 11-9,
+    /// 11-10).
+    fn sqlda_put_name(&mut self, address: &M::Place, max: &M::Place, length: &M::Place, j: u64, name: &str, what: &str) -> Done<()> {
+        let most = self.sqlda_number(&max.occurrence(j))?;
+        let addr = self.sqlda_number(&address.occurrence(j))?;
+        if most < 0 {
+            return wrong(format!("{what}: the length of its buffer is {most}"));
+        }
+        if name.len() > most as usize {
+            return wrong(format!(
+                "not supported: {what} is {} bytes, but its buffer has {most}: the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)",
+                name.len()
+            ));
+        }
+        if addr == 0 {
+            return wrong(format!("{what}: the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)"));
+        }
+        let p = self.m.at_number_address(addr as u64, most as usize, Kind::Text, what)?;
+        self.m.bytes_mut(&p)?[..name.len()].copy_from_slice(name.as_bytes());
+        self.set_place(&length.occurrence(j), &Value::Number(Decimal::new(name.len() as i128, 0)))
+    }
+
+    /// What DESCRIBE puts into the SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL
+    /// Programmer's Guide 11-4 to 11-10, 11-19 to 11-27). `is_bind`: DESCRIBE BIND VARIABLES.
+    fn oracle_describe(&mut self, s: &Sql<M::Place>, d: &OracleSqlda<M::Place>, is_bind: bool, text: &str, columns: Option<&[Column]>) -> Done<()> {
+        let room = self.sqlda_room(d)?;
+        let number = |n: i128| Value::Number(Decimal::new(n, 0));
+        if is_bind {
+            let (names, strange) = oracle_binds(text);
+            if strange {
+                return wrong(format!(
+                    "not supported: DESCRIBE BIND VARIABLES FOR {}: Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)",
+                    short(text)
+                ));
+            }
+            let found = names.len();
+            self.set_place(&d.found, &number(if found as u64 > room { -(found as i128) } else { found as i128 }))?;
+            for (i, (name, indicator)) in names.iter().take(room as usize).enumerate() {
+                let j = i as u64 + 1;
+                self.sqlda_put_name(&d.name, &d.name_max, &d.name_len, j, name, "the name of a bind variable")?;
+                // "DESCRIBE BIND VARIABLES sets the table of datatype codes to zeros" (11-11).
+                self.set_place(&d.kind.occurrence(j), &number(0))?;
+                if let (Some(address), Some(max), Some(length)) = (&d.indicator_name, &d.indicator_name_max, &d.indicator_name_len) {
+                    match indicator {
+                        Some(indicator) => {
+                            self.sqlda_put_name(address, max, length, j, indicator, "the name of an indicator variable")?
+                        }
+                        None => self.set_place(&length.occurrence(j), &number(0))?,
+                    }
+                }
+            }
+            Ok(())
+        } else {
+            let Some(columns) = columns else {
+                return wrong(format!("the description of the input needs an answer with `columns` for {}", short(&s.text)));
+            };
+            let found = columns.len();
+            self.set_place(&d.found, &number(if found as u64 > room { -(found as i128) } else { found as i128 }))?;
+            for (i, c) in columns.iter().take(room as usize).enumerate() {
+                let j = i as u64 + 1;
+                let Some(o) = &c.oracle else {
+                    return wrong(format!(
+                        "the description of the input needs `oracle-type` and `oracle-length` for the column {} of {}, which DESCRIBE SELECT LIST puts into the SQLDA (Pro*COBOL Programmer's Guide 11-11, Table 11-1)",
+                        c.name,
+                        short(&s.text)
+                    ));
+                };
+                let Some(nullable) = o.nullable else {
+                    return wrong(format!(
+                        "the description of the input needs `nullable` for the column {} of {}, which DESCRIBE SELECT LIST puts in the high bit of SELDVTYP (Pro*COBOL Programmer's Guide 11-15)",
+                        c.name,
+                        short(&s.text)
+                    ));
+                };
+                self.sqlda_put_name(&d.name, &d.name_max, &d.name_len, j, &c.name, "the name of a select-list item")?;
+                let code = (o.kind & 0x7FFF) as u16;
+                let typed = if nullable != 0 { code | 0x8000 } else { code };
+                self.set_place(&d.kind.occurrence(j), &number(typed as i16 as i128))?;
+                let length: i128 = if o.kind == 2 {
+                    let (Some(precision), Some(scale)) = (o.precision, o.scale) else {
+                        return wrong(format!(
+                            "the description of the input needs `precision` and `scale` for the NUMBER column {} of {}, which DESCRIBE SELECT LIST puts into SELDVLN for SQLPRC (Pro*COBOL Programmer's Guide 11-7, 11-14)",
+                            c.name,
+                            short(&s.text)
+                        ));
+                    };
+                    i128::from(((precision & 0xFF) << 8) | (scale & 0xFF))
+                } else {
+                    o.length as i128
+                };
+                self.set_place(&d.vlen.occurrence(j), &number(length))?;
+            }
+            Ok(())
+        }
+    }
+
+    /// The bind values which the SQLDA `d` addresses, for OPEN or EXECUTE of the prepared
+    /// statement `text` (Pro*COBOL Programmer's Guide 11-6, 11-7, 11-11 to 11-13). `rows`: for
+    /// how many rows, with FOR n of host tables; `None` or 1 without it.
+    fn oracle_values(&self, d: &OracleSqlda<M::Place>, text: &str, rows: Option<u64>) -> Done<Vec<(String, Option<String>)>> {
+        let room = self.sqlda_room(d)?;
+        let (names, strange) = oracle_binds(text);
+        if strange {
+            return wrong(format!(
+                "not supported: {} has RETURNING ... INTO: Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)",
+                short(text)
+            ));
+        }
+        if names.len() as u64 != room {
+            return wrong(format!(
+                "not supported: {} has {} bind variables, but SQLDNUM is {room}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)",
+                short(text),
+                names.len()
+            ));
+        }
+        let elements = rows.unwrap_or(1);
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+        let mut out = Vec::new();
+        for j in 1..=room {
+            let (name, _) = &names[j as usize - 1];
+            let code = (self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF) as u16;
+            let len = self.sqlda_number(&d.vlen.occurrence(j))?;
+            if len < 0 {
+                return wrong(format!("BNDDVLN({j}) is {len}"));
+            }
+            let addr = self.sqlda_number(&d.value.occurrence(j))?;
+            let ind_addr = self.sqlda_number(&d.indicator.occurrence(j))?;
+            for n in 1..=elements {
+                let shown = if rows.is_some() { format!(":{name}({n})") } else { format!(":{name}") };
+                let at = addr + (n as i64 - 1) * len;
+                let ind_at = if ind_addr == 0 { 0 } else { ind_addr + (n as i64 - 1) * 4 };
+                let null = if ind_at != 0 {
+                    let p = self.m.at_number_address(ind_at as u64, 4, binary(9), "the indicator of a bind variable")?;
+                    self.sqlda_value(&p)? == -1
+                } else {
+                    false
+                };
+                let value = if null {
+                    None
+                } else {
+                    let what = format!("the data buffer of the bind variable {name}");
+                    let Some(at) = u64::try_from(at).ok().filter(|&a| a != 0) else {
+                        return wrong(format!("{what} has no address in BNDDV({j}): CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-6)"));
+                    };
+                    Some(match code {
+                        // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and
+                        // CHARF (96) (Table 11-2 on 11-12).
+                        1 | 8 | 96 => {
+                            let p = self.m.at_number_address(at, len as usize, Kind::Text, &what)?;
+                            self.host_text(&HostValue::Item(p))?
+                        }
+                        3 => {
+                            let size = len as usize;
+                            let digits = match size {
+                                2 => 4,
+                                4 => 9,
+                                8 => 18,
+                                _ => return wrong(format!("not supported: BNDDVLN({j}) is {len} for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)")),
+                            };
+                            let p = self.m.at_number_address(at, size, binary(digits), &what)?;
+                            written(self.number(&p)?)
+                        }
+                        other => return wrong(format!(
+                            "not supported: the external datatype {other} of BNDDVTYP({j}) for a bind variable (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)"
+                        )),
+                    })
+                };
+                out.push((shown, value));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Puts a row into the buffers which the SQLDA `d` of Oracle dynamic SQL Method 4 addresses,
+    /// for FETCH (Pro*COBOL Programmer's Guide 11-6 to 11-9, 11-27, 11-28). `occurrence`: which
+    /// row, with FOR n of host tables, from 1. Gives false if it is a NULL for an item whose
+    /// indicator has no address, as [`Executing::put_row`] does.
+    fn oracle_put_row(&mut self, s: &Sql<M::Place>, d: &OracleSqlda<M::Place>, occurrence: Option<u64>, row: &[Cell]) -> Done<bool> {
+        let room = self.sqlda_room(d)? as usize;
+        if row.len() != room {
+            return wrong(format!("a row in the description of the input has {} values, but SQLDNUM is {room}: {}", row.len(), short(&s.text)));
+        }
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true });
+        let n_row = occurrence.unwrap_or(1);
+        for j in 1..=room as u64 {
+            let cell = &row[j as usize - 1];
+            let what = format!("select-list item {j}");
+            let bits = (self.sqlda_value(&d.kind.occurrence(j))? & 0xFFFF) as u16;
+            if bits & 0x8000 != 0 {
+                return wrong(format!(
+                    "not supported: SELDVTYP({j}) has the high-order bit of the NULL status set, which SQLNUL has to clear before a FETCH (Pro*COBOL Programmer's Guide 11-8, 11-15)"
+                ));
+            }
+            let code = bits & 0x7FFF;
+            let len = self.sqlda_number(&d.vlen.occurrence(j))?;
+            if len < 0 {
+                return wrong(format!("SELDVLN({j}) is {len}"));
+            }
+            let addr = self.sqlda_number(&d.value.occurrence(j))?;
+            let ind_addr = self.sqlda_number(&d.indicator.occurrence(j))?;
+            let at = addr + (n_row as i64 - 1) * len;
+            let ind_at = if ind_addr == 0 { 0 } else { ind_addr + (n_row as i64 - 1) * 4 };
+            let mut truncated: Option<i128> = None;
+            if let Cell::Value(value) = cell {
+                let Some(at) = u64::try_from(at).ok().filter(|&a| a != 0) else {
+                    return wrong(format!("{what} has no address in SELDV({j}): CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-6)"));
+                };
+                match code {
+                    // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and
+                    // CHARF (96). "Oracle, using the lengths stored in SELDVLN, left-justifies
+                    // CHAR or VARCHAR2 data, and right-justifies NUMBER data" (11-28).
+                    1 | 8 | 96 => {
+                        let (text, right) = match value {
+                            Value::Text(t) => (t.clone(), false),
+                            Value::Number(n) => (written(*n), true),
+                            Value::Bytes(_) => {
+                                return wrong(format!("not supported: bytes for {what}, which is of the external datatype {code} (Pro*COBOL Programmer's Guide 11-12)"))
+                            }
+                        };
+                        let size = len as usize;
+                        let take = text.len().min(size);
+                        let take = (0..=take).rev().find(|&n| text.is_char_boundary(n)).unwrap_or(0);
+                        let tail = &text.as_bytes()[..take];
+                        let mut bytes = vec![b' '; size];
+                        if right {
+                            bytes[size - take..].copy_from_slice(tail);
+                        } else {
+                            bytes[..take].copy_from_slice(tail);
+                        }
+                        if text.len() > size {
+                            truncated = Some(text.len() as i128);
+                        }
+                        let p = self.m.at_number_address(at, size, Kind::Text, &what)?;
+                        self.m.bytes_mut(&p)?.copy_from_slice(&bytes);
+                    }
+                    3 => {
+                        let size = len as usize;
+                        let digits = match size {
+                            2 => 4,
+                            4 => 9,
+                            8 => 18,
+                            _ => return wrong(format!(
+                                "not supported: SELDVLN({j}) is {len} for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)"
+                            )),
+                        };
+                        let p = self.m.at_number_address(at, size, binary(digits), &what)?;
+                        self.give(what.clone(), &p, value)?;
+                    }
+                    other => {
+                        return wrong(format!(
+                            "not supported: the external datatype {other} of SELDVTYP({j}) for a FETCH (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)"
+                        ))
+                    }
+                }
+            }
+            if ind_at != 0 {
+                let value: i128 = match cell {
+                    Cell::Null => -1,
+                    _ => truncated.unwrap_or(0),
+                };
+                let p = self.m.at_number_address(ind_at as u64, 4, binary(9), &format!("the indicator of {what}"))?;
+                self.set_place(&p, &Value::Number(Decimal::new(value, 0)))?;
+            } else if matches!(cell, Cell::Null) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     /// The host variables which an SQLDA describes for OPEN, EXECUTE or FETCH. See "Field
@@ -1416,11 +1751,16 @@ fn find_answer<'d, P>(
         None => s.text.clone(),
     };
     let s_text = short(&shown);
+    // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell nothing of the select list: an answer with
+    // columns is not for them, even when it is for the text of the same prepared statement.
+    let describes = s.describes.is_some()
+        || s.describes_ansi.as_ref().is_some_and(|(_, is_input)| !*is_input)
+        || s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| !*is_bind);
     let fits = |a: &Answer| {
         let is_own = a.fits(&own) || a.fits(&uncounted);
         let is_other = other_words.as_ref().is_some_and(|t| a.fits(t));
         // The rows of a query are not for DESCRIBE, nor are its columns for OPEN.
-        match (s.describes.is_some() || s.describes_ansi.is_some(), a.columns.is_some()) {
+        match (describes, a.columns.is_some()) {
             (true, true) | (false, false) => is_own || is_other,
             (true, false) => is_own && a.rows.is_none(),
             (false, true) => false,
@@ -1718,6 +2058,103 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
         }
     }
     (inputs, outputs, strange)
+}
+
+/// The placeholders of a dynamic SQL statement for Oracle dynamic SQL Method 4: their names,
+/// and those of their indicators, as `:NAME:IND` writes them, which DESCRIBE BIND VARIABLES
+/// puts into BNDDI-VNAME (Pro*COBOL Programmer's Guide 11-9). `strange`: it has RETURNING ...
+/// INTO, which Method 4 does not support (11-1).
+fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
+    let b: Vec<char> = text.chars().collect();
+    let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
+    let is_name_start = |c: char| c.is_ascii_alphabetic() || matches!(c, '_' | '$' | '#');
+    let name_from = |from: usize, b: &[char]| -> (String, usize) {
+        let mut end = from;
+        while end < b.len() && is_word(b[end]) {
+            end += 1;
+        }
+        (b[from..end].iter().collect::<String>().trim_end_matches('-').to_string(), end)
+    };
+    let mut inputs: Vec<(String, Option<String>)> = Vec::new();
+    let mut strange = false;
+    let mut returning = false;
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            quote @ ('\'' | '"') => {
+                i += 1;
+                while i < b.len() {
+                    if b[i] == quote {
+                        if b.get(i + 1) == Some(&quote) {
+                            i += 2;
+                            continue;
+                        }
+                        i += 1;
+                        break;
+                    }
+                    i += 1;
+                }
+            }
+            '-' if b.get(i + 1) == Some(&'-') => {
+                while i < b.len() && b[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if b.get(i + 1) == Some(&'*') => {
+                i += 2;
+                while i + 1 < b.len() && !(b[i] == '*' && b[i + 1] == '/') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            '(' => {
+                depth += 1;
+                i += 1;
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                i += 1;
+            }
+            ':' if b.get(i + 1).is_some_and(|&c| is_name_start(c)) => {
+                let (name, mut end) = name_from(i + 1, &b);
+                if returning {
+                    strange = true;
+                } else {
+                    // An indicator right after the name, without a space, is not another placeholder.
+                    let mut indicator = None;
+                    if b.get(end) == Some(&':') && b.get(end + 1).is_some_and(|&c| is_name_start(c)) {
+                        let (ind, after) = name_from(end + 1, &b);
+                        indicator = Some(ind);
+                        end = after;
+                    }
+                    inputs.push((name, indicator));
+                }
+                i = end;
+            }
+            '?' => {
+                if returning {
+                    strange = true;
+                } else {
+                    inputs.push(("?".to_string(), None));
+                }
+                i += 1;
+            }
+            c if c.is_ascii_alphabetic() || c == '_' => {
+                let mut end = i;
+                while end < b.len() && (b[end].is_ascii_alphanumeric() || b[end] == '_') {
+                    end += 1;
+                }
+                let word: String = b[i..end].iter().collect::<String>().to_uppercase();
+                if depth == 0 && (word == "RETURNING" || word == "RETURN") {
+                    returning = true;
+                }
+                i = end;
+            }
+            _ => i += 1,
+        }
+    }
+    (inputs, strange)
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {

@@ -153,6 +153,9 @@ pub struct Program {
     /// LOW-VALUE are already what they are by it.
     pub collation: Option<Rc<Collation>>,
     pub rules: Rules,
+    /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
+    /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
 }
 
 impl Program {

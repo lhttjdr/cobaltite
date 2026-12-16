@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, OracleSqlda};
 use cobaltite_runtime::{Decimal, Number, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
@@ -257,7 +257,8 @@ impl Lowerer<'_> {
             return error(&s, format!("not supported: {}, as INTO of CALL is of Pro*COBOL", text_of(&s)));
         }
         let describing = match s.name() {
-            Some("describeStatement") => Some("describeInto"),
+            // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
+            Some("describeStatement") if self.oracle.is_none() => Some("describeInto"),
             Some("prepareStatement") => Some("prepareInto"),
             _ => None,
         };
@@ -272,15 +273,25 @@ impl Lowerer<'_> {
         );
         let clause = |n: &str| s.child_named(n).filter(|c| has_below(c, "descriptorName"));
         let (mut describes_ansi, mut using_ansi, mut into_ansi) = (None, None, None);
+        let (mut describes_oracle, mut using_oracle, mut into_oracle): (Option<(OracleSqlda<Place>, bool)>, Option<OracleSqlda<Place>>, Option<OracleSqlda<Place>>) = (None, None, None);
         if self.oracle.is_some() {
             match s.name().unwrap_or_default() {
                 "describeStatement" => {
                     let is_input = parts(&s).iter().any(|p| matches!(p, Part::Word(w) if w == "INPUT"));
                     describes_ansi = clause("describeUsing").map(|c| self.ansi_descriptor(&c)).transpose()?.map(|d| (d, is_input));
+                    if let Some(c) = s.child_named("describeOracle").or_else(|| s.child_named("describeInto")).filter(|_| !is_input) {
+                        let is_bind = c.is_node_named("describeOracle") && upper(&c).starts_with("BIND ");
+                        describes_oracle = Some((self.oracle_sqlda(&c)?, is_bind));
+                    }
                 }
                 "executeStatement" | "openStatement" => {
                     let (using, into) = if s.is_node_named("executeStatement") { ("executeUsing", "executeInto") } else { ("inputUsing", "openInto") };
-                    using_ansi = clause(using).map(|c| self.ansi_descriptor(&c)).transpose()?;
+                    let using_clause = clause(using);
+                    if using_clause.as_ref().is_some_and(|c| is_oracle_sqlda_name(c)) {
+                        using_oracle = using_clause.as_ref().map(|c| self.oracle_sqlda(c)).transpose()?;
+                    } else {
+                        using_ansi = using_clause.map(|c| self.ansi_descriptor(&c)).transpose()?;
+                    }
                     into_ansi = clause(into).map(|c| self.ansi_descriptor(&c)).transpose()?;
                     if let Some(c) = s.child_named(into).filter(|c| !has_below(c, "descriptorName")) {
                         let text = format!("not supported: {}, as INTO of Pro*COBOL has a descriptor, not host variables (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", text_of(&c));
@@ -289,7 +300,12 @@ impl Lowerer<'_> {
                 }
                 "fetchStatement" => {
                     // The syntax has INTO (10-19), and the example on 10-7 writes USING.
-                    into_ansi = clause("fetchUsingDescriptor").map(|c| self.ansi_descriptor(&c)).transpose()?;
+                    let c = clause("fetchUsingDescriptor");
+                    if c.as_ref().is_some_and(|c| is_oracle_sqlda_name(c)) {
+                        into_oracle = c.as_ref().map(|c| self.oracle_sqlda(c)).transpose()?;
+                    } else {
+                        into_ansi = c.map(|c| self.ansi_descriptor(&c)).transpose()?;
+                    }
                 }
                 _ => {}
             }
@@ -299,18 +315,19 @@ impl Lowerer<'_> {
             match self.oracle {
                 None => return unsupported(&s),
                 Some(o) if !o.dynamic_ansi => {
-                    let text = format!("not supported: {}, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI, and those of Oracle dynamic SQL Method 4 are not supported (Pro*COBOL Programmer's Guide 10.2, 10-9)", text_of(&s));
+                    let text = format!("not supported: {}, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)", text_of(&s));
                     return error(&s, text);
                 }
                 Some(_) => {}
             }
         }
-        // FOR n with a descriptor is for tables (G 10-7).
-        let array = match (has_ansi, s.child_named("arrayRows")) {
+        let has_oracle = describes_oracle.is_some() || using_oracle.is_some() || into_oracle.is_some();
+        // FOR n with a descriptor is for tables (G 10-7, 11-29).
+        let array = match (has_ansi || has_oracle, s.child_named("arrayRows")) {
             (true, Some(c)) => Some(self.number_in(&c)?),
             _ => None,
         };
-        if !has_ansi && described.is_none() && through.is_none() && has_below(&s, "descriptorName") {
+        if !has_ansi && !has_oracle && described.is_none() && through.is_none() && has_below(&s, "descriptorName") {
             return error(&s, format!("not supported: {} with a descriptor", text_of(&s)));
         }
         let describes = described.map(|d| self.descriptor(&d).map(Box::new)).transpose()?;
@@ -327,12 +344,17 @@ impl Lowerer<'_> {
         let action = match s.name().unwrap_or_default() {
             "describeStatement" => {
                 let is_input = parts(&s).iter().any(|p| matches!(p, Part::Word(w) if w == "INPUT"));
-                if describes_ansi.is_none() && (is_input || describes.is_none()) {
+                if describes_ansi.is_none() && describes_oracle.is_none() && (is_input || describes.is_none()) {
                     return unsupported(&s);
                 }
                 // The word is not a node.
                 let all = upper(&s);
-                let rest = all.trim_start_matches("DESCRIBE ").trim_start_matches("INPUT ").trim_start_matches("OUTPUT ");
+                let rest = all
+                    .trim_start_matches("DESCRIBE ")
+                    .trim_start_matches("BIND VARIABLES FOR ")
+                    .trim_start_matches("SELECT LIST FOR ")
+                    .trim_start_matches("INPUT ")
+                    .trim_start_matches("OUTPUT ");
                 let name = rest.split(" INTO ").next().and_then(|t| t.split(" USING ").next()).unwrap_or_default().replace(' ', "");
                 SqlAction::Describe { name }
             }
@@ -370,7 +392,7 @@ impl Lowerer<'_> {
                 SqlAction::Open { cursor }
             }
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
-            "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some())?,
+            "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some() || into_oracle.is_some())?,
             _ => SqlAction::Execute,
         };
         // These are used as well, but they are not in a row.
@@ -388,7 +410,27 @@ impl Lowerer<'_> {
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at, oracle: self.oracle, describes_ansi, using_ansi, into_ansi })), exec);
+        self.add(
+            Operation::Sql(Box::new(Sql {
+                text: text_of(&s),
+                action,
+                uses,
+                into,
+                rows,
+                describes,
+                through,
+                step,
+                at,
+                oracle: self.oracle,
+                describes_ansi,
+                using_ansi,
+                into_ansi,
+                describes_oracle,
+                using_oracle,
+                into_oracle,
+            })),
+            exec,
+        );
         for (outcome, action) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let next = self.block();
             let condition = Condition::Sql(outcome);
@@ -795,6 +837,77 @@ impl Lowerer<'_> {
         })
     }
 
+    /// The SQLDA of Oracle dynamic SQL Method 4, which the program declares itself (Pro*COBOL
+    /// Programmer's Guide, Figure 11-1 on 11-4): a group with SQLDNUM and SQLDFND, and a table
+    /// of the items, whose fields have the names SELD* or BNDD*.
+    fn oracle_sqlda(&self, clause: &Rc<Tree>) -> Result<OracleSqlda<Place>> {
+        let name = below(clause, "descriptorName").map_or_else(|| unsupported(clause), Ok)?;
+        let wanted = upper(&name).trim().trim_start_matches(':').trim().to_string();
+        let visible = |l: &Lowerer, i: ItemId| std::ptr::eq(l, self) || l.program.items[l.program.record_of(i)].global;
+        let found = self.outwards().find_map(|l| {
+            let is_it = |&i: &ItemId| l.program.items[i].name.as_deref() == Some(wanted.as_str()) && visible(l, i);
+            (0..l.program.items.len()).find(is_it).map(|i| (l, i))
+        });
+        let Some((l, group)) = found else { return error(&name, format!("{wanted} is not defined")) };
+        let items = &l.program.items;
+        let is_in = |i: ItemId| std::iter::successors(Some(i), |&i| items[i].parent).any(|i| i == group);
+        let missing = |what: &str| format!("not supported: {wanted}, as it has no {what}, so it is not an SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL Programmer's Guide, Figure 11-1 on 11-4)");
+        let exact = |named: &str| (0..items.len()).find(|&i| is_in(i) && items[i].name.as_deref() == Some(named));
+        let prefixed = |suffix: &str| {
+            let all = [format!("SELD{suffix}"), format!("BNDD{suffix}")];
+            (0..items.len()).find(|&i| is_in(i) && items[i].name.as_deref().is_some_and(|n| all.iter().any(|a| a == n)))
+        };
+        let Some(table) = (0..items.len()).find(|&i| items[i].occurs.is_some() && items[i].parent == Some(group)) else {
+            return error(&name, missing("SELDVAR or BNDDVAR, the table of the items,"));
+        };
+        if items[table].occurs.as_ref().is_some_and(|o| o.variable) {
+            return error(&name, format!("not supported: {wanted}, as its table {} has OCCURS ... DEPENDING ON", items[table].name.as_deref().unwrap_or("")));
+        }
+        let dimension = items[table].occurs.as_ref().and_then(|o| o.max).unwrap_or(0);
+        let target = |id: ItemId| Target { program: l.id, definition: Definition::Item(id) };
+        let place = |id: ItemId, is_table: bool| -> Result<Place> {
+            let named = items[id].name.clone().unwrap_or_default();
+            let mut place = self.place_in(Some(target(id)), &name, first(is_table))?;
+            place.name = named;
+            // The codes and the lengths can have any bits of their words.
+            if let Kind::Number(n) = &*place.kind {
+                if let Repr::Binary = n.repr {
+                    place.kind = Rc::new(Kind::Number(Number { repr: Repr::WholeBinary, ..*n }));
+                }
+            }
+            Ok(place)
+        };
+        let field = |suffix: &str| -> Result<Place> {
+            let Some(id) = prefixed(suffix) else { return error(&name, missing(&format!("SELD{suffix} or BNDD{suffix}"))) };
+            place(id, true)
+        };
+        let optional = |suffix: &str| -> Result<Option<Place>> {
+            match prefixed(suffix) {
+                Some(id) => place(id, true).map(Some),
+                None => Ok(None),
+            }
+        };
+        let Some(room) = exact("SQLDNUM") else { return error(&name, missing("SQLDNUM")) };
+        let Some(found) = exact("SQLDFND") else { return error(&name, missing("SQLDFND")) };
+        Ok(OracleSqlda {
+            room: place(room, false)?,
+            found: place(found, false)?,
+            dimension,
+            value: field("V")?,
+            fmt: field("FMT")?,
+            vlen: field("VLN")?,
+            fmt_len: field("FMTL")?,
+            kind: field("VTYP")?,
+            indicator: field("I")?,
+            name: field("H-VNAME")?,
+            name_max: field("H-MAX-VNAMEL")?,
+            name_len: field("H-CUR-VNAMEL")?,
+            indicator_name: optional("I-VNAME")?,
+            indicator_name_max: optional("I-MAX-VNAMEL")?,
+            indicator_name_len: optional("I-CUR-VNAMEL")?,
+        })
+    }
+
     /// The text after a word in PREPARE or EXECUTE IMMEDIATE.
     fn dynamic(&self, s: &Rc<Tree>, after: &str) -> Result<SqlText> {
         let all = parts(s);
@@ -1024,7 +1137,7 @@ impl Lowerer<'_> {
                 }
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
-                "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" => {}
+                "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" | "describeOracle" => {}
                 "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }
@@ -1302,6 +1415,16 @@ type Expanded = (String, HostValue, Option<u64>);
 /// The subscripts of the first one in a table.
 fn first(is_table: bool) -> Vec<Expression> {
     if is_table { vec![Expression::Number(Decimal::new(1, 0))] } else { Vec::new() }
+}
+
+/// Whether the descriptor which a clause names is an SQLDA of Oracle dynamic SQL Method 4:
+/// the name of a group item of the program, without a colon or quotes (Pro*COBOL Programmer's
+/// Guide 11-22). A descriptor of ANSI dynamic SQL is named by a literal or a host variable.
+fn is_oracle_sqlda_name(clause: &Rc<Tree>) -> bool {
+    below(clause, "descriptorName").is_some_and(|n| {
+        let text = upper(&n);
+        !text.starts_with(':') && !text.starts_with('\'') && !text.starts_with('"') && !text.starts_with('[')
+    })
 }
 
 fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {

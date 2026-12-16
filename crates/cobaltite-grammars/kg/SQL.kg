@@ -1001,9 +1001,20 @@ end
 
 def describeStatement =
     # Statement names follow COBOL conventions (AK001A-DYNSQL)
-    DESCRIBE [ INPUT | OUTPUT ] cobolWord
-    ( describeInto | describeUsing )
+    DESCRIBE
+    ( describeOracle
+    | [ INPUT | OUTPUT ] cobolWord ( describeInto | describeUsing )
+    )
     [unknown: --> eof]
+
+  # [Pro*COBOL Oracle Dynamic SQL Method 4] (G 11-17, 11-22 to 11-25):
+  # DESCRIBE BIND VARIABLES FOR statement INTO bind-descriptor,
+  # DESCRIBE SELECT LIST FOR statement INTO select-descriptor.
+  where def describeOracle =
+      ( BIND VARIABLES FOR cobolWord INTO descriptorName
+      | SELECT LIST FOR cobolWord INTO descriptorName
+      )
+  end
 
   where def describeInto =
       INTO descriptorName [USING (NAMES | LABELS | ANY | BOTH)]

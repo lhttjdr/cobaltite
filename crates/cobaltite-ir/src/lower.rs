@@ -426,6 +426,7 @@ fn program<'a>(
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
         rules,
+        oracle: l.oracle,
     })
 }
 

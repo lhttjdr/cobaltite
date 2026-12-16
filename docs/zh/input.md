@@ -225,6 +225,8 @@ columns = [
 
 `oracle-type` 是数据库给出的类型码： `TYPE_CODE=ORACLE` 时为 Oracle 类型， `TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。 `oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项： `precision`、 `scale`、 `nullable`（列可以为 NULL 时为 1）、 `octet-length`、 `internal-length`、 `character-set`、 `national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。 `DESCRIBE INPUT` 给出 `COUNT` 和宿主变量的名字，即语句文本中的写法。
 
+Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名字不带冒号和引号： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`，以及 `OPEN`、 `EXECUTE` 和 `FETCH` 的 `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2，第 11 章；尚未支持的内容见 `docs/todo.md` #22）。 `DESCRIBE BIND VARIABLES FOR` 从已准备语句的文本中取得占位符的名字，所以不需要回答。 `DESCRIBE SELECT LIST FOR` 需要带 `columns` 的回答，与 `DESCRIBE OUTPUT` 相同；对 SQLDA 而言 `nullable` 是必需的，NUMBER 列还需要 `precision` 和 `scale`。 `OPEN` 和 `EXECUTE ... USING DESCRIPTOR` 从 SQLDA 指向的缓冲区读取绑定变量的值，并按语句文本中的名字匹配回答； `FETCH ... USING DESCRIPTOR` 按 SQLDA 给出的类型和长度把各行放入这些缓冲区。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。

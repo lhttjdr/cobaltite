@@ -637,6 +637,9 @@ impl<'a> Machine<'a> {
                 if self.call_dli(&name, arguments)? {
                     return Ok(then);
                 }
+                if self.call_oracle(&name, arguments)? {
+                    return Ok(then);
+                }
                 if self.described.is_some() && self.call_described(&name, arguments, returning)? {
                     return Ok(then);
                 }
