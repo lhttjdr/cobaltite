@@ -28,6 +28,7 @@ pub mod dli;
 mod embedded;
 pub mod flow;
 mod functions;
+pub mod inherited;
 pub mod hirdb;
 mod layout;
 mod never;
