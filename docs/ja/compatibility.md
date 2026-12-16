@@ -107,7 +107,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 56 の規則のうち 49 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
+プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 56 の規則のうち 51 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
 
 ### CALL の引数としての数字定数
 
@@ -323,7 +323,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 ### ポインタ
 
-規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作、`micro-focus` は Visual COBOL 8.0 の Language Reference によるものです。そのバイトの順序は `COMP-5` のものです（下記を参照）。
+規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作、`micro-focus` は Visual COBOL 8.0 の Language Reference によるものです。そのバイトの順序は `COMP-5` のものです（上記を参照）。
 
 | | IBM | GnuCOBOL | Micro Focus |
 | --- | --- | --- | --- |

@@ -91,7 +91,6 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - **継承したものにも使えます**。そのため、親の規則がこの環境について測定されたものだと述べることができます。ファイルが規則を変更すると、親がそれについて述べたことはもう有効ではありません。
 - 値を持たないものに対する根拠はエラーです。
 - 述べられていないものは `cobaltite rules` で `-` と表示され、わかっているものとして使われます。出所を記録していない内蔵ファイルの規則の一部も同様です。
-
 - `"open"` は、何かをコンパイラに委ねている規格、または結果が予測できないと述べているマニュアルのためのものです：値は可能なものの一つです。`layout` と `check` にとっては `assumed` と同じです。`run` はこれらを挙げません。
 
 `assumed` の規則から導かれることは確かではありません：
@@ -284,7 +283,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 55 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 56 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
 
 `CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](compatibility.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
 
@@ -295,7 +294,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) は `--dialect ISO:1985`、つまり COBOL 85 規格のためのものです。規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。関数の追補はその本文にはありません。これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../todo.md#the-cobol-85-test-suite)。
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、そのうち 47 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 8 つはわかっておらず、ファイルにその理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、そのうち 51 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 5 つはわかっておらず、ファイルにその理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
 
 10 個の規則は、Micro Focus だけのための値を持ちます：
 
@@ -308,9 +307,6 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `screens = "micro-focus"`：画面上の位置に対する `ACCEPT` と `DISPLAY`、および `SCREEN SECTION`。[それらについてわかっていること](compatibility.md#micro-focus-の画面)を参照してください。
 - `environment = "micro-focus"`：[コマンドラインと環境](compatibility.md#コマンドラインと環境)。
 - `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](compatibility.md#micro-focus-の-line-sequential-ファイル) を参照してください。それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
-
-`screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
-
 - `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。小数点はありません。2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。`COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。`COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。
 
 マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
@@ -326,6 +322,8 @@ display-comp-5 = "as-described"
 ```
 
 指令 `COMS85` を付けてコンパイルされたプログラムでは、`communication = "standard"` を追加します。
+
+`screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
 
 - プログラムが実行されるのは、それが依存するすべての規則がわかっている場合だけで、メッセージは欠けているものを挙げます。12 の規則については、プログラムがそれに依存するかどうかを調べます。`Run::for_programs` を参照してください。すべてのプログラムがそれ以外の規則に依存します。
 - コンパイラと比較したのは `GC-run` 全体だけです。規則のほかの組み合わせも可能ですが、一度も試されたことのないものもあるかもしれません。
@@ -345,7 +343,7 @@ display-comp-5 = "as-described"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](compatibility.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run` の 51 の規則のうち 45 について（`by-value`、`communication`、`pointers`、`environment`、および Micro Focus 用の二つ `comp-5` と `screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 56 の規則のうち 45 について（`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`、および Micro Focus 用の二つ `comp-5` と `screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
