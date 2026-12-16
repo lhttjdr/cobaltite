@@ -406,6 +406,12 @@ pub struct Parse<'g> {
     words: Recent<(Place, Word)>,
     outcomes: FastMap<(usize, P), Outcome>,
     limits: FastMap<Limit, bool>,
+    /// How often `limits` was cleared, and how often a limiter was tried.
+    limits_cleared: u64,
+    limits_tried: u64,
+    /// Where none of these limiters is, as found in `limits` before it was
+    /// cleared this often: by the place, the balance number and the limiters.
+    no_limits: FastMap<(usize, usize, bool, u64), (Vec<u64>, u64)>,
     numbers: Numbers,
     /// The last [`Parse::balance_number`], after the numbers it was made of.
     balance: (Vec<u64>, u64),
@@ -508,6 +514,9 @@ impl<'g> Parse<'g> {
             words: Recent::new(1024),
             outcomes: FastMap::default(),
             limits: FastMap::default(),
+            limits_cleared: 0,
+            limits_tried: 0,
+            no_limits: FastMap::default(),
             numbers: Numbers::default(),
             balance: (Vec::new(), 0),
             asked_stack: Cell::new(false),
@@ -1130,6 +1139,15 @@ impl<'g> Parse<'g> {
         // Trying one may add others, but these are gone again afterwards.
         // What the balancers remember only changes when a limiter is tried.
         let mut balance = self.balance_number();
+        let place = (self.generation, self.position, self.is_set(Opt::NoSkip), balance);
+        let ids = || self.limiters.iter().map(|l| l.id);
+        if let Some((known, cleared)) = self.no_limits.get(&place) {
+            if *cleared == self.limits_cleared && known.iter().copied().eq(ids()) {
+                self.limits_enabled = true;
+                return false;
+            }
+        }
+        let tried = self.limits_tried;
         for idx in 0..self.limiters.len() {
             if self.is_at_limiter(idx, &mut balance) {
                 at_limit = true;
@@ -1139,6 +1157,14 @@ impl<'g> Parse<'g> {
             }
         }
         self.limits_enabled = true;
+        // When all of them were known, they all are the next time.
+        if !at_limit && tried == self.limits_tried {
+            if self.no_limits.len() > MOST_FINDINGS {
+                self.no_limits.clear();
+            }
+            let known = self.limiters.iter().map(|l| l.id).collect();
+            self.no_limits.insert(place, (known, self.limits_cleared));
+        }
         at_limit
     }
 
@@ -1153,6 +1179,7 @@ impl<'g> Parse<'g> {
         if let Some(&hit) = self.limits.get(&limit) {
             return hit;
         }
+        self.limits_tried += 1;
         self.bookmark();
         let hit = self.accepts_closure(parser, head);
         self.rewind();
@@ -1162,6 +1189,7 @@ impl<'g> Parse<'g> {
         if *balance == before {
             if self.limits.len() > MOST_FINDINGS {
                 self.limits.clear();
+                self.limits_cleared += 1;
             }
             self.limits.insert(limit, hit);
         }
