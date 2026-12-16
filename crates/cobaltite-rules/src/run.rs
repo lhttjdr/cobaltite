@@ -464,6 +464,10 @@ run_rules! {
     /// Without ON SIZE ERROR, division by zero leaves the targets as they
     /// are. Otherwise it ends the program.
     ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
+    /// DIVIDE with REMAINDER computes the remainder with the quotient as its item has it: its
+    /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise
+    /// with all digits of the quotient before the point, and its sign.
+    remainder_of_stored_quotient: bool = "remainder", |v| choice(v, &[("whole-quotient", false), ("stored-quotient", true)]);
     first_value: FirstValue = "data-without-value", |v| {
         choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)])
     };

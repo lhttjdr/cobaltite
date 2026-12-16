@@ -1315,6 +1315,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   literal (2.2.2 of the Reference Manual of 8.1.3), and the terminal format of Micro Focus does not have it
   (GUID-E09B1605). The indicator area is taken, as where the other comment lines are marked; a `|` elsewhere is
   not taken, and fails to compile.
+- `REMAINDER"1"`, the default, computes the remainder "by the algorithm of ANSI 85", and `REMAINDER"2"` with an
+  auxiliary quotient which has a sign and digits enough, as IBM's compilers (HRCDRHCDIR96). By the rules of `DIVIDE`
+  that quotient is identifier-3 (HRLHLHPDF80E), and ANSI X3.23-1985 tells that where it is edited or `ROUNDED` it is a
+  field with the digits, the point and the sign or none of identifier-3, truncated (VI-81). So with `"1"`,
+  `DIVIDE -7 BY 2 GIVING Q REMAINDER R` with `Q PIC 9` gives `Q` 3 and `R` -13, and `DIVIDE 100 BY 3` with it 3 and 91;
+  with `"2"`, -1 and 1. This is the rule `run.remainder` (`"stored-quotient"` or `"whole-quotient"`), which
+  `ISO1985` has as `"stored-quotient"`. A quotient in `COMP-5`, `COMP-X`, or `COMP` without `TRUNC`, can have more
+  digits than its picture, and with `"1"` and without `ROUNDED` such a `DIVIDE` is refused. cobc 3.2 takes the whole
+  quotient with `-std=default`, `ibm`, `mf` and `cobol85` (-7 / 2 into `PIC 9` gives `R` -1), as before; for IBM
+  its manual says "the quotient" (DIVIDE, page 338 of the Language Reference of Enterprise COBOL 6.4), so the whole
+  one is open there.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,

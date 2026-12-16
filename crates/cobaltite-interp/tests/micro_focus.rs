@@ -1364,6 +1364,31 @@ fn declare_in_recursive_programs() {
     assert_eq!(shown(lowered_source(source)), "+0000000000 +0000000000\n+0000000001 +0000000002\n+0000000002 +0000000004\n");
 }
 
+/// REMAINDER"1", the default, computes the remainder with the quotient as its item has it, by
+/// the algorithm of ANSI 85 (HRCDRHCDIR96, HRLHLHPDF80E): without a sign if it has none, cut to its
+/// digits, and also so where it is edited or ROUNDED. REMAINDER"2" with all digits and a sign.
+#[test]
+fn remainders() {
+    let data = "01 Q PIC 9.\n01 QS PIC S9.\n01 QE PIC Z.\n01 R PIC S999.\n01 C PIC 9(4) COMP-5.";
+    let procedure = [
+        "    DIVIDE -7 BY 2 GIVING Q REMAINDER R DISPLAY Q ' ' R",
+        "    DIVIDE 100 BY 3 GIVING Q REMAINDER R DISPLAY Q ' ' R",
+        "    DIVIDE -100 BY 3 GIVING QS REMAINDER R DISPLAY QS ' ' R",
+        "    DIVIDE 100 BY 3 GIVING QE REMAINDER R DISPLAY QE ' ' R",
+        "    DIVIDE 20 BY 3 GIVING Q ROUNDED REMAINDER R DISPLAY Q ' ' R",
+        "    DIVIDE 100 BY 3 GIVING C ROUNDED REMAINDER R DISPLAY C ' ' R",
+    ]
+    .join("\n");
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, &procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute(""), "3 013-\n3 091+\n3- 091-\n3 091+\n7 002+\n00033 001+\n");
+    assert_eq!(execute("REMAINDER\"1\""), execute(""));
+    assert_eq!(execute("REMAINDER\"2\""), "3 001-\n3 001+\n3- 001-\n3 001+\n7 002+\n00033 001+\n");
+    // What such an item has can have more digits than its picture.
+    let refused = lowered_as(&fixed("", data, "    DIVIDE 100 BY 3 GIVING C REMAINDER R"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(refused[0].contains("REMAINDER with the quotient C, as the remainder is computed with the quotient as its item has it"), "{refused:?}");
+    assert!(lowered_as(&fixed("REMAINDER\"2\"", data, "    DIVIDE 100 BY 3 GIVING C REMAINDER R"), SourceFormat::FIXED, None).is_ok());
+}
+
 /// IDENTIFIERLEN (GUID-E0DE015B): only so much of a name counts, 128 bytes by default, so longer
 /// names are refused.
 #[test]
