@@ -2056,3 +2056,60 @@ fn flags_of_micro_focus_on_numval_functions() {
         assert_eq!(objections(&format!("{vsc2}{source}"), "MF"), [f], "{f}");
     }
 }
+
+/// Batch 4 of the comparison with the diagrams of Enterprise Developer 11.0: the common
+/// elements, debugging, object orientation and the report writer.
+#[test]
+fn micro_focus_by_the_diagrams_of_the_rest() {
+    let ws = "WORKING-STORAGE SECTION. 01 G. 05 T PIC 9 OCCURS 9. 01 I PIC 9. 01 A PIC 9. 01 PP USAGE PROCEDURE-POINTER.";
+    // An arithmetic subscript after a qualifier (HRLHLHCLANU045F002, HRLHLHCLAN26IMG), and
+    // ADDRESS OF PROGRAM (HRLHLHCLAN36IMG).
+    let statements = "MOVE T OF G (I * 2) TO A. MOVE T IN G (I, I + 1) TO A. SET PP TO ADDRESS OF PROGRAM \"SUB\".";
+    assert_eq!(micro_focus("", ws, statements), [""; 0]);
+    let flagged = |statement: &str| {
+        ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"]
+            .into_iter()
+            .filter(|f| {
+                let source = format!(
+                    "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. {}\n\
+                     PROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n",
+                    ws.replace(" 01 PP USAGE PROCEDURE-POINTER.", "")
+                );
+                !objections(&source, "MF").is_empty()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(flagged("MOVE T OF G (I * 2) TO A."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL"]);
+    assert_eq!(flagged("MOVE T OF G (I + 1) TO A."), [""; 0]);
+    // A declarative section with a segment number, and USE FOR DEBUGGING needs an operand
+    // (HRLHLHDEBU04IMG).
+    let debugging = |on: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nDECLARATIVES.\nDECL SECTION 50.\n\
+             USE FOR DEBUGGING{on}.\nEND DECLARATIVES.\nM SECTION.\nMAIN.\nSTOP RUN.\n"
+        );
+        parse(&source, "MF")
+    };
+    let r = debugging(" ON ALL PROCEDURES");
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    assert!(r.to_xml(false).contains("<debugDeclarative>"));
+    assert!(!debugging("").to_xml(false).contains("<debugDeclarative>"));
+    // CLASS-OBJECT with the division header (HRLHLHOOXT05IMG).
+    let class = "IDENTIFICATION DIVISION. CLASS-ID. C INHERITS B.\nIDENTIFICATION DIVISION. CLASS-OBJECT.\n\
+                 PROCEDURE DIVISION.\nEND CLASS-OBJECT.\nEND CLASS C.\n";
+    assert_eq!(objections(class, "MF"), [""; 0]);
+    // A report group: USAGE can be left out (HRLHLHRWRI21IMG), SIGN needs SEPARATE (HRLHLHRWRI0Y).
+    let report = |entry: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R.\n\
+             WORKING-STORAGE SECTION. 01 A PIC S9.\nREPORT SECTION.\nRD R.\n01 TYPE DETAIL.\n{entry}\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        parse(&source, "MF")
+    };
+    let r = report("05 LINE 1 COLUMN 1 PIC X DISPLAY SOURCE A. 05 COLUMN 3 PIC S9 SIGN LEADING SEPARATE SOURCE A.");
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    assert!(!report("05 LINE 1 COLUMN 1 PIC S9 SIGN LEADING SOURCE A.").valid);
+}
+
