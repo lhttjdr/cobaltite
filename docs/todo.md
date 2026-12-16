@@ -776,5 +776,7 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 - Speed: binary, `DISPLAY` and packed numbers are computed in the code
   ([native.md](native.md#how-it-is-made), "Numbers in the code"). Division by anything but a
   constant, and all division where the rules do not limit the decimals of a quotient (GnuCOBOL
-  and Micro Focus), still go through the runtime, as do `ROUNDED`, `ON SIZE ERROR` and
-  `PERFORM`.
+  and Micro Focus), still go through the runtime, as does `PERFORM`. `ROUNDED` and
+  `ON SIZE ERROR` are in the code: rounding shifts half away from zero, and a value which does
+  not fit goes back to the runtime as a literal, so that the size error takes the path it always
+  took.
