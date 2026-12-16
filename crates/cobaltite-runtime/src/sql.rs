@@ -37,6 +37,13 @@ pub struct Sql<P> {
     /// For Pro*COBOL: the options of its precompiler, which tell what it does where Db2 does
     /// something else (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// For Pro*COBOL with DYNAMIC=ANSI: DESCRIBE INPUT | OUTPUT ... USING DESCRIPTOR, and
+    /// whether it is INPUT.
+    pub describes_ansi: Option<(AnsiDescriptor<P>, bool)>,
+    /// For Pro*COBOL with DYNAMIC=ANSI: USING [SQL] DESCRIPTOR of EXECUTE and OPEN.
+    pub using_ansi: Option<AnsiDescriptor<P>>,
+    /// For Pro*COBOL with DYNAMIC=ANSI: INTO [SQL] DESCRIPTOR of EXECUTE, OPEN and FETCH.
+    pub into_ansi: Option<AnsiDescriptor<P>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -55,6 +62,11 @@ pub enum SqlAction<P> {
     Close { cursor: usize },
     /// DESCRIBE
     Describe { name: String },
+    /// ALLOCATE DESCRIPTOR of Pro*COBOL, with at most `most` items.
+    AllocateDescriptor { name: AnsiDescriptor<P>, most: i64, array: Option<SqlNumber<P>> },
+    DeallocateDescriptor { name: AnsiDescriptor<P> },
+    SetDescriptor { name: AnsiDescriptor<P>, set: AnsiSet<P> },
+    GetDescriptor { name: AnsiDescriptor<P>, get: AnsiGet<P> },
 }
 
 /// Which row a FETCH gets, or which rowset.
@@ -108,6 +120,50 @@ pub struct Descriptor<P> {
     /// COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what
     /// SQLTYPE 480 is in it.
     pub binary_floats: bool,
+}
+
+/// A descriptor of ANSI dynamic SQL of Pro*COBOL (Programmer's Guide 10.2, chapter 10), by
+/// its scope and its name.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AnsiDescriptor<P> {
+    /// GLOBAL: known to all files of the application. LOCAL, the default: only in the file in
+    /// which it is allocated (10-2).
+    pub global: bool,
+    /// A literal, or a host variable which has the name.
+    pub name: SqlText<P>,
+}
+
+/// What a descriptor has for an item (Tables 10-4 and 10-5 on page 10-12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AnsiItem {
+    Type,
+    Length,
+    OctetLength,
+    ReturnedLength,
+    ReturnedOctetLength,
+    Precision,
+    Scale,
+    Nullable,
+    Indicator,
+    Data,
+    Name,
+    CharacterSetName,
+    NationalCharacter,
+    InternalLength,
+}
+
+/// What SET DESCRIPTOR sets: COUNT, or the items of one VALUE, each with whether it is REF.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum AnsiSet<P> {
+    Count(SqlNumber<P>),
+    Value { number: SqlNumber<P>, array: Option<SqlNumber<P>>, items: Vec<(AnsiItem, bool, Host<P>)> },
+}
+
+/// What GET DESCRIPTOR gets: COUNT, or the items of one VALUE.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum AnsiGet<P> {
+    Count(Host<P>),
+    Value { number: SqlNumber<P>, array: Option<SqlNumber<P>>, items: Vec<(AnsiItem, Host<P>)> },
 }
 
 /// Where the text of a dynamic statement is.
@@ -284,11 +340,45 @@ impl<P> Sql<P> {
             step: self.step,
             at: self.at.as_ref().map(|t| t.map(f)),
             oracle: self.oracle,
+            describes_ansi: self.describes_ansi.as_ref().map(|(d, is_input)| (d.map(f), *is_input)),
+            using_ansi: self.using_ansi.as_ref().map(|d| d.map(f)),
+            into_ansi: self.into_ansi.as_ref().map(|d| d.map(f)),
+        }
+    }
+}
+
+impl<P> AnsiDescriptor<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiDescriptor<Q> {
+        AnsiDescriptor { global: self.global, name: self.name.map(f) }
+    }
+}
+
+impl<P> AnsiSet<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiSet<Q> {
+        match self {
+            AnsiSet::Count(n) => AnsiSet::Count(n.map(f)),
+            AnsiSet::Value { number, array, items } => AnsiSet::Value {
+                number: number.map(f),
+                array: array.as_ref().map(|n| n.map(f)),
+                items: items.iter().map(|(i, r, h)| (*i, *r, h.map(f))).collect(),
+            },
+        }
+    }
+}
+
+impl<P> AnsiGet<P> {
+    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiGet<Q> {
+        match self {
+            AnsiGet::Count(h) => AnsiGet::Count(h.map(f)),
+            AnsiGet::Value { number, array, items } => {
+                AnsiGet::Value { number: number.map(f), array: array.as_ref().map(|n| n.map(f)), items: items.iter().map(|(i, h)| (*i, h.map(f))).collect() }
+            }
         }
     }
 }
 
 impl<P> SqlAction<P> {
+
     pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlAction<Q> {
         match self {
             SqlAction::Execute => SqlAction::Execute,
@@ -300,6 +390,12 @@ impl<P> SqlAction<P> {
             SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
             SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
             SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
+            SqlAction::AllocateDescriptor { name, most, array } => {
+                SqlAction::AllocateDescriptor { name: name.map(f), most: *most, array: array.as_ref().map(|n| n.map(f)) }
+            }
+            SqlAction::DeallocateDescriptor { name } => SqlAction::DeallocateDescriptor { name: name.map(f) },
+            SqlAction::SetDescriptor { name, set } => SqlAction::SetDescriptor { name: name.map(f), set: set.map(f) },
+            SqlAction::GetDescriptor { name, get } => SqlAction::GetDescriptor { name: name.map(f), get: get.map(f) },
         }
     }
 

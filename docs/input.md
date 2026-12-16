@@ -270,6 +270,32 @@ the flag `X'0001'` in bytes 5 and 6 describes a host-variable array, with the nu
 a `FETCH` of a rowset needs them, a `FETCH` of one row fills the first elements, and `EXECUTE ... FOR n ROWS` takes `n`
 of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`.
 
+### Descriptors of Pro*COBOL
+
+With `--precompiler-option DYNAMIC=ANSI`, or `MODE=ANSI`, Pro*COBOL keeps the descriptors of ANSI dynamic SQL:
+`ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and
+`USING` or `INTO [SQL] DESCRIPTOR` of `EXECUTE`, `OPEN` and `FETCH` (Pro\*COBOL Programmer's Guide 10.2, chapter 10).
+Without the option they are refused. The descriptors live as long as the program runs; `GLOBAL` ones are known to all
+files, `LOCAL` ones (the default) only to the file which allocated them.
+
+`DESCRIBE OUTPUT` needs an answer with `columns`, each with what the database tells about the column:
+
+```toml
+[[sql]]
+statement = "DESCRIBE OUTPUT S1 ..."
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+]
+```
+
+`oracle-type` is the type code which the database gives: an Oracle type with `TYPE_CODE=ORACLE`, an ANSI code of
+Table 10-1 or the negative of an Oracle code with `TYPE_CODE=ANSI`. `oracle-length` is `LENGTH`, in characters for
+NCHAR and otherwise in bytes. The others are optional: `precision`, `scale`, `nullable` (1 if the column can have
+NULL values), `octet-length`, `internal-length`, `character-set`, `national-character` (2 for NCHAR or NVARCHAR2, 1
+for a character column, 0 otherwise). A column has either `type` and `length` of Db2 or these, not both.
+`DESCRIBE INPUT` tells `COUNT` and the names of the bind variables, as the text of the statement has them.
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a

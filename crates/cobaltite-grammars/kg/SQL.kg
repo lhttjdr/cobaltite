@@ -36,6 +36,7 @@ def sqlStatement =
     | commitStatement
     | rollbackStatement
     | lockTableStatement
+    | setDescriptorStatement
     | setStatement
     | getDiagnosticsStatement
     | prepareStatement
@@ -43,6 +44,9 @@ def sqlStatement =
     | executeImmediateStatement
     | executeStatement
     | describeStatement
+    | allocateDescriptorStatement
+    | deallocateDescriptorStatement
+    | getDescriptorStatement
     | callStatement
     | associateLocatorsStatement
     | allocateCursorStatement
@@ -448,7 +452,7 @@ end
 
 # How many elements of the host tables are used. eg: FOR :N INSERT INTO ...
 def arrayRows =                                      # [Pro*COBOL The FOR Clause] [HiRDB INSERT Format 3]
-    FOR hostParameterSpecification
+    FOR ( hostParameterSpecification | numericLiteral )
 end
 
 def insertColumns =
@@ -648,14 +652,15 @@ end
 
 def openStatement =
     [ arrayRows ]                                   # [Pro*COBOL 7-12, E-51]
-    OPEN cursorName [inputUsing]
+    OPEN cursorName [inputUsing] [openInto]
 
   where def inputUsing =  [USING ( parameterList | unknown: --> eof )]  end
+  where def openInto =  INTO parameterList  end
 end
 
 # The values for the parameter markers of a prepared statement.
 def parameterList =
-    ( [SQL] DESCRIPTOR descriptorName
+    ( [SQL] DESCRIPTOR [GLOBAL | LOCAL] descriptorName
     | extendedValueExpression (',' extendedValueExpression)*
     )
 end
@@ -664,6 +669,7 @@ end
 def descriptorName =
     ( hostParameterSpecification
     | cobolWord
+    | stringLiteral
     )
 end
 
@@ -813,7 +819,7 @@ def fetchStatement =
 
   # INTO is the same, by the SQL Reference of Db2 for z/OS.
   where def fetchUsingDescriptor =
-      (USING | INTO) [SQL] DESCRIPTOR descriptorName
+      (USING | INTO) [SQL] DESCRIPTOR [GLOBAL | LOCAL] descriptorName
   end
 end
 
@@ -929,12 +935,14 @@ end
 
 def executeStatement =
     [ arrayRows ] EXECUTE identifier
-    [executeInto]
-    # Db2 has FOR n ROWS before USING as well as after it: the examples of EXECUTE in its
-    # SQL Reference.
-    [insertRows]
-    [executeUsing]
-    [insertRows | executeRows]
+    ( executeUsing executeInto                       # [Pro*COBOL ANSI Dynamic SQL]
+    | [executeInto]
+      # Db2 has FOR n ROWS before USING as well as after it: the examples of EXECUTE in its
+      # SQL Reference.
+      [insertRows]
+      [executeUsing]
+      [insertRows | executeRows]
+    )
     [unknown: --> eof]
 
   where def executeInto =  INTO parameterList  end
@@ -1008,12 +1016,59 @@ end
 def describeStatement =
     # Statement names follow COBOL conventions (AK001A-DYNSQL)
     DESCRIBE [ INPUT | OUTPUT ] cobolWord
-    [describeInto]
+    ( describeInto | describeUsing )
     [unknown: --> eof]
 
   where def describeInto =
       INTO descriptorName [USING (NAMES | LABELS | ANY | BOTH)]
   end
+
+  # [Pro*COBOL ANSI Dynamic SQL]
+  where def describeUsing =
+      USING [SQL] DESCRIPTOR [GLOBAL | LOCAL] descriptorName
+  end
+end
+
+# The statements of ANSI dynamic SQL of Pro*COBOL, which the precompiler keeps in descriptors
+# of its own (Pro*COBOL Programmer's Guide 10.2, chapter 10).
+def allocateDescriptorStatement =
+    [ arrayRows ] ALLOCATE DESCRIPTOR [GLOBAL | LOCAL] descriptorName
+    [ withMax: WITH MAX ( hostParameterSpecification | numericLiteral ) ]
+end
+
+def deallocateDescriptorStatement =
+    DEALLOCATE DESCRIPTOR [GLOBAL | LOCAL] descriptorName
+end
+
+def getDescriptorStatement =
+    [ arrayRows ] GET DESCRIPTOR [GLOBAL | LOCAL] descriptorName
+    ( count: hostParameterSpecification '=' COUNT
+    | value: VALUE item descriptorItem (',' descriptorItem)*
+    )
+
+  where def item = ( hostParameterSpecification | numericLiteral ) end
+  where def descriptorItem =
+      hostParameterSpecification '=' ansiItemName
+  end
+end
+
+def setDescriptorStatement =
+    [ arrayRows ] SET DESCRIPTOR [GLOBAL | LOCAL] descriptorName
+    ( count: COUNT '=' item
+    | value: VALUE item setDescriptorItem (',' setDescriptorItem)*
+    )
+
+  where def item = ( hostParameterSpecification | numericLiteral ) end
+  where def setDescriptorItem =
+      [REF] ansiItemName '=' hostParameterSpecification
+  end
+end
+
+# Tables 10-4 and 10-5 on page 10-12, and Tables 10-6 and 10-7 on page 10-14.
+private def ansiItemName =
+    ( TYPE | LENGTH | OCTET '_' LENGTH | RETURNED '_' LENGTH | RETURNED '_' OCTET '_' LENGTH
+    | PRECISION | SCALE | NULLABLE | INDICATOR | DATA | NAME | CHARACTER '_' SET '_' NAME
+    | NATIONAL '_' CHARACTER | INTERNAL '_' LENGTH )
 end
 
 

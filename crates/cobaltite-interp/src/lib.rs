@@ -279,7 +279,7 @@ struct Machine<'a> {
     is_checked: Cell<bool>,
     /// Whether it had zero to the power of zero, for GnuCOBOL.
     zero_power: Cell<bool>,
-    sql: sql::Session,
+    sql: sql::Session<cobaltite_ir::Place>,
     addresses: RefCell<pointers::Addresses>,
     cics: cics::Session<'a>,
     dli: crate::description::dli::exec::Session,

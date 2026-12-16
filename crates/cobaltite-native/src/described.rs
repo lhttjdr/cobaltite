@@ -29,7 +29,7 @@ pub(crate) struct Described {
     call: Option<(String, Call, u32)>,
     /// How often each answer to SQL statements was given, and what the statements left behind.
     pub(crate) answers: Vec<usize>,
-    pub(crate) sql: cobaltite_description::sql::Session,
+    pub(crate) sql: cobaltite_description::sql::Session<crate::sql::Spot>,
     /// How much of `cics` the run took.
     pub(crate) taken: Taken,
     /// How much of `ims` the run used.

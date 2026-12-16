@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
-use cobaltite_runtime::sql::{AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
@@ -84,8 +84,8 @@ pub struct Seen {
 }
 
 /// What the statements of all programs have left behind.
-#[derive(Default)]
-pub struct Session {
+/// The places are those of the program which the statements of a descriptor are in.
+pub struct Session<P = ()> {
     /// The text of each prepared statement, by its source and name. All programs of a
     /// source can use it, as the documents of the precompilers tell: for Db2 "Scope of a
     /// statement name" at PREPARE, for Pro*COBOL DECLARE STATEMENT, for HiRDB the notes of
@@ -93,13 +93,22 @@ pub struct Session {
     prepared: HashMap<(usize, String), String>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
+    /// The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (`None` for GLOBAL)
+    /// and their name.
+    descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
     /// How the last statement ended.
     pub outcome: Option<SqlOutcome>,
     /// Why it is not known how the last statement ended: only part of its text was known.
     pub unknown: Option<String>,
 }
 
-impl Session {
+impl<P> Default for Session<P> {
+    fn default() -> Session<P> {
+        Session { prepared: HashMap::new(), open: HashMap::new(), descriptors: HashMap::new(), outcome: None, unknown: None }
+    }
+}
+
+impl<P> Session<P> {
     /// After a unit of work, which ended by this: the cursors which may be closed then. With
     /// Pro*COBOL (`oracle`) COMMIT and ROLLBACK close the cursors which are FOR UPDATE, or of
     /// CURRENT OF; with CLOSE_ON_COMMIT=YES all others too, but not those WITH HOLD (Pro*COBOL
@@ -328,10 +337,10 @@ pub struct Program<'a, P> {
 }
 
 /// What a statement is executed with.
-pub struct With<'a, M> {
+pub struct With<'a, M: Memory> {
     pub memory: &'a mut M,
     pub description: &'a Description,
-    pub session: &'a mut Session,
+    pub session: &'a mut Session<M::Place>,
     /// How often each answer was given.
     pub given: &'a mut [usize],
     /// What the statement had, for those who look at it.
@@ -357,7 +366,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
 struct Executing<'a, 'b, M: Memory> {
     m: &'a mut M,
     description: &'a Description,
-    session: &'a mut Session,
+    session: &'a mut Session<M::Place>,
     given: &'a mut [usize],
     program: &'b Program<'b, M::Place>,
     seen: Option<Seen>,
@@ -370,6 +379,24 @@ struct Executing<'a, 'b, M: Memory> {
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn sql(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        // What only changes a descriptor of ANSI dynamic SQL does not ask the database.
+        if matches!(
+            s.action,
+            SqlAction::AllocateDescriptor { .. } | SqlAction::DeallocateDescriptor { .. } | SqlAction::SetDescriptor { .. } | SqlAction::GetDescriptor { .. }
+        ) {
+            let result = self.ansi_statement(s)?;
+            let what = words(&s.text);
+            self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
+            self.session.unknown = None;
+            self.tell(&result, &what, s)?;
+            self.session.outcome = match result.ending.code {
+                0 => None,
+                c if c == not_found(self.description, s) => Some(SqlOutcome::NotFound),
+                c if c < 0 => Some(SqlOutcome::Error),
+                _ => Some(SqlOutcome::Warning),
+            };
+            return Ok(());
+        }
         let through;
         let s = match &s.through {
             None => s,
@@ -467,6 +494,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Some((format!("AT {}", h.name), name.trim().to_uppercase()))
             }
         };
+        // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
+        let for_rows = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
+            Some(n) => Some(self.sql_number(n)?),
+            None => None,
+        };
+        let (inputs, outputs, strange) = binds(other.as_deref().unwrap_or_default());
+        let is_dynamic = matches!(s.action, SqlAction::ExecutePrepared { .. })
+            || matches!(&s.action, SqlAction::Open { .. }) && matches!(self.cursor().query, Query::Prepared(_));
+        if let Some(d) = &s.using_ansi {
+            let o = s.oracle.unwrap_or_default();
+            if matches!(s.action, SqlAction::Open { .. }) && !matches!(self.cursor().query, Query::Prepared(_)) {
+                return wrong(format!("not supported: {}, as its cursor is not declared for a prepared statement (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
+            }
+            values = self.ansi_values(o, d, other.as_deref().unwrap_or_default(), &inputs, for_rows)?;
+        } else if s.oracle.is_some() && is_dynamic && !inputs.is_empty() && s.uses.is_empty() {
+            return wrong(format!("not supported: {}, as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(&s.text)));
+        }
+        // The INTO descriptor of EXECUTE and OPEN gets what RETURNING ... INTO returns (10-17, 10-18).
+        if let (Some(d), true) = (&s.into_ansi, is_dynamic) {
+            if outputs.is_empty() || strange {
+                return wrong(format!("not supported: {}, as INTO DESCRIPTOR is for a statement with RETURNING ... INTO, which this one does not have (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)", short(&s.text)));
+            }
+            let count = self.ansi_count(d)?;
+            if outputs.len() as i64 != count {
+                return wrong(format!("not supported: {}, as it has {} bind variables after RETURNING ... INTO, but the descriptor has COUNT {count}", short(&s.text), outputs.len()));
+            }
+        }
         let executes = match &s.action {
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
             SqlAction::Fetch { .. } => self.session.open.get(&self.cursor_key()).and_then(|o| o.text.clone()),
@@ -494,6 +548,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 result = self.null_without_indicator(s)?;
             }
         }
+        // Or into the items of a descriptor of ANSI dynamic SQL.
+        if let (Some(d), Some(o)) = (&s.into_ansi, s.oracle) {
+            if !self.ansi_put_rows(s, o, d, &result.rows, for_rows, is_dynamic)? {
+                result = self.null_without_indicator(s)?;
+            }
+        }
         let code = result.ending.code;
         let what = match &s.action {
             SqlAction::Prepare { .. } | SqlAction::Describe { .. } => words(&s.text),
@@ -513,6 +573,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("the description of the input needs an answer with `columns` for {}", short(&s.text)));
             };
             self.describe(d, columns)?;
+        }
+        if let (Some((d, is_input)), true) = (&s.describes_ansi, code >= 0) {
+            self.ansi_describe(s, d, *is_input, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
         }
         self.tell(&result, what, s)?;
         self.session.outcome = match code {
@@ -623,8 +686,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         match s.action {
-            _ if s.describes.is_some() => match answer {
+            _ if s.describes.is_some() || s.describes_ansi.is_some() => match answer {
                 Ok(a) => Ok(Result2 { ending: a.ending.clone(), columns: a.columns.clone(), ..Result2::default() }),
+                // DESCRIBE INPUT tells what the text of the statement has, which needs no answer.
+                Err(_) if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) && description.other_sql.is_some() => Ok(for_others()),
                 Err(e) => Err(e),
             },
             SqlAction::Open { .. } => {
@@ -639,21 +704,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.ending.code < 0 {
                     return only(&a.ending);
                 }
-                let Some(rows) = &a.rows else { return lacks(a, "rows", "a cursor is opened") };
+                // With an INTO descriptor the rows are what RETURNING gives, and the cursor has none.
+                let is_returning = s.into_ansi.is_some();
+                let rows: Rc<[Vec<Cell>]> = match (&a.rows, is_returning) {
+                    (Some(rows), _) => rows.clone(),
+                    (None, true) => Rc::from(Vec::new()),
+                    (None, false) => return lacks(a, "rows", "a cursor is opened"),
+                };
                 let c = self.cursor();
                 let text = other.filter(|_| matches!(c.query, Query::Prepared(_))).map(str::to_string);
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16).
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
+                let open = Open { text, rows: if is_returning { Rc::from(Vec::new()) } else { rows.clone() }, at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
                 self.session.open.insert(key, open);
-                only(&a.ending)
+                if is_returning {
+                    Ok(Result2 { rows: rows.to_vec(), ending: a.ending.clone(), ..Result2::default() })
+                } else {
+                    only(&a.ending)
+                }
             }
             SqlAction::Fetch { ref from, is_rowset, .. } => {
                 let key = self.cursor_key();
                 let name = &key.1;
-                let is_table = s.into.iter().any(|h| h.occurs.is_some());
+                let is_table = s.into.iter().any(|h| h.occurs.is_some()) || s.into_ansi.is_some();
                 let size = match self.session.open.get(&key) {
                     _ if !is_rowset => None,
                     open => Some(open.map_or(1, |o| o.size)),
@@ -674,14 +749,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let may_count = c.scrolls && c.counts_rows != Some(false);
                 if let Ok(a) = answer {
                     let mut result = match n {
-                        _ if s.into.is_empty() => match a.rows {
+                        _ if s.into.is_empty() && s.into_ansi.is_none() => match a.rows {
                             Some(_) => return wrong(format!("the answer in line {} of the description of the input has rows, but this statement does not get any: {}", a.line, short(&s.text))),
                             None => Result2 { ending: a.ending.clone(), ..Result2::default() },
                         },
                         None => single_row(s, a, description)?,
                         Some(n) => several_rows(s, a, n as usize, description)?,
                     };
-                    if (n.is_some() || s.oracle.is_some()) && !s.into.is_empty() && !is_rowset && result.ending.code >= 0 {
+                    if (n.is_some() || s.oracle.is_some()) && (!s.into.is_empty() || s.into_ansi.is_some()) && !is_rowset && result.ending.code >= 0 {
                         // That of Oracle and HiRDB is for all which were fetched so far; with
                         // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
@@ -796,6 +871,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Result2 { count: r.count.or(count), ..r }
             }),
             _ => match answer {
+                Ok(a) if s.into_ansi.is_some() => Ok(Result2 { rows: a.rows.as_deref().map(<[Vec<Cell>]>::to_vec).unwrap_or_default(), ending: a.ending.clone(), ..Result2::default() }),
                 Ok(Answer { rows: Some(_), line, .. }) => {
                     wrong(format!("the answer in line {line} of the description of the input has rows, but this statement does not get any: {}", short(&s.text)))
                 }
@@ -1362,7 +1438,7 @@ fn find_answer<'d, P>(
         let is_own = a.fits(&own) || a.fits(&uncounted);
         let is_other = other_words.as_ref().is_some_and(|t| a.fits(t));
         // The rows of a query are not for DESCRIBE, nor are its columns for OPEN.
-        match (s.describes.is_some(), a.columns.is_some()) {
+        match (s.describes.is_some() || s.describes_ansi.is_some(), a.columns.is_some()) {
             (true, true) | (false, false) => is_own || is_other,
             (true, false) => is_own && a.rows.is_none(),
             (false, true) => false,
@@ -1405,4 +1481,834 @@ fn find_answer<'d, P>(
 /// Pro*COBOL, or +100 (Pro*COBOL Programmer's Guide 10.2, 14-14).
 fn not_found<P>(description: &Description, s: &Sql<P>) -> i32 {
     description.not_found.unwrap_or(s.oracle.map_or(100, |o| o.end_of_fetch))
+}
+
+// -- ANSI dynamic SQL of Pro*COBOL ---------------------------------------------
+
+/// A descriptor of ANSI dynamic SQL, which the session keeps (Pro*COBOL Programmer's Guide
+/// 10.2, chapter 10).
+struct AnsiArea<P> {
+    /// WITH MAX of ALLOCATE DESCRIPTOR.
+    most: i64,
+    /// The array size of FOR n of ALLOCATE DESCRIPTOR, if it had one.
+    array: Option<i64>,
+    /// COUNT.
+    count: i64,
+    items: Vec<AnsiEntry<P>>,
+}
+
+struct AnsiEntry<P> {
+    kind: Option<i32>,
+    length: Option<i64>,
+    octet_length: Option<i64>,
+    precision: Option<i64>,
+    scale: Option<i64>,
+    nullable: Option<i64>,
+    name: Option<String>,
+    character_set: Option<String>,
+    national: Option<i64>,
+    internal_length: Option<i64>,
+    /// What SET DESCRIPTOR put there: a copy of the values of the host variable when it was
+    /// set, or the host variable itself, which may be a table.
+    data: Option<AnsiData<P>>,
+    indicator: Option<AnsiNumber<P>>,
+    returned_length: Option<Host<P>>,
+    /// What a FETCH put there, which GET DESCRIPTOR gets: one for each row.
+    fetched: Vec<Fetched>,
+}
+
+enum AnsiData<P> {
+    Value(Host<P>, Vec<Option<String>>),
+    Ref(Host<P>),
+}
+
+enum AnsiNumber<P> {
+    Value(Vec<i64>),
+    Ref(Host<P>),
+}
+
+/// What a FETCH put into an item.
+#[derive(Clone)]
+enum Fetched {
+    Null,
+    Value {
+        value: Value,
+        /// What INDICATOR gives: 0, or the length of the value in the database if it was cut.
+        indicator: i64,
+        /// What RETURNED_LENGTH gives, for the types for which it is defined.
+        returned_length: Option<i64>,
+    },
+}
+
+impl<P> Default for AnsiEntry<P> {
+    fn default() -> AnsiEntry<P> {
+        AnsiEntry {
+            kind: None,
+            length: None,
+            octet_length: None,
+            precision: None,
+            scale: None,
+            nullable: None,
+            name: None,
+            character_set: None,
+            national: None,
+            internal_length: None,
+            data: None,
+            indicator: None,
+            returned_length: None,
+            fetched: Vec::new(),
+        }
+    }
+}
+
+impl<P> AnsiEntry<P> {
+    /// How many elements the data, the indicator or the returned length of the item has, if it
+    /// has any.
+    fn elements(&self, item: AnsiItem) -> Option<i64> {
+        let of = |h: &Host<P>| h.occurs.map(|n| n as i64);
+        match item {
+            AnsiItem::Data => match &self.data {
+                Some(AnsiData::Value(_, v)) => Some(v.len() as i64),
+                Some(AnsiData::Ref(h)) => of(h),
+                None => None,
+            },
+            AnsiItem::Indicator => match &self.indicator {
+                Some(AnsiNumber::Value(v)) => Some(v.len() as i64),
+                Some(AnsiNumber::Ref(h)) => of(h),
+                None => None,
+            },
+            AnsiItem::ReturnedLength => self.returned_length.as_ref().and_then(of),
+            _ => None,
+        }
+    }
+
+    /// Whether what varies from row to row has `n` elements, as a statement with FOR n wants
+    /// (10-7).
+    fn fits(&self, n: i64, what: &str) -> Done<()> {
+        for item in [AnsiItem::Data, AnsiItem::Indicator, AnsiItem::ReturnedLength] {
+            if let Some(size) = self.elements(item).filter(|size| *size != n) {
+                let text = format!("not supported: {what}, as its {} has {size} elements, but there are {n}: the manual says that the sizes must be the same (Pro*COBOL Programmer's Guide 10.2, 10-7)", ansi_item_name(item));
+                return wrong(text);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What a FETCH puts into the row `i` of an item, or into its only row.
+fn ansi_put<P>(entry: &mut AnsiEntry<P>, fetched: Fetched, i: usize, is_array: bool) {
+    if is_array {
+        if entry.fetched.len() <= i {
+            entry.fetched.resize(i + 1, Fetched::Null);
+        }
+        entry.fetched[i] = fetched;
+    } else {
+        entry.fetched = vec![fetched];
+    }
+}
+
+/// The place of the element `at` of a host variable for a number.
+fn ansi_place<P: Occurrence>(h: &Host<P>, at: u64) -> P {
+    match h.occurrence(at).value {
+        HostValue::Item(p) => p,
+        HostValue::Varying { length, .. } => length,
+    }
+}
+
+fn ansi_number(n: i64) -> Value {
+    Value::Number(Decimal::new(n as i128, 0))
+}
+
+fn ansi_not_set(what: &str) -> Wrong {
+    Wrong::Text(format!("not supported: {what}, which is not set"))
+}
+
+/// The name of an item of a descriptor, as the manual writes it.
+fn ansi_item_name(item: AnsiItem) -> &'static str {
+    match item {
+        AnsiItem::Type => "TYPE",
+        AnsiItem::Length => "LENGTH",
+        AnsiItem::OctetLength => "OCTET_LENGTH",
+        AnsiItem::ReturnedLength => "RETURNED_LENGTH",
+        AnsiItem::ReturnedOctetLength => "RETURNED_OCTET_LENGTH",
+        AnsiItem::Precision => "PRECISION",
+        AnsiItem::Scale => "SCALE",
+        AnsiItem::Nullable => "NULLABLE",
+        AnsiItem::Indicator => "INDICATOR",
+        AnsiItem::Data => "DATA",
+        AnsiItem::Name => "NAME",
+        AnsiItem::CharacterSetName => "CHARACTER_SET_NAME",
+        AnsiItem::NationalCharacter => "NATIONAL_CHARACTER",
+        AnsiItem::InternalLength => "INTERNAL_LENGTH",
+    }
+}
+
+/// The bind variables of the text of a statement: those of the statement itself, and those after
+/// RETURNING ... INTO, which the INTO descriptor of EXECUTE and OPEN gets (10-17, 10-18). A
+/// question mark has no name. A colon in a string, in a quoted name or in a comment is not one.
+/// The last is whether there is one between RETURNING and INTO, where the manual has none.
+fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
+    let b: Vec<char> = text.chars().collect();
+    let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
+    let mut inputs = Vec::new();
+    let mut outputs = Vec::new();
+    let mut strange = false;
+    let mut returning = false;
+    let mut into = false;
+    let mut depth = 0usize;
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            quote @ ('\'' | '"') => {
+                i += 1;
+                while i < b.len() {
+                    if b[i] == quote {
+                        if b.get(i + 1) == Some(&quote) {
+                            i += 2;
+                            continue;
+                        }
+                        i += 1;
+                        break;
+                    }
+                    i += 1;
+                }
+            }
+            '-' if b.get(i + 1) == Some(&'-') => {
+                while i < b.len() && b[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if b.get(i + 1) == Some(&'*') => {
+                i += 2;
+                while i + 1 < b.len() && !(b[i] == '*' && b[i + 1] == '/') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            '(' => {
+                depth += 1;
+                i += 1;
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                i += 1;
+            }
+            ':' if b.get(i + 1).is_some_and(|c| c.is_ascii_alphabetic() || matches!(c, '_' | '$' | '#')) => {
+                let mut end = i + 1;
+                while end < b.len() && is_word(b[end]) {
+                    end += 1;
+                }
+                let name: String = b[i + 1..end].iter().collect::<String>().trim_end_matches('-').to_string();
+                if into {
+                    outputs.push(Some(name));
+                } else if returning {
+                    strange = true;
+                } else {
+                    inputs.push(Some(name));
+                }
+                i = end;
+            }
+            '?' => {
+                if into {
+                    outputs.push(None);
+                } else if returning {
+                    strange = true;
+                } else {
+                    inputs.push(None);
+                }
+                i += 1;
+            }
+            c if c.is_ascii_alphabetic() || c == '_' => {
+                let mut end = i;
+                while end < b.len() && (b[end].is_ascii_alphanumeric() || b[end] == '_') {
+                    end += 1;
+                }
+                let word: String = b[i..end].iter().collect::<String>().to_uppercase();
+                if depth == 0 && (word == "RETURNING" || word == "RETURN") {
+                    returning = true;
+                }
+                if depth == 0 && returning && word == "INTO" {
+                    into = true;
+                }
+                i = end;
+            }
+            _ => i += 1,
+        }
+    }
+    (inputs, outputs, strange)
+}
+
+impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// The key of a descriptor in the session: by its scope and its name.
+    fn ansi_key(&self, d: &AnsiDescriptor<M::Place>) -> Done<(Option<usize>, String)> {
+        let name = self.dynamic_text(&d.name)?;
+        if name.contains(PART) {
+            return wrong(format!("not supported: the name of a descriptor is not known: {name}"));
+        }
+        Ok((if d.global { None } else { Some(self.program.source) }, name))
+    }
+
+    /// Takes the descriptor out of the session, to put it back after.
+    fn ansi_area(&mut self, key: &(Option<usize>, String)) -> Done<AnsiArea<M::Place>> {
+        self.session.descriptors.remove(key).map_or_else(|| wrong(format!("the descriptor {} is not allocated", key.1)), Ok)
+    }
+
+    /// COUNT of a descriptor.
+    fn ansi_count(&self, d: &AnsiDescriptor<M::Place>) -> Done<i64> {
+        let key = self.ansi_key(d)?;
+        self.session.descriptors.get(&key).map(|a| a.count).ok_or_else(|| Wrong::Text(format!("the descriptor {} is not allocated", key.1)))
+    }
+
+    /// Whether the descriptor was allocated for that many elements (10-7).
+    fn ansi_array(&self, area: &AnsiArea<M::Place>, a: i64, what: &str) -> Done<()> {
+        match area.array {
+            Some(most) if (1..=most).contains(&a) => Ok(()),
+            Some(most) => wrong(format!("not supported: {what} with FOR {a}, as the descriptor was allocated for {most} (Pro*COBOL Programmer's Guide 10.2, 10-7)")),
+            None => wrong(format!("not supported: {what} with FOR {a}, as the descriptor was allocated without FOR (Pro*COBOL Programmer's Guide 10.2, 10-7)")),
+        }
+    }
+
+    /// The number in a host variable for a number of a descriptor.
+    fn ansi_host_number(&self, h: &Host<M::Place>) -> Done<i64> {
+        self.sql_number(&SqlNumber::Host(h.clone()))
+    }
+
+    /// ALLOCATE, DEALLOCATE, SET and GET DESCRIPTOR.
+    fn ansi_statement(&mut self, s: &Sql<M::Place>) -> Done<Result2> {
+        let ok = Result2::default();
+        match &s.action {
+            SqlAction::AllocateDescriptor { name, most, array } => {
+                let key = self.ansi_key(name)?;
+                if self.session.descriptors.contains_key(&key) {
+                    return wrong(format!("not supported: ALLOCATE DESCRIPTOR of {}, which is allocated already: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-10)", key.1));
+                }
+                let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
+                if array.is_some_and(|a| a < 1) {
+                    return wrong(format!("not supported: ALLOCATE DESCRIPTOR {} with FOR {array:?}, which has to be at least 1", key.1));
+                }
+                self.session.descriptors.insert(key, AnsiArea { most: *most, array, count: 0, items: Vec::new() });
+                Ok(ok)
+            }
+            SqlAction::DeallocateDescriptor { name } => {
+                let key = self.ansi_key(name)?;
+                if self.session.descriptors.remove(&key).is_none() {
+                    return wrong(format!("not supported: DEALLOCATE DESCRIPTOR of {}, which is not allocated: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1));
+                }
+                Ok(ok)
+            }
+            SqlAction::SetDescriptor { name, set } => {
+                let key = self.ansi_key(name)?;
+                let mut area = self.ansi_area(&key)?;
+                let r = self.ansi_set(&key, &mut area, set);
+                self.session.descriptors.insert(key, area);
+                r?;
+                Ok(ok)
+            }
+            SqlAction::GetDescriptor { name, get } => {
+                let key = self.ansi_key(name)?;
+                let area = self.ansi_area(&key)?;
+                let r = self.ansi_get(s, &key, &area, get);
+                self.session.descriptors.insert(key, area);
+                r
+            }
+            _ => unreachable!("it is a statement of a descriptor"),
+        }
+    }
+
+    /// What SET DESCRIPTOR sets.
+    fn ansi_set(&mut self, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
+        match set {
+            AnsiSet::Count(number) => {
+                let n = self.sql_number(number)?;
+                if n < 0 || n > area.most {
+                    return wrong(format!("not supported: SET DESCRIPTOR {} COUNT = {n}, as it must be from 0 to the {} of WITH MAX (Pro*COBOL Programmer's Guide 10.2, 10-10)", key.1, area.most));
+                }
+                area.count = n;
+                area.items.resize_with(n as usize, AnsiEntry::default);
+            }
+            AnsiSet::Value { number, array, items } => {
+                let n = self.sql_number(number)?;
+                if n < 1 || n > area.count {
+                    return wrong(format!("not supported: SET DESCRIPTOR {} VALUE {n}, as the manual does not tell what happens when it is not from 1 to COUNT {} (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1, area.count));
+                }
+                let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
+                let what = format!("SET DESCRIPTOR {} VALUE {n}", key.1);
+                if let Some(a) = array {
+                    self.ansi_array(area, a, &what)?;
+                }
+                let count = array.unwrap_or(1) as u64;
+                let entry = &mut area.items[(n - 1) as usize];
+                for (item, is_ref, host) in items {
+                    match item {
+                        AnsiItem::Type => entry.kind = Some(self.ansi_host_number(host)? as i32),
+                        AnsiItem::Length => entry.length = Some(self.ansi_host_number(host)?),
+                        AnsiItem::Precision => entry.precision = Some(self.ansi_host_number(host)?),
+                        AnsiItem::Scale => entry.scale = Some(self.ansi_host_number(host)?),
+                        AnsiItem::NationalCharacter => entry.national = Some(self.ansi_host_number(host)?),
+                        AnsiItem::CharacterSetName => entry.character_set = Some(self.host_text(&host.value)?),
+                        AnsiItem::Data => {
+                            entry.data = Some(if *is_ref {
+                                AnsiData::Ref(host.clone())
+                            } else {
+                                let mut values = Vec::new();
+                                for at in 1..=count {
+                                    values.push(self.host_value(&host.occurrence(at))?);
+                                }
+                                AnsiData::Value(host.clone(), values)
+                            })
+                        }
+                        AnsiItem::Indicator => {
+                            entry.indicator = Some(if *is_ref {
+                                AnsiNumber::Ref(host.clone())
+                            } else {
+                                let mut values = Vec::new();
+                                for at in 1..=count {
+                                    values.push(self.ansi_host_number(&host.occurrence(at))?);
+                                }
+                                AnsiNumber::Value(values)
+                            })
+                        }
+                        AnsiItem::ReturnedLength => entry.returned_length = Some(host.clone()),
+                        _ => unreachable!("the IR leaves out what cannot be set"),
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// What GET DESCRIPTOR gets, and how the statement ends.
+    fn ansi_get(&mut self, s: &Sql<M::Place>, key: &(Option<usize>, String), area: &AnsiArea<M::Place>, get: &AnsiGet<M::Place>) -> Done<Result2> {
+        let o = s.oracle.unwrap_or_default();
+        let ok = Result2::default();
+        match get {
+            AnsiGet::Count(h) => {
+                self.set_host(h, &ansi_number(area.count))?;
+                Ok(ok)
+            }
+            AnsiGet::Value { number, array, items } => {
+                let n = self.sql_number(number)?;
+                if n < 1 {
+                    return wrong(format!("not supported: GET DESCRIPTOR {} VALUE {n}, as the manual says that the number must be greater than 0, but not what happens if it is not (Pro*COBOL Programmer's Guide 10.2, 10-11)", key.1));
+                }
+                // "If item_number is greater than COUNT, the 'no data found' condition is returned" (10-11).
+                if n > area.count {
+                    return Ok(Result2 { ending: Ending { code: not_found(self.description, s), state: Some("02000".into()), ..Ending::default() }, ..Result2::default() });
+                }
+                let array = array.as_ref().map(|a| self.sql_number(a)).transpose()?;
+                if let Some(a) = array {
+                    self.ansi_array(area, a, &format!("GET DESCRIPTOR {} VALUE {n}", key.1))?;
+                }
+                let count = array.unwrap_or(1) as u64;
+                let entry = &area.items[(n - 1) as usize];
+                let asks_indicator = items.iter().any(|(i, _)| *i == AnsiItem::Indicator);
+                for (item, host) in items {
+                    let what = format!("{} of VALUE {n} of the descriptor {}", ansi_item_name(*item), key.1);
+                    match array {
+                        Some(a) => entry.fits(a, &what)?,
+                        None => entry.fits(1, &what)?,
+                    }
+                    for at in 1..=count {
+                        let h = if host.occurs.is_some() { host.occurrence(at) } else { host.clone() };
+                        let name = if count > 1 { format!("GET DESCRIPTOR {} VALUE {n} {} of the element {at}", key.1, ansi_item_name(*item)) } else { format!("GET DESCRIPTOR {} VALUE {n} {}", key.1, ansi_item_name(*item)) };
+                        if let Some(r) = self.ansi_get_item(s, o, entry, *item, &h, entry.fetched.get(at as usize - 1), asks_indicator, &name)? {
+                            return Ok(r);
+                        }
+                    }
+                }
+                Ok(ok)
+            }
+        }
+    }
+
+    /// What GET DESCRIPTOR gets for one element of an item. `Some` if the statement ends so.
+    #[allow(clippy::too_many_arguments)]
+    fn ansi_get_item(&mut self, s: &Sql<M::Place>, o: OracleOptions, entry: &AnsiEntry<M::Place>, item: AnsiItem, host: &Host<M::Place>, fetched: Option<&Fetched>, asks_indicator: bool, what: &str) -> Done<Option<Result2>> {
+        let number = |v: Option<i64>| v.map(ansi_number).ok_or_else(|| ansi_not_set(what));
+        match item {
+            AnsiItem::Type => {
+                let v = number(entry.kind.map(i64::from))?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::Length => {
+                let v = number(entry.length)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::OctetLength => {
+                let v = number(entry.octet_length)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::Precision => {
+                let v = number(entry.precision)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::Scale => {
+                let v = number(entry.scale)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::Nullable => {
+                let v = number(entry.nullable)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::NationalCharacter => {
+                let v = number(entry.national)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::InternalLength => {
+                let v = number(entry.internal_length)?;
+                self.set_host(host, &v)?;
+            }
+            AnsiItem::Name => {
+                let v = entry.name.clone().ok_or_else(|| ansi_not_set(what))?;
+                self.set_host(host, &Value::Text(v))?;
+            }
+            AnsiItem::CharacterSetName => {
+                let v = entry.character_set.clone().ok_or_else(|| ansi_not_set(what))?;
+                self.set_host(host, &Value::Text(v))?;
+            }
+            AnsiItem::Indicator => {
+                let v = match fetched {
+                    Some(Fetched::Null) => -1,
+                    Some(Fetched::Value { indicator, .. }) => *indicator,
+                    None => match &entry.indicator {
+                        Some(AnsiNumber::Value(v)) => v.first().copied().unwrap_or(0),
+                        Some(AnsiNumber::Ref(h)) => self.number(&ansi_place(h, 1))?.to_integer().and_then(|n| i64::try_from(n).ok()).unwrap_or(0),
+                        None => return Err(ansi_not_set(what)),
+                    },
+                };
+                self.set_host(host, &ansi_number(v))?;
+            }
+            AnsiItem::Data => match fetched {
+                // "If data = NULL, but the indicator was not requested, an error is generated at runtime" (10-12).
+                Some(Fetched::Null) if !asks_indicator => return Ok(Some(self.null_without_indicator(s)?)),
+                Some(Fetched::Null) => {}
+                Some(Fetched::Value { value, .. }) => {
+                    if matches!(entry.data, Some(AnsiData::Ref(_))) {
+                        return wrong(format!("not supported: {what}, as the item has REF DATA, which has the value in its host variable already (Pro*COBOL Programmer's Guide 10.2, 10-6)"));
+                    }
+                    self.ansi_external(o, what, host, entry)?;
+                    self.set_host(host, value)?;
+                }
+                None => return wrong(format!("not supported: {what} before a FETCH")),
+            },
+            AnsiItem::ReturnedLength | AnsiItem::ReturnedOctetLength => {
+                let v = match fetched {
+                    Some(Fetched::Value { returned_length, .. }) => returned_length.ok_or_else(|| {
+                        Wrong::Text(format!("not supported: {what}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)"))
+                    })?,
+                    _ => return wrong(format!("not supported: {what} before a FETCH")),
+                };
+                self.set_host(host, &ansi_number(v))?;
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether the TYPE and the LENGTH of an item are those of the host variable of its data,
+    /// as Table 11-2 on page 11-12 and the datatypes of chapter 4 have them. Without them, which
+    /// only TYPE_CODE=ORACLE allows (10-3), they are those of the host variable. The type code
+    /// is that of Oracle, and the length that of the data.
+    fn ansi_external(&self, o: OracleOptions, what: &str, host: &Host<M::Place>, entry: &AnsiEntry<M::Place>) -> Done<(i32, usize)> {
+        let no = |why: String| wrong(format!("not supported: {what}, as {why}"));
+        let HostValue::Item(p) = &host.value else { return no("it is a VARCHAR, which is not supported".into()) };
+        let size = self.m.bytes(p)?.len();
+        let (is_text, is_binary, is_packed, is_floating, is_display) = match self.m.kind(p) {
+            Kind::Text | Kind::RightText => (true, false, false, false, false),
+            Kind::Number(n) => (
+                false,
+                matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. }) && n.scale == 0 && matches!(size, 2 | 4 | 8),
+                n.repr == Repr::Packed,
+                false,
+                n.repr == Repr::Zoned(SignPlace::Leading),
+            ),
+            Kind::Floating(_) => (false, false, false, true, false),
+            _ => (false, false, false, false, false),
+        };
+        let code = match (o.type_code_ansi, entry.kind) {
+            (true, None) => return no("TYPE is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)".into()),
+            (false, None) => {
+                if is_text {
+                    96
+                } else if is_binary {
+                    3
+                } else if is_packed {
+                    7
+                } else if is_floating {
+                    4
+                } else if is_display {
+                    91
+                } else {
+                    return no("TYPE is not set, and it cannot be derived from the host variable".into());
+                }
+            }
+            (true, Some(c)) if c > 0 => match c {
+                1 if is_text => 1,
+                4 if is_binary => 3,
+                3 if is_packed => 7,
+                6 if is_floating => 4,
+                1 => return no("CHARACTER (1) is for a character string".into()),
+                4 => return no("INTEGER (4) is for a binary integer of 2, 4 or 8 bytes".into()),
+                3 => return no("DECIMAL (3) is for COMP-3".into()),
+                6 => return no("FLOAT (6) is for COMP-1 or COMP-2".into()),
+                2 | 5 | 7 | 8 | 9 | 12 => return no(format!("the manual does not say which COBOL datatype the ANSI type {c} of Table 10-1 on page 10-3 is for")),
+                _ => return no(format!("{c} is not a type code of Table 10-1 on page 10-3")),
+            },
+            (_, Some(c)) => {
+                let c = if o.type_code_ansi { c.checked_neg().unwrap_or(0) } else { c };
+                match c {
+                    1 if o.mode != Mode::Ansi => return no("VARCHAR2 (1) is for PIC X(n) when MODE=ANSI (Table 11-2 on page 11-12)".into()),
+                    1 | 8 | 11 | 96 if is_text => c,
+                    3 if is_binary => 3,
+                    7 if is_packed => 7,
+                    4 if is_floating => 4,
+                    91 if is_display => 91,
+                    1 | 8 | 11 | 96 => return no(format!("the Oracle type {c} is for PIC X(n) (Table 11-2 on page 11-12)")),
+                    3 => return no("INTEGER (3) is for PIC S9(n) COMP or COMP-5, of 2, 4 or 8 bytes".into()),
+                    7 => return no("DECIMAL (7) is for COMP-3".into()),
+                    4 => return no("FLOAT (4) is for COMP-1 or COMP-2".into()),
+                    91 => return no("DISPLAY (91) is for a number with a sign of its own before it".into()),
+                    2 => return no("NUMBER (2) has the internal format of Oracle, which no COBOL datatype has (page 4-7)".into()),
+                    5 | 97 => return no(format!("the Oracle type {c} is for an EXEC SQL VAR statement only (Table 11-2 on page 11-12)")),
+                    6 | 9 | 12 | 15 | 23 | 24 | 94 | 95 => return no(format!("the Oracle type {c} is not supported for the data of a descriptor")),
+                    68 => return no("UNSIGNED (68) is not supported (Table 11-2 on page 11-12)".into()),
+                    _ => return no(format!("{c} is not a type code of Table 11-2 on page 11-12")),
+                }
+            }
+        };
+        let length = match entry.length {
+            Some(l) if l == size as i64 => size,
+            Some(l) => return no(format!("LENGTH is {l}, but the host variable has {size} bytes")),
+            None if o.type_code_ansi => return no("LENGTH is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)".into()),
+            None => size,
+        };
+        Ok((code, length))
+    }
+
+    /// The values of the items of a descriptor, for the bind variables of a statement, by their
+    /// names. `None` for NULL. `rows`: FOR n of the statement.
+    fn ansi_values(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>, text: &str, names: &[Option<String>], rows: Option<i64>) -> Done<Vec<(String, Option<String>)>> {
+        let key = self.ansi_key(d)?;
+        let area = self.session.descriptors.get(&key).map_or_else(|| wrong(format!("the descriptor {} is not allocated", key.1)), Ok)?;
+        if names.len() as i64 != area.count {
+            return wrong(format!("not supported: {} has {} bind variables, but the descriptor {} has COUNT {}: the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)", short(text), names.len(), key.1, area.count));
+        }
+        let mut out = Vec::new();
+        for (i, (entry, name)) in area.items.iter().zip(names).enumerate() {
+            let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
+            let Some(data) = &entry.data else { return Err(ansi_not_set(&what)) };
+            let host = match data {
+                AnsiData::Value(h, _) | AnsiData::Ref(h) => h,
+            };
+            self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            let count = match rows {
+                Some(a) => {
+                    self.ansi_array(area, a, &what)?;
+                    entry.fits(a, &what)?;
+                    a
+                }
+                None => {
+                    entry.fits(1, &what)?;
+                    1
+                }
+            };
+            for at in 1..=count as u64 {
+                let value = match data {
+                    AnsiData::Value(_, v) => v.get(at as usize - 1).cloned().flatten(),
+                    AnsiData::Ref(h) => self.host_value(&h.occurrence(at))?,
+                };
+                let is_null = match &entry.indicator {
+                    Some(AnsiNumber::Value(v)) => v.get(at as usize - 1).is_some_and(|n| *n < 0),
+                    Some(AnsiNumber::Ref(h)) => self.number(&ansi_place(h, at))?.is_negative(),
+                    None => false,
+                };
+                let name = match (name, count) {
+                    (Some(n), 1) => n.clone(),
+                    (Some(n), _) => format!("{n}({at})"),
+                    (None, 1) => format!("?{}", i + 1),
+                    (None, _) => format!("?{}({at})", i + 1),
+                };
+                out.push((name, if is_null { None } else { value }));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Puts rows into the items of a descriptor. `false` if a NULL has no indicator, as for a
+    /// host variable. `array`: FOR n of the statement. `returning`: it is the INTO descriptor of a statement
+    /// with RETURNING, whose DATA must have REF (10-14).
+    fn ansi_put_rows(&mut self, s: &Sql<M::Place>, o: OracleOptions, d: &AnsiDescriptor<M::Place>, rows: &[Vec<Cell>], array: Option<i64>, returning: bool) -> Done<bool> {
+        let key = self.ansi_key(d)?;
+        let mut area = self.ansi_area(&key)?;
+        let r = (|| -> Done<bool> {
+            if let Some(a) = array {
+                self.ansi_array(&area, a, &format!("the descriptor {}", key.1))?;
+                if rows.len() as i64 > a {
+                    return wrong(format!("not supported: {} rows for the descriptor {}, which has FOR {a}: {}", rows.len(), key.1, short(&s.text)));
+                }
+            }
+            // What the data of each item is for, which does not change from row to row.
+            let mut kinds = Vec::new();
+            for (j, entry) in area.items.iter().enumerate() {
+                let what = format!("the DATA of VALUE {} of the descriptor {}", j + 1, key.1);
+                let Some(host) = entry.data.as_ref().map(|d| match d {
+                    AnsiData::Value(h, _) | AnsiData::Ref(h) => h,
+                }) else {
+                    return Err(ansi_not_set(&what));
+                };
+                if returning && matches!(entry.data, Some(AnsiData::Value(..))) {
+                    return wrong(format!("not supported: {what}, as a DML returning clause requires the REF form of SET DESCRIPTOR (Pro*COBOL Programmer's Guide 10.2, 10-14)"));
+                }
+                kinds.push(self.ansi_external(o, &what, &host.occurrence(1), entry)?);
+                match array {
+                    Some(a) => entry.fits(a, &what)?,
+                    None => entry.fits(1, &what)?,
+                }
+            }
+            for (i, row) in rows.iter().enumerate() {
+                let at = if array.is_some() { i as u64 + 1 } else { 1 };
+                if row.len() as i64 != area.count {
+                    return wrong(format!("a row in the description of the input has {} values, but the descriptor {} has COUNT {}: {}", row.len(), key.1, area.count, short(&s.text)));
+                }
+                for (j, (entry, cell)) in area.items.iter_mut().zip(row).enumerate() {
+                    let (code, length) = kinds[j];
+                    if matches!(cell, Cell::Null) && entry.indicator.is_none() {
+                        // As for a host variable without an indicator.
+                        if !o.unsafe_null {
+                            return Ok(false);
+                        }
+                        if let Some(AnsiData::Ref(h)) = &entry.data {
+                            let p = ansi_place(h, at);
+                            let why = "a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)";
+                            self.m.not_known(&p, why)?;
+                        }
+                        ansi_put(entry, Fetched::Null, i, array.is_some());
+                        continue;
+                    }
+                    match cell {
+                        Cell::Null => {
+                            ansi_put(entry, Fetched::Null, i, array.is_some());
+                            if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
+                                let p = ansi_place(h, at);
+                                self.set_place(&p, &ansi_number(-1))?;
+                            }
+                        }
+                        Cell::Value(v) => {
+                            let text = match v {
+                                Value::Text(t) => Some(t),
+                                _ => None,
+                            };
+                            let is_cut = text.is_some_and(|t| t.len() > length);
+                            // "It is undefined for fixed-length character types" (10-12, 10-19).
+                            let returned_length = matches!(code, 1 | 8).then(|| text.map(|t| t.len() as i64)).flatten().filter(|_| !is_cut);
+                            if let Some(h) = &entry.returned_length {
+                                let Some(n) = returned_length else {
+                                    return wrong(format!("not supported: RETURNED_LENGTH of VALUE {} of the descriptor {}, as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)", j + 1, key.1));
+                                };
+                                let p = ansi_place(h, at);
+                                self.set_place(&p, &ansi_number(n))?;
+                            }
+                            if let Some(AnsiData::Ref(h)) = &entry.data {
+                                let h = h.occurrence(at);
+                                let indicated = match self.fitted(s, &h, v)? {
+                                    Some((cut, length)) => {
+                                        self.set_host(&h, &cut)?;
+                                        self.truncated = true;
+                                        length
+                                    }
+                                    None => {
+                                        self.set_host(&h, v)?;
+                                        0
+                                    }
+                                };
+                                if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
+                                    let p = ansi_place(h, at);
+                                    self.set_place(&p, &ansi_number(indicated as i64))?;
+                                }
+                                ansi_put(entry, Fetched::Value { value: v.clone(), indicator: indicated as i64, returned_length }, i, array.is_some());
+                            } else {
+                                // The value is kept for GET DESCRIPTOR, cut to the length of the item.
+                                let value = match (text, is_cut) {
+                                    (Some(t), true) => {
+                                        let mut end = 0;
+                                        for (at, c) in t.char_indices() {
+                                            if at + c.len_utf8() > length {
+                                                break;
+                                            }
+                                            end = at + c.len_utf8();
+                                        }
+                                        self.truncated = true;
+                                        Value::Text(t[..end].to_string())
+                                    }
+                                    _ => v.clone(),
+                                };
+                                let indicator = if is_cut { text.map_or(0, |t| t.len() as i64) } else { 0 };
+                                if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
+                                    let p = ansi_place(h, at);
+                                    self.set_place(&p, &ansi_number(indicator))?;
+                                }
+                                ansi_put(entry, Fetched::Value { value, indicator, returned_length }, i, array.is_some());
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(true)
+        })();
+        self.session.descriptors.insert(key, area);
+        r
+    }
+
+    /// What DESCRIBE INPUT | OUTPUT puts into a descriptor (Pro*COBOL Programmer's Guide 10.2,
+    /// 10-15, 10-16).
+    fn ansi_describe(&mut self, s: &Sql<M::Place>, d: &AnsiDescriptor<M::Place>, is_input: bool, text: &str, columns: Option<&[Column]>) -> Done<()> {
+        let key = self.ansi_key(d)?;
+        let mut area = self.ansi_area(&key)?;
+        let r = (|| -> Done<()> {
+            let items: Vec<AnsiEntry<M::Place>> = if is_input {
+                // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
+                let (names, outputs, strange) = binds(text);
+                if !outputs.is_empty() || strange {
+                    return wrong(format!("not supported: DESCRIBE INPUT of {}, which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)", short(text)));
+                }
+                names.into_iter().map(|name| AnsiEntry { name, ..AnsiEntry::default() }).collect()
+            } else {
+                let Some(columns) = columns else {
+                    return wrong(format!("the description of the input needs an answer with `columns` for {}", short(&s.text)));
+                };
+                let mut items = Vec::new();
+                for c in columns {
+                    let Some(o) = &c.oracle else {
+                        return wrong(format!("the description of the input needs `oracle-type` and `oracle-length` for the column {} of {}", c.name, short(&s.text)));
+                    };
+                    // "The default size is set at 128" (10-20).
+                    let name: String = c.name.chars().scan(0, |size, c| {
+                        *size += c.len_utf8();
+                        (*size <= 128).then_some(c)
+                    }).collect();
+                    items.push(AnsiEntry {
+                        kind: Some(o.kind),
+                        length: Some(o.length),
+                        octet_length: o.octet_length,
+                        precision: o.precision,
+                        scale: o.scale,
+                        nullable: o.nullable,
+                        name: Some(name),
+                        character_set: o.character_set.clone(),
+                        national: o.national,
+                        internal_length: o.internal_length,
+                        ..AnsiEntry::default()
+                    });
+                }
+                items
+            };
+            if items.len() as i64 > area.most {
+                return wrong(format!("not supported: {} items for the descriptor {}, which has WITH MAX {} (Pro*COBOL Programmer's Guide 10.2, 10-10)", items.len(), key.1, area.most));
+            }
+            area.count = items.len() as i64;
+            area.items = items;
+            Ok(())
+        })();
+        self.session.descriptors.insert(key, area);
+        r
+    }
 }

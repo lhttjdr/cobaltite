@@ -184,6 +184,27 @@ pub struct Column {
     pub length: i32,
     /// For a string column, what DESCRIBE puts into SQLDATA.
     pub ccsid: Option<u16>,
+    /// For Pro*COBOL: what DESCRIBE OUTPUT of ANSI dynamic SQL tells about the column.
+    pub oracle: Option<OracleColumn>,
+}
+
+/// What DESCRIBE OUTPUT of ANSI dynamic SQL of Pro*COBOL tells about a column (Pro*COBOL
+/// Programmer's Guide 10.2, Table 10-4 on page 10-12).
+#[derive(Clone, Debug)]
+pub struct OracleColumn {
+    /// The type code which the database gives: an Oracle internal type with TYPE_CODE=ORACLE;
+    /// an ANSI code of Table 10-1 on page 10-3, or the negative of an Oracle code, with
+    /// TYPE_CODE=ANSI.
+    pub kind: i32,
+    /// LENGTH: in characters for NCHAR, otherwise in bytes.
+    pub length: i64,
+    pub precision: Option<i64>,
+    pub scale: Option<i64>,
+    pub nullable: Option<i64>,
+    pub octet_length: Option<i64>,
+    pub internal_length: Option<i64>,
+    pub character_set: Option<String>,
+    pub national: Option<i64>,
 }
 
 /// How an SQL statement ends.
@@ -689,9 +710,13 @@ fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
     table("with", item)?.iter().map(one).collect()
 }
 
-/// `{ name = "PRICE", type = 484, length = [7, 2] }`
+/// `{ name = "PRICE", type = 484, length = [7, 2] }`, or what Pro*COBOL tells for a column:
+/// `{ name = "PRICE", oracle-type = 2, oracle-length = 22, precision = 7, scale = 2 }`
 fn column((table, span): Entry) -> Read<Column> {
     let (mut name, mut kind, mut length, mut ccsid) = (None, None, None, None);
+    let (mut o_kind, mut o_length, mut precision, mut scale, mut nullable) = (None, None, None, None, None);
+    let (mut octet_length, mut internal_length, mut character_set, mut national) = (None, None, None, None);
+    let number = |key: &str, item: &Item| item.as_integer().ok_or_else(|| (format!("{key} must be an integer"), item.span()));
     for (key, item) in table.iter() {
         match key {
             "name" => name = Some(text(key, item)?),
@@ -705,22 +730,44 @@ fn column((table, span): Entry) -> Read<Column> {
                 None => integer(key, item)?,
             }),
             "ccsid" => ccsid = Some(item.as_integer().and_then(|n| u16::try_from(n).ok()).ok_or_else(|| ("ccsid must be an integer from 0 to 65535".to_string(), item.span()))?),
+            "oracle-type" => o_kind = Some(integer(key, item)?),
+            "oracle-length" => o_length = Some(number(key, item)?),
+            "precision" => precision = Some(number(key, item)?),
+            "scale" => scale = Some(number(key, item)?),
+            "nullable" => nullable = Some(number(key, item)?),
+            "octet-length" => octet_length = Some(number(key, item)?),
+            "internal-length" => internal_length = Some(number(key, item)?),
+            "character-set" => character_set = Some(text(key, item)?),
+            "national-character" => national = Some(number(key, item)?),
             _ => return Err(unknown(key, "a column", item)),
         }
     }
-    let (Some(name), Some(kind), Some(length)) = (name, kind, length) else {
-        return Err(("a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN".into(), span));
+    let has_oracle = o_kind.is_some() || o_length.is_some() || precision.is_some() || scale.is_some() || nullable.is_some() || octet_length.is_some() || internal_length.is_some() || national.is_some() || character_set.is_some();
+    if !has_oracle {
+        let (Some(name), Some(kind), Some(length)) = (name, kind, length) else {
+            return Err(("a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN".into(), span));
+        };
+        if (404..=413).contains(&kind) {
+            return Err(("not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA".into(), span));
+        }
+        // See "SQLDATA field of the SQLDA" in the SQL Reference of Db2 for z/OS.
+        match (is_string(kind), ccsid) {
+            (true, None) => return Err((format!("a column of the type {kind} needs ccsid, which DESCRIBE puts into SQLDATA; it is 65535 for FOR BIT DATA"), span)),
+            (false, Some(_)) => return Err((format!("ccsid is only for columns of character and graphic strings, not of the type {kind}"), span)),
+            _ => {}
+        }
+        return Ok(Column { name, kind, length, ccsid, oracle: None });
+    }
+    let Some(name) = name else {
+        return Err(("a column must have name, oracle-type and oracle-length".into(), span));
     };
-    if (404..=413).contains(&kind) {
-        return Err(("not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA".into(), span));
+    let (Some(o_kind), Some(o_length)) = (o_kind, o_length) else {
+        return Err(("a column with oracle-type must have oracle-length as well".into(), span));
+    };
+    if kind.is_some() || length.is_some() || ccsid.is_some() {
+        return Err(("a column has type, length and ccsid of Db2, or oracle-type and oracle-length of Pro*COBOL, not both".into(), span));
     }
-    // See "SQLDATA field of the SQLDA" in the SQL Reference of Db2 for z/OS.
-    match (is_string(kind), ccsid) {
-        (true, None) => return Err((format!("a column of the type {kind} needs ccsid, which DESCRIBE puts into SQLDATA; it is 65535 for FOR BIT DATA"), span)),
-        (false, Some(_)) => return Err((format!("ccsid is only for columns of character and graphic strings, not of the type {kind}"), span)),
-        _ => {}
-    }
-    Ok(Column { name, kind, length, ccsid })
+    Ok(Column { name, kind: 0, length: 0, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
 }
 
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,
