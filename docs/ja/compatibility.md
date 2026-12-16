@@ -77,7 +77,7 @@
 
 ⁵ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
-⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）の語はわかっていません。
+⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）は、表が同じなので、22 と同じ語を予約します。
 
 ⁷ GnuCOBOL と IBM のマニュアルが一致するもの。
 
@@ -117,10 +117,22 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | --- | --- |
 | IBM | 注記：その Language Reference はこれを `BY VALUE` でのみ認めている |
 | GnuCOBOL | 収まれば 4 バイトの `COMP-5`、収まらなければ 8 バイト。小数点があれば常に 8 バイトで、小数点は取り除かれる。cobc 3.2 で測定 |
-| Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負이면 `COMP`。アドレスが 8 バイトの場合は拒否されます。マニュアルは 32 ビットについてしか述べていないからです |
+| Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負なら `COMP`。アドレスが 8 バイトでも同じです：HRLHLHPDF804 のこの文には条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています |
 | NetCOBOL | 拒否：その Language Reference には `CALL` の引数に数字定数がありません |
 | COBOL2002 | `BY VALUE` のみ。そこでは 4 バイトの 2 進数。それ以外では拒否されます |
 | その他 | わかっていない：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL、ISO 規格（1985、2002、2014、2023） |
+
+### Micro Focus のパラメーター化セクション
+
+Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメーターと `RETURNING` 項目を持てます（GUID-5F718DAC、HRLHLHPDF601）。`PERFORM` が引数を与え（GUID-FF194F09 の書き方 4）、関数としても使えます（GUID-7241BE36）。10.0 と 11.0 には、これらのページも `PERFORM` の書き方 4 もありません。`check` は次を調べます：
+
+- パラメーター、`RETURNING` 項目、`DECLARE` のローカル項目の型：`BINARY-CHAR` などの `binary-*`、`FLOAT-SHORT`、`FLOAT-LONG`、`POINTER`、または `TYPEDEF`（HRLHLHPDF601、GUID-E7356F19）。ローカル項目は集団項目の `TYPEDEF` を持てません（GUID-A509BE56、9.0 から 11.0）。
+- 既定値を持つパラメーターは最後に置き、`BY VALUE` とし、その値は収まらなければなりません（HRLHLHPDF601）。
+- `PERFORM` や関数は、既定値のない各パラメーターに引数を与え、パラメーターの数より多くは与えません。各引数は `MOVE` でパラメーターに転記できるものでなければならず、`BY CONTENT` には `BY REFERENCE` のパラメーターが必要で、`BY REFERENCE` で渡すものはパラメーターの `TYPEDEF` か同じ記述を持たなければなりません。ただし 1 バイトの `PIC X` の `TYPEDEF` には任意の `PIC X` を渡せます。`RETURNING` 項目は、`PERFORM` の `RETURNING` の後の項目へ `MOVE` で転記できるものでなければなりません（GUID-7241BE36、GUID-FF194F09）。
+- パラメーター化セクションの中の段落は `PERFORM` できません（GUID-4987D1E4）。
+- `DECLARE` が宣言する名前は、そこから段落またはセクションの終わりまで有効で、パラメーターはそのセクションの中で有効です（GUID-E7356F19、GUID-A3B817EE）。ページはそれを最奥の包含ブロックと呼び、段落、セクション、メソッドをブロックとしていますが、`IF` のような文もブロックかどうかは 9.0 から 11.0 のどれも述べていません。ここではブロックではないとします。
+
+述べられておらず、調べないもの：`AS` を省いたときのパラメーターや `RETURNING` 項目の型（GUID-B798A606 の例は省いています）、引数の `BY VALUE` と `BY REFERENCE` がパラメーターと同じでなければならないのか（GUID-7241BE36）、セクションのものが優先するのか（GUID-FF194F09）、どの定数を `BY REFERENCE` で渡せるか、そして `BY VALUE` のポインター。このようなセクションは実行されません。
 
 ### プログラムが使用する製品
 
@@ -228,10 +240,10 @@ Micro Focus については、その Language Reference によります：
 - 2 進項目は `COMP-5` として渡します。パラメータは用途を除いて同じ記述を持ち、用途は `BINARY`、`COMP`、`COMP-4`、`COMP-5`、`COMP-X` のいずれかでよく、バイトはその順序で入れられます。
 - その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
-- `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負이면 `COMP` になります。パラメータは同じ記述でなければなりません。マニュアルは 64 ビットについては何も述べていません：そこではそのような定数は拒否されます。
+- `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負なら `COMP` になります。パラメータは同じ記述でなければなりません。アドレスが 8 バイトでも同じです：Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804 ではこの文に条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています。Visual COBOL と Enterprise Developer 3.0、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 では、そこに数字定数はまったく使えません。
 - NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8）。COBOL2002 には `BY VALUE` にだけ定数があり、数字の定数は 4 バイトの 2 進数です（拡張仕様編の 16.3.2、ユーザーズガイドの 17.1.3）。どちらも、それ以外では拒否されます。
-- `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます。その場合に領域の残りに何が入るかをどのページも示していないためです。
-- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`RETURNING` を持つプログラムについては IBM と同じです。
+- `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
+- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。数値でない項目は拒否されます：HRLHLHPDF804 は返されたものの型を持つとしていますが、`DIALECT"RM"` を使わない RM/COBOL プログラムについてのページ（Visual COBOL 8.0 の GUID-DE0AF376）は数値でなければならないとしており、ここにあるほかのページはそれ以上を述べていません。`RETURNING` を持つプログラムについては IBM と同じです。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、`GOBACK` と `EXIT PROGRAM` の `GIVING`、および `RETURNING` のないプログラムの `CALL ... GIVING` を拒否します。
 
@@ -347,7 +359,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。`INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
 
-Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。`INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。既定で有効な指令 `FASTINIT` では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。`REPLACING OBJECT-REFERENCE` は、オブジェクト参照が IBM についてしか実行されないため拒否され、`REPLACING FUNCTION-POINTER` はすべてについて拒否されます。IBM と GnuCOBOL についてのポインタの種類も同様に拒否されます。
+Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。`INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。既定で有効な指令 `FASTINIT` では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。ここにあるマニュアルの `FASTINIT` については HRLHLHPDF90B のその一文しかありません：その指令のページ（GUID-4ADDAE29）は Visual COBOL と Enterprise Developer 5.0 から 11.0 の目次にありますが、ページそのものはないので、上の場合は引き続き拒否されます。`REPLACING OBJECT-REFERENCE` は、オブジェクト参照が IBM についてしか実行されないため拒否され、`REPLACING FUNCTION-POINTER` はすべてについて拒否されます。IBM と GnuCOBOL についてのポインタの種類も同様に拒否されます。`FUNCTION-POINTER` の大きさはどのページも述べていないので、そのような項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0 では、予約語の表（MF12）、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` が扱わないもの、そして `PIC S9(9) COMP-5` をそれで再定義する `JSON GENERATE` の例（GUID-7D25F3CC）にしかなく、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 には C の関数ポインタしかありません。
 
 [CICS](cics.md) では、`ADDRESS OF DFHCOMMAREA` は COMMAREA のアドレスであり、`EXEC CICS ADDRESS COMMAREA` が与えるものも同様です。`LINK` が実行したプログラムの記憶域はその後なくなりますが、`GETMAIN` が与えたものはなくなりません。
 
@@ -356,6 +368,8 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CONSOLE IS CRT`、`CURSOR`、`CRT STATUS` は、`--dialect MF` で Visual COBOL 8.0 のマニュアルに従って実行されます。端末がない場合は、入力の記述に[キー](input.md#キー)が必要です。このいずれもコンパイラとは比較していません。コンパイルされたプログラム（`cobaltite compile`）もこれを実行します。
 
 サポートしているもの：`AT` と `(line, column)` による位置、複数のフィールドとしての集団、何かを消去する表意定数、色、および下記のものを除く `WITH` の後のオプション。番号で呼び出されるルーチンのうち、あるのは機能 1 の `X"AF"` だけで、これはファンクションキーを有効にします。最初は無効なので、`ACCEPT` はそれらを拒否します。
+
+`BACK` と `FORE`（あるプログラムの `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` のようなもの）は構文解析されますが、厳格モードはどの方言についても報告し、`run` は拒否します：どのマニュアルにもないからです。指令 `MS` の `ACCEPT` と `DISPLAY` のページ（HRLHLHDMSO01U908 から U911。Visual COBOL と Enterprise Developer 3.0 から 11.0 で同じ）には `BACKGROUND-COLOR` と `FOREGROUND-COLOR` しかなく、予約語の表には ACUCOBOL-GT の `GO-BACK` しかありません。Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 にはどちらの語もなく、`MS` の構文はここにない本（Net Express 3.0 の lrasyn にある「Language Reference – Additional Topics」）に任せています。`BCOLOR` と `FCOLOR` も構文ではありません：`CONTROL` 句の項目の値の中の語で、プログラムの実行時に読まれます（HRLHLHPDF509）。
 
 マニュアルが示していないもので、ここに書いたとおりに扱うもの：
 
@@ -473,7 +487,7 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 
 ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。
 
-Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。
+Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
 
 厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。ほかの方言の `FLAG` と `FLAGAS"S"` または `"E"` は拒否されます。
 

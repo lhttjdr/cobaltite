@@ -444,6 +444,7 @@ impl<'a> Lowerer<'a> {
     }
 
     fn colour(&self, n: &Rc<Tree>) -> Result<Expression> {
+        refuse_short_colour(n)?;
         let what = only(n)?;
         match self.raw(&what)? {
             Expression::Number(n) if n.scale != 0 || !(0..=15).contains(&n.value) => error(&what, "a colour has to be from 0 to 15"),
@@ -811,4 +812,18 @@ fn has_options(phrase: &Rc<Tree>) -> bool {
 
 fn piece(spot: Spot, what: What, o: &Options) -> Piece {
     Piece { spot, size: 0, what, colours: o.colours.clone(), blank: o.blank, erase: o.erase, has_bell: o.has_bell, control: o.control.clone() }
+}
+
+/// BACK and FORE in place of BACKGROUND-COLOR and FOREGROUND-COLOR, which one program has: no
+/// manual has them (Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0 to 4.0,
+/// Server Express 2.0, Object COBOL 4.1), so what they do is not known.
+pub(crate) fn refuse_short_colour(n: &Tree) -> Result<()> {
+    match n.child_tokens().iter().map(|t| upper_word(t.text())).find(|w| !w.trim().is_empty()) {
+        Some(w) if w == "BACK" || w == "FORE" => error(n, format!("not supported: {w}, which is in no manual")),
+        _ => Ok(()),
+    }
+}
+
+fn upper_word(text: &str) -> String {
+    text.trim().to_ascii_uppercase()
 }

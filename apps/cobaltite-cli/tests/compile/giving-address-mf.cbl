@@ -9,15 +9,12 @@
        WORKING-STORAGE SECTION.
        01 B PIC S9(9) BINARY.
        01 R PIC S9(9) COMP-5.
-       01 T PIC X(4).
        01 E PIC -9(4).
        LINKAGE SECTION.
        01 L PIC X(4).
        PROCEDURE DIVISION.
            CALL "GIVEADDR" GIVING ADDRESS OF L.
            DISPLAY L.
-           CALL "GIVETEXT" USING BY VALUE 1 GIVING INTO T.
-           DISPLAY T.
            CALL "GIVETEXT" USING BY VALUE 0 GIVING R.
            MOVE R TO E.
            DISPLAY E.
