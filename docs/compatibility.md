@@ -147,7 +147,9 @@ They are compared with the parameter only where it is known how they are passed:
 | --- | --- |
 | IBM | a remark: its Language Reference allows this only `BY VALUE` |
 | GnuCOBOL | `COMP-5` of 4 bytes if it fits, else of 8; always 8 with a decimal point, which is dropped. Measured with cobc 3.2 |
-| the others | not known |
+| Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. With addresses of 8 bytes it is refused, as the manual tells only of 32 bits |
+| NetCOBOL | refused: its Language Reference has no numeric literal among the arguments of `CALL` |
+| COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
 
 ### Products which programs use
 
