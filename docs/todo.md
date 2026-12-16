@@ -184,11 +184,14 @@ refused with an error. Still missing, with what is probably needed most first:
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
-    they may be used before they are set (`assigned.rs`). Of the numbers in `DISPLAY` or `COMP-3`
-    without a `VALUE` in the programs which were translated at 225cc11, that are 130 of 1669 for `GC`, 350 of 1649
-    for `IBM` and 83 of 1010 for `ISO:1985` which would be fields otherwise (1000 more for `IBM` are in an
-    area anyway). Most of them are only not known to be set first: in a `REDEFINES`, a table, a
-    `CALL` or a record. The analysis could follow these too.
+    they may be used before they are set (`assigned.rs`). After a `PERFORM` only what may be unset
+    before it counts; of the programs of `IBM`, about 250 numbers are in an area only for this, of
+    about 420 before. Most of them are only not known to be set first, which the analysis could
+    follow too:
+    - a `CALL ... BY REFERENCE`: when the program which is called is translated with it, whether it
+      reads the item before it sets it;
+    - `REDEFINES`, and the records of files: their bytes, followed for each description;
+    - tables, a `MOVE` of characters or into a group, and comparisons of characters.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
   RETURNING` of a program in another one which has no `RETURNING` in its header, are refused

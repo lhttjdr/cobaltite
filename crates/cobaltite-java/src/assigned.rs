@@ -6,9 +6,10 @@
 //! A forward analysis over the blocks of the program finds that, the same as Java finds
 //! whether a variable is definitely assigned: a number may be unset after the start, and
 //! is set by an operation which stores a number into all of it. Each use while it may be
-//! unset needs the area. A PERFORM goes to its first block, and the end of a procedure to
-//! after each PERFORM of it, whatever performed it: that are more paths than there can
-//! be, never fewer.
+//! unset needs the area. A PERFORM goes to its first block, and after it a number may be
+//! unset if it may be unset before it and at an end of the procedure. That is so as a
+//! number which is set stays set: each write which can put other bytes into it takes it
+//! out of the analysis. Paths are more than there can be, never fewer.
 //!
 //! Where the analysis cannot tell, the number is in an area: in a table, with REDEFINES,
 //! GLOBAL or EXTERNAL, used by programs in this one, given to a CALL, changed by ACCEPT
@@ -135,13 +136,27 @@ impl Translator<'_> {
             operand(&f.assigned, &mut all);
             all.iter().for_each(|q| not_known.extend(analysis.touched(q)));
         }
+        // The analysis needs that a number which is set stays set: each write which can put
+        // bytes into it which are not a number takes it out of the analysis. That is a write
+        // which is not a number stored into all of it: one into its group, a part of it or
+        // another item over its bytes, and READ or RETURN into its record.
         for b in &self.ir.blocks {
             let mut roles = Vec::new();
-            b.operations.iter().for_each(|(o, _)| operation_roles(o, &mut roles));
+            for (o, _) in &b.operations {
+                operation_roles(o, &mut roles);
+                if let Operation::Read { file, .. } | Operation::Return { file } = o {
+                    not_known.extend(analysis.touched(&self.ir.files[*file].record));
+                }
+            }
             end_roles(&b.end, &mut roles);
             for (q, role) in roles {
-                if role == Role::Unknown {
-                    not_known.extend(analysis.touched(q));
+                match role {
+                    Role::Unknown => not_known.extend(analysis.touched(q)),
+                    Role::Set | Role::Changed => {
+                        let all = analysis.set(q);
+                        not_known.extend(analysis.touched(q).into_iter().filter(|&n| Some(n) != all));
+                    }
+                    Role::Used => {}
                 }
             }
         }
@@ -191,16 +206,24 @@ impl Analysis<'_> {
     }
 
     /// Those which can be used while they may not be set yet.
+    ///
+    /// After a PERFORM a number may be unset only if it may be unset before the PERFORM and
+    /// may be unset at an end of the procedure. That needs that what is set stays set (see
+    /// [`Translator::unset_numbers`]): then those which are unset when this PERFORM comes
+    /// back are fewer than those before it, and among those at the end, which has what
+    /// comes from all PERFORMs of it. Otherwise each PERFORM would get what is unset after
+    /// all of them, also after one at the start of the program, before anything was set.
     fn used_before_set(&self, program: &cobaltite_ir::Program) -> HashSet<usize> {
         let blocks = &program.blocks;
-        // Where the end of each procedure can go back to.
-        let mut returns: HashMap<usize, Vec<usize>> = HashMap::new();
-        for b in blocks {
+        // Where the end of each declarative can go back to, and the PERFORMs of each procedure.
+        let mut declared: HashMap<usize, Vec<usize>> = HashMap::new();
+        let mut performs: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (n, b) in blocks.iter().enumerate() {
             match &b.end {
-                End::Perform { last, then, .. } => returns.entry(*last).or_default().push(*then),
+                End::Perform { last, .. } => performs.entry(*last).or_default().push(n),
                 End::Declare { file, then, .. } => {
                     for d in &program.files[*file].declaratives {
-                        returns.entry(d.last).or_default().push(*then);
+                        declared.entry(d.last).or_default().push(*then);
                     }
                 }
                 _ => {}
@@ -212,8 +235,9 @@ impl Analysis<'_> {
                 End::Jump(b) => vec![*b],
                 End::Branch { yes, no, .. } => vec![*yes, *no],
                 End::Switch { targets, otherwise, .. } => targets.iter().copied().chain([*otherwise]).collect(),
+                // After the PERFORM, see below.
                 End::Perform { first, .. } => vec![*first],
-                End::Return { procedure, next } => std::iter::once(*next).chain(returns.get(procedure).into_iter().flatten().copied()).collect(),
+                End::Return { procedure, next } => std::iter::once(*next).chain(declared.get(procedure).into_iter().flatten().copied()).collect(),
                 End::Declare { file, otherwise, .. } => {
                     std::iter::once(*otherwise).chain(program.files[*file].declaratives.iter().map(|d| d.first)).collect()
                 }
@@ -224,6 +248,8 @@ impl Analysis<'_> {
                 _ => Vec::new(),
             }
         };
+        // What may be unset at the ends of each procedure.
+        let mut ended: HashMap<usize, Vec<bool>> = HashMap::new();
         let mut state: Vec<Option<Vec<bool>>> = vec![None; blocks.len()];
         state[program.entry] = Some(vec![true; self.candidates.len()]);
         let mut maybe = HashSet::new();
@@ -251,10 +277,33 @@ impl Analysis<'_> {
             for (q, _) in &roles {
                 maybe.extend(self.touched(q).into_iter().filter(|&n| unset[n]));
             }
-            for next in successors(&blocks[b].end) {
+            let mut edges: Vec<(usize, Vec<bool>)> = successors(&blocks[b].end).into_iter().map(|n| (n, unset.clone())).collect();
+            match &blocks[b].end {
+                End::Perform { then, last, .. } => {
+                    if let Some(at_end) = ended.get(last) {
+                        edges.push((*then, unset.iter().zip(at_end).map(|(u, e)| *u && *e).collect()));
+                    }
+                }
+                End::Return { procedure, .. } => {
+                    // The first time the PERFORMs which were there before now go on.
+                    let mut changed = !ended.contains_key(procedure);
+                    let at_end = ended.entry(*procedure).or_insert_with(|| vec![false; unset.len()]);
+                    for (e, u) in at_end.iter_mut().zip(&unset) {
+                        if *u && !*e {
+                            *e = true;
+                            changed = true;
+                        }
+                    }
+                    if changed {
+                        work.extend(performs.get(procedure).into_iter().flatten().copied().filter(|&p| state[p].is_some()));
+                    }
+                }
+                _ => {}
+            }
+            for (next, unset) in edges {
                 let changed = match &mut state[next] {
                     None => {
-                        state[next] = Some(unset.clone());
+                        state[next] = Some(unset);
                         true
                     }
                     Some(there) => {

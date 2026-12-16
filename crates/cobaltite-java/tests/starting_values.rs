@@ -54,3 +54,27 @@ fn only_numbers_used_before_they_are_set_are_areas() {
     assert!(!java.contains("binaryOneArea"), "{java}");
     assert!(java.contains("\"\\000\\000\\000\\000\""), "{java}");
 }
+
+/// A paragraph which is performed at the start, before anything is set, and again later.
+const PERFORMED: &str = "01 AFTER-SHOW PIC 9(3).
+01 READ-IN-SHOW PIC 9(3).
+01 GROUPED.
+ 05 G-NUMBER PIC 9(2).
+ 05 G-TEXT PIC X.
+01 MINUS PIC S9 VALUE -2.";
+
+const PERFORMING: &str = "PERFORM SHOW. MOVE 1 TO AFTER-SHOW. MOVE 2 TO READ-IN-SHOW. PERFORM SHOW.
+    DISPLAY AFTER-SHOW. ADD 1 TO AFTER-SHOW. PERFORM SHOW. DISPLAY AFTER-SHOW.
+    MOVE 5 TO G-NUMBER. MOVE MINUS TO GROUPED. DISPLAY G-NUMBER '|' G-TEXT. STOP RUN.
+SHOW.
+    DISPLAY 'SHOWN ' READ-IN-SHOW.";
+
+#[test]
+fn after_a_perform_only_what_may_be_unset_before_it() {
+    check_groups("performed", &[vec![source("PERFORMED", PERFORMED, PERFORMING)]], &[]);
+    let java = &translated_together(&[source("PERFORMED", PERFORMED, PERFORMING)], Dialect::Ibm).unwrap()[0].source;
+    // SHOW does not use it, so the PERFORM at the start does not matter after it is set.
+    assert!(java.contains("int afterShow") && !java.contains("afterShowArea"), "{java}");
+    // SHOW uses it before it is set.
+    assert!(java.contains("readInShowArea"), "{java}");
+}
