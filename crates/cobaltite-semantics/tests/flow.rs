@@ -115,6 +115,12 @@ fn embedded() {
     check("A. EXEC SQL WHENEVER SQLERROR GO TO B END-EXEC. EXEC SQL COMMIT END-EXEC. STOP RUN.\nB. MOVE 1 TO N.", &[]);
     // After the only statement.
     check("A. EXEC SQL COMMIT END-EXEC. EXEC SQL WHENEVER SQLERROR GO TO B END-EXEC. STOP RUN.\nB. MOVE 1 TO N.", &["B"]);
+    // Pro*COBOL (G E-68): NOTFOUND is NOT FOUND; DO PERFORM goes on after the statement.
+    let sql = |s: &str| format!("A. EXEC SQL WHENEVER NOT FOUND GO TO B END-EXEC. EXEC SQL WHENEVER {s} END-EXEC. EXEC SQL COMMIT END-EXEC. STOP RUN.\nB. MOVE 1 TO N.");
+    check(&sql("NOTFOUND CONTINUE"), &["B"]);
+    check(&sql("NOTFOUND STOP"), &["B"]);
+    check(&sql("NOTFOUND DO CALL 'X'"), &["B"]);
+    check(&sql("NOTFOUND DO PERFORM B"), &[]);
     check("A. EXEC CICS HANDLE CONDITION ERROR(B) NOTFND (C) END-EXEC. EXEC CICS RETURN END-EXEC. GOBACK.\nB. MOVE 1 TO N. GOBACK.\nC. MOVE 1 TO N.", &[]);
     check("A. EXEC CICS XCTL PROGRAM('X') END-EXEC.\nB. MOVE 1 TO N.", &["B"]);
     check("A. EXEC CICS XCTL PROGRAM('X') NOHANDLE END-EXEC.\nB. MOVE 1 TO N.", &[]);
@@ -178,6 +184,7 @@ fn charts() {
     // It goes to the next paragraph in any case.
     drawn("EXEC SQL COMMIT END-EXEC.\nA. GOBACK.", "-+A ^- A$");
     drawn("A. EXEC SQL WHENEVER SQLERROR GO TO C END-EXEC. EXEC SQL COMMIT END-EXEC.\nB. STOP RUN.\nC. GOBACK.", "A+B A=C ^A B$ C$");
+    drawn("A. EXEC SQL WHENEVER SQLERROR DO PERFORM C END-EXEC. EXEC SQL COMMIT END-EXEC.\nB. STOP RUN.\nC. EXIT.", "A+B A>C ^A B$");
     drawn("A. SORT S ASCENDING KEY R INPUT PROCEDURE B OUTPUT PROCEDURE C THRU D. STOP RUN.\nB. EXIT.\nC. EXIT.\nD. EXIT.", "A>B A>C-D C+D ^A A$");
 }
 

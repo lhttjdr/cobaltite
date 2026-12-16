@@ -64,11 +64,27 @@ pub fn declared_uses(programs: &[Program], id: usize, cursor: usize) -> Option<&
     })
 }
 
-const OUTCOMES: [(&str, SqlOutcome); 3] =
-    [("NOT FOUND", SqlOutcome::NotFound), ("SQLERROR", SqlOutcome::Error), ("SQLWARNING", SqlOutcome::Warning)];
+const OUTCOMES: [(&str, SqlOutcome); 4] = [
+    ("NOT FOUND", SqlOutcome::NotFound),
+    ("NOTFOUND", SqlOutcome::NotFound),
+    ("SQLERROR", SqlOutcome::Error),
+    ("SQLWARNING", SqlOutcome::Warning),
+];
 
-/// Where WHENEVER goes to after a statement.
-pub(crate) type Whenever = Vec<(SqlOutcome, Rc<Tree>)>;
+/// What WHENEVER does after a statement (G E-68, 8-12). After DO PERFORM and DO CALL control
+/// goes on after the statement.
+#[derive(Clone)]
+pub(crate) enum WheneverAction {
+    /// GO TO a section or paragraph.
+    GoTo(Rc<Tree>),
+    Perform(Rc<Tree>),
+    /// The `doCall` node.
+    Call(Rc<Tree>),
+    Stop,
+}
+
+/// What WHENEVER does after a statement, for each outcome.
+pub(crate) type Whenever = Vec<(SqlOutcome, WheneverAction)>;
 
 /// Those for each statement: WHENEVER is for all which are after it in the
 /// source, up to the next one for the same outcome.
@@ -82,7 +98,15 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
                     let condition = text.trim_start_matches("WHENEVER").trim_start();
                     let Some((_, outcome)) = OUTCOMES.iter().find(|(name, _)| condition.starts_with(name)) else { continue };
                     now.retain(|(o, _)| o != outcome);
-                    now.extend(w.child_named("hostLabel").map(|label| (*outcome, label)));
+                    let words = text.split_whitespace().collect::<Vec<_>>();
+                    let action = match (w.child_named("hostLabel"), w.child_named("doCall")) {
+                        (Some(label), _) if words.contains(&"PERFORM") => Some(WheneverAction::Perform(label)),
+                        (Some(label), _) => Some(WheneverAction::GoTo(label)),
+                        (None, Some(call)) => Some(WheneverAction::Call(call)),
+                        (None, None) if words.last() == Some(&"STOP") => Some(WheneverAction::Stop),
+                        (None, None) => None,
+                    };
+                    now.extend(action.map(|a| (*outcome, a)));
                 }
                 None => {
                     out.insert(Rc::as_ptr(&c), now.clone());
@@ -145,6 +169,13 @@ impl Lowerer<'_> {
             "declareDatabaseStatement",
             "declareStatementStatement",
         ];
+        let words = upper(&s);
+        let words = words.split_whitespace().collect::<Vec<_>>();
+        let action = words.get(if words.get(1) == Some(&"NOT") { 3 } else { 2 });
+        let is_of_oracle = words.get(1) == Some(&"NOTFOUND") || matches!(action, Some(&"STOP" | &"DO"));
+        if s.is_node_named("wheneverStatement") && is_of_oracle && !self.pro_cobol {
+            return error(&s, format!("not supported: {}, as NOTFOUND, STOP and DO are of Pro*COBOL", text_of(&s)));
+        }
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
         }
@@ -226,15 +257,54 @@ impl Lowerer<'_> {
             return error(exec, "the flow of the program does not have this statement");
         };
         self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at, oracle: self.pro_cobol })), exec);
-        for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
-            let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
-            if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
-                return error(exec, "not supported: WHENEVER which goes into a section of the DECLARATIVES, or out of it");
-            }
+        for (outcome, action) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let next = self.block();
-            self.end(End::Branch { condition: Condition::Sql(outcome), yes: self.starts[to], no: next }, exec, next);
+            let condition = Condition::Sql(outcome);
+            let label = match &action {
+                WheneverAction::GoTo(label) | WheneverAction::Perform(label) => {
+                    let Some(Definition::Procedure(to)) = self.definition(label)? else { return unsupported(label) };
+                    Some(to)
+                }
+                WheneverAction::Call(_) | WheneverAction::Stop => None,
+            };
+            if let (WheneverAction::GoTo(_), Some(to)) = (&action, label) {
+                if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
+                    return error(exec, "not supported: WHENEVER which goes into a section of the DECLARATIVES, or out of it");
+                }
+                self.end(End::Branch { condition, yes: self.starts[to], no: next }, exec, next);
+                continue;
+            }
+            let yes = self.block();
+            self.end(End::Branch { condition, yes, no: next }, exec, yes);
+            let end = match (action, label) {
+                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next },
+                (WheneverAction::Call(call), _) => self.whenever_call(&call, next)?,
+                _ => End::Stop,
+            };
+            self.end(end, exec, next);
         }
         Ok(())
+    }
+
+    /// The CALL of WHENEVER ... DO CALL, BY REFERENCE (G E-68, 8-13), which then goes on with
+    /// the block after it.
+    fn whenever_call(&mut self, call: &Rc<Tree>, then: BlockId) -> Result<End> {
+        let name = part(call, "subprogramName")?;
+        let program = match unquoted(&text_of(&name)) {
+            Some(Some(text)) if !text.is_empty() => Operand::Text(text.into_bytes()),
+            Some(_) => return unsupported(&name),
+            None => {
+                let why = "as the manual tells only that the name may have to be in quotes (G 8-13), and not what it is without them";
+                return error(&name, format!("not supported: DO CALL {}, {why}", text_of(&name)));
+            }
+        };
+        let mut arguments = Vec::new();
+        for a in call.children_named("bareHostParameterName") {
+            let (node, target) = self.host_item(&a)?;
+            let place = self.place_in(Some(target), &node, Vec::new())?;
+            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false });
+        }
+        Ok(End::Call { program, arguments, returning: None, then, otherwise: None })
     }
 
     /// Where a FETCH gets its rows from.
