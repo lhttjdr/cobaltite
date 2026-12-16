@@ -140,6 +140,8 @@ pub(crate) struct Lowerer<'a> {
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     /// For each SQL statement: the CONTEXT USE before it.
     pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
+    /// For each SQL statement after an EXEC ORACLE OPTION (ORACA=...): whether it is YES.
+    pub oraca: HashMap<*const Tree, bool>,
     pub errors: Vec<Error>,
 }
 
@@ -319,6 +321,7 @@ fn program<'a>(
         starts_at_entry: false,
         whenever: HashMap::new(),
         contexts: HashMap::new(),
+        oraca: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -398,6 +401,10 @@ fn program<'a>(
                 None => crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever),
             }
             crate::sql::context_use(division, &mut None, &mut l.contexts);
+            if l.oracle.is_some() {
+                let root = std::iter::successors(Some(p.node.clone()), |n| n.parent()).last().expect("it has a root");
+                l.oraca = crate::sql::oraca_inline(&root);
+            }
             l.entry_and_procedures(division);
         }
         None => {

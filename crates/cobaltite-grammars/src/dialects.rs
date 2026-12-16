@@ -26,6 +26,10 @@
 //! which all have (HRLHLHNOTN). An icon OSVS stands for DOS/VS COBOL too, which is OS/VS COBOL
 //! but for the special register COM-REG (HRLHLHDDVS01), and ANS85 for VS COBOL II, as the
 //! notation says, with the limits of its releases 1.0 and 2.0 (HRCDRHCDIR76) as `FLAGVSC2<2` and `FLAGVSC2<3`.
+//!
+//! `ICONANS85`, `ICONMF` and the like are the icons of that box themselves, for FLAG of the other
+//! dialects which have icons (see `ICON_DIALECTS`). They name no dialect, so a mark with only
+//! them, as `%except(ICONOSVS ICONVSC2)`, is there for all and only FLAG takes it away.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -69,8 +73,8 @@ pub struct Dialect {
 /// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
 /// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
 /// II, and are off by default (HRCDRHCDIR4Y, 8N, 76); so are COBOL370, ENTCOBOL, MVS, OS390,
-/// SAA, ISO2002 and BS2000, with the columns C370, ENT, MVS, OS390, SAA, I2 and BS of the table
-/// (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K). The words of the standard of 1974 need
+/// SAA, ISO2002, BS2000, XOPEN, MS and DG, with the columns C370, ENT, MVS, OS390, SAA, I2, BS, XO, MS and DG of
+/// the table (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K, 7E, 2O; 4H of Visual COBOL 8.0). The words of the standard of 1974 need
 /// no directive, as the table says. The level of MF only changes the words of Micro Focus itself
 /// (HRCDRHCDIR4E), so those of the standards count at every level: at levels before 7 the table
 /// gives some words of the standard of 1985, such as BINARY, to ANS85 alone, and ANS85 is on by
@@ -94,6 +98,10 @@ pub struct WordDirectives {
     pub saa: Option<u8>,
     pub iso2002: bool,
     pub bs2000: bool,
+    pub xopen: bool,
+    /// The level of MS, 1 or 2; IBM-MS and PC1 are MS"1" (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52).
+    pub ms: Option<u8>,
+    pub dg: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -105,8 +113,27 @@ pub struct WordDirectives {
     pub flag_as: Option<char>,
 }
 
-/// The dialects which FLAG takes (cyadir of Object COBOL 4.1, and HRCDRHCDIRB6 for ISO2002).
-const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "ISO2002"];
+/// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
+/// Visual COBOL 11.0 for COBOL370, ENTCOBOL, ISO2002 and OS390).
+const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", "DOSVS", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"];
+
+/// The icons on the boxes of the Language Reference which each dialect of FLAG has (HRLHLHNOTN
+/// of Enterprise Developer 11.0): what is not in a box is of the standard of 1974, which all
+/// have; ANS85 is in all of them; COBOL/370, OS/390 and Enterprise COBOL have all of VS COBOL
+/// II, each the one before it, and what has its own icon. "Developing solely for your COBOL
+/// environment you can use any feature" (lrfrnt of Net Express 4.0, HRLHLHNOTN), so MF has all.
+/// OSVS, DOSVS and VSC2 are not here: their marks say what they lack.
+const ICON_DIALECTS: &[(&str, &[&str])] = &[
+    ("ANS85", &["ANS85"]),
+    ("COBOL370", &["ANS85", "VSC2", "COB370"]),
+    ("OS390", &["ANS85", "VSC2", "COB370", "OS390"]),
+    ("ENTCOBOL", &["ANS85", "VSC2", "COB370", "OS390", "ENT"]),
+    ("ISO2002", &["ANS85", "ISO2002"]),
+    ("MF", ICONS),
+];
+
+/// The icons of HRLHLHNOTN; ROCKET is written MF.
+const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
 
 /// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
 /// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
@@ -114,22 +141,22 @@ const FLAG_DIALECTS: &[&str] = &["MF", "ANS74", "ANS85", "SAA", "VSC2", "OSVS", 
 /// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
 /// [`WordDirectives::set`].
 const DIALECT_WORDS: &[(&str, &str)] = &[
-    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF"),
-    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF"#),
-    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF"#),
-    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
-    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
-    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS"#),
-    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2"#),
-    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2"#),
-    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF"#),
-    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA"#),
-    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2"#),
-    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2"#),
-    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1""#),
-    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2""#),
-    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3""#),
-    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4""#),
+    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF NOXOPEN NODG NOMS"),
+    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS"#),
+    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS"#),
+    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS"#),
+    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS"#),
+    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS"#),
+    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
+    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
+    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF NOXOPEN NODG NOMS"#),
+    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA NOXOPEN NODG NOMS"#),
+    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
+    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
+    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1" NOXOPEN NODG NOMS"#),
+    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2" NOXOPEN NODG NOMS"#),
+    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3" NOXOPEN NODG NOMS"#),
+    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4" NOXOPEN NODG NOMS"#),
 ];
 
 impl WordDirectives {
@@ -146,6 +173,9 @@ impl WordDirectives {
         saa: None,
         iso2002: false,
         bs2000: false,
+        xopen: false,
+        ms: None,
+        dg: false,
         mf_level: None,
         flag: None,
         flag_as: None,
@@ -162,8 +192,7 @@ impl WordDirectives {
     /// `VSC2"4"`. VSC2"3", VSC2"4", COBOL370, ENTCOBOL, MVS, OS390 and SAA"2" set ANS85
     /// (HRCDRHCDIR18, 76). DIALECT sets them as its pages list (HRCDRHCDIRB0 to BC, and
     /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS), see [`DIALECT_WORDS`]. Not known
-    /// are the words of the levels of MF after 22, and of XOPEN, whose levels are 3 and 4 while
-    /// the column XO of the table has 1 and 2 (HRCDRHCDIR7E).
+    /// are the words of the levels of MF after 22.
     fn set(mut self, text: &str) -> WordDirectives {
         let parts = set_parts(text);
         for (i, part) in parts.iter().enumerate() {
@@ -223,6 +252,17 @@ impl WordDirectives {
                 ("NOISO2002", _) => self.iso2002 = false,
                 ("BS2000", _) => self.bs2000 = true,
                 ("NOBS2000", _) => self.bs2000 = false,
+                // Each word of its column is reserved at both levels (HRLHLHARES01U005), so the level
+                // does not matter.
+                ("XOPEN", _) => self.xopen = true,
+                ("NOXOPEN", _) => self.xopen = false,
+                // Without a level MS is MS"2"; IBM-MS and PC1 are MS"1" (HRCDRHCDIR4H, 3L, 52).
+                ("MS", None) => self.ms = Some(2),
+                ("MS", Some(level)) => self.ms = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.ms),
+                ("IBM-MS" | "PC1", _) => self.ms = Some(1),
+                ("NOMS" | "NOIBM-MS" | "NOPC1", _) => self.ms = None,
+                ("DG", _) => self.dg = true,
+                ("NODG", _) => self.dg = false,
                 ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
@@ -265,7 +305,7 @@ impl WordDirectives {
     }
 
     /// Whether the directives of other dialects reserve the word: OSVS, DOSVS, VSC2, COBOL370,
-    /// ENTCOBOL, MVS, OS390, SAA, ISO2002 or BS2000. A line of their lists is the word, then the
+    /// ENTCOBOL, MVS, OS390, SAA, ISO2002, BS2000, XOPEN, MS or DG. A line of their lists is the word, then the
     /// levels which reserve it, if the directive has levels.
     fn reserves_for_ibm(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
@@ -285,6 +325,9 @@ impl WordDirectives {
             || (self.os390 && listed(include_str!("../words/MF-OS390.txt")))
             || (self.iso2002 && listed(include_str!("../words/MF-ISO2002.txt")))
             || (self.bs2000 && listed(include_str!("../words/MF-BS2000.txt")))
+            || (self.xopen && listed(include_str!("../words/MF-XOPEN.txt")))
+            || self.ms.is_some_and(|level| at_level(include_str!("../words/MF-MS.txt"), level))
+            || (self.dg && listed(include_str!("../words/MF-DG.txt")))
     }
 
     /// Whether some words of Micro Focus are no longer reserved.
@@ -369,6 +412,16 @@ impl Dialect {
         self.name != "GC"
     }
 
+    /// Whether the dialect has debugging lines with this indicator: `D` in the indicator area,
+    /// or the floating `>>D`. The standard has the first since 1985 (FIPS 21-2, 7.3), the
+    /// second since 2002 (6.2.7 of the FCD of 2001), and has neither since 2014, which
+    /// removed them with WITH DEBUGGING MODE (Annex D.2 of the CD 1.2 of 2009). Other
+    /// dialects keep them.
+    pub fn has_debugging_indicator(&self, indicator: &str) -> bool {
+        let lacking = if indicator.contains(">>") { "ISO<2002 ISO>=2014" } else { "ISO>=2014" };
+        !lacking.split(' ').filter_map(Term::new).any(|t| t.covers(self))
+    }
+
     /// Whether COPY takes a copybook from elsewhere, as if the library had not been named,
     /// when the library does not have it. cobc 3.2 does, with a warning.
     pub fn ignores_missing_libraries(&self) -> bool {
@@ -406,7 +459,19 @@ impl Dialect {
         let named = terms.iter().any(|t| t.directive.is_none() && t.covers(self));
         let by_directive = terms.iter().any(|t| t.directive.is_some() && !t.flag && t.covers(self));
         let flagged = terms.iter().any(|t| t.flag && t.covers(self));
-        ((named != mark.except) || by_directive) && !flagged
+        ((named != mark.except) || by_directive) && !flagged && self.flagged_by_icons(&terms).is_none()
+    }
+
+    /// The dialect of FLAG which flags as an error what has these terms: one of
+    /// [`ICON_DIALECTS`], if the mark has the icons of its box and none of them is of that
+    /// dialect. A mark without icons is not known for these.
+    fn flagged_by_icons(&self, terms: &[Term]) -> Option<&'static str> {
+        let flag = self.word_directives.flags_errors().filter(|_| self.name == "MF")?;
+        let (_, has) = ICON_DIALECTS.iter().find(|(f, _)| *f == flag)?;
+        let mut icons = terms.iter().filter_map(|t| t.icon).peekable();
+        icons.peek()?;
+        let has_none = icons.all(|i| !has.contains(&i));
+        has_none.then_some(flag)
     }
 
     /// Whether the dialect has the syntax, or would have it with some directive which
@@ -774,10 +839,7 @@ impl Dialect {
             let text = this.explain(u, &word);
             (word, text)
         });
-        // A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and
-        // HRLHLHCLANU005 of Enterprise Developer 11.0, lhpdf205 of Server Express 5.0, lrpdf2 and lrclan
-        // of Net Express 4.0 and Object COBOL 4.1), also where it is the name of a device.
-        let devices = tree.filter(|_| self.name == "MF").map(device_mnemonic_names).unwrap_or_default();
+        let devices = tree.map(device_mnemonic_names).unwrap_or_default();
         let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
@@ -901,7 +963,37 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).collect()
+        // OCCURS is not for level 01, 66, 77 or 88 in the standard (5.8.3 of ANSI X3.23-1985,
+        // 13.16.36.2 of the FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); the grammar takes it
+        // at any level. Levels 66 and 88 have no OCCURS there anyway.
+        let standard = self.name == "ISO";
+        let occurs = tree.filter(|_| standard).map(top_level_occurs).unwrap_or_default().into_iter().map(|(token, level)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{} has no OCCURS at level {level}.", self.full_title());
+            (word, say)
+        });
+        // The same for FLAG of the dialects with icons, by the icons of the box of each; what is
+        // within syntax objected to already is left to that.
+        let by_icons = this.word_directives.flags_errors().filter(|_| self.name == "MF").and_then(|f| ICON_DIALECTS.iter().find(|(d, _)| *d == f));
+        let objected = if by_icons.is_some() { this.objections(uses) } else { Vec::new() };
+        let inside = |t: &TokenRef| {
+            let at = t.start();
+            objected.iter().any(|u| {
+                let (first, last) = (u.first.start(), u.last.start());
+                first.resource() == at.resource() && first.position_in_file <= at.position_in_file && at.position_in_file <= last.position_in_file
+            })
+        };
+        let iconed = tree.filter(|_| by_icons.is_some()).map(by_box_icons).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
+            let (flag, has) = by_icons?;
+            if icons.iter().any(|i| has.contains(i)) || inside(&token) {
+                return None;
+            }
+            let word = all_words.starting_with(&token);
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!("{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.", word.text(), self.title);
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -918,8 +1010,8 @@ impl Dialect {
         let rule = words(&mark.rule);
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         // Is it flagged?
-        if let Some(t) = terms.iter().find(|t| t.flag && t.covers(self)) {
-            let flag = t.directive.unwrap_or_default();
+        let by_icons = self.flagged_by_icons(&terms);
+        if let Some(flag) = terms.iter().find(|t| t.flag && t.covers(self)).and_then(|t| t.directive).or(by_icons) {
             let severity = self.word_directives.flag_as.unwrap_or('S');
             return format!("{word}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {rule}, as {flag} does not have it.", self.title);
         }
@@ -940,7 +1032,7 @@ impl Dialect {
             );
         }
         // Do some other versions have it?
-        let term = terms.iter().find(|t| t.directive.is_none() && t.dialect.name == self.name);
+        let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.dialect.name == self.name);
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
@@ -951,7 +1043,7 @@ impl Dialect {
                     .dialects
                     .iter()
                     .filter_map(|d| match Term::new(d) {
-                        Some(t) if t.flag => None,
+                        Some(t) if t.flag || t.icon.is_some() => None,
                         Some(t) => Some(t.title()),
                         None => Some(d.to_string()),
                     })
@@ -964,10 +1056,12 @@ impl Dialect {
 }
 
 /// Where the words are no keywords of COBOL: the names of functions, which are not reserved;
+/// mnemonic names, also those which are names of devices, as `PRINTER` in `SYSOUT IS PRINTER`;
 /// pictures; comments; what NOTE comments out; and what EXEC gives to a preprocessor, such as
 /// that of SQL, and copybooks.
 const NOT_KEYWORDS: &[&str] = &[
     "functionName",
+    "mnemonicName",
     "pictureString",
     "commentEntry",
     "programIdComment",
@@ -1212,6 +1306,9 @@ struct Term {
     /// `FLAG` before the directive: Micro Focus which flags as errors what the dialect of the
     /// directive does not have, with FLAG and FLAGAS"S" or "E". Such a term takes the syntax away.
     flag: bool,
+    /// `ICON` before one of [`ICONS`]: an icon on the box of the syntax in the Language
+    /// Reference. It names no dialect; with [`ICON_DIALECTS`] it tells what FLAG flags.
+    icon: Option<&'static str>,
 }
 
 /// The directives of Micro Focus in marks, with their levels.
@@ -1233,6 +1330,10 @@ impl Term {
             Some(n) => (n, true),
             None => (name, false),
         };
+        if let Some(icon) = name.strip_prefix("ICON") {
+            let icon = ICONS.iter().find(|i| **i == icon).copied().filter(|_| range.is_empty())?;
+            return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: Some(icon) });
+        }
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
@@ -1247,10 +1348,13 @@ impl Term {
             None if range.is_empty() => Range::All,
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
-        Some(Term { dialect, range, directive, flag })
+        Some(Term { dialect, range, directive, flag, icon: None })
     }
 
     fn covers(&self, d: &Dialect) -> bool {
+        if self.icon.is_some() {
+            return false;
+        }
         if let Some(directive) = self.directive {
             let w = &d.word_directives;
             let level = match directive {
@@ -1336,10 +1440,16 @@ impl std::fmt::Display for WordDirectives {
         if let Some(l) = self.saa {
             set.push(format!("SAA\"{l}\""));
         }
-        for (on, name) in [(self.iso2002, "ISO2002"), (self.bs2000, "BS2000")] {
+        for (on, name) in [(self.iso2002, "ISO2002"), (self.bs2000, "BS2000"), (self.xopen, "XOPEN")] {
             if on {
                 set.push(name.to_string());
             }
+        }
+        if let Some(l) = self.ms {
+            set.push(format!("MS\"{l}\""));
+        }
+        if self.dg {
+            set.push("DG".to_string());
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
@@ -1368,18 +1478,38 @@ fn words(rule: &str) -> String {
     out
 }
 
-/// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case. This
-/// has to be found out before anything is parsed.
+/// Words which are after a level number, FD, SD, SELECT or INDEXED BY, upper case, and the
+/// names of paragraphs and sections in a procedure division: a word between two periods, or
+/// between a period and SECTION. Words which are reserved are left out by the caller, so these
+/// are headers. This has to be found out before anything is parsed. A word after a level number
+/// which an integer follows is no name: the clauses after a data name start with a word, so it is
+/// a clause, as `COLUMNS 1` of a report of ISO 2002 in an entry without a name.
 pub fn declared(source: &[Data]) -> Vec<String> {
     let pieces = pieces(source);
     let is_level = |w: &str| matches!(w.parse(), Ok(1..=49 | 66 | 77 | 78 | 88)) && w.len() <= 2;
     let at = |i: usize, back: usize| i.checked_sub(back).map_or(".", |i| pieces[i].as_str());
+    let after = |i: usize| pieces.get(i + 1).map_or("", String::as_str);
+    // Whether each piece is in a procedure division.
+    let mut in_procedures = Vec::with_capacity(pieces.len());
+    let mut is_in = false;
+    for (i, p) in pieces.iter().enumerate() {
+        match (p.as_str(), after(i)) {
+            ("PROCEDURE", "DIVISION") => is_in = true,
+            ("IDENTIFICATION" | "ID" | "ENVIRONMENT" | "DATA", "DIVISION") => is_in = false,
+            ("END", "PROGRAM" | "METHOD" | "CLASS" | "FACTORY" | "OBJECT" | "FUNCTION" | "INTERFACE") => is_in = false,
+            (p, _) if p.ends_with("-ID") => is_in = false,
+            _ => {}
+        }
+        in_procedures.push(is_in);
+    }
+    let integer_after = |i: usize| pieces.get(i + 1).is_some_and(|p| p.chars().all(|c| c.is_ascii_digit()));
     let is_declared = |&i: &usize| match at(i, 1) {
         "FD" | "SD" | "SELECT" => true,
         "OPTIONAL" => at(i, 2) == "SELECT",
         "INDEXED" => i > 0,
         "BY" => at(i, 2) == "INDEXED",
-        level => i > 0 && is_level(level) && at(i, 2) == ".",
+        "." if in_procedures[i] && matches!(after(i), "." | "SECTION") => true,
+        level => i > 0 && is_level(level) && at(i, 2) == "." && !integer_after(i),
     };
     (0..pieces.len()).filter(is_declared).map(|i| pieces[i].clone()).collect()
 }
@@ -1426,6 +1556,41 @@ fn pieces(source: &[Data]) -> Vec<String> {
     pieces
 }
 
+/// What the rest of the program tells, with the icons of its box in the Language Reference of
+/// Enterprise Developer 11.0, for FLAG of the dialects with icons. A relative subscript of a data
+/// name is not here: its box has ANS85 (GUID-651DDF89), which all of them have; neither is a
+/// recording mode of a line sequential file, which no format has, while the file description
+/// itself is here.
+fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+    // GUID-651DDF89: an arithmetic expression ISO2002 MF, a data name after an index name MF.
+    // Without the REPOSITORY paragraph, of ISO2002, a name with parentheses is a table.
+    let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> =
+        arithmetic_subscripts(tree).into_iter().map(|t| (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..])).collect();
+    found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
+    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
+    // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
+    found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
+    // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF.
+    found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    found.extend(by_file_formats(tree, "VSC2").into_iter().filter_map(|(t, what)| {
+        let icons: &'static [&'static str] = match what {
+            // HRLHLHRWRI01IMG.
+            "recording mode of a report file" | "data name in the LABEL clause of a report file" => &["OSVS"],
+            "DATA RECORDS of a report file" => &["OSVS", "MF"],
+            // HRLHLHPDF302IMG.
+            "line sequential file description entry" => &["MF", "XOPEN"],
+            // HRLHLHPDF406IMG, HRLHLHPDF407IMG.
+            "recording mode of a relative file" | "recording mode of an indexed file" => &["MF"],
+            // HRLHLHPDF210IMG (SELECT format 5).
+            "EXTERNAL or DYNAMIC after ASSIGN TO of a sort file" | "FILE STATUS of a sort file" => &["MF"],
+            _ => return None,
+        };
+        Some((t, what, icons))
+    }));
+    found
+}
+
 /// The relative subscripts whose name is not that of an index, which INDEXED BY defines.
 fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let indexes: BTreeSet<String> = defined_names(tree)
@@ -1444,6 +1609,34 @@ fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 }
             }
             todo.push(c);
+        }
+    }
+    found
+}
+
+/// The OCCURS clauses of data description entries at level 01 or 77, with that level.
+fn top_level_occurs(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        if !t.is_node_named("dataDescriptionEntry") {
+            todo.extend(t.children().into_iter().filter(|c| c.is_node()));
+            continue;
+        }
+        // The first level number is that of the entry; there are no entries within.
+        let mut level = None;
+        let mut within = vec![t.clone()];
+        while let Some(c) = within.pop() {
+            if c.is_node_named("levelNumber") && level.is_none() {
+                level = Some(c.program_text().trim().to_string());
+            } else if c.is_node_named("occursClause") {
+                let top = level.as_deref().and_then(|l| l.parse::<u32>().ok()).is_some_and(|l| l == 1 || l == 77);
+                if let Some(token) = c.start_token().filter(|_| top) {
+                    found.push((token, level.clone().unwrap_or_default()));
+                }
+            } else {
+                within.extend(c.children().into_iter().filter(|c| c.is_node()).rev());
+            }
         }
     }
     found
@@ -1887,29 +2080,10 @@ fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)>
     found
 }
 
-/// The mnemonic names which are the names of devices, as `PRINTER` in `SYSOUT IS PRINTER`, which
-/// [`defined_names`] leaves out.
-fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
-    let mut found = Vec::new();
-    let mut todo = vec![tree.clone()];
-    while let Some(t) = todo.pop() {
-        for c in t.children() {
-            let is_device = || c.children().iter().any(|d| d.is_node_named("cobolDevice"));
-            let named = matches!(t.name(), Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"));
-            if named && c.name() == Some("mnemonicName") && is_device() {
-                found.push(c);
-            } else if c.has_children() {
-                todo.push(c);
-            }
-        }
-    }
-    found
-}
-
 /// The names which the program itself defines: of data, also in the screen section,
 /// paragraphs, sections, files, indexes, programs, and those of SPECIAL-NAMES. Not a
-/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: for Micro Focus the
-/// check takes these as well ([`device_mnemonic_names`]); for others it is not known.
+/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, which
+/// [`device_mnemonic_names`] gives.
 pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
@@ -1934,6 +2108,32 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 (Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"), Some("mnemonicName"))
             ) && !is_device();
             if defines {
+                found.push(c);
+            } else if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    found
+}
+
+/// The mnemonic names of SPECIAL-NAMES which are also the names of devices, as `PRINTER` in
+/// `SYSOUT IS PRINTER`. They are names, and so cannot be reserved words: a mnemonic name is a
+/// user-defined word, and reserved words are apart from user-defined words, in all the manuals:
+/// Micro Focus (HRLHLHPDF205, HRLHLHCLANU005; lrpdf2 and lrclan of Net Express 3.0 to 4.0,
+/// Server Express 2.0 and Object COBOL 4.1), Enterprise COBOL 6.4 and ILE COBOL 7.3 (COBOL
+/// words, SPECIAL-NAMES), NetCOBOL 11.1 (1.2.2.3), ACUCOBOL-GT 8.1.3, RM/COBOL 12, HPE COBOL for
+/// NonStop and the standard of 1985; cobc 3.2 refuses those of its reserved words, as
+/// `COMMAND-LINE`, and takes the others. That `PRINTER` may stand where a mnemonic name can
+/// (HRLHLHPDF205) is for using a function name of Micro Focus, not for defining one.
+pub fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children().into_iter().rev() {
+            let is_device = c.children().iter().any(|d| d.is_node_named("cobolDevice"));
+            let named = matches!(t.name(), Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"));
+            if named && c.name() == Some("mnemonicName") && is_device {
                 found.push(c);
             } else if c.has_children() {
                 todo.push(c);

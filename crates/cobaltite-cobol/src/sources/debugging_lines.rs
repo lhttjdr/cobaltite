@@ -141,3 +141,53 @@ impl Source for DebuggingLines {
         self
     }
 }
+
+/// Notes where debugging lines start, for dialects which lack them: the `D` in the
+/// indicator area, or a floating `>>D`.
+pub struct DebuggingIndicators {
+    source: Box<dyn Source>,
+    unseen: Unseen,
+    indicators: Vec<TokenRef>,
+}
+
+impl DebuggingIndicators {
+    pub fn new(source: Box<dyn Source>) -> DebuggingIndicators {
+        DebuggingIndicators { source, unseen: Unseen::default(), indicators: Vec::new() }
+    }
+
+    /// The indicators met so far, `>>D` with what is before it.
+    pub fn indicators(&self) -> &[TokenRef] {
+        &self.indicators
+    }
+}
+
+impl Source for DebuggingIndicators {
+    fn next(&mut self) -> Option<Data> {
+        if let Some(d) = self.unseen.pop() {
+            return Some(d);
+        }
+        let data = self.source.next()?;
+        if let Data::Token(t) = &data {
+            if t.has_tag(Tag::INDICATOR_AREA) && t.text().ends_with(['D', 'd']) {
+                self.indicators.push(t.clone());
+            }
+        }
+        Some(data)
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.unseen.push(data)
+    }
+
+    fn close(&mut self) {
+        self.source.close()
+    }
+
+    fn inner(&mut self) -> Option<&mut dyn Source> {
+        Some(self.source.as_mut())
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}

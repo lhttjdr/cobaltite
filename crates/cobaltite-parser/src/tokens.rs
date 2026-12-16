@@ -5,7 +5,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SqlComments,
+    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SqlComments,
 };
 use cobaltite_cobol::{column_rule, CobolProject};
 use cobaltite_core::data::ColumnRule;
@@ -63,6 +63,8 @@ pub fn cobol_tokens(
     // Program text into tokens, then inline comments.
     let tokens = TokenSeparator::new(Box::new(area));
     let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
+    // Where debugging lines start, for strict mode.
+    let comments: Box<dyn Source> = Box::new(DebuggingIndicators::new(comments));
     let comments = if executing { Box::new(DebuggingMode::new(comments)) } else { comments };
     // The text of NOTE has no literals, also for COPY and REPLACE.
     let comments: Box<dyn Source> = match dialect {

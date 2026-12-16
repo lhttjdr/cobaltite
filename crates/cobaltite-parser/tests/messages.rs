@@ -31,3 +31,26 @@ fn the_furthest_place_with_or_without_tokens() {
     assert_eq!(errors(source, true), ["6:17"]);
     assert_eq!(errors(source, false), ["6:17"]);
 }
+
+/// "Incomplete parse" is just after the last token which was matched, as in
+/// Koopa, which is the period after the name of the paragraph here; the message
+/// also tells where the text starts which could not be parsed, a line after.
+#[test]
+fn incomplete_parse_tells_where_the_text_starts_which_could_not_be_parsed() {
+    let source = "       IDENTIFICATION DIVISION.\n\
+                  \x20      PROGRAM-ID. T.\n\
+                  \x20      PROCEDURE DIVISION.\n\
+                  \x20      P1.\n\
+                  \x20          ) DISPLAY \"A\".\n";
+    for keep_tokens in [true, false] {
+        let config = ParserConfig { format: SourceFormat::FIXED, keep_tokens, ..Default::default() };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source));
+        assert!(!r.valid);
+        let e = &r.errors[0];
+        assert!(e.text.starts_with("Incomplete parse."), "{}", e.text);
+        let at = |p: Option<&cobaltite_core::Position>| p.map(|p| format!("{}:{}", p.linenumber, p.position_in_line));
+        assert_eq!(at(e.position()).as_deref(), Some("4:11"));
+        assert_eq!(at(e.unparsed_position()).as_deref(), Some("5:12"));
+        assert!(e.to_string().ends_with(" The text which could not be parsed starts at 5:12."), "{e}");
+    }
+}
