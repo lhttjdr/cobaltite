@@ -122,7 +122,7 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
 /// it may have a host variable, or be the kind of the statement.
 pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
     let is_in = |name: &str| n.within.is_node_named(name) || n.within.ancestor(name).is_some();
-    let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "hostAssignment"];
+    let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "returningInto", "hostAssignment"];
     let is_kind = ["execSQLStatement", "sqlStatement"].iter().any(|k| n.within.is_node_named(k));
     is_in("sqlStatement") && !is_kind && !has_targets.iter().any(|t| n.within.is_node_named(t)) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
 }
@@ -154,6 +154,10 @@ fn declared_statements(node: &Rc<Tree>, out: &mut Vec<(String, Rc<Tree>)>) {
     }
 }
 
+fn below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { below(c, name) })
+}
+
 fn has_below(node: &Rc<Tree>, name: &str) -> bool {
     node.children().iter().any(|c| c.is_node_named(name) || has_below(c, name))
 }
@@ -179,6 +183,9 @@ impl Lowerer<'_> {
         }
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
+        }
+        if let Some(clause) = below(&s, "returningClause") {
+            self.returning(&s, &clause)?;
         }
         let describing = match s.name() {
             Some("describeStatement") => Some("describeInto"),
@@ -370,6 +377,9 @@ impl Lowerer<'_> {
         let (used, set) = (tables(uses), tables(into));
         if set > 0 {
             match () {
+                // The manual of Pro*COBOL does not tell how tables of host variables are used in
+                // RETURNING.
+                _ if below(s, "returningClause").is_some() => return no("the host variables of its RETURNING are tables"),
                 _ if set != into.len() => return no("only some of its host variables are tables"),
                 _ if used > 0 || !["fetchStatement", "selectStatement", "withSelectStatement"].contains(&kind) => return no("it has tables"),
                 _ => {}
@@ -389,6 +399,24 @@ impl Lowerer<'_> {
             return no("it has no tables");
         }
         Ok(Some(SqlRows { most: uses.iter().chain(into).filter_map(|h| h.occurs).min(), wanted }))
+    }
+
+    /// RETURNING of Pro*COBOL (G 5-7, E-23, E-40, E-64): there are as many expressions as host
+    /// variables, and no subquery among them (SQL Language Reference 23, "Type Constructor
+    /// Expressions").
+    fn returning(&self, s: &Rc<Tree>, clause: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() {
+            return error(s, format!("not supported: {}, as RETURNING is of Pro*COBOL", text_of(s)));
+        }
+        let exprs: Vec<Rc<Tree>> = clause.children_named("returningExprs").into_iter().flat_map(|e| e.children_named("returningExpr")).collect();
+        let targets = clause.child_named("returningInto").map_or(0, |i| i.children_named("hostParameterSpecification").len());
+        if exprs.len() != targets {
+            return error(s, format!("{} has {} expressions and {} host variables in RETURNING, which have to be as many of one as of the other", text_of(s), exprs.len(), targets));
+        }
+        if exprs.iter().any(|e| has_below(e, "selectStatement") || has_below(e, "withSelectStatement")) {
+            return error(s, format!("{} has a subquery in RETURNING, where none is allowed", text_of(s)));
+        }
+        Ok(())
     }
 
     /// The number in a clause, which is a constant or in a host variable.
@@ -718,7 +746,7 @@ impl Lowerer<'_> {
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
                 "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" => {}
-                "into" | "fetchInto" | "valuesInto" | "executeInto" => self.hosts(&c, true, uses, into)?,
+                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }
         }

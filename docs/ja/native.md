@@ -1,6 +1,6 @@
 # プログラムのコンパイル：その仕組み
 
-この文書は英語版 [`docs/native.md`](../native.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `0495ce8` です。
+この文書は英語版 [`docs/native.md`](../native.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `152adee` です。
 
 `cobaltite compile` は、LLVM を使って COBOL プログラムからネイティブプログラムを作ります。サポートされているものは [compatibility.md](compatibility.md#プログラムのコンパイル) に、まだ残っている作業は [todo.md](../todo.md#compile-programs) にあります。この文書は `crates/cobaltite-llvm` と `crates/cobaltite-native` を変更する人のためのものです。
 
@@ -127,7 +127,7 @@ GitHub Actions のテストは Windows（`windows-latest`）で実行され、�
 
 - **コード。** LLVM IR はターゲットトリプルを持たないので、clang はそれが動いているマシン用、つまり `x86_64-pc-windows-msvc` 用にコンパイルします。ランタイムの呼び出しはポインタと 64 ビットまでの整数しか渡さず、二つの呼び出し規約はそれらを同じように渡します。
 - **ランタイム。** Windows での `cargo build --release -p cobaltite-native` は `target\release\cobaltite_native.lib` を作り、`--native-lib` はそれを `cobaltite.exe` の隣に見つけます。ランタイムはプログラムと同じターゲット用にビルドしなければなりません：`x86_64-pc-windows-msvc` の Rust では、clang は Visual Studio のリンカとライブラリ（そのターゲットの Rust がいずれにせよ必要とする Build Tools と Windows SDK）でリンクします。`x86_64-pc-windows-gnu` の Rust では、代わりに MinGW 用の clang が必要になるでしょう。
-- **リンク。** `cobaltite compile` は clang に `cobaltite_cli::link::LIBRARIES` のライブラリを与えます。これはシステムによって異なります。テストは、各システムで、それらがランタイムに必要だと rustc が示すライブラリであることを確認します：
+- **リンク。** `cobaltite compile` は clang に `cobaltite_cli::link::LIBRARIES` のライブラリを与えます。これはシステムによって異なります。Windows では、ランタイムの画面である crossterm に対して winapi が挙げるもの（`user32` など）もそれに含まれます。macOS では rustc が `-framework CoreFoundation` も示し、それは `cobaltite_cli::link::FRAMEWORKS` にあります。テストは、各システムで、それらがランタイムに必要だと rustc が示すライブラリであることを確認します：
 
       cargo rustc -p cobaltite-native --lib -- --print native-static-libs
 

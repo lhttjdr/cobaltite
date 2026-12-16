@@ -52,6 +52,9 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         command.arg("-s");
     }
     command.args(cobaltite_cli::link::LIBRARIES.iter().map(|l| format!("-l{l}")));
+    for framework in cobaltite_cli::link::FRAMEWORKS {
+        command.arg("-framework").arg(framework);
+    }
     let status = command.status();
     let _ = std::fs::remove_file(&ll_file);
     match status {
