@@ -356,3 +356,28 @@ MAIN SECTION.
     assert!(out.contains("MAIN writes DEPT\n"), "{out}");
     assert!(out.contains("MAIN writes LOG\n"), "{out}");
 }
+
+/// Pro*COBOL: the table of INSERT, UPDATE and DELETE with PARTITION is found (G E-23, E-40, E-64).
+#[test]
+fn sql_partition_of_pro_cobol() {
+    let p = Place::new("sql-partition");
+    p.write("t.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 N PIC S9(4) COMP.
+PROCEDURE DIVISION.
+MAIN SECTION.
+    EXEC SQL DELETE FROM EMP PARTITION (P1) WHERE N = :N END-EXEC.
+    EXEC SQL UPDATE DEPT PARTITION (P2) SET N = :N END-EXEC.
+    EXEC SQL INSERT INTO LOG PARTITION (P3) VALUES (:N) END-EXEC.
+    GOBACK.
+");
+    p.write("a.toml", "format = 1\nother-sql = { sqlcode = 0 }\n");
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "a.toml", "t.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""), "{out}");
+    assert!(out.contains("MAIN writes EMP\n"), "{out}");
+    assert!(out.contains("MAIN writes DEPT\n"), "{out}");
+    assert!(out.contains("MAIN writes LOG\n"), "{out}");
+}

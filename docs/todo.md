@@ -77,7 +77,7 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64);
+12. Not understood (checked for each): a subquery as the table of INSERT, UPDATE and DELETE (E-23, E-40, E-64);
     `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`,
     `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS`
     (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
@@ -145,10 +145,11 @@ Dynamic SQL:
 29. Done: `CALL ... INTO`, which receives the value that the function returns, with its indicator (G E-9, 6-16).
 30. Done: `COMMIT ... COMMENT`, which ends the current transaction as `COMMIT` does, and `COMMIT ... FORCE`, which
     commits only the in-doubt transaction and leaves the current one (G E-11, 3-17).
+31. Done: `PARTITION (p)` of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
 
 Names of tables:
 
-31. Done: a database link after a table or a procedure is told apart from its name (see input.md).
+32. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
 ## Versions of dialects
 

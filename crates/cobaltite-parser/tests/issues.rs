@@ -985,3 +985,16 @@ fn commit_of_pro_cobol() {
     assert_eq!(nodes(&r, "commitForce"), ["FORCE '22.31.83', 5", "FORCE '22.31.83'", "FORCE 'b'"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: the partition of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
+#[test]
+fn partition_of_pro_cobol() {
+    let r = free(&code("EXEC SQL DELETE FROM EMP PARTITION (P1) WHERE N = :N END-EXEC.
+        EXEC SQL UPDATE DEPT PARTITION (P2) SET N = 1 END-EXEC.
+        EXEC SQL INSERT INTO LOG PARTITION (P3) VALUES (1) END-EXEC.
+        EXEC SQL DELETE FROM EMP WHERE N = :N END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "targetPartition"), ["PARTITION (P1)", "PARTITION (P2)", "PARTITION (P3)"]);
+    assert_eq!(nodes(&r, "targetTable"), ["EMP PARTITION (P1)", "DEPT PARTITION (P2)", "EMP"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
