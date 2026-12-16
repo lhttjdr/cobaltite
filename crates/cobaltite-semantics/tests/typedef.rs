@@ -185,3 +185,116 @@ fn clauses_and_entries_beside_a_type() {
     check(&format!("{T}01 X.\n 05 Y TYPE E OCCURS 3.\n 05 V REDEFINES Y TYPE E."), "CONTINUE.", &[]);
     check("01 U PIC 9 TYPEDEF.\n01 X TYPE U VALUE 6.", "CONTINUE.", &[]);
 }
+
+/// Micro Focus, as the manual of Visual COBOL 11.0 has TYPEDEF and USAGE with the name of a type
+/// (HRLHLHPDF40P, HRLHLHPDF40Q). Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0
+/// have the same rules in English, 8.1.1.22 and 8.1.1.23 of their language reference.
+mod micro_focus {
+    use super::*;
+
+    const S: &str = "01 S TYPEDEF.\n 05 A PIC 99.\n 05 B PIC X(3) OCCURS 4.\n  88 C VALUE 7.\n";
+
+    fn model_mf(source: &str) -> Model {
+        thread_local! {
+            static PARSER: CobolParser =
+                CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        }
+        let results = PARSER.with(|p| p.parse_string(source));
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        analyze(&results.tree.unwrap(), Options { initialized: true, ..Options::of(Dialect::MicroFocus) })
+    }
+
+    #[track_caller]
+    fn check(data: &str, procedure: &str, expected: &[&str]) {
+        let m = model_mf(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+             PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+        ));
+        let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+        assert_eq!(found, expected, "{data}\n{procedure}");
+    }
+
+    #[test]
+    fn usage_with_the_name_of_a_type() {
+        // The example of HRLHLHEXAM0G, without the word USAGE as well.
+        check(&format!("{S}01 X USAGE S."), "DISPLAY A OF X. DISPLAY B OF X(2). IF C OF X(2) DISPLAY 'Y'.", &[]);
+        check(&format!("{S}01 X S."), "DISPLAY A OF X.", &[]);
+        // The clauses which cannot be given beside it.
+        let beside = |entry: &str, clause: &str| check(&format!("{S}{entry}"), "CONTINUE.", &[&format!("{clause} cannot be given beside USAGE S")]);
+        beside("01 X USAGE S PIC X.", "PIC X");
+        beside("01 X USAGE S VALUE 1.", "VALUE");
+        beside("01 X USAGE S SIGN LEADING.", "SIGN LEADING");
+        beside("01 X USAGE S SYNCHRONIZED.", "SYNCHRONIZED");
+        beside("01 X USAGE S JUSTIFIED.", "JUSTIFIED");
+        beside("01 X USAGE S BLANK WHEN ZERO.", "BLANK WHEN ZERO");
+        beside("01 X USAGE S USAGE COMP.", "USAGE COMP");
+        // An explicit USAGE clause at a higher level in the same hierarchy.
+        check(&format!("{S}01 G USAGE COMP.\n 05 X USAGE S."), "CONTINUE.", &["USAGE S cannot be given in X, as G has a USAGE clause"]);
+        // No subordinate item, 66 and 88 included.
+        let in_x = "cannot be in X, which gets all that is in it by USAGE S";
+        check(&format!("{S}01 X USAGE S.\n 05 Y PIC X."), "CONTINUE.", &[&format!("Y {in_x}")]);
+        check(&format!("{S}01 X USAGE S.\n 88 D VALUE 1."), "CONTINUE.", &[&format!("D {in_x}")]);
+        // TYPE is for a type of .NET or JVM in managed COBOL.
+        check(
+            &format!("{S}01 X TYPE S."),
+            "CONTINUE.",
+            &[
+                "not supported: TYPE S, as Micro Focus has USAGE S for a type of TYPEDEF, and TYPE for a type of .NET or JVM in managed COBOL",
+                "the length of X is not known: TYPE S is for a type of .NET or JVM in managed COBOL",
+            ],
+        );
+    }
+
+    #[test]
+    fn typedef_clause() {
+        let beside = |data: &str, expected: &str| check(data, "CONTINUE.", &[expected]);
+        beside("01 S TYPEDEF OCCURS 3.\n 05 A PIC 9.", "OCCURS cannot be given beside TYPEDEF");
+        beside("01 T PIC X.\n01 S TYPEDEF REDEFINES T PIC X.", "REDEFINES cannot be given beside TYPEDEF");
+        beside("01 S TYPEDEF GLOBAL.\n 05 A PIC 9.", "GLOBAL cannot be given beside TYPEDEF");
+        beside("01 S TYPEDEF EXTERNAL.\n 05 A PIC 9.", "EXTERNAL cannot be given beside TYPEDEF");
+        beside("01 S TYPEDEF DYNAMIC LENGTH.\n 05 A PIC X.", "DYNAMIC LENGTH cannot be given beside TYPEDEF");
+        beside("01 G.\n 05 S TYPEDEF.\n  10 A PIC 9.", "TYPEDEF is only for an item of level 01, not of level 05");
+        beside("01 FILLER TYPEDEF.\n 05 A PIC 9.", "TYPEDEF needs a name, so it cannot be FILLER");
+        // VALUE is for the item with TYPEDEF and for the condition names, not for the other items.
+        beside("01 S TYPEDEF. 05 A PIC 99 VALUE 7. 88 C VALUE 7.", "VALUE cannot be given in A, which is in a type");
+        check("01 S TYPEDEF VALUE 1. 05 A PIC 99. 05 B REDEFINES A PIC X(2). 05 T OCCURS 3. 10 F PIC X. 88 C VALUE 7.", "CONTINUE.", &[]);
+    }
+
+    #[test]
+    fn names_within_a_type() {
+        // The type itself is not a data item.
+        check(&format!("{S}01 X USAGE S."), "DISPLAY S. DISPLAY A OF S.", &["S is a type, which is not a data item", "A OF S is not defined"]);
+        check(S, "DISPLAY A.", &["A is not defined"]);
+        // What OCCURS DEPENDING ON names in a type is not told.
+        let depending = "01 S TYPEDEF. 05 N PIC 9. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n01 X USAGE S.";
+        check(
+            depending,
+            "DISPLAY T OF X(1).",
+            &["not supported: N in OCCURS DEPENDING ON of a type, as no manual of Micro Focus tells what it stands for where the type is used"],
+        );
+        check("01 M PIC 9.\n01 S TYPEDEF. 05 T PIC X OCCURS 1 TO 5 DEPENDING ON M.\n01 X USAGE S.", "DISPLAY T OF X(1).", &[]);
+    }
+
+    #[test]
+    fn types_of_other_programs() {
+        let source = |first: &str, second: &str| {
+            format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{first}\n\
+                 PROCEDURE DIVISION.\nSTOP RUN.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. N.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{second}\n\
+                 PROCEDURE DIVISION.\nDISPLAY A OF X.\nEND PROGRAM N.\nEND PROGRAM M.\n"
+            )
+        };
+        let issues = |first: &str, second: &str| {
+            let m = model_mf(&source(first, second));
+            m.programs[1].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+        };
+        // Previously defined in the same source file.
+        assert_eq!(issues(S, "01 X USAGE S."), Vec::<String>::new());
+        assert_eq!(issues("01 S PIC X.", "01 X USAGE S."), ["the length of X is not known: the rules of MF do not tell the size of USAGE S", "A OF X is not defined"]);
+        assert_eq!(
+            issues("01 S TYPEDEF. 05 A PIC 99.\n01 S TYPEDEF. 05 A PIC 9.", "01 X USAGE S."),
+            ["there are several types S before this", "the length of X is not known: the rules of MF do not tell the size of USAGE S", "A OF X is not defined"]
+        );
+    }
+}
