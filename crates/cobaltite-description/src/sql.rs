@@ -278,7 +278,7 @@ struct Result2 {
 
 /// What comes after `FOR :N`.
 fn without_count(words: &[String]) -> &[String] {
-    const STARTS: [&str; 5] = ["INSERT", "UPDATE", "DELETE", "FETCH", "EXECUTE"];
+    const STARTS: [&str; 6] = ["INSERT", "UPDATE", "DELETE", "FETCH", "EXECUTE", "OPEN"];
     if !words.first().is_some_and(|w| w == "FOR") {
         return words;
     }
@@ -410,24 +410,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             SqlAction::Prepare { .. } if s.describes.is_some() => other = dynamic.clone(),
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name } => other = Some(self.prepared(name)?),
-            SqlAction::Open { .. } => match &self.cursor().query {
-                Query::Prepared(name) => other = Some(self.prepared(name)?),
-                Query::Text { text, uses } if s.uses.is_empty() => {
-                    values.extend(self.host_values(uses, None)?);
-                    other = Some(text.clone());
-                }
-                // USING gives the values of the host variables of the query, one for one.
-                Query::Text { text, .. } => {
-                    let name = &self.cursor().name;
-                    let Some(declared) = &self.program.declared else { return wrong(format!("the declaration of the cursor {name} is not found")) };
-                    if declared.len() != values.len() {
-                        let (m, n) = (values.len(), declared.len());
-                        return wrong(format!("not supported: OPEN {name} with {m} host variables in USING, but its query has {n}"));
+            SqlAction::Open { .. } => {
+                // The host variable of FOR is not one of USING.
+                let own = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
+                    Some(SqlNumber::Host(_)) => s.uses.split_last().map_or(&s.uses[..], |(_, rest)| rest),
+                    _ => &s.uses[..],
+                };
+                match &self.cursor().query {
+                    Query::Prepared(name) => other = Some(self.prepared(name)?),
+                    Query::Text { text, uses } if own.is_empty() => {
+                        values.extend(self.host_values(uses, None)?);
+                        other = Some(text.clone());
                     }
-                    values = declared.iter().cloned().zip(values.into_iter().map(|(_, v)| v)).collect();
-                    other = Some(text.clone());
+                    // USING gives the values of the host variables of the query, one for one. A table
+                    // gives those of its elements, which go by the name of the host variable of the
+                    // query (G 7-12, 9-21).
+                    Query::Text { text, .. } => {
+                        let name = &self.cursor().name;
+                        let Some(declared) = &self.program.declared else { return wrong(format!("the declaration of the cursor {name} is not found")) };
+                        if declared.len() != own.len() {
+                            let (m, n) = (own.len(), declared.len());
+                            return wrong(format!("not supported: OPEN {name} with {m} host variables in USING, but its query has {n}"));
+                        }
+                        let mut given = values.iter();
+                        let mut renamed = Vec::with_capacity(values.len());
+                        for (name, h) in declared.iter().zip(own) {
+                            let count = if h.occurs.is_some() { used.unwrap_or(1) } else { 1 };
+                            for i in 1..=count {
+                                let Some((_, value)) = given.next() else { break };
+                                let name = if h.occurs.is_some() { format!("{name}({i})") } else { name.clone() };
+                                renamed.push((name, value.clone()));
+                            }
+                        }
+                        renamed.extend(given.cloned());
+                        values = renamed;
+                        other = Some(text.clone());
+                    }
                 }
-            },
+            }
             _ => {}
         }
         // A cursor is at the database of its DECLARE, whose host variable has its value when the
@@ -745,11 +765,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
                 }
             }
-            // It can set something, which has to be told.
-            SqlAction::Call if !s.uses.is_empty() => {
+            // It can set something, which has to be told. With INTO it receives the value which the
+            // function returns as well (G E-9, 6-16).
+            SqlAction::Call if !s.uses.is_empty() || !s.into.is_empty() => {
                 let a = answer?;
-                self.set_by_call(s, a)?;
-                only(&a.ending)
+                if a.rows.is_some() && s.into.is_empty() {
+                    return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
+                }
+                if !a.sets.is_empty() {
+                    self.set_by_call(s, a)?;
+                }
+                if s.into.is_empty() {
+                    return only(&a.ending);
+                }
+                returned(s, a, description)
             }
             _ if s.into.iter().any(|h| h.occurs.is_some()) => {
                 let (a, n) = (answer?, self.row_count(s, None)? as usize);
@@ -1168,9 +1197,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What a stored procedure sets.
     fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
-        if a.rows.is_some() {
-            return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
-        }
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));
             let Some(h) = s.uses.iter().find(is_it) else {
@@ -1292,6 +1318,19 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
         None if ending.code < 0 || ending.code == not_found(description, s) => Ok(Result2 { ending, ..Result2::default() }),
         None => lacks(a, "rows", "this statement gets a row"),
         Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
+        Some(all) => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
+    }
+}
+
+/// For a CALL ... INTO: the value which the function returns (G E-9, 6-16). What happens when
+/// there is none is not told, so the SQLCODE is the one of the answer.
+fn returned<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Result2> {
+    let ending = a.ending.clone();
+    match a.rows.as_deref() {
+        Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
+        Some([]) => Ok(Result2 { ending, ..Result2::default() }),
+        None if ending.code < 0 || ending.code == not_found(description, s) => Ok(Result2 { ending, ..Result2::default() }),
+        None => lacks(a, "rows", "this statement gets a row"),
         Some(all) => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
     }
 }

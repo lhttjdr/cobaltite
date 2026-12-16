@@ -122,7 +122,7 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
 /// it may have a host variable, or be the kind of the statement.
 pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
     let is_in = |name: &str| n.within.is_node_named(name) || n.within.ancestor(name).is_some();
-    let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "returningInto", "hostAssignment"];
+    let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "returningInto", "callInto", "hostAssignment"];
     let is_kind = ["execSQLStatement", "sqlStatement"].iter().any(|k| n.within.is_node_named(k));
     is_in("sqlStatement") && !is_kind && !has_targets.iter().any(|t| n.within.is_node_named(t)) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
 }
@@ -186,6 +186,9 @@ impl Lowerer<'_> {
         }
         if let Some(clause) = below(&s, "returningClause") {
             self.returning(&s, &clause)?;
+        }
+        if s.has_child("callInto") && self.oracle.is_none() {
+            return error(&s, format!("not supported: {}, as INTO of CALL is of Pro*COBOL", text_of(&s)));
         }
         let describing = match s.name() {
             Some("describeStatement") => Some("describeInto"),
@@ -386,7 +389,8 @@ impl Lowerer<'_> {
             }
         } else if used > 0 {
             match () {
-                _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement"].contains(&kind) => return no("it has tables"),
+                // The tables of OPEN are those of USING (G 9-21).
+                _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),
                 // With Db2 each row gets those which are not.
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
@@ -746,7 +750,7 @@ impl Lowerer<'_> {
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
                 "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" => {}
-                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" => self.hosts(&c, true, uses, into)?,
+                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }
         }

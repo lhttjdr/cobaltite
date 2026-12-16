@@ -647,8 +647,9 @@ def mergeUsing =
 end
 
 def openStatement =
+    [ arrayRows ]                                   # [Pro*COBOL 7-12, E-51]
     OPEN cursorName [inputUsing]
-    
+
   where def inputUsing =  [USING ( parameterList | unknown: --> eof )]  end
 end
 
@@ -937,9 +938,15 @@ end
 def callStatement =                                  # [IBM DB2 SQL Statements]
     CALL ( hostParameterSpecification | procedureName )
     [ '(' [ functionArgument (',' functionArgument)* ] ')' ]
+    [ callInto ]
     [unknown: --> eof]
 
   where def procedureName =  tableName  end
+
+  # The host variable which receives the returned value of a function, with its indicator.
+  where def callInto =                               # [Pro*COBOL E-9, 6-16]
+      INTO hostParameterSpecification
+  end
 end
 
 # Db2 result-set processing Asscociate:

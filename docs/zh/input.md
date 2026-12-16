@@ -152,6 +152,7 @@ sqlstate = "40001"
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
 | 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
 | Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL 的 `CALL ... INTO` | 与 `CALL` 相同，另加含一行的 `rows`，给出返回的值，或不含行 |
 | Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
 | 其他任何语句 | `sqlcode`；没有条目时，按 `other-sql` 所述 |
 
@@ -171,6 +172,8 @@ rows = [["SMITH"]]
 ```
 
 `with` 中的名字按语句中的写法书写；表中的一个写作 `"NAMES(2)"`，结构中的一个写作 `"REC.ID"`。如果语句没有使用它，就是错误。
+
+在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。
 
 ### 多行，以及非下一行
 

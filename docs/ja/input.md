@@ -152,6 +152,7 @@ sqlstate = "40001"
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
 | Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL の `CALL ... INTO` | `CALL` と同じで、さらに戻り値を1行の `rows` で与えます。行なしでもかまいません |
 | Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1 行の `rows`、または「見つからない」場合は行なしの `rows` |
 | その他 | `sqlcode`。エントリがなければ `other-sql` の指定に従います |
 
@@ -171,6 +172,8 @@ rows = [["SMITH"]]
 ```
 
 `with` の中の名前は文中と同じように書きます。表の要素は `"NAMES(2)"`、構造の中のものは `"REC.ID"` です。文がそれを使わない場合はエラーになります。
+
+`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。
 
 ### 複数の行と、次でない行
 
