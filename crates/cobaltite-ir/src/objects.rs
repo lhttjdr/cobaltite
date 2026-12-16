@@ -38,7 +38,8 @@ pub enum Unit {
     /// A class, by the names which Java has for it and for the class it inherits from. It has
     /// no statements, and the programs in it are its factory and object definitions. For Micro
     /// Focus the names are those of the files which CLASS-CONTROL gives, in lower case.
-    Class { name: String, parent: String },
+    /// `word` is the name in CLASS-ID, in upper case.
+    Class { name: String, parent: String, word: String },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -293,7 +294,7 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)? })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
@@ -332,7 +333,8 @@ impl<'a> Lowerer<'a> {
             Some(p) => self.file_of_class(&upper(p), p)?,
             None => String::new(),
         };
-        Ok(Unit::Class { name: self.file_of_class(&upper(&name), &name)?, parent })
+        let word = upper(&name).trim().to_string();
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word })
     }
 
     /// A method, after its header and its data.

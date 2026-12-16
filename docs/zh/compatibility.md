@@ -572,13 +572,18 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 - `NIL`，即 "an object reference referencing a nil object"，由 Checker 插入每个程序（11.7）：它为 null，因为 "An object handle with value x"0000" always refers to the NilObject"（14.2.1）。它在 Visual COBOL 中不是保留字（HRLHLHARES01U005），所以程序中有同名数据项时用的是该数据项。
 - 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。`INITIALIZE` 像对指针一样设置它们（HRLHLHPDF90B）：在 INITPTR 下设为 `NULL`，有 `REPLACING OBJECT-REFERENCE` 时设为 identifier-2，FASTINIT 会复制它们。
 - 类库中的：Behavior 的 `new`；Behavior 的 `initializeClass`，即 "Empty initialization method for classes"（clbeha0c）；`isClass`；`finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；`class`，即类对象；`copy` 和 `basicCopy`，浅拷贝；`equal`，是否为同一对象，以 1 或 0 表示（17.2.1）；`hash`，"the object reference to the object"（17.3），这里是 Cobaltite 自己的编号。
+- 对象的 Base 方法，以其类名的小写形式为名，如 CheckAccount 为 "checkaccount"（17.4.1）：`className`，把这个名字放在 CharacterArray 中返回（clbase06）；`description`，把 "an instance of the class checkaccount" 放在 CharacterArray 中返回（clbase0j，17.4.1）；`display`，显示这个描述（clbase0m）。Behavior 的 `respondsTo`（clbeha0m）：类对象是否有 CharacterArray 中那个名字的方法，包括它的类、它继承的类、Behavior 和 Base 的方法；不区分大小写，去掉末尾空格，与 `INVOKE` 相同；返回 1 或 0。
+- CharacterArray 的方法，`CharacterArray is class "chararry"`（clchar00）：`withValue`，取以 null 结尾的字符串（clchar1g）；`withLengthValue`，取数据项中指定字节数（clchar1f）；`display`，显示其字符（clchar0k）；`getValue`，放入至少同样长的数据项（clchar0p）；`setValue`，读取 "the same number of bytes ... as the current size"（clchar19）；`sizeInBytes`（clchar1a）；`equal`，与等长的 CharacterArray 比较，返回 1 或 0（clchar0l）；以及 Base 的 `finalize` 和 `isClass`。类库的 "display" 不换行：集合的 "display" 通过向每个元素发送 "display" 把所有元素显示在 "between parentheses" 之中（17.4.1），而集合教程在 CharacterArray 的 "display" 之后有 `display " "`（7.1）。
+- 发给 null 对象引用（因而也包括 `NIL`）的消息发给 NilObject，即 "the object invoked whenever you try to invoke an object with a null object reference"（clnill00，10.6.1）：执行它的 `equal`，即 "Return true if anObject is equal to NULL"，以 1 或 0 表示（clnill06），以及 `shallowCopy`，返回 `NULL`（clnill0a）。对它没有的方法名，运行以 "doesNotUnderstand" 结束（10.6.1）。
 
 以下内容会被拒绝：
 
-- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；`INVOKE` 的 `ON EXCEPTION`，Micro Focus 的一般格式中没有它（HRLHLHPDF90D）；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- `INVOKE` 的 `ON EXCEPTION`：查过的 Micro Focus 格式中都没有它，包括 Server Express 2.0 的图（lrooxt14）和 Enterprise Developer、Visual COBOL 3.0 至 11.0 的图（lrpdf922、HRLHLHPDF922）；这些版本以及 Object COBOL 4.1（lrooxt）、Net Express 3.0、3.1 和 4.0（lrpdf9、lrooxt）中 INVOKE 的正文也都没有提到 exception 或 overflow。Object COBOL 4.1 和 Net Express 3.x、4.0 的图以及 Net Express 5.0 的手册无法取得。
 - 类自己定义的、带参数或 `RETURNING` 的 "doesNotUnderstand"，或者带 `RETURNING` 的 `INVOKE` 走到它时，因为手册没有说明它得到什么；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
-- 发给 null 对象引用（因而也包括 `NIL`）的消息：它们发给 NilObject（10.6.1），其类 nilobject 有自己的方法（clnill02），但页面没有说明这些方法做什么。
-- Base 和 Behavior 的其他方法：`basicnew`，留存的参考副本中没有它的页面；`className`、`description`、`display`、`respondsTo`、`implements` 和 `Name`，它们需要 CharacterArray 的对象；以及其余所有方法。类库的其他类列在 [todo.md](../todo.md) 中。
+- NilObject 的其他方法（clnill02）：`asParameter`、`copy`、`deepCopy`、`display`、`finalize`、`getAddress` 和 `new`，留存的 Server Express 2.0 类库参考副本中没有它们的页面；查找过的 Net Express 3.0、3.1 和 4.0、Server Express 4.0 和 5.1 以及 Object COBOL 4.1 的参考都没有存档，之后的手册没有 nilobject 类；`storingObjects`，其页面（clnill0b）没有说明它对 NilObject 返回什么；以及 Base 和 Behavior 的方法，参考没有说明 NilObject 对它们做什么。
+- Base 和 Behavior 的其他方法：`basicnew` 和 `Name`，留存的参考副本中没有它们的页面；对类对象，以及对 CLASS-ID 的小写形式与 CLASS-CONTROL 给出的文件名不同的类的对象，`className`、`description` 和 `display`，因为手册没有说明运行时用哪一个名字称呼类（11.2）；`implements`，因为参考没有说明实例继承的方法是否算在内；以及其余所有方法。
+- CharacterArray 的其他方法：其中有 `new` 和 `withLength`，其 "contents are undefined"（clchar14、clchar1e）；`hash`，"calculated from its contents"，但页面没有说明怎样计算（clchar0x）；`description`，页面没有说明其文本（clchar0j）；与不等长的 CharacterArray 的 `equal`，页面没有说明如何比较；以及读写超出数据项末尾的情况。继承 CharacterArray 的类。类库的其他类列在 [todo.md](../todo.md) 中。
 
 ### 命令行和环境
 
@@ -776,7 +781,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM、Micro Focus 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
 | `JSON PARSE`、`XML PARSE` | ◐ 对 IBM 和 Micro Focus；cobc 3.2 没有它们 |
-| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol)；对 Micro Focus，限于用 COBOL 编写的类以及类库的 Base 和 Behavior，依据 Server Express 2.0，参见[上文](#micro-focus-的面向对象-cobol) |
+| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol)；对 Micro Focus，限于用 COBOL 编写的类以及类库的 Base、Behavior 和 CharacterArray 的一部分，依据 Server Express 2.0，参见[上文](#micro-focus-的面向对象-cobol) |
 | `RECURSIVE` | ✔ 对 IBM，但不能带指针。对 Micro Focus，有 `LOCAL-STORAGE SECTION` 的程序是递归的，其中的程序也是；带 `RECURSIVE` 而没有该节的程序会被拒绝，因为手册既说它是递归的，又说只有带 `LOCAL-STORAGE SECTION` 的程序才能再次被调用（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## 翻译为 Java
