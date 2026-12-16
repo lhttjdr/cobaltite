@@ -174,6 +174,9 @@ pub struct Answer {
     pub tells_code: bool,
     /// The host variables which a CALL sets.
     pub sets: Vec<(ItemName, Value)>,
+    /// Pro*COBOL: the cursor variables which a block of PL/SQL opens, with the rows of their
+    /// queries (Pro*COBOL Programmer's Guide 10.2, 6-23 to 6-25).
+    pub opens: Vec<(ItemName, Rc<[Vec<Cell>]>)>,
     pub ending: Ending,
 }
 
@@ -706,7 +709,7 @@ impl Ending {
 
 fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     let (mut statement, mut rows, mut sets, mut repeats, mut has_code) = (None, None, Vec::new(), false, false);
-    let (mut with, mut columns) = (Vec::new(), None);
+    let (mut with, mut columns, mut opens) = (Vec::new(), None, Vec::new());
     let mut ending = Ending::default();
     for (key, item) in table.iter() {
         has_code |= key == "sqlcode";
@@ -715,6 +718,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
             "with" => with = with_of(item)?,
             "rows" => rows = Some(rows_of(item)?),
             "columns" => columns = Some(tables(key, item)?.into_iter().map(column).collect::<Read<Vec<_>>>()?),
+            "opens" => opens = opened(key, item)?,
             "sets" => sets = items(key, item)?,
             "repeat" => repeats = yes_or_no(key, item)?,
             _ if ending.set(key, item)? => {}
@@ -733,7 +737,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     if rows.is_some() && ending.code < 0 {
         return Err(("there are no rows after an error, but sqlcode is negative".into(), span));
     }
-    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, ending })
+    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, opens, ending })
 }
 
 /// `{ NAME = "A", N = 1, I = { null = true } }`
@@ -832,6 +836,15 @@ fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
     };
     let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();
     item.as_array().ok_or_else(|| wrong(item.span()))?.iter().map(row).collect()
+}
+
+/// A table with the names of cursor variables, and the rows of their queries.
+fn opened(key: &str, item: &Item) -> Read<Vec<(ItemName, Rc<[Vec<Cell>]>)>> {
+    let one = |(name, value): (&str, &Item)| {
+        let wrong = || (format!("{name} is not the name of an item, such as A or \"A OF B\""), value.span());
+        Ok((item_name(name).ok_or_else(wrong)?, rows_of(value)?))
+    };
+    table(key, item)?.iter().map(one).collect()
 }
 
 /// A table with the names of items, and what they get.

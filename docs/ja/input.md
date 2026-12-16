@@ -152,7 +152,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | カーソルが開いていれば何も要りません。ただし専用のエントリを持つこともできます |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
-| Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."`。さらに `opens` で、開くカーソル変数の行を示します。後述を参照 |
 | Pro*COBOL の `CALL ... INTO` | `CALL` と同じで、さらに戻り値を 1 行の `rows` で与えます。行なしでもかまいません |
 | Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1 行の `rows`、または「見つからない」場合は行なしの `rows` |
 | その他 | `sqlcode`。エントリがなければ `other-sql` の指定に従います |
@@ -212,7 +212,19 @@ rows = [["SMITH"]]
 
 `ENABLE THREADS` にはプリコンパイラ・オプション THREADS=YES が必要で、ないときは拒否します（E-27）。これはほかのすべての実行文より前に一度だけ実行しなければなりません（12-6、E-27）。二度目、またはほかの文の後のものは実行を止めます。マニュアルがどのエラーかを述べていないからです。THREADS=YES のとき、`ENABLE THREADS`、`CONTEXT ALLOCATE`、`CONTEXT FREE` 以外の実行文は、`DEFAULT` でないコンテキストの `CONTEXT USE` の後になければならず、そうでなければプリコンパイラと同じく拒否します（12-5、14-29）。スレッドそのものはここでは開始しません：開始するのは COBOL で、SQL ではありません。
 
-カーソル変数の `FETCH :cv` と `CLOSE :cv` は構文解析し、拒否します：カーソル変数の問合せは PL/SQL ブロックかストアド・プロシージャで開かれ（6-22 から 6-26）、どちらもその行を示さないからです。
+### Pro*COBOL のカーソル変数
+
+`SQL-CURSOR` のカーソル変数は PL/SQL ブロックが開きます。`OPEN :cv FOR ...` で直接開くことも、ブロックが呼ぶストアド・プロシージャで開くこともあります（6-23、6-24）。ブロックの答えは、問合せの行を `opens` にホスト変数の名前で示します。そのホスト変数は割り当て済みでなければなりません：
+
+```toml
+[[sql]]
+statement = "EXECUTE BEGIN demo_cur_pkg.open_emp_cur(..."
+sqlcode = 0
+[sql.opens]
+EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
+```
+
+開いているものを開くと、PL/SQL の `OPEN ... FOR` と同じく開き直します。`FETCH :cv INTO ...` はカーソルの `FETCH` と同じく次の行を、または表に次の複数の行を取ります：行が足りなければ NOT FOUND で、SQLERRD(3) は取ったすべての行を数えます（6-24、8-6）。`FETCH` そのものの答えが優先されます。ほかの形も記述子もありません（6-24）。`CLOSE :cv` で閉じ（6-25）、`FREE :cv` でも閉じます。割り当てられていない、または開いていないカーソル変数の `FETCH` は実行を止めます。マニュアルはできないとしか述べていないからです（6-25）。`COMMIT` や `ROLLBACK` の後の `FETCH` には答えが必要です。カーソル変数がまだ開いているかは問合せによりますが、Pro*COBOL には問合せが見えないからです。動的 SQL の `USING` にあるカーソル変数は拒否し、動的 SQL のブロックの答えにある `opens` も拒否します：「Cursor variables are not supported in dynamic SQL」（6-27）。
 
 ### Pro*COBOL の LOB
 

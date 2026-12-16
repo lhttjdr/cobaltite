@@ -187,7 +187,7 @@ the file, and with `repeat = true` for all from then on.
 | `FETCH`, `CLOSE` | nothing, if the cursor is open; but can have its own entry |
 | `DESCRIBE`, `PREPARE ... INTO` | `columns`, see below |
 | `CALL` with host variables | `sqlcode`, and `sets` with those which it changes: `sets = { WS-RATE = 1.08 }` |
-| `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."` |
+| `EXECUTE BEGIN ... END;` of Pro*COBOL, a block of PL/SQL | the same as `CALL`: `statement = "EXECUTE BEGIN ..."`; and `opens` with the rows of the cursor variables which it opens, see below |
 | `CALL ... INTO` of Pro*COBOL | the same as `CALL`, and `rows` with one row for the value which is returned, or with none |
 | `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
@@ -354,8 +354,28 @@ statement other than `ENABLE THREADS`, `CONTEXT ALLOCATE` and `CONTEXT FREE` mus
 a context, not of `DEFAULT`, or it is refused, as the precompiler does (12-5, 14-29). The threads themselves
 are not started here: COBOL starts them, not SQL.
 
-`FETCH :cv` and `CLOSE :cv` of a cursor variable are parsed, and refused: the query of a cursor variable is
-opened in a block of PL/SQL or a stored procedure (6-22 to 6-26), and neither tells its rows.
+### Cursor variables of Pro*COBOL
+
+A cursor variable, of `SQL-CURSOR`, is opened by a block of PL/SQL, directly with `OPEN :cv FOR ...` or by
+a stored procedure which it calls (6-23, 6-24). Its answer gives the rows of the query in `opens`, by the name
+of the host variable, which must have been allocated:
+
+```toml
+[[sql]]
+statement = "EXECUTE BEGIN demo_cur_pkg.open_emp_cur(..."
+sqlcode = 0
+[sql.opens]
+EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
+```
+
+Opening one which is open opens it again, as `OPEN ... FOR` of PL/SQL does. `FETCH :cv INTO ...` gets the next
+row, or the next rows into tables, as `FETCH` of a cursor does: with NOT FOUND when there are fewer, and
+SQLERRD(3) counting all which were fetched (6-24, 8-6); an answer for the `FETCH` itself is taken first. It has
+no other form, nor a descriptor (6-24). `CLOSE :cv` closes it (6-25), and `FREE :cv` too. `FETCH` of a cursor
+variable which is not allocated or not open stops the run, as the manual only says that it cannot be done
+(6-25). After `COMMIT` or `ROLLBACK` a `FETCH` needs an answer, as whether the cursor variable is still open
+depends on its query, which Pro*COBOL does not see. A cursor variable in `USING` of dynamic SQL is refused, and
+so is `opens` in the answer of a block of dynamic SQL: "Cursor variables are not supported in dynamic SQL" (6-27).
 
 ### LOBs of Pro*COBOL
 

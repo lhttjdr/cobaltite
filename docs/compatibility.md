@@ -143,11 +143,13 @@ programs use some of them as host variables. See todo.md.
 `INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
 indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
 `WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
-runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, and the options
-in [Options of Pro\*COBOL](input.md#options-of-procobol). The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`,
+runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, cursor variables
+which a block of PL/SQL opens with the rows of its answer, and the options in
+[Options of Pro\*COBOL](input.md#options-of-procobol). The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`,
 `SQLPRC`, `SQLPR2` and `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
-Refused, with the reason: `FETCH` and `CLOSE` of a
-cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
+Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which, and
+cursor variables in dynamic SQL, which the manual does not support. A block of PL/SQL is executed as a `CALL`
+is, by its answer; the PL/SQL in it is not.
 What else is open is in todo.md.
 
 ¹⁵ The manuals differ in what each version has: 8.0.5 has cursor variables, but no LOBs, `SQL-CONTEXT`,

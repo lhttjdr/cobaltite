@@ -152,7 +152,7 @@ sqlstate = "40001"
 | `FETCH`、`CLOSE` | 游标已打开时无需任何内容；但也可以有自己的条目 |
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`，见下文 |
 | 带宿主变量的 `CALL` | `sqlcode`，以及列出它所改变的变量的 `sets`：`sets = { WS-RATE = 1.08 }` |
-| Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."` |
+| Pro*COBOL 的 `EXECUTE BEGIN ... END;`（PL/SQL 块） | 与 `CALL` 相同：`statement = "EXECUTE BEGIN ..."`；另有 `opens`，给出它打开的游标变量的行，见下文 |
 | Pro*COBOL 的 `CALL ... INTO` | 与 `CALL` 相同，另加含一行的 `rows`，给出返回的值，或不含行 |
 | Pro*COBOL 的带 `RETURNING ... INTO` 的 `INSERT`、`UPDATE`、`DELETE` | 与 `SELECT ... INTO` 相同：含一行的 `rows`，或不含行表示“未找到” |
 | 其他任何语句 | `sqlcode`；没有条目时，按 `other-sql` 所述 |
@@ -212,7 +212,19 @@ rows = [["SMITH"]]
 
 `ENABLE THREADS` 需要预编译选项 THREADS=YES，否则被拒绝（E-27）。它必须执行一次，且在所有其他可执行语句之前（12-6、E-27）；第二次执行，或在其他语句之后执行，会使运行停止，因为手册没有说是哪个错误。THREADS=YES 时，除 `ENABLE THREADS`、`CONTEXT ALLOCATE` 和 `CONTEXT FREE` 外，每个可执行语句都必须位于某个上下文（不是 `DEFAULT`）的 `CONTEXT USE` 之后，否则像预编译器一样拒绝（12-5、14-29）。线程本身不在这里启动：启动线程的是 COBOL，不是 SQL。
 
-游标变量的 `FETCH :cv` 和 `CLOSE :cv` 能被解析，但被拒绝：游标变量的查询是在 PL/SQL 块或存储过程中打开的（6-22 到 6-26），两者都不给出它的行。
+### Pro*COBOL 的游标变量
+
+`SQL-CURSOR` 的游标变量由 PL/SQL 块打开，可以直接用 `OPEN :cv FOR ...`，也可以通过块调用的存储过程（6-23、6-24）。块的回答在 `opens` 中按宿主变量的名称给出查询的行，该宿主变量必须已经分配：
+
+```toml
+[[sql]]
+statement = "EXECUTE BEGIN demo_cur_pkg.open_emp_cur(..."
+sqlcode = 0
+[sql.opens]
+EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
+```
+
+打开已经打开的游标变量会重新打开它，与 PL/SQL 的 `OPEN ... FOR` 相同。`FETCH :cv INTO ...` 像游标的 `FETCH` 一样取下一行，或把后面几行取进表中：行数不够时给出 NOT FOUND，SQLERRD(3) 计入所有已取的行（6-24、8-6）；`FETCH` 本身的回答优先。它没有其他形式，也没有描述符（6-24）。`CLOSE :cv` 关闭它（6-25），`FREE :cv` 也关闭它。对未分配或未打开的游标变量执行 `FETCH` 会使运行停止，因为手册只说不能这样做（6-25）。`COMMIT` 或 `ROLLBACK` 之后的 `FETCH` 需要回答，因为游标变量是否仍然打开取决于它的查询，而 Pro*COBOL 看不到查询。动态 SQL 的 `USING` 中的游标变量被拒绝，动态 SQL 块的回答中的 `opens` 也被拒绝：「Cursor variables are not supported in dynamic SQL」（6-27）。
 
 ### Pro*COBOL 的 LOB
 
