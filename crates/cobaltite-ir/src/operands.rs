@@ -607,11 +607,38 @@ impl Lowerer<'_> {
 
     // -- expressions ---------------------------------------------------------
 
+    /// ARITHMETIC"VSC2", "ENTCOBOL" and "OS390" of Micro Focus cut intermediate results as the mainframe,
+    /// but "the maximum integer and decimal places" are 18 each, and "truncation of intermediate results
+    /// stops at the point in the expression where this limit is reached"; with an operand or an operation
+    /// in floating point "all truncation of intermediate results stops" (HRLHLPDF603S005). It is not told
+    /// what is done then, so such expressions are refused. To be asked after [`shape`].
+    pub(crate) fn host_arithmetic(&self, e: &Expression, node: &Tree) -> Result<()> {
+        if !self.program.settings.has_host_arithmetic() {
+            return Ok(());
+        }
+        if e.is_float() {
+            return error(node, "not supported: floating point in an expression with the ARITHMETIC of the mainframe, where Micro Focus stops cutting intermediate results");
+        }
+        fn widest(e: &Expression) -> Option<Form> {
+            match e {
+                Expression::Negate(e) => widest(e),
+                Expression::Binary { left, right, form, .. } if form.integer <= 18 && form.decimals <= 18 => widest(left).or_else(|| widest(right)),
+                Expression::Binary { form, .. } => Some(*form),
+                _ => None,
+            }
+        }
+        match widest(e) {
+            Some(form) => error(node, format!("not supported: an intermediate result with {} digits before the point and {} after it with the ARITHMETIC of the mainframe, where Micro Focus stops cutting them at 18", form.integer, form.decimals)),
+            None => Ok(()),
+        }
+    }
+
     /// With the decimals which the statement needs at least.
     pub fn expression(&self, node: &Rc<Tree>, wanted: u32) -> Result<Expression> {
         let mut e = self.raw(node)?;
         let wanted = wanted.max(decimals(&e));
         shape(&mut e, wanted, most_digits(&self.rules));
+        self.host_arithmetic(&e, node)?;
         Ok(e)
     }
 

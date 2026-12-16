@@ -464,38 +464,18 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ARITHMETIC"ENTCOBOL"` | ENTCOBOL | not started |  |
-   | `ARITHMETIC"OS390"` | OS390 | not started |  |
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | not started |  |
-   | `ARITHMETIC"VSC2"` | VSC21 to VSC24, COBOL370 to COBOL372, MVS | not started |  |
-   | `BS2000` | BS2000 | not started |  |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused | mf-rules |
+   | `BS2000` | BS2000 | refused | mf-rules |
    | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
-   | `COBOL370"1"` | COBOL371 | not started |  |
-   | `COBOL370"2"` | COBOL370, COBOL372 | not started |  |
-   | `DBCS"2"` | VSC21 to VSC24 | not started |  |
-   | `DBCSSOSI"14""15"` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `DOSVS` | DOSVS | not started |  |
-   | `DPCINDATA"XML"` | ENTCOBOL | not started |  |
-   | `ENTCOBOL` | ENTCOBOL | not started |  |
+   | `DPCINDATA"XML"` | ENTCOBOL | refused | mf-rules |
    | `HOSTFD` | the 12 of IBM | refused | mf-rules |
    | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
-   | `MVS` | MVS | not started |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `NOSEG` | VSC21 to VSC24, COBOL370 to COBOL372, ENTCOBOL, MVS, OS390 | not started |  |
-   | `OS390` | OS390 | not started |  |
-   | `OSVS` | OSVS | not started |  |
    | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
    | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RECMODE"OSVS"` | OSVS, DOSVS, VSC21, VSC22 | not started |  |
-   | `REPORTLINE"132"` | OSVS, DOSVS | not started |  |
-   | `RTNCODETYPE"COMP5"` | BS2000 | not started |  |
-   | `SWITCHTYPE"3"` | BS2000 | not started |  |
-   | `TRACE` | OSVS, DOSVS | not started |  |
-   | `VSC2"1"` | VSC21 | not started |  |
-   | `VSC2"2"` | VSC22 | not started |  |
-   | `VSC2"3"` | VSC23 | not started |  |
-   | `VSC2"4"` | VSC24 | not started |  |
+   | `RTNCODETYPE"COMP5"` | BS2000 | refused | mf-rules |
+   | `SWITCHTYPE"3"` | BS2000 | refused | mf-rules |
 
 
 

@@ -1258,7 +1258,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MAPNAME`, `MF`, `MFCOMMENT`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `SAA`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYSPUNCH`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DOSVS`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MAPNAME`, `MF`, `MFCOMMENT`, `MVS`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REPORT-LINE`, `SAA`, `SEG`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1342,7 +1342,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
-    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `ARITHMETIC"VSC2"` for `DIALECT"MVS"`.
+    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `COBFSTATCONV` for `DIALECT"MVS"`.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
@@ -1550,6 +1550,35 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   give an error, which is not followed here; `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Server Express 2.0), which
   make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
   happens to what does not fit the records or at the end of the file.
+- `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, HRLHLPDF603S005):
+  the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
+  results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
+  two those of 31 digits, as `ARITH(EXTEND)`. Micro Focus stops cutting them as the mainframe does where they have
+  more than 18 digits before or after the point, and in floating point, so such expressions are refused with these.
+  `ARITHMETIC"OSVS"` is refused, as "the rules differ slightly for each version of COBOL", and those of OS/VS COBOL
+  are not in the manuals here.
+- `NOSEG` of Micro Focus (HRCDRHCDIR5V): all segment numbers count as 0, so no segment is independent, and an
+  `ALTER` in one stays as it left it (`run.independent-segments = "as-left"`).
+- `TRACE` of Micro Focus (HRCDRHCDIR71): with `NOTRACE`, the default, `READY TRACE` and `RESET TRACE` do nothing.
+  With `TRACE` they are refused, as the page does not tell how the names of the paragraphs and sections are shown.
+- `REPORT-LINE"n"` of Micro Focus (HRCDRHCDIR5M): a line of a report can be `n` characters long, 256 by default.
+  Longer lines are refused, as no manual tells what happens to them. `NEXT PAGE` in the report heading of a report
+  without `PAGE LIMIT` is refused for Micro Focus, which fills a page with empty lines up to that limit.
+- `RECMODE"OSVS"`, `"VSC21"` and `"VSC22"` of Micro Focus (HRCDRHCDIR5H of Visual COBOL 8.0): the records of a file
+  have one length only if all are described with it; `RECORD CONTAINS n` does not make them so, as it does with
+  `RECMODE"COBOL370"` and the like (`run.files.record-contains = "by-records"`).
+- Taken without effect, as the grammar has what they change: `OSVS`, `DOSVS`, `MVS`, `OS390`, `ENTCOBOL` and
+  `COBOL370"n"` reserve the words of those compilers, and their pages name nothing else but `DBSPACE` and `DBCS"3"`,
+  the defaults (HRCDRHCDIR4Y, 8N, 8Y, 91, 9D, 8L); `VSC2"n"` reserves the words of VS COBOL II and, with `"1"` and
+  `"2"`, takes away the syntax which its releases 1.0 and 2.0 lack (HRCDRHCDIR76). `DBCS"n"` and `DBCSSOSI`
+  (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
+- Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K), whose page tells only that it changes certain features of the
+  compiler, not which; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
+  need an add-on of BS2000 for the run-time system; `RTNCODE-TYPE` and `DPC-IN-DATA`, whose pages (GUID-A34A0AD2,
+  GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and 11.0 but in no copy here, nor in Server
+  Express, Net Express or Object COBOL. Of `RTNCODE-TYPE`, HRLHLHCLANU020 tells only that it changes the size of
+  `RETURN-CODE`, and HRLHLHDSNI01U905 that `RETURN-CODE` is `PIC S9(8) COMP-5 SYNC` with `DIALECT"BS2000"`, which
+  sets `RTNCODE-TYPE"COMP5"`, but not what it is otherwise.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
   item, is cut to `n` characters. The manual does not tell whether the names of the programs in the same source are
   cut as well: a call is refused when such a program has the name which another is cut to, or when the name is in an

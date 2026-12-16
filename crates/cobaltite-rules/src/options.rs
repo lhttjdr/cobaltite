@@ -161,6 +161,12 @@ pub struct Settings {
     /// program as all subscripts out of range, and pointers, which could point to a record of another
     /// program, cannot go up or down.
     pub record_words: bool,
+    /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
+    /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
+    /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
+    pub traces: bool,
+    /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
+    pub report_line: usize,
 }
 
 /// The compilers whose options are known here.
@@ -230,6 +236,8 @@ enum Effect {
     ByteModeMove(bool),
     LengthFromCatalog(bool),
     RecordWords(bool),
+    Trace(bool),
+    ReportLine(usize),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -324,6 +332,8 @@ impl Settings {
             byte_mode_move: false,
             length_from_catalog: false,
             record_words: false,
+            traces: false,
+            report_line: 256,
             native_ebcdic: false,
         }
     }
@@ -333,6 +343,24 @@ impl Settings {
     /// Guide of 6.4, and the CANCEL statement in its Language Reference).
     pub fn calls_statically(&self) -> bool {
         Family::of(&self.rules) == Some(Family::Ibm) && !self.is_dynamic
+    }
+
+    /// ARITHMETIC"VSC2", "ENTCOBOL" or "OS390" of Micro Focus, whose intermediate results are those of
+    /// the mainframe but for those with more than 18 digits before or after the point and those in
+    /// floating point (HRLHLPDF603S005), see `host_arithmetic` in cobaltite-ir.
+    pub fn has_host_arithmetic(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus) && matches!(self.rules.run.precision, Some(crate::Precision::Limited | crate::Precision::Limited31))
+    }
+
+    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE.
+    pub fn ignores_trace(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus) && !self.traces
+    }
+
+    /// How long a line of a report can be: REPORT-LINE of Micro Focus. What Micro Focus does with longer
+    /// ones is not told, so that they are refused.
+    pub fn longest_report_line(&self) -> Option<usize> {
+        (Family::of(&self.rules) == Some(Family::MicroFocus)).then_some(self.report_line)
     }
 
     /// See `Program::byte_moves` of cobaltite-ir: BYTE-MODE-MOVE for Micro Focus.
@@ -466,6 +494,8 @@ impl Settings {
             Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
+            Effect::Trace(traces) => self.traces = traces,
+            Effect::ReportLine(length) => self.report_line = length,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
@@ -1185,7 +1215,45 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
     match (name.as_str(), s.argument()) {
         ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
         ("APOST", _) if is_plain => rule("run.quote", "\"apostrophe\""),
-        ("ARITHMETIC", Some("MF" | "ROCKET" | "ISO2002" | "ANSI")) => rule("run.arithmetic", "\"40-digits\""),
+        ("ARITHMETIC", Some("MF" | "ROCKET" | "ISO2002" | "ANSI")) => rules(&[("run.arithmetic", "\"40-digits\""), ("run.max-digits", "38")]),
+        // The intermediate results of the mainframe (HRCDRHCDIR1A of Visual COBOL 8.0, HRLHLPDF603S005): those
+        // of VS COBOL II and COBOL/370 are those of ARITH(COMPAT) of Enterprise COBOL ("ARITH" in table 24
+        // of its Migration Guide of 6.4: "the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1
+        // for intermediate results"), those of Enterprise COBOL and COBOL for OS/390 have 31 digits with
+        // ARITH"EXTEND", the default (GUID-6BDF1E81; Micro Focus refuses ARITH). What Micro Focus does
+        // not cut as the mainframe is refused in cobaltite-ir, see `has_host_arithmetic`.
+        ("ARITHMETIC", Some("VSC2")) => rules(&[("run.arithmetic", "\"limited\""), ("run.max-digits", "18")]),
+        ("ARITHMETIC", Some("ENTCOBOL" | "OS390")) => rules(&[("run.arithmetic", "\"limited-31\""), ("run.max-digits", "31")]),
+        // "The rules differ slightly for each version of COBOL" (HRLHLPDF603S005), and those of OS/VS COBOL
+        // are in IBM VS COBOL for OS/VS, which is not here.
+        ("ARITHMETIC", Some("OSVS")) => Refused("as the rules of OS/VS COBOL for intermediate results, which differ from those of VS COBOL II, are not in the manuals here"),
+        // All segment numbers count as 0 (HRCDRHCDIR5V), so that no segment is independent.
+        ("NOSEG", _) if is_plain => rule("run.independent-segments", "\"as-left\""),
+        ("SEG", _) if is_plain => rule("run.independent-segments", "\"initial\""),
+        ("TRACE", _) if is_plain => Effect::Trace(true),
+        ("NOTRACE", _) if is_plain => Effect::Trace(false),
+        ("REPORTLINE", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::ReportLine(length.parse().unwrap_or(256)),
+        // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
+        // their pages name nothing else but DBSPACE and DBCS"3", the defaults (HRCDRHCDIR4Y OSVS, HRCDRHCDIR8N
+        // DOSVS, HRCDRHCDIR8Y MVS, HRCDRHCDIR91 OS390, HRCDRHCDIR9D ENTCOBOL, HRCDRHCDIR8L COBOL370 of Visual COBOL 11.0).
+        ("OSVS" | "DOSVS" | "MVS" | "OS390" | "ENTCOBOL", _) if is_plain => Effect::None,
+        ("COBOL370", None | Some("1" | "2")) => Effect::None,
+        // The reserved words of VS COBOL II and, with "1" and "2", the syntax which its releases 1.0 and 2.0
+        // lack (HRCDRHCDIR76), all in the grammar. "3" sets ANS85 at the end, which is on, as NOANS85 is refused.
+        ("VSC2", None | Some("1" | "2" | "3" | "4")) => Effect::None,
+        // DBCS literals and items are refused for Micro Focus, so that how they are told and whether
+        // shift-out and shift-in surround them (HRCDRHCDIR2I, HRCDRHCDIR8M) changes nothing here.
+        ("DBCS", Some("1" | "2" | "3")) | ("DBCSSOSI" | "NODBCSSOSI", _) => Effect::None,
+        ("BS2000", _) if is_plain => Refused("as its page tells only that it changes certain features of the compiler, not which (HRCDRHCDIR1K)"),
+        // SWITCH-TYPE"3" is for the switches TSW-n and USW-n of BS2000 COBOL, with an add-on of BS2000
+        // for the run-time system (HRCDRHCDIR6V).
+        ("SWITCHTYPE", Some("3")) => Refused("as it needs the add-on of BS2000 for the run-time system"),
+        // Their pages (GUID-A34A0AD2, GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and
+        // 11.0, but not in any copy here, nor in Server Express, Net Express or Object COBOL. HRLHLHCLANU020
+        // tells only that RTNCODE-TYPE changes the size of RETURN-CODE, and HRLHLHDSNI01U905 that RETURN-CODE is
+        // PIC S9(8) COMP-5 SYNC with DIALECT"BS2000", which sets RTNCODE-TYPE"COMP5", but not what it is else.
+        ("RTNCODETYPE", _) => Refused("as no manual here has its page"),
+        ("DPCINDATA", _) => Refused("as no manual here has its page"),
         ("TRUNC", Some("ANSI")) => rule("run.binary", "\"picture\""),
         ("TRUNC", _) if is_plain => rule("run.binary", "\"picture\""),
         ("NOTRUNC", _) if is_plain => rule("run.binary", "\"bytes\""),
@@ -1237,6 +1305,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("SIGN", Some("SEPARATE" | "TRAILING-SEPARATE" | "TRAILINGSEPARATE")) => rule("storage.default-sign", "\"trailing-separate\""),
         ("SIGN", Some("LEADING-SEPARATE" | "LEADINGSEPARATE")) => rule("storage.default-sign", "\"leading-separate\""),
         ("RECMODE", Some("F")) => rule("run.files.record-contains", "\"fixed\""),
+        // Fixed only if all records are described with the same length; RECORD CONTAINS does not make it so (HRCDRHCDIR5H).
+        ("RECMODE", Some("OSVS" | "VSC21" | "VSC22")) => rule("run.files.record-contains", "\"by-records\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
@@ -1645,6 +1715,18 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+        // Group 3.
+        let host = set("ARITHMETIC\"VSC2\" TRACE REPORTLINE\"132\" NOSEG RECMODE\"OSVS\" OSVS DOSVS MVS OS390 ENTCOBOL COBOL370\"1\" VSC2\"2\" DBCS\"2\" DBCSSOSI\"14\" \"15\"");
+        assert!(host.has_host_arithmetic() && !host.ignores_trace() && host.longest_report_line() == Some(132));
+        assert_eq!((host.rules.run.precision, host.rules.run.renews_segments, host.rules.run.record_lengths), (Some(crate::Precision::Limited), Some(false), Some(crate::RecordLengths::ByRecords)));
+        assert_eq!(set("ARITHMETIC\"OS390\"").rules.run.precision, Some(crate::Precision::Limited31));
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert!(!plain.has_host_arithmetic() && plain.ignores_trace() && plain.longest_report_line() == Some(256));
+        assert!(!Settings::new(Rules::of(Dialect::Ibm)).ignores_trace() && Settings::new(Rules::of(Dialect::Ibm)).longest_report_line().is_none());
+        for wrong in ["ARITHMETIC\"OSVS\"", "BS2000", "SWITCHTYPE\"3\"", "RTNCODETYPE\"COMP5\"", "DPCINDATA\"XML\"", "REPORTLINE\"0\""] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
         assert_eq!(mapped_name("1ST-PROGRAM"), "AST0PROG");
         assert_eq!((mapped_name("0AB"), mapped_name("9-Z"), mapped_name("PROG")), ("JAB".into(), "I0Z".into(), "PROG".into()));
     }
@@ -1719,7 +1801,7 @@ mod tests {
         assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
-        assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets ARITHMETIC\"VSC2\": not supported: the option ARITHMETIC\"VSC2\""]);
+        assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
         assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
         // A dialect which is refused changes nothing.
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
