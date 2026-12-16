@@ -213,6 +213,7 @@ fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context)
         },
         name: s.name.clone(),
         detail: s.detail.clone(),
+        database: s.database.clone(),
         place: s.node.as_ref().map(|n| place(retained, n)),
     });
     let transfers = data.transfers.iter().filter_map(|t| {

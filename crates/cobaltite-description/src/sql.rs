@@ -102,11 +102,12 @@ impl Session {
     /// After a unit of work, which ended by this. With Pro*COBOL (`oracle`) and its defaults
     /// MODE=ORACLE and CLOSE_ON_COMMIT=NO, COMMIT and ROLLBACK close only the cursors which are
     /// FOR UPDATE, or of CURRENT OF; the others stay open, also without WITH HOLD (Pro*COBOL
-    /// Programmer's Guide 10.2, 3-10, 3-11, 5-11, 14-11).
-    fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: bool) {
+    /// Programmer's Guide 10.2, 3-10, 3-11, 5-11, 14-11). `database`: that of the unit, which
+    /// ends the transaction there only, as in `Open::database`; `None` for all databases.
+    fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: bool, database: Option<&Option<String>>) {
         for open in self.open.values_mut() {
             let closes = if oracle { open.for_update } else { all || !open.holds };
-            if closes {
+            if closes && database.is_none_or(|d| *d == open.database) {
                 open.ended_by.get_or_insert(by);
             }
         }
@@ -114,7 +115,7 @@ impl Session {
 
     /// EXEC CICS SYNCPOINT is for the database as well.
     pub fn ends_unit(&mut self, rolls_back: bool) {
-        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back, false);
+        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back, false, None);
     }
 
     /// Whether the last statement ended so, for WHENEVER.
@@ -154,6 +155,8 @@ struct Open {
     for_update: bool,
     /// It can have been closed by this.
     ended_by: Option<&'static str>,
+    /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
+    database: Option<String>,
 }
 
 /// The rows which a cursor is on, from 1 on. Both are 0 before the first row, and one
@@ -337,7 +340,7 @@ const DEFINITIONS: [&str; 8] = ["ALTER", "CREATE", "DROP", "GRANT", "NOAUDIT", "
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, truncated: false };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false };
     let result = x.sql(s);
     if let Some(out) = seen {
         *out = x.seen;
@@ -352,6 +355,9 @@ struct Executing<'a, 'b, M: Memory> {
     given: &'a mut [usize],
     program: &'b Program<'b, M::Place>,
     seen: Option<Seen>,
+    /// The database of Pro*COBOL at which it is executed: AT as it is written, which an answer
+    /// is for, and the name of the database.
+    at: Option<(String, String)>,
     /// For Pro*COBOL: a text was cut to fit its host variable, see [`Executing::fitted`].
     truncated: bool,
 }
@@ -418,6 +424,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             },
             _ => {}
         }
+        // A cursor is at the database of its DECLARE, whose host variable has its value when the
+        // cursor is opened.
+        let at = match &s.action {
+            SqlAction::Open { .. } => &self.cursor().at,
+            _ => &s.at,
+        };
+        self.at = match at {
+            None => None,
+            Some(SqlText::Literal(name)) => Some((format!("AT {name}"), name.clone())),
+            Some(SqlText::Host(h)) => {
+                let Some(name) = self.host_value(h)? else {
+                    return wrong(format!("the database of AT {} is NULL: {}", h.name, short(&s.text)));
+                };
+                values.push((h.name.clone(), Some(name.clone())));
+                Some((format!("AT {}", h.name), name.trim().to_uppercase()))
+            }
+        };
         let executes = match &s.action {
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => other.clone(),
             SqlAction::Fetch { .. } => self.session.open.get(&self.cursor_key()).and_then(|o| o.text.clone()),
@@ -493,7 +516,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => None,
         };
         if let Some(by) = ended_by {
-            self.session.closes_cursors(by, by == "ROLLBACK", s.oracle);
+            let database = self.at.as_ref().map(|(_, name)| name.clone());
+            self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, Some(&database));
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
@@ -593,7 +617,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-12).
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle && (c.current_of || other.is_some_and(is_for_update));
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None };
+                let database = self.at.as_ref().map(|(_, name)| name.clone());
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }
@@ -746,7 +771,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Finds the next answer for a statement, by its text or by the one which
     /// it executes, and by what is in its host variables.
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
-        find_answer(self.description, self.given, s, other, values)
+        find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
     }
 
     // -- host variables ------------------------------------------------------
@@ -1250,11 +1275,28 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
 
 /// Finds the next answer for a statement, by its text or by the one which it executes, and
 /// by what is in its host variables, and counts it in `given`.
-fn find_answer<'d, P>(description: &'d Description, given: &mut [usize], s: &Sql<P>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'d Answer> {
-    let own = words(&s.text);
-    let other_words = other.map(words);
+/// `at`: AT of Pro*COBOL, as it is written, which goes before the text; also before what the
+/// statement executes, and before FOR :n of the rows.
+fn find_answer<'d, P>(
+    description: &'d Description,
+    given: &mut [usize],
+    s: &Sql<P>,
+    at: Option<&str>,
+    other: Option<&str>,
+    values: &[(String, Option<String>)],
+) -> Done<&'d Answer> {
+    let at_words = at.map(words).unwrap_or_default();
+    let with_at = |w: &[String]| [&at_words[..], w].concat();
+    let written = words(&s.text);
+    let (own, uncounted) = (with_at(&written), with_at(without_count(&written)));
+    let other_words = other.map(|t| with_at(&words(t)));
+    let shown = match at {
+        Some(at) => format!("{at} {}", s.text),
+        None => s.text.clone(),
+    };
+    let s_text = short(&shown);
     let fits = |a: &Answer| {
-        let is_own = a.fits(&own) || a.fits(without_count(&own));
+        let is_own = a.fits(&own) || a.fits(&uncounted);
         let is_other = other_words.as_ref().is_some_and(|t| a.fits(t));
         // The rows of a query are not for DESCRIBE, nor are its columns for OPEN.
         match (s.describes.is_some(), a.columns.is_some()) {
@@ -1270,7 +1312,7 @@ fn find_answer<'d, P>(description: &'d Description, given: &mut [usize], s: &Sql
         for (name, wanted) in &a.with {
             let is_name = |n: &str| n.trim_start_matches(':').eq_ignore_ascii_case(name);
             let Some((_, value)) = values.iter().find(|(n, _)| is_name(n)) else {
-                let text = short(&s.text);
+                let text = s_text.clone();
                 return wrong(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use: {text}", a.line));
             };
             is_it &= is_value(wanted, value);
@@ -1285,10 +1327,10 @@ fn find_answer<'d, P>(description: &'d Description, given: &mut [usize], s: &Sql
     let mut text = match all().count() {
         0 if other_values > 0 => {
             let shown: Vec<_> = values.iter().map(|(name, v)| format!("{name} = {}", v.as_deref().unwrap_or("NULL"))).collect();
-            format!("the description of the input has no answer with {} for {}", shown.join(", "), short(&s.text))
+            format!("the description of the input has no answer with {} for {}", shown.join(", "), s_text)
         }
-        0 => format!("the description of the input has no answer for {}", short(&s.text)),
-        n => format!("the description of the input has an answer for this {n} times, but not once more: {}", short(&s.text)),
+        0 => format!("the description of the input has no answer for {}", s_text),
+        n => format!("the description of the input has an answer for this {n} times, but not once more: {}", s_text),
     };
     if let Some(other) = other {
         text += &format!(", which is {}", short(other));

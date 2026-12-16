@@ -70,15 +70,17 @@ Declarations and host variables:
 
 Statements:
 
-12. Not understood (checked for each): the `AT db` prefix (G E-6 and each statement); `DECLARE ... STATEMENT` and
-    `DECLARE ... DATABASE` (E-19 to E-21); the PL/SQL block `EXECUTE BEGIN ... END; END-EXEC` (E-28, ch. 6), which is
-    taken for the EXECUTE of a statement named BEGIN; `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
-    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `CONNECT ... AT` and `ALTER
-    AUTHORIZATION` (E-13); `RETURNING ... INTO` of INSERT, UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO`
-    (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE ... PARTITION (p)` and a subquery as the table (E-23, E-40,
-    E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`,
-    `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE
-    THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
+12. Not understood (checked for each): `WHENEVER ... DO PERFORM`, `DO CALL`, `STOP` and the word
+    `NOTFOUND` (E-68, 8-11 to 8-13); `COMMIT ... COMMENT` and `FORCE` (E-11); `RETURNING ... INTO` of INSERT,
+    UPDATE and DELETE (5-7, E-23, E-40, E-64); `CALL ... INTO` (E-9, 6-18); `FOR :n OPEN` (7-12, E-51); `DELETE
+    ... PARTITION (p)` and a subquery as the table (E-23, E-40, E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`,
+    `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`, `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to
+    6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE THREADS` (E-14 to E-16, E-27); all `LOB`
+    statements (E-42 to E-50, 13-8 to 13-18). **parse**
+    - In a block of PL/SQL (E-28, ch. 6) only the statements of SQL are known, and its host variables: the PL/SQL
+      itself is not parsed. **parse**
+    - The tables of `EXECUTE IMMEDIATE` in a block of PL/SQL are not found, nor shown as SQL which is not known.
+      **find**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with MODE=ORACLE and CLOSE_ON_COMMIT=NO (G 3-10, 3-11, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
