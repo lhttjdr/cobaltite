@@ -5,6 +5,7 @@ use std::cmp::Ordering;
 
 use num_traits::{Signed, ToPrimitive};
 
+use crate::charset;
 use crate::national::{narrow, national, national_figurative, widen};
 use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Repr, SignPlace};
 
@@ -40,11 +41,11 @@ pub enum Source<'a> {
 /// The constant, repeated to this length.
 pub fn figurative_bytes(f: &Figurative, length: usize) -> Vec<u8> {
     let one: &[u8] = match f {
-        Figurative::Zero => b"0",
-        Figurative::Space => b" ",
+        Figurative::Zero => &[charset::local(b'0')],
+        Figurative::Space => &[charset::local(b' ')],
         Figurative::HighValue => &[0xFF],
         Figurative::LowValue => &[0],
-        Figurative::Quote => b"\"",
+        Figurative::Quote => &[charset::local(b'"')],
         Figurative::Character(c) => std::slice::from_ref(c),
         Figurative::All(text) | Figurative::AllNational(text) => text,
     };
@@ -98,11 +99,12 @@ impl<'a> Source<'a> {
         Ok(match self {
             Source::Item(Kind::Number(n), bytes) => {
                 let mut digits = n.characters(bytes)?;
-                digits.extend(std::iter::repeat_n(b'0', (-n.scale).max(0) as usize));
+                digits.extend(std::iter::repeat_n(charset::local(b'0'), (-n.scale).max(0) as usize));
                 digits.into()
             }
             Source::Literal(n, digits) => {
-                format!("{:0width$}", n.value.unsigned_abs(), width = digits as usize).into_bytes().into()
+                let text = format!("{:0width$}", n.value.unsigned_abs(), width = digits as usize);
+                text.bytes().map(charset::local).collect::<Vec<u8>>().into()
             }
             Source::Item(_, text) | Source::Text(text) | Source::National(text) => text.into(),
             Source::Figurative(f) => figurative_bytes(f, length).into(),
@@ -128,13 +130,13 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             let text = source.characters(target.len())?;
             let n = text.len().min(target.len());
             target[..n].copy_from_slice(&text[..n]);
-            target[n..].fill(b' ');
+            target[n..].fill(charset::local(b' '));
         }
         Kind::RightText => {
             let text = source.characters(target.len())?;
             let n = text.len().min(target.len());
             let spaces = target.len() - n;
-            target[..spaces].fill(b' ');
+            target[..spaces].fill(charset::local(b' '));
             target[spaces..].copy_from_slice(&text[text.len() - n..]);
         }
         Kind::Number(n) => {
@@ -225,9 +227,10 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
             (a, b)
         }
     };
+    let space = charset::local(b' ');
     let n = a.len().max(b.len());
     let padded = |t: &[u8], i: usize| {
-        let c = t.get(i).copied().unwrap_or(b' ');
+        let c = t.get(i).copied().unwrap_or(space);
         collation.map_or(c, |order| order.position(c))
     };
     Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
@@ -242,6 +245,11 @@ pub enum Class {
 }
 
 pub fn class_test(kind: &Kind, bytes: &[u8], class: Class) -> bool {
+    // With EBCDIC the classes are those of the same ASCII characters.
+    if charset::ebcdic() {
+        let ascii = viewed(kind, bytes);
+        return charset::as_ascii(|| class_test(kind, &ascii, class));
+    }
     if kind.is_national() && !matches!(kind, Kind::Number(_)) {
         return class_test(&Kind::Text, &narrow(bytes), class);
     }
@@ -270,8 +278,23 @@ pub fn binary_digits(size: usize) -> usize {
     [0, 3, 5, 8, 10, 13, 15, 17, 20][size.min(8)]
 }
 
-/// What DISPLAY shows of an item.
+/// The bytes of an item as ASCII ones, with [`charset::ascii_view`] if they are characters: not
+/// those of binary and packed numbers, floating point numbers or pointers.
+fn viewed(kind: &Kind, bytes: &[u8]) -> Vec<u8> {
+    let is_characters = match kind {
+        Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)),
+        Kind::Floating(_) | Kind::Pointer(_) | Kind::Object => false,
+        _ => true,
+    };
+    if is_characters { charset::ascii_view(bytes) } else { bytes.to_vec() }
+}
+
+/// What DISPLAY shows of an item, in the characters of the run unit.
 pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
+    if charset::ebcdic() {
+        let ascii = viewed(kind, bytes);
+        return charset::as_ascii(|| display_as(style, kind, &ascii)).map(|shown| charset::from_ascii_view(&shown));
+    }
     let n = match kind {
         Kind::Number(n) => n,
         Kind::Pointer(p) if p.is_little => return Ok(format!("0x{:016x}", p.get(bytes)).into_bytes()),
@@ -342,7 +365,12 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
 /// as many digits as it needs, and without zeros at the end.
 ///
 /// `digits`: for a function with a result of as many digits.
+/// In the characters of the run unit.
 pub fn display_computed(style: Style, number: &Exact, digits: Option<usize>) -> Vec<u8> {
+    computed_in_ascii(style, number, digits).into_iter().map(charset::local).collect()
+}
+
+fn computed_in_ascii(style: Style, number: &Exact, digits: Option<usize>) -> Vec<u8> {
     if let Some(digits) = digits {
         return format!("{:0>digits$}", number.parts().0.to_string()).into_bytes();
     }

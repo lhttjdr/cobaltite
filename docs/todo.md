@@ -464,6 +464,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 
+
 Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
 in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
@@ -524,7 +525,7 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `SIGN` with `acu`, `mbp`, `ncr`,
   `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
   takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
@@ -534,8 +535,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
-  which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`, which is supported only in part (see [compatibility.md](compatibility.md#options-in-the-source)),
+  and their other directives are not taken yet. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

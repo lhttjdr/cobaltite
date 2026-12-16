@@ -168,6 +168,10 @@ pub struct Storage {
     /// `SIGN"EBCDIC"`). Otherwise the digit is as it is for positive numbers, and has the bit
     /// 0x40 for negative ones.
     pub ebcdic_signs: Option<bool>,
+    /// The characters of data and literals are EBCDIC, of CCSID 37 (Micro Focus with
+    /// `CHARSET"EBCDIC"`, HRCDRHCDIR1T); they are converted to ASCII only for DISPLAY, from it for
+    /// ACCEPT, and for names which go to the system (prnals 8.11 of Server Express 2.0).
+    pub ebcdic: Option<bool>,
     /// Where the sign of a zoned item is if neither it nor a group which it is in has a SIGN
     /// clause, and there is no NUMERIC SIGN clause (`SIGN"LEADING"` of Micro Focus). Otherwise
     /// in its last digit.

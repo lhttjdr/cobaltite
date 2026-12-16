@@ -310,7 +310,7 @@ impl Lowerer<'_> {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
                     let text = match self.operand(n)? {
                         // As it is written.
-                        Operand::Number(..) => Operand::Text(text_of(n).into_bytes()),
+                        Operand::Number(..) => Operand::Text(text_of(n).bytes().map(cobaltite_runtime::charset::local).collect()),
                         Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {
                             return unsupported(&s);
                         }
@@ -612,7 +612,7 @@ impl Lowerer<'_> {
         match operand {
             // The length of something.
             Operand::Number(n, digits) => {
-                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
+                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {

@@ -139,6 +139,12 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
             }
         }
     }
+    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
+    if let Some(program) = programs.iter().position(|p| p.ebcdic != programs[0].ebcdic) {
+        let text = format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", programs[0].name, programs[program].name);
+        return Err(Failure::Program { program, position: Position::default(), text });
+    }
+    cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -601,6 +607,11 @@ impl<'a> Machine<'a> {
 
     fn name_of_program(&self, name: &Operand) -> Result1<String> {
         let bytes = self.characters(name, 1)?;
+        // A literal is in ASCII already; an item is converted (prnals 8.11 of Server Express 2.0).
+        let bytes = match name {
+            Operand::Item(_) => statements::written(&bytes),
+            _ => bytes,
+        };
         Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_string())
     }
 
@@ -1022,6 +1033,7 @@ impl<'a> Machine<'a> {
                 for i in items {
                     text.extend(self.displayed(i)?);
                 }
+                let mut text = statements::written(&text);
                 if *newline {
                     text.push(b'\n');
                 }

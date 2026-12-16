@@ -216,6 +216,9 @@ impl Lowerer<'_> {
     }
 
     fn function(&self, node: &Rc<Tree>) -> Result<Value> {
+        if self.is_ebcdic() {
+            return error(node, crate::ebcdic::not_yet("intrinsic functions"));
+        }
         let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
         for p in parts(&*part(node, "function")?) {
             match p {
@@ -904,7 +907,7 @@ impl Lowerer<'_> {
         }
         Ok(match self.value(node)? {
             Value::Operand(Operand::Number(n, digits)) if self.length_of(node).is_some() => {
-                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
+                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
@@ -916,7 +919,7 @@ impl Lowerer<'_> {
                 if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
                     text.retain(|c| !matches!(c, '.' | ','));
                 }
-                Operand::Text(text.into_bytes())
+                Operand::Text(text.bytes().map(cobaltite_runtime::charset::local).collect())
             }
             Value::Operand(o) => o,
             Value::Expression(_) | Value::Address(_) => return unsupported(node),
