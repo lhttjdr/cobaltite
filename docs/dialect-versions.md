@@ -103,6 +103,40 @@ What we have of these is in the table of [compatibility.md](compatibility.md#dia
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
 
+Dialects without versions, and what `reference/` has for them (2026-12):
+
+- ILE COBOL: only the Language Reference of IBM i 7.3; COBOL/400 V3R0M5 is the compiler before
+  ILE. Versions need a second release of ILE COBOL.
+- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0 to 10.2. Their
+  compiler changes: inline `DISPLAY` of .NET components (9.0), `SORT` of a table with a
+  collating sequence (10.0), `$` in place of `FUNCTION` and the functions `INTERVAL-TIMER`,
+  `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Cobaltite has none of
+  these yet, so there is nothing for versions to tell apart.
+- RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries
+  from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Manuals of
+  earlier versions are not in `reference/`.
+- Hitachi COBOL2002: three editions of the 拡張仕様編 (3021-3-605-40, -50, -60, for 04-00 to
+  04-70) and 3020-3-D45-Q0 (01-00 to 03-05) have a history of changes, but `pdftotext` here lacks
+  the Japanese CMaps (poppler-data), so only the Latin words of it come out: `STRING`,
+  `EC-ARGUMENT-FUNCTION`, `DISPLAY-OF` and `NATIONAL-OF` with 04-70, `CONVERT-CODE` with 04-60.
+- NonStop COBOL: one manual (862332-003, 2018).
+- GnuCOBOL: cobc 3.2 itself, the manual of 3.2-dev, and the `NEWS` of the sources of 3.2 (not in
+  `reference/`), which lists the new syntax of each release since OpenCOBOL 1.0. The reserved words
+  of releases before 3.2 are not there.
+
+Of the standard, strict mode also checks what the grammar cannot tell (2026-12):
+
+- `OCCURS` at level 01 or 77 is refused by all of them: 5.8.3 rule (1)a of ANSI X3.23-1985
+  (FIPS 21-2), 13.16.36.2 rule 1a of the FCD of 2001, 13.18.37.2 rule 1a of the CD 1.2 of 2009,
+  for levels 01, 66, 77 and 88. Other dialects are not checked for it.
+- Debugging lines: the standard of 1985 has the `D` in the indicator area (7.3), that of 2002
+  also the floating `>>D` and calls both obsolete (6.2.7 of the FCD), and that of 2014 has
+  removed them, with `WITH DEBUGGING MODE` (Annex D.2 of the CD 1.2 of 2009). So `>>D` is
+  reported for 1985, both for 2014 and 2023.
+
+For 2023 we only have sample pages of the standard, so we assume it did not bring back what 2014
+removed.
+
 Known of NetCOBOL:
 
 - `LOCAL-STORAGE` and `RECURSIVE` came with V10.4, by the release notes (V10.5, for
@@ -147,8 +181,8 @@ and "Significant Changes in Release 12.0" (page 105):
 - Control literals: a new kind of literal whose escaped characters stand for controls such as new line
   and tab. The notes do not give their syntax, so they are not supported.
 - `CHECKDIV"ILZERO"`: a division by zero without `ON SIZE ERROR` gives 0. `TRUNC"ACU"`: decimal
-  truncation when `MOVE` goes to a `COMP-5` item. Both values are refused here, like other values of
-  these directives which have no rule.
+  truncation when `MOVE` goes to a `COMP-5` item. The first is refused here; the second is taken, as an open rule
+  (see [compatibility](compatibility.md#options-in-the-source)).
 - `JVMGENERICREFERENCE`, new, is for JVM COBOL only.
 - The run-time system now takes hard links to one file for the same file when it locks files, and a file
   replaced while open for a new one.
@@ -160,14 +194,46 @@ list, though the tables up to 5.0 have them among the reserved words, too. A few
 context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
 `NAME`. `TRANSACTION` is gone since 3.0.
 
+A word which the dialect does not reserve, though other dialects start syntax with it, is a name where
+the source defines it as one, so that syntax is not looked for: names of data, files and indexes, and
+since 2026-12 also of paragraphs and sections, a word between two periods or before `SECTION` in a
+procedure division. For Micro Focus these are `ERASE`, `EXAMINE`, `NOTE`, `SERVICE`, `TRANSFORM` and
+`INITIALISE` (not in `MF.txt`; `EXAMINE`, `NOTE`, `SERVICE` and `TRANSFORM` only with `OSVS`, `DOSVS` or
+`VSC2`). `DEFAULT` is reserved from level 11 on, and `INITIALIZE ... TO DEFAULT` came with level 12: the
+`INITIALIZE` of Net Express 4.0 has the phrase, those of Net Express 3.0 and 3.1 (level 11), Object COBOL
+4.1 and Server Express 2.0 do not (`lrpdf9.htm`). So below level 11 `INITIALIZE DEFAULT OF G` is about an
+item `DEFAULT`. Pro\*COBOL adds no words here: Appendix B of its Programmer's Guide (10.1, 10.2) lists
+its keywords, among them `DEFAULT` and `ERASE`, and says they cannot be variables, but the same guide
+uses `HOUR` and `MINUTE` of that list as host variables (a host structure in chapter 4), and the
+Precompilers guide 1.8 (Appendix B) calls Oracle keywords words which can be redefined. They are not
+refused.
+
+Dialects whose reserved words are not known here (ACUCOBOL-GT, Hitachi) have no such names. Their
+`INITIALIZE` was looked up instead (2026-12). ACUCOBOL-GT 8.1.3 (Reference Manual, INITIALIZE
+Statement, 6-232) has `WITH FILLER` and `REPLACING`, but neither `ALL TO VALUE` nor `TO DEFAULT`; the
+release notes of extend 9.0 to 10.2 add nothing to it. So both phrases are foreign to `ACU`, and strict
+mode warns about `INITIALIZE DEFAULT OF G` there. It is still read as the phrase: without the reserved
+words of ACUCOBOL-GT (Appendix B of Book 4, which we do not have) `DEFAULT` cannot be a name. NonStop
+COBOL (manual 862332-003 for TNS/E and TNS/X, 2018, INITIALIZE) has only `REPLACING`, so `WITH FILLER`,
+`ALL TO VALUE` and `TO DEFAULT` are foreign to `TANDEM`; `DEFAULT` is not in `TANDEM.txt` and is a name
+where the source defines it. For Hitachi we only have the extensions volume of COBOL2002 (言語
+拡張仕様編, 3021-3-605-40/50/60 and 3020-3-D45-Q0); the syntax of `INITIALIZE` is in the volume of the
+standard (標準仕様編), which we do not have. COBOL2002 follows ISO 2002 there, which has all three
+phrases, so they are kept.
+
 A reserved word is no mnemonic name, also not after the name of a device, as `PRINTER` in `SYSOUT IS PRINTER`:
-it is reported. A mnemonic name is a user-defined word (HRLHLHPDF205 of Enterprise Developer 11.0, lhpdf205 of
-Server Express 5.0, lrpdf2 of Net Express 4.0 and Object COBOL 4.1), and reserved words are apart from user-defined
-words, system names and function names (HRLHLHCLANU005, lrclan). That a function name can stand
-where a mnemonic name is used does not let it define one. `PRINTER`, `CONSOLE` and `SYSOUT` are in the tables of
-reserved words from Object COBOL 4.1 on (lrares; MF3, MF1 and `OSVS` in HRLHLHARES01U005), so where they are reserved
-they are no mnemonic names. `CONSOLE IS CRT` is a clause of its own. Not reported for other dialects, whose rules
-for this were not looked up.
+it is reported. A mnemonic name is a user-defined word (HRLHLHPDF205 of Visual COBOL and Enterprise Developer 3.0
+to 11.0, lhpdf205 of Server Express 5.0, lrpdf2 of Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1),
+and reserved words are apart from user-defined words, system names and function names (HRLHLHCLANU005, lrclan).
+That a function name can stand where a mnemonic name is used does not let it define one. `PRINTER`, `CONSOLE` and
+`SYSOUT` are in the tables of reserved words from Object COBOL 4.1 on (lrares; MF3, MF1 and `OSVS` in
+HRLHLHARES01U005), so where they are reserved they are no mnemonic names. `CONSOLE IS CRT` is a clause of its own.
+Where the word is not reserved, as `PRINTER` with `MF"2"`, it is a name there, and not reported as a keyword which
+is no longer reserved. The other dialects have the same rule, and it is reported for them too: Enterprise COBOL 6.4
+and ILE COBOL 7.3 ("COBOL words", `SPECIAL-NAMES`), NetCOBOL 11.1 (1.2.2.3), ACUCOBOL-GT 8.1.3, RM/COBOL 12, HPE
+COBOL for NonStop and the standard of 1985 say both, and cobc 3.2 refuses `SYSOUT IS COMMAND-LINE`, and `SYSOUT IS
+PRINTER` with the words of `-std=mf` or `realia`, but takes those which its words do not reserve. So `CONSOLE` is
+reported for ILE COBOL; IBM, Fujitsu and HP NonStop COBOL reserve none of these names.
 
 Where the manuals are (2026-12):
 

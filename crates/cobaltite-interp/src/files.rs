@@ -112,6 +112,8 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         let name = self.characters(&file.assigned, 1)?;
+        // The name is in the characters of the run unit (8.11.1 of prnals).
+        let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
         let name = String::from_utf8_lossy(&name);
         let name = name.trim_end_matches([' ', '\0']);
         let described = match &self.described {
@@ -140,7 +142,7 @@ impl<'a> Machine<'a> {
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.defines(&range);
-            self.memory[range].copy_from_slice(&status);
+            self.memory[range].copy_from_slice(&status.map(cobaltite_runtime::charset::local));
         } else if done.is_open && self.declared.is_none() {
             return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file)?, status)));
         }

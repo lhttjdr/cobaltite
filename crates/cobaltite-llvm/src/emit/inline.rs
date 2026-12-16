@@ -15,7 +15,7 @@
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store};
-use cobaltite_runtime::{Kind, Number, Repr, SignPlace};
+use cobaltite_runtime::{Kind, Number, Signs, Repr, SignPlace};
 
 use super::Gen;
 
@@ -89,10 +89,11 @@ struct Checked<'a> {
     rounded: bool,
 }
 
-/// Whether the arithmetic of these programs can be in the code: see above.
+/// Whether the arithmetic of these programs can be in the code: see above. Not with EBCDIC, whose
+/// digits the runtime converts.
 pub(super) fn inlines(programs: &[Program]) -> bool {
     let debugs = |p: &Program| p.blocks.iter().any(|b| matches!(b.end, End::Debug { .. }));
-    std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p))
+    std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p) || p.ebcdic)
 }
 
 /// An item which holds a number that the code can read and write: its description, if it is
@@ -106,8 +107,9 @@ fn integer(p: &Place) -> Option<Number> {
     }
     let fits = match n.repr {
         Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => (1..=8).contains(&p.size),
-        // The characters of signs as IBM has them are left to the runtime.
-        Repr::Zoned(_) if n.ebcdic_sign => false,
+        // Signs other than those of ASCII, with C, D and F for packed numbers, are left to the runtime.
+        Repr::Zoned(_) if n.signs != Signs::Ascii => false,
+        Repr::Packed if n.signs.changes_packed() => false,
         // As many digits as the picture has, and a character for a separate sign.
         Repr::Zoned(place) => {
             let separate = separate_sign(n, place);
@@ -787,13 +789,13 @@ mod tests {
         // As far as decimals of 38 digits.
         assert_eq!(b(0, LIMIT - 1).sum(b(0, 1)), None);
         assert_eq!(b(-(1 << 64), 1 << 64).product(b(0, 1 << 64)), None);
-        assert_eq!(item_bounds(&Number { repr: Repr::Binary, digits: 4, scale: 0, signed: true, ebcdic_sign: false }, 2), b(-32768, 32767));
-        assert_eq!(item_bounds(&Number { repr: Repr::Wrapped { is_little: true }, digits: 4, scale: 0, signed: false, ebcdic_sign: false }, 8), b(0, u64::MAX as i128));
+        assert_eq!(item_bounds(&Number { repr: Repr::Binary, digits: 4, scale: 0, signed: true, signs: Signs::Ascii }, 2), b(-32768, 32767));
+        assert_eq!(item_bounds(&Number { repr: Repr::Wrapped { is_little: true }, digits: 4, scale: 0, signed: false, signs: Signs::Ascii }, 8), b(0, u64::MAX as i128));
         // Zoned and packed: all that the digits can make.
-        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, ebcdic_sign: false }, 3), b(-999, 999));
-        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Leading), digits: 3, scale: 0, signed: false, ebcdic_sign: false }, 3), b(0, 999));
-        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: false, ebcdic_sign: false }, 3), b(0, 99999));
-        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: true, ebcdic_sign: false }, 3), b(-99999, 99999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, signs: Signs::Ascii }, 3), b(-999, 999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Zoned(SignPlace::Leading), digits: 3, scale: 0, signed: false, signs: Signs::Ascii }, 3), b(0, 999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: false, signs: Signs::Ascii }, 3), b(0, 99999));
+        assert_eq!(item_bounds(&Number { repr: Repr::Packed, digits: 5, scale: 0, signed: true, signs: Signs::Ascii }, 3), b(-99999, 99999));
     }
 
     #[test]

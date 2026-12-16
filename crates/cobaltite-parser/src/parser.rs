@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, LOCCount, ProgramArea};
+use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -518,6 +518,11 @@ impl CobolParser {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree()).filter(|_| accepts);
             for (token, text) in dialect.check(&dialect_uses, tree.as_ref(), &parsed_apart) {
                 parse.messages().warn(Some(token), text);
+            }
+            let indicators = parse.source_mut().find_source::<DebuggingIndicators>().map(|d| d.indicators().to_vec());
+            for t in indicators.unwrap_or_default().into_iter().filter(|t| !dialect.has_debugging_indicator(t.text())) {
+                let text = format!("{} has no debugging lines with {}.", dialect.full_title(), t.text().trim());
+                parse.messages().warn(Some(t), text);
             }
         }
 

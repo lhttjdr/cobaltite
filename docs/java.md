@@ -108,6 +108,11 @@ interpreter decides what is right, and the tests compare with it.
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
+- **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
+  DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
+  keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
+  had, so a section can perform itself (`sections.rs`). `BY REFERENCE` copies the item into the parameter and back after
+  the call; `BY CONTENT` only into it. Control which goes on into such a section throws an `IllegalStateException`.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
@@ -115,7 +120,15 @@ interpreter decides what is right, and the tests compare with it.
   on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
-- **Files:** `read()` gives null at the end. A record which is only used by
+- **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
+  `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
+  `systemArea()` gives that, or else its RETURN-CODE. After the call the item after `GIVING` or
+  `RETURNING` gets it, or else the RETURN-CODE of the program which called; the program which runs
+  first gives it to `System.exit`. Only integers in `COMP-5` are given and get it, as they have
+  the bytes of the area as they are; others are refused.
+- **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
+  of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
+  `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
   and `withLength(n)` comes before `write`. What is written is the start of the
@@ -126,8 +139,8 @@ interpreter decides what is right, and the tests compare with it.
   `FILE STATUS`. `READ PREVIOUS` (`readPrevious()`) goes on from where reading is, as in the
   interpreter, whose states `KeyedFile.Reading` copies. `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
-  statuses of GnuCOBOL (`files.status`), `counted()` or `varying()` for the length before a record
-  (`files.length-of-record`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the
+  statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
+  (`files.length-of-record`), `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the
   area (`files.rest-of-area`). So the standard has the statuses of IBM with the lengths and the area of
   GnuCOBOL.
 - **`CLOSE`** with `LOCK`, `NO REWIND`, `REEL` or `UNIT` is `closeWithLock()`, `closeNoRewind()` or
@@ -216,7 +229,10 @@ interpreter decides what is right, and the tests compare with it.
   long or is `RANDOM`, nothing can be tested before: then it is a `Functions.DivisionByZero`, which is
   caught (`unless_any_is_zero`). Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`. For Micro Focus
   each result is cut to 40 digits, a quotient too (`Cobol.forty`, `Cobol.fortyQuotient`), and its `COMP-5` and
-  `COMP-X` keep the last bytes of a number with its sign (`stored_as`); `ON SIZE ERROR` goes by their picture.
+  `COMP-X` keep the last bytes of a number with its sign (`stored_as`); `ON SIZE ERROR` goes by their picture. `BINARY(n)`,
+  `COMP-5(n)` and `COMP-X` are declared as the IR stores them (`number_of_item`). A power is exact and then cut to 40
+  digits, and 1 is divided by it for a negative exponent (`Functions.fortyPower`); 0 to a power which is not above
+  zero is a `Functions.NoPower`, caught as a size error.
 - **A size error with several targets** sets a `boolean sizeError`, and `ON SIZE ERROR` is chosen by it at the
   end. A target which does not fit, or whose own division is by zero, is left as it was, and the others are
   stored. `ADD` and `SUBTRACT CORRESPONDING` share the flag among their pairs. `DIVIDE ... REMAINDER` with

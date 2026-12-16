@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups_by, source};
+use common::{check_groups_by, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn check(what: &str, data: &str, procedure: &str) {
@@ -67,4 +67,300 @@ fn comp_5_keeps_its_bytes() {
                               MOVE 999 TO U1. ADD 1 TO U1 ON SIZE ERROR DISPLAY 'SIZE ' U1 END-ADD. \
                               COMPUTE U2 = N * 3 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY U2 END-COMPUTE. \
                               STOP RUN.");
+}
+
+/// A program and those it calls, each with its WORKING-STORAGE, LINKAGE and header.
+fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         LINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION {header}.\n{procedure}\nEND PROGRAM {name}.\n"
+    )
+}
+
+/// HRLHLHPDF804, HRLHLHPDF907: GIVING of GOBACK and EXIT PROGRAM puts a number into the
+/// system area, which the program which called gets after GIVING or RETURNING of its CALL, or
+/// else in its RETURN-CODE. A program which gives nothing puts its RETURN-CODE there.
+#[test]
+fn giving() {
+    let data = "01 R PIC S9(9) COMP-5.\n01 U PIC 9(9) COMP-5.\n01 E PIC -9(10).";
+    let main = "MOVE 3 TO RETURN-CODE EXIT PROGRAM GIVING 5 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEITEM' USING BY VALUE -5 RETURNING R MOVE R TO E DISPLAY E MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEITEM' USING BY VALUE 7 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEITEM' USING BY VALUE -9 GIVING U MOVE U TO E DISPLAY E \
+                CALL 'GIVENUM' GIVING R MOVE R TO E DISPLAY E \
+                CALL 'GIVERC' RETURNING R MOVE R TO E DISPLAY E CALL 'GIVERC' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 1 GIVING R MOVE R TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 0 GIVING R MOVE R TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 2 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 0 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'INNER' RETURNING R MOVE R TO E DISPLAY E MOVE RETURN-CODE TO E DISPLAY E \
+                MOVE 0 TO RETURN-CODE STOP RUN.";
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\nGOBACK GIVING 42.\nEND PROGRAM INNER.\n";
+    let first = program("M", data, "", "", main).replace("END PROGRAM M.\n", &format!("{inner}END PROGRAM M.\n"));
+    let one = "01 L PIC S9(9) COMP-5.";
+    let group = vec![
+        first,
+        program("GIVEITEM", "", one, "USING BY VALUE L", "ADD 1 TO L GOBACK GIVING L."),
+        program("GIVENUM", "", "", "", "GOBACK GIVING 5."),
+        program("GIVERC", "", "", "", "MOVE 6 TO RETURN-CODE GOBACK."),
+        // Once with GIVING, then without it: then it is the RETURN-CODE again.
+        program("MAYBE", "", one, "USING BY VALUE L", "MOVE 8 TO RETURN-CODE IF L > 0 EXIT PROGRAM GIVING L END-IF GOBACK."),
+    ];
+    check_groups_by("mf-giving", &[group], &[], Dialect::MicroFocus);
+}
+
+/// GIVING is refused where the item is not COMP-5, as the bytes of the system area are not
+/// told for others here.
+#[test]
+fn giving_refused() {
+    let refused = |main: &str, sub: &str, expected: &str| {
+        let data = "01 B PIC S9(9) BINARY.\n01 R PIC S9(9) COMP-5.\n01 T PIC X(4) VALUE 'abcd'.";
+        let group = [program("M", data, "", "", main), program("SUB", data, "", "", sub)];
+        let errors = translated_together(&group, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("CALL 'SUB' GIVING B STOP RUN.", "GOBACK GIVING 5.", "CALL of SUB with BY VALUE or RETURNING");
+    refused("CALL 'SUB' STOP RUN.", "GOBACK GIVING T.", "GIVING of T, which is not an integer in COMP-5");
+}
+
+/// The program which runs first gives the system the area as a number (HRLHLHPDF907).
+#[test]
+fn giving_to_the_system() {
+    let group = [program("FIRST", "01 R PIC S9(9) COMP-5.", "", "", "MOVE 3 TO RETURN-CODE GOBACK GIVING 7.")];
+    let classes = translated_together(&group, Dialect::MicroFocus).unwrap();
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-exit-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut files = Vec::new();
+    for (name, source) in cobaltite_java::runtime(&classes) {
+        files.push(format!("{name}.java"));
+        std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+    }
+    for c in &classes {
+        files.push(format!("{}.java", c.name));
+        std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
+    }
+    let made = std::process::Command::new("javac").args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let ran = std::process::Command::new("java").arg(&classes[0].name).current_dir(&folder).output().unwrap();
+    assert_eq!(ran.status.code(), Some(7), "{}", String::from_utf8_lossy(&ran.stderr));
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// Records of different lengths as Micro Focus has them (run.files.length-of-record =
+/// "micro-focus"): a header of 128 bytes, and one before each record, of 4 bytes if records
+/// can have 4095 or more. The files are compared as well.
+#[test]
+fn files_with_headers() {
+    let select = "SELECT F ASSIGN TO '@/v.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT W ASSIGN TO '@/w.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT P ASSIGN TO '@/plain.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F RECORD VARYING FROM 2 TO 10 DEPENDING ON L.\n01 R PIC X(10).\n\
+                 FD W RECORD VARYING FROM 1 TO 5000 DEPENDING ON L.\n01 RW PIC X(5000).\n\
+                 FD P RECORD VARYING FROM 1 TO 10 DEPENDING ON L.\n01 RP PIC X(10).";
+    let data = "01 FS PIC XX.\n01 L PIC 9(4).\n01 N PIC 9.";
+    let procedure = "OPEN OUTPUT F. MOVE 'abc' TO R MOVE 3 TO L WRITE R. MOVE 'abcdefghij' TO R MOVE 10 TO L WRITE R. \
+                     MOVE 'xy' TO R MOVE 2 TO L WRITE R. CLOSE F. \
+                     OPEN I-O F. READ F. DISPLAY L ':' R. READ F. MOVE 'ABCDEFGHIJ' TO R REWRITE R. DISPLAY FS. CLOSE F. \
+                     OPEN EXTEND F. MOVE 'last' TO R MOVE 4 TO L WRITE R. CLOSE F. \
+                     OPEN INPUT F. PERFORM 5 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY L ':' R END-READ END-PERFORM. CLOSE F. \
+                     OPEN OUTPUT W. MOVE ALL 'w' TO RW MOVE 4100 TO L WRITE RW. MOVE 'z' TO RW MOVE 1 TO L WRITE RW. CLOSE W. \
+                     OPEN INPUT W. READ W. DISPLAY L RW(4099:2). READ W. DISPLAY L RW(1:3). CLOSE W. \
+                     OPEN INPUT P. DISPLAY FS. \
+                     OPEN EXTEND W. DISPLAY FS. STOP RUN.";
+    let group = vec![with_files("HEADED", select, files, data, procedure)];
+    check_groups_by("mf-headed", &[group], &[("plain.dat", b"no header here\n")], Dialect::MicroFocus);
+}
+
+/// LINE SEQUENTIAL as Micro Focus has it (run.files.line-sequential = "micro-focus"): a NUL
+/// before each control character, tabs to the next column after a multiple of 8, and REWRITE
+/// of a line which is as long on disk.
+#[test]
+fn lines_of_micro_focus() {
+    let select = "SELECT F ASSIGN TO '@/lines.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT G ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F.\n01 R PIC X(20).\nFD G.\n01 RG PIC X(20).";
+    let data = "01 FS PIC XX.";
+    let procedure = "OPEN OUTPUT F. MOVE 'one' TO R WRITE R. MOVE 'a' TO R MOVE X'01' TO R(2:1) MOVE 'b  ' TO R(3:) WRITE R. \
+                     MOVE 'three' TO R WRITE R. CLOSE F. \
+                     OPEN I-O F. READ F. MOVE 'ONE' TO R REWRITE R. DISPLAY FS. READ F. \
+                     IF R(2:1) = X'01' DISPLAY 'NUL TAKEN AWAY' END-IF. READ F. MOVE 'three!' TO R REWRITE R. DISPLAY FS. CLOSE F. \
+                     OPEN EXTEND F. MOVE 'four' TO R WRITE R. CLOSE F. \
+                     OPEN INPUT F. PERFORM 5 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY '[' R ']' END-READ END-PERFORM. CLOSE F. \
+                     OPEN INPUT G. READ G. DISPLAY '[' RG ']'. READ G. DISPLAY '[' RG ']'. CLOSE G. STOP RUN.";
+    let group = vec![with_files("MFLINES", select, files, data, procedure)];
+    check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus);
+}
+
+/// Level 78: expressions, LENGTH OF and SIZE OF, in a PICTURE and in OCCURS.
+#[test]
+fn constants_of_level_78() {
+    check("mf-78", "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 -2.\n78 K4 VALUE 10 - (2 * 3).\n78 K5 VALUE 6 AND 3.\n\
+                    78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
+                    78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.\n01 T PIC X(K2).\n\
+                    01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
+                    78 N VALUE 3.\n01 U.\n 05 E PIC X OCCURS N.\n01 V PIC 9(N) VALUE 123.",
+          "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7 ' ' K8 ' ' K9 ' ' K10. MOVE ALL 'x' TO T DISPLAY T. \
+           DISPLAY L1 ' ' L2. MOVE 'abc' TO U DISPLAY U ' ' E(N) ' ' V. STOP RUN.");
+}
+
+/// BINARY(n) and COMP-5(n) take n bytes; COMP-X keeps all the values of its bytes, in a group
+/// too, and the bytes are in the order of the machine for COMP-5.
+#[test]
+fn binary_of_bytes_and_comp_x() {
+    check("mf-binary-n", "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.\n\
+                          01 C2 PIC S9(4) BINARY(3).\n01 X REDEFINES C2 PIC X(3).\n01 N PIC 9(2) COMP-5(4).\n01 E PIC -9(5).",
+          "DISPLAY LENGTH OF G. MOVE -1234 TO C2 ADD 1 TO C2 MOVE C2 TO E DISPLAY E. MOVE 258 TO C2 IF X = X'000102' DISPLAY 'BE' END-IF. \
+           MOVE 42 TO N MOVE N TO E DISPLAY E. MOVE 12345 TO C2 MOVE C2 TO E DISPLAY E. STOP RUN.");
+    check("mf-comp-x", "01 X PIC X(2) COMP-X VALUE 513.\n01 Y PIC 9(3) COMP-X VALUE 255.\n01 E PIC -9(5).\n\
+                        01 G.\n 05 GX PIC X(2) COMP-X VALUE 513.\n 05 GY PIC 9(3) COMP-X VALUE 255.\n 05 GZ PIC S9(3) COMP-5 VALUE 2.\n\
+                        01 H REDEFINES G PIC X(6).",
+          "MOVE X TO E DISPLAY E ADD 1 TO Y MOVE Y TO E DISPLAY E. MOVE GX TO E DISPLAY E ADD 1 TO GY MOVE GY TO E DISPLAY E \
+           IF H(1:2) = X'0201' DISPLAY 'LITTLE' END-IF IF H(1:2) = X'0102' DISPLAY 'BIG' END-IF MOVE H TO G MOVE GZ TO E DISPLAY E \
+           SUBTRACT 40000 FROM GZ MOVE GZ TO E DISPLAY E MOVE X'0304' TO H(1:2) MOVE GX TO E DISPLAY E. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC 9(10).\nLINKAGE SECTION.\n\
+               01 P PIC 9(9) COMP-X.\nPROCEDURE DIVISION USING P.\nMOVE P TO D DISPLAY D\nGOBACK.\nEND PROGRAM S.\n".to_string();
+    check_groups_by("mf-literal-to-comp-x", &[vec![source("M", "01 Z PIC X.", "CALL 'S' USING 42 CALL 'S' USING -1 STOP RUN."), sub]],
+                    &[], Dialect::MicroFocus);
+}
+
+/// Powers with ARITHMETIC"MF": the exact power cut to 40 digits; 0 to a power not above zero
+/// is a size error.
+#[test]
+fn powers_of_forty_digits() {
+    check("mf-powers", "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 X PIC -9(3).99.\n01 A PIC S9(3) VALUE -3.\n\
+                        01 Z PIC 9 VALUE 0.\n01 H PIC 9(38) VALUE 0.\n01 E PIC 9 VALUE 3.",
+          "COMPUTE N = A ** 2 DISPLAY N. COMPUTE N = 10 ** 39 + 1 - 10 ** 39 DISPLAY N. COMPUTE N = 10 ** 41 + 1 - 10 ** 41 DISPLAY N. \
+           COMPUTE N = 2 ** 3 ** 2 DISPLAY N. COMPUTE M = 2 ** -2 MOVE M TO X DISPLAY X. COMPUTE M = A ** E MOVE M TO X DISPLAY X. \
+           COMPUTE N = Z ** -1 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N. COMPUTE N = Z ** Z ON SIZE ERROR DISPLAY 'SE' END-COMPUTE. \
+           COMPUTE H = 7 ** 45 DISPLAY H. COMPUTE M ROUNDED = 3 ** -3 MOVE M TO X DISPLAY X. \
+           COMPUTE N = Z ** -1 DISPLAY 'ON' N. COMPUTE N = Z ** 2 + 1 DISPLAY N. STOP RUN.");
+}
+
+/// TYPEDEF of groups and of elementary items.
+#[test]
+fn typedef() {
+    check("mf-typedef", "01 STRUCT-1 TYPEDEF.\n   05 PART-1 PIC X(20).\n   05 PART-2 PIC X(10).\n01 USHORT PIC 9(4) COMP-5 TYPEDEF.\n\
+                         01 A.\n   05 B STRUCT-1.\n   05 X USHORT.",
+          "MOVE 'Hello' TO PART-1 OF B MOVE 42 TO X DISPLAY PART-1 OF B DISPLAY PART-2 OF B DISPLAY X. STOP RUN.");
+}
+
+/// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
+/// after one which fails; not for a file with SAME RECORD AREA.
+#[test]
+fn record_cleared_after_write() {
+    let program = |id: &str, set: &str, same: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/fd.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+             SELECT G ASSIGN TO '@/unused' ORGANIZATION LINE SEQUENTIAL.\n{same}DATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R PIC X(4).\n01 Q PIC X(2).\nFD G.\n01 RG PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABCD' TO R WRITE R DISPLAY '[' R ']' MOVE 'XY' TO Q WRITE Q \
+             DISPLAY '[' R ']' CLOSE F WRITE R DISPLAY S '[' R ']' STOP RUN.\n"
+        )
+    };
+    let groups = [
+        vec![program("T1", "$SET FDCLEAR\n", "")],
+        vec![program("T2", "$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", "")],
+        vec![program("T3", "$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n")],
+    ];
+    check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus);
+}
+
+/// DECLARE (GUID-E7356F19) outside of parameterized sections.
+#[test]
+fn declare() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SD.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D1 AS BINARY-LONG = 3\n    \
+                   DISPLAY D1\n    DECLARE D2 AS BINARY-LONG = D1 * 4 + 1\n    DECLARE D4 AS BINARY-SHORT = D2 / 3\n    \
+                   DISPLAY D2 ' ' D4\n    GOBACK.\n";
+    check_groups_by("mf-declare", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}
+
+/// FDCLEAR for files with keys: the record area is cleared right after the WRITE, before
+/// INVALID KEY, NOT INVALID KEY and the declaratives, also when the key was invalid.
+#[test]
+fn record_cleared_after_write_with_keys() {
+    let program = |id: &str, organization: &str, status: &str, procedure: &str| {
+        format!(
+            "$SET FDCLEAR\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{id}.dat' {organization}{status}.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R.\n 05 K PIC X(2).\n 05 V PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 N PIC 9(4).\n\
+             PROCEDURE DIVISION.\n{procedure} STOP RUN.\n"
+        )
+    };
+    let indexed = "ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K";
+    let relative = "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY N";
+    let phrases = "OPEN OUTPUT F MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' \
+                   NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                   MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                   MOVE 'k2ijkl' TO R WRITE R DISPLAY '[' R ']' CLOSE F.";
+    let only_invalid = "OPEN OUTPUT F MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD' END-WRITE DISPLAY '[' R ']' \
+                        MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' END-WRITE CLOSE F.";
+    let relative_phrases = "OPEN OUTPUT F MOVE 1 TO N MOVE 'k1abcd' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' \
+                            NOT INVALID KEY DISPLAY 'OK[' R ']' END-WRITE \
+                            MOVE 'k1efgh' TO R WRITE R INVALID KEY DISPLAY 'BAD[' R ']' END-WRITE CLOSE F.";
+    let groups = [
+        vec![program("K1", indexed, "", phrases)],
+        vec![program("K2", indexed, " FILE STATUS S", &format!("{phrases} DISPLAY S"))],
+        vec![program("K3", indexed, "", only_invalid)],
+        vec![program("K4", indexed, " FILE STATUS S", &format!("{only_invalid} DISPLAY S"))],
+        vec![program("K5", relative, "", relative_phrases)],
+    ];
+    check_groups_by("mf-fdclear-keys", &groups, &[], Dialect::MicroFocus);
+}
+
+/// Parameterized sections (GUID-5F718DAC of Visual COBOL 9.0), with the examples of GUID-B798A606:
+/// PERFORM with arguments and RETURNING, sections as functions, also inside the arguments of
+/// others, default values, BY REFERENCE of an item and of a group, BY CONTENT, and a section
+/// which performs itself.
+#[test]
+fn parameterized_sections() {
+    let examples = [
+        ("", "declare i0 as binary-long perform m2(3) returning i0 display \"i0 = \" i0\n\
+              declare i1 as binary-long = m2(4) display \"i1 = \" i1 goback.\n\
+              m2 section (i1 as binary-long) returning ret as binary-long.\ncompute ret = i1 + 1."),
+        ("", "declare i1 as binary-long = m1() display \"i1 = \" i1\n\
+              declare i2 as binary-long = m2(4) display \"i2 = \" i2 goback.\n\
+              m1 section() returning ret as binary-long.\nmove 103 to ret.\n\
+              m2 section(i1 as binary-long) returning ret as binary-long.\nadd 1 to i1 giving ret."),
+        ("", "display a(b(3)) goback.\na section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 + 2.\n\
+              b section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 3."),
+        ("", "display a(b(3), b(5)) display a(b(3), c(5)) display a(b(3), 7) display a(8, c(5))\n\
+              display a(8, 9 + c(5)) display b(a(8, 9 + c(5))) goback.\n\
+              a section(i1 as binary-long, i2 as binary-long) returning ret as binary-long.\ncompute ret = i1 + i2.\n\
+              b section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 3.\n\
+              c section(i1 as binary-long) returning i2 as binary-long.\ncompute i2 = i1 * 4."),
+        ("", "declare i1 as binary-long = m2(4) display \"i1 = \" i1\n\
+              compute i1 = m2() display \"i1 using optional param = \" i1 goback.\n\
+              m2 section(i1 as binary-long = 998) returning ret as binary-long.\ncompute ret =i1 + 1."),
+        ("01 n1 binary-long value 2.", "perform a(reference n1) display \"Value on exit = \" n1 goback.\n\
+              a section(reference i1 as binary-long).\ndisplay \"value on entry = \" i1 move 999 to i1."),
+        ("01 td typedef.\n03 pic x.\n03 n1 pic 9(4).\n03 pic x.\n03 x1 pic x(40).\n01 g1 td.",
+         "move 1234 to n1 of g1. display \"value before = \" n1 of g1.\nperform a(reference g1).\n\
+              display \"value on exit = \" n1 of g1. goback.\n\
+              a section (reference g2 as td).\ndisplay \"value on entry = \" n1 of g2 move 999 to n1 of g2."),
+        ("", "display fib(10) goback.\nfib section (n as binary-long) returning r as binary-long.\n\
+              declare k as binary-long = n\nif n < 2 move n to r exit section end-if\n\
+              compute r = fib(n - 1) + fib(n - 2)\nif k not = n display \"changed\" end-if."),
+        ("01 n1 binary-long value 2.", "perform a(content n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display i1."),
+        ("01 n1 binary-long value 2.", "if sq(n1) > 3 display \"big \" sq(3) else display \"small\" end-if goback.\n\
+              sq section(i as binary-long) returning r as binary-long.\ndeclare k as binary-long\nadd 1 to k compute r = i * i + k."),
+        // Control does not go on into a parameterized section.
+        ("", "display \"before\".\na section(i1 as binary-long).\ndisplay i1."),
+    ];
+    let groups: Vec<Vec<String>> =
+        examples.iter().enumerate().map(|(n, (data, procedure))| vec![source(&format!("PS{n}"), data, procedure)]).collect();
+    check_groups_by("mf-sections", &groups, &[], Dialect::MicroFocus);
+}
+
+/// What is passed BY REFERENCE is a copy in Java, which is not the same if the section also uses
+/// it by its own name.
+#[test]
+fn parameterized_section_with_its_argument_by_name() {
+    let program = source(
+        "PSALIAS",
+        "01 n1 binary-long value 2.",
+        "perform a(reference n1) display n1 goback.\na section(reference i1 as binary-long).\nmove 5 to i1 display n1.",
+    );
+    let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which also uses it by its name")), "{errors:?}");
 }

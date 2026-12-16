@@ -12,6 +12,7 @@ max-digits = 38
 return-code = "s9(9)-comp-5"
 binary = "picture"
 comp-5 = "by-bytes"
+comp-5-moves = "as-others"
 independent-segments = "as-left"
 length-digits = "as-needed"
 floating-point = "binary"

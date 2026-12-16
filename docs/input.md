@@ -666,7 +666,27 @@ not included SQLCA"), and it is about SQLGLM. With NESTED=YES, the default, the 
 of `EXEC SQL INCLUDE` are GLOBAL, so a nested program without its own has them (2-17, 14-23); one
 which the program declares itself is as it is written, and with NESTED=NO none is GLOBAL.
 `EXEC SQL INCLUDE SQLCA.ANX` gives an SQLCA which is EXTERNAL (2-20); a file of that name is found
-before `SQLCA.cpy`. The ORACA is not filled: it is only with ORACA=YES (8-17, 14-24), which is refused.
+before `SQLCA.cpy`.
+
+With ORACA=YES the ORACA is filled after each statement (8-17 to 8-21); it then has to be in the
+scope of the statements, from `EXEC SQL INCLUDE ORACA` (14-24), or the program is refused. ORASTXTF
+tells when the text of the statement is saved: 0 never, 1 on SQLERROR, 2 on SQLERROR or SQLWARNING,
+3 always (8-19); another value stops the program, as the manual says nothing of it. The text is
+that which `CALL "SQLGLS"` gives: ORASTXTL has its length and ORASTXTC its first 70 characters.
+CONNECT, FETCH, COMMIT and ROLLBACK are parsed by Pro\*COBOL, so their text is not saved (8-20).
+EXECUTE IMMEDIATE, PREPARE, EXECUTE, OPEN and the other statements sent to Oracle save theirs; the
+samples of methods 2 and 3 show the text of a prepared statement after a failed EXECUTE or OPEN (9-11
+to 9-17). For CLOSE, DESCRIBE and the like the manual does not tell whether Oracle parses them, so
+the text fields are not known after them. ORASFNMC has the name of the source file without its
+folder, ORASFNML its length, and ORASLNR the line where `EXEC SQL` starts (the manual says "at (or
+near)", 8-20). The statistics of the cursor cache (ORAHOC, ORAMOC, ORACOC, ORANOR, ORANPR, ORANEX)
+are what SQLLIB did with the database, which is not here: after COMMIT or ROLLBACK, which set them
+(8-20), they are not known. ORACCHF, ORADBGF and ORAHCHF only make SQLLIB check itself, which does
+nothing here. ORACAID and ORACABC are left as the program has them, as the manual does not say when
+SQLLIB sets them. In a compiled program bytes cannot be marked as not known, so a program which reads
+such a field there stops, with the reason, where the field becomes not known. ORACA=YES and NO can be
+given as the other options below, and in `EXEC ORACLE OPTION` in the source, where it holds from
+there to the end of the file (14-6).
 
 An answer can set the flags SQLWARN2 to SQLWARN4 of the SQLCA (8-8, 8-9), which then set SQLWARN0:
 
@@ -709,12 +729,13 @@ any, they are those of MODE=ORACLE.
 | `COMMON_PARSER` | YES: a host variable without its colon is refused (Programmer's Guide 11.2, 14-33). Its other restrictions there are of the precompiler with a database, which is not here. |
 | `DEFINE` | A symbol of `EXEC ORACLE IFDEF` (2-18, 14-14), as `--define` is. |
 | `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
+| `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
-together. `EXEC ORACLE OPTION` in the source can only have those which do nothing, as the manual
-takes the ones above only from the command line or a configuration file. With MODE=ANSI14 the
+together. `EXEC ORACLE OPTION` in the source can only have ORACA and those which do nothing, as the
+manual takes the others above only from the command line or a configuration file. With MODE=ANSI14 the
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
 description.
@@ -801,8 +822,9 @@ REMOTE`.
 For Pro*COBOL this was tried on a batch program as one from practice would be: fixed format, the
 ORACA, WHENEVER, and statements of methods 1, 2 and 3 put together with STRING from what the
 operator gives (the test `pro_cobol_dynamic_sql_of_a_batch_program`); and on the samples of the
-Guide for these methods (G 9-7 to 9-17). Those run alike, but only without `EXEC ORACLE OPTION
-(ORACA=YES)`, which is refused, as the ORACA is not filled (see above).
+Guide for these methods (G 9-7 to 9-17), which have `EXEC ORACLE OPTION (ORACA=YES)`. Those run
+alike, and with an error of Oracle in the description they display the text, the file and the line
+from the ORACA, as the program of the test does.
 
 ## Directives of Micro Focus
 

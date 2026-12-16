@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, Shown};
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Pointer, Repr, SignPlace};
+use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -310,7 +310,7 @@ impl Lowerer<'_> {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
                     let text = match self.operand(n)? {
                         // As it is written.
-                        Operand::Number(..) => Operand::Text(text_of(n).into_bytes()),
+                        Operand::Number(..) => Operand::Text(text_of(n).bytes().map(cobaltite_runtime::charset::local).collect()),
                         Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {
                             return unsupported(&s);
                         }
@@ -354,7 +354,11 @@ impl Lowerer<'_> {
                         self.point(vec![b], Address::In(a), &to, s)?;
                         continue;
                     }
-                    self.move_to(Operand::Item(a), vec![(b, to.clone())], s)?;
+                    let (b, after) = self.cut_comp_5(vec![(b, to.clone())], s)?;
+                    self.move_to(Operand::Item(a), b, s)?;
+                    for (cut, place, node) in after {
+                        self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
+                    }
                 }
             }
             return Ok(());
@@ -375,8 +379,9 @@ impl Lowerer<'_> {
             // A function, which is like an assignment for numbers.
             Value::Expression(mut value) => {
                 let mut stores = Vec::new();
-                for n in all {
-                    let to = self.target(&n)?;
+                let targets = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
+                let (targets, after) = self.cut_comp_5(targets, s)?;
+                for (to, n) in targets {
                     if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
                         return error(&n, format!("not supported: moving the number from a function to {}", to.name));
                     }
@@ -385,11 +390,64 @@ impl Lowerer<'_> {
                 let wanted = decimals(&value);
                 shape(&mut value, wanted, most_digits(&self.rules));
                 self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
+                for (cut, place, node) in after {
+                    self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
+                }
                 return Ok(());
             }
         };
         let to = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
-        self.move_to(from, to, s)
+        let (to, after) = self.cut_comp_5(to, s)?;
+        self.move_to(from, to, s)?;
+        for (cut, place, node) in after {
+            self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
+        }
+        Ok(())
+    }
+
+    /// With `run.comp-5-moves = "picture"` (`TRUNC"ACU"` of Micro Focus) a MOVE to a COMP-5
+    /// item cuts the number to the digits of its picture, in decimal. It goes there through
+    /// a packed number with these digits: such targets get one in their place, and what is
+    /// to be moved from it after the MOVE comes back. A number which wraps keeps its sign on
+    /// the way, as it would get it even with an unsigned picture.
+    #[allow(clippy::type_complexity)]
+    fn cut_comp_5(&mut self, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
+        if !self.rules.cuts_comp_5_moves {
+            return Ok((to, Vec::new()));
+        }
+        let is_comp_5 = |l: &Self, p: &Place| {
+            let item = p.item.filter(|_| p.part.is_none()).map(|i| &l.owner(p).program.items[i]);
+            let numeric = item.and_then(|i| i.picture.as_ref()).is_some_and(|p| p.category == sem::Category::Numeric);
+            item.is_some_and(|i| i.usage == sem::Usage::NativeBinary) && numeric && matches!(&*p.kind, Kind::Number(_))
+        };
+        let cut: Vec<bool> = to.iter().map(|(p, _)| is_comp_5(self, p)).collect();
+        if !cut.contains(&true) {
+            return Ok((to, Vec::new()));
+        }
+        // The others get their numbers first, so they cannot share a record with these.
+        let record = |l: &Self, p: &Place| p.item.map(|i| (p.area, l.owner(p).program.record_of(i)));
+        for (i, (a, _)) in to.iter().enumerate().filter(|(i, _)| cut[*i]) {
+            if to.iter().enumerate().any(|(j, (b, _))| j != i && (record(self, b).is_none() || record(self, b) == record(self, a))) {
+                let text = "as with TRUNC\"ACU\" it gets its number after them";
+                return error(s, format!("not supported: moving to {} and to what is in the same record, {text}", a.name));
+            }
+        }
+        let (mut before, mut after) = (Vec::new(), Vec::new());
+        for ((place, node), cut) in to.into_iter().zip(cut) {
+            let n = match &*place.kind {
+                Kind::Number(n) if cut => *n,
+                _ => {
+                    before.push((place, node));
+                    continue;
+                }
+            };
+            let signed = n.signed || matches!(n.repr, Repr::Wrapped { .. });
+            let packed = Number { repr: Repr::Packed, signed, signs: Signs::Ascii, ..n };
+            let temporary = Place { kind: Rc::new(Kind::Number(packed)), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
+            before.push((temporary.clone(), node.clone()));
+            after.push((temporary, place, node));
+        }
+        Ok((before, after))
     }
 
     /// Adds a MOVE. If one of the two is a group, the bytes are moved as they
@@ -457,6 +515,10 @@ impl Lowerer<'_> {
                 "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
                 "to" => {
                     let value = only(&n)?;
+                    // Refused with its reason.
+                    if value.is_node_named("concatenation") {
+                        self.value(&value)?;
+                    }
                     let targets = self.set_objects(std::mem::take(&mut targets), &value, s)?;
                     for t in self.set_pointers(targets, &value, s)? {
                         self.set_to(&t, &value, s)?;
@@ -612,12 +674,12 @@ impl Lowerer<'_> {
         match operand {
             // The length of something.
             Operand::Number(n, digits) => {
-                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
+                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }
             Operand::Item(p) if self.rules.shows_native_integers => match &*p.kind {
                 Kind::Number(n) if n.repr == (Repr::Native { is_little: true }) => {
                     let digits = cobaltite_runtime::binary_digits(p.size) as u32;
-                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed, ebcdic_sign: false };
+                    let n = Number { repr: Repr::Integer { is_little: true }, digits, scale: 0, signed: n.signed, signs: Signs::Ascii };
                     Operand::Item(Place { kind: Rc::new(Kind::Number(n)), ..p })
                 }
                 _ => Operand::Item(p),
@@ -639,7 +701,7 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match n.name().unwrap_or_default() {
-                "identifier" => items.push(self.displayed(&n)?),
+                "identifier" | "concatenation" => items.push(self.displayed(&n)?),
                 "literal" => match self.shown_varying_length(&n, s)? {
                     Some(shown) => items.push(shown),
                     None => items.push(self.shown_literal(&n)?),

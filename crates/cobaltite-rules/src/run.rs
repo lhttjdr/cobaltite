@@ -466,6 +466,10 @@ run_rules! {
     /// two even if the picture has no sign, and a size error is by the digits of
     /// the picture. Otherwise there is no sign then, and a size error is by the bytes.
     wraps_binaries: bool = "comp-5", |v| choice(v, &[("by-bytes", false), ("wraps", true)]);
+    /// A MOVE to a COMP-5 item cuts the number to the digits of its picture, in decimal, as
+    /// TRUNC"ACU" of Micro Focus does from Visual COBOL 12.0. Otherwise it stores it as
+    /// other statements do.
+    cuts_comp_5_moves: bool = "comp-5-moves", |v| choice(v, &[("as-others", false), ("picture", true)]);
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);

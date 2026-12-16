@@ -76,6 +76,10 @@ pub struct Settings {
     /// first element are given to the others (HRLHLHPDF90B, and the page FASTINIT in Visual
     /// COBOL 8.0). False for others.
     pub fast_init: bool,
+    /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
+    /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
+    /// order that of its bytes; otherwise it is not supported.
+    pub native_ebcdic: bool,
     /// MS of Micro Focus: the special registers LIN and COL are declared, each `PIC S9(4) COMP`
     /// (HRLHLHDMSO01U902 in Visual COBOL 8.0). Programs with it are not executed.
     pub ms: bool,
@@ -142,6 +146,7 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
+    NativeEbcdic(bool),
     /// FDCLEAR or NOFDCLEAR.
     ClearAfterWrite(bool),
     /// MS or NOMS: what is declared. Refused when it is on.
@@ -230,6 +235,7 @@ impl Settings {
             no_mf: false,
             folds_call_names: false,
             clears_after_write: false,
+            native_ebcdic: false,
         }
     }
 
@@ -294,7 +300,11 @@ impl Settings {
     /// Refuses flags which are errors for a dialect of which the grammars do not know what it lacks.
     fn flags_known(&self, s: &Setting) -> Result<(), String> {
         let as_errors = matches!(self.flag_as, Some('S' | 'E'));
-        match self.flag.as_deref().filter(|f| as_errors && !["OSVS", "DOSVS", "VSC2"].contains(f)) {
+        // OSVS, DOSVS and VSC2 by the marks of the grammar, the others by the icons on the boxes
+        // of the Language Reference (HRLHLHNOTN). SAA, MVS and the rest have no icon, and no
+        // manual lists FLAG"XOPEN".
+        let known = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+        match self.flag.as_deref().filter(|f| as_errors && !known.contains(f)) {
             Some(flag) => {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
@@ -307,7 +317,14 @@ impl Settings {
         let before = self.clone();
         match effect {
             Effect::None => {}
-            Effect::Rules(changes, evidence) => self.change(&changes, evidence, &s.text),
+            Effect::Rules(changes, evidence) => {
+                // CHARSET"ASCII" sets NATIVE"ASCII" at once (the page NATIVE, HRCDRHCDIR4I); with
+                // CHARSET"EBCDIC" the order is that of the bytes in any case.
+                if changes.iter().any(|(key, _)| *key == "storage.charset") {
+                    self.native_ebcdic = false;
+                }
+                self.change(&changes, evidence, &s.text)
+            }
             Effect::Initial(is_initial) => self.is_initial = is_initial,
             Effect::CompleteQualifiers(completes) => self.completes_qualifiers = completes,
             Effect::Dynamic(is_dynamic) => self.is_dynamic = is_dynamic,
@@ -317,6 +334,7 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
+            Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
             Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
             // Its registers are known, though such programs are not executed.
             Effect::Ms(true) => {
@@ -765,7 +783,9 @@ const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
     ("VSC24", EBCDIC_DIALECT),
 ];
 
-const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\"";
+/// These pages set CHARSET"EBCDIC", whose support is not yet enough for them: of the data, only
+/// alphanumeric and zoned items, and no files, editing or intrinsic functions.
+const EBCDIC_DIALECT: &str = "as it sets CHARSET\"EBCDIC\", which is supported only in part, and its directives are not taken yet";
 
 /// What NORM sets (HRCDRHCDIR5R).
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
@@ -834,8 +854,8 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
     ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""), ("NOSYNC", ""),
-    ("NOMVS", ""), ("NATIVE", "ASCII"), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
-    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("PRESERVECASE", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
+    ("NOMVS", ""), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
+    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
     ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
     ("TERMPAGE", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
 ];
@@ -869,23 +889,39 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOCASE", _) if is_plain => rule("run.program-names", "\"any-case\""),
         // CHECKDIV"ILZERO" is only in the release notes of 12.0 ("What's New in Visual COBOL 12.0",
         // page 23 of the Cumulative Changes), "for or JVM COBOL compilations", a name missing; the
-        // pages of CHECKDIV and TRUNC of 8.0 and 11.0 have neither value. TRUNC"ACU" is only in what
-        // DIALECT"ACU" and ACU set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0), and in those notes.
+        // pages of CHECKDIV and TRUNC of 8.0 and 11.0 have neither value.
         ("CHECKDIV", Some("ILZERO")) => Refused("which the release notes of 12.0 tell for managed COBOL only"),
-        ("TRUNC", Some("ACU")) => Refused("as no manual tells what it does but for a MOVE to COMP-5"),
+        // TRUNC"ACU" is only in what DIALECT"ACU" and ACU set (GUID-338E190E of 8.0, GUID-04C1CFF2 of
+        // 11.0) and in the notes of 12.0, which make a MOVE to COMP-5 cut in decimal (page 23). For the
+        // rest it is taken to be the truncation of ACUCOBOL-GT without options, "full ANSI COBOL rules"
+        // (Truncation Options, BKUSUSCOMPUS2.2.10.1 of extend 9.2.5), as TRUNC"ANSI". Both are open: the
+        // MOVE was not cut before 12.0, which has the level of 11.0, and no page of Micro Focus tells the rest.
+        ("TRUNC", Some("ACU")) => Effect::Rules(vec![("run.binary", "\"picture\""), ("run.comp-5-moves", "\"picture\"")], Evidence::Open),
         ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
-        // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T). CHARSET"EBCDIC"
-        // makes literals, data and the order of characters EBCDIC, which is not supported.
-        ("CHARSET", Some("ASCII")) => rules(&[("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
-        ("CHARSET", Some("EBCDIC")) => Refused("as literals, data and the order of characters are ASCII here"),
-        // HRCDRHCDIR61 and the table of DISPLAY items (HRLHLHCLANU933). The characters of the
-        // conventions acu, mbp and realia are not told there; ncr and vax change COMP-3 as well.
+        // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
+        // CHARSET"EBCDIC" makes literals and data EBCDIC (prnals 8.11 of Server Express 2.0).
+        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
+        // It sets SIGN"EBCDIC" and NATIVE"EBCDIC" at the end, so that nothing after it changes them
+        // (HRCDRHCDIR1T, and "Dependencies" in cyadir of Server Express 2.0): with EBCDIC data the
+        // signs are those of EBCDIC and the order that of the bytes in any case, see cobaltite-ir.
+        ("CHARSET", Some("EBCDIC")) => rules(&[("storage.charset", "\"ebcdic\""), ("run.data-without-value", "\"low-values\"")]),
+        ("NATIVE", Some("ASCII")) => Effect::NativeEbcdic(false),
+        ("NATIVE", Some("EBCDIC")) => Effect::NativeEbcdic(true),
+        // HRCDRHCDIR61 and the table of DISPLAY items (HRLHLHCLANU933). The characters of acu,
+        // mbp and realia are those of the table of the Reference Manual of ACUCOBOL-GT 8.1.3 (5-69,
+        // 5-70), whose options -Dca, -Dcb and -Dcr the page names in the same words; ncr and vax
+        // change COMP-3 as the page says.
         ("SIGN", Some("ASCII" | "MF" | "ROCKET")) => rule("storage.embedded-sign", "\"ascii\""),
         ("SIGN", Some("EBCDIC" | "IBM")) => rule("storage.embedded-sign", "\"ebcdic\""),
+        ("SIGN", Some("ACU")) => rule("storage.embedded-sign", "\"acu\""),
+        ("SIGN", Some("MBP")) => rule("storage.embedded-sign", "\"mbp\""),
+        ("SIGN", Some("REALIA")) => rule("storage.embedded-sign", "\"realia\""),
+        ("SIGN", Some("NCR")) => rule("storage.embedded-sign", "\"ncr\""),
+        ("SIGN", Some("VAX")) => rule("storage.embedded-sign", "\"vax\""),
         ("SIGN", Some("INCLUDED" | "TRAILING")) => rule("storage.default-sign", "\"trailing\""),
         ("SIGN", Some("LEADING")) => rule("storage.default-sign", "\"leading\""),
         ("SIGN", Some("SEPARATE" | "TRAILING-SEPARATE" | "TRAILINGSEPARATE")) => rule("storage.default-sign", "\"trailing-separate\""),
@@ -971,6 +1007,10 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // As DBCS items and literals are refused for Micro Focus in any case, see
         // `needs_national` and the DBCS literals in cobaltite-ir, and its tests.
         ("NODBCS" | "NODBCHECK" | "NODBSPACE", _) if is_plain => Effect::None,
+        // XML GENERATE and XML PARSE are those of XMLSS and keep the case of the names, the
+        // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
+        ("XMLPARSE", Some("XMLSS")) => Effect::None,
+        ("PRESERVECASE", _) if is_plain => Effect::None,
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -1083,22 +1123,29 @@ mod tests {
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
-        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "NATIVE\"EBCDIC\"", "OLDBLANKLINE"] {
+        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "OLDBLANKLINE"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
-        for wrong in ["DIALECT\"RM\"", "CHARSET\"EBCDIC\"", "SIGN\"ACU\"", "SIGN\"VAX\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
         let storage = |text: &str| set(text).rules.storage.clone();
         let plain = storage("SIGN\"ASCII\"");
-        assert_eq!((plain.ebcdic_signs, plain.default_sign), (Some(false), Some(DefaultSign { leading: false, separate: false })));
+        assert_eq!((plain.embedded_sign, plain.default_sign), (Some(crate::EmbeddedSign::Ascii), Some(DefaultSign { leading: false, separate: false })));
         let ibm = storage("SIGN\"EBCDIC\" SIGN\"LEADING-SEPARATE\"");
-        assert_eq!((ibm.ebcdic_signs, ibm.default_sign), (Some(true), Some(DefaultSign { leading: true, separate: true })));
+        assert_eq!((ibm.embedded_sign, ibm.default_sign), (Some(crate::EmbeddedSign::Ebcdic), Some(DefaultSign { leading: true, separate: true })));
         assert_eq!(storage("SIGN\"IBM\" SIGN\"separate\"").default_sign, Some(DefaultSign { leading: false, separate: true }));
         // CHARSET"ASCII" sets SIGN"ASCII" again.
-        assert_eq!(storage("SIGN\"EBCDIC\" CHARSET\"ASCII\"").ebcdic_signs, Some(false));
+        assert_eq!(storage("SIGN\"EBCDIC\" CHARSET\"ASCII\"").embedded_sign, Some(crate::EmbeddedSign::Ascii));
+        for (value, signs) in [("acu", crate::EmbeddedSign::Acu), ("mbp", crate::EmbeddedSign::Mbp), ("realia", crate::EmbeddedSign::Realia), ("ncr", crate::EmbeddedSign::Ncr), ("vax", crate::EmbeddedSign::Vax)] {
+            assert_eq!(storage(&format!("SIGN\"{value}\"")).embedded_sign, Some(signs), "{value}");
+        }
+        // CHARSET"EBCDIC" is taken; NATIVE"EBCDIC" too, which the IR refuses without it, and CHARSET"ASCII"
+        // sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
+        assert_eq!((storage("CHARSET\"EBCDIC\"").ebcdic, storage("CHARSET\"ASCII\"").ebcdic), (Some(true), Some(false)));
+        assert!(set("NATIVE\"EBCDIC\"").native_ebcdic && !set("NATIVE\"EBCDIC\" CHARSET\"ASCII\"").native_ebcdic);
     }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
@@ -1114,9 +1161,24 @@ mod tests {
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
         assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
         // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
-        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\"", "TRUNC\"ACU\""] {
+        for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "SYNC\"8\"", "CHECKDIV\"ILZERO\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+    }
+
+    /// FLAG with FLAGAS"S" or "E" is known for the dialects with icons on the boxes of the Language
+    /// Reference (HRLHLHNOTN), and for OSVS, DOSVS and VSC2; not for SAA, MVS and the others.
+    #[test]
+    fn micro_focus_flags_as_errors() {
+        for known in ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF", "ROCKET"] {
+            let line = format!("FLAG\"{known}\" FLAGAS\"S\"");
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll), [""; 0], "{line}");
+        }
+        for unknown in ["SAA", "MVS", "ANS74", "XOPEN", "BS2000"] {
+            let line = format!("FLAG\"{unknown}\" FLAGAS\"E\"");
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].ends_with(&format!("as what {unknown} lacks is not known")), "{all:?}");
         }
     }
 

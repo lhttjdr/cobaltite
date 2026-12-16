@@ -1437,12 +1437,13 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// Refuses the options of [`oracle_option`] in a program, not in those in it, which change what
 /// it does. The others are for the listing, for messages, or for how fast it runs: of those which
 /// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
-/// RELEASE_CURSOR, SQLCHECK and XREF, and ORACA=NO, its default (G 14-24).
+/// RELEASE_CURSOR, SQLCHECK and XREF. ORACA=YES and NO are followed where the statements are lowered
+/// (G 14-24, 14-6).
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
     use cobaltite_rules::oracle::{not_inline, ONLY_HOW};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
         match oracle_option(&c) {
-            Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") => {}
+            Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && matches!(value.as_str(), "YES" | "NO")) => {}
             Some((name, value)) if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
                 let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");

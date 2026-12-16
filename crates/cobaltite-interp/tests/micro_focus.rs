@@ -917,6 +917,42 @@ fn names_for_channels() {
     }
 }
 
+/// A concatenation expression of managed COBOL is refused with the reason: what ToString or
+/// toString gives for an item or a number no manual tells (GUID-CF8F85BD of Visual COBOL 8.0).
+#[test]
+fn concatenation_of_managed_cobol() {
+    let data = "01 T.\n    05 C PIC X(5) OCCURS 2.\n01 I PIC 9 VALUE 1.\n01 S PIC X(9).";
+    let why = "a concatenation expression of managed COBOL, as the manuals do not tell what ToString or toString gives for its operands";
+    refused(data, "DISPLAY C(I) & \": \".", &format!("not supported: C(I) & \": \", {why}"));
+    refused(data, "SET S TO C(1) & C(2).", why);
+}
+
+/// A concatenation expression of literals and constants is one literal with their values one
+/// after the other; a figurative constant is one character of the class of the others, and none
+/// is a number or has ALL; at most 160 characters (HRLHLHCLANU014F006).
+#[test]
+fn concatenation_of_literals() {
+    let data = "78 K VALUE \"KL\".\n78 NUM VALUE 5.\n01 A PIC X(6).";
+    check(data, "DISPLAY \"AB\" & \"CD\".", "ABCD\n");
+    check(data, "MOVE \"X\" & SPACE & \"Y\" TO A DISPLAY A \"|\".", "X Y   |\n");
+    check(data, "DISPLAY \"A\" & K & \"B\".", "AKLB\n");
+    check(data, "DISPLAY K & \"M\".", "KLM\n");
+    check(data, "DISPLAY QUOTE & \"Q\" & QUOTE.", "\"Q\"\n");
+    check(data, "DISPLAY ZERO & ZERO.", "00\n");
+    check(data, "IF \"AB\" & \"C\" = \"ABC\" DISPLAY \"YES\".", "YES\n");
+    refused(data, "DISPLAY \"A\" & ALL \"B\".", "a figurative constant with ALL");
+    refused(data, "DISPLAY \"A\" & NUM.", "is a number");
+    let long = format!("\"{}\"", "A".repeat(80));
+    refused(data, &format!("DISPLAY {long} &\n {long} & \"A\"."), "it can have 160 at most");
+}
+
+/// In VALUE, also of a constant of level 78 (HRLHLHCLANU014F006: wherever a literal of its class can be).
+#[test]
+fn concatenation_of_literals_in_value() {
+    check("01 A PIC X(6) VALUE \"AB\" & \"CD\".", "DISPLAY A \"|\".", "ABCD  |\n");
+    check("78 K VALUE \"A\" & \"B\".\n01 A PIC X(4).", "MOVE K TO A DISPLAY A \"|\" K.", "AB  |AB\n");
+}
+
 /// SIGN"EBCDIC" (HRCDRHCDIR61): the sign in a digit is a character of the table of
 /// HRLHLHCLANU933, also for positive numbers. Without it, the digit of a positive number is as
 /// it is, and that of a negative one has the bit 0x40.
@@ -930,6 +966,24 @@ fn signs_of_ibm() {
     assert_eq!(execute(""), "12u 125\n-125\n 123\n");
     // CHARSET"ASCII" sets SIGN"ASCII" again.
     assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), "12u 125\n-125\n 123\n");
+}
+
+/// The other values of SIGN (HRCDRHCDIR61): the characters of acu, mbp and realia are those of
+/// the table of the Reference Manual of ACUCOBOL-GT 8.1.3 (5-69, 5-70), whose options -Dca, -Dcb
+/// and -Dcr the page names in the same words, as its packed signs for acu. ncr has B for positive
+/// packed numbers, vax C for those without a sign.
+#[test]
+fn other_signs() {
+    let data = "01 N PIC S9(3).\n01 X REDEFINES N PIC X(3).\n01 P PIC S9(3) COMP-3.\n01 Q REDEFINES P PIC X(2).\n\
+                01 U PIC 9(3) COMP-3.\n01 V REDEFINES U PIC X(2).\n01 E PIC -9(3).";
+    let procedure = "    MOVE -125 TO N DISPLAY X MOVE N TO E DISPLAY E\n    MOVE 125 TO P DISPLAY FUNCTION HEX-OF(Q)\n\
+                     \x20   MOVE 125 TO U DISPLAY FUNCTION HEX-OF(V)\n    MOVE -125 TO P DISPLAY FUNCTION HEX-OF(Q)";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("SIGN\"ACU\""), "12N\n-125\n125F\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"MBP\""), "12E\n-125\n125C\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"REALIA\""), "12%\n-125\n125C\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"NCR\""), "12N\n-125\n125B\n125F\n125D\n");
+    assert_eq!(execute("SIGN\"VAX\""), "12N\n-125\n125C\n125C\n125D\n");
 }
 
 /// Where the sign is without a SIGN clause: by NUMERIC SIGN (HRLHLHPDF205), or else by the
@@ -1044,4 +1098,113 @@ fn parameterized_sections_performed_again() {
     refused("", "perform a thru b goback.\na section(i1 as binary-long = 1).\ndisplay i1.\nb section.\ndisplay 1.", "without THRU");
     refused("", "perform a 2 times goback.\na section(i1 as binary-long = 1).\ndisplay i1.", "only be performed alone");
     refused("", "perform until a(1) > 2 end-perform goback.\na section(i1 as binary-long) returning r as binary-long.\nmove i1 to r.", "as a function in PERFORM");
+}
+
+/// TRUNC"ACU": a MOVE to COMP-5 cuts in decimal (the notes of Visual COBOL 12.0), and COMP is
+/// as with TRUNC"ANSI", the truncation of ACUCOBOL-GT without options.
+#[test]
+fn truncation_of_acu() {
+    let data = "01 C PIC 9(3) COMP-5.\n01 S PIC S9(3) COMP-5.\n01 B PIC 9(3) COMP.\n01 E PIC -9(5).\n\
+                01 GA.\n  05 G1 PIC 9(3) COMP-5.\n  05 G2 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).";
+    let procedure = "    MOVE 12345 TO C MOVE C TO E DISPLAY E\n    MOVE -12345 TO S MOVE S TO E DISPLAY E\n\
+                     \x20   MOVE 12345 TO B MOVE B TO E DISPLAY E\n    MOVE FUNCTION ABS(-12345) TO C\n    MOVE C TO E DISPLAY E\n\
+                     \x20   MOVE 12345 TO G1 OF HA\n    MOVE CORRESPONDING HA TO GA\n    MOVE G1 OF GA TO E DISPLAY E";
+    let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(execute("TRUNC\"ACU\""), " 00345\n-00345\n 00345\n 00345\n 00345\n");
+    assert_eq!(execute(""), " 12345\n-12345\n 00345\n 12345\n 12345\n");
+    let source = fixed("TRUNC\"ACU\"", data, "    MOVE 1 TO G1 OF GA G2");
+    let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: moving to G1 and to what is in the same record")), "{errors:?}");
+}
+
+/// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
+/// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
+/// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
+/// tell is refused.
+#[test]
+fn json_of_micro_focus() {
+    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Stuff PIC S99V9 OCCURS 2.\n   \
+                05 Amt PIC 9(3) COMP-5 VALUE 42.\n   05 Flag PIC X VALUE \"Y\".\n      88 IS-ON VALUE \"Y\" FALSE \"N\".\n\
+                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
+    let procedure = "MOVE 7.8 TO Stuff(1)\nMOVE -9 TO Stuff(2)\n\
+                     JSON GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
+                     JSON GENERATE D FROM GRP COUNT I CONVERTING Flag TO JSON BOOLEAN USING IS-ON\nDISPLAY D(1:I)\n\
+                     MOVE '{\"grp\":{\"X\":1,\"AC-NO\":\"AB\",\"Flag\":true}}' TO D\n\
+                     JSON PARSE D INTO GRP END-JSON\n\
+                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No\n\
+                     MOVE '{\"GRP\":{\"Ac-No\":\"CD\",\"Stuff\":[1.5,2],\"Amt\":7,\"Flag\":false}}' TO D\n\
+                     JSON PARSE D INTO GRP SUPPRESS Amt CONVERTING Flag FROM JSON BOOLEAN USING IS-ON END-JSON\n\
+                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No Flag Amt \" \" Stuff(1) Stuff(2)";
+    check(
+        data,
+        procedure,
+        "{\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":\"Y\"}}\n\
+         {\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":true}}\n\
+         00105 00002 AB    \n00000 00002 CD    N0042 015+020+\n",
+    );
+    // Not in the syntax of Micro Focus, or not told by its manuals.
+    refused(data, "JSON GENERATE D FROM GRP ENCODING 1208", "JSON GENERATE of Micro Focus has no ENCODING");
+    refused(data, "JSON PARSE D INTO GRP ENCODING 1208", "JSON PARSE of Micro Focus has no ENCODING");
+    refused(data, "JSON PARSE D INTO GRP CONVERTING Ac-No FROM JSON NULL USING SPACE", "is not in the statements for JSON of Micro Focus");
+    refused("01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point");
+    // The statement has "[]", its Appendix B leaves the table out; 3.0 and 4.0 have null where
+    // 5.0 on have "{}".
+    let at_run = |data: &str, procedure: &str, expected: &str| {
+        let text = shown(lowered(data, procedure));
+        assert!(text.contains(expected), "{procedure}: {text}");
+    };
+    let table = "01 N PIC 9 VALUE 0.\n01 T.\n   05 A PIC X VALUE \"A\".\n   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
+    at_run(table, "JSON GENERATE D FROM T", "not supported: E without occurrences");
+    at_run(table, "JSON GENERATE D FROM T SUPPRESS A E", "not supported: SUPPRESS which leaves nothing of T");
+    at_run(table, "MOVE X\"C3A9\" TO A\nMOVE 1 TO N\nJSON GENERATE D FROM T", "not supported: characters other than ASCII in A");
+    // Codes of IBM which Micro Focus does not have.
+    for (json, expected) in [("{\"T\":{}} 1", "JSON text with more after it"), ("[1]", "JSON text which is an array"), ("{\"T\":{\"A\":\"x\",\"A\":\"y\"}}", "A twice in an object"), ("{\"T\":{\"A\":1}}", "a number for A, which is not numeric")] {
+        at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
+    }
+    at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
+    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
+    refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
+}
+
+/// XML GENERATE and XML PARSE as IBM has them with `XMLPARSE(XMLSS)`, which is the default of
+/// Micro Focus (GUID-958A71F1, GUID-DC36414C, the table of events in HRLHLHCLANU020, and
+/// HRLHLHPDFC0G). What its manuals do not tell is refused.
+#[test]
+fn xml_of_micro_focus() {
+    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Amt PIC 9(3) COMP-5 VALUE 42.\n\
+                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
+    check(
+        data,
+        "XML GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
+         MOVE LOW-VALUES TO Ac-No\nXML GENERATE D FROM GRP COUNT I\nMOVE XML-CODE TO J\nDISPLAY D(1:I) \" \" J",
+        "<GRP><Ac-No>SX1234</Ac-No><Amt>42</Amt></GRP>\n\
+         <GRP><hex.Ac-No>000000000000</hex.Ac-No><Amt>42</Amt></GRP> 00000\n",
+    );
+    check(
+        data,
+        "M. MOVE '<a x=\"1\">hi<b/></a>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nMOVE XML-CODE TO J\nDISPLAY J\nGOBACK.\n\
+         P. DISPLAY FUNCTION TRIM(XML-EVENT) \"|\" XML-TEXT \"|\".",
+        "START-OF-DOCUMENT||\nSTART-OF-ELEMENT|a|\nATTRIBUTE-NAME|x|\nATTRIBUTE-CHARACTERS|1|\nCONTENT-CHARACTERS|hi|\n\
+         START-OF-ELEMENT|b|\nEND-OF-ELEMENT|b|\nEND-OF-ELEMENT|a|\nEND-OF-DOCUMENT||\n00000\n",
+    );
+    // Not told by the manuals.
+    refused(data, "XML GENERATE D FROM GRP WITH XML-DECLARATION", "not supported: XML-DECLARATION of Micro Focus");
+    refused("01 G.\n   05 xml-a PIC X.\n01 D PIC X(99).", "XML GENERATE D FROM G", "not supported: the name xml-a in XML of Micro Focus");
+    refused(data, "M. XML PARSE D RETURNING NATIONAL PROCESSING PROCEDURE P GOBACK.\nP. EXIT.", "not supported: RETURNING NATIONAL");
+    refused(data, "M. XML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. DISPLAY XML-NTEXT.", "not supported: XML-NTEXT");
+    let at_run = |procedure: &str, expected: &str| {
+        let text = shown(lowered(data, procedure));
+        assert!(text.contains(expected), "{procedure}: {text}");
+    };
+    at_run("XML GENERATE D FROM GRP WITH ATTRIBUTES", "not supported: the element GRP with nothing in it");
+    at_run("MOVE ALL X\"1F\" TO Ac-No\nXML GENERATE D FROM GRP", "not supported: characters in Ac-No which XML cannot have");
+    at_run("MOVE X\"C3A9\" TO Ac-No\nXML GENERATE D FROM GRP", "not supported: characters other than ASCII in Ac-No");
+    for (document, expected) in [("<a>&amp;</a>", "a document with &"), ("<p:a/>", "for which the manuals of Micro Focus have no code")] {
+        at_run(&format!("M. MOVE '{document}' TO D\nXML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. EXIT."), expected);
+    }
+    // Only the defaults, which the above are.
+    let set = |set: &str| lowered_as(&fixed(set, "01 G.\n   05 A PIC X.\n01 D PIC X(99).", "    XML GENERATE D FROM G"), SourceFormat::FIXED, None).is_ok();
+    assert!(set("XMLPARSE\"XMLSS\" PRESERVECASE"));
+    assert!(!set("XMLPARSE\"COMPAT\""));
+    assert!(!set("NOPRESERVECASE"));
 }

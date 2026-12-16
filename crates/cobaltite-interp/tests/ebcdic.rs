@@ -1,0 +1,334 @@
+//! CHARSET"EBCDIC" of Micro Focus (HRCDRHCDIR1T): data and literals are EBCDIC, of CCSID 37, and
+//! are converted to ASCII for DISPLAY, from it for ACCEPT, and for names of programs in items
+//! (prnals 8.11 of Server Express 2.0). From the manuals, not compared with a compiler.
+
+use cobaltite_interp::{now, run_in, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = std::sync::Arc::new((*Rules::of(Dialect::MicroFocus)).clone());
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// A program in fixed format with `$SET` of `options`, and the programs after it.
+fn source(options: &str, data: &str, procedure: &str, after: &str) -> String {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    format!("      $SET {options}\n")
+        + &lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN.\n{after}"
+        ))
+}
+
+/// What the programs show with this input, or how they fail.
+fn shown(source: &str, input: &[u8]) -> String {
+    String::from_utf8(shown_bytes(source, input)).unwrap()
+}
+
+fn shown_bytes(source: &str, input: &[u8]) -> Vec<u8> {
+    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
+    let mut out = Vec::new();
+    let world = World { input: &mut &input[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    match run_in(&programs, world) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    out
+}
+
+#[track_caller]
+fn refused(source: &str, expected: &str) {
+    let errors = lowered(source).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+const EBCDIC: &str = "CHARSET\"EBCDIC\"";
+
+/// Literals are EBCDIC, as the bytes which a hexadecimal literal gives show; SPACE and ZERO are
+/// X"40" and X"F0".
+#[test]
+fn literals_and_figurative_constants() {
+    let data = "01 T PIC X(3) VALUE 'Ab1'.\n01 S PIC X(3).\n01 Z PIC X(2) VALUE ZERO.\n01 Q PIC X VALUE QUOTE.";
+    let procedure = "    IF T = X'C182F1' DISPLAY 'LITERAL' END-IF\n    MOVE 'A' TO S\n    IF S = X'C14040' DISPLAY 'PADDED' END-IF\n\
+                     \x20   IF Z = X'F0F0' DISPLAY 'ZERO' END-IF\n    IF Q = X'7F' DISPLAY 'QUOTE' END-IF\n    DISPLAY T ' ' S '|' Z Q";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "LITERAL\nPADDED\nZERO\nQUOTE\nAb1 A  |00\"\n");
+}
+
+/// Zoned digits are F0 to F9, and the sign is in the last digit as on the mainframe: C for
+/// positive, D for negative, also without SIGN"EBCDIC", which CHARSET"EBCDIC" sets at the end
+/// (HRCDRHCDIR1T; HRLHLHCLANU933).
+#[test]
+fn zoned_numbers() {
+    let data = "01 N PIC S9(3) VALUE -12.\n01 X REDEFINES N PIC X(3).\n01 U PIC 9(3) VALUE 5.\n01 Y REDEFINES U PIC X(3).\n\
+                01 P PIC S9(3) VALUE 7.\n01 Z REDEFINES P PIC X(3).\n01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -4.\n01 W REDEFINES L PIC X(4).";
+    let procedure = "    IF X = X'F0F1D2' DISPLAY 'NEGATIVE' END-IF\n    IF Y = X'F0F0F5' DISPLAY 'UNSIGNED' END-IF\n\
+                     \x20   IF Z = X'F0F0C7' DISPLAY 'POSITIVE' END-IF\n    IF W = X'60F0F0F4' DISPLAY 'SEPARATE' END-IF\n\
+                     \x20   ADD 20 TO N COMPUTE U = N * 3\n    DISPLAY X ' ' U\n    MOVE X'F1F2D3' TO X\n    ADD 1 TO N\n    DISPLAY X\n\
+                     \x20   IF N NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE '123' TO X\n    IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF";
+    // 8 is F0F0C8, which DISPLAY shows as "00H"; -122 is F1F2D2, "12K".
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "NEGATIVE\nUNSIGNED\nPOSITIVE\nSEPARATE\n00H 024\n12K\nNUMERIC\nNOT NUMERIC\n");
+}
+
+/// Characters compare by their bytes, the order of EBCDIC, which NATIVE"EBCDIC" is
+/// (HRCDRHCDIR4I): lower case letters before upper case ones, and letters before digits.
+#[test]
+fn order_of_ebcdic() {
+    let data = "01 A PIC X VALUE 'a'.\n01 B PIC X VALUE 'A'.\n01 C PIC X VALUE '1'.";
+    let procedure = "    IF A < B AND B < C DISPLAY 'EBCDIC'\n    ELSE DISPLAY 'ASCII' END-IF\n    IF A IS ALPHABETIC-LOWER AND C IS NUMERIC\n    DISPLAY 'CLASSES' END-IF";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "EBCDIC\nCLASSES\n");
+    assert_eq!(shown(&source("CHARSET\"ASCII\"", data, procedure, ""), b""), "ASCII\nCLASSES\n");
+}
+
+/// ACCEPT converts the line from ASCII, also for a number. Beyond ASCII it is the code page 437
+/// (8.11 of prnals): its "é", 0x82, is X"51" in CCSID 37, and DISPLAY gives it back.
+#[test]
+fn accept() {
+    let data = "01 T PIC X(4).\n01 N PIC 9(3).\n01 Y REDEFINES N PIC X(3).";
+    let procedure = "    ACCEPT T\n    IF T = X'C1C24040' DISPLAY 'CONVERTED' END-IF\n    ACCEPT N\n    IF Y = X'F0F4F2' DISPLAY 'NUMBER' END-IF\n    DISPLAY T N\n\
+                     \x20   ACCEPT T\n    IF T = X'51404040' DISPLAY 'BEYOND ASCII' END-IF\n    DISPLAY T";
+    assert_eq!(shown_bytes(&source(EBCDIC, data, procedure, ""), b"AB\n042\n\x82\n"), b"CONVERTED\nNUMBER\nAB  042\nBEYOND ASCII\n\x82   \n");
+}
+
+/// DISPLAY converts all bytes, also those which are no characters of ASCII: X"41" of CCSID 37
+/// is 0xFF of the code page 437.
+#[test]
+fn display_of_other_bytes() {
+    let procedure = "    MOVE X'C141' TO T\n    DISPLAY T";
+    assert_eq!(shown_bytes(&source(EBCDIC, "01 T PIC X(2).", procedure, ""), b""), b"A\xFF\n");
+}
+
+/// The name of a program in an item is converted to ASCII for CALL and CANCEL; a literal is the
+/// name itself.
+#[test]
+fn names_of_programs() {
+    let after = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    DISPLAY 'IN SUB'\n    GOBACK.\nEND PROGRAM SUB.\nEND PROGRAM T.";
+    let procedure = "    MOVE 'SUB' TO P\n    CALL P\n    CANCEL P\n    CALL 'SUB'";
+    assert_eq!(shown(&source(EBCDIC, "01 P PIC X(8).", procedure, after), b""), "IN SUB\nIN SUB\n");
+}
+
+/// What is not supported yet with CHARSET"EBCDIC" is refused with the reason.
+#[test]
+fn not_yet() {
+    let with = |data: &str, procedure: &str| source(EBCDIC, data, procedure, "");
+    refused(&with("01 T PIC X(3).", "    MOVE '\u{e9}' TO T"), "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\"");
+    refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION NATIONAL-OF(T)"), "not supported: national items with CHARSET\"EBCDIC\"");
+    refused(&with("01 T PIC X(3).", "    DISPLAY 'HOME' UPON ENVIRONMENT-NAME"), "not supported: ACCEPT and DISPLAY other than those of the standard with CHARSET\"EBCDIC\"");
+    // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC.
+    refused(&source("NATIVE\"EBCDIC\"", "01 T PIC X.", "    DISPLAY T", ""), "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\"");
+    // CHARSET"ASCII" sets NATIVE"ASCII" at once (HRCDRHCDIR4I).
+    assert!(lowered(&source("NATIVE\"EBCDIC\" CHARSET\"ASCII\"", "01 T PIC X.", "    DISPLAY T", "")).is_ok());
+}
+
+/// Records of line sequential files and printers are ASCII on disk: converted after READ and
+/// before WRITE (8.11.1 of prnals), so the NUL which Micro Focus writes before a control character
+/// is before the ASCII one, here the tab of X"05". FILE STATUS is EBCDIC, as all data; the name of
+/// a file in an item is converted to ASCII.
+#[test]
+fn line_sequential_files_and_printers() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-ebcdic-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
+    std::fs::write(path("in"), b"AB\n\x82X\n").unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T.",
+        "ENVIRONMENT DIVISION.",
+        "INPUT-OUTPUT SECTION.",
+        "FILE-CONTROL.",
+        &format!("    SELECT I ASSIGN TO '{}'", path("in")),
+        "    ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "    SELECT O ASSIGN TO N",
+        "    ORGANIZATION LINE SEQUENTIAL.",
+        &format!("    SELECT P ASSIGN TO '{}'.", path("printed")),
+        "DATA DIVISION.",
+        "FILE SECTION.",
+        "FD I.",
+        "01 R PIC X(4).",
+        "FD O.",
+        "01 Q PIC X(4).",
+        "FD P.",
+        "01 L PIC X(4).",
+        "WORKING-STORAGE SECTION.",
+        "01 S PIC XX.",
+        "01 N PIC X(80).",
+        "PROCEDURE DIVISION.",
+        "    OPEN INPUT I",
+        "    IF S = X'F0F0' DISPLAY 'OPENED' END-IF",
+        "    READ I",
+        "    IF R = X'C1C24040' DISPLAY 'READ' END-IF",
+        "    READ I",
+        "    IF R = X'51E74040' DISPLAY 'BEYOND ASCII' END-IF",
+        "    READ I AT END CONTINUE END-READ",
+        "    IF S = X'F1F0' DISPLAY 'AT END' END-IF",
+        "    CLOSE I",
+        &format!("    MOVE '{}' TO N", path("out")),
+        "    OPEN OUTPUT O P",
+        "    MOVE 'Ab' TO Q",
+        "    WRITE Q",
+        "    MOVE X'C105F1' TO Q",
+        "    WRITE Q",
+        "    MOVE 'Ab' TO L",
+        "    WRITE L AFTER ADVANCING 1 LINE",
+        "    CLOSE O P",
+        "    STOP RUN.",
+    ];
+    let source = format!("      $SET {EBCDIC} ASSIGN\"DYNAMIC\"\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    assert_eq!(shown(&source, b""), "OPENED\nREAD\nBEYOND ASCII\nAT END\n");
+    assert_eq!(std::fs::read(path("out")).unwrap(), b"Ab\nA\0\t1\n");
+    assert_eq!(std::fs::read(path("printed")).unwrap(), b"\nAb  \n");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Records of other files are kept as they are, in EBCDIC as on the mainframe (8.11.1 of prnals),
+/// and the keys of an indexed file are in the order of their bytes: lower case letters, upper case
+/// letters, then digits (8.11.3).
+#[test]
+fn other_files() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-ebcdic-other-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T.",
+        "ENVIRONMENT DIVISION.",
+        "INPUT-OUTPUT SECTION.",
+        "FILE-CONTROL.",
+        &format!("    SELECT F ASSIGN TO '{}'", path("f")),
+        "    ORGANIZATION SEQUENTIAL.",
+        &format!("    SELECT X ASSIGN TO '{}'", path("x")),
+        "    ORGANIZATION INDEXED ACCESS DYNAMIC",
+        "    RECORD KEY K FILE STATUS S.",
+        "DATA DIVISION.",
+        "FILE SECTION.",
+        "FD F.",
+        "01 R PIC X(4).",
+        "FD X.",
+        "01 Q.",
+        "   02 K PIC X.",
+        "   02 V PIC X(3).",
+        "WORKING-STORAGE SECTION.",
+        "01 S PIC XX.",
+        "PROCEDURE DIVISION.",
+        "    OPEN OUTPUT F",
+        "    MOVE 'Ab' TO R",
+        "    WRITE R",
+        "    CLOSE F",
+        "    OPEN INPUT F",
+        "    READ F",
+        "    IF R = X'C1824040' DISPLAY 'SEQUENTIAL ' R END-IF",
+        "    CLOSE F",
+        "    OPEN OUTPUT X",
+        "    MOVE '1' TO K",
+        "    WRITE Q",
+        "    MOVE 'A' TO K",
+        "    WRITE Q",
+        "    MOVE 'a' TO K",
+        "    WRITE Q",
+        "    CLOSE X",
+        "    OPEN INPUT X",
+        "    PERFORM 3 TIMES",
+        "        READ X NEXT",
+        "        DISPLAY K WITH NO ADVANCING",
+        "    END-PERFORM",
+        "    READ X NEXT AT END CONTINUE END-READ",
+        "    DISPLAY ' ' S",
+        "    CLOSE X",
+        "    STOP RUN.",
+    ];
+    let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    assert_eq!(shown(&source, b""), "SEQUENTIAL Ab  \naA1 10\n");
+    assert_eq!(std::fs::read(path("f")).unwrap(), b"\xC1\x82\x40\x40");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// SORT orders characters by their bytes, the order of EBCDIC (8.11.3), and numbers by their
+/// values; the records of line sequential files of USING and GIVING are converted as for READ and
+/// WRITE.
+#[test]
+fn sort() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-ebcdic-sort-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |name: &str| folder.join(name).to_str().unwrap().to_string();
+    std::fs::write(path("in"), b"b2\nA1\n13\na9\n").unwrap();
+    let lines = [
+        "IDENTIFICATION DIVISION.",
+        "PROGRAM-ID. T.",
+        "ENVIRONMENT DIVISION.",
+        "INPUT-OUTPUT SECTION.",
+        "FILE-CONTROL.",
+        &format!("    SELECT I ASSIGN TO '{}'", path("in")),
+        "    ORGANIZATION LINE SEQUENTIAL.",
+        &format!("    SELECT O ASSIGN TO '{}'", path("out")),
+        "    ORGANIZATION LINE SEQUENTIAL.",
+        "    SELECT W ASSIGN TO 'work'.",
+        "DATA DIVISION.",
+        "FILE SECTION.",
+        "FD I.",
+        "01 R PIC XX.",
+        "FD O.",
+        "01 Q PIC XX.",
+        "SD W.",
+        "01 S.",
+        "   02 K PIC X.",
+        "   02 N PIC S9.",
+        "WORKING-STORAGE SECTION.",
+        "01 T.",
+        "   02 E PIC X OCCURS 3.",
+        "PROCEDURE DIVISION.",
+        "    SORT W ASCENDING K USING I GIVING O",
+        "    SORT W DESCENDING N",
+        "        INPUT PROCEDURE MAKE OUTPUT PROCEDURE SHOW",
+        "    MOVE 'Zz5' TO T",
+        "    SORT E ASCENDING",
+        "    DISPLAY T",
+        "    STOP RUN.",
+        "MAKE.",
+        "    MOVE -1 TO N RELEASE S",
+        "    MOVE 3 TO N RELEASE S",
+        "    MOVE 0 TO N RELEASE S.",
+        "SHOW.",
+        "    PERFORM 3 TIMES",
+        "        RETURN W AT END CONTINUE END-RETURN",
+        "        DISPLAY N WITH NO ADVANCING",
+        "    END-PERFORM",
+        "    DISPLAY ' '.",
+    ];
+    let source = format!("      $SET {EBCDIC}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    assert_eq!(shown(&source, b""), "3+0+1- \nzZ5\n");
+    assert_eq!(std::fs::read(path("out")).unwrap(), b"a9\nb2\nA1\n13\n");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Edited items are made as for ASCII and converted: the sign, point, spaces, currency sign,
+/// asterisks and inserted characters are EBCDIC, and MOVE from one takes the number back.
+#[test]
+fn edited_items() {
+    let data = "01 E PIC -ZZ9.99.\n01 X REDEFINES E PIC X(7).\n01 F PIC $**9.\n01 Y REDEFINES F PIC X(4).\n\
+                01 A PIC XBX/X0.\n01 Z REDEFINES A PIC X(6).\n01 N PIC S9(3)V99.";
+    let procedure = "    MOVE -12.5 TO E\n    IF X = X'6040F1F24BF5F0' DISPLAY 'NUMERIC' END-IF\n\
+                     \x20   MOVE 5 TO F\n    IF Y = X'5B5C5CF5' DISPLAY 'CURRENCY' END-IF\n\
+                     \x20   MOVE 'ABCD' TO A\n    IF Z = X'C140C261C3F0' DISPLAY 'ALPHANUMERIC' END-IF\n\
+                     \x20   MOVE E TO N\n    IF N = -12.5 DISPLAY 'DE-EDITED' END-IF\n    DISPLAY E '|' F '|' A";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), "NUMERIC\nCURRENCY\nALPHANUMERIC\nDE-EDITED\n- 12.50|$**5|A B/C0\n");
+}
+
+/// Intrinsic functions work on the same ASCII characters, and give EBCDIC ones; ORD, CHAR, MAX
+/// and ORD-MAX take the bytes themselves, whose order is that of EBCDIC.
+#[test]
+fn intrinsic_functions() {
+    let data = "01 T PIC X(4) VALUE 'aB1 '.\n01 U PIC X(4).\n01 N PIC 9(3)V99.\n01 C PIC X(4) VALUE ' 1.5'.";
+    let procedure = "    MOVE FUNCTION UPPER-CASE(T) TO U\n    IF U = X'C1C2F140' DISPLAY 'UPPER' END-IF\n\
+                     \x20   DISPLAY FUNCTION LOWER-CASE(T)\n    DISPLAY FUNCTION REVERSE(T)\n    DISPLAY FUNCTION TRIM(T) '|'\n\
+                     \x20   COMPUTE N = FUNCTION NUMVAL(C) + 1\n    IF N = 2.5 DISPLAY 'NUMVAL' END-IF\n\
+                     \x20   COMPUTE N = FUNCTION NUMVAL-C('$1.25')\n    IF N = 1.25 DISPLAY 'NUMVAL-C' END-IF\n\
+                     \x20   IF FUNCTION ORD('A') = 194 DISPLAY 'ORD' END-IF\n    IF FUNCTION CHAR(194) = 'A' DISPLAY 'CHAR' END-IF\n\
+                     \x20   IF FUNCTION ORD-MAX('a' 'A' '1') = 3 DISPLAY 'ORD-MAX' END-IF\n    DISPLAY FUNCTION MAX('a' 'A' '1')\n\
+                     \x20   IF FUNCTION LENGTH(T) = 4 DISPLAY 'LENGTH' END-IF\n\
+                     \x20   IF FUNCTION CURRENT-DATE(1:2) = '20' DISPLAY 'DATE' END-IF";
+    let expected = "UPPER\nab1 \n 1Ba\naB1|\nNUMVAL\nNUMVAL-C\nORD\nCHAR\nORD-MAX\n1\nLENGTH\nDATE\n";
+    assert_eq!(shown(&source(EBCDIC, data, procedure, ""), b""), expected);
+}

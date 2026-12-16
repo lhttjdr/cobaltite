@@ -104,6 +104,59 @@ fn ibm_has(version: Option<&str>, name: &str) -> Option<bool> {
     Some(has)
 }
 
+/// The intrinsic functions of Micro Focus by the level of `MFLEVEL` (the versions of the grammars),
+/// oldest first: those which came with it. A level has those of the latest level here at or below
+/// it. Each list is that of the Language Reference: the chapters "The ... Function" of `lrpdf7.htm`
+/// in the older books, the table "関数の定義" (`HRLHLHPDF795`) with the pages under it in the newer.
+/// Where products of one level differ, the level has the functions of all of them.
+const OF_MF: &[(u8, &[&str])] = &[
+    // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have the same 56, and so
+    // have Visual COBOL and Enterprise Developer 3.0 and 4.0 (19). The books of levels 13 to 18
+    // (Net Express 5.0 to 6.0, Visual COBOL R1 to 2.2) are not here; with the same functions
+    // before and after them, they are taken to have these too.
+    (
+        11,
+        &[
+            "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "CHAR-NATIONAL", "COS", "CURRENT-DATE", "DATE-OF-INTEGER",
+            "DATE-TO-YYYYMMDD", "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "DISPLAY-OF", "E", "EXP", "EXP10", "FACTORIAL",
+            "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LENGTH-AN", "LOG",
+            "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C",
+            "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE", "SIGN", "SIN", "SQRT",
+            "STANDARD-DEVIATION", "SUM", "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED", "YEAR-TO-YYYY",
+        ],
+    ),
+    // Visual COBOL and Enterprise Developer 5.0.
+    (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
+    // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but
+    // no line in the table. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.
+    (
+        21,
+        &[
+            "BIT-OF", "BIT-TO-CHAR", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "HEX-OF", "HEX-TO-CHAR", "INTEGER-OF-BOOLEAN",
+            "NUMVAL-F", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
+        ],
+    ),
+    // 8.0 to 11.0. CONTENT-OF is only in the books of 9.0.
+    (
+        22,
+        &[
+            "COMBINED-DATETIME", "CONTENT-OF", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME",
+            "FORMATTED-TIME", "INTEGER-OF-FORMATTED-DATE", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT",
+            "TEST-FORMATTED-DATETIME", "UUID4",
+        ],
+    ),
+];
+
+/// Whether a level of Micro Focus has a function, the latest without one; `None` below the
+/// first level of [`OF_MF`], whose functions are then not known.
+fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
+    let level = match level {
+        None => u8::MAX,
+        Some(l) => l.parse::<u8>().ok().filter(|l| *l >= OF_MF[0].0)?,
+    };
+    Some(OF_MF.iter().filter(|(l, _)| *l <= level).any(|(_, added)| added.contains(&name)))
+}
+
 /// Whether a function can have any number of arguments from this one on, so that
 /// the subscript ALL can be used there.
 fn repeats(name: &str, argument: usize) -> bool {
@@ -179,15 +232,17 @@ impl Lowerer<'_> {
         // These are not executed. Which names are intrinsic depends on the version.
         let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
         let (dialect, version) = syntax.split_once(':').map_or((syntax, None), |(d, v)| (d, Some(v)));
-        if dialect == "IBM" {
-            let ibm = version.map_or("IBM".to_string(), |v| format!("IBM {v}"));
-            match ibm_has(version, &name) {
-                Some(true) => {}
-                Some(false) => {
-                    return error(node, format!("not supported: FUNCTION {name}, which {ibm} does not have, as a function of the user"))
-                }
-                None => return error(node, format!("not supported: FUNCTION {name}, as the functions of {ibm} are not known")),
+        let has = match dialect {
+            "IBM" => Some((ibm_has(version, &name), version.map_or("IBM".to_string(), |v| format!("IBM {v}")))),
+            "MF" => Some((mf_has(version, &name), version.map_or("Micro Focus".to_string(), |v| format!("Micro Focus level {v}")))),
+            _ => None,
+        };
+        match has {
+            Some((Some(false), of)) => {
+                return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user"))
             }
+            Some((None, of)) => return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known")),
+            _ => {}
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
@@ -296,6 +351,9 @@ impl Lowerer<'_> {
                 return self.formatted(node, &name, &arguments);
             }
             ("NATIONAL-OF" | "DISPLAY-OF", None) => {
+                if self.is_ebcdic() {
+                    return error(node, crate::ebcdic::not_yet("national items"));
+                }
                 let call = self.converted(node, &name, &arguments)?;
                 let part = self.part_of_result(node, call.is_national)?;
                 return Ok(Value::Operand(Operand::Function(Box::new(TextCall { part, ..call }))));
@@ -563,7 +621,8 @@ impl Lowerer<'_> {
             }
         }
         let sign = match clauses.as_slice() {
-            [] => self.program.settings.currency.unwrap_or('$').to_string().into_bytes(),
+            // In the characters of the program, as a literal is.
+            [] => self.bytes_of(&self.program.settings.currency.unwrap_or('$').to_string(), node)?,
             [clause] if clause.has_child("symbol") => {
                 return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it");
             }
@@ -849,7 +908,7 @@ impl Lowerer<'_> {
         }
         Ok(match self.value(node)? {
             Value::Operand(Operand::Number(n, digits)) if self.length_of(node).is_some() => {
-                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes())
+                Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
@@ -861,7 +920,7 @@ impl Lowerer<'_> {
                 if crate::style(&self.rules) == cobaltite_runtime::Style::DigitsAndSign && n.scale > 0 {
                     text.retain(|c| !matches!(c, '.' | ','));
                 }
-                Operand::Text(text.into_bytes())
+                Operand::Text(text.bytes().map(cobaltite_runtime::charset::local).collect())
             }
             Value::Operand(o) => o,
             Value::Expression(_) | Value::Address(_) => return unsupported(node),

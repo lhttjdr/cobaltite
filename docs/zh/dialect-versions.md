@@ -57,6 +57,22 @@
 | RM/COBOL | Language Reference Manual 12 及其补充 12.14 | 无；即使只有 2.0 版本的选项才使其成为名字，它的词也是保留的 |
 | Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），Linux 版 V12 和 Windows 版 V13 的发行说明 | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话） |
 
+没有版本的方言，以及 `reference/` 中有关它们的资料（2026-12）：
+
+- ILE COBOL：只有 IBM i 7.3 的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。要区分版本，需要 ILE COBOL 的另一个发行版。
+- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。Cobaltite 目前都没有这些，所以版本没有可区分的内容。
+- RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。更早版本的手册不在 `reference/` 中。
+- Hitachi COBOL2002：拡張仕様編的三个版次（3021-3-605-40、-50、-60，对应 04-00 到 04-70）和 3020-3-D45-Q0（01-00 到 03-05）都有变更历史，但这里的 `pdftotext` 缺少日文 CMap（poppler-data），只能取出其中的拉丁字母词：04-70 的 `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF` 和 `NATIONAL-OF`，04-60 的 `CONVERT-CODE`。
+- NonStop COBOL：只有一本手册（862332-003，2018）。
+- GnuCOBOL：cobc 3.2 本身、3.2-dev 的手册，以及 3.2 源码中的 `NEWS`（不在 `reference/` 中），后者列出了自 OpenCOBOL 1.0 以来每个发行版的新语法。3.2 之前发行版的保留字没有资料。
+
+对标准，严格模式还检查文法分辨不了的内容（2026-12）：
+
+- 所有版本的标准都不允许 01 或 77 级的 `OCCURS`：ANSI X3.23-1985（FIPS 21-2）5.8.3 规则 (1)a、2001 年 FCD 的 13.16.36.2 规则 1a、2009 年 CD 1.2 的 13.18.37.2 规则 1a，针对 01、66、77 和 88 级。其他方言不做这项检查。
+- 调试行：1985 年的标准有指示区中的 `D`（7.3），2002 年的标准还有浮动的 `>>D`，并称两者都已过时（FCD 的 6.2.7），2014 年的标准连同 `WITH DEBUGGING MODE` 一起删除了它们（2009 年 CD 1.2 的附录 D.2）。所以 1985 报告 `>>D`，2014 和 2023 两者都报告。
+
+2023 年的标准我们只有样章，因此假定它没有恢复 2014 年删除的内容。
+
 关于 NetCOBOL 已知的情况：
 
 - 按发行说明，`LOCAL-STORAGE` 和 `RECURSIVE` 随 V10.4 出现（用于其他系统的 V10.5 两者都没有：它的词与 V10.2 的相同）。V11.0 多了五个词，我们认为它们属于该版本，因为它们与 UTF-32 和字符转换相关。V10.4 本身的列表没有找到。
@@ -81,7 +97,7 @@
 Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0"（docs-be.rocketsoftware.com，`visualcobol_rn12_120_pdf`）把 `LANGLEVEL"23"` 归于 10.0，`"24"` 归于 11.0，与手册一致。`MFLEVEL` 改名为 `LANGLEVEL`，以及 `ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` 的值 `"MF"` 改为 `"ROCKET"`，这份说明也都归于 11.0，而不是 12.0。说明没有提到 12.0 的保留字。按 "What's New in Visual COBOL 12.0"（第 22、23、25 页）和 "Significant Changes in Release 12.0"（第 105 页），12.0 对程序的改变是：
 
 - 控制字面量（control literals）：一种新的字面量，其中的转义字符表示换行、制表等控制字符。说明没有给出语法，所以不支持。
-- `CHECKDIV"ILZERO"`：没有 `ON SIZE ERROR` 时除以零的结果为 0。`TRUNC"ACU"`：`MOVE` 的目标是 `COMP-5` 项时按十进制截断。这两个值在这里都被拒绝，和这些指令其他没有规则的值一样。
+- `CHECKDIV"ILZERO"`：没有 `ON SIZE ERROR` 时除以零的结果为 0。`TRUNC"ACU"`：`MOVE` 的目标是 `COMP-5` 项时按十进制截断。前者在这里被拒绝；后者被接受，作为 open 规则（见[兼容性](compatibility.md#源程序中的选项)）。
 - 新指令 `JVMGENERICREFERENCE` 只用于 JVM COBOL。
 - 运行时系统在锁定文件时，把指向同一文件的硬链接当作同一个文件；打开期间被替换的文件当作新文件。
 
@@ -89,7 +105,11 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative
 
 Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。`TRANSACTION` 自 3.0 起已不存在。
 
-保留字不能作为助记名，在设备名之后也不能，例如 `SYSOUT IS PRINTER` 中的 `PRINTER`：会被报告。助记名是用户定义字（Enterprise Developer 11.0 的 HRLHLHPDF205、Server Express 5.0 的 lhpdf205、Net Express 4.0 和 Object COBOL 4.1 的 lrpdf2），而保留字与用户定义字、系统名以及函数名互不重叠（HRLHLHCLANU005、lrclan）。函数名可以用在使用助记名的地方，但这并不让它定义助记名。从 Object COBOL 4.1 起，`PRINTER`、`CONSOLE` 和 `SYSOUT` 都在保留字表中（lrares；HRLHLHARES01U005 中分别为 MF3、MF1 和 `OSVS`），所以在它们是保留字的地方，它们不是助记名。`CONSOLE IS CRT` 是一个独立的子句。其他方言不报告，因为没有查过它们在这方面的规则。
+方言不保留、但其他方言用来开始某种语法的词，在源程序把它定义为名字的地方就是名字，此时不再按那种语法解析：数据、文件和索引的名字，以及自 2026-12 起过程部中段落和节的名字，即两个句点之间或 `SECTION` 之前的词。对 Micro Focus 来说，这些词是 `ERASE`、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM` 和 `INITIALISE`（都不在 `MF.txt` 中；`EXAMINE`、`NOTE`、`SERVICE` 和 `TRANSFORM` 只在 `OSVS`、`DOSVS` 或 `VSC2` 下保留）。`DEFAULT` 自级别 11 起保留，而 `INITIALIZE ... TO DEFAULT` 随级别 12 出现：Net Express 4.0 的 `INITIALIZE` 有这个短语，Net Express 3.0 和 3.1（级别 11）、Object COBOL 4.1 和 Server Express 2.0 的没有（`lrpdf9.htm`）。所以在级别 11 以下，`INITIALIZE DEFAULT OF G` 指的是数据项 `DEFAULT`。Pro\*COBOL 在这里不增加词：其 Programmer's Guide（10.1、10.2）的附录 B 列出了它的关键字，其中有 `DEFAULT` 和 `ERASE`，并说它们不能作为变量；但同一本指南把该列表中的 `HOUR` 和 `MINUTE` 用作宿主变量（第 4 章的宿主结构），而 Precompilers 指南 1.8（附录 B）称 Oracle 关键字可以被重新定义。因此不拒绝它们。
+
+这里不知道其保留字的方言（ACUCOBOL-GT、Hitachi）没有这样的名字，因此改为查了它们的 `INITIALIZE`（2026-12）。ACUCOBOL-GT 8.1.3（Reference Manual，INITIALIZE Statement，6-232）有 `WITH FILLER` 和 `REPLACING`，但既没有 `ALL TO VALUE` 也没有 `TO DEFAULT`；extend 9.0 到 10.2 的发行说明对它没有补充。所以这两个短语对 `ACU` 是外来语法，严格模式下那里的 `INITIALIZE DEFAULT OF G` 会得到警告。它仍按短语解析：没有 ACUCOBOL-GT 的保留字表（Book 4 的附录 B，我们没有），`DEFAULT` 不能成为名字。NonStop COBOL（TNS/E 和 TNS/X 的手册 862332-003，2018，INITIALIZE）只有 `REPLACING`，所以 `WITH FILLER`、`ALL TO VALUE` 和 `TO DEFAULT` 对 `TANDEM` 是外来语法；`DEFAULT` 不在 `TANDEM.txt` 中，在源程序把它定义为名字的地方就是名字。Hitachi 方面我们只有 COBOL2002 的扩展规格卷（言語 拡張仕様編，3021-3-605-40/50/60 和 3020-3-D45-Q0）；`INITIALIZE` 的语法在标准规格卷（標準仕様編）中，我们没有。COBOL2002 在这里遵循 ISO 2002，后者三个短语都有，所以保留它们。
+
+保留字不能作为助记名，在设备名之后也不能，例如 `SYSOUT IS PRINTER` 中的 `PRINTER`：会被报告。助记名是用户定义字（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHPDF205、Server Express 5.0 的 lhpdf205、Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrpdf2），而保留字与用户定义字、系统名以及函数名互不重叠（HRLHLHCLANU005、lrclan）。函数名可以用在使用助记名的地方，但这并不让它定义助记名。从 Object COBOL 4.1 起，`PRINTER`、`CONSOLE` 和 `SYSOUT` 都在保留字表中（lrares；HRLHLHARES01U005 中分别为 MF3、MF1 和 `OSVS`），所以在它们是保留字的地方，它们不是助记名。`CONSOLE IS CRT` 是一个独立的子句。该词不是保留字时（例如 `MF"2"` 下的 `PRINTER`），它在那里是名字，不会被当作已不再保留的关键字报告。其他方言的规则相同，也会报告：Enterprise COBOL 6.4 和 ILE COBOL 7.3（「COBOL words」、`SPECIAL-NAMES`）、NetCOBOL 11.1（1.2.2.3）、ACUCOBOL-GT 8.1.3、RM/COBOL 12、HPE COBOL for NonStop 和 1985 年标准都这样说；cobc 3.2 拒绝 `SYSOUT IS COMMAND-LINE`，以及在 `-std=mf` 或 `realia` 的保留字下拒绝 `SYSOUT IS PRINTER`，但接受其保留字以外的词。所以 ILE COBOL 的 `CONSOLE` 会被报告；IBM、Fujitsu 和 HP NonStop COBOL 不把这些名字作为保留字。
 
 手册的位置（2026-12）：
 

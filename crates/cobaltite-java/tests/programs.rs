@@ -799,3 +799,16 @@ fn classes_of_characters() {
         check_groups_by(&format!("classes-{i}"), &[vec![program.to_string()]], &[], dialect);
     }
 }
+
+/// Concatenation expressions of literals and constants are one literal (HRLHLHCLANU014F006 of
+/// Micro Focus), in Java as well. Java does not take the rules of Micro Focus, so this is GnuCOBOL,
+/// which has these expressions too.
+#[test]
+fn concatenation_of_literals() {
+    let data = "78 K VALUE \"KL\".\n01 A PIC X(6).";
+    let procedure = "DISPLAY \"AB\" & \"CD\".\nMOVE \"X\" & SPACE & \"Y\" TO A.\nDISPLAY A \"|\".\nDISPLAY \"A\" & K & \"B\".\n\
+                     DISPLAY QUOTE & \"Q\" & QUOTE & LOW-VALUE & HIGH-VALUE.\nIF \"AB\" & \"C\" = \"ABC\" DISPLAY \"YES\".\nSTOP RUN.";
+    // Longer than the 160 characters of Micro Focus, which cobc 3.2 joins.
+    let long = format!("DISPLAY \"{}\" &\n \"{}\".\n{procedure}", "A".repeat(100), "B".repeat(100));
+    check_groups_by("concatenation", &[vec![source("JOINED", data, &long)]], &[], Dialect::GnuCobol);
+}

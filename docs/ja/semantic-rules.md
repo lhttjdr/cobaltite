@@ -283,7 +283,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 57 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 58 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
 
 `CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](compatibility.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
 
@@ -314,6 +314,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
 - `comp-5 = "wraps"`（`COMP-5` と `COMP-X` 用）：PICTURE に符号がなくても負の数を 2 の補数として受け取り、サイズエラーがあるかどうかは PICTURE の桁によります。
+- `comp-5-moves = "as-others"`：`COMP-5` 項目への `MOVE` は、他の文と同じように数を格納します。`TRUNC"ACU"` はこれを `"picture"` にします：数は 10 進でピクチャの桁数に切り捨てられます。[互換性](compatibility.md#ソース中のオプション)を参照。他の方言も `"as-others"` です。
 - `screens = "micro-focus"`：画面上の位置に対する `ACCEPT` と `DISPLAY`、および `SCREEN SECTION`。[それらについてわかっていること](compatibility.md#micro-focus-の画面)を参照してください。
 - `environment = "micro-focus"`：[コマンドラインと環境](compatibility.md#コマンドラインと環境)。
 - `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](compatibility.md#micro-focus-の-line-sequential-ファイル) を参照してください。それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
@@ -354,7 +355,7 @@ display-comp-5 = "as-described"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](compatibility.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 57 の規則のうち 46 について（`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`、および Micro Focus 用の二つ `comp-5` と `screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 58 の規則のうち 46 について（`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`、および Micro Focus 用の三つ `comp-5`、`comp-5-moves`、`screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

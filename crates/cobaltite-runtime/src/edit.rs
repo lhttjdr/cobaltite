@@ -2,7 +2,7 @@
 
 use num_traits::{Signed, ToPrimitive, Zero};
 
-use crate::{Arithmetic, Decimal, Fault};
+use crate::{charset, Arithmetic, Decimal, Fault};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 enum Symbol {
@@ -163,6 +163,11 @@ impl Editing {
     /// The number which was edited. Every character has to be one which its
     /// symbol can give.
     pub(crate) fn number(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        // With EBCDIC, the same ASCII characters (8.11 of prnals).
+        if charset::ebcdic() {
+            let ascii = charset::ascii_view(bytes);
+            return charset::as_ascii(|| self.number(&ascii));
+        }
         let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
         let is_zero = |c: &u8| *c == fill || fill == b'*' && self.symbols.contains(&Symbol::Point(*c));
         if bytes.iter().all(|&c| c == b' ') || !self.symbols.contains(&Symbol::Place) && bytes.iter().all(is_zero) {
@@ -237,8 +242,8 @@ impl Editing {
     pub(crate) fn edit_text(&self, text: &[u8]) -> Vec<u8> {
         let mut text = text.iter().copied();
         let one = |s: &Symbol| match *s {
-            Symbol::Insert(c) => c,
-            _ => text.next().unwrap_or(b' '),
+            Symbol::Insert(c) => charset::local(c),
+            _ => text.next().unwrap_or(charset::local(b' ')),
         };
         self.symbols.iter().map(one).collect()
     }
@@ -253,6 +258,10 @@ impl Editing {
     }
 
     pub(crate) fn edit_number(&self, number: Decimal) -> Vec<u8> {
+        // Made as for ASCII, then converted (8.11 of prnals).
+        if charset::ebcdic() {
+            return charset::from_ascii_view(&charset::as_ascii(|| self.edit_number(number)));
+        }
         let value = number.rescaled(self.scale, false).abs() % num_bigint::BigInt::from(10).pow(self.digits);
         let digits = format!("{value:0>width$}", width = self.digits as usize).into_bytes();
         let zero = value.is_zero();

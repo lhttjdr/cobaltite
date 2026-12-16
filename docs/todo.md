@@ -9,10 +9,7 @@ Still open:
   tables (see input.md), but it was not tried in the window, only type-checked.
 - It was tried on programs written for the tests, one of them a batch program of Pro*COBOL as one
   from practice would be, and on the samples of the Pro*COBOL Guide for dynamic SQL methods 1 to 3
-  (see input.md), on none from practice. Those samples need `EXEC ORACLE OPTION (ORACA=YES)`, which
-  is refused: the ORACA would have to be filled after each statement (G 8-17 to 8-21). The text and
-  the line of the statement could be; how the cursor cache was used could only be unknown bytes.
-  Programs from practice often need something else which the interpreter refuses, such as subset
+  (see input.md), on none from practice. Programs from practice often need something else which the interpreter refuses, such as subset
   pointers of DL/I.
 
 ## Pro*COBOL
@@ -80,10 +77,11 @@ Open:
    (listed in dialect-versions.md). Needs the Language Reference (COBOL文法書, `cobwr32.pdf`)
    of V13, which was not found online.
 2. ISO 2023: reserved words, and checking the marks; needs the standard.
-3. Words which the dialect does not reserve can be names of data and files, but not of
-   paragraphs and sections if they start a statement elsewhere, such as `ERASE`. Not
-   in dialects whose reserved words we do not know either. And `DEFAULT` is not
-   understood in `INITIALIZE DEFAULT OF G`.
+3. Words which the dialect does not reserve are names where the source defines them, also as
+   paragraphs and sections, and then syntax of other dialects is not looked for
+   ([dialect-versions.md](dialect-versions.md)). Open: ACUCOBOL-GT and Hitachi have no such
+   names, since their reserved words are not known (ACUCOBOL-GT: Appendix B of Book 4; Hitachi:
+   the 標準仕様編 of COBOL2002; neither is in `reference/`).
    For GnuCOBOL, of the 22 words which cobc 3.2 does not reserve but has in `DISPLAY` and
    `ACCEPT`, only `AUTO` still differs: cobc also refuses it as an argument of `CALL`, which
    is not followed here. That these words are names where cobc takes them for names was
@@ -91,12 +89,14 @@ Open:
    for instance, after `AT` in `ACCEPT`. And `EXEC`, `EXECUTE` and `END-EXEC` are names
    everywhere for cobc, which has no `EXEC` itself, but are kept as keywords for `EXEC SQL`
    of precompilers.
-4. Not checked for the standards: `OCCURS` at level 01, and debugging lines, which
-   2014 may have removed.
-5. Enterprise COBOL 6.5 (2025) is newer than the versions we know. What it added has not been
-   looked up.
-6. ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL have no versions yet.
-7. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
+4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
+   migration guide are not in `reference/` (listed there as not found).
+5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
+   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
+   extend 9.0 to 10.2 themselves; RM/COBOL manuals before 12; the Japanese text of the Hitachi
+   change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
+   for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
+6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
 
 ## Record layouts of GnuCOBOL
@@ -266,11 +266,15 @@ refused with an error. Still missing, with what is probably needed most first:
       whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
       a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
-- `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
-  RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
-  (`crates/cobaltite-java/src/calls.rs`). The system area of Micro Focus could be a field of each program.
-- Files by the rules of Micro Focus are refused: `run.files.length-of-record = "micro-focus"`
-  and `run.files.line-sequential = "micro-focus"` (`crates/cobaltite-java/src/rules.rs`).
+- `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
+  and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
+- Refused for Micro Focus only because Java does not have them yet: pointers and `ADDRESS OF` (also `SET ADDRESS OF`
+  with level-78 `NEXT`, `INITIALIZE ... REPLACING DATA-POINTER`), recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
+  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
+  elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
+  `USAGE NCHAR` or `JAPANESE` of a group used as a whole. A parameterized section which also uses
+  what it gets `BY REFERENCE` by its own name, or gets the same record twice, or one of another length: Java gives it
+  a copy (`sections.rs`). `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
 
 ## Before publishing
 
@@ -349,14 +353,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-Parsed, but not executed, and partly not checked:
-
-- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
-  is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
-  (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
-  `PIC X` item, with or without its trailing spaces, or for a number is not told there; the native form, with
-  literals only, is HRLHLHCLANU014F006. Managed programs are not executed here in any case (`run.objects`).
-
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
 numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
@@ -391,14 +387,6 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-  Other dialects of FLAG as errors are refused. The manual tells what they have (HRLHLHNOTN of Enterprise
-  Developer 11.0): ANS85 adds to ANS'74, VSC2 to ANS85, COB370 to VS COBOL II, OS390 to COBOL/370 and ENT to
-  OS/390, XOPEN and ISO2002 to ANS85; MF has all but NET and JVM. So `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`,
-  `"ENTCOBOL"`, `"XOPEN"`, `"ISO2002"` and `"MF"` could be done, but the 357 marks in `Cobol.kg` only say which of
-  OSVS, DOSVS and VSC2 lack a box, not its icons (a box of `MF`, of `ISO2002`, of `MF XOPEN` and of `NET` have the
-  same mark). Each mark would need the icons of its box, which `reference/micro-focus/boxes/marked.tsv` has for
-  its 586 boxes but without the place in the grammar, so they are to be matched by hand; then a term for each
-  dialect follows from the icons. `SAA` and `MVS` have no icon in that legend and would stay refused.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
   sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the
@@ -408,10 +396,10 @@ no longer reserved is reported. Left out:
   own.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
   how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
-  `COMPUTE` (HRLHLHPDF809); the icons of `GOBACK` (HRLHLHPDF908); the second alternative of `GO TO` format 1
+  `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
   (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
   description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402); `EXTERNAL AS` and
-  `BY` (HRLHLHPDF409); `USAGE COMP-5` (HRLHLHPDF40Q); two boxes of the file description of the report writer
+  `BY` (HRLHLHPDF409); two boxes of the file description of the report writer
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
@@ -450,17 +438,15 @@ What `cobaltite run` does not support is in the table of
 program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
-   IBM: there only those which the Language Reference of its version has (`OF_IBM` in
-   `crates/cobaltite-ir/src/functions.rs`). Without `--strict` the parser takes the functions of all
-   dialects, so the marks of the grammar do not help there. The version of IBM is that of `syntax` in the
-   rules (`syntax = "IBM:6.2"`): `--dialect IBM:6.2` with `--rules` does not change it.
+   IBM and Micro Focus: there only those which the Language Reference of the version or level has
+   (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
+   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, the levels below 11.
+   Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
+   not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
+   `--dialect IBM:6.2` with `--rules` does not change it.
+2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
+   [compatibility.md](compatibility.md#options-in-the-source)): next the other directives of the dialects which set it.
 
-Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
-in `crates/cobaltite-interp/tests/micro_focus.rs`):
-
-- `GIVING` of `GOBACK` and `CALL` was only tested in compiled programs with addresses of 4 bytes (the
-  interpreter also with 8, test `system_area_of_addresses`). What the manuals tell is in
-  [compatibility.md](compatibility.md#by-value-and-returning).
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
@@ -473,7 +459,7 @@ Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initi
   as `new` of `Base`, which "OO Programming with Object COBOL" and the class library reference tell (INVOKE, lrpdf9 of
   Net Express 3.0 and HRLHLHPDF90D); these books are not here.
 
-National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
+National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
@@ -506,7 +492,10 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
-codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
+codes of IBM are missing, which are in the manual of z/OS XML System Services.
+For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
+in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
+receiver which is not national, and names which start with `xml`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
@@ -515,8 +504,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `CHARSET"EBCDIC"`, `SIGN` with `acu`, `mbp`, `ncr`,
-  `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
+  [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
   takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
   or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the
@@ -525,8 +514,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`. `DIALECT"BS2000"`, `"COBOL370"` to `"COBOL372"`,
-  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`,
-  which makes literals, data and the order of characters EBCDIC: the runtime has ASCII only. `DIALECT"RM"` is refused, as its page
+  `"DOSVS"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC21"` to `"VSC24"` are refused, as they set `CHARSET"EBCDIC"`, which is supported only in part (see [compatibility.md](compatibility.md#options-in-the-source)),
+  and their other directives are not taken yet. `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 

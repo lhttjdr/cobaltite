@@ -6,15 +6,15 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracleSqlda};
-use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
+use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
 
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
 use crate::statements::{part, Context};
-use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Part, Result};
+use crate::syntax::{error, nodes, parts, position, text_of, unsupported, upper, Part, Result};
 use crate::*;
 
 pub use cobaltite_runtime::sql::{AreasUse, ArrayLen, Occurrence, SqlOutcome};
@@ -129,6 +129,28 @@ fn whenever_in(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*const Tre
             _ => whenever_in(&c, now, out, across_units),
         }
     }
+}
+
+/// ORACA=YES or NO of the EXEC ORACLE OPTION before each SQL statement which has one before it in
+/// the source: the scope of an inline option is positional, to the end of the file and so across
+/// program units (Pro*COBOL Programmer's Guide 10.2, 14-6).
+pub(crate) fn oraca_inline(root: &Rc<Tree>) -> HashMap<*const Tree, bool> {
+    fn walk(node: &Rc<Tree>, now: &mut Option<bool>, out: &mut HashMap<*const Tree, bool>) {
+        for c in node.children() {
+            if let Some((name, value)) = cobaltite_semantics::oracle_option(&c) {
+                if name == "ORACA" {
+                    *now = Some(value == "YES");
+                }
+            } else if c.is_node_named("execSQLStatement") {
+                out.extend(now.map(|v| (Rc::as_ptr(&c), v)));
+            } else {
+                walk(&c, now, out);
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    walk(root, &mut None, &mut out);
+    out
 }
 
 /// Which handles of Pro*COBOL a statement takes.
@@ -557,6 +579,12 @@ impl Lowerer<'_> {
             uses.retain(|u| u.name != h.name);
         }
         let at = self.statement_at(&s, &action)?;
+        let oracle = self.oracle.map(|o| OracleOptions { oraca: self.oraca.get(&Rc::as_ptr(exec)).copied().unwrap_or(o.oraca), ..o });
+        let source = oracle.filter(|o| o.oraca).map(|_| {
+            let at = position(exec);
+            let file = at.file.as_deref().unwrap_or_default();
+            (file.rsplit(['/', '\\']).next().unwrap_or(file).to_string(), at.line)
+        });
         let is_this = |k: &StepKind| matches!(k, StepKind::Statement(s) if s.child_named("execSQLStatement").is_some_and(|e| Rc::ptr_eq(&e, exec)));
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
@@ -572,7 +600,7 @@ impl Lowerer<'_> {
                 through,
                 step,
                 at,
-                oracle: self.oracle,
+                oracle,
                 describes_ansi,
                 using_ansi,
                 into_ansi,
@@ -580,6 +608,7 @@ impl Lowerer<'_> {
                 using_oracle,
                 into_oracle,
                 context: runtime_context,
+                source,
             })),
             exec,
         );
@@ -1972,6 +2001,48 @@ impl Lowerer<'_> {
     // -- the communications area ---------------------------------------------
 
     pub fn sql_area(&self) -> Result<SqlArea> {
+        let mut area = self.sqlca_area()?;
+        area.oraca = self.oraca_area()?;
+        Ok(area)
+    }
+
+    /// The ORACA, if a statement of the program has ORACA=YES: that of EXEC SQL INCLUDE ORACA in
+    /// the scope of the statements, as the SQLCA is, which the program has to have then
+    /// (Pro*COBOL Programmer's Guide 10.2, 8-17, 14-24, 2-17).
+    fn oraca_area(&self) -> Result<Option<OracaArea<Place>>> {
+        let operations = self.blocks.iter().flat_map(|b| &b.operations);
+        let Some(at) = operations.filter_map(|(o, at)| matches!(o, Operation::Sql(s) if s.oracle.is_some_and(|o| o.oraca)).then_some(at)).next() else {
+            return Ok(None);
+        };
+        let wrong = |text: String| crate::Error { position: at.clone(), text };
+        let area = self.outwards().find_map(|l| {
+            let items = &l.program.items;
+            let own = std::ptr::eq(l, self);
+            let is_it = |&i: &ItemId| items[i].parent.is_none() && items[i].name.as_deref() == Some("ORACA") && (own || items[i].global) && !l.program.is_in_type(i);
+            (0..items.len()).find(is_it).map(|i| (l, i))
+        });
+        let Some((l, area)) = area else {
+            return Err(wrong("ORACA=YES needs the ORACA in the scope of the SQL statements: EXEC SQL INCLUDE ORACA (Pro*COBOL Programmer's Guide 10.2, 14-24, 8-17)".into()));
+        };
+        let items = &l.program.items;
+        let field = |name: &str| -> Result<Place> {
+            let Some(id) = (0..items.len()).find(|&i| items[i].name.as_deref() == Some(name) && l.program.record_of(i) == area) else {
+                return Err(wrong(format!("the ORACA has no {name}, which ORACA=YES fills (Pro*COBOL Programmer's Guide 10.2, 8-17 to 8-21)")));
+            };
+            let target = Target { program: l.id, definition: Definition::Item(id) };
+            let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+            Ok(Place { name: name.to_string(), ..place })
+        };
+        Ok(Some(OracaArea {
+            flag: field("ORASTXTF")?,
+            text: (field("ORASTXTL")?, field("ORASTXTC")?),
+            file: (field("ORASFNML")?, field("ORASFNMC")?),
+            line: field("ORASLNR")?,
+            statistics: ["ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().map(|n| field(n)).collect::<Result<_>>()?,
+        }))
+    }
+
+    fn sqlca_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
         // Which one of SQLERRD the program looks at, if it is a number.
         let subscripts = self.program.references.iter().filter(|r| r.name == "SQLERRD").map(|r| {
@@ -1990,6 +2061,8 @@ impl Lowerer<'_> {
             uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC", "SQLCA"].iter().any(|n| uses(n)),
             reads_total: subscripts.iter().any(|s| *s != Some(3)),
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
+            reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
+            reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
             ..SqlArea::default()
         };
         if !self.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))) {
@@ -2226,7 +2299,7 @@ fn host_names(node: &Rc<Tree>, out: &mut Vec<String>) {
 /// The SQLCA which the preprocessor of HiRDB adds to a program: its size, and its parts.
 /// Appendix A.2 of the HiRDB Version 10 UAP Development Guide.
 pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
-    let number = |digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, ebcdic_sign: false });
+    let number = |digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, signs: Signs::Ascii });
     let mut all = vec![
         ("SQLCAIDC".to_string(), 5, Kind::Text),
         ("SQLCAIDS".to_string(), 2, Kind::Text),

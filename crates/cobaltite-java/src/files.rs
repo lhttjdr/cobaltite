@@ -132,7 +132,6 @@ impl Translator<'_> {
                 Organization::Print => "print",
                 Organization::Varying => "varying",
                 Organization::Counted => "counted",
-                // Refused before.
                 Organization::Headed => "headed",
                 Organization::Fixed => "fixed",
             };
@@ -178,9 +177,17 @@ impl Translator<'_> {
             if file.has_control_byte && file.organization == Organization::Print {
                 lengths.push_str(".withControlByte()");
             }
+            if file.organization == Organization::Lines && self.ir.rules.lines_of_micro_focus {
+                lengths.push_str(".ofMicroFocus()");
+            }
+            // The header of a new file tells the length of the shortest record.
+            let sizes = match file.organization {
+                Organization::Headed if file.keyed.is_none() => format!("{size}, {}", file.smallest),
+                _ => size.to_string(),
+            };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(
-                "{class}.{kind}(\"{name}\", {}, {size}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status}",
+                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status}",
                 quoted(assigned),
             );
             let made = match external {
@@ -481,6 +488,17 @@ impl Translator<'_> {
 
     /// What was read goes to the record, and to the item of INTO. `after` is
     /// done between them.
+    /// FDCLEAR: all of the record area gets the one byte of DEFAULTBYTE.
+    pub(crate) fn clear_record(&mut self, file: FileId, pieces: &[(usize, Vec<u8>)], s: &Rc<Tree>) -> Result<()> {
+        let size = self.ir.files[file].record.size;
+        let [(0, bytes)] = pieces else { return unsupported(s) };
+        if bytes.len() != size || bytes.windows(2).any(|w| w[0] != w[1]) {
+            return unsupported(s);
+        }
+        let text = format!("{}.repeat({size})", quoted(&bytes[..1]));
+        self.set_record(file, None, &text, &[])
+    }
+
     fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String]) -> Result<()> {
         if let Some((area, _)) = self.record_area(file) {
             let line = format!("{area}.set({text});");
@@ -530,6 +548,11 @@ impl Translator<'_> {
     /// WRITE, REWRITE and RELEASE.
     pub fn write(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let mut from = None;
+        // FDCLEAR of Micro Focus: the record area gets these bytes after the WRITE, also one which fails.
+        let clear = self.operations(s).iter().find_map(|o| match o {
+            Operation::Fill { pieces, .. } => Some(pieces.clone()),
+            _ => None,
+        });
         for o in self.operations(s) {
             let (file, record) = match o {
                 Operation::Move { from: f, to } => {
@@ -544,6 +567,7 @@ impl Translator<'_> {
                 Operation::Write { file, record, .. }
                 | Operation::Rewrite { file, record, .. }
                 | Operation::Release { file, record } => (*file, record),
+                Operation::Fill { .. } if clear.is_some() => continue,
                 _ => return unsupported(s),
             };
             let mut text = match from {
@@ -615,11 +639,14 @@ impl Translator<'_> {
                 _ => length,
             };
             if self.ir.files[file].keyed.is_some() {
-                return self.write_by_key(s, o, &length, &call);
+                return self.write_by_key(s, o, &length, &call, clear.as_deref());
             }
             let name = self.fields.files[file].clone();
             let paged = if matches!(o, Operation::Write { .. }) { self.paged(file)? } else { String::new() };
             self.method.line(format!("{name}.{}{paged}{length}{call};", self.declaring(file)));
+            if let Some(pieces) = &clear {
+                self.clear_record(file, pieces, s)?;
+            }
             self.set_status(file)?;
             let (at_end, not_at_end) = (body(s, "atEndOfPage"), body(s, "notAtEndOfPage"));
             if at_end.is_some() || not_at_end.is_some() {

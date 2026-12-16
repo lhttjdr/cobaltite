@@ -96,6 +96,21 @@ final class Functions {
         return e.signum() < 0 ? Cobol.quotient(BigDecimal.ONE, power) : power;
     }
 
+    /**
+     * A power with 40 digits, as Micro Focus has it with ARITHMETIC"MF": the exponent is an integer, and the power of
+     * its size is cut to 40 digits before 1 is divided by it for one below zero. Zero has no power of zero or less.
+     */
+    static BigDecimal fortyPower(BigDecimal base, BigDecimal exponent) {
+        if (base.signum() == 0) {
+            if (exponent.signum() > 0) {
+                return BigDecimal.ZERO;
+            }
+            throw new NoPower(base, exponent);
+        }
+        BigDecimal power = Cobol.forty(withoutZeros(power(withoutZeros(base), exponent.abs())));
+        return exponent.signum() < 0 ? Cobol.fortyQuotient(BigDecimal.ONE, power) : power;
+    }
+
     /** Without zeros at the end of its decimals, and with none for a scale below zero. */
     private static BigDecimal withoutZeros(BigDecimal x) {
         if (x.scale() < 0) {

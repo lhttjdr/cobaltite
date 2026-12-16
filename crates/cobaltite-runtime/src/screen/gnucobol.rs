@@ -611,7 +611,7 @@ mod tests {
 
     #[test]
     fn numbers() {
-        let kind = Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits: 5, scale: 0, signed: false, ebcdic_sign: false });
+        let kind = Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits: 5, scale: 0, signed: false, signs: crate::Signs::Ascii });
         let mut f = Field::new(0, b"     ".to_vec(), Some(b"00000".to_vec()), Shape::Digits { signed: false }, kind, PLAIN, FieldOptions::default());
         let (_, _, reactions) = typed(&mut f, &characters("1x-2"));
         assert_eq!(reactions[1..3], [Reaction::Rings, Reaction::Rings]);
@@ -625,7 +625,7 @@ mod tests {
 
     #[test]
     fn screens() {
-        let kind = Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, ebcdic_sign: false });
+        let kind = Kind::Number(Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: true, signs: crate::Signs::Ascii });
         let mut number = Field::new(80, b"000".to_vec(), None, Shape::Digits { signed: true }, kind, PLAIN, FieldOptions::default());
         number.options.is_required = true;
         let mut form = Form::new(vec![text("     "), text("   "), number], 80);

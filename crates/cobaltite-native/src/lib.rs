@@ -196,6 +196,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     if meta.version != VERSION {
         end_before(&format!("the program was compiled for version {} of the runtime, which is {VERSION}", meta.version));
     }
+    // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
+    if let Some(p) = meta.programs.iter().find(|p| p.ebcdic != meta.programs[0].ebcdic) {
+        end_before(&format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", meta.programs[0].name, p.name));
+    }
+    cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     // As `cobaltite run` does.
     let stdout = io::stdout();
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
@@ -989,7 +994,8 @@ pub unsafe extern "C" fn cbl_display_constant(ctx: *mut Ctx, id: u32) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: bool, to_errors: bool) {
     let ctx = &mut *ctx;
-    let mut text = std::mem::take(&mut ctx.shown);
+    let text = std::mem::take(&mut ctx.shown);
+    let mut text = statements::written(&text);
     if newline {
         text.push(b'\n');
     }
@@ -1009,7 +1015,8 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: b
 #[no_mangle]
 pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     let ctx = &mut *ctx;
-    let mut text = std::mem::take(&mut ctx.shown);
+    let text = std::mem::take(&mut ctx.shown);
+    let mut text = statements::written(&text);
     text.push(b'\n');
     if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
         ctx.fail("not supported: STOP with a literal while the screen is used, as it was not measured");
@@ -1184,7 +1191,9 @@ impl Ctx {
         let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(ptr, len) };
-        let name = String::from_utf8_lossy(name);
+        // The name is in the characters of the run unit (8.11.1 of prnals).
+        let name = cobaltite_runtime::charset::to_ascii_bytes(name);
+        let name = String::from_utf8_lossy(&name);
         let name = name.trim_end_matches([' ', '\0']);
         self.described_file(name).unwrap_or_else(|| files::assigned_path(name, |n| self.changed.variable(n)))
     }
@@ -1209,7 +1218,7 @@ impl Ctx {
         if !at.is_null() {
             self.undefined.defines(at, 2);
             // SAFETY: a FILE STATUS has two bytes.
-            unsafe { bytes_mut(at, 2) }.copy_from_slice(&status);
+            unsafe { bytes_mut(at, 2) }.copy_from_slice(&status.map(cobaltite_runtime::charset::local));
         } else if done.is_open && self.declared.is_none() {
             let path = self.path(areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);
@@ -1873,7 +1882,7 @@ pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, are
     let name = ctx.meta.files[from as usize].name.clone();
     let mut last: Option<Vec<u8>> = None;
     loop {
-        let mut record = vec![b' '; lengths.size];
+        let mut record = vec![cobaltite_runtime::charset::local(b' '); lengths.size];
         let (status, length, _) = ctx.files[from as usize].opened.read_next(&mut record);
         if status == files::AT_END {
             break;
@@ -1961,7 +1970,7 @@ pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, ptr: *mut u
     };
     ctx.outcome = if record.is_some() { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(mut record) = record {
-        record.resize(len as usize, b' ');
+        record.resize(len as usize, cobaltite_runtime::charset::local(b' '));
         bytes_mut(ptr, len).copy_from_slice(&record);
     }
 }

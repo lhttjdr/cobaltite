@@ -8,7 +8,8 @@ use std::rc::Rc;
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::charset::{self, Charset};
+use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
@@ -60,6 +61,7 @@ pub(crate) struct Lowerer<'a> {
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     pub uses_pointers: Cell<bool>,
+    pub uses_other_pointers: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -139,6 +141,8 @@ pub(crate) struct Lowerer<'a> {
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     /// For each SQL statement: the CONTEXT USE before it.
     pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
+    /// For each SQL statement after an EXEC ORACLE OPTION (ORACA=...): whether it is YES.
+    pub oraca: HashMap<*const Tree, bool>,
     pub errors: Vec<Error>,
 }
 
@@ -173,7 +177,21 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
     for id in 0..model.programs.len() {
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
-        let lowered = program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer);
+        // What the runtime makes of constants, as the values of items, is in the characters of the program.
+        let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
+        let lowered = charset::within(charset, || program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let node = &model.programs[id].node;
+        let lowered = match lowered {
+            // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
+            Ok(p) if model.programs[id].settings.native_ebcdic && !p.ebcdic => {
+                Err(vec![Error { position: position(node), text: "not supported: NATIVE\"EBCDIC\" without CHARSET\"EBCDIC\", which would compare ASCII characters in the order of EBCDIC".into() }])
+            }
+            Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p) {
+                refused if refused.is_empty() => Ok(p),
+                refused => Err(refused),
+            },
+            other => other,
+        };
         known.push(lowerer.map(Rc::new));
         match lowered {
             Ok(p) => out.push(p),
@@ -262,6 +280,7 @@ fn program<'a>(
         extents: HashMap::new(),
         based: Vec::new(),
         uses_pointers: Cell::new(false),
+        uses_other_pointers: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -304,6 +323,7 @@ fn program<'a>(
         starts_at_entry: false,
         whenever: HashMap::new(),
         contexts: HashMap::new(),
+        oraca: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -383,6 +403,10 @@ fn program<'a>(
                 None => crate::sql::whenever(division, &mut Vec::new(), &mut l.whenever),
             }
             crate::sql::context_use(division, &mut None, &mut l.contexts);
+            if l.oracle.is_some() {
+                let root = std::iter::successors(Some(p.node.clone()), |n| n.parent()).last().expect("it has a root");
+                l.oraca = crate::sql::oraca_inline(&root);
+            }
             l.entry_and_procedures(division);
         }
         None => {
@@ -441,7 +465,9 @@ fn program<'a>(
         records,
         based: l.based.clone(),
         uses_pointers: l.uses_pointers.get(),
+        uses_other_pointers: l.uses_other_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
+        ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         local: std::mem::take(&mut l.local),
         frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
@@ -782,9 +808,9 @@ impl<'a> Lowerer<'a> {
             FirstValue::Spaces => {
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
-                    out.push((r.1, vec![b' '; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                    out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![b' '; 4])));
+                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); 4])));
             }
         }
         for (i, item) in p.items.iter().enumerate() {
@@ -853,9 +879,9 @@ impl<'a> Lowerer<'a> {
             return all.all(|b| b == Some(first)).then_some(first);
         }
         match self.kind_of(id).ok()? {
-            Kind::Text | Kind::RightText => Some(b' '),
+            Kind::Text | Kind::RightText => Some(charset::local(b' ')),
             // Zero has a sign in a digit with the signs of IBM.
-            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(b'0'),
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.signs.in_positive_digits()) => Some(charset::local(b'0')),
             _ => None,
         }
     }
@@ -1228,6 +1254,20 @@ impl<'a> Lowerer<'a> {
     }
 
     pub fn kind_of(&self, id: ItemId) -> Result<Kind> {
+        let kind = self.kind_with_any_characters(id)?;
+        let what = match &kind {
+            _ if !self.is_ebcdic() => None,
+            Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
+            Kind::Dbcs => Some("DBCS items"),
+            _ => None,
+        };
+        match what {
+            Some(what) => error(&self.program.items[id].node, crate::ebcdic::not_yet(what)),
+            None => Ok(kind),
+        }
+    }
+
+    fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
@@ -1263,7 +1303,7 @@ impl<'a> Lowerer<'a> {
                     digits: 9,
                     scale: 0,
                     signed: true,
-                    ebcdic_sign: false,
+                    signs: Signs::Ascii,
                 }),
                 // The others are handles to the memory which ALLOCATE gives (G E-7, E-37): no
                 // value which COBOL moves, as pointer items of the length of an address.
@@ -1278,7 +1318,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
-            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, ebcdic_sign: false }));
+            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
@@ -1357,17 +1397,37 @@ impl<'a> Lowerer<'a> {
         // PIC X(2) COMP-X is a number with 2 bytes.
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
             return match picture.positions {
-                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, ebcdic_sign: false })),
+                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }
         self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
     }
 
-    /// Whether a zoned item has the signs of IBM in its digits: see `storage.embedded-sign` in
-    /// cobaltite-rules.
-    fn ebcdic_sign(&self, repr: Repr) -> bool {
-        matches!(repr, Repr::Zoned(_)) && self.program.settings.rules.storage.ebcdic_signs == Some(true)
+    /// Whether its data and literals are EBCDIC (`CHARSET"EBCDIC"`).
+    pub(crate) fn is_ebcdic(&self) -> bool {
+        self.program.settings.rules.storage.ebcdic == Some(true)
+    }
+
+    /// How a zoned or a packed item has its sign: see `storage.embedded-sign` in cobaltite-rules.
+    /// With EBCDIC data they are those of EBCDIC, which `CHARSET"EBCDIC"` sets at the end.
+    fn signs(&self, repr: Repr) -> Signs {
+        use cobaltite_rules::EmbeddedSign as E;
+        if !matches!(repr, Repr::Zoned(_) | Repr::Packed) {
+            return Signs::Ascii;
+        }
+        if self.is_ebcdic() {
+            return Signs::Ebcdic;
+        }
+        match self.program.settings.rules.storage.embedded_sign {
+            None | Some(E::Ascii) => Signs::Ascii,
+            Some(E::Ebcdic) => Signs::Ebcdic,
+            Some(E::Acu) => Signs::Acu,
+            Some(E::Mbp) => Signs::Mbp,
+            Some(E::Realia) => Signs::Realia,
+            Some(E::Ncr) => Signs::Ncr,
+            Some(E::Vax) => Signs::Vax,
+        }
     }
 
     /// What an item with a picture holds, or why that is not supported.
@@ -1388,7 +1448,7 @@ impl<'a> Lowerer<'a> {
             // The clause makes it numeric-edited.
             Category::Numeric if blank_when_zero => numeric()?,
             Category::Numeric => {
-                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: self.ebcdic_sign(repr) })
+                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: self.signs(repr) })
             }
             Category::NumericEdited => numeric()?,
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,
@@ -1446,6 +1506,10 @@ impl<'a> Lowerer<'a> {
                 return error(name, "not supported: JNIENVPTR, which points to the services of JNI, as Java is not executed");
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
+            // National items are refused for Micro Focus, but XML PARSE has these.
+            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+                return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
+            }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
@@ -1544,6 +1608,15 @@ impl<'a> Lowerer<'a> {
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
         if !self.utf8 && !text.is_ascii() {
             return error(node, "not supported: characters other than ASCII, unless the source is in UTF-8");
+        }
+        if self.is_ebcdic() {
+            // As the literals of the mainframe (prnals 8.11 of Server Express 2.0).
+            // The source is taken to be in the code page 437 there (8.11), whose characters beyond
+            // ASCII are not known from UTF-8 here.
+            if !text.is_ascii() {
+                return error(node, "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\", as the manual takes the source in the code page 437, and which of its characters these are is not known here");
+            }
+            return Ok(text.bytes().map(charset::to_ebcdic).collect());
         }
         Ok(text.as_bytes().to_vec())
     }

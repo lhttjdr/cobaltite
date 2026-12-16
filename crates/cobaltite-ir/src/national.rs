@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{national, Editing, Number, Repr, SignPlace};
+use cobaltite_runtime::{national, Editing, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{self as sem, Category, Usage};
 
 use crate::lower::Lowerer;
@@ -33,12 +33,25 @@ impl Operand {
 }
 
 impl Lowerer<'_> {
+    /// Whether the program has the syntax of Micro Focus (`MF`, `MF:12`, ...).
+    pub(crate) fn is_micro_focus(&self) -> bool {
+        self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF")
+    }
+
     /// Refuses `what` for all but IBM.
     pub fn needs_national(&self, what: &str, node: &Tree) -> Result<()> {
         if self.rules.is_limited() {
             return Ok(());
         }
-        let why = if self.rules.is_exact() { "cobc 3.2 has not finished them" } else { "it is not known what others do" };
+        let why = match () {
+            _ if self.rules.is_exact() => "cobc 3.2 has not finished them",
+            // See "National and DBCS items of Micro Focus" in docs/compatibility.md.
+            _ if self.is_micro_focus() => {
+                "the manuals of Micro Focus do not tell how they are displayed, compared or converted from other \
+                 classes, and their bytes depend on the code page of the locale and the byte order of the machine"
+            }
+            _ => "it is not known what others do",
+        };
         error(node, format!("not supported: {what}, as they are only for IBM: {why}"))
     }
 
@@ -78,7 +91,7 @@ impl Lowerer<'_> {
                     _ => SignPlace::Last,
                 };
                 let repr = Repr::National(place);
-                Ok(Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false }))
+                Ok(Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }))
             }
             _ => no(format!("has USAGE NATIONAL with the picture {}", picture.text)),
         }
@@ -112,6 +125,9 @@ impl Lowerer<'_> {
         }
         if let Err(e) = self.needs_national(&format!("{text}, and other national literals"), node) {
             return Some(Err(e));
+        }
+        if self.is_ebcdic() {
+            return Some(error(node, crate::ebcdic::not_yet("national literals")));
         }
         let Some(content) = unquoted(quoted).flatten().filter(|t| !t.is_empty()) else {
             return Some(error(node, format!("not supported: the literal {text}")));

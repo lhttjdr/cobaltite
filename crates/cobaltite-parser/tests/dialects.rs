@@ -101,7 +101,7 @@ fn words_with_numbers() {
     };
     // Not the name of a type.
     assert_eq!(who("01 A POINTER-32.", "CONTINUE."), ["ILE", "GC", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"]);
-    assert_eq!(uses("01 A PIC N MODE-2."), [("omittedEnvironmentDivision".to_string(), 2), ("characterTypeClause".to_string(), 1)]);
+    assert_eq!(uses("01 A PIC N MODE-2."), [("omittedEnvironmentDivision".to_string(), 3), ("characterTypeClause".to_string(), 1)]);
 }
 
 #[test]
@@ -1113,6 +1113,29 @@ fn reserved_words_as_special_names_and_screen_names() {
     assert_eq!(with("CONSOLE IS CRT.", "WORKING-STORAGE SECTION. 01 NOTE PIC X."), ["NOTE"]);
 }
 
+/// A mnemonic name which is the name of a device is a name, and so no reserved word: PRINTER is
+/// one from MF"3", CONSOLE from MF"1", and with DIALECT"OSVS" CONSOLE is, PRINTER not
+/// (HRLHLHPDF205, HRLHLHCLANU005, HRLHLHARES01U005).
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices() {
+    let with = |set: &str, special: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("", "SYSOUT IS PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("", "SYSOUT PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSLIST PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSOUT IS LISTING CONSOLE IS CRT."), [""; 0]);
+    assert_eq!(with("$SET MF\"2\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS CONSOLE."), ["CONSOLE"]);
+}
+
 /// FLAG with FLAGAS"S" or "E" makes what OS/VS COBOL, DOS/VS COBOL or VS COBOL II lacks an error, as
 /// the boxes of the Language Reference tell (HRLHLHNOTN of Enterprise Developer 11.0); DIALECT"OSVS"
 /// sets both (HRCDRHCDIRBA). Without FLAGAS, or with W or I, flags are no errors.
@@ -1174,6 +1197,45 @@ fn flags_of_micro_focus() {
     let r = parse(&program("01 A PIC 9. 01 B PIC 9.", "IF A = B MOVE A TO B END-IF.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
+}
+
+/// FLAG of the other dialects which have icons on the boxes of the Language Reference (HRLHLHNOTN
+/// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
+/// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
+/// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
+#[test]
+fn flags_of_micro_focus_by_icons() {
+    let with = |flag: &str, statements: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    for flag in all {
+        // The standard of 1985 is in all of them.
+        assert_eq!(with(flag, "IF A >= B MOVE A TO B END-IF."), [""; 0], "{flag}");
+        assert_eq!(with(flag, "EVALUATE A WHEN 1 CONTINUE END-EVALUATE."), [""; 0], "{flag}");
+    }
+    let flagged = |statements: &str| all.into_iter().filter(|f| !with(f, statements).is_empty()).collect::<Vec<_>>();
+    // OS/VS COBOL alone has ARE in a relation.
+    assert_eq!(flagged("IF A ARE EQUAL TO B STOP RUN."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]);
+    assert_eq!(with("ANS85", "IF A ARE EQUAL TO B STOP RUN."), ["ARE"]);
+    // Micro Focus alone has UNEQUAL.
+    assert_eq!(flagged("IF A UNEQUAL B STOP RUN."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]);
+    // BY VALUE in CALL has COB370, XOPEN and MF.
+    assert_eq!(flagged("CALL \"P\" USING BY VALUE A."), ["ANS85", "ISO2002"]);
+    // SET TO FALSE has ENT, ISO2002 and MF.
+    assert_eq!(flagged("SET A TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
+    // EQUAL for = in COMPUTE has OSVS, VSC2 and MF.
+    assert_eq!(flagged("COMPUTE A EQUAL B."), ["ANS85", "ISO2002"]);
+    // Flags are no errors without FLAGAS"S" or "E".
+    let source = program("01 A PIC 9. 01 B PIC 9.", "IF A UNEQUAL B STOP RUN.").replace("IDENTIFICATION", "$SET FLAG\"ANS85\" FLAGAS\"W\"\nIDENTIFICATION");
+    assert_eq!(objections(&source, "MF"), [""; 0]);
+    let r = parse(&program("01 A PIC 9. 01 B PIC 9.", "IF A UNEQUAL B STOP RUN.").replace("IDENTIFICATION", "$SET FLAG\"ISO2002\" FLAGAS\"E\"\nIDENTIFICATION"), "MF");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(texts.iter().any(|t| t.starts_with("UNEQUAL: Micro Focus with FLAG\"ISO2002\" and FLAGAS\"E\" does not take this ") && t.ends_with(", as ISO2002 does not have it.")), "{texts:?}");
 }
 
 /// FLAG in the environment division and the file section (HRLHLHPDF205, HRLHLHPDF209 and
@@ -1262,7 +1324,9 @@ fn flags_of_micro_focus_in_the_rest() {
     let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
     let id = "IDENTIFICATION DIVISION. PROGRAM-ID. P.";
     assert_eq!(with(osvs, id, "MOVE A TO A."), [""; 0]);
-    assert_eq!(with(vsc2, "ID DIVISION. PROGRAM-ID. P.", "MOVE A TO A."), ["ID"]);
+    // ID is OS/VS COBOL, VS COBOL II and Micro Focus (HRLHLHPDZ113IMG, GUID-B2F1DD02).
+    assert_eq!(with(vsc2, "ID DIVISION. PROGRAM-ID. P.", "MOVE A TO A."), [""; 0]);
+    assert_eq!(with(osvs, "ID DIVISION. PROGRAM-ID. P.", "MOVE A TO A."), [""; 0]);
     assert_eq!(with(osvs, "IDENTIFICATION DIVISION. PROGRAM-ID. P IS INITIAL PROGRAM.", "MOVE A TO A."), ["INITIAL"]);
     assert_eq!(with(vsc2, "IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.", "MOVE A TO A."), ["RECURSIVE"]);
     assert_eq!(with(osvs, "IDENTIFICATION DIVISION. PROGRAM-ID. P IS RECURSIVE.", "MOVE A TO A."), [""; 0]);
@@ -1481,25 +1545,6 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
     assert_eq!(with("", "MOVE T(I * 2) TO A."), [""; 0]);
 }
 
-
-/// A mnemonic name is a user-defined word, which no reserved word is (HRLHLHPDF205 and HRLHLHCLANU005
-/// of Enterprise Developer 11.0), also the name of a device after another device. `CONSOLE IS CRT` is
-/// a clause of its own.
-#[test]
-fn reserved_words_as_mnemonic_names() {
-    let with = |names: &str, dialect: &str| {
-        let source = format!(
-            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
-             SPECIAL-NAMES. {names}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
-        );
-        objections(&source, dialect)
-    };
-    assert_eq!(with("SYSOUT IS PRINTER", "MF"), ["PRINTER"]);
-    assert_eq!(with("SYSLIST PRINTER", "MF"), ["PRINTER"]);
-    assert_eq!(with("SYSOUT IS LISTING", "MF"), [""; 0]);
-    assert_eq!(with("CONSOLE IS CRT", "MF"), [""; 0]);
-}
-
 /// A header which is left out before a `COPY` is reported if the copybook does not have it either:
 /// what is checked is the source with the copybooks in it. Only a copybook which is not found
 /// could have it.
@@ -1671,6 +1716,161 @@ fn flags_of_micro_focus_on_write_formats() {
     assert_eq!(with(vsc2, indexed, fd_indexed, "WRITE REC-B FROM A NOT INVALID KEY CONTINUE END-WRITE."), [""; 0]);
 }
 
+/// What the rest of the program tells, for FLAG of the dialects with icons, by the icons of the box
+/// of each in Enterprise Developer 11.0: subscripts (GUID-651DDF89), a split key in READ
+/// (HRLHLHPDFB10IMG) and START (HRLHLHPDFC18IMG), a procedure pointer in CALL (GUID-53ED6D97),
+/// WRITE format 3 (HRLHLHPDFC33IMG), line sequential and report files (HRLHLHPDF302IMG,
+/// HRLHLHRWRI01IMG), RECORDING MODE of an indexed file (HRLHLHPDF407IMG) and sort files
+/// (HRLHLHPDF210IMG). What syntax objected to already holds is not said again.
+#[test]
+fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    let program = |flag: &str, environment: &str, data: &str, procedure: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION.\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let each = |flag: &str, but: &[&str], words: &[&'static str]| -> Vec<&'static str> { if but.contains(&flag) { vec![] } else { words.to_vec() } };
+    let table = "WORKING-STORAGE SECTION. 01 A PIC X(4). 01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I. 01 J PIC 9.";
+    let pointer = "WORKING-STORAGE SECTION. 01 PP USAGE PROCEDURE-POINTER.";
+    let files = |select: &str| format!("INPUT-OUTPUT SECTION. FILE-CONTROL. {select}");
+    let fd = |clauses: &str| format!("FILE SECTION. FD F LABEL RECORDS ARE STANDARD{clauses}. 01 REC-A PIC X. 01 K PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X.");
+    let seq = files("SELECT F ASSIGN TO \"F\" ORGANIZATION IS SEQUENTIAL.");
+    let line = files("SELECT F ASSIGN TO \"F\" ORGANIZATION IS LINE SEQUENTIAL.");
+    let indexed = files("SELECT F ASSIGN TO \"F\" ORGANIZATION IS INDEXED RECORD KEY IS K.");
+    let split = files("SELECT F ASSIGN TO \"F\" ORGANIZATION IS INDEXED RECORD KEY IS S = K REC-A.");
+    let sort = |select: &str| files(&format!("SELECT F ASSIGN TO {select}."));
+    let sd = "FILE SECTION. SD F. 01 REC-A PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X.";
+    for f in all {
+        // An arithmetic expression as a subscript is ISO2002 and MF; a data name after an index name MF.
+        assert_eq!(program(f, "", table, "MOVE T(I * 2) TO A."), each(f, &["ISO2002", "MF"], &["T"]), "{f}");
+        assert_eq!(program(f, "", table, "MOVE T(I + J) TO A."), each(f, &["MF"], &["J"]), "{f}");
+        assert_eq!(program(f, "", table, "MOVE T(I + 1) TO A."), [""; 0], "{f}");
+        // A procedure pointer: its usage and CALL are MF and COB370.
+        let pointers = each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["PROCEDURE-POINTER", "PP"]);
+        assert_eq!(program(f, "", pointer, "CALL PP."), pointers, "{f}");
+        // NOT INVALID KEY and END-WRITE of a sequential file are MF.
+        let write = "WRITE REC-A FROM A NOT INVALID KEY CONTINUE END-WRITE.";
+        assert_eq!(program(f, &seq, &fd(""), write), each(f, &["MF"], &["NOT", "END-WRITE"]), "{f}");
+        assert_eq!(program(f, &indexed, &fd(""), write), [""; 0], "{f}");
+        // A line sequential file is MF and XOPEN.
+        assert_eq!(program(f, &line, &fd(""), ""), each(f, &["MF"], &["LINE", "FD"]), "{f}");
+        // In a sort file, EXTERNAL after ASSIGN and FILE STATUS are MF.
+        assert_eq!(program(f, &sort("EXTERNAL \"F\""), sd, ""), each(f, &["MF"], &["EXTERNAL"]), "{f}");
+        assert_eq!(program(f, &sort("\"F\" FILE STATUS IS A"), sd, ""), each(f, &["MF"], &["FILE"]), "{f}");
+        // In a report file, RECORDING MODE is OSVS, DATA RECORDS OSVS and MF.
+        assert_eq!(program(f, &seq, &fd(" REPORT R RECORDING MODE IS F"), ""), each(f, &["MF"], &["RECORDING"]), "{f}");
+        assert_eq!(program(f, &seq, &fd(" REPORT R DATA RECORDS ARE REC-A"), ""), each(f, &["MF"], &["DATA"]), "{f}");
+    }
+    // RECORDING MODE of an indexed file is MF: ANS85 and ISO2002 object to the clause already.
+    let mode = |f: &str| program(f, &indexed, &fd(" RECORDING MODE IS F"), "");
+    assert_eq!(all.map(mode), [vec!["RECORDING"], vec!["F"], vec!["F"], vec!["F"], vec!["RECORDING"], vec![]]);
+    // A split key is ISO2002 and MF in SELECT and READ, MF alone in START.
+    let keys = |f: &str| program(f, &split, &fd(""), "READ F KEY IS S.\nSTART F KEY IS = S.");
+    let three = vec!["S", "S", "S"];
+    assert_eq!(all.map(keys), [three.clone(), three.clone(), three.clone(), three, vec!["S"], vec![]]);
+}
+
+/// FLAG of the dialects with icons on boxes which needed a part of the grammar of their own: these
+/// are OSVS, VSC2 and MF, so ANS85 and ISO2002 report them, and sentences before a paragraph,
+/// which are ISO2002 too, only ANS85 (GUID-BAE7479C, HRLHLHPDF40C, GUID-2A637728, HRLHLHPDF912IMG,
+/// HRLHLHPDF601, HRLHLHPDF801IMG, HRLHLHPDF80D and HRLHLHCOMP02 of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_by_icons_on_boxes_of_their_own() {
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    let program = |flag: &str, environment: &str, data: &str, procedure: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X. 01 J PIC 9.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let flagged = |environment: &str, data: &str, procedure: &str| {
+        all.into_iter().filter(|f| !program(f, environment, data, &format!("MAIN.\n{procedure}")).is_empty()).collect::<Vec<_>>()
+    };
+    let ours = ["ANS85", "ISO2002"];
+    assert_eq!(flagged("", "01 B PIC 9 BLANK WHEN ZERO.", ""), [""; 0]);
+    assert_eq!(flagged("", "01 B PIC 9 BLANK WHEN ZEROS.", ""), ours);
+    assert_eq!(program("ANS85", "", "01 B PIC 9 BLANK WHEN ZEROES.", "MAIN."), ["ZEROES"]);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I.", ""), [""; 0]);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I INDEXED BY K.", ""), ours);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 1 TO 3 DEPENDING ON J.", ""), [""; 0]);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 3 DEPENDING ON J.", ""), ours);
+    assert_eq!(flagged("", "01 B PIC 9 COMP-5.", ""), ours);
+    assert_eq!(flagged("", "", "GOBACK."), ours);
+    // A function name in place of a mnemonic name.
+    assert_eq!(flagged("", "", "ACCEPT A FROM SYSIN."), ours);
+    assert_eq!(flagged("CONFIGURATION SECTION. SPECIAL-NAMES. SYSIN IS INP.", "", "ACCEPT A FROM INP."), [""; 0]);
+    assert_eq!(flagged("", "", "DISPLAY A UPON SYSOUT."), ours);
+    assert_eq!(program("ANS85", "", "", "MAIN.\nDISPLAY A UPON SYSOUT."), ["SYSOUT"]);
+    assert_eq!(flagged("CONFIGURATION SECTION. SPECIAL-NAMES. SYSOUT IS OUTP.", "", "DISPLAY A UPON OUTP."), [""; 0]);
+    // Sentences before the first paragraph.
+    let leading = all.into_iter().filter(|f| !program(f, "", "", "DISPLAY A.").is_empty()).collect::<Vec<_>>();
+    assert_eq!(leading, ["ANS85"]);
+    // DISPLAY UPON COMMAND-LINE is MF and XOPEN, also for OS/VS COBOL (HRLHLHPDF205, HRLHLHPDF80D).
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+                PROCEDURE DIVISION.\nMAIN.\nDISPLAY A UPON COMMAND-LINE.\nSTOP RUN.\n";
+    assert_eq!(objections(osvs, "MF"), ["COMMAND-LINE"]);
+    // ID for IDENTIFICATION has OSVS, VSC2 and MF (HRLHLHPDFX01).
+    let id = all
+        .into_iter()
+        .filter(|f| {
+            let source = format!(
+                "$SET FLAG\"{f}\" FLAGAS\"S\"\nID DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                 PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+            );
+            !objections(&source, "MF").is_empty()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(id, ours);
+    // COPY with a literal and SUPPRESS.
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let copied = |flag: &str, copy: &str| {
+        let source = format!(
+            "      $SET FLAG\"{flag}\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+             \x20      COPY {copy}.\n       PROCEDURE DIVISION.\n       MAIN.\n           STOP RUN.\n"
+        );
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?}", r.errors);
+        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(copied("ANS85", "DATAHEAD"), [""; 0]);
+    assert_eq!(copied("ANS85", "DATAHEAD SUPPRESS"), ["SUPPRESS"]);
+    assert_eq!(copied("COBOL370", "DATAHEAD SUPPRESS"), [""; 0]);
+    assert_eq!(copied("ANS85", "\"DATAHEAD\""), ["\"DATAHEAD\""]);
+}
+
+/// FLAG by icons on the boxes of DECLARATIVES: sentences and paragraphs outside a section after
+/// it (HRLHLHPDF601) and a declarative section without its header (HRLHLHRWRI23).
+#[test]
+fn flags_of_micro_focus_by_icons_on_declaratives() {
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    let flagged = |procedure: &str| {
+        all.into_iter()
+            .filter(|f| {
+                let source = format!(
+                    "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                     PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+                );
+                !objections(&source, "MF").is_empty()
+            })
+            .collect::<Vec<_>>()
+    };
+    let declaratives = "DECLARATIVES.\nDECL SECTION.\nUSE AFTER STANDARD ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\n";
+    assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.")), [""; 0]);
+    assert_eq!(flagged(&format!("{declaratives}MAIN.")), ["ANS85"]);
+    assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.\nDISPLAY \"A\".\nN SECTION.\nNEXT-ONE.")), [""; 0]);
+    let without_header = "DECLARATIVES.\nUSE AFTER STANDARD ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\nM SECTION.\nMAIN.";
+    assert_eq!(flagged(without_header), ["ANS85", "ISO2002"]);
+    let source = format!("$SET FLAG\"ANS85\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nPROCEDURE DIVISION.\n{without_header}\nSTOP RUN.\n");
+    // What is left out is reported at the word before it: the period after DECLARATIVES.
+    assert_eq!(objections(&source, "MF"), ["."]);
+}
+
 /// FLAG on a procedure division which leaves out its header (HRLHLHPDF602IMG of Enterprise
 /// Developer 11.0).
 #[test]
@@ -1712,6 +1912,66 @@ fn flags_of_micro_focus_on_omitted_procedure_header() {
     assert!(!fixed("            MAIN.").valid);
 }
 
+
+/// The phrases of INITIALIZE: NonStop has only REPLACING (its manual of 2018), ACUCOBOL-GT
+/// also WITH FILLER, but not VALUE or DEFAULT (Reference Manual 8.1.3, 6-232).
+#[test]
+fn phrases_of_initialize() {
+    let data = "01 G PIC X.";
+    let phrases = |dialect: &str| -> Vec<bool> {
+        ["WITH FILLER", "ALL TO VALUE", "TO DEFAULT", "REPLACING ALPHANUMERIC DATA BY 'A'"]
+            .iter()
+            .map(|p| !objections(&program(data, &format!("INITIALIZE G {p}.")), dialect).is_empty())
+            .collect()
+    };
+    assert_eq!(phrases("TANDEM"), [true, true, true, false]);
+    assert_eq!(phrases("ACU"), [false, true, true, false]);
+}
+
+/// The standards have no OCCURS at level 01 or 77 (5.8.3 of ANSI X3.23-1985, 13.16.36.2 of the
+/// FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); other dialects are not checked for it.
+#[test]
+fn occurs_at_level_01() {
+    for dialect in ["ISO:1985", "ISO:2002", "ISO:2014"] {
+        assert_eq!(directive_words("       01 T PIC X OCCURS 3.", dialect), ["OCCURS"], "{dialect}");
+        assert_eq!(directive_words("       77 T PIC X OCCURS 3.", dialect), ["OCCURS"], "{dialect}");
+        assert_eq!(directive_warnings("       01 G.\n         05 T PIC X OCCURS 3.", dialect), 0, "{dialect}");
+    }
+    assert_eq!(directive_warnings("       01 T PIC X OCCURS 3.", "MF"), 0);
+}
+
+/// Debugging lines: `D` since 1985, `>>D` since 2002, neither since 2014, which removed them
+/// (Annex D.2 of the CD 1.2 of 2009).
+#[test]
+fn debugging_lines_of_the_standards() {
+    let fixed = "      D01 X PIC X.";
+    let floating = "       >>D 01 X PIC X.";
+    let warnings = |dialect| [directive_warnings(fixed, dialect), directive_warnings(floating, dialect)];
+    assert_eq!(warnings("ISO:1985"), [0, 1]);
+    assert_eq!(warnings("ISO:2002"), [0, 0]);
+    assert_eq!(warnings("ISO:2014"), [1, 1]);
+    assert_eq!(warnings("ISO:2023"), [1, 1]);
+    assert_eq!(warnings("IBM"), [0, 0]);
+}
+
+/// So in the other dialects: cobc 3.2 refuses `SYSOUT IS COMMAND-LINE` and, with the words of
+/// Micro Focus, `SYSOUT IS PRINTER`, and takes `SYSIN IS CONSOLE`; ILE COBOL reserves CONSOLE.
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices_elsewhere() {
+    let with = |dialect: &str, special: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    assert_eq!(with("GC", "SYSOUT IS COMMAND-LINE."), ["COMMAND-LINE"]);
+    assert_eq!(with("GC", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("GC", "SYSIN IS CONSOLE."), [""; 0]);
+    assert_eq!(with("ILE", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("IBM", "SYSIN IS CONSOLE."), [""; 0]);
+}
 
 /// NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F have no box on their diagrams, but the
 /// line of icons ISO2002, ENT and MF at the top of their pages, as ABS (GUID-5166B535, BDDC067E,

@@ -22,7 +22,7 @@ fn file(output: &str, extends: &[String]) -> String {
 /// program can tell which rule it has. What `by-value` and `pointers` are about does not
 /// compile, or crashes, where it is the other one. Classes and RECURSIVE are not executed for it. The others are for Micro Focus or options
 /// of IBM, or need something from outside of the program.
-const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.quote\n#   run.integer-dates\n#   run.screens\n#   run.environment\n#   run.by-value\n#   run.pointers\n#   run.objects\n#   run.recursion\n#   run.communication\n#   run.files.line-sequential\n\n";
+const NOT_MEASURED: &str = "\n# Not measured:\n#   run.comp-5\n#   run.comp-5-moves\n#   run.quote\n#   run.integer-dates\n#   run.screens\n#   run.environment\n#   run.by-value\n#   run.pointers\n#   run.objects\n#   run.recursion\n#   run.communication\n#   run.files.line-sequential\n\n";
 
 /// With -std=default nothing can follow a table with OCCURS DEPENDING ON.
 const DOES_NOT_COMPILE: &str = "#   storage.after-variable-table\n";

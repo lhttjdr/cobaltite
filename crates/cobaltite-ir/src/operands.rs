@@ -294,9 +294,63 @@ impl Lowerer<'_> {
 
     pub fn literal(&self, node: &Rc<Tree>) -> Result<Operand> {
         if node.has_child("concatenatedLiteral") {
-            return unsupported(node);
+            return self.joined_literals(node);
         }
         self.literal_text(&text_of(node), node)
+    }
+
+    /// A concatenation expression of Micro Focus, of literals and constants (HRLHLHCLANU014F006,
+    /// the same in Visual COBOL and Enterprise Developer 3.0 to 11.0): the same as one literal
+    /// with their values one after the other. The operands are of the same class, alphanumeric
+    /// or national, but for figurative constants, which are one character of the class of the
+    /// others, alphanumeric if all are; none is numeric, nor a figurative constant with ALL; and
+    /// the value has 160 characters at most for Micro Focus. cobc 3.2 does the same, but for that
+    /// length (measured), so GnuCOBOL takes these rules too.
+    fn joined_literals(&self, node: &Rc<Tree>) -> Result<Operand> {
+        let mut parts = Vec::new();
+        for n in nodes(node) {
+            match n.name().unwrap_or_default() {
+                "concatenatedLiteral" => parts.push(only(&n)?),
+                _ => parts.push(n),
+            }
+        }
+        let mut operands = Vec::new();
+        for p in &parts {
+            let text = text_of(p);
+            if text.trim_start().to_uppercase().starts_with("ALL ") {
+                return error(p, format!("{text} cannot be in a concatenation expression, as it is a figurative constant with ALL"));
+            }
+            let operand = match p.name() {
+                Some("literalValue") => self.literal_text(&text, p)?,
+                Some("literal") => self.literal(p)?,
+                Some("constant") => self.operand(&only(p)?)?,
+                _ => self.operand(p)?,
+            };
+            operands.push((operand, p));
+        }
+        let is_national = operands.iter().any(|(o, _)| matches!(o, Operand::National(_)));
+        let mut value = Vec::new();
+        for (operand, p) in operands {
+            match operand {
+                Operand::Text(_) if is_national => {
+                    return error(p, format!("{} is alphanumeric, and the other operands of the concatenation expression are national", text_of(p)))
+                }
+                Operand::Text(t) | Operand::National(t) => value.extend(t),
+                Operand::Figurative(f) if is_national => match cobaltite_runtime::national_figurative(&f, 2) {
+                    Ok(one) => value.extend(one),
+                    Err(e) => return error(p, e.to_string()),
+                },
+                Operand::Figurative(f) => value.extend(cobaltite_runtime::figurative_bytes(&f, 1)),
+                Operand::Number(..) => return error(p, format!("{} is a number, which a concatenation expression cannot have", text_of(p))),
+                _ => return error(p, format!("{} is no literal or constant, which a concatenation expression has of native COBOL", text_of(p))),
+            }
+        }
+        let characters = if is_national { value.len() / 2 } else { value.len() };
+        // cobc 3.2 joins more, also with -std=mf (measured with 200).
+        if characters > 160 && self.is_micro_focus() {
+            return error(node, format!("the concatenation expression has {characters} characters, and it can have 160 at most"));
+        }
+        Ok(if is_national { Operand::National(value) } else { Operand::Text(value) })
     }
 
     /// `%377` of HP COBOL is the number 255 with `-fhp-octal-literals` of cobc 3.2, measured.
@@ -437,6 +491,25 @@ impl Lowerer<'_> {
         }
         let operand = match node.name().unwrap_or_default() {
             "addressOf" | "dataAddressIdentifier" => return self.address_of(node).map(Value::Address),
+            // Its result is a string of .NET or the JVM, and an operand which is no string is
+            // converted by ToString or toString (GUID-CF8F85BD of Visual COBOL 8.0, the only
+            // version which tells). What that gives for an item of PICTURE X, with its trailing
+            // spaces or without, or for a number, no manual of Visual COBOL 3.0 to 11.0 or
+            // Enterprise Developer 3.0 to 11.0 tells. The older ones, and native programs, only
+            // join literals (HRLHLHCLANU014F006; lrclan of Object COBOL 4.1 to Net Express 4.0).
+            // A constant of level 78 first, as in `K & "A"`, the grammar cannot tell from an item:
+            // then it is such a one.
+            "concatenation" if nodes(node).iter().all(|n| match n.name() {
+                Some("literal") => true,
+                Some("identifier") => self.named(n).is_ok_and(|o| !matches!(o, Operand::Item(_) | Operand::Function(_))),
+                _ => false,
+            }) => self.joined_literals(node)?,
+            "concatenation" => {
+                return error(node, format!(
+                    "not supported: {}, a concatenation expression of managed COBOL, as the manuals do not tell what ToString or toString gives for its operands",
+                    text_of(node)
+                ))
+            }
             "cicsValue" => self.cics_value(node)?,
             "identifier" if node.has_child("cicsValue") => self.cics_value(node)?,
             "conditionName" if only(node).is_ok_and(|n| n.has_child("cicsValue")) => self.cics_value(node)?,
@@ -478,7 +551,12 @@ impl Lowerer<'_> {
         if let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? {
             let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
             let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };
-            return self.literal_text(&there.program.constants[i].value, node);
+            let constant = &there.program.constants[i];
+            // A concatenation expression is the literal which it makes (HRLHLHCLANU014F006).
+            if let Some(joined) = crate::syntax::below(&constant.node, "literal").filter(|l| l.has_child("concatenatedLiteral")) {
+                return self.joined_literals(&joined);
+            }
+            return self.literal_text(&constant.value, node);
         }
         Ok(Operand::Item(self.any_place(node)?))
     }

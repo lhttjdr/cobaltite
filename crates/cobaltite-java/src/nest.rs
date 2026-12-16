@@ -44,6 +44,12 @@ pub(crate) struct Program {
     pub pictures: sem::PictureSettings,
     /// Whether COMP-5 and indexes have the lowest byte first, by the rule `run.byte-order`.
     pub is_little_endian: bool,
+    /// By `run.binary`: BINARY keeps only the digits of its picture.
+    pub cuts_binaries: bool,
+    /// COMP-5 and COMP-X of Micro Focus keep the last bytes of a number with its sign.
+    pub wraps_binaries: bool,
+    /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
+    pub locals: Vec<sem::BlockLocal>,
 }
 
 #[derive(Clone)]
@@ -58,6 +64,8 @@ pub(crate) struct Procedure {
     pub name: String,
     pub node: Rc<Tree>,
     pub section: Option<usize>,
+    /// A section of Micro Focus with parameters or RETURNING, which only PERFORM runs.
+    pub is_parameterized: bool,
 }
 
 impl Program {
@@ -156,7 +164,13 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 procedures: p
                     .procedures
                     .iter()
-                    .map(|x| Procedure { name: x.name.clone(), node: x.node.clone(), section: x.section })
+                    .enumerate()
+                    .map(|(i, x)| Procedure {
+                        name: x.name.clone(),
+                        node: x.node.clone(),
+                        section: x.section,
+                        is_parameterized: p.is_parameterized(i),
+                    })
                     .collect(),
                 references: resolved(m).map(|(node, t)| (node, shifted(t))).collect(),
                 used_inside: members
@@ -169,6 +183,9 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
                 pictures: p.pictures.clone(),
                 is_little_endian: lowered[m].rules.is_little_endian,
+                cuts_binaries: lowered[m].rules.cuts_binaries,
+                wraps_binaries: lowered[m].rules.wraps_binaries,
+                locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),
             });
         }
     }

@@ -207,9 +207,9 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 48] = [
+const KEYS: [&str; 49] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.binary.signed",
-    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
+    "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
@@ -307,8 +307,23 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
         "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),
-        "storage.embedded-sign" => put!(s.ebcdic_signs, |v| choice(v, &[("ascii", false), ("ebcdic", true)])),
+        "storage.embedded-sign" => put!(
+            s.embedded_sign,
+            |v| choice(
+                v,
+                &[
+                    ("ascii", EmbeddedSign::Ascii),
+                    ("ebcdic", EmbeddedSign::Ebcdic),
+                    ("acu", EmbeddedSign::Acu),
+                    ("mbp", EmbeddedSign::Mbp),
+                    ("realia", EmbeddedSign::Realia),
+                    ("ncr", EmbeddedSign::Ncr),
+                    ("vax", EmbeddedSign::Vax),
+                ]
+            )
+        ),
         "storage.default-sign" => put!(s.default_sign, |v| choice(v, &DEFAULT_SIGN)),
+        "storage.charset" => put!(s.ebcdic, |v| choice(v, &[("ascii", false), ("ebcdic", true)])),
         "storage.comp-5.signed" => put!(s.signed_native, sizes),
         "storage.comp-5.unsigned" => put!(s.unsigned_native, sizes),
         "storage.comp-5.characters" => put!(s.native_characters, sizes),

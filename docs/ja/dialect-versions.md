@@ -57,6 +57,22 @@
 | RM/COBOL | Language Reference Manual 12 とその補遺 12.14 | なし。バージョン 2.0 用のオプションだけが名前にする語も予約されています |
 | Fujitsu | NetCOBOL V10.2 と V10.5 の COBOL文法書（B1WD-1361-03Z0、-06Z0）、V11.0 から V12.2 の Language Reference（B1WD-3304-01ENZ0 から -05ENZ0、B1WD-3477-01ENZ0 から -04ENZ0）、Linux 用 V12 と Windows 用 V13 のリリースノート | 一覧としての V10.4 の予約語と、V13 が追加したもの（あれば） |
 
+版のない方言と、`reference/` にあるその資料（2026-12）：
+
+- ILE COBOL：IBM i 7.3 の Language Reference だけです。COBOL/400 V3R0M5 は ILE より前のコンパイラです。版を分けるには ILE COBOL のもう一つのリリースが必要です。
+- ACUCOBOL-GT：8.1.3 の Reference Manual と extend 9.0 から 10.2 のリリースノートです。コンパイラの変更は、.NET コンポーネントのインライン `DISPLAY`（9.0）、照合順序を指定した表の `SORT`（10.0）、`FUNCTION` の代わりの `$` と関数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING`、文字を指定する `TRIM`（10.2）です。Cobaltite にはまだどれもないので、版で区別するものがありません。
+- RM/COBOL：12 の Language Reference と 12.14 の補足です。補足にある 12.01 から 12.14 のコンパイラの項目は修正で、構文を変えないので、ここでは 12 を一つの版とします。それより前の版のマニュアルは `reference/` にありません。
+- Hitachi COBOL2002：言語 拡張仕様編の三つの版（3021-3-605-40、-50、-60、04-00 から 04-70）と 3020-3-D45-Q0（01-00 から 03-05）には変更履歴がありますが、ここの `pdftotext` には日本語の CMap（poppler-data）がないため、そのうちラテン文字の語しか取り出せません：04-70 の `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF`、`NATIONAL-OF`、04-60 の `CONVERT-CODE` です。
+- NonStop COBOL：マニュアルは一つ（862332-003、2018）です。
+- GnuCOBOL：cobc 3.2 そのもの、3.2-dev のマニュアル、3.2 のソースの `NEWS`（`reference/` にはありません）です。`NEWS` は OpenCOBOL 1.0 以降の各リリースの新しい構文を挙げています。3.2 より前のリリースの予約語はありません。
+
+規格については、文法では判断できないことも厳密モードで検査します（2026-12）：
+
+- 01 レベルと 77 レベルの `OCCURS` はどの版でも認められません：ANSI X3.23-1985（FIPS 21-2）の 5.8.3 規則 (1)a、2001 年の FCD の 13.16.36.2 規則 1a、2009 年の CD 1.2 の 13.18.37.2 規則 1a で、01、66、77、88 レベルが対象です。ほかの方言ではこの検査をしません。
+- デバッグ行：1985 年の規格には標識領域の `D` があり（7.3）、2002 年の規格には浮動の `>>D` もあって、どちらも廃要素とされています（FCD の 6.2.7）。2014 年の規格は `WITH DEBUGGING MODE` とともにこれらを削除しました（2009 年の CD 1.2 の附属書 D.2）。したがって 1985 では `>>D` を、2014 と 2023 では両方を報告します。
+
+2023 年の規格は見本のページしかないので、2014 年に削除されたものを戻していないとみなします。
+
 NetCOBOL について分かっていること：
 
 - `LOCAL-STORAGE` と `RECURSIVE` は、リリースノートによれば V10.4 で入りました（ほかのシステム向けの V10.5 はどちらも持っていません：その語は V10.2 のものです）。V11.0 はさらに 5 つの語を持ち、UTF-32 と文字の変換に関わるものなので、そのバージョンのものとみなしています。V10.4 自体の一覧は見つかりませんでした。
@@ -81,7 +97,7 @@ NetCOBOL について分かっていること：
 Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません。その "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0"（docs-be.rocketsoftware.com、`visualcobol_rn12_120_pdf`）は、マニュアルと同じく `LANGLEVEL"23"` を 10.0 に、`"24"` を 11.0 に置いています。`MFLEVEL` から `LANGLEVEL` への改名と、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` から `"ROCKET"` への改名も、12.0 ではなく 11.0 のものとしています。12.0 の予約語は挙げられていません。"What's New in Visual COBOL 12.0"（22、23、25 ページ）と "Significant Changes in Release 12.0"（105 ページ）によれば、12.0 がプログラムについて変えたのは次のとおりです：
 
 - 制御リテラル（control literals）：エスケープされた文字で改行やタブなどの制御文字を表す新しい種類のリテラル。構文が書かれていないので、サポートしません。
-- `CHECKDIV"ILZERO"`：`ON SIZE ERROR` がないときのゼロ除算の結果は 0。`TRUNC"ACU"`：`MOVE` の受け取り側が `COMP-5` 項目のとき 10 進で切り捨てる。どちらの値も、規則のない他の値と同じく、ここでは拒否されます。
+- `CHECKDIV"ILZERO"`：`ON SIZE ERROR` がないときのゼロ除算の結果は 0。`TRUNC"ACU"`：`MOVE` の受け取り側が `COMP-5` 項目のとき 10 進で切り捨てる。前者はここでは拒否され、後者は open の規則として受け付けます（[互換性](compatibility.md#ソース中のオプション)を参照）。
 - 新しい指令 `JVMGENERICREFERENCE` は JVM COBOL 専用です。
 - 実行時システムはファイルをロックするとき、同じファイルへのハードリンクを同じファイルとみなし、開いている間に置き換えられたファイルを新しいファイルとみなすようになりました。
 
@@ -89,7 +105,11 @@ Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません
 
 Micro Focus が文脈依存と呼ぶ語は、ほかの場所では名前なので一覧に入っていません。ただし 5.0 までの表はそれらを予約語の中にも入れています。いくつかは後になって文脈依存になりました：6.0 の表は `PARSE`、`ENCODING` などを、2.3 の表は `NAME` を移しています。`TRANSACTION` は 3.0 からなくなっています。
 
-予約語は呼び名になりません。装置名の後でも同じで、たとえば `SYSOUT IS PRINTER` の `PRINTER` は報告されます。呼び名は利用者定義語であり（Enterprise Developer 11.0 の HRLHLHPDF205、Server Express 5.0 の lhpdf205、Net Express 4.0 と Object COBOL 4.1 の lrpdf2）、予約語は利用者定義語、システム名、関数名のいずれとも重なりません（HRLHLHCLANU005、lrclan）。呼び名を使える場所に機能名を使えるからといって、それで呼び名を定義できるわけではありません。`PRINTER`、`CONSOLE`、`SYSOUT` は Object COBOL 4.1 以降の予約語表にあり（lrares。HRLHLHARES01U005 ではそれぞれ MF3、MF1、`OSVS`）、予約語である場合は呼び名になりません。`CONSOLE IS CRT` は独立した句です。他の方言ではこの規則を調べていないので報告しません。
+方言が予約しないものの、ほかの方言がある構文の始まりとする語は、ソースがそれを名前として定義している場合には名前であり、その構文は探しません：データ、ファイル、指標の名前、および 2026-12 からは手続き部の段落とセクションの名前、つまり二つの終止符の間か `SECTION` の前の語です。Micro Focus ではそれは `ERASE`、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM`、`INITIALISE` です（どれも `MF.txt` になく、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM` は `OSVS`、`DOSVS`、`VSC2` のときだけ予約語）。`DEFAULT` はレベル 11 から予約語で、`INITIALIZE ... TO DEFAULT` はレベル 12 からです：Net Express 4.0 の `INITIALIZE` にはこの指定があり、Net Express 3.0 と 3.1（レベル 11）、Object COBOL 4.1、Server Express 2.0 のものにはありません（`lrpdf9.htm`）。したがってレベル 11 より前では、`INITIALIZE DEFAULT OF G` は項目 `DEFAULT` のことです。Pro\*COBOL はここで語を加えません：その Programmer's Guide（10.1、10.2）の付録 B はキーワードを挙げ、その中に `DEFAULT` と `ERASE` があり、変数にはできないと述べていますが、同じガイドはその一覧の `HOUR` と `MINUTE` をホスト変数として使っており（第 4 章のホスト構造体）、Precompilers のガイド 1.8（付録 B）は Oracle のキーワードを再定義できる語としています。そのため拒否しません。
+
+ここで予約語がわからない方言（ACUCOBOL-GT、Hitachi）にはこのような名前がありません。そのため代わりにそれらの `INITIALIZE` を調べました（2026-12）。ACUCOBOL-GT 8.1.3（Reference Manual、INITIALIZE Statement、6-232）には `WITH FILLER` と `REPLACING` がありますが、`ALL TO VALUE` も `TO DEFAULT` もありません。extend 9.0 から 10.2 のリリースノートはこれに何も加えていません。したがって両方の指定は `ACU` にとって他方言の構文であり、厳密モードではそこでの `INITIALIZE DEFAULT OF G` に警告が出ます。それでも指定として読みます：ACUCOBOL-GT の予約語一覧（Book 4 の付録 B、手元にありません）がないので、`DEFAULT` は名前になれません。NonStop COBOL（TNS/E と TNS/X のマニュアル 862332-003、2018、INITIALIZE）には `REPLACING` しかないので、`WITH FILLER`、`ALL TO VALUE`、`TO DEFAULT` は `TANDEM` にとって他方言の構文です。`DEFAULT` は `TANDEM.txt` になく、ソースが名前として定義している場合には名前です。Hitachi については COBOL2002 の言語 拡張仕様編（3021-3-605-40/50/60 と 3020-3-D45-Q0）しかなく、`INITIALIZE` の構文は手元にない標準仕様編にあります。COBOL2002 はここで ISO 2002 に従っており、ISO 2002 には三つの指定がすべてあるので、残します。
+
+予約語は呼び名になりません。装置名の後でも同じで、たとえば `SYSOUT IS PRINTER` の `PRINTER` は報告されます。呼び名は利用者定義語であり（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHPDF205、Server Express 5.0 の lhpdf205、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf2）、予約語は利用者定義語、システム名、関数名のいずれとも重なりません（HRLHLHCLANU005、lrclan）。呼び名を使える場所に機能名を使えるからといって、それで呼び名を定義できるわけではありません。`PRINTER`、`CONSOLE`、`SYSOUT` は Object COBOL 4.1 以降の予約語表にあり（lrares。HRLHLHARES01U005 ではそれぞれ MF3、MF1、`OSVS`）、予約語である場合は呼び名になりません。`CONSOLE IS CRT` は独立した句です。その語が予約語でないとき（`MF"2"` の `PRINTER` など）は、そこでは名前であり、予約語でなくなったキーワードとしては報告しません。ほかの方言も同じ規則で、同じく報告します：Enterprise COBOL 6.4 と ILE COBOL 7.3（「COBOL words」、`SPECIAL-NAMES`）、NetCOBOL 11.1（1.2.2.3）、ACUCOBOL-GT 8.1.3、RM/COBOL 12、HPE COBOL for NonStop、1985 年の規格がどちらも述べており、cobc 3.2 は `SYSOUT IS COMMAND-LINE` を、`-std=mf` か `realia` の予約語では `SYSOUT IS PRINTER` も拒否し、予約語でない語は受け付けます。そのため ILE COBOL の `CONSOLE` は報告します。IBM、Fujitsu、HP NonStop COBOL はこれらの名前を予約語にしていません。
 
 マニュアルのある場所（2026-12）：
 

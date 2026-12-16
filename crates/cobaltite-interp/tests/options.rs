@@ -212,7 +212,6 @@ fn refused_options() {
     ]);
     // It is for nothing, but would be if a program was added.
     refused(IBM, &format!("{t}       CBL EXIT(INEXIT(X))\n"), &["10:not supported: the option EXIT(INEXIT(X)), which cannot be in the source"]);
-    refused(MF, &format!("      $SET IBMCOMP CHARSET\"EBCDIC\"\n{t}"), &["1:not supported: the option CHARSET\"EBCDIC\", as literals, data and the order of characters are ASCII here"]);
     refused(MF, &format!("{t}      $SET NOTRUNC\n{}", program("B", "01 N PIC 9.", "DISPLAY N")), &[
         "10:not supported: the option NOTRUNC, which is not before the first program",
     ]);

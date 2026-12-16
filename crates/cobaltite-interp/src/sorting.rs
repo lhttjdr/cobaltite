@@ -128,7 +128,7 @@ impl<'a> Machine<'a> {
         }
         let mut last: Option<Vec<u8>> = None;
         loop {
-            let mut record = vec![b' '; file.record.size];
+            let mut record = vec![cobaltite_runtime::charset::local(b' '); file.record.size];
             let (status, length, _) = self.file(from).read_next(&mut record);
             if status == files::AT_END {
                 break;
@@ -183,7 +183,7 @@ impl<'a> Machine<'a> {
         let record = sorting::next_record(self.sort(id), again, &file.name).map_err(Problem::Text)?;
         self.outcome = if record.is_some() { crate::Outcome::Succeeded } else { crate::Outcome::Failed };
         if let Some(mut record) = record {
-            record.resize(range.len(), b' ');
+            record.resize(range.len(), cobaltite_runtime::charset::local(b' '));
             self.memory[range].copy_from_slice(&record);
         }
         Ok(())
