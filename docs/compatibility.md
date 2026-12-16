@@ -1023,7 +1023,6 @@ is refused with the name of the rule, such as `run.data-without-value = "spaces"
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ not `MOVE` to a number of an edited item with `P` in its picture, nor `INITIALIZE REPLACING` of a group with `OCCURS` or `REDEFINES` with a literal after `BY`, and exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY`, `SEARCH` | ✔ |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `DISPLAY` | ✔ |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P` | ✔ not `ROUNDED` into an edited item with `P` |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR` |
 | `REDEFINES`, `RENAMES`, `IS NUMERIC` | ✔ |
