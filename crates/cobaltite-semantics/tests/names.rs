@@ -108,11 +108,9 @@ fn lin_and_col_of_ms() {
     let data = "WORKING-STORAGE SECTION.\n01 A PIC X.";
     let statements = "MOVE 3 TO LIN. ADD 1 TO COL. DISPLAY A AT LINE LIN COLUMN COL.";
     let with = |directive: &str| format!("{directive}\n{}", source("", data, statements));
-    // Such programs are not executed.
-    let ms = "not supported: the option MS, as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00";
-    assert_eq!(issues_of(&with("$SET MS"), Dialect::MicroFocus), [ms]);
+    assert_eq!(issues_of(&with("$SET MS"), Dialect::MicroFocus), Vec::<String>::new());
     let missing = ["LIN is not defined", "COL is not defined"];
-    assert_eq!(issues_of(&with("$SET MS NOMS"), Dialect::MicroFocus), [&missing[..], &[ms]].concat());
+    assert_eq!(issues_of(&with("$SET MS NOMS"), Dialect::MicroFocus), missing);
     assert_eq!(issues_of(&with(""), Dialect::MicroFocus), missing);
     // Declared, they are items.
     let own = "WORKING-STORAGE SECTION.\n01 A PIC X.\n01 LIN PIC 99.\n01 COL PIC 99.";

@@ -125,6 +125,13 @@ interpreter decides what is right, and the tests compare with it.
   had, so a section can perform itself (`sections.rs`). A parameter `BY REFERENCE` is a `Cobol.Area` which shares the
   storage of the argument, an area as well, until its frame is given back, so the section also sees what it changes by
   the name of the argument; `BY CONTENT` copies into it. Control which goes on into such a section throws an `IllegalStateException`.
+- **ALTER** puts the constant of the paragraph into a field for the paragraph whose `GO TO` it changes, which is
+  `null` where it went at first; the `GO TO` returns it, as other jumps do, if it is not `null`, and one without a name
+  does nothing until then (`procedures.rs`). Where the rules renew independent segments (IBM, Micro Focus, the
+  standard) and such a `GO TO` is in one, the field `segment` has the segment which control is in, 0 if none. Each
+  paragraph of a segment from 50 renews its `GO TO`s when control comes in from another one, by `PERFORM`, `GO TO` or
+  from the end of the one before, and puts its number there; the others put 0 there. Control which comes back from
+  what was performed is in its segment again without renewing it, as in the interpreter.
 - **Pointers** are `long` numbers: the addresses which the interpreter gives (`pointers.rs`, `Cobol.Addresses`). A piece of
   storage, a record, gets one when the program first asks for it, from 0x10000 on and 16 bytes after the end of the one
   before rounded up to 16, so a program shows the same addresses in Java as with `cobaltite run`. A record whose address
@@ -142,7 +149,7 @@ interpreter decides what is right, and the tests compare with it.
   at once, a missing argument gives `NULL` (for IBM one without an address ends the program), and `SET ADDRESS OF` the
   parameter only changes where the program looks. A copy `BY CONTENT` or `BY VALUE` for it is a new `Cobol.Area` with
   an address of its own, forgotten after `run()`. A parameter which the program only passes on to one whose address is
-  used is shared with the argument together with its piece of storage (`shareWith(area, first, size)`), and
+  used is shared with the argument together with its piece of storage (`Cobol.shareWith(parameter, area, first, size)`), and
   `Cobol.addressShared` gives the address from that piece; so does a parameter of a parameterized section whose address
   is used, and its copy `BY CONTENT` is a `Cobol.copyAt` for each argument, the same storage each time, as in the
   interpreter. Refused: a record where a pointer says passed on to such a parameter, as it is not known which storage
@@ -204,7 +211,8 @@ interpreter decides what is right, and the tests compare with it.
   `closeReel()`, and `OPEN … NO REWIND` is `noRewind()`. They give the statuses of the interpreter: a file
   closed with `LOCK` gives 38 when it is opened again, and one which is not a tape gives 07.
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
-  largest of them; a smaller record is a part of it.
+  largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
+  record which is described first, whatever the order of the `SELECT`s is.
 - **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
   and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
   so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is
@@ -241,7 +249,9 @@ interpreter decides what is right, and the tests compare with it.
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
-  comparator which takes its part out of the text of the record. If the records
+  comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
+  (`Cobol.fromZonedAsRead`): of each character only the last four bits count, so characters which are not digits are
+  numbers too, and one whose last four bits are more than 9 ends the program. If the records
   have different lengths each keeps the spaces at its end which belong to it, but by the
   rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the

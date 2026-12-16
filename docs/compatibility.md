@@ -1122,11 +1122,30 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
   Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0.
-- Of CharacterArray, `CharacterArray is class "chararry"` (clchar00): `withValue`, from a string
-  which ends with a null (clchar1g); `withLengthValue`, from as many bytes of an item (clchar1f);
-  `display`, its characters (clchar0k); `getValue`, into an item at least as long (clchar0p);
-  `setValue`, "the same number of bytes ... as the current size" (clchar19); `sizeInBytes`
-  (clchar1a); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not equal unless the longer one only has spaces after the shorter one; and `finalize` and
+- Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
+  class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
+  their pages say the same of these methods. To make one: `withLengthValue` and
+  `withByteLengthValue`, from as many bytes of an item (clchar1f, clchar1h, clbyar1e, clbyar1g);
+  `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and of
+  CharacterArray `withValue`, from a string which ends with a null (clchar1g),
+  `withSpaceOrNullTerminator` (clchar1i) and `fromBuffer`, to the last character which is not a
+  space or a null (clchar0n). `ofReferences` raises an exception (clchar15, clbyar14). Of an
+  instance: `display`, its characters (clchar0k); `getValue`, into an item at least as long
+  (clchar0p); `getValueZ` and `asParameter`, with a null after them (clchar0r, clchar07);
+  `getValueWithSize`, of at most its size (clchar0q); `setValue`, "the same number of bytes ... as
+  the current size" (clchar19); `moveValue`, cut or filled with spaces to its size (clchar12);
+  `resetValue`, which "also resets the size" (clchar18); `atPut` of a character in `PIC X` and `at`
+  into one, which raise an exception outside 1 to the size (clchar0b, clarry01); `sizeInBytes` and
+  `size` (clchar1a, clseqn11); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not
+  equal unless the longer one only has spaces after the shorter one, and `equalsIgnoreCase`
+  (clchar0m), of ASCII letters; `containsCharacters` (clchar0h); `asCOMP5` of digits only
+  (clchar02); `indexOfSubCollection` from a position in it (clchar13); new ones by `concat` with
+  another of the class (clchar0f), `concatZ` (clchar0g), `copyFromTo` within it (clchar0i),
+  `asLowercase` and `asUppercase` of ASCII (clchar06, clchar0a), `asInternalFilename`, without
+  quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
+  `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
+  split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
+  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
@@ -1144,6 +1163,26 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
   elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
+- An IdentityDictionary (`identitydictionary is class "idictnry"`, clidic00) "ofValues" with
+  Association as its template, as a Dictionary above, but which finds a key "only if the
+  dictionary contained the same object reference". Its `includes` and `occurrencesOf` are refused,
+  as no page tells whether it compares the data by value too.
+- A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are
+  not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`,
+  cliset00), which "compares object references instead of values": `add`, `includes`,
+  `occurrencesOf` (one or zero, clvalu0b), `remove` without `RETURNING` (an exception when it is
+  not there, clvalu0f), `size`, `hash` (the size, clcoll0o), `isEmpty`, `capacity` while it has not
+  grown, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array,
+  OrderedCollection or set (clvalu04, clvalu0a) and `finalize`. "equal" is sent only to elements of
+  the same hash, which here is that of Base, "based on object handles", or of CharacterArray,
+  "calculated from its contents" (clchar0x), so equal elements have the same hash. An element
+  equal to one there is not added, also by `concat`: "If you attempt to add a duplicate element,
+  it is ignored" (clvalu01 of Server Express 1.0, as the copy of 2.0 lacks the pages `add`, `do`
+  and `includes` of ValueSet); the class page settles the tutorial, which tells both that it "will
+  cause an exception" and that it "will not be added a second time" (opcolu). `remove` lists no
+  returning parameter but says it returns the element, so `RETURNING` with it is refused; `minus`
+  with a collection which compares otherwise is refused too, as no page tells which comparison is
+  used.
 - An Array (`Array is class "array"`, clarry00) "ofReferences", "an indexed collection of
   objects" whose indices "range in value between 1 and the size of the array": `atPut` and `at`,
   which raise an exception outside of them (clarry01, clarry02), `first` and `last` (clseqn0g,
@@ -1241,11 +1280,21 @@ These are refused:
   gives it, as the manual does not tell which of the two names the class at run time (11.2);
   `implements`, as the reference does not tell whether the methods which an instance inherits
   count; and all others.
-- The other methods of CharacterArray: among them `new` and `withLength`, whose "contents are
-  undefined" (clchar14, clchar1e); `hash`, "calculated from its contents" in a way the page does
-  not tell (clchar0x); `description`, whose text the page does not tell (clchar0j); `equal` of
-  strings which differ only by spaces at their end, as the page does not tell whether they are equal; and reading or writing
-  past the end of an item. A class which inherits from CharacterArray.
+- The other methods of CharacterArray and ByteArray: among them `new` and `withLength`, whose
+  "contents are undefined" (clchar14, clchar1e); `withSpaceTerminator`, whose name tells of a space
+  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i); `withValue`, `new`,
+  `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are in neither the copy of
+  Server Express 2.0 nor that of 1.0; `compareTo`, `greaterThan`, `lessThan` and the other
+  comparisons by order, as no page tells how characters are ordered; `hash`, "calculated from its
+  contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
+  not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
+  counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
+  `isCompatible`, `getAddress`, `charLengthInBytes`, and `asPicX`, `asCOMP5Object` and `asHEX`,
+  which give intrinsic objects or unsigned numbers; growing by `growTo`, as no page tells what is
+  after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
+  of strings which differ only by spaces at their end, as the page does not tell whether they are
+  equal; one of the two classes with the other, as an argument or in a collection; and reading or
+  writing past the end of an item. A class which inherits from CharacterArray.
 - Of Dictionary: clones of Association, made by "newClass", whose keys or data are intrinsic data
   (7.3); "ofAssociations", which stores instances of Association; the methods which depend on the
   order of the entries, which the reference does not tell, as `keys`, `do` and `display`; keys or
@@ -1295,7 +1344,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DOSVS`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FDCLEAR`, `FOLD-CALL-NAME`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MAPNAME`, `MF`, `MFCOMMENT`, `MVS`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REPORT-LINE`, `SAA`, `SEG`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DOSVS`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FASTINIT`, `FDCLEAR`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAPNAME`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RTNCODE-SIZE`, `SAA`, `SEG`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1308,7 +1357,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
-  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are.
+  has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are. `DIALECT"SAA1"` and `"SAA2"`
+  have no page in Visual COBOL and Enterprise Developer; they set the directives of their lists in cyadir of Server
+  Express 1.0, 2.0 and 2.2 SP1, the same in all three, among them `COMS85` and `ODOOSVS`, and so are refused.
 - `SIGN` of Micro Focus (HRCDRHCDIR61): with `SIGN"EBCDIC"` or `SIGN"IBM"` the sign of a zoned item which is not
   separate is in its digit as in the table of the DISPLAY format (HRLHLHCLANU933): `{` and `A` to `I` for positive
   numbers, `}` and `J` to `R` for negative ones (the rule `storage.embedded-sign`). The test `NUMERIC` takes only
@@ -1384,7 +1435,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
   the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
-  the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files.
+  the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files. Of the copies here only Visual COBOL
+  11.0 has the page with the numbers; Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have `FDCLEAR` without
+  them, and no other page tells what a print file is: `ASSIGN-PRINTER` (HRCDRHCDIR1E) and the mainframe print files of
+  `FILETYPE"11"` (HRCDRHCDIR37, fhexfh of Object COBOL 4.1) are not said to be what it means.
 - In strict mode, the directives `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `SAA`, `ISO2002`, `BS2000` and `XOPEN` of Micro Focus
   reserve the words of the columns `C370`, `ENT`, `MVS`, `OS390`, `SAA`, `I2`, `BS` and `XO` of the table of reserved words
   (HRLHLHARES01U005), as `OSVS`, `DOSVS` and `VSC2` do theirs; `COBOL370` and `SAA` without a level are level 2
@@ -1397,8 +1451,31 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   manual here with the page; 3L and 52 of 11.0). `DG` has no levels (HRCDRHCDIR2O). These columns are the same in Visual
   COBOL and Enterprise Developer 6.0 to 11.0; 3.0 to 5.0 have the names of SQL types and some words of the screen
   more, and Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 give all words of `MS` as `MS2`,
-  without `DG`. The pages of `DIALECT` all have `NOMS`, `NOIBM-MS`, `NOPC1` and `NODG`. `run` and `java` still refuse
-  `MS`, `IBM-MS` and `PC1`: their pages do not tell what else they change for Microsoft COBOL V1 and V2 or IBM COBOL 1.00.
+  without `DG`. The pages of `DIALECT` all have `NOMS`, `NOIBM-MS`, `NOPC1` and `NODG`.
+- `MS`, `MS"2"`, `IBM-MS` and `PC1` set `DEFAULTBYTE"0"` and `ACCEPTREFRESH` (HRCDRHCDIR4H of Visual COBOL 8.0, cyadir of
+  Object COBOL 4.1). What else they change is in the chapter of Microsoft COBOL of the language reference
+  (HRLHLHDMSO01, the same in Visual COBOL and Enterprise Developer 5.0 to 11.0, and lhdmso01 of Net Express 5.0), and
+  `run` and `java` do it as follows:
+  - `COMP` is `DISPLAY`. `COMP-0` with at most four digits and no decimals is `PIC S9(4) COMP`, otherwise `DISPLAY`.
+  - The registers `LIN` and `COL` are `PIC S9(4) COMP`. A position `(LIN + 2, COL - 1)` takes a register, a name or an
+    integer, each with an integer added or taken away.
+  - `ACCEPT` and `DISPLAY` with screen phrases take a group as one elementary item, and start at the cursor when they
+    have no position; an item of the screen section still starts at line 1, column 1. `ERASE` clears from the cursor on.
+  - `ACCEPT` without `UPDATE` starts with spaces in the field, not with the value of the item, and the item gets
+    what the field holds at the end. For a numeric or edited field the chapter does not tell what it gets then, so `run` refuses that `ACCEPT` without
+    `UPDATE`. `LENGTH-CHECK` implies `EMPTY-CHECK`.
+  - With `ACCEPTREFRESH` (HRCDRHCDIR10), before the `ACCEPT` of a screen of the screen section each item of a `USING`
+    is moved into its field, and each field with `TO` alone is set to spaces or zero. `run` refuses a field with both
+    `FROM` and `TO`, as the page does not tell which wins.
+  - The colours 0 to 15 of `MS` (8 to 15 with highlight in the foreground and blink in the background), `PRINTER IS`
+    and `SWITCH-n` in `SPECIAL-NAMES` were already supported. `PROMPT` without a character shows a space, as before.
+    `EXHIBIT`, whose default under `MS` is `NAMED`, and `UNLOCK` are still refused for Micro Focus.
+  - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
+    (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
+    `WAIT` of `READ` and `LOCK` and `WAIT` of `START` change nothing in a run. Only one program runs at a time here, so
+    the kind of locking changes nothing either.
+  - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
+    the same.
 - Micro Focus does not reserve `COLUMNS` (HRLHLHARES01U005), and its report writer has only `COLUMN NUMBER`
   (HRLHLHRWRI0S). A word after a level number which an integer follows is not taken as a name, so
   `05 COLUMNS 1 PIC X` in a report is the column clause of ISO 2002, which strict mode reports, and not a parse error;
@@ -1848,7 +1925,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary, Bag, Array and OrderedCollection of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -1888,7 +1965,8 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ◐ the same as with `cobaltite run`, also `USE GLOBAL` ones of a program around the one of the file. That one is needed again before it has come to its end is only found while it was performed after an error, not while a `PERFORM` executes it |
-| `ALTER`, `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
+| `ALTER` | ✔ as with `cobaltite run`, also in independent segments, which it renews where the rules say so |
+| `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |
@@ -1938,7 +2016,7 @@ position.
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
-| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, as `run` has them; not yet the other classes of the class library, the NilObject and class extensions. For IBM ✘ |
+| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, class extensions, the `PROCEDURE DIVISION` of a class and `WITH DATA`, as `run` has them; not yet the other classes of the class library, which are refused when compiling. For IBM ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by

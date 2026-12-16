@@ -208,11 +208,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let text = format!("not supported in Java: {what} {}", f.name);
             errors.extend(syntax::error::<()>(&described.name_node, text).err());
         }
-        // Others share an area (`find_areas`).
-        for f in lowered.files.iter().filter(|f| f.shares_record && f.outer.is_none() && f.is_for_sort) {
-            let text = format!("not supported in Java: the file {}, whose record is also that of another file", f.name);
-            errors.extend(syntax::error::<()>(&program.node, text).err());
-        }
         errors.extend(rules::unsupported(program, lowered));
     }
     if !errors.is_empty() {
@@ -372,6 +367,12 @@ struct Translator<'a> {
     ranges: Vec<(String, (usize, usize))>,
     /// The method `perform` is needed, which follows jumps.
     follows_jumps: bool,
+    /// The fields with where the GO TO of each paragraph which ALTER changes goes, by the
+    /// paragraph: `null` where it went at first.
+    altered: HashMap<usize, String>,
+    /// The field with the independent segment which control is in, 0 if none, if a GO TO there
+    /// is altered: control which comes in from elsewhere renews it.
+    segment_field: Option<String>,
     uses_return_code: bool,
     /// The local variables for the places without an item which a PERFORM of a parameterized
     /// section sets, by their addresses: see `sections.rs`.
@@ -463,6 +464,8 @@ impl<'a> Translator<'a> {
             first_declarative: 0,
             ranges: Vec::new(),
             follows_jumps: false,
+            altered: HashMap::new(),
+            segment_field: None,
             // Who calls it looks at it.
             uses_return_code: world.uses_return_code && world.is_called(id),
             temporaries: HashMap::new(),

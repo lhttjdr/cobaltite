@@ -50,7 +50,7 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, entries, in_type: None, in_depending: false, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -91,8 +91,6 @@ struct Resolver<'a> {
     entries: HashMap<*const Tree, ItemId>,
     /// The TYPEDEF whose description we are in.
     in_type: Option<ItemId>,
-    /// Whether we are at the name of OCCURS DEPENDING ON.
-    in_depending: bool,
     /// What the name we are at could be, beside those which are declared.
     provided: Option<Provided>,
     /// The parameters and the returned item of the parameterized section we are in, which its
@@ -212,12 +210,6 @@ impl Resolver<'_> {
                     self.in_type = place.item.map(|i| p.record_of(i)).filter(|&r| p.items[r].is_type());
                     self.walk(&c, place);
                     self.in_type = None;
-                    continue;
-                }
-                "dependingOn" => {
-                    self.in_depending = true;
-                    self.walk(&c, place);
-                    self.in_depending = false;
                     continue;
                 }
                 "procedureName" => {
@@ -374,23 +366,13 @@ impl Resolver<'_> {
             // Micro Focus: NIL, which the Checker inserts ("OO Programming with Object COBOL", 11.7).
             || (wanted.is_empty() && name == "NIL" && self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus))
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
-        // Micro Focus: the type itself is not a data item, and no manual tells what a name of the
-        // type in its own description stands for where the type is used.
+        // Micro Focus: the type itself is not a data item. A name of the type in its own
+        // description stands for the copy where the type is used (HRLHLHPDF40Q), see `count_of`.
         if self.rules.micro_focus_types == Some(true) {
             if let [one] = found.as_slice() {
-                if let Some(i) = self.item_of(*one) {
-                    let p = &self.model.programs[one.program];
+                if self.item_of(*one).is_some_and(|i| self.model.programs[one.program].items[i].is_type()) {
                     let full = std::iter::once(&name).chain(&wanted).map(|s| s.as_str()).collect::<Vec<_>>().join(" OF ");
-                    let text = if p.items[i].is_type() {
-                        Some(format!("{full} is a type, which is not a data item"))
-                    } else if self.in_depending && one.program == self.id && self.in_type == Some(p.record_of(i)) {
-                        Some(format!("not supported: {full} in OCCURS DEPENDING ON of a type, as no manual of Micro Focus tells what it stands for where the type is used"))
-                    } else {
-                        None
-                    };
-                    if let Some(text) = text {
-                        self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
-                    }
+                    self.issues.push(Issue { certainty: Certainty::Sure, text: format!("{full} is a type, which is not a data item"), node: node.clone() });
                 }
             }
         }

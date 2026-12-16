@@ -1398,6 +1398,18 @@ final class Cobol {
 
     /** Spaces count as zeros. */
     static BigDecimal fromZoned(String text, String picture) {
+        return fromZoned(text, picture, false);
+    }
+
+    /**
+     * The same as the interpreter reads it, also from characters which are not those of a number,
+     * as for the keys of SORT: of each digit only its last four bits count, which have to be at most 9.
+     */
+    static BigDecimal fromZonedAsRead(String text, String picture) {
+        return fromZoned(text, picture, true);
+    }
+
+    private static BigDecimal fromZoned(String text, String picture, boolean asRead) {
         String plain = withoutSign(picture);
         int count = expand(plain).replace("V", "").length();
         String field = pad(text, count + (picture.contains("+") ? 1 : 0));
@@ -1414,7 +1426,16 @@ final class Cobol {
             all = withSign(field, picture, -0x40);
         }
         all = all.replace(' ', '0').replace('\0', '0');
-        if (!isNumeric(all)) {
+        if (asRead) {
+            StringBuilder digits = new StringBuilder("0");
+            for (char c : all.toCharArray()) {
+                if (c > 0xFF || (c & 15) > 9) {
+                    throw new NumberFormatException("'" + field + "' is not a number");
+                }
+                digits.append(c & 15);
+            }
+            all = digits.toString();
+        } else if (!isNumeric(all)) {
             throw new NumberFormatException("'" + field + "' is not a number");
         }
         BigInteger number = new BigInteger(all);
