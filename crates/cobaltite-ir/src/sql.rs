@@ -174,7 +174,7 @@ impl Lowerer<'_> {
         let words = words.split_whitespace().collect::<Vec<_>>();
         let action = words.get(if words.get(1) == Some(&"NOT") { 3 } else { 2 });
         let is_of_oracle = words.get(1) == Some(&"NOTFOUND") || matches!(action, Some(&"STOP" | &"DO"));
-        if s.is_node_named("wheneverStatement") && is_of_oracle && !self.pro_cobol {
+        if s.is_node_named("wheneverStatement") && is_of_oracle && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as NOTFOUND, STOP and DO are of Pro*COBOL", text_of(&s)));
         }
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
@@ -258,11 +258,7 @@ impl Lowerer<'_> {
             return error(exec, "the flow of the program does not have this statement");
         };
         self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, at, oracle: self.oracle })), exec);
-        for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
-            let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
-            if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
-                return error(exec, "not supported: WHENEVER which goes into a section of the DECLARATIVES, or out of it");
-            }
+        for (outcome, action) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let next = self.block();
             let condition = Condition::Sql(outcome);
             let label = match &action {
