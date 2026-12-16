@@ -127,7 +127,7 @@ fn time(grammars: &Rc<Grammars>, name: &str, text: &str) {
 /// Adds a statement, after a line with a period in the last third.
 fn with_line(text: &str, n: usize) -> String {
     let mut lines: Vec<&str> = text.lines().collect();
-    let from = lines.len() * 2 / 3 + n;
+    let from = (lines.len() * 2 / 3 + n).min(lines.len());
     if let Some(i) = lines[from..].iter().position(|l| l.ends_with('.')) {
         lines.insert(from + i + 1, "           CONTINUE.");
     }
