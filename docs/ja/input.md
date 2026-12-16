@@ -1,6 +1,6 @@
 # プログラムの入力の記述
 
-この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `152adee` です。
+この文書は英語版 [`docs/input.md`](../input.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `751b633d` です。
 
 `cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、`ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
 
@@ -152,7 +152,7 @@ sqlstate = "40001"
 | `DESCRIBE`、`PREPARE ... INTO` | `columns`。後述を参照してください |
 | ホスト変数付きの `CALL` | `sqlcode` と、それが変更するホスト変数を書いた `sets`：`sets = { WS-RATE = 1.08 }` |
 | Pro*COBOL の `EXECUTE BEGIN ... END;`（PL/SQL ブロック） | `CALL` と同じ：`statement = "EXECUTE BEGIN ..."` |
-| Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1行の `rows`、または「見つからない」場合は行なしの `rows` |
+| Pro*COBOL の `RETURNING ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` | `SELECT ... INTO` と同じ：1 行の `rows`、または「見つからない」場合は行なしの `rows` |
 | その他 | `sqlcode`。エントリがなければ `other-sql` の指定に従います |
 
 `rows` がある場合、`sqlcode` を書かなければ 0 です。1 行は各ホスト変数に対する値を持ち、構造の場合はその中の各データ項目に対する値を持ちます。表は各出現に 1 行ずつ受け取ります。`{ null = true }` には標識変数が必要で、ホスト変数は元の値のままです。次のものも書けます：
