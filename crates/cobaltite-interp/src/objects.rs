@@ -410,6 +410,9 @@ impl<'a> Machine<'a> {
                 let Some(class) = self.class(c) else {
                     return self.to_library_class(c, invoke, arguments, name);
                 };
+                if let Unit::Class { extends: Some(e), .. } = &self.programs[class].unit {
+                    return wrong(format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
+                }
                 (self.class_object(class)?, self.hierarchy(class)?)
             }
             Invoked::Object(p) => {
@@ -427,14 +430,28 @@ impl<'a> Machine<'a> {
                 (object, self.hierarchy(class)?)
             }
             Invoked::Super => {
-                let mut classes = self.hierarchy(self.class_of_method(self.current.program))?;
+                let mut classes = self.hierarchy(self.class_for_super()?)?;
                 classes.remove(0);
                 (self.current.object.expect("a method of Micro Focus has SELF"), classes)
             }
         };
         let is_class = self.objects[object].is_class;
-        if let Some(method) = self.method_by_name(&classes, is_class, name) {
+        if let Some(method) = self.method_by_name(&classes, is_class, name)? {
             return self.enter_by_name(method, object, invoke, arguments);
+        }
+        // "A COBOL call statement to extension-name-1 must be executed before any of the
+        // methods in the class extension are invoked" (17.3).
+        let programs = self.programs;
+        let unregistered = programs.iter().enumerate().find(|&(id, p)| match &p.unit {
+            Unit::Method(m) if m.is_factory == is_class && m.name.eq_ignore_ascii_case(name) => {
+                let class = self.class_of_method(id);
+                !self.extensions.contains(&class) && self.extended(class).is_some_and(|k| classes.contains(&k))
+            }
+            _ => false,
+        });
+        if let Some((id, _)) = unregistered {
+            let extension = self.class_name(self.class_of_method(id));
+            return wrong(format!("{name:?} is a method of the class extension {extension}, which no CALL registered before it was invoked (17.3)"));
         }
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let what = if is_class { "the class object of" } else { "an object of" };
@@ -458,7 +475,7 @@ impl<'a> Machine<'a> {
         // does not tell, so only one without parameters is executed, for an INVOKE without
         // RETURNING, after which the program goes on after the INVOKE.
         let all = self.hierarchy(class)?;
-        let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand") else {
+        let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand")? else {
             return wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
         };
         let program = &self.programs[own];
@@ -471,18 +488,68 @@ impl<'a> Machine<'a> {
         self.enter_by_name(own, object, invoke, &[])
     }
 
-    /// [MF] The method of this name, in any case, of the first of these classes which has one.
-    fn method_by_name(&self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
+    /// [MF] The method of this name, in any case, of the first of these classes which has one,
+    /// itself or in a class extension of it which a CALL registered (17.3).
+    fn method_by_name(&self, classes: &[usize], is_class: bool, name: &str) -> Result1<Option<usize>> {
         let programs = self.programs;
-        classes.iter().find_map(|&k| {
-            programs.iter().position(|p| match &p.unit {
-                Unit::Method(m) => {
-                    let unit = p.parent.expect("a method is in a factory or object definition");
-                    programs[unit].parent == Some(k) && m.is_factory == is_class && m.name.eq_ignore_ascii_case(name)
+        for &k in classes {
+            let found: Vec<usize> = (0..programs.len())
+                .filter(|&id| match &programs[id].unit {
+                    Unit::Method(m) => {
+                        let unit = programs[id].parent.expect("a method is in a factory or object definition");
+                        let class = programs[unit].parent.expect("which is in a class");
+                        (class == k || self.extensions.contains(&class) && self.extended(class) == Some(k))
+                            && m.is_factory == is_class
+                            && m.name.eq_ignore_ascii_case(name)
+                    }
+                    _ => false,
+                })
+                .collect();
+            match found.as_slice() {
+                [] => {}
+                [one] => return Ok(Some(*one)),
+                [..] => {
+                    return wrong(format!(
+                        "not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed",
+                        self.class_name(k)
+                    ))
                 }
-                _ => false,
-            })
-        })
+            }
+        }
+        Ok(None)
+    }
+
+    /// [MF] The class which a class extension extends, if it is one and the class is in the run.
+    fn extended(&self, class: usize) -> Option<usize> {
+        match &self.programs[class].unit {
+            Unit::Class { extends: Some(e), .. } => self.class(e),
+            _ => None,
+        }
+    }
+
+    /// [MF] The class for SUPER in a method: that which a class extension extends, as its
+    /// methods are those of that class (17.3).
+    fn class_for_super(&self) -> Result1<usize> {
+        let class = self.class_of_method(self.current.program);
+        match &self.programs[class].unit {
+            Unit::Class { extends: Some(e), name, .. } => self.class(e).ok_or_else(|| Problem::Text(format!("the class extension {name} extends {e}, which is not a class of this run"))),
+            _ => Ok(class),
+        }
+    }
+
+    /// [MF] CALL of a class extension registers its methods "with the OO runtime system" (17.3).
+    pub(crate) fn register_extension(&mut self, id: usize, arguments: &[Argument], returning: Option<&Returning>) -> Result1<()> {
+        let Unit::Class { name, extends: Some(e), .. } = &self.programs[id].unit else { unreachable!("it is a class extension") };
+        if !arguments.is_empty() || returning.is_some() {
+            return wrong(format!("not supported: CALL of the class extension {name} with USING or RETURNING, as the manual tells only that the CALL registers its methods"));
+        }
+        if self.class(e).is_none() {
+            return wrong(format!("the class extension {name} extends {e}, which is not a class of this run"));
+        }
+        if !self.extensions.contains(&id) {
+            self.extensions.push(id);
+        }
+        Ok(())
     }
 
     /// [MF] Calls a method, which gets the arguments as a program which is called does.
@@ -618,7 +685,7 @@ impl<'a> Machine<'a> {
                 let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
                 let classes = self.hierarchy(class)?;
                 let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
-                let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
+                let responds = self.method_by_name(&classes, true, &asked)?.is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
                 self.give_boolean(method, invoke, responds, "PIC 99 COMP-5")?;
             }
             // "Return the classname of this instance" (clbase06), as a CharacterArray.
@@ -1050,7 +1117,10 @@ impl<'a> Machine<'a> {
             if let Some(class) = self.objects[o].class {
                 let classes = self.hierarchy(class)?;
                 let is_class = self.objects[o].is_class;
-                if let Some(own) = ["equal", "hash"].into_iter().find(|m| self.method_by_name(&classes, is_class, m).is_some()) {
+                for own in ["equal", "hash"] {
+                    if self.method_by_name(&classes, is_class, own)?.is_none() {
+                        continue;
+                    }
                     return wrong(format!("not supported: {method:?} of a collection with an object of {}, which has a method {own:?} of its own: methods written in COBOL are not executed from the class library", self.class_name(class)));
                 }
             }

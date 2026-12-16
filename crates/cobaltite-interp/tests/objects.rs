@@ -694,3 +694,62 @@ fn micro_focus_working_storage_of_objects() {
     refused(&[&client, &counter], mf, "not supported: the WORKING-STORAGE of a method without OOCTRL(-W)");
     refused(&[&client, &format!("$SET OOCTRL(+W)\n{counter}")], mf, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W)");
 }
+
+/// [MF] A class which inherits from another, with the files of these classes in CLASS-CONTROL.
+fn mf_class_of(head: &str, word: &str, controls: &[(&str, &str)], class_object: &str, object: &str) -> String {
+    let controls: Vec<String> = controls.iter().map(|(c, f)| format!("    {c} IS CLASS \"{f}\"")).collect();
+    format!(
+        "CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n{}.\n\
+         CLASS-OBJECT.\n{class_object}\nEND CLASS-OBJECT.\nOBJECT.\n{object}\nEND OBJECT.\nEND CLASS {word}.\n",
+        controls.join("\n")
+    )
+}
+
+#[test]
+fn micro_focus_class_extensions() {
+    // "The methods specified in extension-name-1 are inherited by all subclasses, existing and
+    // new, of class-name-1", once "a COBOL call statement to extension-name-1" registered them
+    // (17.3). SUPER in them is that of the class they extend.
+    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Other", "other"), ("Base", "base")];
+    let savings = mf_class_of("Savings INHERITS FROM Account", "Savings", &all, "", "");
+    let gold = mf_class_of("Gold INHERITS FROM Savings", "Gold", &all, "", "");
+    let methods = [
+        mf_method("double", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " USING L", "INVOKE SELF \"deposit\" USING L\nINVOKE SELF \"deposit\" USING L"),
+        mf_method("more", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " USING L", "INVOKE SUPER \"deposit\" USING L"),
+    ];
+    let label = mf_method("label", "LINKAGE SECTION.\n01 L PIC 99 COMP-5.", " RETURNING L", "INVOKE SELF \"isClass\" RETURNING L");
+    let extra = mf_class_of("Extra EXTEND Savings", "Extra", &all, &label, &methods.concat());
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n{MF_DATA}\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let run = |statements: &str, extensions: &[&str]| {
+        let mut sources = vec![client(statements), mf_account(), savings.clone(), gold.clone()];
+        sources.extend(extensions.iter().map(|e| e.to_string()));
+        let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+        outcome_in(&sources, mf)
+    };
+    let statements = "CALL \"extra\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N\nINVOKE A \"more\" USING N\n\
+                      INVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\n\
+                      INVOKE Gold \"label\" RETURNING Same\nDISPLAY Same\n\
+                      INVOKE Account \"new\" RETURNING B\nINVOKE B \"double\" USING N";
+    assert_eq!(run(statements, &[&extra]), " 0000030.00\n001\nan object of account does not understand \"double\", so Base stops the run");
+    let statements = "INVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N";
+    assert_eq!(run(statements, &[&extra]), "\"double\" is a method of the class extension extra, which no CALL registered before it was invoked (17.3)");
+    assert_eq!(run("CALL \"extra\"\nINVOKE Extra \"new\" RETURNING A", &[&extra]), "\"new\" is sent to the class extension extra, which gets no messages: its methods are those of savings (17.3)");
+    assert_eq!(run("CALL \"extra\" USING N", &[&extra]), "not supported: CALL of the class extension extra with USING or RETURNING, as the manual tells only that the CALL registers its methods");
+    let other = mf_class_of("Other EXTEND Savings", "Other", &all, "", &methods[0]);
+    let statements = "CALL \"extra\"\nCALL \"other\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N";
+    assert_eq!(run(statements, &[&extra, &other]), "not supported: \"double\" to savings, which it has more than once with its class extensions, as the manual does not tell which is executed");
+    let program = client("");
+    let itself = mf_class_of("Savings EXTEND Savings", "Savings", &all, "", "");
+    refused(&[&program, &itself], mf, "the class extension SAVINGS has a name of its own, not that of the class it extends (17.3)");
+    let with_data = mf_class_of("Extra EXTEND Savings WITH DATA", "Extra", &all, "", "");
+    refused(&[&program, &with_data], mf, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
+    let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
+    refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
+}

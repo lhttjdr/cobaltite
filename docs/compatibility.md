@@ -1150,11 +1150,22 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
   which gives back `NULL` (clnill0a). For a name which it does not have, the run ends with
   "doesNotUnderstand" (10.6.1).
+- Class extensions, `CLASS-ID. extension-name-1 EXTEND class-name-1` (17.3 of lrooxt of Object
+  COBOL 4.1 and Server Express 2.0, HRLHLHOOXT03): "a COBOL call statement to extension-name-1",
+  by the name of its file in `CLASS-CONTROL`, registers its methods, which then belong to
+  class-name-1 and so to all classes which inherit from it, "existing and new"; `SUPER` in them is
+  that of class-name-1. A method of an extension which no `CALL` registered ends the run when it is
+  invoked, as the manual says the `CALL` "must be executed before". Refused: `WITH DATA` there, as
+  below; the WORKING-STORAGE of its objects and class object, as it "adds methods" and its
+  Object-Storage Section is empty; `CALL` of it with `USING` or `RETURNING`; messages to the
+  extension itself; and a method which a class has more than once with its extensions, as the
+  manual does not tell which one is executed.
 
 These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
-  files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
+  files it makes (11.3.2.1), and for a class extension the data of the class it extends; the
+  `PROCEDURE DIVISION` of a class, which initializes it once
   (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
   the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
   from Object COBOL 4.1 on calls "not recommended" and tells no more of; OOCTRL(+P), the types of
@@ -1676,7 +1687,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL with Base, Behavior and some of CharacterArray, Dictionary and Bag of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary and Bag of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
