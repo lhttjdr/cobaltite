@@ -154,6 +154,20 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
 
+## Speed of parsing
+
+- Embedded SQL with nested subqueries takes time in proportion to the number of tokens
+  times how deep they are nested, though programs take time in proportion to their size
+  (`parse_speed time sql`). Each `WHERE`, search condition and term in parentheses in
+  `SQL.kg` has its own `%upto` (`whereBoundary`, `or`, `and`, `%notnested ')'`) and its
+  own `%balancing`. As `%notnested` looks at the balancer of its own level, every level
+  tests its boundary at every token within it, and the answers of the levels may differ.
+  How often a limiter was tried, for subqueries nested 1 to 6 deep: 872, 2,056, 3,678,
+  5,748, 8,301 and 11,267. It could be one `%balancing` for the whole statement, with
+  the boundaries of the levels told apart by how deep the parentheses are, or the
+  operands of `AND` and `OR` found by one pass over the tokens. Either may change the
+  trees, which are now those of Koopa.
+
 ## Translating to Java
 
 How it works is in [java.md](java.md), and what is supported in
