@@ -1711,6 +1711,77 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
     assert_eq!(all.map(keys), [three.clone(), three.clone(), three.clone(), three, vec!["S"], vec![]]);
 }
 
+/// FLAG of the dialects with icons on boxes which needed a part of the grammar of their own: these
+/// are OSVS, VSC2 and MF, so ANS85 and ISO2002 report them, and sentences before a paragraph,
+/// which are ISO2002 too, only ANS85 (GUID-BAE7479C, HRLHLHPDF40C, GUID-2A637728, HRLHLHPDF912IMG,
+/// HRLHLHPDF601, HRLHLHPDF801IMG, HRLHLHPDF80D and HRLHLHCOMP02 of Enterprise Developer 11.0).
+#[test]
+fn flags_of_micro_focus_by_icons_on_boxes_of_their_own() {
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    let program = |flag: &str, environment: &str, data: &str, procedure: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X. 01 J PIC 9.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let flagged = |environment: &str, data: &str, procedure: &str| {
+        all.into_iter().filter(|f| !program(f, environment, data, &format!("MAIN.\n{procedure}")).is_empty()).collect::<Vec<_>>()
+    };
+    let ours = ["ANS85", "ISO2002"];
+    assert_eq!(flagged("", "01 B PIC 9 BLANK WHEN ZERO.", ""), [""; 0]);
+    assert_eq!(flagged("", "01 B PIC 9 BLANK WHEN ZEROS.", ""), ours);
+    assert_eq!(program("ANS85", "", "01 B PIC 9 BLANK WHEN ZEROES.", "MAIN."), ["ZEROES"]);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I.", ""), [""; 0]);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I INDEXED BY K.", ""), ours);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 1 TO 3 DEPENDING ON J.", ""), [""; 0]);
+    assert_eq!(flagged("", "01 T. 05 E PIC 9 OCCURS 3 DEPENDING ON J.", ""), ours);
+    assert_eq!(flagged("", "01 B PIC 9 COMP-5.", ""), ours);
+    assert_eq!(flagged("", "", "GOBACK."), ours);
+    // A function name in place of a mnemonic name.
+    assert_eq!(flagged("", "", "ACCEPT A FROM SYSIN."), ours);
+    assert_eq!(flagged("CONFIGURATION SECTION. SPECIAL-NAMES. SYSIN IS INP.", "", "ACCEPT A FROM INP."), [""; 0]);
+    assert_eq!(flagged("", "", "DISPLAY A UPON SYSOUT."), ours);
+    assert_eq!(program("ANS85", "", "", "MAIN.\nDISPLAY A UPON SYSOUT."), ["SYSOUT"]);
+    assert_eq!(flagged("CONFIGURATION SECTION. SPECIAL-NAMES. SYSOUT IS OUTP.", "", "DISPLAY A UPON OUTP."), [""; 0]);
+    // Sentences before the first paragraph.
+    let leading = all.into_iter().filter(|f| !program(f, "", "", "DISPLAY A.").is_empty()).collect::<Vec<_>>();
+    assert_eq!(leading, ["ANS85"]);
+    // DISPLAY UPON COMMAND-LINE is MF and XOPEN, also for OS/VS COBOL (HRLHLHPDF205, HRLHLHPDF80D).
+    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+                PROCEDURE DIVISION.\nMAIN.\nDISPLAY A UPON COMMAND-LINE.\nSTOP RUN.\n";
+    assert_eq!(objections(osvs, "MF"), ["COMMAND-LINE"]);
+    // ID for IDENTIFICATION has OSVS, VSC2 and MF (HRLHLHPDFX01).
+    let id = all
+        .into_iter()
+        .filter(|f| {
+            let source = format!(
+                "$SET FLAG\"{f}\" FLAGAS\"S\"\nID DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+                 PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+            );
+            !objections(&source, "MF").is_empty()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(id, ours);
+    // COPY with a literal and SUPPRESS.
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let copied = |flag: &str, copy: &str| {
+        let source = format!(
+            "      $SET FLAG\"{flag}\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+             \x20      COPY {copy}.\n       PROCEDURE DIVISION.\n       MAIN.\n           STOP RUN.\n"
+        );
+        let strict = Dialect::from_name("MF");
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?}", r.errors);
+        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(copied("ANS85", "DATAHEAD"), [""; 0]);
+    assert_eq!(copied("ANS85", "DATAHEAD SUPPRESS"), ["SUPPRESS"]);
+    assert_eq!(copied("COBOL370", "DATAHEAD SUPPRESS"), [""; 0]);
+    assert_eq!(copied("ANS85", "\"DATAHEAD\""), ["\"DATAHEAD\""]);
+}
+
 /// FLAG on a procedure division which leaves out its header (HRLHLHPDF602IMG of Enterprise
 /// Developer 11.0).
 #[test]
