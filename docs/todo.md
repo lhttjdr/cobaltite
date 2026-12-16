@@ -115,8 +115,11 @@ Statements:
       Supplement: they say only that a SQL-CURSOR variable "is implemented as a COBOL group item in the code that
       Pro*COBOL generates" (6-22). `ENABLE THREADS` needs THREADS=YES (E-27), which is not among the options.
       **parse, run**
-    - `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE` is not understood: where `RELEASE` stands among them
-      the manual does not show (E-11). **parse**
+    - Done: `COMMIT` with `RELEASE` and with `COMMENT` or `FORCE`. The syntax diagram of E-11 (checked in
+      the 26 guide, `img/commit.png`, whose diagram is the same shape as the text of 10.2) is
+      `COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`: COMMENT and FORCE are
+      alternatives, and RELEASE follows COMMENT, not FORCE. `COMMIT COMMENT 'x' FORCE 'y'` and
+      `COMMIT FORCE 'x' RELEASE` are refused.
     - A subquery as the table of INSERT, UPDATE and DELETE is refused where it has more than names of columns, one
       table and a WHERE clause. The manual does not allow a view with a set operator, DISTINCT, an aggregate or
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in

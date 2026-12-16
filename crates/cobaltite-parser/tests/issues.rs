@@ -1010,13 +1010,19 @@ fn commit_of_pro_cobol() {
     let r = free(&code("EXEC SQL COMMIT COMMENT 'In-doubt trans; notify Order Entry' END-EXEC.
         EXEC SQL COMMIT WORK FORCE '22.31.83', 5 END-EXEC.
         EXEC SQL COMMIT FORCE '22.31.83' END-EXEC.
-        EXEC SQL COMMIT COMMENT 'a' FORCE 'b' END-EXEC.
-        EXEC SQL COMMIT WORK RELEASE END-EXEC."));
+        EXEC SQL COMMIT WORK RELEASE END-EXEC.
+        EXEC SQL COMMIT COMMENT 'a' RELEASE END-EXEC.
+        EXEC SQL COMMIT WORK COMMENT 'b' RELEASE END-EXEC."));
     assert_eq!(complaints(&r), Vec::<String>::new());
-    assert_eq!(nodes(&r, "commitStatement").len(), 5);
-    assert_eq!(nodes(&r, "commitComment"), ["COMMENT 'In-doubt trans; notify Order Entry'", "COMMENT 'a'"]);
-    assert_eq!(nodes(&r, "commitForce"), ["FORCE '22.31.83', 5", "FORCE '22.31.83'", "FORCE 'b'"]);
+    assert_eq!(nodes(&r, "commitStatement").len(), 6);
+    assert_eq!(nodes(&r, "commitComment"), ["COMMENT 'In-doubt trans; notify Order Entry'", "COMMENT 'a'", "COMMENT 'b'"]);
+    assert_eq!(nodes(&r, "commitForce"), ["FORCE '22.31.83', 5", "FORCE '22.31.83'"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    // COMMENT and FORCE are alternatives, and RELEASE follows COMMENT, not FORCE (G E-11).
+    for text in ["COMMIT COMMENT 'a' FORCE 'b'", "COMMIT FORCE 'b' RELEASE"] {
+        let r = free(&code(&format!("EXEC SQL {text} END-EXEC")));
+        assert!(nodes(&r, "unknown").iter().any(|u| !u.is_empty()), "{text} was understood");
+    }
 }
 
 /// Pro*COBOL: the partition of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).

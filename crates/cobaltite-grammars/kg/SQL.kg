@@ -830,12 +830,15 @@ def fetchStatement =
   end
 end
 
+# Pro*COBOL: COMMIT [WORK] [COMMENT 'text'] [RELEASE], and COMMIT [WORK] FORCE 'text' [, integer]
+# (G E-11; the syntax diagram of the 26 guide, img/commit.png). COMMENT and FORCE are
+# alternatives, and RELEASE comes after COMMENT, not after FORCE.
 def commitStatement =
     COMMIT [WORK | TRANSACTION]
-    ( RELEASE | HOLD
-    | [ commitComment ]
-      [ commitForce ]
-    )
+    [ RELEASE | HOLD
+    | commitComment [RELEASE]
+    | commitForce
+    ]
 
   # A comment for the current transaction, which the server keeps if it becomes in doubt.
   where def commitComment =                          # [Pro*COBOL E-11, 3-17]
