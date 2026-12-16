@@ -75,6 +75,8 @@ pub struct ParseXml<P: Parts> {
     pub texts: [(P::Item, P::Item); 3],
     /// The lengths of the others, which are empty.
     pub empty: [P::Item; 3],
+    /// As the manuals of Micro Focus have it: what they do not tell is refused.
+    pub micro_focus: bool,
 }
 
 /// A group or item, and what its text looks like.

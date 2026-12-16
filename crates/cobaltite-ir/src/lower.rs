@@ -1489,6 +1489,10 @@ impl<'a> Lowerer<'a> {
                 return error(name, "not supported: JNIENVPTR, which points to the services of JNI, as Java is not executed");
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
+            // National items are refused for Micro Focus, but XML PARSE has these.
+            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+                return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
+            }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {

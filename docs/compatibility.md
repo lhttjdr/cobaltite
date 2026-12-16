@@ -882,8 +882,8 @@ Without a terminal it needs the [keys](input.md#keys) in a description of the in
 ### XML and JSON
 
 These statements are executed by the rules of IBM, from its Language Reference and
-Programming Guide, and `GENERATE` also as cobc 3.2 does it. `JSON GENERATE` and `JSON PARSE` are
-executed for Micro Focus too, as [below](#json-of-micro-focus). With other dialects they are
+Programming Guide, and `GENERATE` also as cobc 3.2 does it. They are executed
+for Micro Focus too, as below for [JSON](#json-of-micro-focus) and [XML](#xml-of-micro-focus). With other dialects they are
 refused, as nothing was found out about them. All text is UTF-8, and for IBM UTF-16 if it is in a national
 item or group. `XML PARSE` has `XML-NTEXT`, `XML-NNAMESPACE` and `XML-NNAMESPACE-PREFIX` then, and also with
 `RETURNING NATIONAL`.
@@ -954,13 +954,34 @@ these differences:
   characters.
 - `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
 
-`XML GENERATE` and `XML PARSE` of Micro Focus (HRLHLHPDFC0G, HRLHLHPDFC0F) are refused. The page of the
-directive `XMLPARSE` is not among those we have, so how the parser behaves by default is not known, and the
-events and `XML-CODE`s are not those of IBM: there is no 0004 or 700 to 900, the codes of XMLSS are its
-own, and entities differ between native code and the JVM. Of `XML GENERATE` the pages do not tell how an
-empty element, the XML declaration and the root element are written; `ENCODING` is only documentary, names
-which start with `xml` get no `_`, the case of names depends on the directive `PRESERVECASE`, and the only
-code is 400.
+#### XML of Micro Focus
+
+The directive `XMLPARSE` (GUID-958A71F1) has the default `XMLSS` in Visual COBOL 3.0 to 11.0, which gives
+"IBM Enterprise COBOL Version 4 information and events" (GUID-DC36414C); its table of events
+(HRLHLHCLANU020) is that of IBM, `XML-CODE` is `S9(9) COMP` and `XML-INFORMATION` `S9(9) BINARY`. The
+pages of `XML GENERATE` (HRLHLHPDFC0G) tell how numbers and text are converted and trimmed, and the
+escapes, as IBM does; `PRESERVECASE`, the default (HRCDRHCDIRC9), keeps the case of the names. So the
+implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` and `NOPRESERVECASE` are refused:
+
+- `XML PARSE` refuses when the program runs a document with `&`: for references the page of `XMLPARSE`
+  tells only that `COMPAT` in native code gives them as events of their own and that `XMLSS` in the JVM
+  joins them with the text, not what `XMLSS` in native code does. A prefix which is not declared is refused
+  too: IBM gives a warning for it, but the codes of XMLSS (HRLHLHAXME01) have only the return codes 0, `C`,
+  10 and 18. Ends which do not match give `000C3035`, as for IBM.
+- `XML GENERATE` writes characters which XML cannot have as an element `hex.` followed by the name, with
+  the bytes in hexadecimal, as IBM does, but `XML-CODE` stays 0, as 400 is its only code. Only bytes whose
+  hexadecimal digits are 0 to 9 are written so, as the page does not tell whether the letters are upper or
+  lower case, nor what is done for attributes and content; the others are refused when the program runs.
+- `ENCODING` is only documentary, and the text is UTF-8. National items, `RETURNING NATIONAL` and
+  `XML-NTEXT`, `XML-NNAMESPACE` and `XML-NNAMESPACE-PREFIX` are
+  [refused](#national-and-dbcs-items-of-micro-focus).
+- Refused, as the pages do not tell them: `WITH XML-DECLARATION`, of which only the encoding for a national
+  receiver is told; an element with nothing in it (`XML GENERATE` refuses it when the program runs); names
+  which start with `xml`, as only names which start with a digit are told to get a `_`; characters other
+  than ASCII; `COMP-1`, `COMP-2` and tables without occurrences, as for JSON.
+
+The pages of Visual COBOL 3.0, 4.0, 5.0, 8.0 and 11.0 were read, and agree on all this. The default
+`COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
 ### Object-oriented COBOL of IBM
 
@@ -1378,8 +1399,8 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | Result sets of procedures | ✘ |
 | `EXEC CICS` | ◐ only with `--input`; the [common commands](cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS |
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
-| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM and GnuCOBOL, `JSON GENERATE` also for Micro Focus, see [XML and JSON](#xml-and-json) |
-| `JSON PARSE`, `XML PARSE` | ◐ for IBM, `JSON PARSE` also for Micro Focus; cobc 3.2 does not have them |
+| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
+| `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
 | Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 

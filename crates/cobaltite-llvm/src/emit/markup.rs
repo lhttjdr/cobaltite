@@ -129,6 +129,7 @@ impl Entries {
             information: item(&p.information),
             texts: [0, 1, 2].map(|i| (item(&p.texts[i].0), item(&p.texts[i].1))),
             empty: [0, 1, 2].map(|i| item(&p.empty[i])),
+            micro_focus: p.micro_focus,
         }
     }
 }

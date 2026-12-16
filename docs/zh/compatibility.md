@@ -481,7 +481,7 @@ cobc 在以下情况中的做法，我们也照做：
 
 ### XML 和 JSON
 
-这些语句按 IBM 的规则执行，依据其 Language Reference 和 Programming Guide，`GENERATE` 也可以按 cobc 3.2 的做法执行。`JSON GENERATE` 和 `JSON PARSE` 也对 Micro Focus 执行，见[下文](#micro-focus-的-json)。对其他方言它们会被拒绝，因为对这些方言一无所知。所有文本都是 UTF-8；对 IBM，如果在国家字符数据项或组项中，则为 UTF-16。此时 `XML PARSE` 有 `XML-NTEXT`、`XML-NNAMESPACE` 和 `XML-NNAMESPACE-PREFIX`，使用 `RETURNING NATIONAL` 时也有。
+这些语句按 IBM 的规则执行，依据其 Language Reference 和 Programming Guide，`GENERATE` 也可以按 cobc 3.2 的做法执行。它们也对 Micro Focus 执行，见下文的 [JSON](#micro-focus-的-json) 和 [XML](#micro-focus-的-xml)。对其他方言它们会被拒绝，因为对这些方言一无所知。所有文本都是 UTF-8；对 IBM，如果在国家字符数据项或组项中，则为 UTF-16。此时 `XML PARSE` 有 `XML-NTEXT`、`XML-NNAMESPACE` 和 `XML-NNAMESPACE-PREFIX`，使用 `RETURNING NATIONAL` 时也有。
 
 两个编译器的不同之处包括：
 
@@ -514,7 +514,16 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - `JSON GENERATE` 在程序运行时拒绝：没有出现次数的表，对此语句页面写 `[]`，而其附录 B 省略该表或写 `null`；什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
 - `WITH DETAIL` 与 IBM 一样被拒绝：它写出运行时的消息。
 
-Micro Focus 的 `XML GENERATE` 和 `XML PARSE`（HRLHLHPDFC0G、HRLHLHPDFC0F）被拒绝。指令 `XMLPARSE` 的页面不在我们手中，因此解析器默认如何工作不得而知，而且事件和 `XML-CODE` 与 IBM 不同：没有 0004 和 700 到 900，XMLSS 的代码是它自己的，实体在本机代码和 JVM 之间也不同。关于 `XML GENERATE`，页面没有讲空元素、XML 声明和根元素如何写出；`ENCODING` 只是说明性的，以 `xml` 开头的名字不加 `_`，名字的大小写取决于指令 `PRESERVECASE`，唯一的代码是 400。
+#### Micro Focus 的 XML
+
+指令 `XMLPARSE`（GUID-958A71F1）在 Visual COBOL 3.0 到 11.0 中默认为 `XMLSS`，它给出“IBM Enterprise COBOL Version 4 的信息和事件”（GUID-DC36414C）；其事件表（HRLHLHCLANU020）与 IBM 的相同，`XML-CODE` 为 `S9(9) COMP`，`XML-INFORMATION` 为 `S9(9) BINARY`。`XML GENERATE` 的页面（HRLHLHPDFC0G）所讲的数字和文本如何转换和修剪以及转义，与 IBM 的做法相同；默认的 `PRESERVECASE`（HRCDRHCDIRC9）保留名字的大小写。因此使用 IBM 的实现，有以下不同；`XMLPARSE"COMPAT"` 和 `NOPRESERVECASE` 被拒绝：
+
+- `XML PARSE` 在程序运行时拒绝含 `&` 的文档：关于引用，`XMLPARSE` 的页面只说本机代码中的 `COMPAT` 把它们作为单独的事件给出，JVM 中的 `XMLSS` 把它们与文本合并，没有说本机代码中的 `XMLSS` 怎么做。未声明的前缀也被拒绝：IBM 对它给出警告，但 XMLSS 的代码（HRLHLHAXME01）只有返回码 0、`C`、10 和 18。不匹配的结束标签给出 `000C3035`，与 IBM 相同。
+- `XML GENERATE` 把 XML 不能包含的字符写成名为 `hex.` 加名字的元素，其中是字节的十六进制，与 IBM 相同，但 `XML-CODE` 保持为 0，因为 400 是它唯一的代码。只有十六进制数字都在 0 到 9 之间的字节才这样写出，因为页面没有说字母是大写还是小写，也没有说属性和内容怎么处理；其他情况在程序运行时被拒绝。
+- `ENCODING` 只是说明性的，文本为 UTF-8。国家字符数据项、`RETURNING NATIONAL` 以及 `XML-NTEXT`、`XML-NNAMESPACE` 和 `XML-NNAMESPACE-PREFIX` 被[拒绝](#micro-focus-的国家字符和-dbcs-数据项)。
+- 因页面没有讲而被拒绝的有：`WITH XML-DECLARATION`，页面只讲了国家字符接收项的编码；没有内容的元素（`XML GENERATE` 在程序运行时拒绝它）；以 `xml` 开头的名字，因为页面只说以数字开头的名字加 `_`；ASCII 以外的字符；`COMP-1`、`COMP-2` 和没有出现次数的表，与 JSON 相同。
+
+阅读了 Visual COBOL 3.0、4.0、5.0、8.0 和 11.0 的页面，它们在这些方面一致。Net Express 的默认值 `COMPAT`（GUID-DC36414C）不是 Visual COBOL 的。
 
 ### IBM 的面向对象 COBOL
 
@@ -716,8 +725,8 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 存储过程的结果集 | ✘ |
 | `EXEC CICS` | ◐ 只在使用 `--input` 时；[常用命令](cics.md#命令)。`START` 启动的任务一个接一个地执行；API 参考把顺序留给了 CICS，因此该顺序是 Cobaltite 自己的选择 |
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
-| `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM 和 GnuCOBOL，`JSON GENERATE` 也对 Micro Focus，参见 [XML 和 JSON](#xml-和-json) |
-| `JSON PARSE`、`XML PARSE` | ◐ 对 IBM，`JSON PARSE` 也对 Micro Focus；cobc 3.2 没有它们 |
+| `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM、Micro Focus 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
+| `JSON PARSE`、`XML PARSE` | ◐ 对 IBM 和 Micro Focus；cobc 3.2 没有它们 |
 | 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol) |
 | `RECURSIVE` | ✔ 对 IBM，但不能带指针。对 Micro Focus，有 `LOCAL-STORAGE SECTION` 的程序是递归的，其中的程序也是；带 `RECURSIVE` 而没有该节的程序会被拒绝，因为手册既说它是递归的，又说只有带 `LOCAL-STORAGE SECTION` 的程序才能再次被调用（HRLHLHPDFX02、HRLHLHPDF306） |
 

@@ -335,8 +335,6 @@ fn xml_undeclared_prefixes() {
 #[test]
 fn refusals() {
     let data = "01 G.\n 02 A PIC X.\n 02 B PIC 9.\n 02 N PIC 9(5) COMP-3.\n01 d PIC X(80).\n01 T.\n 02 E PIC X OCCURS 2.";
-    // JSON of Micro Focus is in tests/micro_focus.rs.
-    refused(Dialect::MicroFocus, data, "XML GENERATE d FROM G.", "not supported: XML GENERATE of Micro Focus");
     refused(Dialect::GnuCobol, data, "JSON PARSE d INTO G.", "not supported");
     refused(Dialect::GnuCobol, data, "M. XML PARSE d PROCESSING PROCEDURE P.\nP. CONTINUE.", "not supported");
     refused(Dialect::GnuCobol, data, "XML GENERATE d FROM G TYPE OF A IS ATTRIBUTE SUPPRESS B WHEN ZERO.", "does not come to an end");

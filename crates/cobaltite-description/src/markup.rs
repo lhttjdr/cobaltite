@@ -82,7 +82,12 @@ impl<E: Executes + ?Sized> Markups for E {
     }
 
     fn start_xml(&mut self, p: &ParseXml<Self::Parts>) -> Done<XmlReading> {
-        Ok(XmlReading { xml: Xml::new(&self.document(&p.from)?, p.is_unicode), told: None })
+        let document = self.document(&p.from)?;
+        if p.micro_focus && document.contains(&b'&') {
+            // Only for COMPAT in native code and XMLSS in the JVM is it told what a reference gives.
+            return unsupported("a document with &, as the manuals of Micro Focus do not tell which events its references give");
+        }
+        Ok(XmlReading { xml: Xml::new(&document, p.is_unicode), told: None })
     }
 
     fn xml_event(&mut self, reading: &mut XmlReading, p: &ParseXml<Self::Parts>) -> Done<bool> {
@@ -179,8 +184,8 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         }
         let count = occurrences(self.machine, &e.name, table)?;
         if count == 0 && self.micro_focus && !self.has_all {
-            // "{"table-name":[]}" in the statement, left out or null in its Appendix B.
-            return unsupported(format_args!("{} without occurrences, as the manuals of Micro Focus do not agree on what JSON GENERATE writes then", e.name));
+            // JSON: "{"table-name":[]}" in the statement, left out or null in its Appendix B. XML: not told.
+            return unsupported(format_args!("{} without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then", e.name));
         }
         let mut all = Vec::new();
         let mut missing = 0;
@@ -324,6 +329,8 @@ struct Writer {
     /// For the first element.
     namespace: Option<Vec<u8>>,
     had_illegal: bool,
+    /// As the manuals of Micro Focus have it.
+    micro_focus: bool,
 }
 
 impl Writer {
@@ -340,10 +347,20 @@ impl Writer {
             let text = text.split(|c| *c == 0).next().unwrap_or_default();
             return Ok((name, escaped(text, false, self.dialect)));
         }
+        if self.micro_focus && !raw.is_ascii() {
+            // No page tells their code page.
+            return unsupported(format_args!("characters other than ASCII in {} for XML GENERATE of Micro Focus", e.name));
+        }
         // U+FFFE and U+FFFF
         let has_no_character = self.dialect == Dialect::Ibm && text.windows(3).any(|c| matches!(c, [0xEF, 0xBF, 0xBE | 0xBF]));
         if has_illegal(text) || has_no_character {
-            if self.dialect == Dialect::Ibm {
+            // Micro Focus writes the bytes as hexadecimal digits too, but does not tell whether
+            // they are upper or lower case, nor what is done for attributes and content.
+            let is_digits = raw.iter().all(|b| b >> 4 < 10 && b & 15 < 10);
+            if self.micro_focus && (!is_digits || e.role != Role::Element) {
+                return unsupported(format_args!("characters in {} which XML cannot have, as the manuals of Micro Focus do not tell how they are written then", e.name));
+            }
+            if self.dialect == Dialect::Ibm && !self.micro_focus {
                 return unsupported(format_args!("characters in {} which XML cannot have, for which IBM writes the bytes of its own code page", e.name));
             }
             self.had_illegal = true;
@@ -383,6 +400,9 @@ impl Writer {
         self.out.push(b'>');
         self.out.extend(text);
         others.into_iter().try_for_each(|(e, n)| self.element(e, n))?;
+        if self.out.len() == start + 1 && self.micro_focus {
+            return unsupported(format_args!("the element {} with nothing in it, as the manuals of Micro Focus do not tell how XML GENERATE writes it", e.name));
+        }
         if self.out.len() == start + 1 && self.dialect == Dialect::GnuCobol {
             self.out.truncate(start);
             self.out.extend(b"/>");
@@ -479,7 +499,7 @@ trait Shared: Executes {
         let mut numbers = self.numbers(&g.from.place)?;
         let mut maker = Maker { machine: self, xml: g.xml.as_ref(), dialect, has_all, micro_focus: g.micro_focus };
         let found = maker.found(e, &mut numbers)?;
-        if g.micro_focus && !matches!(found, Found::Node(_)) {
+        if g.micro_focus && g.xml.is_none() && !matches!(found, Found::Node(_)) {
             // {"identifier-2":{}} from 5.0 on, null in 3.0 and 4.0.
             return unsupported(format_args!("SUPPRESS which leaves nothing of {}, as the manuals of Micro Focus do not agree on what JSON GENERATE writes then", e.name));
         }
@@ -488,7 +508,7 @@ trait Shared: Executes {
             Ok(names) => names,
             Err(code) => return Ok(Err(code)),
         };
-        let mut w = Writer { out: Vec::new(), dialect, prefix, namespace, had_illegal: false };
+        let mut w = Writer { out: Vec::new(), dialect, prefix, namespace, had_illegal: false, micro_focus: g.micro_focus };
         if form.has_declaration {
             w.out.extend(match dialect {
                 Dialect::GnuCobol => &b"<?xml version=\"1.0\"?>\n"[..],
@@ -503,7 +523,7 @@ trait Shared: Executes {
             _ if form.has_declaration => return unsupported("XML-DECLARATION, and SUPPRESS for the only item there is"),
             _ => {}
         }
-        Ok(Ok(Generated { bytes: encoded(w.out)?, code: w.had_illegal.then_some(417) }))
+        Ok(Ok(Generated { bytes: encoded(w.out)?, code: (w.had_illegal && !g.micro_focus).then_some(417) }))
     }
 
     /// The namespace and its prefix, or the code if one of them is not valid.
@@ -618,6 +638,10 @@ trait Shared: Executes {
             return Ok(false);
         };
         let (code, is_fatal) = event.exception.unwrap_or((0, false));
+        if p.micro_focus && code != 0 && !is_fatal {
+            // The prefixes which are not declared: Micro Focus has no warnings of XMLSS (HRLHLHAXME01).
+            return unsupported(format_args!("{}, for which the manuals of Micro Focus have no code", String::from_utf8_lossy(&event.text)));
+        }
         self.put_number(&p.code, code as i128)?;
         let information = match event.is_complete {
             None => 0,
