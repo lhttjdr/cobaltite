@@ -668,7 +668,24 @@ impl Dialect {
             );
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).collect()
+        // With FLAG"OSVS", FLAG"DOSVS" and FLAG"VSC2" no function can be defined: the REPOSITORY
+        // paragraph, the prototypes and the definitions are flagged for them (HRLHLHPDF101 of
+        // Enterprise Developer 11.0). So what follows a name in parentheses without FUNCTION is a
+        // subscript, and an arithmetic expression in it is the subscript of Micro Focus and the
+        // standard of 2002 (HRLHLHCLANU045F002), which these do not have.
+        let flag = this.word_directives.flags_errors().filter(|f| self.name == "MF" && matches!(*f, "OSVS" | "DOSVS" | "VSC2"));
+        let subscripts = tree.filter(|_| flag.is_some()).map(arithmetic_subscripts).unwrap_or_default().into_iter().filter_map(|token| {
+            let word = all_words.starting_with(&token);
+            let flag = flag.unwrap_or_default();
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!(
+                "{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this arithmetic expression as a subscript, as {flag} does not have it.",
+                word.text(),
+                self.title
+            );
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1170,6 +1187,47 @@ fn relative_by_data_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 }
             }
             todo.push(c);
+        }
+    }
+    found
+}
+
+/// The names of the functions without the keyword FUNCTION which have an argument that no relative
+/// subscript can be: a relative subscript is a name and an integer with one `+` or `-`
+/// (HRLHLHCLANU045F002 of Enterprise Developer 11.0).
+fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
+    const SIGNS: &[&str] = &["add", "subtract"];
+    const OTHERS: &[&str] = &["B-OR", "B-XOR", "B-EXOR", "B-AND", "B-SHIFT-L", "B-SHIFT-R", "B-SHIFT-LC", "B-SHIFT-RC"];
+    let word = |t: &Rc<Tree>| t.tokens().into_iter().find(|k| !k.text().trim().is_empty());
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children() {
+            if c.is_node_named("functionWithoutKeyword") {
+                let name = c.children().into_iter().find(|n| n.is_node_named("functionName")).and_then(|n| word(&n));
+                let impossible = c.children().into_iter().filter(|n| n.is_node_named("argument")).any(|a| {
+                    let mut signs = 0;
+                    let mut other = false;
+                    let mut nodes = vec![a];
+                    while let Some(n) = nodes.pop() {
+                        for k in n.children() {
+                            match k.name() {
+                                Some(name) if SIGNS.contains(&name) => signs += 1,
+                                Some("multiply" | "divide" | "power") => other = true,
+                                _ => other |= k.is_token() && (k.text() == "(" || OTHERS.contains(&k.text().to_ascii_uppercase().as_str())),
+                            }
+                            if k.has_children() {
+                                nodes.push(k);
+                            }
+                        }
+                    }
+                    other || signs > 1
+                });
+                found.extend(name.filter(|_| impossible));
+            }
+            if c.has_children() {
+                todo.push(c);
+            }
         }
     }
     found
