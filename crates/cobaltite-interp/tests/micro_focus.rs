@@ -349,6 +349,26 @@ fn constant_expressions() {
     refused(data, "DISPLAY L5.", "not supported: L5");
 }
 
+/// HRLHLHPDF40R and the example HRLHLHEXAM0B: NEXT is the offset of the byte after the entry
+/// before it, after the first element of a table, and where the first item of a group starts;
+/// START OF is the offset of the item. For the LINKAGE SECTION and EXTERNAL records they count
+/// from the start of the level 01 item. Elsewhere from the start of the DATA DIVISION, and where
+/// its records are is not told, so those are refused.
+#[test]
+fn constants_with_offsets() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 W PIC X(5).\n78 W1 VALUE NEXT.\n78 W2 VALUE START OF W.\n\
+                  LINKAGE SECTION.\n01 L.\n 05 A PIC X(3).\n 78 N1 VALUE NEXT.\n 05 T OCCURS 4.\n 78 N2 VALUE NEXT.\n\
+                  \x20 10 E PIC XX.\n 78 N3 VALUE NEXT.\n 05 Z PIC X.\n78 S1 VALUE START OF Z + 1.\n78 S2 VALUE START OF L.\n\
+                  PROCEDURE DIVISION.\n";
+    let run = |procedure: &str| lowered_source(&format!("{source}{procedure}\n")).map(|p| shown(Ok(p)));
+    assert_eq!(run("DISPLAY N1 ' ' N2 ' ' N3 ' ' S1 ' ' S2.").unwrap(), "3 3 5 12 0\n");
+    for name in ["W1", "W2"] {
+        let e = run(&format!("DISPLAY {name}.")).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(&format!("not supported: {name}"))), "{e:?}");
+    }
+}
+
 /// A level 78 constant is used only when its value is known. Those of other
 /// expressions, and BINARY with its number of bytes, are not yet supported, and
 /// must not be taken for something else.
@@ -359,15 +379,24 @@ fn not_yet_supported() {
     refused(data, "DISPLAY K1.", "not supported: K1");
     refused(data, "DISPLAY K2.", "not supported: K2");
     refused(data, "DISPLAY K3.", "not supported: K3");
-    refused("01 N PIC 9(4) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2)");
+    refused("01 N PIC 9(5) COMP(2).", "MOVE 1 TO N.", "not supported: N has USAGE COMP(2), with fewer bytes than its picture needs");
 }
 
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
-/// binary items which do not give theirs.
+/// binary items which do not give theirs. Where the bytes hold every value of the picture it
+/// is a binary item as any other; no page tells what happens to a number which does not fit.
 #[test]
 fn binary_with_bytes() {
     let data = "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.";
     check(data, "DISPLAY LENGTH OF G.", "000000012\n");
+    let data = "01 C PIC S9(4) BINARY(3).\n01 X REDEFINES C PIC X(3).\n01 N PIC 9(2) COMP-5(4).\n01 E PIC -9(4).";
+    check(data, "MOVE -1234 TO C ADD 1 TO C MOVE C TO E DISPLAY E.", "-1233\n");
+    // Big-endian, as BINARY is, in its three bytes.
+    check(data, "MOVE 258 TO C IF X = X'000102' DISPLAY 'BE' END-IF.", "BE\n");
+    check(data, "MOVE 42 TO N MOVE N TO E DISPLAY E.", " 0042\n");
+    // TRUNC"ANSI": the digits of the picture.
+    check(data, "MOVE 12345 TO C MOVE C TO E DISPLAY E.", " 2345\n");
+    refused("01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N.", "the manual does not tell what happens to numbers which do not fit");
 }
 
 /// The manual: BY VALUE passes numbers in the system area, and GIVING of GOBACK and EXIT

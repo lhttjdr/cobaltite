@@ -2,13 +2,15 @@
 //! as cobc does with `-freserved=ALIAS=WORD`, and with `ADDSYN`, `MAKESYN` and `OVERRIDE`
 //! after `$SET` or `>>SET` from where they are on. This comes after COPY and REPLACE.
 //!
-//! The text of NOTE is split up before, see [`crate::notes`].
+//! Also the text of NOTE, where NOTE is reserved, which is no literals: what follows NOTE up to
+//! the period is a comment (HRLHLHPDFA05), so a quote in it, as in `NOTE DON'T.`, starts none.
 
 use std::any::Any;
 use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, TokenSeparationLogic, Unseen};
+use cobaltite_core::data::tokens::{self, subtoken, subtoken_from};
 use cobaltite_core::data::{Data, Tag, Token, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::Word;
@@ -26,12 +28,16 @@ pub struct ReservedWords {
     last_directive: Option<(Option<Rc<str>>, i32)>,
     /// The line of the last `$` in the indicator area.
     dollar_line: Option<i32>,
+    /// Whether this is in the text of NOTE.
+    in_note: bool,
+    /// The parts of a literal in the text of NOTE which are still to come.
+    note_parts: VecDeque<Data>,
 }
 
 impl ReservedWords {
     pub fn new(source: Box<dyn Source>, dialect: Dialect) -> ReservedWords {
         let words = dialect.words.cloned().unwrap_or_default();
-        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None }
+        ReservedWords { source, dialect, words, unseen: Unseen::default(), pending: VecDeque::new(), problems: Vec::new(), last_directive: None, dollar_line: None, in_note: false, note_parts: VecDeque::new() }
     }
 
     /// What cobc objects to in the directives which change reserved words, and in where
@@ -40,16 +46,102 @@ impl ReservedWords {
         &self.problems
     }
 
-    /// What comes next. The directives of Micro Focus which change the reserved words, such as
-    /// OSVS, change the dialect from where they are on.
+    /// What comes next, with the literals in the text of NOTE split up. That text ends at the
+    /// period, as `noteText` has it; in fixed format also at what is in area A, where the
+    /// text of a NOTE which starts a paragraph ends (`paragraphNote`).
     fn nxt1(&mut self) -> Option<Data> {
-        let d = self.nxt2()?;
+        let d = self.next_part()?;
         if let Data::Tree(t) = &d {
+            // The directives of Micro Focus which change the reserved words, such as OSVS, or
+            // ADDSYN.
             if let Some(directive) = as_directive(t).filter(|_| self.dialect.name == "MF") {
-                self.dialect = self.dialect.with_directives([directive]);
+                self.dialect = self.dialect.with_directives([directive.clone()]);
+                if let Some(text) = set_text(&directive) {
+                    let text = self.dialect.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+                    self.problems.extend(self.dialect.set_words(&text, &mut self.words));
+                }
             }
+            return Some(d);
+        }
+        let Some(t) = d.as_token() else { return Some(d) };
+        if !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.has_tag(Tag::COMMENT) || t.text().trim().is_empty() {
+            return Some(d);
+        }
+        if self.in_note {
+            if !t.has_tag(Tag::FREE) && t.start().column() <= 11 {
+                self.in_note = false;
+            } else if t.has_tag(Tag::STRING) {
+                let parts = self.split_note(&t.without_tags(&[Tag::STRING, Tag::INCOMPLETE]));
+                for part in parts.into_iter().rev() {
+                    self.note_parts.push_front(Data::Token(part));
+                }
+                return self.note_parts.pop_front();
+            } else if t.text() == "." {
+                self.in_note = false;
+            }
+        } else if part(&d).is_some_and(|t| t.text().eq_ignore_ascii_case("NOTE")) && self.dialect.reserves("NOTE") == Some(true) {
+            self.in_note = true;
         }
         Some(d)
+    }
+
+    fn next_part(&mut self) -> Option<Data> {
+        match self.note_parts.pop_front() {
+            Some(d) => Some(d),
+            None => self.nxt2(),
+        }
+    }
+
+    /// What was taken for a literal in the text of NOTE, as the text it is: its quotes are
+    /// separators. If the note ends in it, at a period, what follows is program text again,
+    /// which was split up wrongly from the quote on: it is split up anew, together with what
+    /// follows it on the line.
+    fn split_note(&mut self, plain: &TokenRef) -> Vec<TokenRef> {
+        let text: Vec<char> = plain.text().chars().collect();
+        let period = text.iter().position(|c| *c == '.');
+        let stop = period.map_or(text.len(), |p| p + 1);
+        let mut parts = Vec::new();
+        let mut from = 0;
+        for i in 0..=stop {
+            if i < stop && !matches!(text[i], '"' | '\'') {
+                continue;
+            }
+            if from < i {
+                parts.extend(TokenSeparationLogic::apply(&subtoken(plain, from, i)));
+            }
+            if i < stop {
+                parts.push(subtoken(plain, i, i + 1).tagged(&[Tag::SEPARATOR]));
+            }
+            from = i + 1;
+        }
+        if period.is_none() {
+            return parts;
+        }
+        self.in_note = false;
+        if stop == text.len() {
+            return parts;
+        }
+        let rest = subtoken_from(plain, stop);
+        let line = rest.start().linenumber;
+        let replaced = plain.replaced().map(Rc::as_ptr);
+        let mut tail = vec![rest];
+        while let Some(d) = self.next_part() {
+            let joins = d.as_token().is_some_and(|n| {
+                n.has_tag(Tag::PROGRAM_TEXT_AREA)
+                    && !n.has_any_tag(&[Tag::COMMENT, Tag::END_OF_LINE])
+                    && n.start().linenumber == line
+                    && n.replaced().map(Rc::as_ptr) == replaced
+            });
+            if !joins {
+                self.note_parts.push_front(d);
+                break;
+            }
+            tail.extend(d.as_token().cloned());
+        }
+        let tags: Vec<Tag> = plain.tags().iter().collect();
+        let tail = tokens::join(&tail, &tags).as_replacing(plain.replaced());
+        parts.extend(TokenSeparationLogic::apply(&tail));
+        parts
     }
 
     fn nxt2(&mut self) -> Option<Data> {

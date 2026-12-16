@@ -1025,6 +1025,63 @@ fn commit_of_pro_cobol() {
     }
 }
 
+/// Pro*COBOL: cursor variables, runtime contexts, ENABLE THREADS and the statements of LOBs
+/// (G E-7, E-10, E-14, E-15, E-27, E-33, E-37, E-42 to E-50, 13-8 to 13-18).
+#[test]
+fn handles_and_lobs_of_pro_cobol() {
+    let r = free(&code("EXEC SQL ALLOCATE :CUR END-EXEC.
+        EXEC SQL FETCH :CUR INTO :NAME, :N END-EXEC.
+        EXEC SQL CLOSE :CUR END-EXEC.
+        EXEC SQL FREE :CUR END-EXEC.
+        EXEC SQL FOR :K ALLOCATE :BLOBS END-EXEC.
+        EXEC SQL ENABLE THREADS END-EXEC.
+        EXEC SQL CONTEXT ALLOCATE :CTX END-EXEC.
+        EXEC SQL CONTEXT USE :CTX END-EXEC.
+        EXEC SQL CONTEXT USE DEFAULT END-EXEC.
+        EXEC SQL CONTEXT FREE :CTX END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "cursorVariable"), [":CUR", ":CUR"]);
+    assert_eq!(nodes(&r, "allocateHostStatement"), ["ALLOCATE :CUR", "FOR :K ALLOCATE :BLOBS"]);
+    assert_eq!(nodes(&r, "freeHostStatement"), ["FREE :CUR"]);
+    assert_eq!(nodes(&r, "enableThreadsStatement"), ["ENABLE THREADS"]);
+    assert_eq!(nodes(&r, "contextAllocate"), ["ALLOCATE :CTX"]);
+    assert_eq!(nodes(&r, "contextUse"), ["USE :CTX", "USE DEFAULT"]);
+    assert_eq!(nodes(&r, "contextFree"), ["FREE :CTX"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    let lobs = [
+        "LOB APPEND :SRC TO :DST",
+        "LOB ASSIGN :SRC TO :DST",
+        "LOB CLOSE :SRC",
+        "LOB COPY :AMT FROM :SRC AT :SOFF TO :DST AT :DOFF",
+        "LOB CREATE TEMPORARY :SRC",
+        "LOB DESCRIBE :SRC GET CHUNKSIZE, LENGTH, ISOPEN INTO :A, :B INDICATOR :BI, :C",
+        "LOB DISABLE BUFFERING :SRC",
+        "LOB ENABLE BUFFERING :SRC",
+        "LOB ERASE :AMT FROM :SRC AT :SOFF",
+        "LOB FILE CLOSE ALL",
+        "LOB FILE SET :FILE DIRECTORY = :ALIAS, FILENAME = :NAME",
+        "LOB FLUSH BUFFER :SRC FREE",
+        "LOB FREE TEMPORARY :SRC",
+        "LOB LOAD :AMT FROM FILE :FILE AT :SOFF INTO :DST AT :DOFF",
+        "LOB OPEN :SRC READ ONLY",
+        "LOB OPEN :SRC READ WRITE",
+        "LOB OPEN :SRC",
+        "LOB READ :AMT FROM :SRC AT :SOFF INTO :BUF WITH LENGTH :LEN",
+        "LOB TRIM :SRC TO :NEWLEN",
+        "LOB WRITE APPEND LAST :AMT FROM :BUF WITH LENGTH :LEN INTO :DST AT :DOFF",
+        "LOB WRITE :AMT FROM :BUF INTO :DST",
+    ];
+    for text in lobs {
+        let r = free(&code(&format!("EXEC SQL AT :DB {text} END-EXEC.")));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{text}");
+        assert_eq!(nodes(&r, "lobStatement"), [text], "{text}");
+        assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{text}: {:?}", nodes(&r, "unknown"));
+    }
+    // The attributes of DESCRIBE are those of the manual (E-45, 13-18).
+    let r = free(&code("EXEC SQL LOB DESCRIBE :SRC GET COLOR INTO :A END-EXEC."));
+    assert!(nodes(&r, "unknown").iter().any(|u| !u.is_empty()), "COLOR was understood");
+}
+
 /// Pro*COBOL: the partition of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
 #[test]
 fn partition_of_pro_cobol() {

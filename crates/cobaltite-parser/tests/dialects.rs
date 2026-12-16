@@ -490,7 +490,7 @@ fn directives_and_copy_statements_are_checked() {
                   \x20      PROCEDURE DIVISION.\n           CONTINUE.\n";
     let check = |dialect: &str| {
         let strict = Some(Dialect::from_name(dialect).unwrap());
-        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, ..Default::default() };
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
         assert!(r.valid, "{:?}", r.errors);
         r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
@@ -952,7 +952,7 @@ fn directives_from_outside() {
     let with = |outside: &[&str], set: &str, data: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
         let directives = Directives::gather(&folder, None, &lines).unwrap();
-        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives));
+        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
         let source = format!("{set}{}", program(data, "STOP RUN."));
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);

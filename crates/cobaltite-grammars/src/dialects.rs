@@ -361,10 +361,11 @@ impl Dialect {
 
     /// The dialect with these words reserved otherwise, as the options `-freserved` and
     /// `-fnot-reserved` of cobc do. An alias has to stand for a word which the dialect
-    /// itself reserves, else cobc 3.2 does not compile anything. Only GnuCOBOL has these:
-    /// cobc has syntax for the words which they reserve, which other dialects need not have.
+    /// itself reserves, else cobc 3.2 does not compile anything. Only GnuCOBOL and Micro Focus
+    /// have these: the options are those of cobc, and Micro Focus changes its words with the
+    /// directives `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` too.
     pub fn with_words(self, words: &BTreeMap<String, Word>) -> Result<Dialect, String> {
-        if !words.is_empty() && self.name != "GC" {
+        if !words.is_empty() && self.name != "GC" && self.name != "MF" {
             return Err(self.only_gnucobol("[names.words]"));
         }
         for (alias, word) in words {
@@ -379,11 +380,12 @@ impl Dialect {
     }
 
     /// Micro Focus with the directives from outside the source, which come before those of
-    /// `$SET` (see [`Directives`]). Others do not have them.
-    pub fn with_outside(self, directives: &Directives) -> Dialect {
+    /// `$SET` (see [`Directives`]). Others do not have them. Gives what is wrong with the
+    /// directives which change the words, as [`Dialect::set_words`] does.
+    pub fn with_outside(self, directives: &Directives) -> Result<Dialect, String> {
         static KEPT: Mutex<Vec<&'static Directives>> = Mutex::new(Vec::new());
         if self.name != "MF" || *directives == Directives::default() {
-            return self;
+            return Ok(self);
         }
         let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
         let found = match kept.iter().find(|k| **k == directives) {
@@ -394,8 +396,19 @@ impl Dialect {
                 new
             }
         };
-        let word_directives = found.outside.iter().fold(self.word_directives, |w, t| w.set(t));
-        Dialect { word_directives, outside: Some(found), ..self }
+        let mut word_directives = self.word_directives;
+        let mut words = self.words.cloned().unwrap_or_default();
+        let mut problems = Vec::new();
+        for t in &found.outside {
+            word_directives = word_directives.set(t);
+            let this = Dialect { word_directives, ..self };
+            problems.extend(this.set_words(t, &mut words));
+        }
+        if !problems.is_empty() {
+            return Err(problems.join("; "));
+        }
+        let dialect = Dialect { word_directives, outside: Some(found), ..self };
+        Ok(if self.words.map_or(words.is_empty(), |w| *w == words) { dialect } else { dialect.changed(&words) })
     }
 
     /// The same words are kept once, so that a dialect can be copied.
@@ -425,9 +438,17 @@ impl Dialect {
     pub fn with_directives(self, directives: impl IntoIterator<Item = Rc<Tree>>) -> Dialect {
         if self.name == "MF" {
             let expanded = |t: String| self.outside.and_then(|o| o.expand(&t).ok()).unwrap_or(t);
-            let texts = directives.into_iter().filter_map(|d| set_text(&d)).map(expanded);
-            let word_directives = texts.fold(self.word_directives, |w, t| w.set(&t));
-            return Dialect { word_directives, ..self };
+            let texts: Vec<String> = directives.into_iter().filter_map(|d| set_text(&d)).map(expanded).collect();
+            let mut word_directives = self.word_directives;
+            let mut words = self.words.cloned().unwrap_or_default();
+            for t in &texts {
+                word_directives = word_directives.set(t);
+                let this = Dialect { word_directives, ..self };
+                // What is wrong with them is told by `ReservedWords` when the source is read.
+                this.set_words(t, &mut words);
+            }
+            let dialect = Dialect { word_directives, ..self };
+            return if self.words.map_or(words.is_empty(), |w| *w == words) { dialect } else { dialect.changed(&words) };
         }
         if self.name != "GC" {
             return self;
@@ -439,13 +460,20 @@ impl Dialect {
         if self.words.map_or(words.is_empty(), |w| *w == words) { self } else { self.changed(&words) }
     }
 
-    /// What `$SET` or `>>SET` of GnuCOBOL with this text after `SET` does to the reserved
-    /// words, from where it is on. Gives what cobc objects to. Measured with cobc 3.2:
-    /// `ADDRSV "word"` reserves a word, without the syntax which starts with it;
-    /// `ADDSYN "reserved" = "word"` makes a word which is not reserved stand for a word which the
-    /// dialect reserves; `OVERRIDE` does so too, and the reserved word is no longer reserved;
-    /// `MAKESYN "reserved" = "reserved"` makes the second stand for the first. cobc does not
-    /// compile anything with `REMOVE`, and some forms of these which are not supported here.
+    /// What `$SET` or `>>SET` with this text after `SET` does to the reserved words, from
+    /// where it is on. Gives what is wrong with it.
+    /// For GnuCOBOL this is measured with cobc 3.2: `ADDRSV "word"` reserves a word, without
+    /// the syntax which starts with it; `ADDSYN "reserved" = "word"` makes a word which is not
+    /// reserved stand for a word which the dialect reserves; `OVERRIDE` does so too, and the
+    /// reserved word is no longer reserved; `MAKESYN "reserved" = "reserved"` makes the second
+    /// stand for the first. cobc does not compile anything with `REMOVE`, and some forms of
+    /// these which are not supported here.
+    /// For Micro Focus it is from the pages of the directives in the manual of Visual COBOL 11.0
+    /// (HRCDRHCDIR12, 13, 4C, 50 and 5L) and of Server Express 2.0 (`cyadir.htm`): `ADDRSV` takes
+    /// one or more words, and so does `REMOVE`, which takes them out of the list; `OVERRIDE`
+    /// takes one or more pairs, and `ADDSYN` and `MAKESYN` one pair; in the last three the `=`
+    /// must have spaces around it. What is not a reserved word cannot be aliased, and what is one
+    /// cannot be the word of an `ADDSYN` or `OVERRIDE`.
     pub fn set_words(&self, text: &str, words: &mut BTreeMap<String, Word>) -> Vec<String> {
         let mut problems = Vec::new();
         let parts = set_parts(text);
@@ -462,6 +490,56 @@ impl Dialect {
             };
             i += 1;
             let name = name.replace('-', "");
+            if self.name == "MF" {
+                match name.as_str() {
+                    "ADDRSV" | "REMOVE" => {
+                        let before = i;
+                        while let Some(SetPart::Text(word) | SetPart::Parenthesized(word)) = parts.get(i) {
+                            words.insert(word.clone(), if name == "ADDRSV" { Word::Reserved } else { Word::NotReserved });
+                            i += 1;
+                        }
+                        if i == before {
+                            problems.push(format!("{name} needs a word in quotes"));
+                            break;
+                        }
+                    }
+                    "ADDSYN" | "MAKESYN" | "OVERRIDE" => {
+                        if has_unspaced_equals(text) {
+                            problems.push(format!("the equals sign of {name} must be surrounded by spaces"));
+                            break;
+                        }
+                        let once = name != "OVERRIDE";
+                        let mut done = 0;
+                        while !once || done == 0 {
+                            let [SetPart::Text(first), SetPart::Equals, SetPart::Text(second), ..] = &parts[i..] else { break };
+                            i += 3;
+                            done += 1;
+                            if !is_reserved(first, words) {
+                                problems.push(format!("'{first}' is not a reserved word"));
+                            } else if name == "MAKESYN" {
+                                if !is_reserved(second, words) {
+                                    problems.push(format!("'{second}' is not a reserved word"));
+                                } else {
+                                    words.insert(second.clone(), Word::Alias(first.clone()));
+                                }
+                            } else if is_reserved(second, words) {
+                                problems.push(format!("'{second}' is already reserved"));
+                            } else {
+                                words.insert(second.clone(), Word::Alias(first.clone()));
+                                if name == "OVERRIDE" {
+                                    words.insert(first.clone(), Word::NotReserved);
+                                }
+                            }
+                        }
+                        if done == 0 || matches!(parts.get(i), Some(SetPart::Text(_) | SetPart::Parenthesized(_) | SetPart::Equals)) {
+                            problems.push(format!("{name} needs \"word\" = \"word\""));
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                continue;
+            }
             if !["ADDRSV", "ADDSYN", "MAKESYN", "OVERRIDE"].contains(&name.as_str()) {
                 continue;
             }
@@ -585,7 +663,7 @@ impl Dialect {
         let this = &this;
         let is_one =|w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
         let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
-        let has_own = this.name == "GC" && (this.list.is_some() || this.words.is_some());
+        let has_own = (this.name == "GC" || this.name == "MF") && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
         (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))
     }
@@ -863,6 +941,29 @@ enum SetPart {
     Equals,
     /// Something else.
     Other,
+}
+
+/// Whether a `=` is not surrounded by spaces, outside of quotes, as in `"a"="b"`. The pages of
+/// `ADDSYN`, `MAKESYN` and `OVERRIDE` of Micro Focus want spaces around it.
+fn has_unspaced_equals(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let mut quote = None;
+    for (i, &c) in chars.iter().enumerate() {
+        match quote {
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '=' => {
+                let before = i > 0 && chars[i - 1].is_whitespace();
+                let after = i + 1 < chars.len() && chars[i + 1].is_whitespace();
+                if !before || !after {
+                    return true;
+                }
+            }
+            None => {}
+        }
+    }
+    false
 }
 
 fn set_parts(text: &str) -> Vec<SetPart> {

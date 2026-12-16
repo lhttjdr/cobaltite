@@ -54,6 +54,7 @@ WS-RATE = 1.0825
 | `communication` | 带 `CD` 的程序需要 `--mcs` | 见下文 |
 | `sql` | 执行 SQL 是错误 | 见下文 |
 | `other-sql` | 在 `sql` 中没有答复的 SQL 是错误 | 见下文 |
+| `bfiles` | 打开或读取 Pro\*COBOL 的 BFILE 是错误 | BFILE 的文件，见下文「Pro\*COBOL 的 LOB」 |
 | `not-found` | 100；`--sql oracle` 时为 END_OF_FETCH 的值：1403，MODE=ANSI 时为 100 | 没有行（剩余）时的 `SQLCODE`；见下文 Pro\*COBOL 的选项（Pro\*COBOL Programmer's Guide 10.2，14-14） |
 
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
@@ -195,6 +196,73 @@ rows = [["SMITH"]]
 
 带表的 `SELECT ... INTO` 在行数少于出现次数时需要 `sqlcode`，因为文档没有说明这种情况。带表的 `INSERT`、`UPDATE`、`DELETE` 和 `EXECUTE` 是一次执行，行数取最短的表，或按 `FOR :N INSERT`、`FOR :N ROWS`（Db2）或 `BY :N ROWS`（HiRDB 的 `EXECUTE`）所述。对 `INSERT ... VALUES`，如果其条目没有 `row-count`，则 `row-count` 就是该数字。`statement` 可以省略语句前的 `FOR :N`。
 
+### Pro*COBOL 的关键字用作名字
+
+变量可以取 Pro*COBOL 关键字之一作为名字（G 附录 B，B-1 到 B-3；共 256 个词，10.1、10.2 和 11.2 相同）。附录 B 说这样的名字不能「用作程序中的变量」，但 2-5 说「任何合法的 COBOL 标识符都可以用作宿主变量标识符」，而且手册自己的程序和示例就用这些名字声明变量，并在 SQL 中使用：示例程序 ORACON（10.1、10.2、11.2 和 26 的第 12 章）中的 `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、示例程序 10（11-33）中的 `PRECISION` 和 `SCALE`、`FILENAME` 和 `DIRECTORY`（13-6、13-19）、`DATA`（10-15），以及 `HOUR` 和 `MINUTE`（4-17）。因此不拒绝它们。「如果用作数据库对象（如列）的名字，可能会出错」（B-1）说的是数据库，这里没有数据库。
+
+### Pro*COBOL 的伪类型
+
+`SQL-CURSOR`、`SQL-CONTEXT`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 和 `SQL-BFILE` 是 Pro*COBOL 的伪类型，用于没有 PICTURE 的宿主变量（G Table 4-6，4-12、4-25、6-23、12-6、13-5）。预编译器把它们换成什么，手册大多没有说明：`SQL-CURSOR` 变量「在 Pro*COBOL 生成的代码中实现为一个 COBOL 组项」（6-22），但没有给出它的字段；其余的是指向 `ALLOCATE` 所分配内存的句柄（E-7、E-37）。查过 8.0.5 到 26 的 Programmer's Guide、12.1 到 23 的 Release Notes、Precompilers 1.8 Programmer's Guide 和 Pro*COBOL 1.8 Supplement：没有哪个版本说得更多。这里把它们当作不透明的句柄：`SQL-CONTEXT` 占 4 字节，与手册示例中传给子程序、在子程序里重新声明为 `SQL-CONTEXT` 的 `S9(9) COMP` 项相同（12-5、12-6），并作为 9 位的带符号二进制数；其余的与方言的地址等长，并作为指针项，所以 COBOL 语句不对它们做运算，输入的描述也不会把值放入它们。
+
+### Pro*COBOL 的句柄与运行时上下文
+
+`ALLOCATE :v` 和 `FREE :v` 接受 `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 或 `SQL-BFILE` 的宿主变量，`CONTEXT ALLOCATE :c` 和 `CONTEXT FREE :c` 接受 `SQL-CONTEXT` 的宿主变量（E-7、E-14、E-15、E-37、13-6）；其他类型的变量被拒绝。它们都不访问数据库：`ALLOCATE` 把一个不为 0 的新句柄放入变量，`FREE` 把它交还。`CONTEXT FREE` 把空指针（0）放入变量（E-15）；`FREE` 不这样做，因为手册没有这样说。对没有分配或已经释放的句柄执行 `FREE` 会使运行停止，因为手册只说它必须已经分配（E-15、E-37）。定位器表的 `ALLOCATE` 和 `FREE` 作用于 `FOR :n` 所说的那么多个元素，没有 `FOR` 时作用于全部（13-6）。
+
+`CONTEXT USE :c` 和 `CONTEXT USE DEFAULT` 像 `WHENEVER` 一样，作用于源代码中位于其后的可执行语句（12-6、E-15）。每个运行时上下文有自己的连接（12-7 的示例 1），因此这里也有自己的预编译语句、打开的游标和描述符：在一个上下文中打开的游标，在另一个上下文中不是打开的。在 `CONTEXT USE :c` 之后、而 `:c` 没有分配时执行语句，会使运行停止（12-6、E-15）。
+
+`ENABLE THREADS` 需要预编译选项 THREADS=YES，否则被拒绝（E-27）。它必须执行一次，且在所有其他可执行语句之前（12-6、E-27）；第二次执行，或在其他语句之后执行，会使运行停止，因为手册没有说是哪个错误。THREADS=YES 时，除 `ENABLE THREADS`、`CONTEXT ALLOCATE` 和 `CONTEXT FREE` 外，每个可执行语句都必须位于某个上下文（不是 `DEFAULT`）的 `CONTEXT USE` 之后，否则像预编译器一样拒绝（12-5、14-29）。线程本身不在这里启动：启动线程的是 COBOL，不是 SQL。
+
+游标变量的 `FETCH :cv` 和 `CLOSE :cv` 能被解析，但被拒绝：游标变量的查询是在 PL/SQL 块或存储过程中打开的（6-22 到 6-26），两者都不给出它的行。
+
+### Pro*COBOL 的 LOB
+
+`SQL-BLOB`、`SQL-CLOB` 或 `SQL-NCLOB` 的定位器由 `ALLOCATE` 得到一个空的 LOB（13-5）；`SQL-BFILE` 的定位器在 `LOB FILE SET` 或某个语句给它文件之前没有文件（13-6）。把 LOB 取进这种宿主变量的语句，从它的回答中取值：CLOB 或 NCLOB 是文本，BLOB 是文本或 `{ hex = "..." }`，BFILE 是 `"directory/filename"`，在第一个 `/` 处分开。NULL 是未初始化的定位器，不需要指示变量（13-8）。反过来，`VALUES` 或 `WITH` 中的定位器给数据库的是 CLOB 的文本、BLOB 的字节的十六进制（每个字节两位大写数字）或 `directory/filename`，未初始化时为 NULL。`SQL-ROWID` 的宿主变量同样保存回答给它的文本。
+
+BFILE 的文件写在输入的描述中，按 `LOB FILE SET` 或 `BFILENAME` 给出的 `DIRECTORY` 别名和 `FILENAME` 查找，两者必须完全相同，大小写也要相同：
+
+```toml
+[[bfiles]]
+directory = "LOB_DIR"
+filename = "image.gif"
+content = { hex = "474946383961" }  # 或文本
+```
+
+LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数量和偏移量对 BLOB 和 BFILE 以字节计，对 CLOB 和 NCLOB 以字符计；偏移量从 1 开始，默认也是 1（13-7、13-8）：
+
+- `READ` 从偏移量处读入缓冲区。缓冲区的长度是 `WITH LENGTH`，否则是宿主变量的长度、`VARCHAR` 的文本部分，或 `EXEC SQL VAR` 的长度字段之后的部分；字符按 UTF-8 放入，只放得下的那么多。数量为 0 或大于缓冲区时按轮询方式读：每个 `READ` 给出下一段，到达末尾的那一段给出 NOT FOUND（1403，或 MODE 规定的值），数量是这最后一段的长度（13-15、13-20）。一次读完时，只有偏移量在末尾之后才给出 NOT FOUND。定长缓冲区中的 CLOB 用空格补齐；BLOB 则保留缓冲区其余部分原样。BFILE 必须已由该定位器打开（13-16）。
+- `WRITE` 把缓冲区写到偏移量处，带 `APPEND` 时写到末尾；如果位置在末尾之后，先填零字节或空格。`ONE`（默认）写入数量所指的部分，缓冲区必须有这么多；`FIRST`、`NEXT` 和 `LAST` 把每段接在上一段之后写入，`LAST` 把总数放进数量，总数不得少于 `FIRST` 的数量（13-17）。带偏移量的 `NEXT` 和 `LAST` 被拒绝，因为手册中那里没有偏移量。
+- `COPY` 和 `LOAD FROM FILE` 到源的末尾就停止，不报错，空隙用零字节或空格填充（13-10、13-14）。`LOAD` 把文件的字节作为 UTF-8 不经转换放入 CLOB，并像 `READ` 一样要求 BFILE 已由该定位器打开；手册没有对 `LOAD` 这样说。
+- `ERASE` 用零字节或空格覆盖到末尾为止，并返回覆盖了多少（13-12）；`TRIM` 到比当前长度更长是错误（13-17）；`APPEND` 追加同一类型的 LOB（13-8）。
+- `ASSIGN` 使两个定位器指向同一个 LOB 或文件（13-9）；BFILE 只对打开它的那个定位器是打开的（13-14）。
+- `CREATE TEMPORARY` 给出一个空的临时 LOB，`FREE TEMPORARY` 释放它，并使定位器成为未初始化（13-10、13-13）。
+- `OPEN` 以 READ ONLY（默认）或 READ WRITE 打开 LOB，`CLOSE` 关闭它；对内部 LOB 这属于 LOB 本身，对 BFILE 属于定位器（13-14）。同时最多打开 32 个 LOB 和 10 个 BFILE，后者是 `SESSION_MAX_OPEN_FILES` 的默认值。`FILE CLOSE ALL` 关闭所有 BFILE（13-12）。
+- `DESCRIBE` 把各属性放入对应的宿主变量，SQLERRD(3) 给出个数（13-18、13-19）。`DIRECTORY` 和 `FILENAME` 被截断以适应宿主变量，此时其指示变量得到原来的长度。`CHUNKSIZE` 被拒绝，因为它由数据库决定。
+- `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 记录是否启用了缓冲；写入立即生效，但与 LOB Buffering Subsystem 一样，对这种定位器执行 `ASSIGN`、`READ`、`WRITE` 以外的语句、写到末尾之后、在 `FLUSH` 之前 `DISABLE BUFFERING` 以及在 `FLUSH` 之前 `COMMIT` 都被拒绝（13-7、13-11）。
+
+手册称为错误、但没有说是哪个错误的，会使运行停止：未初始化的 LOB 或 BFILE；未分配的定位器；`APPEND`、`ASSIGN` 和 `COPY` 中类型不同；只用于内部 LOB 的地方用了 BFILE，或反之；写入以 READ ONLY 打开的 LOB 或写入 BFILE；关闭没有打开的东西；LOB 打开时 `COMMIT`（13-9）；以及一个语句中混用不同数据库的定位器（13-7）。手册没有说明的情况也使运行停止：修改 `ALLOCATE` 给出的、不属于任何表的空 LOB；修改其行没有被锁定的表中的 LOB（锁定由 `FOR UPDATE`，或由给出它的 `RETURNING` 所在的 `INSERT` 或 `UPDATE` 完成，13-5）；在其事务由 `COMMIT`、`ROLLBACK` 或数据定义语句结束之后使用表中 LOB 的定位器（13-3）；以及打开已经打开的东西。`ROLLBACK` 丢弃打开着的 LOB（13-9）。超过 4 GB 的数量或偏移量也是错误（13-7）。
+
+### Pro*COBOL 的 COMMIT
+
+`COMMIT` 的 `COMMENT 'text'` 和 `FORCE 'text' [, integer]` 是二选一，`RELEASE` 写在 `COMMIT [WORK]` 或 `COMMENT` 之后，不在 `FORCE` 之后（G E-11）：
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`。
+带 `COMMENT` 的 `COMMIT` 与普通 `COMMIT` 一样结束当前事务；`COMMIT FORCE` 只提交处于 in-doubt 状态的那个事务，不影响当前事务，所以不会关闭 FOR UPDATE 的游标（G 3-17、E-11）。
+
+### Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
+
+`EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节，`VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存），`DECIMAL` 和 `DISPLAY` 的 scale 对数值舍入。ANSI 动态 SQL 在未设置 `TYPE` 和 `LENGTH` 时取 VAR 的类型码和长度。`NUMBER` 和 `VARNUM` 存放 Oracle 数值的内部格式（一个指数字节和最多 20 个百进制数字，G 8.0.5 4-13，10.2 的 4-38 Table 4-13），描述中的数放入其中；只设置数值本身的字节，VARNUM 前面再加一个长度字节，其余字节保持原样。输入时 NUMBER 取宿主变量的全部字节，VARNUM 取长度字节所说的字节数。`DATE` 存放 4-4 Table 4-3 的 7 个字节，描述中的文本 `YYYY-MM-DD` 或 `YYYY-MM-DD HH:MI:SS` 放入其中（负的年份是公元前），输入时给出 `YYYY-MM-DD HH:MI:SS`。`{ hex = ... }` 把它的字节原样放入其中任何一种。`ROWID` 保持描述和宿主变量的字节不变：手册说对其内容“不能作任何假定”（10.2，4-7），其大小因系统而异（8.0.5，4-14）。因为没有字符集之间的转换，`CONVBUFSZ` 不起作用。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
+
+`EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。`EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。手册中这样的表只作输入，所以用 `sets` 设置它的回答会被拒绝。
+
+Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
+
+宿主变量是组时，其指示变量可以是组（可以比数据项少，对应前面的数据项），也可以是基本指示变量表；宿主表是组时，可以是一个基本指示变量表（G 4-20、7-15）。基本宿主表的更短基本指示变量表仍会被拒绝。
+
+`EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
+
+`CALL "SQLGLM"` 给出最后一条带 `message` 的回答的消息全文（`SQLERRMC` 保存前 70 字节，`SQLERRML` 是它们的长度），按 MAX-SIZE 截断且最多 512 字节，在 MSG-TEXT 中补空格，长度放入 MSG-LENGTH。`CALL "SQLGLS"` 给出最近解析的 SQL 语句的文本——PREPARE 后的预备语句文本，或 EXECUTE IMMEDIATE 和 EXECUTE 的动态语句文本——在 SQLSTM 中补空格，长度放入 STMLEN（没有语句或参数无效时为 0），SQLFC 放入 Table 8-8 的 SQL 功能码（CONNECT、COMMIT、FETCH、ROLLBACK 和 RELEASE 为 0）。解释器和编译路径都有这两个例程。8.0.5 至 26 的 Programmer's Guide 没有给出超出 SQLERRMC 的消息格式；消息就是描述中的 `message`。
+
+以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
+
 ### DESCRIBE
 
 只填写 Db2 的 `SQLDA`，并带有列名：
@@ -225,7 +293,23 @@ columns = [
 
 `oracle-type` 是数据库给出的类型码：`TYPE_CODE=ORACLE` 时为 Oracle 类型，`TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。`oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项：`precision`、`scale`、`nullable`（列可以为 NULL 时为 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。`DESCRIBE INPUT` 给出 `COUNT` 和绑定变量的名字，即语句文本中的写法。
 
-Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名字不带冒号和引号： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`，以及 `OPEN`、 `EXECUTE` 和 `FETCH` 的 `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2，第 11 章；尚未支持的内容见 `docs/todo.md` #22）。 `DESCRIBE BIND VARIABLES FOR` 从已准备语句的文本中取得占位符的名字，所以不需要回答。 `DESCRIBE SELECT LIST FOR` 需要带 `columns` 的回答，与 `DESCRIBE OUTPUT` 相同；对 SQLDA 而言 `nullable` 是必需的，NUMBER 列还需要 `precision` 和 `scale`。 `OPEN` 和 `EXECUTE ... USING DESCRIPTOR` 从 SQLDA 指向的缓冲区读取绑定变量的值，并按语句文本中的名字匹配回答； `FETCH ... USING DESCRIPTOR` 按 SQLDA 给出的类型和长度把各行放入这些缓冲区。
+Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名字不带冒号和引号： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`，以及 `OPEN`、 `EXECUTE` 和 `FETCH` 的 `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2，第 11 章）。 `DESCRIBE BIND VARIABLES FOR` 从已准备语句的文本中取得占位符的名字，所以不需要回答。 `DESCRIBE SELECT LIST FOR` 需要带 `columns` 的回答，与 `DESCRIBE OUTPUT` 相同；对 SQLDA 而言 `nullable` 是必需的，NUMBER 列还需要 `precision` 和 `scale`。 `OPEN` 和 `EXECUTE ... USING DESCRIPTOR` 从 SQLDA 指向的缓冲区读取绑定变量的值，并按语句文本中的名字匹配回答； `FETCH ... USING DESCRIPTOR` 按 SQLDA 给出的类型和长度把各行放入这些缓冲区。外部数据类型 NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内；所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。DECIMAL (7) 需要转换格式串：SELDFMT 或 BNDDFMT 中的地址处放 `PP.+SS` 或 `PP.-SS`，长度在 SELDFMTL 或 BNDDFMTL，给出精度和小数位数（11-7、11-8）；格式串只对它读取，因为手册说格式串只用于压缩十进制，负的小数位数会被拒绝。STRING (5) 和 CHARZ (97) 会被拒绝，因为 Table 11-2 说它们只用于 EXEC SQL VAR；UNSIGNED (68) 因为该表写明不支持；DISPLAY (91) 因为 SQLDA 中没有它的小数位数。
+
+Method 4 在这里的其他做法：
+
+- SQLDA 按字段名找到（11-4 至 11-10）：SQLDNUM、SQLDFND，以及一张 OCCURS 的表（SELDVAR 或 BNDDVAR），含 SELD*/BNDD* 的 V、FMT、VLN、FMTL、VTYP、I、H-VNAME、H-MAX-VNAMEL、H-CUR-VNAMEL，可选 I-VNAME、I-MAX-VNAMEL 和 I-CUR-VNAMEL。SELDFCLP/BNDDFCLP 和 SELDFCRCP/BNDDFCRCP（保留，为零，11-10）不看。`DESCRIBE statement INTO group` 即 `DESCRIBE SELECT LIST FOR`（11-17）。
+- `CALL "SQLADR"` 把 BUFFER 的地址存入 ADDRESS（11-10）；`CALL "SQLPRC"` 和 `CALL "SQLPR2"` 从长度中取出精度和小数位数（11-14、11-15）；`CALL "SQLNUL"` 清除数据类型码的最高位并给出 NULL 状态（11-15）。它们与 SQLDA 一样，在解释器和编译后的程序中都可用。
+- DESCRIBE BIND VARIABLES FOR 设置 SQLDFND（多于 SQLDNUM 时为负数，11-5）、占位符的名字及其长度（指示变量的名字也一样，写作 `:NAME:IND`），并把数据类型码设为零（11-11）。`?` 占位符的名字手册没有说，这里写 `?`。比 MAX-VNAMEL 长的名字会被拒绝，因为手册没有说 Oracle 此时写什么（11-9）。带 RETURNING ... INTO 的语句会被拒绝：Method 4 不支持 DML RETURNING（11-1）。
+- DESCRIBE SELECT LIST FOR 设置 SQLDFND、名字、Table 11-1 的内部数据类型码（列可为 NULL 时最高位置位，11-8、11-15），以及 SELDVLN：`oracle-length`，NUMBER 时次高字节为精度、低字节为小数位数（11-7、11-14）。手册没有说负的小数位数在那里怎么写；这里低字节是二进制补码的有符号字节。Programmer's Guide 10.1 至 26、Pro*COBOL Supplement 1.8 和 Pro*C/C++ Programmer's Guide 1.8 都没有说。
+- SQLPRC 对“某些 SQL 数据类型”给出零（11-15）：这里指小数位数为 -127 的类型，即 11-15 的 Table 11-4 中的 FLOAT、FLOAT(n)、REAL 和 DOUBLE PRECISION；SQLPR2 照样给出。
+- FETCH 把字符左对齐、数字右对齐（11-28），指示变量在 NULL 时为 -1，否则为 0，文本被截断时为其长度（11-8）。描述的行中的 NUMBER 按描述中的写法放入字符缓冲区，因为行没有给出列的小数位数：NUMBER(7,2) 列中的 482.50 在那里是 482.5。
+- SELDI/BNDDI 中地址处的指示变量按 4 字节的全字写入：Figure 11-1（11-4）声明 PIC S9(4) COMP，11-18 和 11-26 的例子用 PIC S9(9) COMP。EXECUTE 和 FETCH 带 `FOR :n` 时，第 j 项下一行的元素在前一个之后 SELDVLN(j)/BNDDVLN(j) 字节处（11-29），其指示变量在前一个之后 4 字节处，这一点手册也没有说。
+- 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
+- 曾在一份 Method 4 字段简表中出现的 SELLN、SELTYP、SELPREC、SELSCL、SELNUL 和 SELNAM，不在 Programmer's Guide 8.0.5 至 26 的任何 Method 4 SQLDA 中：SELTYP、SELPREC、SELLEN 和 SELNAME 是 ANSI 动态 SQL 的项（10-6），SELSCL 和 SELNUL 根本没有出现。
+
+### Pro*COBOL 的 WHENEVER
+
+`WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。
 
 ### 同一源文件的程序
 
@@ -249,6 +333,8 @@ Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名�
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
+| `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
+| `VARCHAR` | YES：两个第 49 层数据项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写那些不起作用的选项，因为手册规定上表中的选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 

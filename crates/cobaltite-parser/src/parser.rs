@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, LOCCount};
+use cobaltite_cobol::sources::{CompilerDirectives, LOCCount, ProgramArea};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -458,6 +458,17 @@ impl CobolParser {
         accepts &= problems.is_empty();
         for problem in problems {
             parse.messages().error(None, problem);
+        }
+        // Lines of which it is not known what they are: a program with them is not executed.
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        for problem in unclear {
+            if self.executing {
+                accepts = false;
+                parse.messages().error(None, problem);
+            } else {
+                parse.messages().warn(None, problem);
+            }
         }
 
         let mut dialect_uses = Vec::new();

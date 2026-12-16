@@ -521,7 +521,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
         o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), &directives)?);
-        o.syntax = o.syntax.with_outside(&o.directives);
+        o.syntax = o.syntax.with_outside(&o.directives)?;
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
     }
