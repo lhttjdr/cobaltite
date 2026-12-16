@@ -1135,6 +1135,20 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
   elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
+- An Array (`Array is class "array"`, clarry00) "ofReferences", "an indexed collection of
+  objects" whose indices "range in value between 1 and the size of the array": `atPut` and `at`,
+  which raise an exception outside of them (clarry01, clarry02), `first` and `last` (clseqn0g,
+  clseqn0o), `size`, `includes`, `occurrencesOf` (clseqn0r), `growTo` without `RETURNING`
+  (clseqn0k), `add`, which raises an exception (clarrd01), and `finalize`. An element which `atPut`
+  did not store holds what no page tells, so using it is refused.
+- An OrderedCollection (`OrderedCollection is class "ordrdcll"`, clordc00) "ofReferences", in the
+  order of `add`, `addFirst`, `addLast`, `addAfter`, `addBefore`, `addAfterIndex` and
+  `addBeforeIndex`; `at`, `atPut` of an element added before (7.1), `after`, `before`, `first`,
+  `last`, `remove`, `removeAtIndex`, `removeFirst`, `removeLast`, `size`, `capacity` and `clear`
+  while it has not grown, as no page tells by how much it grows, `includes`, `occurrencesOf`,
+  `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
+  handler is registered (20.2.6). A collection as an element of another one is refused, as its
+  "equal" compares its elements (clseqn0d).
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -1687,7 +1701,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary and Bag of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary, Bag, Array and OrderedCollection of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java

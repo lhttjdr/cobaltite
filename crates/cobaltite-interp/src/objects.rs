@@ -997,6 +997,12 @@ pub(crate) enum Library {
     Dictionary(Vec<(usize, Option<usize>)>),
     /// A Bag "ofReferences", with its elements, as often as each was added.
     Bag(Vec<usize>),
+    /// An Array "ofReferences", with an element at each index, or none where "atPut" did
+    /// not store one.
+    Array(Vec<Option<usize>>),
+    /// An OrderedCollection "ofReferences", with its elements in order and the capacity it
+    /// was made with.
+    Ordered { elements: Vec<usize>, capacity: usize },
 }
 
 impl Library {
@@ -1007,19 +1013,22 @@ impl Library {
             Library::Class(c) => c,
             Library::Dictionary(_) => DICTIONARY,
             Library::Bag(_) => BAG,
+            Library::Array(_) => ARRAY,
+            Library::Ordered { .. } => ORDERED,
         }
     }
 }
 
 impl<'a> Machine<'a> {
     /// [MF] SET of an object reference to the class object of a class: of one written in COBOL,
-    /// or of CharacterArray, Dictionary, Association or Bag of the class library.
+    /// or of CharacterArray, Dictionary, Association, Bag, Array or OrderedCollection of the
+    /// class library.
     pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result1<()> {
         let object = match self.class(class) {
             Some(c) => self.class_object(c)?,
             None => {
-                let Some(&file) = [CHARACTER_ARRAY, DICTIONARY, ASSOCIATION, BAG].iter().find(|f| **f == class) else {
-                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only CharacterArray, Dictionary, Association and Bag are"));
+                let Some(&file) = [CHARACTER_ARRAY, DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED].iter().find(|f| **f == class) else {
+                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only CharacterArray, Dictionary, Association, Bag, Array and OrderedCollection are"));
                 };
                 let is_it = |o: &Instance| matches!(&o.library, Some(Library::Class(c)) if *c == file);
                 match self.objects.iter().position(is_it) {
@@ -1042,11 +1051,12 @@ impl<'a> Machine<'a> {
             CHARACTER_ARRAY => self.to_character_arrays(invoke, arguments, name),
             DICTIONARY => self.to_dictionaries(invoke, arguments, name),
             BAG => self.to_bags(invoke, arguments, name),
+            ARRAY | ORDERED => self.to_sequences(if class == ARRAY { ARRAY } else { ORDERED }, invoke, arguments, name),
             ASSOCIATION => wrong(format!(
                 "not supported: the method {name:?} of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"
             )),
             _ => wrong(format!(
-                "there is no class {class:?} in this run: of the class library only Base, Behavior, CharacterArray, Dictionary, Association and Bag are executed"
+                "there is no class {class:?} in this run: of the class library only Base, Behavior, CharacterArray, Dictionary, Association, Bag, Array and OrderedCollection are executed"
             )),
         }
     }
@@ -1058,6 +1068,8 @@ impl<'a> Machine<'a> {
             Library::Class(c) => self.to_library_class(c, invoke, arguments, name),
             Library::Dictionary(_) => self.to_dictionary(object, invoke, arguments, name),
             Library::Bag(_) => self.to_bag(object, invoke, arguments, name),
+            Library::Array(_) => self.to_array(object, invoke, arguments, name),
+            Library::Ordered { .. } => self.to_ordered(object, invoke, arguments, name),
         }
     }
 
@@ -1112,6 +1124,12 @@ impl<'a> Machine<'a> {
                 return wrong(format!("not supported: {method:?} of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"));
             }
             (None, None) => {}
+        }
+        // "equal" of a collection compares its elements (clseqn0d), and is not executed from
+        // another collection.
+        let is_collection = |o: Option<usize>| matches!(o.map(|o| &self.objects[o].library), Some(Some(Library::Dictionary(_) | Library::Bag(_) | Library::Array(_) | Library::Ordered { .. })));
+        if is_collection(a) || is_collection(b) {
+            return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
         }
         for o in [a, b].into_iter().flatten() {
             if let Some(class) = self.objects[o].class {
@@ -1360,6 +1378,349 @@ impl<'a> Machine<'a> {
         }
         if !self.objects[object].is_gone {
             self.objects[object].library = Some(Library::Bag(elements));
+        }
+        Ok(invoke.then)
+    }
+}
+
+/// [MF] The file of Array of the class library (clarry00).
+const ARRAY: &str = "array";
+/// [MF] The file of OrderedCollection of the class library (clordc00).
+const ORDERED: &str = "ordrdcll";
+
+/// [MF] What a collection raises, which ends the run, as no exception handler is registered
+/// (20.2.6).
+fn raised<T>(text: String) -> Result1<T> {
+    wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] Array and OrderedCollection: "Returns a new instance of SequencedCollection capable
+    /// of holding lnkSize objects" (clseqn0s). "ofValues" needs a clone of an intrinsic class,
+    /// a class made at run time, which is not executed.
+    fn to_sequences(&mut self, class: &'static str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let which = if class == ARRAY { "Array" } else { "OrderedCollection" };
+        if !name.eq_ignore_ascii_case("ofReferences") {
+            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
+        }
+        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
+        let size = self.size_in("ofReferences", &size.place)?;
+        // "An instance of Array with space for ten elements", which "you can't exceed ... unless
+        // you send it the "grow" message"; the others "grow in size if you add more elements
+        // than initially specified" (7.1).
+        let library = match class {
+            ARRAY => Library::Array(vec![None; size]),
+            _ => Library::Ordered { elements: Vec::new(), capacity: size },
+        };
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+        let made = self.objects.len() - 1;
+        self.give_object("ofReferences", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] An index in PIC S9(9) COMP-5.
+    fn index_in(&self, method: &str, place: &Place) -> Result1<i128> {
+        let is_it = place.size == 4 && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n) == Some(true));
+        if !is_it {
+            return wrong(format!("the method {method:?} takes an index in PIC S9(9) COMP-5, but {} is not described so", place.name));
+        }
+        self.integer(place)
+    }
+
+    /// [MF] The element which an argument has for a collection of objects: not null, as what a
+    /// collection does with null, the class library reference does not tell.
+    fn element_of(&self, method: &str, which: &str, argument: &Argument) -> Result1<usize> {
+        match self.object_of(method, argument)? {
+            Some(o) => Ok(o),
+            None => wrong(format!("not supported: {method:?} of {which} with {}, which is null", argument.place.name)),
+        }
+    }
+
+    /// [MF] Where the first element equal to this one is, by "equal" (7.1).
+    fn position_of(&self, method: &str, all: &[usize], element: usize) -> Result1<Option<usize>> {
+        for (i, &k) in all.iter().enumerate() {
+            if self.are_equal(method, Some(k), Some(element))? {
+                return Ok(Some(i));
+            }
+        }
+        Ok(None)
+    }
+
+    /// [MF] How many elements are equal to this one.
+    fn count_of(&self, method: &str, all: &[usize], element: usize) -> Result1<i32> {
+        let mut n = 0;
+        for &k in all {
+            if self.are_equal(method, Some(k), Some(element))? {
+                n += 1;
+            }
+        }
+        Ok(n)
+    }
+
+    /// [MF] A message to an Array of objects, "an indexed collection of objects" whose "indices
+    /// ... range in value between 1 and the size of the array" (clarry00). An element which
+    /// "atPut" did not store holds what the reference does not tell, so it is not used.
+    fn to_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let Some(Library::Array(mut elements)) = self.objects[object].library.clone() else { unreachable!("it is an Array") };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        let at = |this: &Self, m: &str, a: &Argument, elements: &[Option<usize>]| -> Result1<usize> {
+            let i = this.index_in(m, &a.place)?;
+            match usize::try_from(i) {
+                Ok(i) if (1..=elements.len()).contains(&i) => Ok(i - 1),
+                _ => raised(format!("{} is {i}, which is outside the bounds of the Array, 1 to {}, for {m:?}", a.place.name, elements.len())),
+            }
+        };
+        let stored = |m: &str, elements: &[Option<usize>]| -> Result1<Vec<usize>> {
+            elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
+                Problem::Text(format!("not supported: {m:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"))
+            })
+        };
+        let unstored = |m: &str| wrong::<BlockId>(format!("not supported: {m:?} of an element of an Array which \"atPut\" did not store, as the class library reference does not tell what it holds"));
+        if is("atPut") {
+            // "Store aValue at position anIndex. Raise an exception if anIndex is outside the
+            // bounds of the array" (clarry02).
+            let [index, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+            let i = at(self, "atPut", index, &elements)?;
+            elements[i] = Some(self.element_of("atPut", "an Array", value)?);
+        } else if is("at") || is("first") || is("last") {
+            // "Return the element at index position anIndex. Raise an exception if anIndex is
+            // outside the bounds of the array" (clarry01); "the first element" (clseqn0g) and
+            // "the last element" (clseqn0o), of an Array which has one.
+            let i = match arguments {
+                [index] if is("at") => at(self, "at", index, &elements)?,
+                [] if !is("at") && !elements.is_empty() => if is("first") { 0 } else { elements.len() - 1 },
+                [] if !is("at") => return wrong(format!("not supported: {name:?} of an Array of size 0, as the class library reference does not tell what it does then")),
+                _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "no" })),
+            };
+            let Some(e) = elements[i] else { return unstored(name) };
+            self.give_object(name, invoke, Some(e))?;
+        } else if is("size") {
+            // "Return the number of elements stored within this collection" (clseqn11): the size
+            // of the array, once all of them are stored.
+            no_arguments("size")?;
+            let all = stored("size", &elements)?;
+            let size = i32::try_from(all.len()).map_err(|_| Problem::Text("the Array is too large for \"size\"".into()))?;
+            self.give_integer("size", invoke, size)?;
+        } else if is("includes") || is("occurrencesOf") {
+            // "Return the number of elements anElement is equal to" (clseqn0r); "You can use
+            // "occurrencesOf" and "includes" on indexed collections as well" (7.1).
+            let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            let all = stored(name, &elements)?;
+            let o = self.element_of(name, "an Array", e)?;
+            let n = self.count_of(name, &all, o)?;
+            if is("includes") {
+                self.give_boolean("includes", invoke, n > 0, "PIC 99 COMP-5")?;
+            } else {
+                self.give_integer("occurrencesOf", invoke, n)?;
+            }
+        } else if is("growTo") {
+            // "Cause this Sequenced collection to become larger or smaller according to the
+            // requiredSize parameter" (clseqn0k). What it gives back, the page does not tell.
+            let [size] = arguments else { return wrong("the method \"growTo\" has one parameter".into()) };
+            if let Returning::Item(to) = &invoke.returning {
+                return wrong(format!("not supported: \"growTo\" with {} after RETURNING, as the class library reference does not tell what it gives back", to.name));
+            }
+            let size = self.size_in("growTo", &size.place)?;
+            elements.resize(size, None);
+        } else if is("add") {
+            // "Raise an exception as elements cannot be added to instances of
+            // ArrayedCollection" (clarrd01).
+            return raised("elements cannot be added to an Array with \"add\"".into());
+        } else if is("finalize") {
+            // "but not the objects stored within the collection" (clcoll0n).
+            no_arguments("finalize")?;
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of an Array of the class library"));
+        }
+        if !self.objects[object].is_gone {
+            self.objects[object].library = Some(Library::Array(elements));
+        }
+        Ok(invoke.then)
+    }
+
+    /// [MF] A message to an OrderedCollection of objects, which "manages the storage of
+    /// elements in the order in which they were added" and can "grow dynamically" (clordc00):
+    /// "you can't use "atPut" until you have added elements" (7.1).
+    fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let Some(Library::Ordered { mut elements, capacity }) = self.objects[object].library.clone() else { unreachable!("it is an OrderedCollection") };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let which = "an OrderedCollection";
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        let nothing_back = |m: &str| match &invoke.returning {
+            Returning::Item(to) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {} after RETURNING", to.name)),
+            Returning::Nothing => Ok(()),
+        };
+        let at = |this: &Self, m: &str, a: &Argument, len: usize| -> Result1<usize> {
+            let i = this.index_in(m, &a.place)?;
+            match usize::try_from(i) {
+                Ok(i) if (1..=len).contains(&i) => Ok(i - 1),
+                _ => raised(format!("{} is {i}, which is out of the bounds of the OrderedCollection, 1 to {len}, for {m:?}", a.place.name)),
+            }
+        };
+        let number = |this: &Self, m: &str, a: &Argument, len: usize| -> Result1<usize> {
+            let n = this.size_in(m, &a.place)?;
+            if n > len {
+                return raised(format!("{m:?} of {n} elements of an OrderedCollection which has {len}"));
+            }
+            Ok(n)
+        };
+        if is("add") || is("addLast") || is("addFirst") {
+            // "Add anElement to this Collection" (cldyar01); "Store anElement at the end"
+            // (clordc08) or "at the beginning of this OrderedCollection" (clordc07).
+            let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            nothing_back(name)?;
+            let o = self.element_of(name, which, e)?;
+            if is("addFirst") {
+                elements.insert(0, o);
+            } else {
+                elements.push(o);
+            }
+        } else if is("addAfterIndex") || is("addBeforeIndex") {
+            // "Stores anElement within this OrderedCollection immediately after" or "before the
+            // index position anIndex. Raise an exception if the anIndex is out of bounds"
+            // (clordc02, clordc06).
+            let [e, index] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+            nothing_back(name)?;
+            let i = at(self, name, index, elements.len())?;
+            let o = self.element_of(name, which, e)?;
+            elements.insert(if is("addAfterIndex") { i + 1 } else { i }, o);
+        } else if is("addAfter") || is("addBefore") {
+            // "Store anElement within this OrderedCollection immediately after" or "before the
+            // first occurrence of anElement2. Raise an exception if this collection does not
+            // contain" it (clordc01, clordc05).
+            let [e, e2] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+            nothing_back(name)?;
+            let o = self.element_of(name, which, e)?;
+            let o2 = self.element_of(name, which, e2)?;
+            let Some(i) = self.position_of(name, &elements, o2)? else {
+                return raised(format!("the OrderedCollection does not contain {} for {name:?}", e2.place.name));
+            };
+            elements.insert(if is("addAfter") { i + 1 } else { i }, o);
+        } else if is("after") || is("before") {
+            // "Return the element which appears after" or "before anElement. Raise an exception
+            // if this collection does not contain anElement or if no element occurs" there
+            // (cldyar03, cldyar07).
+            let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            let o = self.element_of(name, which, e)?;
+            let Some(i) = self.position_of(name, &elements, o)? else {
+                return raised(format!("the OrderedCollection does not contain {} for {name:?}", e.place.name));
+            };
+            let found = if is("after") { elements.get(i + 1) } else { i.checked_sub(1).and_then(|k| elements.get(k)) };
+            let Some(&found) = found else {
+                return raised(format!("no element of the OrderedCollection occurs {name} {}", e.place.name));
+            };
+            self.give_object(name, invoke, Some(found))?;
+        } else if is("at") || is("atPut") {
+            // "Return the element at the index position anIndex"; "Store anElement at position
+            // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06).
+            match arguments {
+                [index] if is("at") => {
+                    let i = at(self, "at", index, elements.len())?;
+                    self.give_object("at", invoke, Some(elements[i]))?;
+                }
+                [index, e] if is("atPut") => {
+                    nothing_back("atPut")?;
+                    let i = at(self, "atPut", index, elements.len())?;
+                    elements[i] = self.element_of("atPut", which, e)?;
+                }
+                _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "two" })),
+            }
+        } else if is("first") || is("last") {
+            // "Return the first element" (clseqn0g), "the last element" (clseqn0o).
+            no_arguments(name)?;
+            let found = if is("first") { elements.first() } else { elements.last() };
+            let Some(&found) = found else {
+                return wrong(format!("not supported: {name:?} of an empty OrderedCollection, as the class library reference does not tell what it does then"));
+            };
+            self.give_object(name, invoke, Some(found))?;
+        } else if is("remove") {
+            // "Remove the first occurrrence of anElement within this OrderedCollection. Raise an
+            // exception if this collection does not contain anElement" (cldyar0l).
+            let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
+            nothing_back("remove")?;
+            let o = self.element_of("remove", which, e)?;
+            let Some(i) = self.position_of("remove", &elements, o)? else {
+                return raised(format!("the OrderedCollection does not contain {} for \"remove\"", e.place.name));
+            };
+            elements.remove(i);
+        } else if is("removeAtIndex") {
+            // "Remove the element at index position anIndex. The element that has just been
+            // removed is returned in anElement" (cldyar0n), which does not tell what it does
+            // with an index out of bounds.
+            let [index] = arguments else { return wrong("the method \"removeAtIndex\" has one parameter".into()) };
+            let i = self.index_in("removeAtIndex", &index.place)?;
+            let Some(k) = usize::try_from(i).ok().filter(|k| (1..=elements.len()).contains(k)) else {
+                return wrong(format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then", index.place.name));
+            };
+            let removed = elements.remove(k - 1);
+            self.give_object("removeAtIndex", invoke, Some(removed))?;
+        } else if is("removeFirst") || is("removeLast") {
+            // "Remove the first" or "last aNumber of elements. Raise an exception if there are
+            // fewer than aNumber of elements" (cldyar0o, cldyar0p).
+            let [n] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            nothing_back(name)?;
+            let n = number(self, name, n, elements.len())?;
+            if is("removeFirst") {
+                elements.drain(..n);
+            } else {
+                elements.truncate(elements.len() - n);
+            }
+        } else if is("size") {
+            // "Return the number of elements within this Collection" (cldyar0u).
+            no_arguments("size")?;
+            let size = i32::try_from(elements.len()).map_err(|_| Problem::Text("the OrderedCollection is too large for \"size\"".into()))?;
+            self.give_integer("size", invoke, size)?;
+        } else if is("capacity") {
+            // "Return the number of elements this collection is capable of holding" (cldyar08):
+            // by how much it grows, no page tells.
+            no_arguments("capacity")?;
+            if elements.len() > capacity {
+                return wrong("not supported: \"capacity\" of an OrderedCollection which has grown, as the class library reference does not tell by how much it grows".into());
+            }
+            let size = i32::try_from(capacity).map_err(|_| Problem::Text("the OrderedCollection is too large for \"capacity\"".into()))?;
+            self.give_integer("capacity", invoke, size)?;
+        } else if is("clear") {
+            // "Clears out the contents of the collection, leaving the collection of the same
+            // capacity, but containing no elements" (cldyar09).
+            no_arguments("clear")?;
+            nothing_back("clear")?;
+            if elements.len() > capacity {
+                return wrong("not supported: \"clear\" of an OrderedCollection which has grown, as the class library reference does not tell by how much it grows".into());
+            }
+            elements.clear();
+        } else if is("includes") || is("occurrencesOf") {
+            // "Return the number of elements anElement is equal to" (clseqn0r).
+            let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            let o = self.element_of(name, which, e)?;
+            let n = self.count_of(name, &elements, o)?;
+            if is("includes") {
+                self.give_boolean("includes", invoke, n > 0, "PIC 99 COMP-5")?;
+            } else {
+                self.give_integer("occurrencesOf", invoke, n)?;
+            }
+        } else if is("isEmpty") {
+            // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+            no_arguments("isEmpty")?;
+            self.give_boolean("isEmpty", invoke, elements.is_empty(), "PIC 99 COMP-5")?;
+        } else if is("finalize") {
+            // "but not the objects stored within the collection" (clcoll0n).
+            no_arguments("finalize")?;
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of an OrderedCollection of the class library"));
+        }
+        if !self.objects[object].is_gone {
+            self.objects[object].library = Some(Library::Ordered { elements, capacity });
         }
         Ok(invoke.then)
     }

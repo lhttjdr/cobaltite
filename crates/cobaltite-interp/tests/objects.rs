@@ -533,7 +533,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -752,4 +752,59 @@ fn micro_focus_class_extensions() {
     refused(&[&program, &with_data], mf, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
     let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
     refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
+}
+
+#[test]
+fn micro_focus_array_and_ordered_collection() {
+    // An Array "ofReferences" of two elements, at indices 1 and 2 (clarry00, clarry01, clarry02).
+    let make = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n\
+                INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                MOVE \"cherry\" TO X\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING U\n";
+    let statements = format!(
+        "{make}MOVE 2 TO L\nINVOKE Array \"ofReferences\" USING L RETURNING D\n\
+         MOVE 1 TO L\nINVOKE D \"atPut\" USING L S\nMOVE 2 TO L\nINVOKE D \"atPut\" USING L U\n\
+         INVOKE D \"at\" USING L RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"occurrencesOf\" USING T RETURNING L\nDISPLAY L\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+         INVOKE D \"first\" RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         MOVE 3 TO L\nINVOKE D \"at\" USING L RETURNING A"
+    );
+    assert_eq!(
+        mf_characters(&statements),
+        "cherry.\n+0000000001\n+0000000002\nbanana.\n\
+         L is 3, which is outside the bounds of the Array, 1 to 2, for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let statements = format!("{make}INVOKE Array \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING S");
+    assert_eq!(mf_characters(&statements), "elements cannot be added to an Array with \"add\", so it raises an exception, which ends the run as no exception handler is registered");
+    let statements = format!("{make}INVOKE Array \"ofReferences\" USING I RETURNING D\nINVOKE D \"occurrencesOf\" USING S RETURNING L");
+    assert_eq!(mf_characters(&statements), "not supported: \"occurrencesOf\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+    // An OrderedCollection, in the order of "add", "addFirst", "addLast" and the others
+    // (clordc00, cldyar00).
+    let statements = format!(
+        "{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+         INVOKE D \"add\" USING S\nINVOKE D \"addFirst\" USING U\nINVOKE D \"addLast\" USING T\n\
+         INVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"occurrencesOf\" USING T RETURNING L\nDISPLAY L\n\
+         MOVE 1 TO L\nINVOKE D \"at\" USING L RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"after\" USING U RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"removeFirst\" USING L\nINVOKE D \"first\" RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         MOVE 2 TO L\nINVOKE D \"addBeforeIndex\" USING U L\nINVOKE D \"at\" USING L RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"\n\
+         INVOKE D \"remove\" USING U\nINVOKE D \"includes\" USING U RETURNING R\nDISPLAY R\n\
+         INVOKE D \"capacity\" RETURNING L\nDISPLAY L\nINVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\n\
+         INVOKE D \"remove\" USING U"
+    );
+    assert_eq!(
+        mf_characters(&statements),
+        "+0000000003\n+0000000002\ncherry.\nbanana.\nbanana.\ncherry.\n000\n+0000000006\n000\n\
+         the OrderedCollection does not contain U for \"remove\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    // "you can't use "atPut" until you have added elements" (7.1).
+    let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nMOVE 1 TO L\nINVOKE D \"atPut\" USING L S");
+    assert_eq!(
+        mf_characters(&statements),
+        "L is 1, which is out of the bounds of the OrderedCollection, 1 to 0, for \"atPut\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE D \"first\" RETURNING A");
+    assert_eq!(mf_characters(&statements), "not supported: \"first\" of an empty OrderedCollection, as the class library reference does not tell what it does then");
+    // A collection in a collection would be compared by its own "equal" (clseqn0d).
+    let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE Bag \"ofReferences\" USING I RETURNING A\nINVOKE D \"add\" USING A\nINVOKE D \"includes\" USING A RETURNING R");
+    assert_eq!(mf_characters(&statements), "not supported: \"includes\" of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
 }
