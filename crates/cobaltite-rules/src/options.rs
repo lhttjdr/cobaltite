@@ -1094,19 +1094,27 @@ const MF_DIALECTS: &[(&str, &str)] = &[
         NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM
         RTNCODETYPE"COMP5" RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM
         SWITCHTYPE"3" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // Visual COBOL and Enterprise Developer have no page of them; DIALECT"SAA1" and "SAA2" set these in cyadir of
+    // Server Express 1.0, 2.0 and 2.2 SP1, the same in all three.
+    ("SAA1", r#"NOANS85 AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
+        FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
+        RTNCODESIZE"2" SAA"1" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
+    ("SAA2", r#"AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
+        FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
+        RTNCODESIZE"2" SAA"2" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
 ];
 
-/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P). SAA1 and SAA2 have no page.
+/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P).
 const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
     // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E
     ("RM", "as it does more than its directives, such as LOCK MODE IS AUTOMATIC for all files"),
 ];
 
-/// What NORM sets (HRCDRHCDIR5R).
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
 const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
     IDENTIFIERLEN"62" NOMFCOMMENT NORESEQ SIGN"ACU" TRUNC"ACU""#;
 
+/// What NORM sets (HRCDRHCDIR5R).
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
 
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
@@ -1802,7 +1810,10 @@ mod tests {
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
-        assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
+        // From the lists of Server Express 2.0: both set COMS85 and ODOOSVS, which are refused.
+        assert_eq!(refused("DIALECT\"SAA1\""), [format!("not supported: the option DIALECT\"SAA1\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
+        let saa2 = refused("DIALECT\"SAA2\"");
+        assert!(saa2.len() == 1 && saa2[0].starts_with("not supported: the option DIALECT\"SAA2\", as it sets "), "{saa2:?}");
         // A dialect which is refused changes nothing.
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         s.apply(&Line::Set("DIALECT\"BS2000-OFFLOAD\"".into()), Place::BeforeAll);

@@ -560,7 +560,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
   `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
-  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2` have no page.
+  (GUID-FFB75D4D) says that it does more than its directives. `SAA1` and `SAA2`, from the lists of Server Express, set
+  `COMS85` and `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,
