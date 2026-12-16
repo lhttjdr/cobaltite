@@ -138,6 +138,10 @@ pub struct ParserSettings {
     pub directives_folder: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,
+    /// Options of Pro*COBOL, as `MODE=ANSI`, by where they were given: those of the lowest
+    /// level first (a configuration file, then the command line), in their order within it.
+    /// Only with `sql` Oracle.
+    pub precompiler_options: Vec<Vec<String>>,
     pub dialog_system: DialogSystem,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
@@ -173,6 +177,7 @@ impl Default for ParserSettings {
             directives: Vec::new(),
             directives_folder: String::new(),
             sql: SqlPrecompiler::None,
+            precompiler_options: Vec::new(),
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
             encoding: String::new(),

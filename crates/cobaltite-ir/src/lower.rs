@@ -41,8 +41,8 @@ const MAX_MEMORY: u64 = 1 << 31;
 
 pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
-    /// The SQL is for Pro*COBOL.
-    pub pro_cobol: bool,
+    /// The options of the precompiler, if the SQL is for Pro*COBOL.
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     pub id: sem::ProgramId,
     /// The program which contains it.
     pub outer: Outer<'a>,
@@ -224,7 +224,7 @@ fn program<'a>(
     let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
     let l = lowerer.insert(Lowerer {
         program: p,
-        pro_cobol: model.pro_cobol,
+        oracle: model.pro_cobol.then_some(model.oracle),
         id,
         externals: outer.as_ref().map_or(Vec::new(), |o| o.externals.clone()),
         outer,

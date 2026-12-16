@@ -193,6 +193,20 @@ fn sql_for_some_files() {
 }
 
 #[test]
+fn precompiler_options() {
+    let text = "[source]\nsql = \"oracle\"\nprecompiler-options = [\"MODE=ANSI\"]\n\
+                [[override]]\nfiles = \"old/**\"\nprecompiler-options = [\"MODE=ORACLE\"]\n\
+                [[override]]\nfiles = \"db2/**\"\nsql = \"db2\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.settings_for(Path::new("x/A.cbl")).precompiler_options, [["MODE=ANSI"]]);
+    assert_eq!(p.settings_for(Path::new("x/old/A.cbl")).precompiler_options, [["MODE=ORACLE"]]);
+    assert!(p.settings_for(Path::new("x/db2/A.cbl")).precompiler_options.is_empty());
+    let only_oracle = |t: &str| Config::parse(t).unwrap_err().message.contains("only for sql = \"oracle\"");
+    assert!(only_oracle("[source]\nprecompiler-options = [\"MODE=ANSI\"]\n"));
+    assert!(only_oracle("[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"a\"\nsql = \"db2\"\nprecompiler-options = [\"MODE=ANSI\"]\n"));
+}
+
+#[test]
 fn dialog_system_for_some_files() {
     let text = "[source]\ndialog-system = \"character\"\n[[override]]\nfiles = \"gui/**\"\ndialog-system = \"by-names\"\n";
     let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();

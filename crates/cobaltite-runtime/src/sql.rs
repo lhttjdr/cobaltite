@@ -30,9 +30,9 @@ pub struct Sql<P> {
     pub through: Option<(Box<Descriptor<P>>, bool)>,
     /// Its step in the flow of the program, see `cobaltite_semantics::Flow`.
     pub step: usize,
-    /// For Pro*COBOL, which has the defaults of MODE=ORACLE (Pro*COBOL Programmer's Guide 10.2,
-    /// 14-22), not those of Db2.
-    pub oracle: bool,
+    /// For Pro*COBOL: the options of its precompiler, which tell what it does where Db2 does
+    /// something else (Pro*COBOL Programmer's Guide 10.2, chapter 14).
+    pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -172,7 +172,7 @@ pub struct Cursor<P> {
     /// Another program of the same source declares it.
     pub is_foreign: bool,
     /// An UPDATE or DELETE of the source has CURRENT OF it, which makes Pro*COBOL add FOR UPDATE
-    /// to its query (Pro*COBOL Programmer's Guide 10.2, 3-12).
+    /// to its query (Pro*COBOL Programmer's Guide 10.2, 3-16).
     pub current_of: bool,
 }
 

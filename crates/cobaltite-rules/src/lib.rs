@@ -10,6 +10,7 @@ pub mod directives;
 mod file;
 mod kinds;
 pub mod options;
+pub mod oracle;
 pub mod probe;
 mod run;
 

@@ -5,6 +5,7 @@ use std::path::Path;
 use cobaltite_interp::description::Description;
 use cobaltite_interp::{run, run_in, Described, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_rules::oracle::OracleOptions;
 
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     lowered_for(source, false)
@@ -12,6 +13,11 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
 
 /// `pro_cobol`: the SQL is for Pro*COBOL.
 fn lowered_for(source: &str, pro_cobol: bool) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, pro_cobol.then(OracleOptions::default))
+}
+
+/// For Pro*COBOL with these options, if any.
+fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -22,7 +28,7 @@ fn lowered_for(source: &str, pro_cobol: bool) -> Result<Vec<cobaltite_ir::Progra
     let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol, ..Default::default() });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), oracle: oracle.unwrap_or_default(), ..Default::default() });
     let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -59,11 +65,15 @@ fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described)
 }
 
 fn outcome_for(toml: &str, source: &str, pro_cobol: bool) -> (String, Result<i32, String>, Described) {
+    outcome_with(toml, source, pro_cobol.then(OracleOptions::default))
+}
+
+fn outcome_with(toml: &str, source: &str, oracle: Option<OracleOptions>) -> (String, Result<i32, String>, Described) {
     let mut d = Described::recording(Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).unwrap());
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
-    let programs = lowered_for(source, pro_cobol).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let programs = lowered_with(source, oracle).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
@@ -829,7 +839,7 @@ fn oracle_options() {
     let ok = format!("{} DISPLAY 'A'. {}", option("RELEASE_CURSOR=YES"), option("HOLD_CURSOR = NO"));
     let (out, result, _) = outcome_for("", &source(&ok), true);
     assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
-    refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as it changes what the program does");
+    refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as Pro*COBOL takes CLOSE_ON_COMMIT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-11)");
     let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("ORACA=YES")));
     let errors = lowered(&data).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (ORACA=YES)")), "{errors:?}");
@@ -927,8 +937,8 @@ fn defaults_of_pro_cobol() {
     let twice = format!("{open}{}", answer("OPEN C1", "rows = [['B']]"));
     assert_eq!(oracle(&twice, &format!("{declare} {fetch} SQL{{OPEN C1}}. {fetch} DISPLAY NAME.")), ok("+0000000000+0000000001\n+0000000000+0000000001\nB    \n"));
 
-    // COMMIT and ROLLBACK close only the cursors which are FOR UPDATE or of CURRENT OF (3-10,
-    // 3-11, 5-11); a data definition statement commits (3-10). ROLLBACK TO does not end the
+    // COMMIT and ROLLBACK close only the cursors which are FOR UPDATE or of CURRENT OF (3-11,
+    // 3-12, 5-11); a data definition statement commits (3-11). ROLLBACK TO does not end the
     // transaction (E-56).
     let with = |query: &str, end: &str| {
         format!("SQL{{DECLARE C1 CURSOR FOR {query}}}. SQL{{OPEN C1}}. SQL{{{end}}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME. STOP RUN.
@@ -950,15 +960,80 @@ fn defaults_of_pro_cobol() {
     assert_eq!(oracle(&open, &current_of).1, unknown("COMMIT"));
 
     // A text which is too long is cut, with its length in the indicator and SQLWARN0 and
-    // SQLWARN1 set (4-18, 8-8); without an indicator the manual does not agree with itself.
+    // SQLWARN1 set (4-4, 4-19, 8-9); without an indicator the manual does not agree with itself.
     let long = answer("SELECT NAME ...", "rows = [['ABCDEFG']]");
     assert_eq!(oracle(&long, "SQL{SELECT NAME INTO :NAME:I FROM CUST}. DISPLAY NAME I SQLCODE SQLWARN0."), ok("ABCDE+0007+0000000000W\n"));
     let why = oracle(&long, "SQL{SELECT NAME INTO :NAME FROM CUST}.").1.unwrap_err();
-    assert!(why.contains("not supported") && why.contains("on page 5-5 that this is an error with MODE=ORACLE, on 7-7 that it is not"), "{why}");
+    assert!(why.contains("not supported") && why.contains("on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not"), "{why}");
 
     // NULL without an indicator, with UNSAFE_NULL=NO (14-30).
     let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
     assert_eq!(oracle(&null, get), ok("-000000140522002\n"));
     let why = oracle(&null, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRMC.").1.unwrap_err();
     assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
+}
+
+/// Pro*COBOL with options from outside the source (G 14-3).
+#[test]
+fn precompiler_options() {
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(data, procedure), options(given));
+        (out, result)
+    };
+    let why = |given: &[&str], data: &str, procedure: &str| lowered_with(&program(data, procedure), options(given)).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let ansi = ["MODE=ANSI"];
+    let section = |inside: &str, outside: &str| {
+        format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{inside}\nEXEC SQL END DECLARE SECTION END-EXEC.\n{outside}")
+    };
+    let (code, state, hosts) = ("01 SQLCODE PIC S9(9) COMP.", "01 SQLSTATE PIC X(5).", "01 NAME PIC X(5). 01 I PIC S9(4) COMP.");
+    let declared = section(&format!("{code} {state} {hosts}"), "");
+
+    // END_OF_FETCH=100 (14-14), in SQLCODE and SQLSTATE of the Declare Section (Table 8-5 on 8-28).
+    let get = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE SQLSTATE.";
+    let none = answer("SELECT NAME ...", "rows = []");
+    assert_eq!(run(&ansi, &none, &declared, get), ok("+00000010002000\n"));
+    // SQLCODE outside the Declare Section is not one with SQLSTATE in it; with DECLARE_SECTION=NO
+    // all count as in it.
+    let code_outside = section(&format!("{state} {hosts}"), code);
+    assert_eq!(run(&ansi, &none, &code_outside, get), ok("+00000000002000\n"));
+    assert_eq!(run(&["MODE=ANSI", "DECLARE_SECTION=NO"], &none, &code_outside, get), ok("+00000010002000\n"));
+    // A text which is too long is cut without an indicator (5-5).
+    let long = answer("SELECT NAME ...", "rows = [['ABCDEFG']]");
+    assert_eq!(run(&ansi, &long, &declared, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY NAME SQLCODE SQLSTATE."), ok("ABCDE+00000000001004\n"));
+    // COMMIT closes all cursors (CLOSE_ON_COMMIT=YES, 14-11).
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
+    let commit = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{COMMIT}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    assert_eq!(run(&ansi, &open, &declared, commit).1, Err("whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME".into()));
+    assert_eq!(run(&["MODE=ANSI", "CLOSE_ON_COMMIT=NO"], &open, &declared, commit), ok("A    \n"));
+    // An open cursor must be closed before it is opened again, and what happens if not is not told (5-11).
+    let twice = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{OPEN C1}. DISPLAY SQLCODE SQLSTATE.";
+    assert_eq!(run(&ansi, &open, &declared, twice).1, Err("the cursor C1 is open already, and what happens then is not supported".into()));
+
+    // Host variables only from the Declare Section (2-15).
+    let outside = section(&format!("{code} {state}"), hosts);
+    let text = why(&ansi, &outside, get);
+    assert!(text.contains("the host variable NAME, which is not declared in a Declare Section, while DECLARE_SECTION=YES"), "{text}");
+    assert_eq!(run(&["MODE=ANSI", "DECLARE_SECTION=NO"], &none, &outside, get), ok("+00000010002000\n"));
+    // What Table 8-5 does not support, and what the manual does not agree on.
+    let text = why(&ansi, &section(&format!("{code} {state} {hosts}"), SQLCA), get);
+    assert!(text.contains("both SQLCODE and the SQLCA"), "{text}");
+    let text = why(&ansi, &section(hosts, ""), "SQL{SELECT NAME INTO :NAME FROM CUST}.");
+    assert!(text.contains("declares none of SQLCODE, SQLSTATE and SQLCA"), "{text}");
+    let text = why(&["MODE=ANSI14"], &declared, get);
+    assert!(text.contains("SQLSTATE with MODE=ANSI14"), "{text}");
+
+    // UNSAFE_NULL=YES leaves a NULL without an indicator as it is (5-4).
+    let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    let (_, result, _) = outcome_with(&null, &source("SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY NAME."), options(&["UNSAFE_NULL=YES"]));
+    let text = result.unwrap_err();
+    assert!(text.contains("UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)"), "{text}");
 }

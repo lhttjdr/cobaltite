@@ -33,11 +33,15 @@ reading the code.
 
 Precompiler options:
 
-1. None can be set; only `--sql oracle` exists, and `not-found` of a description stands for END_OF_FETCH. Those which
-   change what a program does: MODE (G 14-22), END_OF_FETCH (14-14), CLOSE_ON_COMMIT (14-11), DECLARE_SECTION
-   (14-13), VARCHAR (14-31), PICX (14-25), UNSAFE_NULL (14-30), SELECT_ERROR (14-27), DYNAMIC and TYPE_CODE
-   (14-14, 14-29), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9), DEFINE (14-14), COMMON_PARSER (11.1 and
-   later). Their defaults are not all followed either, see 13 to 18. **run**
+1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE and UNSAFE_NULL are
+   taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with the
+   status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28). Not yet: VARCHAR (14-31), PICX (14-25),
+   SELECT_ERROR (14-27), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9, Table 8-6), DEFINE (14-14),
+   COMMON_PARSER (11.1 and later); they are refused. With MODE=ANSI14 the manual says on 3-11 and 3-12 that COMMIT
+   and ROLLBACK close all cursors, but Table 14-1 that CLOSE_ON_COMMIT is NO: they may be closed. With ANSI14, 8-2
+   says that SQLSTATE is not supported, Table 8-5 that it is a status variable: refused. What OPEN of an open
+   cursor does with MODE=ANSI is not told (5-11): refused. A compiled program refuses what would not be known, as
+   a NULL with UNSAFE_NULL=YES (5-4). **run**
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
@@ -57,16 +61,19 @@ Declarations and host variables:
 8. An indicator which is a group, for a host variable which is a group, is refused; so is one elementary indicator
    table for a table of groups, or fewer indicators than items (G 4-20, 7-15). **run**
 9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
-   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-18, 8-8). Without an indicator the program is refused when it happens: the
-   manual says on 5-5 that this is an error with MODE=ORACLE, on 7-7 that there is no error but a warning, and on 7-14
-   that it is no error with DBMS=V7 or V8. A number too large, and a text for `PIC N`, are still errors of the
+   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
+   manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4
+   that it is no error with DBMS=V7 or V8. With MODE=ANSI, ANSI14 and ANSI13 it is cut without an error, and
+   SQLSTATE is 01004 (G 5-5, Table 8-4 on 8-23). A number too large, and a text for `PIC N`, are still errors of the
    description. No answer can set `SQLWARN` (G 8-8). **run**
-10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-14,
+10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
     UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
     ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
 11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
     NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
-    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). **run**
+    (G 8-17). `PIC N` values of input are read as UTF-8 (to check). With MODE=ORACLE an SQLCODE of its own,
+    without the SQLCA, is taken as the status variable, which the manual does not say: with MODE=ORACLE "you use
+    SQLCODE, declared by including SQLCA" (G 2-8). **run**
 
 Statements:
 
@@ -81,12 +88,13 @@ Statements:
     THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
-    with MODE=ORACLE and CLOSE_ON_COMMIT=NO (G 3-10, 3-11, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
-    RENAME, REVOKE and TRUNCATE, also when they fail (G 3-10, E-57, Table 2-1). A FETCH of such a cursor then needs
+    with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
+    RENAME, REVOKE and TRUNCATE, also when they fail (G 3-11, E-57, Table 2-1). A FETCH of such a cursor then needs
     an answer. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart.
-15. Done: OPEN of an open cursor opens it again (G 14-22, 5-10).
-16. Done: the end of the rows is SQLCODE +1403 with `--sql oracle`, unless the description says `not-found` (G 14-14).
-17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6, 8-8).
+15. Done: OPEN of an open cursor opens it again, except with MODE=ANSI (G 14-22, 5-11).
+16. Done: the end of the rows is SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description
+    says `not-found` (G 14-14).
+17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6).
 18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
 19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
 20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file

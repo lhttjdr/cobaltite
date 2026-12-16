@@ -271,3 +271,29 @@ fn started_tasks_of_a_project() {
     let (code, out, messages) = p.run(&["run", "--project", ".", "--input", "in.toml", "p.cob", "q.cob"]);
     assert_eq!((code, out.as_str()), (0, "EXEC CICS START TRANSID('CU09')\nfirst\nsecond\n"), "{messages}");
 }
+
+/// END_OF_FETCH of Pro*COBOL from the command line, and from a project, where the command line
+/// comes after it.
+#[test]
+fn precompiler_options() {
+    let p = Place::new("precompiler-options");
+    p.write(
+        "p.cob",
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
+         01 NAME PIC X(5).\n01 C PIC -(9)9.\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :NAME FROM CUST END-EXEC.\n\
+         MOVE SQLCODE TO C.\n    DISPLAY C.\n",
+    );
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = []\n");
+    let run = |more: &[&str]| p.run(&[&["run", "--format", "FREE", "--preprocess", "--sql", "oracle", "--input", "in.toml"], more, &["p.cob"]].concat());
+    assert_eq!(run(&[]), (0, "      1403\n".into(), String::new()));
+    assert_eq!(run(&["--precompiler-option", "END_OF_FETCH=100"]), (0, "       100\n".into(), String::new()));
+    let (code, _, messages) = run(&["--precompiler-option", "END_OF_FETCH=99"]);
+    assert!(code == 2 && messages.contains("END_OF_FETCH=99 is neither 100 nor 1403"), "{messages}");
+    let (code, _, messages) = p.run(&["run", "--precompiler-option", "MODE=ANSI", "p.cob"]);
+    assert!(code == 2 && messages.contains("--precompiler-option is only for --sql oracle"), "{messages}");
+
+    p.write("cobaltite.toml", "[source]\nformat = \"free\"\nsql = \"oracle\"\nprecompiler-options = [\"END_OF_FETCH=100\"]\n[copybooks]\nexpand = true\n");
+    let project = |more: &[&str]| p.run(&[&["run", "--project", ".", "--input", "in.toml"], more, &["p.cob"]].concat());
+    assert_eq!(project(&[]), (0, "       100\n".into(), String::new()));
+    assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
+}
