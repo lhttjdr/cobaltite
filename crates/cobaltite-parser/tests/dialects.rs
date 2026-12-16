@@ -749,12 +749,15 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
         ("DISPLAY A. NOTE THAT THIS, 1 + 2, IS NOT CODE.", "NOTE"),
         ("NOTE ALL OF THIS IS A COMMENT. DISPLAY A.", "NOTE"),
         ("SERVICE RELOAD A.", "SERVICE"),
-        ("WRITE R AFTER POSITIONING 1.", "POSITIONING"),
+        ("WRITE R AFTER POSITIONING 1 LINES.", "POSITIONING"),
     ];
     for (statements, word) in cases {
         assert_eq!(with("", statements), [word], "{statements}");
         assert_eq!(with("$SET OSVS\n", statements), [""; 0], "{statements}");
     }
+    // POSITIONING only after AFTER and with LINES (HRLHLHPDFC32IMG).
+    assert_eq!(with("$SET OSVS\n", "WRITE R AFTER POSITIONING 1."), ["POSITIONING"]);
+    assert_eq!(with("$SET OSVS\n", "WRITE R BEFORE POSITIONING 1 LINES."), ["POSITIONING"]);
     // DOSVS does not reserve DISP, VSC2"3" not EXAMINE; VSC2 alone is VSC2"4".
     assert_eq!(with("$SET DOSVS\n", "CLOSE F WITH DISP."), ["DISP"]);
     assert_eq!(with("$SET DOSVS\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
@@ -1453,14 +1456,16 @@ fn flags_of_micro_focus_on_what_is_left_out() {
     assert_eq!(with(osvs, "05 B PIC 9", "05 PIC 9"), ["05"]);
     assert_eq!(with(vsc2, "05 B PIC 9", "05 PIC 9"), [""; 0]);
     // Micro Focus: no header of the identification division, data division, file section or
-    // FILE-CONTROL, no PROGRAM-ID, no USE in a declarative section.
+    // FILE-CONTROL, no PROGRAM-ID.
     assert_eq!(with(vsc2, "IDENTIFICATION DIVISION. ", ""), ["PROGRAM-ID"]);
     assert_eq!(with(vsc2, "IDENTIFICATION DIVISION. PROGRAM-ID. P.\n", ""), ["ENVIRONMENT"]);
     assert_eq!(with(vsc2, "PROGRAM-ID. P.\n", ""), ["."]);
     assert_eq!(with(vsc2, "FILE-CONTROL. ", ""), ["."]);
     assert_eq!(with(vsc2, "DATA DIVISION. ", ""), ["."]);
     assert_eq!(with(vsc2, "FILE SECTION. ", ""), ["."]);
-    assert_eq!(with(vsc2, " USE AFTER ERROR PROCEDURE ON F.", ""), ["."]);
+    // No USE in a declarative section: VS COBOL II and Micro Focus by the rule of HRLHLHPDF601.
+    assert_eq!(with(vsc2, " USE AFTER ERROR PROCEDURE ON F.", ""), [""; 0]);
+    assert_eq!(with(osvs, " USE AFTER ERROR PROCEDURE ON F.", ""), ["."]);
     // VS COBOL II 1.0 has scope terminators only after conditional phrases; 1.0 and 2.0 have
     // no NOT phrases, CLASS nor SYMBOLIC CHARACTERS.
     let first = "$SET VSC2\"1\" FLAG\"VSC2\" FLAGAS\"S\"\n";
@@ -1944,6 +1949,20 @@ fn flags_of_micro_focus_by_icons_on_declaratives() {
     assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.")), [""; 0]);
     assert_eq!(flagged(&format!("{declaratives}MAIN.")), ["ANS85"]);
     assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.\nDISPLAY \"A\".\nN SECTION.\nNEXT-ONE.")), [""; 0]);
+    // Paragraphs before the first section are in the same box, with or without declaratives;
+    // paragraphs alone are format 2.
+    assert_eq!(flagged("MAIN.\nDISPLAY \"A\".\nM SECTION.\nNEXT-ONE."), ["ANS85"]);
+    assert_eq!(flagged("MAIN.\nDISPLAY \"A\".\nNEXT-ONE."), [""; 0]);
+    assert_eq!(flagged("M SECTION.\nMAIN.\nDISPLAY \"A\"."), [""; 0]);
+    // A declarative section without its USE sentence, VSC2 and MF by the rule of HRLHLHPDF601.
+    let without_use = "DECLARATIVES.\nDECL SECTION.\nDISPLAY \"D\".\nEND DECLARATIVES.\nM SECTION.\nMAIN.";
+    assert_eq!(flagged(without_use), ["ANS85", "ISO2002"]);
+    let flag = |f: &str| {
+        let source = format!("$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nPROCEDURE DIVISION.\n{without_use}\nSTOP RUN.\n");
+        objections(&source, "MF")
+    };
+    assert_eq!(flag("VSC2"), [""; 0]);
+    assert_ne!(flag("OSVS"), [""; 0]);
     let without_header = "DECLARATIVES.\nUSE AFTER STANDARD ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\nM SECTION.\nMAIN.";
     assert_eq!(flagged(without_header), ["ANS85", "ISO2002"]);
     let source = format!("$SET FLAG\"ANS85\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nPROCEDURE DIVISION.\n{without_header}\nSTOP RUN.\n");

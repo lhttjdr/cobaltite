@@ -419,25 +419,6 @@ no longer reserved is reported. Left out:
   something makes that an extension, but one on a sentence which forbids something makes the restriction that
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
-- `RETURNING` in format 1 of the header of the procedure division (GUID-429DB6B2, page HRLHLHDPF602 of Enterprise
-  Developer 11.0; the same image in 3.0 to 11.0): enlarged three times, its box reads `RM`, `ENTCOBOL`, `VSC2*`,
-  `OSVS`, `OS390` and `MVS`. `RM` and `MVS` are no icons of the notation (HRLHLHNOTN), and the rules of the same
-  page give `RETURNING` in a program, method or prototype the icons `ISO2002`, `MF`, `NET` and `JVM`. So the grammar
-  gives it no `FLAG` term; which of the two is meant is not settled. The English pages and `lrpdf603.gif` of Object
-  COBOL 4.1 (not downloaded) are the next places to look.
-- Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
-  so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
-  boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
-  first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
-  and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
-- `WRITE ... AFTER POSITIONING` (HRLHLHPDFC32IMG of Enterprise Developer 11.0, icon `OSVS`): only after `AFTER`,
-  and only with an identifier or an integer and `LINES`. `writeStatement` takes `POSITIONING` after `BEFORE` too,
-  and with `PAGE`, `TAB`, `FORMFEED` and a mnemonic name. Whether OS/VS COBOL itself allows more is not settled;
-  only Micro Focus with `OSVS`, `DOSVS` or `VSC2"1"`/`"2"` reaches it.
-- A declarative section without its `USE` sentence: the box of HRLHLHPDF601IMG has `MF` only, but the rule of
-  the same page has `VSC2` and `MF` (a declarative section need not have a declarative sentence).
-  `omittedUseSentence` follows the diagram (`%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)`); by the rule it would
-  lose `FLAGVSC2`. Which one is right is not settled.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

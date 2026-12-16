@@ -3304,12 +3304,15 @@ end
 def procedureDivision =
     header
 
-    [declaratives sectionsAfterDeclaratives]
-
     # Leading sentences and paragraphs are taken whether there are sections or not. Sentences before
-    # a paragraph are ISO2002, OSVS, VSC2 and MF (HRLHLHPDF601, HRLHLHPDF602).
-    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
-    (paragraph)*
+    # a paragraph are ISO2002, OSVS, VSC2 and MF (HRLHLHPDF601, HRLHLHPDF602), and so are paragraphs
+    # before the first section (HRLHLHPDF601).
+    ( declaratives sectionsAfterDeclaratives
+      [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
+      (paragraph)*
+    | [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
+      [ (paragraph)+ paragraphsBeforeSections ]
+    )
     (section)*
 
 
@@ -3404,7 +3407,7 @@ end
 private def %nokeywords procedureDivisionBodyWithoutHeader =
     [declaratives sectionsAfterDeclaratives]
     ( (sentence)+ (paragraph)* (section)*
-    | (paragraph)+ (section)*
+    | (paragraph)+ paragraphsBeforeSections (section)*
     | (section)+
     )
 end
@@ -3450,6 +3453,13 @@ private def sectionsAfterDeclaratives =
     [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) %at (sentence | paragraph) ]
 end
 
+# Paragraphs before the first section are in the same box of HRLHLHPDF601IMG (and lrpdf601.gif of
+# 3.0 and 4.0), which is not within the brackets of DECLARATIVES. A procedure division of paragraphs
+# alone is format 2, of the standard of 1974. Reported at the word before the first section.
+private def paragraphsBeforeSections =
+    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) %at (sectionName SECTION) ]
+end
+
 def declarativeSection =
     # The segment number as in a section (HRLHLHPDF601, HRLHLHDEBU04).
     ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
@@ -3467,9 +3477,10 @@ def declarativeSection =
     (paragraph)*
 end
 
-# [MF] A declarative section without its USE sentence is Micro Focus (HRLHLHPDF601 of Enterprise
-# Developer 11.0).
-private def omittedUseSentence = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at [eof] end
+# [MF] A declarative section without its USE sentence is VS COBOL II and Micro Focus: the rule of
+# HRLHLHPDF601 has the icons VSC2 and MF, as in Object COBOL 4.1, Net Express 3.0 to 4.0 and Server
+# Express 2.0 and 4.0, while the box of its diagram has MF alone.
+private def omittedUseSentence = %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) %at [eof] end
 
 # Without the period, a segment number which is the name of a constant cannot be told from the
 # name of the paragraph after the header, as in `S SECTION FIRST-ONE DISPLAY A.`: a name there
@@ -6691,7 +6702,10 @@ def writeStatement =
     [%only(MF) KEY (literal | identifier)]      # [MF JVM COBOL] of a dictionary, GUID-9F37A708
     ilePhrases
 
-    [ (AFTER | BEFORE) [ADVANCING | %except(MF OSVS DOSVS VSC2<3 FLAGVSC2 ICONOSVS) POSITIONING]
+    # [MF] POSITIONING only as AFTER POSITIONING with a number of lines (HRLHLHPDFC32IMG, icon OSVS;
+    # "AFTER POSITIONING" in the WRITE rules of Object COBOL 4.1 and Net Express 3.0 to 4.0).
+    [ AFTER (%except(MF OSVS DOSVS VSC2<3 FLAGVSC2 ICONOSVS) POSITIONING) (identifier | integer) LINES
+    | (AFTER | BEFORE) [ADVANCING | %except(MF FLAGVSC2 ICONOSVS) POSITIONING]
       ( %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TAB                 # *MF
       | %except(IBM ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FORMFEED            # *MF
 
