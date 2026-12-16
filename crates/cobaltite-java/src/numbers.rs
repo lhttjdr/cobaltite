@@ -2,7 +2,7 @@
 //! else is a `BigDecimal`. Digits are cut off only where the value can have
 //! too many of them.
 
-use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place};
+use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place, Precision};
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 
 use crate::areas::assigned;
@@ -262,14 +262,14 @@ pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
     }
     // There is one more negative number than positive ones.
     let max = match (n.repr, size) {
-        (Repr::Native { .. } | Repr::Integer { .. }, 8) if !n.signed => return None,
-        (Repr::Native { .. } | Repr::Integer { .. }, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
+        (Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }, 8) if !n.signed => return None,
+        (Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }, _) => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
         _ => power(n.digits) - 1,
     };
     let kind = match n.repr {
         _ if n.scale > 0 => Type::Big,
-        Repr::Native { .. } | Repr::Integer { .. } if n.signed && size == 4 => Type::Int,
-        Repr::Native { .. } | Repr::Integer { .. } if n.signed && size == 8 => Type::Long,
+        Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } if n.signed && size == 4 => Type::Int,
+        Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } if n.signed && size == 8 => Type::Long,
         _ => Type::holding(max),
     };
     Some((kind, max))
@@ -388,7 +388,30 @@ pub(crate) fn limited(n: Num, integer: u32) -> Num {
     Num::new(code, PRIMARY, Type::Big, power(integer + n.scale) - 1, n.scale, n.can_be_negative)
 }
 
+/// From this a number can have more than 40 digits, which Micro Focus cuts off.
+const FORTY_DIGITS_FROM: u128 = 10u128.pow(38);
+
 impl Translator<'_> {
+    /// Micro Focus with ARITHMETIC"MF": as exact as GnuCOBOL, but with at most 40 digits from
+    /// the first one which is not zero, also in a quotient (`cobaltite_runtime::Forty`).
+    pub(crate) fn is_forty(&self) -> bool {
+        self.ir.rules.precision == Precision::Forty
+    }
+
+    /// Whether all digits of sums and products are kept: by the rules of GnuCOBOL, and of
+    /// Micro Focus up to 40 of them.
+    pub(crate) fn keeps_digits(&self) -> bool {
+        self.ir.rules.is_exact() || self.is_forty()
+    }
+
+    /// The first 40 digits of what can have more of them.
+    fn within_forty(&self, n: Num) -> Num {
+        if !self.is_forty() || n.max < FORTY_DIGITS_FROM || n.literal.is_some() {
+            return n;
+        }
+        Num::new(format!("Cobol.forty({})", n.big()), PRIMARY, Type::Big, n.max, n.scale, n.can_be_negative)
+    }
+
     pub fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
         match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
             Some((n, (kind, max))) => Ok((n, kind, max)),
@@ -437,9 +460,12 @@ impl Translator<'_> {
         if operator == Operator::Power {
             return Ok(of_floating(self.power(left, right)?));
         }
+        if operator == Operator::Divide && self.is_forty() {
+            return Ok(of_floating(self.exact(e)?));
+        }
         let (a, mut b) = (self.number(left)?, self.number(right)?);
         let decimals = match operator {
-            _ if !self.ir.rules.is_exact() => form.decimals,
+            _ if !self.keeps_digits() => form.decimals,
             Operator::Divide => {
                 let of = |e: &Expression| decimals_of(e, self.value_decimals);
                 let all = of(left).zip(of(right)).map(|(a, b)| decimals_of_exact_quotient(a, b) as u32);
@@ -457,7 +483,7 @@ impl Translator<'_> {
             let code = format!("Functions.divisor({})", b.argument());
             b = Num { code, precedence: PRIMARY, kind: Type::Big, literal: None, ..b };
         }
-        let result = self.computed(operator, a, b, decimals);
+        let result = self.within_forty(self.computed(operator, a, b, decimals));
         Ok(if has_any_size { limited(result, form.integer) } else { result })
     }
 
@@ -489,7 +515,9 @@ impl Translator<'_> {
     /// A `BigDecimal` which has just the decimals that COBOL computes it with,
     /// also those which are zero: how many a quotient has depends on them.
     pub fn exact(&mut self, e: &Expression) -> Result<String> {
-        if let Some(decimals) = decimals_of(e, self.value_decimals) {
+        // A quotient of Micro Focus has its digits whatever the decimals are.
+        let decimals = decimals_of(e, self.value_decimals).filter(|_| !(self.is_forty() && has_division(e)));
+        if let Some(decimals) = decimals {
             let n = self.number(e)?;
             let has_them = match n.literal {
                 Some(n) => n.scale == decimals && (decimals == 0 || !n.is_zero()),
@@ -503,13 +531,18 @@ impl Translator<'_> {
             Expression::Negate(e) => format!("{}.negate()", self.exact(e)?),
             Expression::Binary { operator, left, right, .. } => {
                 let (a, b) = (self.exact(left)?, self.exact(right)?);
+                let b = if *operator == Operator::Divide && self.catches_zero && !is_not_zero(right) { format!("Functions.divisor({b})") } else { b };
+                let forty = self.is_forty();
                 match operator {
+                    _ if forty && *operator != Operator::Divide && *operator != Operator::Power => {
+                        let method = [(Operator::Add, "add"), (Operator::Subtract, "subtract"), (Operator::Multiply, "multiply")];
+                        let method = method.iter().find(|m| m.0 == *operator).expect("one of them").1;
+                        format!("Cobol.forty({a}.{method}({b}))")
+                    }
                     Operator::Add => format!("{a}.add({b})"),
                     Operator::Subtract => format!("{a}.subtract({b})"),
                     Operator::Multiply => format!("{a}.multiply({b})"),
-                    Operator::Divide if self.catches_zero && !is_not_zero(right) => {
-                        format!("Cobol.quotient({a}, Functions.divisor({b}))")
-                    }
+                    Operator::Divide if forty => format!("Cobol.fortyQuotient({a}, {b})"),
                     Operator::Divide => format!("Cobol.quotient({a}, {b})"),
                     Operator::Power => self.power(left, right)?,
                 }
@@ -528,10 +561,12 @@ impl Translator<'_> {
                 let of = |method: &str| all.iter().cloned().reduce(|a, b| format!("{a}.{method}({b})")).unwrap_or_default();
                 match f.function {
                     NumberFunction::Absolute => format!("{}.abs()", all[0]),
+                    NumberFunction::Sum if self.is_forty() => all.iter().cloned().reduce(|a, b| format!("Cobol.forty({a}.add({b}))")).unwrap_or_default(),
                     NumberFunction::Sum => of("add"),
                     // If some are the same it is the first of them, as in COBOL.
                     NumberFunction::Maximum => of("max"),
                     NumberFunction::Minimum => of("min"),
+                    NumberFunction::Range if self.is_forty() => format!("Cobol.forty({}.subtract({}))", of("max"), of("min")),
                     NumberFunction::Range => format!("{}.subtract({})", of("max"), of("min")),
                     NumberFunction::Remainder => format!("Functions.remainder({}, {})", all[0], all[1]),
                     _ => self.number(e)?.code,
@@ -545,7 +580,7 @@ impl Translator<'_> {
     /// `divides`: by that value, or the value itself.
     pub fn exact_value(&mut self, e: &Expression, divides: bool) -> Result<Option<Num>> {
         self.value_is_exact = false;
-        if !self.ir.rules.is_exact() || self.value_decimals.is_some() || !(divides || self.has_floating(e)) {
+        if !self.keeps_digits() || self.value_decimals.is_some() || !(divides || self.has_floating(e)) {
             return Ok(None);
         }
         let n = of_floating(self.exact(e)?);
@@ -679,17 +714,20 @@ impl Translator<'_> {
         }
         let scale = n.scale as u32;
         let mut v = if rounded { value.with_scale(scale, true) } else { value };
-        if v.can_be_negative && !n.signed {
+        // COMP-5 of Micro Focus keeps the last bytes of a number with its sign,
+        // which one without a sign reads as a large number.
+        let is_wrapped = matches!(n.repr, Repr::Wrapped { .. });
+        if v.can_be_negative && !n.signed && !is_wrapped {
             self.note(format!("{} has no sign, so a negative number loses it here", p.name));
             v.code = if v.kind == Type::Big { format!("{}.abs()", v.primary()) } else { format!("Math.abs({})", v.code) };
             v.precedence = PRIMARY;
         }
         let largest = v.max_with(scale);
-        let overflows = largest > max;
+        let overflows = largest > max || is_wrapped && v.can_be_negative && !n.signed;
         if overflows {
             self.note(format!("{} can lose the first digits of a large number here", p.name));
         }
-        if overflows && is_native(&n) {
+        if overflows && (is_native(&n) || is_wrapped) {
             return match (v.kind, p.size) {
                 _ if n.signed && kind == Type::Big => Ok(format!("Cobol.lowestBytes({}, {scale}, {})", v.big(), p.size)),
                 (Type::Int, 4) | (Type::Long, 8) if n.signed => Ok(v.code),
@@ -789,5 +827,16 @@ impl Translator<'_> {
             }
         }
         Ok(assigned(&target, &code))
+    }
+}
+
+/// Whether there is a division in it, also by a literal.
+fn has_division(e: &Expression) -> bool {
+    match e {
+        Expression::Negate(e) => has_division(e),
+        Expression::Binary { operator: Operator::Divide, .. } => true,
+        Expression::Binary { left, right, .. } => has_division(left) || has_division(right),
+        Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::One(e) if has_division(e))),
+        _ => false,
     }
 }

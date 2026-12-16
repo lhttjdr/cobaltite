@@ -616,7 +616,12 @@ impl<'a> Translator<'a> {
         for i in self.program.own_indexes.clone() {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
-                    let first = if self.ir.rules.first_value == FirstValue::Initialized { " = 1" } else { "" };
+                    // With spaces, the four bytes are 0x20 in any order.
+                    let first = match self.ir.rules.first_value {
+                        FirstValue::Initialized => " = 1",
+                        FirstValue::Spaces => " = 0x20202020",
+                        FirstValue::LowValues => "",
+                    };
                     fields.push(format!("    private int {name}{first};"));
                 }
             }

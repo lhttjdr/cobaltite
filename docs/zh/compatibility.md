@@ -688,7 +688,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC` 和 `--dialect ISO:1985` 的几乎全部规则。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.data-without-value = "spaces"`：参见 [todo.md](../todo.md#translating-to-java)。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.files.line-sequential = "micro-focus"`：参见 [todo.md](../todo.md#translating-to-java)。
 
 | | 状态 |
 | --- | --- |

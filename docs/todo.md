@@ -276,6 +276,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
   RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
   (`crates/cobaltite-java/src/calls.rs`). The system area of Micro Focus could be a field of each program.
+- Files by the rules of Micro Focus are refused: `run.files.length-of-record = "micro-focus"`
+  and `run.files.line-sequential = "micro-focus"` (`crates/cobaltite-java/src/rules.rs`).
 
 ## Before publishing
 
