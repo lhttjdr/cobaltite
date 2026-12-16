@@ -834,3 +834,70 @@ fn oracle_options() {
     let errors = lowered(&data).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (ORACA=YES)")), "{errors:?}");
 }
+
+/// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
+/// command line: the programs, or why they are refused, and the remarks.
+fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<Vec<cobaltite_ir::Program>, Vec<String>>, Vec<String>) {
+    let config = ParserConfig { format: SourceFormat::FREE, defines: defines.iter().map(|d| d.to_string()).collect(), ..Default::default() };
+    let source = source(procedure);
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { pro_cobol, ..Default::default() });
+    let remarks = model.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).collect();
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    (lowered, remarks)
+}
+
+/// EXEC ORACLE DEFINE, IFDEF, IFNDEF, ELSE and ENDIF (G 2-18).
+#[test]
+fn conditional_precompilation() {
+    let exec = |s: &str| format!("\nEXEC ORACLE {s} END-EXEC.\n");
+    let procedure = [
+        exec("DEFINE A"),
+        exec("IFDEF A"),
+        "DISPLAY 'A'.".into(),
+        exec("ELSE"),
+        "DISPLAY 'NOT A'.".into(),
+        exec("ENDIF"),
+        exec("IFNDEF b"),
+        "DISPLAY 'NOT B'.".into(),
+        exec("ENDIF"),
+        exec("IFDEF SITE2"),
+        exec("IFDEF UNIX"),
+        "not even COBOL".into(),
+        exec("ENDIF"),
+        exec("ENDIF"),
+        exec("IFDEF C"),
+        "DISPLAY 'C'.".into(),
+        exec("ENDIF"),
+    ]
+    .concat();
+    let run = |programs: Vec<cobaltite_ir::Program>| {
+        let mut d = Described::recording(Description::parse("format = 1\n", "in.toml", Path::new("")).unwrap());
+        let mut out = Vec::new();
+        let now = || panic!("the time of the computer is not asked for");
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+        run_in(&programs, world).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    let (programs, remarks) = conditional(&procedure, true, &[]);
+    assert_eq!(run(programs.unwrap()), "A\nNOT B\n");
+    // UNIX is in a branch which does not count.
+    assert_eq!(remarks, ["EXEC ORACLE IFDEF and IFNDEF take B, SITE2, C as not defined, as neither the program nor --define defines them"]);
+    let (programs, remarks) = conditional(&procedure, true, &["c"]);
+    assert_eq!(run(programs.unwrap()), "A\nNOT B\nC\n");
+    assert_eq!(remarks.len(), 1);
+
+    let unix = format!("{}DISPLAY 'UNIX'.{}", exec("IFDEF UNIX"), exec("ENDIF"));
+    let errors = conditional(&unix, true, &[]).0.unwrap_err();
+    let why = "not supported: EXEC ORACLE IFDEF UNIX END-EXEC, as it is not known whether Pro*COBOL defines UNIX itself where it is installed; give --define UNIX if it does";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    let (programs, remarks) = conditional(&unix, true, &["UNIX"]);
+    assert_eq!((run(programs.unwrap()).as_str(), remarks.len()), ("UNIX\n", 0));
+
+    let errors = conditional(&format!("{}DISPLAY 'A'.", exec("DEFINE A")), false, &[]).0.unwrap_err();
+    let why = "not supported: EXEC ORACLE DEFINE A END-EXEC, which is of Pro*COBOL, as the precompiler is not that of Oracle";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    let errors = conditional("EXEC ORACLE IFDEF A\nEND-EXEC. DISPLAY 'A'.", true, &[]).0.unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: EXEC ORACLE IFDEF A END-EXEC, as only that on a line of its own is followed")), "{errors:?}");
+}

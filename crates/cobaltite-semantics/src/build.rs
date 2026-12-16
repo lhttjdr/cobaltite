@@ -15,6 +15,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
     }
+    oracle_conditions(tree, model);
 }
 
 /// `directives`: those which define constants, in this program or before it.
@@ -1224,7 +1225,91 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
         match oracle_option(&c) {
             Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") => {}
             Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),
+            None if is_oracle_condition(&c) => {
+                let text = c.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
+                refused.push((c, format!("not supported: {text}, as only that on a line of its own is followed")));
+            }
             None => oracle_options(&c, refused),
         }
     }
+}
+
+/// The conditional precompilation of Pro*COBOL, which the directives of the source have done
+/// (see `ConditionalCompilation`), refused where the precompiler is not that of Oracle, and where
+/// it is not known whether a symbol is defined. The symbols taken as not defined are told, per
+/// program, as Pro*COBOL may define some which the manual does not name. Each directive is of the
+/// program which holds it, or of the first one after it, or of the last one.
+fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
+    let mut before = Vec::new();
+    let mut undefined: Vec<(ProgramId, Rc<Tree>, Vec<String>)> = Vec::new();
+    let mut last = None;
+    for c in tree.children() {
+        if c.is_node_named("directive") {
+            before.push(c);
+        } else if !is_unit(&c) {
+            before.extend(all_below(&c, "directive"));
+        } else if let Some(id) = model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &c)) {
+            for directive in std::mem::take(&mut before) {
+                oracle_condition(&directive, id, model, &mut undefined);
+            }
+            for directive in all_below(&c, "directive") {
+                let id = program_of(&directive, model).unwrap_or(id);
+                oracle_condition(&directive, id, model, &mut undefined);
+            }
+            last = Some(id);
+        }
+    }
+    // Those after the last program, where its statements have ended.
+    if let Some(id) = last {
+        for directive in before {
+            oracle_condition(&directive, id, model, &mut undefined);
+        }
+    }
+    for (id, node, symbols) in undefined {
+        let text = format!(
+            "EXEC ORACLE IFDEF and IFNDEF take {} as not defined, as neither the program nor --define defines them",
+            symbols.join(", ")
+        );
+        model.programs[id].issues.push(Issue { certainty: Certainty::Remark, text, node });
+    }
+}
+
+/// See [`oracle_conditions`]: one directive, of the program `id`.
+fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, undefined: &mut Vec<(ProgramId, Rc<Tree>, Vec<String>)>) {
+    let Some(oracle) = directive.child_named("oracle") else { return };
+    let text = oracle.all_text().split_whitespace().filter(|w| *w != ".").collect::<Vec<_>>().join(" ");
+    let text = text.trim_end_matches('.').to_string();
+    let condition = ["ifdef", "ifndef"].iter().find_map(|n| oracle.child_named(n));
+    let symbol = condition.as_ref().and_then(|c| c.child_named("symbol")).map(|s| s.all_text().trim().to_uppercase());
+    let marked = |mark: &str| condition.as_ref().is_some_and(|c| c.has_child(mark));
+    if !model.pro_cobol {
+        let why = format!("not supported: {text}, which is of Pro*COBOL, as the precompiler is not that of Oracle");
+        model.programs[id].refused.push((directive.clone(), why));
+    } else if let Some(symbol) = symbol.as_ref().filter(|_| marked("unclear")) {
+        let why = format!(
+            "not supported: {text}, as it is not known whether Pro*COBOL defines {symbol} itself where it is installed; \
+             give --define {symbol} if it does"
+        );
+        model.programs[id].refused.push((directive.clone(), why));
+    } else if let Some(symbol) = symbol.filter(|_| marked("undefined")) {
+        match undefined.iter_mut().find(|(p, _, _)| *p == id) {
+            Some((_, _, symbols)) if !symbols.contains(&symbol) => symbols.push(symbol),
+            Some(_) => {}
+            None => undefined.push((id, directive.clone(), vec![symbol])),
+        }
+    }
+}
+
+/// The program which holds `directive`, if it is in one.
+fn program_of(directive: &Rc<Tree>, model: &Model) -> Option<ProgramId> {
+    let holder = std::iter::successors(directive.parent(), |t| t.parent()).find(|t| is_unit(t))?;
+    model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &holder))
+}
+
+/// `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` or `ENDIF` which is a statement, as it is not on
+/// a line of its own, and so not a directive (see the Directives grammar).
+fn is_oracle_condition(exec: &Tree) -> bool {
+    let is_oracle = exec.child_named("textName").filter(|_| exec.is_node_named("execTextDataStatement")).is_some_and(|n| name_of(&n).eq_ignore_ascii_case("ORACLE"));
+    let first = exec.child_named("text").and_then(|t| t.all_text().split_whitespace().next().map(str::to_uppercase));
+    is_oracle && first.is_some_and(|w| ["DEFINE", "IFDEF", "IFNDEF", "ELSE", "ENDIF"].contains(&w.as_str()))
 }

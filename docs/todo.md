@@ -41,8 +41,9 @@ Precompiler options:
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
-3. `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` leave nothing out: both branches are compiled, executed
-   and searched for tables (G 2-18, "Conditional Precompilations"). **parse, find**
+3. Done: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` and `ENDIF` on a line of their own are directives (G 2-18).
+   CMS, MVS, UNIX and VMS, which Pro*COBOL may define itself, refuse the program unless defined; other symbols
+   count as not defined, with a remark. Which symbols a Pro*COBOL defines is not known beyond these four.
 
 Declarations and host variables:
 
