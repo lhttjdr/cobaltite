@@ -523,7 +523,7 @@ impl<'a> Translator<'a> {
         write: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<()> {
         // A negative number to a power with decimals is the same as division by zero.
-        let has_powers = self.ir.rules.is_exact() && values.iter().any(|e| has_power(e));
+        let has_powers = self.keeps_digits() && values.iter().any(|e| has_power(e));
         if !self.ir.rules.ignores_division_by_zero || (divisors.is_empty() && !has_powers) {
             return write(self);
         }

@@ -280,6 +280,12 @@ refused with an error. Still missing, with what is probably needed most first:
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GIVING` of Micro Focus through the system area is only translated for integers in `COMP-5`: other items,
   and `ADDRESS OF`, would need the bytes of the area (`crates/cobaltite-java/src/calls.rs`).
+- Refused for Micro Focus only because Java does not have them yet: pointers and `ADDRESS OF` (also `SET ADDRESS OF`
+  with level-78 `NEXT`, `INITIALIZE ... REPLACING DATA-POINTER`), recursion with `LOCAL-STORAGE`, `COMP-1` and `COMP-2`
+  (`run.floating-point = "binary"`; the IR refuses floating point with 40 digits too), `INITIALIZE` of a table whose
+  elements have a `FILLER` (the IR moves bytes around the `FILLER`, which fields cannot do), and items in
+  `USAGE NCHAR` or `JAPANESE` of a group used as a whole. Not tried yet: `FDCLEAR` and parameterized sections, which
+  are in main since batch 4. `COPY PREFIXING` and `$SET` directives are done before the IR and need nothing in Java.
 
 ## Before publishing
 

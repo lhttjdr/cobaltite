@@ -190,3 +190,56 @@ fn lines_of_micro_focus() {
     let group = vec![with_files("MFLINES", select, files, data, procedure)];
     check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus);
 }
+
+/// Level 78: expressions, LENGTH OF and SIZE OF, in a PICTURE and in OCCURS.
+#[test]
+fn constants_of_level_78() {
+    check("mf-78", "78 K1 VALUE 'A'.\n78 K2 VALUE 1 + 2 * 3.\n78 K3 VALUE 5 -2.\n78 K4 VALUE 10 - (2 * 3).\n78 K5 VALUE 6 AND 3.\n\
+                    78 K6 VALUE 6 AND NOT 3.\n78 K7 VALUE 6 EXCLUSIVE OR 3.\n78 K8 VALUE K2 * 2.\n\
+                    78 K9 VALUE LENGTH OF \"AB\" + LENGTH OF 12.5 + SIZE OF ZERO.\n78 K10 VALUE 7 / 2.\n01 T PIC X(K2).\n\
+                    01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
+                    78 N VALUE 3.\n01 U.\n 05 E PIC X OCCURS N.\n01 V PIC 9(N) VALUE 123.",
+          "DISPLAY K1 ' ' K2 ' ' K3 ' ' K4 ' ' K5 ' ' K6 ' ' K7 ' ' K8 ' ' K9 ' ' K10. MOVE ALL 'x' TO T DISPLAY T. \
+           DISPLAY L1 ' ' L2. MOVE 'abc' TO U DISPLAY U ' ' E(N) ' ' V. STOP RUN.");
+}
+
+/// BINARY(n) and COMP-5(n) take n bytes; COMP-X keeps all the values of its bytes, in a group
+/// too, and the bytes are in the order of the machine for COMP-5.
+#[test]
+fn binary_of_bytes_and_comp_x() {
+    check("mf-binary-n", "01 G USAGE COMP(2).\n 05 A PIC 9(9).\n 05 B PIC 9 COMP.\n 05 C PIC 9(4) BINARY(3).\n 05 D PIC X(5) DISPLAY.\n\
+                          01 C2 PIC S9(4) BINARY(3).\n01 X REDEFINES C2 PIC X(3).\n01 N PIC 9(2) COMP-5(4).\n01 E PIC -9(5).",
+          "DISPLAY LENGTH OF G. MOVE -1234 TO C2 ADD 1 TO C2 MOVE C2 TO E DISPLAY E. MOVE 258 TO C2 IF X = X'000102' DISPLAY 'BE' END-IF. \
+           MOVE 42 TO N MOVE N TO E DISPLAY E. MOVE 12345 TO C2 MOVE C2 TO E DISPLAY E. STOP RUN.");
+    check("mf-comp-x", "01 X PIC X(2) COMP-X VALUE 513.\n01 Y PIC 9(3) COMP-X VALUE 255.\n01 E PIC -9(5).\n\
+                        01 G.\n 05 GX PIC X(2) COMP-X VALUE 513.\n 05 GY PIC 9(3) COMP-X VALUE 255.\n 05 GZ PIC S9(3) COMP-5 VALUE 2.\n\
+                        01 H REDEFINES G PIC X(6).",
+          "MOVE X TO E DISPLAY E ADD 1 TO Y MOVE Y TO E DISPLAY E. MOVE GX TO E DISPLAY E ADD 1 TO GY MOVE GY TO E DISPLAY E \
+           IF H(1:2) = X'0201' DISPLAY 'LITTLE' END-IF IF H(1:2) = X'0102' DISPLAY 'BIG' END-IF MOVE H TO G MOVE GZ TO E DISPLAY E \
+           SUBTRACT 40000 FROM GZ MOVE GZ TO E DISPLAY E MOVE X'0304' TO H(1:2) MOVE GX TO E DISPLAY E. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC 9(10).\nLINKAGE SECTION.\n\
+               01 P PIC 9(9) COMP-X.\nPROCEDURE DIVISION USING P.\nMOVE P TO D DISPLAY D\nGOBACK.\nEND PROGRAM S.\n".to_string();
+    check_groups_by("mf-literal-to-comp-x", &[vec![source("M", "01 Z PIC X.", "CALL 'S' USING 42 CALL 'S' USING -1 STOP RUN."), sub]],
+                    &[], Dialect::MicroFocus);
+}
+
+/// Powers with ARITHMETIC"MF": the exact power cut to 40 digits; 0 to a power not above zero
+/// is a size error.
+#[test]
+fn powers_of_forty_digits() {
+    check("mf-powers", "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 X PIC -9(3).99.\n01 A PIC S9(3) VALUE -3.\n\
+                        01 Z PIC 9 VALUE 0.\n01 H PIC 9(38) VALUE 0.\n01 E PIC 9 VALUE 3.",
+          "COMPUTE N = A ** 2 DISPLAY N. COMPUTE N = 10 ** 39 + 1 - 10 ** 39 DISPLAY N. COMPUTE N = 10 ** 41 + 1 - 10 ** 41 DISPLAY N. \
+           COMPUTE N = 2 ** 3 ** 2 DISPLAY N. COMPUTE M = 2 ** -2 MOVE M TO X DISPLAY X. COMPUTE M = A ** E MOVE M TO X DISPLAY X. \
+           COMPUTE N = Z ** -1 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N. COMPUTE N = Z ** Z ON SIZE ERROR DISPLAY 'SE' END-COMPUTE. \
+           COMPUTE H = 7 ** 45 DISPLAY H. COMPUTE M ROUNDED = 3 ** -3 MOVE M TO X DISPLAY X. \
+           COMPUTE N = Z ** -1 DISPLAY 'ON' N. COMPUTE N = Z ** 2 + 1 DISPLAY N. STOP RUN.");
+}
+
+/// TYPEDEF of groups and of elementary items.
+#[test]
+fn typedef() {
+    check("mf-typedef", "01 STRUCT-1 TYPEDEF.\n   05 PART-1 PIC X(20).\n   05 PART-2 PIC X(10).\n01 USHORT PIC 9(4) COMP-5 TYPEDEF.\n\
+                         01 A.\n   05 B STRUCT-1.\n   05 X USHORT.",
+          "MOVE 'Hello' TO PART-1 OF B MOVE 42 TO X DISPLAY PART-1 OF B DISPLAY PART-2 OF B DISPLAY X. STOP RUN.");
+}

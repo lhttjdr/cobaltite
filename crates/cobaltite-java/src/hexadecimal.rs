@@ -433,7 +433,7 @@ impl<'a> Translator<'a> {
         self.method.open("try");
         let result = f(self);
         let name = self.method.names.clone().add("e");
-        let class = if self.ir.rules.is_exact() { "Functions.DivisionByZero" } else { "HexFloat.SizeError" };
+        let class = if self.keeps_digits() { "Functions.DivisionByZero" } else { "HexFloat.SizeError" };
         self.method.close(&format!(" catch ({class} {name}) {{"));
         self.method.indent += 1;
         self.method.line(format!("{flag} = true;"));

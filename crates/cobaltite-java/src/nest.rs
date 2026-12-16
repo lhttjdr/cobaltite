@@ -44,6 +44,10 @@ pub(crate) struct Program {
     pub pictures: sem::PictureSettings,
     /// Whether COMP-5 and indexes have the lowest byte first, by the rule `run.byte-order`.
     pub is_little_endian: bool,
+    /// By `run.binary`: BINARY keeps only the digits of its picture.
+    pub cuts_binaries: bool,
+    /// COMP-5 and COMP-X of Micro Focus keep the last bytes of a number with its sign.
+    pub wraps_binaries: bool,
 }
 
 #[derive(Clone)]
@@ -169,6 +173,8 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
                 pictures: p.pictures.clone(),
                 is_little_endian: lowered[m].rules.is_little_endian,
+                cuts_binaries: lowered[m].rules.cuts_binaries,
+                wraps_binaries: lowered[m].rules.wraps_binaries,
             });
         }
     }
