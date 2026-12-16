@@ -9,7 +9,11 @@
 # the pages of the other books which are there; in those of Net Express 3.0, 3.1 and 4.0, Object
 # COBOL 4.1 (with its Programmer's Guide, File Handling, Error Messages and the Character User
 # Interface) and 4.1.20 for UNIX, Server Express 1.0, 2.0 and 5.0, and COBOL for UNIX on HP MPE/iX
-# 5.0 (the books of Net Express, Server Express and Object COBOL again on 2026-12-16):
+# 5.0 (the books of Net Express, Server Express and Object COBOL again on 2026-12-16); on 2026-12-17
+# also Net Express 5.0 up to the intrinsic functions (its statements were not downloaded yet), Server
+# Express 2.2 SP1, the pages of 4.0 here, and the Programmer's Guide, File Handling and Error Messages
+# of Server Express 2.0. Net Express 6.0, Server Express 6.0, Mainframe Express and Enterprise
+# Developer 2.1 are still being downloaded:
 # - sort.sort-return: SORT-RETURN is S9(4) COMP, and 16 in it ends SORT or MERGE (HRLHLHCLANU020;
 #   lrclan and lrpdfa 14.1.1 of Server Express 2.0), but nothing tells whether a program in
 #   another one has its own. For JSON-CODE and JSON-STATUS the page tells that they are GLOBAL in
@@ -31,7 +35,8 @@ name = "MF-run"
 # ARITHMETIC"MF" (HRCDRHCDIR1A, HRLHLPDF603S005). Operators of the same kind go from left to
 # right, also ** (HRLHLPDF603U007).
 # COMP-1 and COMP-2 are IEEE numbers of 6 to 7 and of 15 to 16 digits (1.4 of the Programmer's
-# Guide of Object COBOL 4.1, and the User Guide of HP MPE/iX 5.0), and the result of an operation in
+# Guide of Object COBOL 4.1, and the User Guide of HP MPE/iX 5.0), with 2 digits in the exponent only (1.3
+# of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
 # in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
 # (HRLHLHPDF71D): such programs are refused.
