@@ -22,9 +22,11 @@ const BASE: &str = "base";
 struct Instance {
     /// The program of its class.
     class: Option<usize>,
-    /// Its copy of the data of each OBJECT paragraph, by the program of that; for a class
-    /// object that of each CLASS-OBJECT paragraph.
-    data: Vec<(usize, Box<[u8]>)>,
+    /// Its copies of the data of OBJECT paragraphs, for a class object of CLASS-OBJECT ones,
+    /// and which of them each paragraph has, by its program: a class which inherits WITH DATA
+    /// has the same one as that which it inherits from.
+    areas: Vec<Box<[u8]>>,
+    data: Vec<(usize, usize)>,
     is_class: bool,
     /// "finalize" destroyed it.
     is_gone: bool,
@@ -39,6 +41,8 @@ pub(crate) struct Objects {
     current: Vec<usize>,
     /// The class extensions which a CALL registered.
     extensions: Vec<usize>,
+    /// The classes whose PROCEDURE DIVISION was executed, or is.
+    initialized: Vec<usize>,
 }
 
 /// An argument of INVOKE, as the program gives it: where the item is, its name, and whether it
@@ -172,24 +176,53 @@ impl Ctx {
         unsafe { bytes(self.memories[id], self.meta.programs[id].size).into() }
     }
 
-    /// The data of the paragraphs of a class and those it inherits from which are `unit`.
-    fn data_of(&mut self, class: usize, unit: &UnitMeta) -> Vec<(usize, Box<[u8]>)> {
-        let mut data = Vec::new();
+    /// The data of the paragraphs of a class and those it inherits from which are `unit`, as
+    /// `data_of_hierarchy` of the interpreter: that of a class which inherits WITH DATA begins
+    /// with the definitions of that of the class it inherits from, which so has the same place.
+    fn data_of(&mut self, class: usize, unit: &UnitMeta) -> (Vec<Box<[u8]>>, Vec<(usize, usize)>) {
+        let (mut areas, mut data) = (Vec::new(), Vec::new());
+        // The area of the class before, and its size, if it inherits WITH DATA.
+        let mut shared: Option<(usize, u64)> = None;
         for k in self.hierarchy(class) {
             if *unit == UnitMeta::Factory {
                 self.load(k);
             }
             let is_it = |p: &crate::ProgramMeta| p.parent == Some(k as u32) && p.unit == *unit;
-            if let Some(o) = self.meta.programs.iter().position(is_it) {
-                data.push((o, self.first_memory(o)));
-            }
+            let Some(u) = self.meta.programs.iter().position(is_it) else {
+                shared = None;
+                continue;
+            };
+            let size = self.meta.programs[u].size;
+            let area = match shared {
+                Some((area, room)) if size <= room => area,
+                Some(_) => {
+                    let text = format!("the data of the class {} is larger than the copy which a class has which inherits WITH DATA from it", self.class_name(k));
+                    self.fail(&text);
+                }
+                None => {
+                    areas.push(self.first_memory(u));
+                    areas.len() - 1
+                }
+            };
+            data.push((u, area));
+            shared = matches!(self.unit(k), UnitMeta::Class { with_data: true, .. }).then_some((area, size));
         }
-        data
+        (areas, data)
+    }
+
+    /// For the OBJECT or CLASS-OBJECT paragraph of a class extension WITH DATA, that of the
+    /// class it extends, whose data it is, as `extended_data` of the interpreter.
+    fn extended_data(&self, unit: usize) -> Option<usize> {
+        let class = self.meta.programs[unit].parent? as usize;
+        let UnitMeta::Class { extends: Some(e), with_data: true, .. } = self.unit(class) else { return None };
+        let extended = self.class(e)?;
+        let kind = self.unit(unit);
+        self.meta.programs.iter().position(|p| p.parent == Some(extended as u32) && p.unit == *kind)
     }
 
     fn new_object(&mut self, class: usize) -> usize {
-        let data = self.data_of(class, &UnitMeta::Object);
-        self.objects.all.push(Instance { class: Some(class), data, is_class: false, is_gone: false });
+        let (areas, data) = self.data_of(class, &UnitMeta::Object);
+        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false });
         self.objects.all.len() - 1
     }
 
@@ -199,8 +232,8 @@ impl Ctx {
         if let Some(&o) = self.objects.class_objects.get(&class) {
             return o;
         }
-        let data = self.data_of(class, &UnitMeta::Factory);
-        self.objects.all.push(Instance { class: Some(class), data, is_class: true, is_gone: false });
+        let (areas, data) = self.data_of(class, &UnitMeta::Factory);
+        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: true, is_gone: false });
         let object = self.objects.all.len() - 1;
         self.objects.class_objects.insert(class, object);
         object
@@ -296,6 +329,15 @@ impl Ctx {
                 (*self.objects.current.last().expect("a method of Micro Focus has SELF"), classes)
             }
         };
+        // "A class is guaranteed to be loaded and initialized by the time it receives its first
+        // message" (11.4.2), the classes it inherits from first; then the INVOKE is executed
+        // again, as in the interpreter's `invoke_by_name`.
+        let uninitialized = classes.iter().rev().find(|&&k| !self.objects.initialized.contains(&k) && matches!(self.unit(k), UnitMeta::Class { initializes: true, .. }));
+        if let Some(&class) = uninitialized {
+            self.objects.initialized.push(class);
+            self.load(class);
+            return (2 * self.meta.programs.len() + class) as i32;
+        }
         let is_class = self.objects.all[object].is_class;
         if let Some(method) = self.method_by_name(&classes, is_class, name) {
             return self.enter_method(method, object, given) as i32;
@@ -413,8 +455,8 @@ impl Ctx {
             }
             "copy" | "basicCopy" if !is_class => {
                 no_arguments(self, method);
-                let data = self.objects.all[object].data.clone();
-                self.objects.all.push(Instance { class: Some(class), data, is_class: false, is_gone: false });
+                let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
+                self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false });
                 let made = self.objects.all.len() - 1;
                 self.give_object(method, given, Some(made));
             }
@@ -537,9 +579,13 @@ impl Ctx {
 /// program `unit`.
 #[no_mangle]
 pub extern "C" fn cbl_object_data(ctx: &mut Ctx, unit: u32) -> *mut u8 {
-    let found = ctx.objects.current.last().and_then(|&o| ctx.objects.all[o].data.iter_mut().find(|d| d.0 == unit as usize));
+    let unit = ctx.extended_data(unit as usize).unwrap_or(unit as usize);
+    let found = ctx.objects.current.last().and_then(|&o| {
+        let object = &mut ctx.objects.all[o];
+        object.data.iter().find(|d| d.0 == unit).map(|&(_, area)| object.areas[area].as_mut_ptr())
+    });
     match found {
-        Some((_, data)) => data.as_mut_ptr(),
+        Some(data) => data,
         None => ctx.fail("the data of an object is used outside of its methods"),
     }
 }
@@ -583,7 +629,8 @@ pub unsafe extern "C" fn cbl_same(ctx: &mut Ctx, a: *const u8, a_len: u64, a_nam
 /// SUPER for [`TO_SUPER`]. The name of the method is at `method`. `given` is what is after
 /// RETURNING, with its shape, `GIVES_` and the like. Gives the method which the program
 /// calls with the arguments; that number and the number of programs to call it without them;
-/// or -1 if it was all done here.
+/// a class and twice that number, whose PROCEDURE DIVISION the program executes and then the
+/// INVOKE again; or -1 if it was all done here.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_invoke(
     ctx: &mut Ctx,

@@ -4,7 +4,8 @@
 //! `rules/<name>.toml`, if there is one, is given to both with `--rules`.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
-//! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`.
+//! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
+//! names more sources, in this folder, which both get after `<name>.cbl`, in that order.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -69,6 +70,7 @@ fn compiled_programs_do_what_run_does() {
         let rules = Path::new(PROGRAMS).join("rules").join(format!("{name}.toml"));
         let rules = rules.exists().then_some(rules);
         let rules_option = || rules.iter().flat_map(|r| [std::ffi::OsStr::new("--rules"), r.as_os_str()]);
+        let more: Vec<PathBuf> = words(name, "sources").iter().map(|s| Path::new(PROGRAMS).join(s)).collect();
         let ran = cobaltite()
             .arg("run")
             .args(input_option)
@@ -77,6 +79,7 @@ fn compiled_programs_do_what_run_does() {
             .args(args(name))
             .args(&debugging)
             .arg(&source)
+            .args(&more)
             .arg("--")
             .args(&arguments)
             .current_dir(&folders[0])
@@ -84,7 +87,7 @@ fn compiled_programs_do_what_run_does() {
             .output()
             .unwrap();
         let program = work.join(name).join("program");
-        let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;

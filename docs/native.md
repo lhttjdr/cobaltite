@@ -304,10 +304,13 @@ writes LLVM IR as text. What the generated code does itself:
   the number of its object, so that "hash" gives what it gives with `cobaltite run`. The data
   of an `OBJECT` or `CLASS-OBJECT` paragraph is that of the current object, which
   `cbl_object_data` gives; `@m<n>` of such a paragraph stays as at first, and each object
-  copies it. `INVOKE` asks `cbl_invoke`, which finds the method by its name, in the order of
+  copies it, once for a class and the one it inherits from `WITH DATA`. `INVOKE` asks
+  `cbl_invoke`, which finds the method by its name, in the order of
   the interpreter, does what Base and Behavior of the class library and the NilObject do, and tells which
   method the code calls, as a program with the arguments of `CALL`; the code switches over the
-  methods which can have the name. A method starts with `cbl_self`, which puts the object into
+  methods which can have the name. Before the first message to a class, `cbl_invoke` tells
+  the code to call the program of the class, its `PROCEDURE DIVISION`, and then to execute the
+  `INVOKE` again. A method starts with `cbl_self`, which puts the object into
   `SELF` and its class object into `SELFCLASS`, and `cbl_method_back` ends it. `ProgramMeta::unit`
   tells the runtime the classes and methods. Not yet compiled: the other classes of the class
   library and the object-oriented COBOL of IBM. A `CALL` of a program which is not there
