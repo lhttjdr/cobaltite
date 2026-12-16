@@ -1116,3 +1116,95 @@ fn truncation_of_acu() {
     let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: moving to G1 and to what is in the same record")), "{errors:?}");
 }
+
+/// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
+/// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
+/// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
+/// tell is refused.
+#[test]
+fn json_of_micro_focus() {
+    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Stuff PIC S99V9 OCCURS 2.\n   \
+                05 Amt PIC 9(3) COMP-5 VALUE 42.\n   05 Flag PIC X VALUE \"Y\".\n      88 IS-ON VALUE \"Y\" FALSE \"N\".\n\
+                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
+    let procedure = "MOVE 7.8 TO Stuff(1)\nMOVE -9 TO Stuff(2)\n\
+                     JSON GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
+                     JSON GENERATE D FROM GRP COUNT I CONVERTING Flag TO JSON BOOLEAN USING IS-ON\nDISPLAY D(1:I)\n\
+                     MOVE '{\"grp\":{\"X\":1,\"AC-NO\":\"AB\",\"Flag\":true}}' TO D\n\
+                     JSON PARSE D INTO GRP END-JSON\n\
+                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No\n\
+                     MOVE '{\"GRP\":{\"Ac-No\":\"CD\",\"Stuff\":[1.5,2],\"Amt\":7,\"Flag\":false}}' TO D\n\
+                     JSON PARSE D INTO GRP SUPPRESS Amt CONVERTING Flag FROM JSON BOOLEAN USING IS-ON END-JSON\n\
+                     MOVE JSON-CODE TO I\nMOVE JSON-STATUS TO J\nDISPLAY I \" \" J \" \" Ac-No Flag Amt \" \" Stuff(1) Stuff(2)";
+    check(
+        data,
+        procedure,
+        "{\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":\"Y\"}}\n\
+         {\"GRP\":{\"Ac-No\":\"SX1234\",\"Stuff\":[7.8,-9.0],\"Amt\":42,\"Flag\":true}}\n\
+         00105 00002 AB    \n00000 00002 CD    N0042 015+020+\n",
+    );
+    // Not in the syntax of Micro Focus, or not told by its manuals.
+    refused(data, "JSON GENERATE D FROM GRP ENCODING 1208", "JSON GENERATE of Micro Focus has no ENCODING");
+    refused(data, "JSON PARSE D INTO GRP ENCODING 1208", "JSON PARSE of Micro Focus has no ENCODING");
+    refused(data, "JSON PARSE D INTO GRP CONVERTING Ac-No FROM JSON NULL USING SPACE", "is not in the statements for JSON of Micro Focus");
+    refused("01 G.\n   05 F COMP-2.\n01 D PIC X(99).", "JSON GENERATE D FROM G", "F here, as it is floating point");
+    // The statement has "[]", its Appendix B leaves the table out; 3.0 and 4.0 have null where
+    // 5.0 on have "{}".
+    let at_run = |data: &str, procedure: &str, expected: &str| {
+        let text = shown(lowered(data, procedure));
+        assert!(text.contains(expected), "{procedure}: {text}");
+    };
+    let table = "01 N PIC 9 VALUE 0.\n01 T.\n   05 A PIC X VALUE \"A\".\n   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n01 D PIC X(99).";
+    at_run(table, "JSON GENERATE D FROM T", "not supported: E without occurrences");
+    at_run(table, "JSON GENERATE D FROM T SUPPRESS A E", "not supported: SUPPRESS which leaves nothing of T");
+    at_run(table, "MOVE X\"C3A9\" TO A\nMOVE 1 TO N\nJSON GENERATE D FROM T", "not supported: characters other than ASCII in A");
+    // Codes of IBM which Micro Focus does not have.
+    for (json, expected) in [("{\"T\":{}} 1", "JSON text with more after it"), ("[1]", "JSON text which is an array"), ("{\"T\":{\"A\":\"x\",\"A\":\"y\"}}", "A twice in an object"), ("{\"T\":{\"A\":1}}", "a number for A, which is not numeric")] {
+        at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
+    }
+    at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
+    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
+    refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
+}
+
+/// XML GENERATE and XML PARSE as IBM has them with `XMLPARSE(XMLSS)`, which is the default of
+/// Micro Focus (GUID-958A71F1, GUID-DC36414C, the table of events in HRLHLHCLANU020, and
+/// HRLHLHPDFC0G). What its manuals do not tell is refused.
+#[test]
+fn xml_of_micro_focus() {
+    let data = "01 GRP.\n   05 Ac-No PIC X(6) VALUE \"SX1234\".\n   05 Amt PIC 9(3) COMP-5 VALUE 42.\n\
+                01 D PIC X(200).\n01 I PIC 9(5).\n01 J PIC 9(5).";
+    check(
+        data,
+        "XML GENERATE D FROM GRP COUNT I\nDISPLAY D(1:I)\n\
+         MOVE LOW-VALUES TO Ac-No\nXML GENERATE D FROM GRP COUNT I\nMOVE XML-CODE TO J\nDISPLAY D(1:I) \" \" J",
+        "<GRP><Ac-No>SX1234</Ac-No><Amt>42</Amt></GRP>\n\
+         <GRP><hex.Ac-No>000000000000</hex.Ac-No><Amt>42</Amt></GRP> 00000\n",
+    );
+    check(
+        data,
+        "M. MOVE '<a x=\"1\">hi<b/></a>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nMOVE XML-CODE TO J\nDISPLAY J\nGOBACK.\n\
+         P. DISPLAY FUNCTION TRIM(XML-EVENT) \"|\" XML-TEXT \"|\".",
+        "START-OF-DOCUMENT||\nSTART-OF-ELEMENT|a|\nATTRIBUTE-NAME|x|\nATTRIBUTE-CHARACTERS|1|\nCONTENT-CHARACTERS|hi|\n\
+         START-OF-ELEMENT|b|\nEND-OF-ELEMENT|b|\nEND-OF-ELEMENT|a|\nEND-OF-DOCUMENT||\n00000\n",
+    );
+    // Not told by the manuals.
+    refused(data, "XML GENERATE D FROM GRP WITH XML-DECLARATION", "not supported: XML-DECLARATION of Micro Focus");
+    refused("01 G.\n   05 xml-a PIC X.\n01 D PIC X(99).", "XML GENERATE D FROM G", "not supported: the name xml-a in XML of Micro Focus");
+    refused(data, "M. XML PARSE D RETURNING NATIONAL PROCESSING PROCEDURE P GOBACK.\nP. EXIT.", "not supported: RETURNING NATIONAL");
+    refused(data, "M. XML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. DISPLAY XML-NTEXT.", "not supported: XML-NTEXT");
+    let at_run = |procedure: &str, expected: &str| {
+        let text = shown(lowered(data, procedure));
+        assert!(text.contains(expected), "{procedure}: {text}");
+    };
+    at_run("XML GENERATE D FROM GRP WITH ATTRIBUTES", "not supported: the element GRP with nothing in it");
+    at_run("MOVE ALL X\"1F\" TO Ac-No\nXML GENERATE D FROM GRP", "not supported: characters in Ac-No which XML cannot have");
+    at_run("MOVE X\"C3A9\" TO Ac-No\nXML GENERATE D FROM GRP", "not supported: characters other than ASCII in Ac-No");
+    for (document, expected) in [("<a>&amp;</a>", "a document with &"), ("<p:a/>", "for which the manuals of Micro Focus have no code")] {
+        at_run(&format!("M. MOVE '{document}' TO D\nXML PARSE D PROCESSING PROCEDURE P GOBACK.\nP. EXIT."), expected);
+    }
+    // Only the defaults, which the above are.
+    let set = |set: &str| lowered_as(&fixed(set, "01 G.\n   05 A PIC X.\n01 D PIC X(99).", "    XML GENERATE D FROM G"), SourceFormat::FIXED, None).is_ok();
+    assert!(set("XMLPARSE\"XMLSS\" PRESERVECASE"));
+    assert!(!set("XMLPARSE\"COMPAT\""));
+    assert!(!set("NOPRESERVECASE"));
+}
