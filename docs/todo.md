@@ -440,10 +440,6 @@ no longer reserved is reported. Left out:
   boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
   first section of a program without declaratives get `FLAGVSC2` and the ANS85 terms is not settled. Checked: SEGM01
   and PDF601 of 11.0, and `procedureDivision`, `section` and `sectionsAfterDeclaratives` in Cobol.kg.
-- Run `ACCEPT ... FROM ENVIRONMENT` for Micro Focus (format 6 of ACCEPT, GUID-8DFE6307 of Enterprise Developer 4.0 to
-  11.0): the parser takes it, but `accept_from_outside` (cobaltite-ir/src/outside.rs) runs it only for GnuCOBOL. By the
-  manual the identifier and the name are alphanumeric items or string objects, and the exception phrases are for a
-  variable which does not exist.
 - A dialect mark before a negative lookahead and nothing else, as `%except(MF) (%not KEY)`, is not reported: the
   parse records no use of it (found with `escapeWithoutKey`, which `%except(MF) %at (%not KEY)` reports). Marks of
   this form are the next column and the next line of a screen item (`%only(ACU MF) (%not integer)` in `columnClause`
@@ -483,7 +479,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
    IBM and Micro Focus: there only those which the Language Reference of the version or level has
    (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, the levels below 11.
+   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, levels 7 to 9, whose books are not here.
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
@@ -546,7 +542,7 @@ Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` w
 with other types than those in [compatibility.md](compatibility.md#what-can-be-executed): graphic ones (464, 468, 472) need
 DBCS, binary ones (908, 912) bytes in a description, and LOBs, locators, file references, `ROWID` and the XML flags
 of `SQLNAME` were not looked at. `EXECUTE ... FOR 0 ROWS` is refused, though the SQL Reference of Db2 allows 0 to 32767.
-`DESCRIBE INPUT`, labels, and the `SQLDA` of Oracle and HiRDB; `MERGE` with tables; `ASSOCIATE
+`DESCRIBE INPUT`, labels, and the `SQLDA` of HiRDB; `MERGE` with tables; `ASSOCIATE
 LOCATORS` and `ALLOCATE CURSOR`; and opening a cursor with host variables which another program
 declares, without `USING`. `DESCRIBE INPUT` needs its page of the SQL Reference of Db2, which was not read.
 `SQLERRD(1)` is not set, as the documents of Db2 13 for z/OS do not agree: "Description of SQLCA fields" in the SQL Reference

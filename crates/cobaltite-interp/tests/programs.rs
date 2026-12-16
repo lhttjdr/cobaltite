@@ -1017,7 +1017,8 @@ fn functions_of_versions_of_ibm() {
 
 /// The functions of Micro Focus by the level of MFLEVEL, from its Language References: TRIM came
 /// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH with 5.0 (20); Net
-/// Express 3.0 (11) has the functions of Visual COBOL 3.0. Below level 11 they are not known.
+/// Express 3.0 (11) has the functions of Visual COBOL 3.0, and Object COBOL 4.1 (10) those but
+/// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Below level 10 they are not known.
 /// CONCATENATE is in none of them.
 #[test]
 fn functions_of_levels_of_micro_focus() {
@@ -1048,7 +1049,11 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:22", combined, "+00100001\n");
     refused("MF:19", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 19 does not have");
     runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
-    refused("MF:10", trim, "not supported: FUNCTION TRIM, as the functions of Micro Focus level 10 are not known");
+    refused("MF:10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
+    runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    refused("MF:10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
+    runs("MF:11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    refused("MF:9", trim, "not supported: FUNCTION TRIM, as the functions of Micro Focus level 9 are not known");
     refused("MF", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus does not have");
 }
 
