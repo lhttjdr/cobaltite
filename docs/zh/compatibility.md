@@ -37,9 +37,10 @@
 | `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | 至 Net Express 5.1、Server Express（`MF:1` 至 `MF:12`）⁶ | 手册（部分）¹ | ◐ | ✔ | ✔ | – | ✘ |
+| Micro Focus COBOL | 至 Net Express 5.1、Server Express（`MF:1` 至 `MF:12`）⁶ | 手册（部分）¹ | ◐ | ✔ | ✔ | – | ◐ Object COBOL 4.1、Net Express 3.0、3.1 和 4.0 以及 Server Express 2.0 的语言参考，Server Express 5.0 语言参考的部分页面，以及 Object COBOL 4.1 和 4.1.20、Server Express 1.0 和 2.0 的其他书，来自 Wayback Machine：参见 [reference](../../reference/README.md) |
 | `MF` | 带 WrapPack 的 Net Express 5.1、6.0（`MF:13` 至 `MF:15`） | 手册（部分）¹ | ◐ | ◐ | ✔ | – | ✘ |
-| | Visual COBOL、Enterprise Developer 至 9.0（`MF:16` 至 `MF:22`） | 保留字、手册（部分）¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的页面 |
+| | Visual COBOL、Enterprise Developer 至 9.0（`MF:16` 至 `MF:22`） | 保留字、手册（部分）¹ | ◐ | ◐ | ◐ | – | ◐ 3.0 至 9.0 的语言参考（日文），[8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 还带有其他书的页面；没有 2.x 的：参见 [reference](../../reference/README.md) |
+| | Visual COBOL、Enterprise Developer 10.0、11.0（`LANGLEVEL` 23、24；按 `MF:22` 处理）⁶ | 手册（部分）¹ | ◐ | ◐ | ◐ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | ACUCOBOL-GT | 6 | 手册（部分）¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 无 | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
@@ -77,7 +78,7 @@
 
 ⁵ 来自语言参考和迁移指南，包括更新（PTF）为各版本添加的内容。随某次更新引入的内容被视为从该版本一开始就有。
 
-⁶ 这些数字是指令 `MFLEVEL` 的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）的保留字未知。
+⁶ 这些数字是指令 `MFLEVEL`（11.0 起为 `LANGLEVEL`）的级别：10 为 COBOL 3.2，11 为 Net Express 3.0，12 为 Net Express 4.0 至 5.1，16 为 Visual COBOL R3，19 为其 3.0，22 为其 8.0。全部列于 [dialect-versions.md](dialect-versions.md)。级别 23（10.0）和 24（11.0）的保留字未知。
 
 ⁷ GnuCOBOL 与 IBM 手册一致的那些。
 
@@ -107,7 +108,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 名称、控制流和数据使用对所有方言都会求出。
 - 项目和桌面应用程序提供有记录布局的方言供选择，严格模式则提供所有方言和版本。
 
-程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 52 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
+程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 53 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
 
 ### 作为 CALL 实参的数值字面量
 

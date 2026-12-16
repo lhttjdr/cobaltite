@@ -37,9 +37,10 @@
 | `ILE` | その他 | なし | ◐ | ◐ | ✘ | – | ◐ [1994 年の COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | Net Express 5.1 まで、Server Express（`MF:1` から `MF:12`）⁶ | マニュアルの一部 ¹ | ◐ | ✔ | ✔ | – | ✘ |
+| Micro Focus COBOL | Net Express 5.1 まで、Server Express（`MF:1` から `MF:12`）⁶ | マニュアルの一部 ¹ | ◐ | ✔ | ✔ | – | ◐ Object COBOL 4.1、Net Express 3.0、3.1、4.0、Server Express 2.0 の言語リファレンス、Server Express 5.0 の言語リファレンスの一部のページ、Object COBOL 4.1 と 4.1.20、Server Express 1.0 と 2.0 のその他の本。Wayback Machine から：[reference](../../reference/README.md) を参照 |
 | `MF` | WrapPack 適用の Net Express 5.1、6.0（`MF:13` から `MF:15`） | マニュアルの一部 ¹ | ◐ | ◐ | ✔ | – | ✘ |
-| | Visual COBOL、Enterprise Developer 9.0 まで（`MF:16` から `MF:22`） | 予約語、マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) のページ |
+| | Visual COBOL、Enterprise Developer 9.0 まで（`MF:16` から `MF:22`） | 予約語、マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ◐ 3.0 から 9.0 の言語リファレンス（日本語）。[8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) はその他の本のページも；2.x のものはない：[reference](../../reference/README.md) を参照 |
+| | Visual COBOL、Enterprise Developer 10.0、11.0（`LANGLEVEL` 23、24；`MF:22` として扱う）⁶ | マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2 | なし | ◐ | ✘ | ✘ | – | ◐ リリースノート |
@@ -77,7 +78,7 @@
 
 ⁵ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
-⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）の語はわかっていません。
+⁶ 番号は指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）の語はわかっていません。
 
 ⁷ GnuCOBOL と IBM のマニュアルが一致するもの。
 
@@ -107,7 +108,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 52 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
+プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 53 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
 
 ### CALL の引数としての数字定数
 

@@ -45,9 +45,10 @@ text which the grammar does not know is skipped and reported. How old each versi
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ✘ |
+| Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ◐ the Language References of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, pages of that of Server Express 5.0, and other books of Object COBOL 4.1 and 4.1.20 and Server Express 1.0 and 2.0, from the Wayback Machine: see [reference](../reference/README.md) |
 | `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – | ✘ |
-| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ pages of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) |
+| | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ the Language References of 3.0 to 9.0, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) with pages of other books; none of 2.x: see [reference](../reference/README.md) |
+| | Visual COBOL, Enterprise Developer 10.0, 11.0 (`LANGLEVEL` 23, 24; taken as `MF:22`) ⁶ | manual, in part ¹ | ◐ | ◐ | ◐ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | nothing | ◐ | ✘ | ✘ | – | ◐ release notes |
@@ -91,7 +92,7 @@ others, which store binary items in other sizes.
 ⁵ From the language references and the migration guide, with what updates (PTFs)
 added to each version. What came with an update is taken to be there from the start.
 
-⁶ The numbers are the levels of the directive `MFLEVEL`: 10 is COBOL 3.2, 11 Net
+⁶ The numbers are the levels of the directive `MFLEVEL` (`LANGLEVEL` since 11.0): 10 is COBOL 3.2, 11 Net
 Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 its 3.0 and 22 its 8.0.
 All are in [dialect-versions.md](dialect-versions.md). The words of levels 23 (10.0)
 and 24 (11.0) are not known.
@@ -136,7 +137,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 52 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 53 of the 57 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
