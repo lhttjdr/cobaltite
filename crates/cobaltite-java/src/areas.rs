@@ -319,6 +319,10 @@ impl Translator<'_> {
     fn cleared(&self, item: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let i = &self.program.items[item];
         let size = size_of(i);
+        if i.usage == Usage::Pointer {
+            // NULL, if INITIALIZE sets pointers.
+            return Ok(if self.initializes_pointers() { vec![(0, vec![0; size])] } else { Vec::new() });
+        }
         if !i.is_group() {
             let mut bytes = vec![b' '; size];
             if let Some(n) = self.format(item) {
@@ -571,11 +575,6 @@ impl Translator<'_> {
         classes: &mut Vec<String>,
     ) {
         let i = &self.program.items[item];
-        if i.usage == Usage::Pointer {
-            let name = i.name.clone().unwrap_or_default();
-            let node = i.node.clone();
-            return self.fail(crate::Error { position: crate::syntax::position(&node), text: format!("not supported in Java: the pointer {name} in storage which has other descriptions, or is where a pointer says, as Java has no bytes for an address") });
-        }
         let Some(l) = i.layout else { return };
         let name = self.fields.names[&item].clone();
         let (position, size) = (l.offset - start + 1, l.size);
@@ -607,7 +606,14 @@ impl Translator<'_> {
             None => is_text(i),
         };
         let get = format!("{area}get({at}, {size})");
+        let little = self.ir.rules.has_little_pointers();
+        let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
         let (java, value, code) = match number {
+            _ if i.usage == Usage::Pointer => (
+                "long",
+                format!("Cobol.pointerOf({area}part({at}, {size}).text(), {little})"),
+                format!("Cobol.pointerBytes(value, {size}, {little}, {quoted_name})"),
+            ),
             Some((n, java)) => match (n.decoded(size as usize, &get), n.encoded(size as usize, "value")) {
                 (Some(value), Some(code)) => (java, value, code),
                 _ => return self.leave_out(item, &name),

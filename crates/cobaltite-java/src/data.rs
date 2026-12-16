@@ -847,7 +847,7 @@ impl<'a> Translator<'a> {
         let i = &self.program.items[item];
         let number = self.format(item);
         let java = match number.and_then(|n| n.java(size_of(i))) {
-            _ if i.usage == Usage::Pointer => "Cobol.Pointer",
+            _ if i.usage == Usage::Pointer => "long",
             Some(java) => java,
             None if is_text(i) => "String",
             None => {
@@ -1062,7 +1062,7 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let value = match i.usage {
-                Usage::Pointer => "Cobol.Pointer.NULL".to_string(),
+                Usage::Pointer => "0".to_string(),
                 _ => match self.initialized(c) {
                     Some(value) => value,
                     None => return error(&i.node, "not supported in Java: INITIALIZE of a group with this item"),

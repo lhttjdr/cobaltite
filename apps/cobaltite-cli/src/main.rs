@@ -171,8 +171,9 @@ Options for all commands:
   --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
                                    or windows-1252 (default UTF-8, or what
                                    COBALTITE_ENCODING says).
-  --word-length <n>                Maximum length of a COBOL word (default 63);
-                                   0 for no limit.
+  --word-length <n>                Maximum length of a COBOL word for the parser
+                                   (default and 0: none, as the dialect has its
+                                   own, which is checked after parsing).
   --grammars <folder>              Load grammar files (Cobol.kg, ...) from the
                                    folder instead of the built-in ones.
   -r, --recursive                  Also look in subfolders of folders.

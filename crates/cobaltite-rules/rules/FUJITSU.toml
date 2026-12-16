@@ -36,6 +36,9 @@ double = 8
 other = { 1 = 4, 2 = 2, 16 = 4 }
 
 [names]
+# "The word must not exceed 30 characters in length" (NetCOBOL Language Reference,
+# B1WD-3304-05ENZ0, "User-defined words").
+length = 30
 assign-to-items = true
 
 [types]

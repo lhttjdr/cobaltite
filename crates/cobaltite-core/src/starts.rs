@@ -24,6 +24,8 @@ pub(crate) struct Starts {
     /// Texts of single tokens.
     texts: FastSet<Rc<str>>,
     tags: Tags,
+    /// Whether the parser may succeed where nothing comes next.
+    at_end: bool,
 }
 
 impl Starts {
@@ -38,6 +40,7 @@ impl Starts {
         self.words.extend(other.words.iter().cloned());
         self.texts.extend(other.texts.iter().cloned());
         self.tags = self.tags.union(other.tags);
+        self.at_end |= other.at_end;
         Some(())
     }
 }
@@ -139,7 +142,8 @@ impl Grammars {
             by_tag: Vec::new(),
         };
         for (i, s) in starts.into_iter().enumerate() {
-            let Some(s) = s.filter(|s| !s.may_be_empty && s.grammar.is_none_or(|g| g == grammar)) else {
+            // The table only tells where something comes next.
+            let Some(s) = s.filter(|s| !s.may_be_empty && !s.at_end && s.grammar.is_none_or(|g| g == grammar)) else {
                 table.always.push(i);
                 continue;
             };
@@ -250,7 +254,8 @@ impl Grammars {
             // These look at what comes next by themselves, in ways which may
             // leave a trace.
             Limited { .. } | UpTo { .. } | Balancing { .. } | Native { .. } => None,
-            SkipTo(_) | Any { .. } | Eof { .. } | Ranged { .. } | Tree { .. } | Fail => None,
+            Eof { grammar } => Some(Rc::new(Starts { grammar: Some(*grammar), at_end: true, ..Starts::default() })),
+            SkipTo(_) | Any { .. } | Ranged { .. } | Tree { .. } | Fail => None,
         }
     }
 
@@ -293,9 +298,16 @@ impl Grammars {
 
 impl Starts {
     pub fn fits(&self, next: &Next<'_>) -> bool {
-        let Some(text) = next.text else { return false };
+        let Some(text) = next.text else { return self.at_end };
         self.texts.contains(text)
             || self.tags.intersects(next.tags)
             || !self.words.is_empty() && next.word.is_none_or(|w| self.words.contains(w))
+    }
+
+    /// As [`Starts::fits`], where the word is not known: the keyword parser
+    /// reads the next token first, so the word starts with its text.
+    pub fn fits_token(&self, text: Option<&str>, tags: Tags) -> bool {
+        let Some(text) = text else { return self.at_end };
+        self.texts.contains(text) || self.tags.intersects(tags) || self.words.iter().any(|w| w.starts_with(text))
     }
 }

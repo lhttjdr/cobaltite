@@ -407,8 +407,9 @@ def staticDefinition = %only(MF FUJITSU)
     END STATIC .
 end
 
-# [MF OO COBOL] Another name for a factory.
+# [MF OO COBOL] Another name for a factory. The division header can be there (HRLHLHOOXT05).
 def classObjectDefinition = %only(MF FUJITSU)
+    [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
     'CLASS-OBJECT' .
     # [MF OO COBOL] The data of the class (HRLHLHOOXT05).
     [objectStorageSection | OBJECT-STORAGE SECTION . (recordDescriptionEntry)*]
@@ -518,7 +519,7 @@ end
 
 # What may follow the environment or data division of a class.
 private def typeBodyStart =
-    ( ('STATIC' | 'FACTORY' | 'OBJECT' | 'CLASS-OBJECT') ('.' | 'IMPLEMENTS')
+    ( [(ID | IDENTIFICATION) DIVISION .] ('STATIC' | 'FACTORY' | 'OBJECT' | 'CLASS-OBJECT') ('.' | 'IMPLEMENTS')
     | [(ID | IDENTIFICATION) DIVISION .] typeStart
     | 'END' ('CLASS' | 'OBJECT' | 'CLASS-OBJECT' | 'FACTORY' | 'STATIC' | 'INTERFACE' | 'VALUETYPE' | 'PROGRAM' | 'FUNCTION')
     | levelNumber
@@ -2089,7 +2090,8 @@ def reportGroupDescriptionEntry =
      | reportGroupTypeClause           # STD.BK
      | reportGroupUsageClause          # STD.BK
      | pictureClause                   # STD.BK
-     | signClause                      # STD.BK
+     # SEPARATE is needed in a report group (HRLHLHRWRI0Y, syntax rule 3).
+     | signClause : ([SIGN [IS]] (leading: LEADING | trailing: TRAILING) (separate: SEPARATE [CHARACTER]))
      | justifiedClause                 # STD.BK
      | blankWhenZeroClause             # STD.BK
      | columnClause                    # STD.BK
@@ -3038,8 +3040,9 @@ def reportGroupTypeClause =
     )
 end
 
+# USAGE can be left out (HRLHLHRWRI21IMG).
 def reportGroupUsageClause =
-    USAGE [IS] (DISPLAY | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DISPLAY-1) 
+    [USAGE [IS]] (DISPLAY | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DISPLAY-1) 
 end
 
 def reportSectionValueClause =
@@ -3370,9 +3373,10 @@ def procedureDivision =
     end
 
     # [MF] HRLHLHOOXT08, HRLHLHOOXT09
+    # INVOKED and OR are needed, AS is not (HRLHLHOOXT08IMG).
     where def invokedAs = %only(MF)
-        [('INVOKED' | INVOKE)] AS [FUNCTION] pseudoLiteral
-        (OR AS [FUNCTION] pseudoLiteral)*
+        ('INVOKED' | INVOKE) [AS] [FUNCTION] pseudoLiteral
+        (OR [AS] [FUNCTION] pseudoLiteral)*
     end     # See definedStatement.
 
     where def raising = %except(IBM ILE TANDEM ACU RM MF ISO<2002)  RAISING ([FACTORY [OF]] justAName)+  end    # ISO 2002
@@ -3435,7 +3439,9 @@ private def sectionsAfterDeclaratives =
 end
 
 def declarativeSection =
-    ( sectionName SECTION . | %only(MF) (sectionName SECTION)
+    # The segment number as in a section (HRLHLHPDF601, HRLHLHDEBU04).
+    ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
+    | %only(MF) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
     # [MF] The header of a declarative section can be left out in OS/VS COBOL and VS COBOL II
     # (HRLHLHRWRI23); Micro Focus takes all that its manual boxes (HRLHLHNOTN). The USE sentence
     # has to be there then.
@@ -6571,7 +6577,7 @@ def debugDeclarative = %except(ISO>=2002)
     | [ALL [REFERENCES] [OF]] identifier
     | procedureName
     | fileName
-    )*
+    )+
 end
 
 def windowDeclarative = %only(HITACHI)
@@ -7296,6 +7302,7 @@ def managedArgument =
     [ parameterName '=' ]
     ( anonymousMethod
     | addressOf
+    | %only(MF) omitted: OMITTED          # [MF] HRLHLHCLAN33IMG
     | argument
     )
     [ AS typeName ]
@@ -7956,7 +7963,21 @@ end
 # Full Qualified Data name with subscripts.
 def qualifiedDataName =
     # Commas do not get skipped inside of a function. GitHub issue 15.
-    dataName [qualifier] ['(' subscript ([','] subscript)* ')']
+    # A qualified name is no function, so an arithmetic expression after it is a subscript
+    # (HRLHLHCLANU045F002, HRLHLHCLAN26IMG); without a qualifier it is functionWithoutKeyword.
+    dataName
+    ( qualifier ['(' qualifiedSubscript ([','] qualifiedSubscript)* ')']
+    | ['(' subscript ([','] subscript)* ')']
+    )
+    where private def qualifiedSubscript =
+        ( subscript (%not ('*' | '/' | (%not signOfNext) ('+' | '-')))
+        | arithmeticSubscript
+        )
+    end
+end
+
+def arithmeticSubscript = %except(RM ISO<2002)
+    arithmeticExpression
 end
 
 def screenName =
@@ -8266,7 +8287,9 @@ def floatingPoint =
 end
 
 def addressOf =
-    ( %except(IBM ILE TANDEM MF ISO<2002) 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
+    # [MF] ADDRESS OF PROGRAM, not PROCEDURE or FUNCTION (HRLHLHCLAN36IMG).
+    ( %only(MF) 'ADDRESS' ['OF'] 'PROGRAM' (literal | identifier)
+    | %except(IBM ILE TANDEM MF ISO<2002) 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
     | %except(ISO<2002) ADDRESS [OF] identifier
     )
 end

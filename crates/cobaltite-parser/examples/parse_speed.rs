@@ -3,6 +3,8 @@
 //! - `parse_speed generate LINES` writes a made up program of about that many
 //!   lines to stdout;
 //! - `parse_speed generate-sql LINES` does so for a program full of SQL;
+//! - `parse_speed write-sql DIR` writes the made up programs with SQL which
+//!   `time sql` parses to files in that folder, for `digest`;
 //! - `parse_speed time sql` parses made up programs with SQL: more statements,
 //!   more conditions in one `WHERE`, and subqueries nested deeper;
 //! - `parse_speed time [FILE]..` parses these files, or else made up programs
@@ -68,6 +70,7 @@ fn main() {
                 time(&grammars, file, &cobaltite_core::util::read_source_file(Path::new(file)).unwrap());
             }
         }
+        ["write-sql", dir] => write_sql(Path::new(dir)),
         ["digest", paths @ ..] => digest(paths),
         ["dump", file] => {
             let grammars = grammars();
@@ -77,7 +80,7 @@ fn main() {
                 print!("{}", dump(&parse(&grammars, config, Some(Path::new(file)), &text)));
             }
         }
-        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | time sql | time [FILE].. | digest PATH.. | dump FILE"),
+        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | write-sql DIR | time sql | time [FILE].. | digest PATH.. | dump FILE"),
     }
 }
 
@@ -197,4 +200,22 @@ fn damage(text: &str) -> String {
             w.trim().is_empty() || w.contains('\n') || words % 37 != 0
         })
         .collect()
+}
+
+/// The programs of `time sql`, each to a file of its own.
+fn write_sql(dir: &Path) {
+    std::fs::create_dir_all(dir).unwrap();
+    let write = |name: String, text: String| std::fs::write(dir.join(name), text).unwrap();
+    for n in 0..4 {
+        write(format!("paragraph{n}.cbl"), generate_sql_paragraph(n));
+    }
+    for lines in [250, 500, 1_000, 2_000] {
+        write(format!("lines{lines}.cbl"), generate_sql(lines));
+    }
+    for conditions in [10, 20, 40, 80, 160] {
+        write(format!("conditions{conditions}.cbl"), generate_long_where(conditions));
+    }
+    for depth in [1, 2, 3, 4, 5, 6] {
+        write(format!("nested{depth}.cbl"), generate_nested(depth));
+    }
 }
