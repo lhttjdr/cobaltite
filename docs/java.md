@@ -115,6 +115,12 @@ interpreter decides what is right, and the tests compare with it.
   on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
+- **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
+  `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
+  `systemArea()` gives that, or else its RETURN-CODE. After the call the item after `GIVING` or
+  `RETURNING` gets it, or else the RETURN-CODE of the program which called; the program which runs
+  first gives it to `System.exit`. Only integers in `COMP-5` are given and get it, as they have
+  the bytes of the area as they are; others are refused.
 - **Files:** `read()` gives null at the end. A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups_by, source};
+use common::{check_groups_by, source, translated_together};
 use cobaltite_semantics::Dialect;
 
 fn check(what: &str, data: &str, procedure: &str) {
@@ -67,4 +67,81 @@ fn comp_5_keeps_its_bytes() {
                               MOVE 999 TO U1. ADD 1 TO U1 ON SIZE ERROR DISPLAY 'SIZE ' U1 END-ADD. \
                               COMPUTE U2 = N * 3 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY U2 END-COMPUTE. \
                               STOP RUN.");
+}
+
+/// A program and those it calls, each with its WORKING-STORAGE, LINKAGE and header.
+fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str) -> String {
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         LINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION {header}.\n{procedure}\nEND PROGRAM {name}.\n"
+    )
+}
+
+/// HRLHLHPDF804, HRLHLHPDF907: GIVING of GOBACK and EXIT PROGRAM puts a number into the
+/// system area, which the program which called gets after GIVING or RETURNING of its CALL, or
+/// else in its RETURN-CODE. A program which gives nothing puts its RETURN-CODE there.
+#[test]
+fn giving() {
+    let data = "01 R PIC S9(9) COMP-5.\n01 U PIC 9(9) COMP-5.\n01 E PIC -9(10).";
+    let main = "MOVE 3 TO RETURN-CODE EXIT PROGRAM GIVING 5 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEITEM' USING BY VALUE -5 RETURNING R MOVE R TO E DISPLAY E MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEITEM' USING BY VALUE 7 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'GIVEITEM' USING BY VALUE -9 GIVING U MOVE U TO E DISPLAY E \
+                CALL 'GIVENUM' GIVING R MOVE R TO E DISPLAY E \
+                CALL 'GIVERC' RETURNING R MOVE R TO E DISPLAY E CALL 'GIVERC' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 1 GIVING R MOVE R TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 0 GIVING R MOVE R TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 2 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'MAYBE' USING BY VALUE 0 MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'INNER' RETURNING R MOVE R TO E DISPLAY E MOVE RETURN-CODE TO E DISPLAY E \
+                MOVE 0 TO RETURN-CODE STOP RUN.";
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\nGOBACK GIVING 42.\nEND PROGRAM INNER.\n";
+    let first = program("M", data, "", "", main).replace("END PROGRAM M.\n", &format!("{inner}END PROGRAM M.\n"));
+    let one = "01 L PIC S9(9) COMP-5.";
+    let group = vec![
+        first,
+        program("GIVEITEM", "", one, "USING BY VALUE L", "ADD 1 TO L GOBACK GIVING L."),
+        program("GIVENUM", "", "", "", "GOBACK GIVING 5."),
+        program("GIVERC", "", "", "", "MOVE 6 TO RETURN-CODE GOBACK."),
+        // Once with GIVING, then without it: then it is the RETURN-CODE again.
+        program("MAYBE", "", one, "USING BY VALUE L", "MOVE 8 TO RETURN-CODE IF L > 0 EXIT PROGRAM GIVING L END-IF GOBACK."),
+    ];
+    check_groups_by("mf-giving", &[group], &[], Dialect::MicroFocus);
+}
+
+/// GIVING is refused where the item is not COMP-5, as the bytes of the system area are not
+/// told for others here.
+#[test]
+fn giving_refused() {
+    let refused = |main: &str, sub: &str, expected: &str| {
+        let data = "01 B PIC S9(9) BINARY.\n01 R PIC S9(9) COMP-5.\n01 T PIC X(4) VALUE 'abcd'.";
+        let group = [program("M", data, "", "", main), program("SUB", data, "", "", sub)];
+        let errors = translated_together(&group, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("CALL 'SUB' GIVING B STOP RUN.", "GOBACK GIVING 5.", "CALL of SUB with BY VALUE or RETURNING");
+    refused("CALL 'SUB' STOP RUN.", "GOBACK GIVING T.", "GIVING of T, which is not an integer in COMP-5");
+}
+
+/// The program which runs first gives the system the area as a number (HRLHLHPDF907).
+#[test]
+fn giving_to_the_system() {
+    let group = [program("FIRST", "01 R PIC S9(9) COMP-5.", "", "", "MOVE 3 TO RETURN-CODE GOBACK GIVING 7.")];
+    let classes = translated_together(&group, Dialect::MicroFocus).unwrap();
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-exit-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut files = Vec::new();
+    for (name, source) in cobaltite_java::runtime(&classes) {
+        files.push(format!("{name}.java"));
+        std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+    }
+    for c in &classes {
+        files.push(format!("{}.java", c.name));
+        std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
+    }
+    let made = std::process::Command::new("javac").args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let ran = std::process::Command::new("java").arg(&classes[0].name).current_dir(&folder).output().unwrap();
+    assert_eq!(ran.status.code(), Some(7), "{}", String::from_utf8_lossy(&ran.stderr));
+    let _ = std::fs::remove_dir_all(&folder);
 }

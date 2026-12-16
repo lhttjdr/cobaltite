@@ -636,6 +636,12 @@ impl<'a> Translator<'a> {
         if self.uses_return_code && self.program.parent.is_none() {
             fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
         }
+        if crate::calls::gives(self.ir) {
+            let code = if self.uses_return_code { "returnCode" } else { "0" };
+            fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
+            fields.push("    private long givenArea;\n    private boolean isGiven;".into());
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        isGiven = false;\n        return area;\n    }}"));
+        }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));
         let closing: Vec<usize> = inner.clone().filter(|&i| self.files_of(i)).collect();
