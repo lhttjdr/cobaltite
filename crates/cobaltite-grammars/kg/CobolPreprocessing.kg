@@ -47,9 +47,10 @@ end
 # last. Without DISJOINING, which is for form descriptors, it adds to the names
 # of data items.
 def joining =
-    ('DISJOINING' disjoined)*
+    # [MF] One DISJOINING, and AS is optional (HRLHLHCOMP02, formats 3 and 4).
+    ['DISJOINING' disjoined (%except(MF) 'DISJOINING' disjoined)*]
     'JOINING' joined
-    'AS' (prefix | suffix)
+    ('AS' | %only(MF) %at ('PREFIX' | 'SUFFIX')) (prefix | suffix)
 
   where def disjoined =  cobolWord  end
   where def joined    =  cobolWord  end

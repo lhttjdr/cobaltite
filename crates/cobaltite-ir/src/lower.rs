@@ -86,6 +86,9 @@ pub(crate) struct Lowerer<'a> {
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
     pub asks_exceptions: std::cell::Cell<bool>,
+    /// The arithmetic statement being lowered rounds all its receivers, see
+    /// `rounds_after_floating` of the settings.
+    pub rounds_all: Cell<bool>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -294,6 +297,7 @@ fn program<'a>(
         sort_return: None,
         registers: Vec::new(),
         asks_exceptions: Default::default(),
+        rounds_all: Cell::new(false),
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
@@ -382,6 +386,9 @@ fn program<'a>(
         l.fail(e);
         Unit::Program
     });
+    if let Err(e) = l.object_working_storage(&unit) {
+        l.fail(e);
+    }
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
@@ -1253,7 +1260,7 @@ impl<'a> Lowerer<'a> {
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
         }
-        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed);
+        let is_aligned = |i: &sem::DataItem| i.synchronized && !matches!(i.usage, Usage::Display | Usage::Packed | Usage::Decimal);
         if (0..items.len()).any(|i| is_aligned(&items[i]) && !items[i].is_group() && self.program.record_of(i) == record) {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
@@ -1540,6 +1547,12 @@ impl<'a> Lowerer<'a> {
                 Repr::Zoned(place)
             }
             Usage::Packed => Repr::Packed,
+            // The table of the signs of COMP-2 in the Reference Manual of ACUCOBOL-GT 8.1.3
+            // (5-70) leaves out -Dcv, so it is not known which SIGN"VAX" gives them.
+            Usage::Decimal if self.signs(Repr::Decimal).decimal(false).is_none() => {
+                return no("has USAGE COMP-2 with COMP2\"DECIMAL\" and SIGN\"VAX\", whose signs no manual tells".into());
+            }
+            Usage::Decimal => Repr::Decimal,
             Usage::Binary if self.rules.cuts_binaries => Repr::Binary,
             Usage::Binary => Repr::WholeBinary,
             Usage::NativeBinary | Usage::CompX if self.rules.wraps_binaries => Repr::Wrapped {
@@ -1563,11 +1576,14 @@ impl<'a> Lowerer<'a> {
         self.program.settings.rules.storage.ebcdic == Some(true)
     }
 
-    /// How a zoned or a packed item has its sign: see `storage.embedded-sign` in cobaltite-rules.
-    /// With EBCDIC data they are those of EBCDIC, which `CHARSET"EBCDIC"` sets at the end.
+    /// How a zoned, packed or decimal item has its sign: see `storage.embedded-sign` in
+    /// cobaltite-rules. With EBCDIC data they are those of EBCDIC, which `CHARSET"EBCDIC"` sets at
+    /// the end. Those of `SIGN` count for COMP-2 with COMP2"DECIMAL" too: they are the options
+    /// `-Dca` to `-Dcv` of ACUCOBOL-GT (GUID-B64330E4 and HRCDRHCDIR61, Visual COBOL 8.0, have the
+    /// same words for them), which set its signs (5-70 of its Reference Manual of 8.1.3).
     fn signs(&self, repr: Repr) -> Signs {
         use cobaltite_rules::EmbeddedSign as E;
-        if !matches!(repr, Repr::Zoned(_) | Repr::Packed) {
+        if !matches!(repr, Repr::Zoned(_) | Repr::Packed | Repr::Decimal) {
             return Signs::Ascii;
         }
         if self.is_ebcdic() {

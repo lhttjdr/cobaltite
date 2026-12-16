@@ -533,7 +533,8 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
          01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
@@ -572,8 +573,8 @@ fn micro_focus_character_array() {
     );
     let new = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n";
     let refused = [
-        (format!("{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
-         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters, as the class library reference does not tell how they are compared"),
+        (format!("MOVE \"apple\" TO X\n{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
+         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal"),
         (format!("{new}INVOKE S \"getValue\" RETURNING H"), "\"getValue\" puts 6 characters into H, which has 3, so it would write over what is after it"),
         ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
         ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
@@ -588,4 +589,167 @@ fn micro_focus_character_array() {
     for (statements, expected) in refused {
         assert_eq!(mf_characters(&statements), expected, "{statements}");
     }
+}
+
+#[test]
+fn micro_focus_dictionary_and_class_names() {
+    // A Dictionary "ofValues" with Association as its template, for keys and data which are
+    // objects (cldict0u, 7.3); the class names of CLASS-CONTROL as values (5.1.2); "equal" of
+    // CharacterArrays of other lengths.
+    let statements = "INVOKE Dictionary \"ofValues\" USING Association I RETURNING D\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE Account \"new\" RETURNING A\n\
+                      INVOKE D \"atPut\" USING S A\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                      INVOKE D \"at\" USING T RETURNING U\nIF U = A DISPLAY \"found\" END-IF\n\
+                      INVOKE D \"includesKey\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"cherry\" TO X\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n\
+                      INVOKE D \"atOrNil\" USING T RETURNING U\nIF U = NULL DISPLAY \"nil\" END-IF\n\
+                      INVOKE D \"includes\" USING A RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"atPut\" USING T A\nINVOKE D \"occurrencesOf\" USING A RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"removeKey\" USING S\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                      INVOKE CharacterArray \"withValue\" USING Z RETURNING U\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+                      SET U TO Account\nINVOKE U \"new\" RETURNING A\nINVOKE A \"isClass\" RETURNING R\nDISPLAY R\n\
+                      SET U TO Association\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\n\
+                      INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE D \"at\" USING T RETURNING U";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000001\nfound\n001\nnil\n001\n+0000000002\n+0000000001\n000\n000\n000\n001\n\
+         the Dictionary has no key T for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let new = "INVOKE Dictionary \"ofValues\" USING Association I RETURNING D\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n\
+               INVOKE Account \"new\" RETURNING A\n";
+    let refused = [
+        (format!("{new}INVOKE D \"atPut\" USING S A\nINVOKE D \"atPut\" USING A S"),
+         "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
+        (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
+         "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association is executed, for keys and data which are objects"),
+        (format!("{new}INVOKE D \"keys\" RETURNING U"), "not supported: the method \"keys\" of a Dictionary of the class library"),
+        (format!("{new}INVOKE D \"removeKey\" USING S"),
+         "the Dictionary has no key S for \"removeKey\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE Association \"newClass\" USING A A RETURNING U".to_string(),
+         "not supported: the method \"newClass\" of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"),
+    ];
+    for (statements, expected) in refused {
+        assert_eq!(mf_characters(&statements), expected, "{statements}");
+    }
+}
+
+#[test]
+fn micro_focus_bag() {
+    // A Bag "ofReferences" (clbagg0a), which counts elements of the same value (clbagg00).
+    let statements = "INVOKE Bag \"ofReferences\" USING I RETURNING D\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE D \"add\" USING S\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\nMOVE 2 TO L\nINVOKE D \"addwithOccurrences\" USING T L\n\
+                      INVOKE D \"occurrencesOf\" USING S RETURNING L\nDISPLAY L\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      MOVE \"cherry\" TO X\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING U\n\
+                      INVOKE D \"includes\" USING U RETURNING R\nDISPLAY R\nINVOKE D \"includes\" USING T RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"remove\" USING T\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"isIndexed\" RETURNING R\nDISPLAY R\nINVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"remove\" USING U";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000003\n+0000000003\n000\n001\n+0000000002\n000\n000\n\
+         not supported: \"remove\" of a Bag which does not have U, as the class library reference does not tell what it does then"
+    );
+    assert_eq!(
+        mf_characters("INVOKE Bag \"ofReferences\" USING I RETURNING D\nINVOKE D \"add\" USING NIL"),
+        "not supported: \"add\" of a Bag with NIL, which is null"
+    );
+    assert_eq!(
+        mf_characters("INVOKE Bag \"ofValues\" USING A I RETURNING D"),
+        "not supported: the method \"ofValues\" of the class Bag of the class library"
+    );
+}
+
+#[test]
+fn micro_focus_working_storage_of_objects() {
+    // OOCTRL(+W): "the Working-Storage Section is treated as the Object-Storage Section" (lrooxt
+    // of Server Express 2.0, HRLHLHOOXT01, HRCDRHCDIR4U), each object with its own copy.
+    let object = [
+        "WORKING-STORAGE SECTION.\n01 Hits PIC 9 VALUE 0.\n".to_string(),
+        mf_method("hit", "", "", "ADD 1 TO Hits"),
+        mf_method("hits", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "MOVE Hits TO L"),
+    ];
+    let class_object = ["WORKING-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\n".to_string(), mf_method("made", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Made\nMOVE Made TO L")];
+    let class = mf_class("Account INHERITS FROM Base", "", &class_object.concat(), &object.concat());
+    let data = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 H PIC 9.";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\n\
+                      INVOKE A \"hit\"\nINVOKE A \"hit\"\nINVOKE B \"hit\"\n\
+                      INVOKE A \"hits\" RETURNING H\nDISPLAY H\nINVOKE B \"hits\" RETURNING H\nDISPLAY H\n\
+                      INVOKE Account \"made\" RETURNING H\nINVOKE Account \"made\" RETURNING H\nDISPLAY H";
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(+W)\n{class}")), "2\n1\n2\n");
+    // Which one is the default, the manuals do not agree: +W on the page of the directive of
+    // Visual COBOL, -W in the references of native OO COBOL and the directives of Server Express.
+    let client = mf_client(data, "");
+    let mf = Dialect::MicroFocus;
+    refused(&[&client, &class], mf, "not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W)");
+    refused(&[&client, &format!("$SET OOCTRL(-W)\n{class}")], mf, "not supported: the WORKING-STORAGE of an object or class object with OOCTRL(-W)");
+    // That of a method keeps its values with -W (HRLHLHOOXT07); with +W the directives of Server
+    // Express make it LOCAL-STORAGE.
+    let counting = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
+    let counter = mf_class("Account INHERITS FROM Base", "", "", &counting);
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"count\" RETURNING H\nINVOKE A \"count\" RETURNING H\nDISPLAY H";
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{counter}")), "2\n");
+    refused(&[&client, &counter], mf, "not supported: the WORKING-STORAGE of a method without OOCTRL(-W)");
+    refused(&[&client, &format!("$SET OOCTRL(+W)\n{counter}")], mf, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W)");
+}
+
+/// [MF] A class which inherits from another, with the files of these classes in CLASS-CONTROL.
+fn mf_class_of(head: &str, word: &str, controls: &[(&str, &str)], class_object: &str, object: &str) -> String {
+    let controls: Vec<String> = controls.iter().map(|(c, f)| format!("    {c} IS CLASS \"{f}\"")).collect();
+    format!(
+        "CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n{}.\n\
+         CLASS-OBJECT.\n{class_object}\nEND CLASS-OBJECT.\nOBJECT.\n{object}\nEND OBJECT.\nEND CLASS {word}.\n",
+        controls.join("\n")
+    )
+}
+
+#[test]
+fn micro_focus_class_extensions() {
+    // "The methods specified in extension-name-1 are inherited by all subclasses, existing and
+    // new, of class-name-1", once "a COBOL call statement to extension-name-1" registered them
+    // (17.3). SUPER in them is that of the class they extend.
+    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Other", "other"), ("Base", "base")];
+    let savings = mf_class_of("Savings INHERITS FROM Account", "Savings", &all, "", "");
+    let gold = mf_class_of("Gold INHERITS FROM Savings", "Gold", &all, "", "");
+    let methods = [
+        mf_method("double", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " USING L", "INVOKE SELF \"deposit\" USING L\nINVOKE SELF \"deposit\" USING L"),
+        mf_method("more", "LINKAGE SECTION.\n01 L PIC S9(7)V99.", " USING L", "INVOKE SUPER \"deposit\" USING L"),
+    ];
+    let label = mf_method("label", "LINKAGE SECTION.\n01 L PIC 99 COMP-5.", " RETURNING L", "INVOKE SELF \"isClass\" RETURNING L");
+    let extra = mf_class_of("Extra EXTEND Savings", "Extra", &all, &label, &methods.concat());
+    let controls: String = all.iter().map(|(c, f)| format!("\n    {c} IS CLASS \"{f}\"")).collect();
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n{MF_DATA}\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let mf = Dialect::MicroFocus;
+    let run = |statements: &str, extensions: &[&str]| {
+        let mut sources = vec![client(statements), mf_account(), savings.clone(), gold.clone()];
+        sources.extend(extensions.iter().map(|e| e.to_string()));
+        let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+        outcome_in(&sources, mf)
+    };
+    let statements = "CALL \"extra\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N\nINVOKE A \"more\" USING N\n\
+                      INVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\n\
+                      INVOKE Gold \"label\" RETURNING Same\nDISPLAY Same\n\
+                      INVOKE Account \"new\" RETURNING B\nINVOKE B \"double\" USING N";
+    assert_eq!(run(statements, &[&extra]), " 0000030.00\n001\nan object of account does not understand \"double\", so Base stops the run");
+    let statements = "INVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N";
+    assert_eq!(run(statements, &[&extra]), "\"double\" is a method of the class extension extra, which no CALL registered before it was invoked (17.3)");
+    assert_eq!(run("CALL \"extra\"\nINVOKE Extra \"new\" RETURNING A", &[&extra]), "\"new\" is sent to the class extension extra, which gets no messages: its methods are those of savings (17.3)");
+    assert_eq!(run("CALL \"extra\" USING N", &[&extra]), "not supported: CALL of the class extension extra with USING or RETURNING, as the manual tells only that the CALL registers its methods");
+    let other = mf_class_of("Other EXTEND Savings", "Other", &all, "", &methods[0]);
+    let statements = "CALL \"extra\"\nCALL \"other\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE A \"double\" USING N";
+    assert_eq!(run(statements, &[&extra, &other]), "not supported: \"double\" to savings, which it has more than once with its class extensions, as the manual does not tell which is executed");
+    let program = client("");
+    let itself = mf_class_of("Savings EXTEND Savings", "Savings", &all, "", "");
+    refused(&[&program, &itself], mf, "the class extension SAVINGS has a name of its own, not that of the class it extends (17.3)");
+    let with_data = mf_class_of("Extra EXTEND Savings WITH DATA", "Extra", &all, "", "");
+    refused(&[&program, &with_data], mf, "not supported: WITH DATA, by which a class extension uses the data of the class it extends by name");
+    let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
+    refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
 }

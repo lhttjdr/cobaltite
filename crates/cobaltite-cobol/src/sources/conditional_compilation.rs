@@ -28,8 +28,11 @@ enum Branch {
 
 struct Block {
     branch: Branch,
-    /// What `>>EVALUATE` compares with; `None` for `TRUE`, and for `>>IF`.
+    /// What `>>EVALUATE` compares with; `None` for `TRUE` and `FALSE`, and for `>>IF`.
     subject: Option<String>,
+    /// `>>EVALUATE FALSE` of Micro Focus: a `>>WHEN` is taken when its condition is false
+    /// (GUID-6AF0F900).
+    negated: bool,
 }
 
 #[derive(Default)]
@@ -81,8 +84,9 @@ impl ConditionalCompilation {
             }
             "evaluate" => {
                 let subject = kind.child_named("condition").map(|c| c.all_text());
-                let clear = subject.is_some() || kind.has_child("true");
-                self.blocks.push(Block { branch: if clear { Branch::Waiting } else { Branch::Unclear }, subject });
+                let negated = kind.has_child("false");
+                let clear = subject.is_some() || kind.has_child("true") || negated;
+                self.blocks.push(Block { branch: if clear { Branch::Waiting } else { Branch::Unclear }, subject, negated });
             }
             "when" => {
                 let holds = self.when(&kind);
@@ -151,7 +155,7 @@ impl ConditionalCompilation {
             Some(false) => Branch::Waiting,
             None => Branch::Unclear,
         };
-        self.blocks.push(Block { branch, subject });
+        self.blocks.push(Block { branch, subject, negated: false });
     }
 
     fn next_branch(&mut self, holds: Option<bool>) {
@@ -236,7 +240,8 @@ impl ConditionalCompilation {
         }
         let text = node.child_named("condition")?.all_text();
         let Some(subject) = self.blocks.last().and_then(|b| b.subject.as_ref()) else {
-            return Condition::new(self, &text).holds();
+            let negated = self.blocks.last().is_some_and(|b| b.negated);
+            return Condition::new(self, &text).holds().map(|holds| holds != negated);
         };
         let words = words(&text);
         match words.iter().position(|w| w == "THROUGH" || w == "THRU") {

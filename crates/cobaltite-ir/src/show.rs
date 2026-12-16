@@ -108,6 +108,7 @@ impl Display for Operation {
                 write!(f, " to {at}")
             }
             Operation::PointBy { pointer, by } => write!(f, "point {pointer} by {by}"),
+            Operation::SetClass { to, class } => write!(f, "set object {to} to class {class}"),
             Operation::SetObject { to, from, class } => {
                 write!(f, "set object {to} to ")?;
                 match from {

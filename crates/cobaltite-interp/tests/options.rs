@@ -233,6 +233,12 @@ fn micro_focus() {
     with(MF, "      $SET CHECKDIV\"OSVS\"", data, "MOVE 0 TO N DIVIDE 5 BY N GIVING N", "division by zero");
     with(MF, "      $SET IBMCOMP NOLIST", "01 N PIC 9(1) COMP.\n01 L PIC 99.", "MOVE LENGTH OF N TO L DISPLAY L", "02\n");
     with(MF, "      $SET INTDATE\"LILIAN\"", "01 N PIC 9(8).", "COMPUTE N = FUNCTION INTEGER-OF-DATE(20000101) DISPLAY N", "00152385\n");
+    // >>EVALUATE FALSE takes the first >>WHEN whose condition is false (GUID-6AF0F900).
+    let evaluate = |subject: &str| {
+        format!(">>EVALUATE {subject}\n>>WHEN L = 2\nDISPLAY 'TWO'\n>>WHEN L = 3\nDISPLAY 'NOT THREE'\n>>WHEN OTHER\nDISPLAY 'OTHER'\n>>END-EVALUATE")
+    };
+    with(MF, "       >>DEFINE L AS 2", "01 N PIC 9.", &evaluate("TRUE"), "TWO\n");
+    with(MF, "       >>DEFINE L AS 2", "01 N PIC 9.", &evaluate("FALSE"), "NOT THREE\n");
     // They stay for the programs which follow, until they are changed.
     let (b, c) = (program("B", data, show), program("C", data, show));
     let a = program("A", data, &format!("{show} CALL 'B' CALL 'C'"));

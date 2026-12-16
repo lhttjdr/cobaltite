@@ -1198,6 +1198,11 @@ impl DataBuilder<'_> {
             }
             _ => {}
         }
+        // COMP2"DECIMAL" (GUID-01D331BD): a digit in each byte, as ACUCOBOL-GT has it.
+        let is_comp_2 = matches!(operand.as_deref(), Some("COMP-2" | "COMPUTATIONAL-2"));
+        if is_comp_2 && self.p.settings.rules.storage.comp_2 == Some(cobaltite_rules::Comp2::Decimal) {
+            own_usage = Some(Usage::Decimal);
+        }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
         // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
         // which do not give one.

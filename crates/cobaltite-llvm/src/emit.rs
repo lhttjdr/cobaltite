@@ -1938,7 +1938,7 @@ impl<'a> Gen<'a> {
                 let program = self.program;
                 self.line(format!("call void @cbl_free(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 {}, i32 {name})", a.ptr, a.len, is_little(pointer)));
             }
-            Operation::SetObject { .. } => self.refuse("object-oriented COBOL"),
+            Operation::SetObject { .. } | Operation::SetClass { .. } => self.refuse("object-oriented COBOL"),
             #[allow(unreachable_patterns)]
             _ => self.refuse("this statement"),
         }
@@ -3009,7 +3009,7 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
-        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning) {
+        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) {
             return self.fail(&text);
         }
         let arguments = self.cics_called(id, arguments);
