@@ -395,3 +395,21 @@ fn initialize_of_tables_with_filler() {
                      INITIALIZE W DISPLAY W MOVE 7 TO WX(3) DISPLAY WX(3) STOP RUN.";
     check("mf-fastinit", data, procedure);
 }
+
+/// A program with a LOCAL-STORAGE SECTION is recursive (HRLHLHPDFX02, HRLHLHPDF306): each call has
+/// its own LOCAL-STORAGE and parameters, and WORKING-STORAGE is shared.
+#[test]
+fn recursion_by_local_storage() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RECMAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 N PIC 9(2) VALUE 4.\n01 R PIC 9(4).\nPROCEDURE DIVISION.\n\
+         CALL 'RECF' USING N R\nDISPLAY R\nSTOP RUN.\nEND PROGRAM RECMAIN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. RECF.\nDATA DIVISION.\n\
+         WORKING-STORAGE SECTION.\n01 CALLS PIC 9(2) VALUE 0.\n\
+         LOCAL-STORAGE SECTION.\n01 L PIC 9(2).\n01 L1 PIC 9(2).\n\
+         LINKAGE SECTION.\n01 K PIC 9(2).\n01 V PIC 9(4).\n\
+         PROCEDURE DIVISION USING K V.\nADD 1 TO CALLS\n\
+         IF K = 1\n  MOVE 1 TO V\n  DISPLAY CALLS\nELSE\n  \
+         MOVE K TO L\n  SUBTRACT 1 FROM L GIVING L1\n  CALL 'RECF' USING L1 V\n  \
+         MULTIPLY L BY V\nEND-IF\nDISPLAY K ' ' L\nGOBACK.\nEND PROGRAM RECF.\n";
+    check_groups_by("mf-recursion", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

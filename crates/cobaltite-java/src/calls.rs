@@ -72,12 +72,12 @@ pub(crate) struct World<'a> {
 
 /// A parameter of a program.
 #[derive(Clone)]
-struct Parameter {
-    item: ItemId,
+pub(crate) struct Parameter {
+    pub item: ItemId,
     /// The field for it, or what gets it, if the program uses it.
-    name: Option<String>,
+    pub name: Option<String>,
     /// It is a `Cobol.Area`.
-    is_area: bool,
+    pub is_area: bool,
     /// It is at the place of what the program is called with.
     is_shared: bool,
     size: usize,
@@ -89,11 +89,11 @@ struct Parameter {
 pub(crate) struct Interface<'a> {
     program: &'a Program,
     ir: &'a ir::Program,
-    parameters: Vec<Parameter>,
+    pub parameters: Vec<Parameter>,
     /// The fields of the sections of the DECLARATIVES, by their numbers.
     pub declaratives: HashMap<usize, String>,
     /// What is after RETURNING in the header.
-    returning: Option<Parameter>,
+    pub returning: Option<Parameter>,
 }
 
 impl<'a> World<'a> {
@@ -147,8 +147,11 @@ impl<'a> World<'a> {
         }
         for (i, (p, lowered)) in out.all.iter().enumerate() {
             let reached = reached_from(i, &direct);
-            // The programs around one are executed as well.
-            if reached.iter().any(|&j| out.is_in(i, j)) {
+            // The programs around one are executed as well. A recursive program can call itself,
+            // also through others, if it has none in it: see `recursion.rs`.
+            let has_inner = out.parents.contains(&Some(i));
+            let again = |j: &usize| out.is_in(i, *j) && !(*j == i && lowered.is_recursive && !has_inner);
+            if reached.iter().any(again) {
                 let text = format!("not supported in Java: {} can be called again before it came back", lowered.name);
                 errors.extend(error::<()>(&p.node, text).err());
             }
@@ -514,6 +517,12 @@ impl<'a> Translator<'a> {
             object = self.method.names.add(&names::camel(name));
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
+        // A call of a recursive program which can be running: it gets a frame of its own.
+        let is_again = to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
+        let frame = self.method.names.add("frame");
+        if is_again {
+            self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));
+        }
         for (a, passing, p) in &passed {
             if a.part.is_some() && call.arguments.iter().any(|x| x.place.cut.is_some() && x.place.name == a.name) {
                 return self.no(format!("CALL with a part of {}, whose length depends on an item", a.name));
@@ -540,6 +549,28 @@ impl<'a> Translator<'a> {
             self.method.line(code + ";");
         }
         self.method.line(format!("{object}.run();"));
+        // What it gives back is taken before its frame is given back.
+        let mut backs: HashMap<ItemId, String> = HashMap::new();
+        if is_again {
+            let mut given: Vec<&Parameter> = Vec::new();
+            for (a, _, p) in &passed {
+                if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+                    given.push(p);
+                }
+            }
+            if let (Some(Returning::Item(_)), Some(p)) = (call.returning, &to.returning) {
+                given.push(p);
+            }
+            for p in given {
+                let Some(field) = &p.name else { continue };
+                // Of a group or an area its characters.
+                let text = if p.is_area || to.program.items[p.item].is_group() { ".text()" } else { "" };
+                let back = self.method.names.add("back");
+                self.method.line(format!("var {back} = {object}.{field}{text};"));
+                backs.insert(p.item, back);
+            }
+            self.method.line(format!("{object}.restoreFrame({frame});"));
+        }
         if self.world.forgets(id).0 {
             self.method.line(format!("{object}.forgetLocalStorage();"));
         }
@@ -585,7 +616,7 @@ impl<'a> Translator<'a> {
         }
         for (a, _, p) in &passed {
             if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
-                let code = self.take_back(id, p, a, &object)?;
+                let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
                 self.method.line(code + ";");
             }
         }
@@ -593,7 +624,7 @@ impl<'a> Translator<'a> {
             if p.name.is_none() {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
             }
-            let code = self.take_back(id, p, a, &object)?;
+            let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
             self.method.line(code + ";");
         }
         if let (Some(Returning::Item(a)), None, None) = (call.returning, &to.returning, area) {
@@ -737,12 +768,13 @@ impl<'a> Translator<'a> {
     }
 
     /// Gives an item what the program left in the parameter.
-    fn take_back(&mut self, id: usize, p: &Parameter, a: &Place, object: &str) -> Result<String> {
+    fn take_back(&mut self, id: usize, p: &Parameter, a: &Place, object: &str, from: Option<String>) -> Result<String> {
         let interfaces = self.interfaces.clone();
         let there = interfaces[id].program;
         let i = &there.items[p.item];
         let size = p.size;
-        let source = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
+        let is_kept = from.is_some();
+        let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
         if is_same_number(&interfaces[id], p, a) || is_same_pointer(&interfaces[id], p, a) {
             return Ok(assigned(&self.path(a)?, &source));
         }
@@ -756,7 +788,7 @@ impl<'a> Translator<'a> {
             if !p.is_area {
                 self.demands.push((id, p.item, false));
             }
-            let full = format!("{source}.text()");
+            let full = if is_kept { source } else { format!("{source}.text()") };
             if keeps_all { full } else { format!("Cobol.strip({full})") }
         } else {
             match Format::of_item(&self.ir.rules, there, p.item) {

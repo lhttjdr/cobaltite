@@ -108,6 +108,11 @@ interpreter decides what is right, and the tests compare with it.
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
+- **Recursive programs** have one object as well. A `CALL` of one which can be running keeps what the running call has
+  of its own with `saveFrame()`: its LOCAL-STORAGE (the objects which `startLocalStorage()` made), its parameters and
+  the item after RETURNING (the characters of a group or an area), where its LINKAGE records are, and the counters of
+  loops. After the call it takes what is given back into local variables, gives the frame back with
+  `restoreFrame()`, and only then stores into the items of the caller, which can be those of the frame (`recursion.rs`).
 - **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
   DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they

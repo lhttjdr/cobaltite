@@ -639,7 +639,7 @@ impl<'a> Translator<'a> {
             }
             fields.push(String::new());
         }
-        let mut local = Vec::new();
+        let (mut local, mut local_names) = (Vec::new(), Vec::new());
         for (item, _) in self.fields.records.clone() {
             let from = fields.len();
             if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
@@ -654,9 +654,10 @@ impl<'a> Translator<'a> {
                 fields.push("    }".into());
             }
             if self.fields.start_local_storage.is_some() && self.program.items[item].section == Section::LocalStorage {
-                let (declared, starts) = set_later(fields.split_off(from));
+                let (declared, starts, names) = set_later(fields.split_off(from));
                 fields.extend(declared);
                 local.extend(starts);
+                local_names.extend(names);
             }
         }
         for i in self.program.own_indexes.clone() {
@@ -701,6 +702,7 @@ impl<'a> Translator<'a> {
             fields.push("    }".into());
         }
         self.forgetting(&mut fields);
+        self.frame_methods(&local_names, &mut fields);
         if self.closes_files {
             fields.push("\n    /** For CANCEL: the files which are still open. */".into());
             fields.push("    void closeFiles() {".into());
@@ -1120,8 +1122,8 @@ pub(crate) fn initialize_head(counted: bool) -> Vec<String> {
 
 /// From fields with their values: the fields without them, and the statements
 /// which set them.
-fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
-    let (mut fields, mut statements) = (Vec::new(), Vec::new());
+fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let (mut fields, mut statements, mut names) = (Vec::new(), Vec::new(), Vec::new());
     let mut lines = lines.into_iter().flat_map(|l| l.lines().map(str::to_string).collect::<Vec<_>>());
     while let Some(line) = lines.next() {
         let text = line.trim();
@@ -1150,12 +1152,13 @@ fn set_later(lines: Vec<String>) -> (Vec<String>, Vec<String>) {
             } else {
                 statements.push(format!("        {name} = {value}"));
             }
+            names.push(name.to_string());
             fields.push(format!("{start};"));
         } else {
             fields.push(line);
         }
     }
-    (fields, statements)
+    (fields, statements, names)
 }
 
 pub(crate) fn is_inside(node: &Rc<Tree>, other: &Rc<Tree>) -> bool {

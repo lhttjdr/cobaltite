@@ -2103,6 +2103,20 @@ final class Cobol {
         }
 
         /** The storage itself, which a record has only if it has an address. */
+        /** For a recursive program: where it is, and what it has, to be given back after a call. */
+        final Object saved() {
+            return new Object[] {of, start, all == null ? null : all.clone()};
+        }
+
+        final void restore(Object state) {
+            Object[] s = (Object[]) state;
+            of = (Area) s[0];
+            start = (int) s[1];
+            if (all != null) {
+                System.arraycopy((char[]) s[2], 0, all, 0, all.length);
+            }
+        }
+
         /** Its addresses are not good any more. */
         final void forget() {
             gone = true;
@@ -2184,6 +2198,12 @@ final class Cobol {
         static boolean same(Pointer a, Pointer b) {
             return a.storage == b.storage && a.offset == b.offset && a.number == b.number;
         }
+    }
+
+    /** What a recursive program kept of a call: see saveFrame. */
+    @SuppressWarnings("unchecked")
+    static <T> T cast(Object o) {
+        return (T) o;
     }
 
     /** Puts a new object into each place of an array. */
