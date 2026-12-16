@@ -45,11 +45,24 @@
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
 - **递归程序**同样只有一个对象。调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 把数据项复制到参数里，调用后再复制回去；`BY CONTENT` 只复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **指针**是 `Cobol.Pointer`：一个记录的 `Cobol.Area` 加上其中的位置（`pointers.rs`）。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 给它指针的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。`SET UP BY` 和 `DOWN BY` 移动位置，Micro Focus 只能在记录之内。指针最初的字节（空格或 `NULL`）是 `Cobol.Pointer.number`，即不指向任何东西的地址。指针只能比较是否相等；`MOVE`、`INITIALIZE` 和 `CALL` 传递对象本身。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 把程序给出过地址的区域标记为已不存在，使用这样的地址就会结束程序。指针没有数值，所以不能显示、放进字节或比较大小：这些都会被拒绝，以字节存放的记录中的指针也会被拒绝。参数的地址同样被拒绝：Java 里它是实参的副本，或只在调用期间共享存储。
+- **指针**是 `long` 数值，即解释器给出的地址（`pointers.rs`、`Cobol.Addresses`）。一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。`DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 忘掉这些存储的地址。程序使用其地址的参数就在实参所在之处：调用者算出实参的地址（为此实参的记录是 `Cobol.Area`），参数在 `run()` 之前按记录的顺序通过 `pointTo` 得到它，与解释器在程序开始时所做的相同。所以程序放进去的内容调用者立即可见，缺少的实参给出 `NULL`（IBM 下没有地址的实参结束程序），对参数 `SET ADDRESS OF` 只改变程序看的位置。被拒绝的有：以副本（`BY CONTENT`、`BY VALUE`）调用这样的参数，因为 Java 不给副本地址；以及程序不按地址使用、只是继续传递的参数的地址，Java 里它是实参的副本，或只在调用期间共享存储。`ALLOCATE`、`FREE` 和指向程序的指针尚未实现。
+
+  解释器在哪里给出地址（`crates/cobaltite-interp/src`），以及 Java 在哪里给出：
+
+  | 位置 | 解释器 | Java |
+  | --- | --- | --- |
+  | 数据项的 `ADDRESS OF`：`SET`、比较、`INITIALIZE ... REPLACING DATA-POINTER`、`CALL ... ADDRESS OF` | `pointers.rs` 的 `address`、`address_at` | `pointers.rs` 的 `pointer_value` 生成的 `Cobol.address`、`Cobol.addressIn` |
+  | 程序使用其地址的参数，在程序开始时 | `pointers.rs` 的 `tell_addresses` | `calls.rs` 的 `tell_addresses`：在 `run()` 之前 `pointTo` |
+  | `GOBACK` 和 `EXIT PROGRAM` 的 `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` 的 `give_back` |
+  | `ALLOCATE` | `pointers.rs` 的 `new_storage` | ✘ 尚未实现 |
+  | `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | ✘ 尚未实现 |
+  | Pro*COBOL 的 `CALL "SQLADR"` | `sql.rs` | ✘ Java 没有 `EXEC SQL` |
+  | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java 没有 `EXEC CICS` |
+  | DL/I 的 PCB | `dli.rs` | ✘ Java 没有 `EXEC DLI` |
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
-- **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。只有 `COMP-5` 的整数可以给出和接收它，因为它们的字节就是该区的字节；其他的被拒绝。
+- **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。只有 `COMP-5` 的整数可以给出和接收它，因为它们的字节就是该区的字节；`GIVING ADDRESS OF` 给出一个地址，由 `CALL` 的 `GIVING` 后的指针接收；其他的被拒绝。
 - **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。`UNLOCK` 只设置 `FILE STATUS`。

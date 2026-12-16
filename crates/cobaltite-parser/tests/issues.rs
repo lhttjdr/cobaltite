@@ -778,6 +778,11 @@ fn defined_statements() {
     let r = free(&source.replace("INVOKED AS", "INVOKE AS"));
     assert_eq!(complaints(&r), Vec::<String>::new());
 
+    // AS can be left out, and more follow OR; FUNCTION defines no statement (HRLHLHOOXT08IMG).
+    let r = free(&source.replace("INVOKED AS ==SHOW-BOX <a> <b> ==", "INVOKED ==SHOW-BOX <a> <b> == OR FUNCTION ==BOX-OF <a>=="));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(r.to_xml(false).matches("<definedStatement>").count(), 4);
+
     // Nobody defined it, and it is a name as any other.
     assert!(!free(&code("SHOW-BOX X Y")).valid);
     let name = data("01 SHOW-BOX PIC X.").replace("STOP RUN", "MOVE SPACE TO SHOW-BOX STOP RUN");

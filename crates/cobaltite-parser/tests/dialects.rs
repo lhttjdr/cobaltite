@@ -30,6 +30,16 @@ fn objections(source: &str, dialect: &str) -> Vec<String> {
     r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
 
+/// The same, parsed as the command line and the backend do: with the dialect too, whose names are
+/// names and whose NOTE starts a comment (`ParserConfig::dialect`).
+fn objections_as_the_dialect(source: &str, dialect: &str) -> Vec<String> {
+    let strict = Some(Dialect::from_name(dialect).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    assert!(r.valid, "{:?} in {}", r.errors, source);
+    r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
+}
+
 /// Who objects to the statement.
 fn who(data: &str, statement: &str) -> Vec<&'static str> {
     let source = program(data, statement);
@@ -300,13 +310,7 @@ fn columns_in_a_report_of_micro_focus() {
                   SELECT F ASSIGN TO 'F'.\nDATA DIVISION. FILE SECTION.\nFD F REPORT R.\nWORKING-STORAGE SECTION.\n\
                   01 A PIC X.\nREPORT SECTION.\nRD R.\n01 D TYPE DETAIL LINE PLUS 1.\n\
                   05 COLUMNS 1 PIC X SOURCE A.\nPROCEDURE DIVISION.\nMAIN.\nGENERATE D.\n";
-    let as_the_dialect = |source: &str| {
-        let strict = Some(Dialect::from_name("MF").unwrap());
-        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
-        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
-        assert!(r.valid, "{:?} in {}", r.errors, source);
-        r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
-    };
+    let as_the_dialect = |source: &str| objections_as_the_dialect(source, "MF");
     for objections in [objections(source, "MF"), as_the_dialect(source)] {
         assert_eq!(objections, ["COLUMNS"]);
     }
@@ -1090,7 +1094,10 @@ fn reserved_words_as_special_names_and_screen_names() {
              CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. {data}\n\
              PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
-        objections(&source, "MF")
+        // Also with the dialect, where NOTE starts a comment in the procedure division only.
+        let alone = objections(&source, "MF");
+        assert_eq!(objections_as_the_dialect(&source, "MF"), alone, "{special} {data}");
+        alone
     };
     let none = "WORKING-STORAGE SECTION. 01 A PIC X.";
     for special in [
@@ -2056,3 +2063,60 @@ fn flags_of_micro_focus_on_numval_functions() {
         assert_eq!(objections(&format!("{vsc2}{source}"), "MF"), [f], "{f}");
     }
 }
+
+/// Batch 4 of the comparison with the diagrams of Enterprise Developer 11.0: the common
+/// elements, debugging, object orientation and the report writer.
+#[test]
+fn micro_focus_by_the_diagrams_of_the_rest() {
+    let ws = "WORKING-STORAGE SECTION. 01 G. 05 T PIC 9 OCCURS 9. 01 I PIC 9. 01 A PIC 9. 01 PP USAGE PROCEDURE-POINTER.";
+    // An arithmetic subscript after a qualifier (HRLHLHCLANU045F002, HRLHLHCLAN26IMG), and
+    // ADDRESS OF PROGRAM (HRLHLHCLAN36IMG).
+    let statements = "MOVE T OF G (I * 2) TO A. MOVE T IN G (I, I + 1) TO A. SET PP TO ADDRESS OF PROGRAM \"SUB\".";
+    assert_eq!(micro_focus("", ws, statements), [""; 0]);
+    let flagged = |statement: &str| {
+        ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"]
+            .into_iter()
+            .filter(|f| {
+                let source = format!(
+                    "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. {}\n\
+                     PROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n",
+                    ws.replace(" 01 PP USAGE PROCEDURE-POINTER.", "")
+                );
+                !objections(&source, "MF").is_empty()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(flagged("MOVE T OF G (I * 2) TO A."), ["ANS85", "COBOL370", "OS390", "ENTCOBOL"]);
+    assert_eq!(flagged("MOVE T OF G (I + 1) TO A."), [""; 0]);
+    // A declarative section with a segment number, and USE FOR DEBUGGING needs an operand
+    // (HRLHLHDEBU04IMG).
+    let debugging = |on: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nDECLARATIVES.\nDECL SECTION 50.\n\
+             USE FOR DEBUGGING{on}.\nEND DECLARATIVES.\nM SECTION.\nMAIN.\nSTOP RUN.\n"
+        );
+        parse(&source, "MF")
+    };
+    let r = debugging(" ON ALL PROCEDURES");
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    assert!(r.to_xml(false).contains("<debugDeclarative>"));
+    assert!(!debugging("").to_xml(false).contains("<debugDeclarative>"));
+    // CLASS-OBJECT with the division header (HRLHLHOOXT05IMG).
+    let class = "IDENTIFICATION DIVISION. CLASS-ID. C INHERITS B.\nIDENTIFICATION DIVISION. CLASS-OBJECT.\n\
+                 PROCEDURE DIVISION.\nEND CLASS-OBJECT.\nEND CLASS C.\n";
+    assert_eq!(objections(class, "MF"), [""; 0]);
+    // A report group: USAGE can be left out (HRLHLHRWRI21IMG), SIGN needs SEPARATE (HRLHLHRWRI0Y).
+    let report = |entry: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD F REPORT IS R.\n\
+             WORKING-STORAGE SECTION. 01 A PIC S9.\nREPORT SECTION.\nRD R.\n01 TYPE DETAIL.\n{entry}\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        parse(&source, "MF")
+    };
+    let r = report("05 LINE 1 COLUMN 1 PIC X DISPLAY SOURCE A. 05 COLUMN 3 PIC S9 SIGN LEADING SEPARATE SOURCE A.");
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    assert!(!report("05 LINE 1 COLUMN 1 PIC S9 SIGN LEADING SOURCE A.").valid);
+}
+

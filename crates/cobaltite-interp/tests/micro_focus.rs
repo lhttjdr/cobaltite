@@ -651,7 +651,7 @@ fn pointers() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused("DISPLAY P.", "P is a pointer, which can only be in SET, a condition, CALL or USING, not in DISPLAY");
-    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE, as there are no object references");
+    refused("INITIALIZE G REPLACING OBJECT-REFERENCE BY P.", "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE");
     // HRLHLHPDFC03: other sections are only for the dialect OS390.
     refused("SET ADDRESS OF R TO NULL.", "the address of R cannot be set: it has to be a whole record, one of the LINKAGE SECTION");
     refused("MOVE P TO Q.", "a pointer cannot be in a MOVE, only in SET");

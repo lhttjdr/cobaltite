@@ -77,9 +77,10 @@ fn spaces_after(part: &TokenRef) -> usize {
 
 /// Whether a node has its own data and procedures, such as a program.
 pub(crate) fn is_unit(node: &Tree) -> bool {
-    const UNITS: [&str; 6] = [
+    const UNITS: [&str; 7] = [
         "sourceUnit",
         "factoryDefinition",
+        "classObjectDefinition",
         "instanceDefinition",
         "methodDefinition",
         "iteratorDefinition",

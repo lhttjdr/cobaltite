@@ -1580,24 +1580,43 @@ pub fn declared(source: &[Data]) -> Vec<String> {
 
 /// Words with which statements start that the source defines itself, upper case: those
 /// in `INVOKED AS ==MOVE-OBJECT-HANDLE <obj> <handle>==` (Micro Focus), of which there is
-/// also a copybook with `INVOKE AS`. A copybook which
-/// is not expanded defines none.
+/// also a copybook with `INVOKE AS`. `AS` can be left out, and more signatures follow `OR`
+/// (HRLHLHOOXT08IMG); one with `FUNCTION` defines a function, not a statement. A copybook
+/// which is not expanded defines none.
 pub fn defined_statements(source: &[Data]) -> BTreeSet<Rc<str>> {
     let is_invoked = |word: &str| ["INVOKED", "INVOKE"].iter().any(|w| word.eq_ignore_ascii_case(w));
     if !source.iter().any(|d| d.as_token().is_some_and(|t| is_invoked(&t.text()))) {
         return BTreeSet::new();
     }
     let pieces = pieces(source);
-    let word = |i: usize| {
-        if !is_invoked(&pieces[i]) || pieces.get(i + 1)? != "AS" {
-            return None;
+    let is_delimiter = |p: &String| !p.is_empty() && p.chars().all(|c| c == '=');
+    // A verb signature at `j`: the word it defines, if a statement, and where it ends.
+    let signature = |mut j: usize| -> Option<(Option<Rc<str>>, usize)> {
+        if pieces.get(j).is_some_and(|p| p == "AS") {
+            j += 1;
         }
-        let rest = &pieces[i + 2..];
-        let opening = rest.iter().take_while(|p| p.chars().all(|c| c == '=')).count();
-        let word = rest.get(opening).filter(|w| opening > 0 && w.starts_with(char::is_alphanumeric))?;
-        Some(Rc::from(word.as_str()))
+        let function = pieces.get(j).is_some_and(|p| p == "FUNCTION");
+        if function {
+            j += 1;
+        }
+        let rest = pieces.get(j..)?;
+        // Pseudo-text starts with `==`, so `INVOKED = B` of a data item INVOKED is none.
+        let opening = rest.iter().take_while(|p| is_delimiter(p)).count();
+        let equals: usize = rest[..opening].iter().map(String::len).sum();
+        let word = rest.get(opening).filter(|w| equals >= 2 && w.starts_with(char::is_alphanumeric))?;
+        let inside = rest[opening..].iter().take_while(|p| !is_delimiter(p)).count();
+        let closing = rest[opening + inside..].iter().take_while(|p| is_delimiter(p)).count();
+        Some(((!function).then(|| Rc::from(word.as_str())), j + opening + inside + closing))
     };
-    (0..pieces.len()).filter_map(word).collect()
+    let mut words = BTreeSet::new();
+    for i in (0..pieces.len()).filter(|&i| is_invoked(&pieces[i])) {
+        let mut next = signature(i + 1);
+        while let Some((word, end)) = next {
+            words.extend(word);
+            next = if pieces.get(end).is_some_and(|p| p == "OR") { signature(end + 1) } else { None };
+        }
+    }
+    words
 }
 
 /// The program text, upper case, with each word in one piece: those with digits are
@@ -1752,7 +1771,8 @@ fn top_level_occurs(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
 
 /// The names of the functions without the keyword FUNCTION which have an argument that no relative
 /// subscript can be: a relative subscript is a name and an integer with one `+` or `-`
-/// (HRLHLHCLANU045F002 of Enterprise Developer 11.0).
+/// (HRLHLHCLANU045F002 of Enterprise Developer 11.0). And the first words of the arithmetic
+/// subscripts of qualified names.
 fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
     const SIGNS: &[&str] = &["add", "subtract"];
     const OTHERS: &[&str] = &["B-OR", "B-XOR", "B-EXOR", "B-AND", "B-SHIFT-L", "B-SHIFT-R", "B-SHIFT-LC", "B-SHIFT-RC"];
@@ -1782,6 +1802,10 @@ fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
                     other || signs > 1
                 });
                 found.extend(name.filter(|_| impossible));
+            }
+            // After a qualifier it can only be a subscript (see qualifiedDataName).
+            if c.is_node_named("arithmeticSubscript") {
+                found.extend(word(&c));
             }
             if c.has_children() {
                 todo.push(c);

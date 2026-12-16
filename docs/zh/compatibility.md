@@ -72,7 +72,7 @@
 
 对 Micro Focus，语法依据的是这里有的语言参考（见最后一列）中读过的部分：带图标的 586 个方言框，以及语法所引用的规则。还没有哪个版本把全部语法图与语法逐一对照过，所以仍是“部分”。缺少的书（截至 2026-12-17）：`MF:1` 到 `MF:10` 缺 Object COBOL 4.1 之前的所有语言参考，包括 COBOL 3.2；`MF:12` 缺 Net Express 5.0 和 5.1、Server Express 1.0 和 4.0 的语言参考，Server Express 5.0 只有部分页面；`MF:13` 到 `MF:15` 缺 Net Express 5.1 加 WrapPack、6.0 和 Visual COBOL R1 的语言参考；`MF:16` 到 `MF:18` 缺 Visual COBOL R3 和 2.x 的语言参考；12.0 缺语言参考（只有发行说明）。3.0 到 11.0 不缺书：日文的完整语言参考都在，剩下的是把其中全部语法图与语法对照。因此这些行的语法格子都不是 ✔。
 
-Enterprise Developer 11.0 的语法图（442 个；Visual COBOL 11.0 相同）按章与语法对照。已完成：数据部，77 个图（2026-12-17）。因此修改的有：`EXTERNAL` 的 `AS`，原来语法不接受（HRLHLHPDF316IMG，该子句唯一的图，文件和数据通用：`AS` 带 `ISO2002` 和 `MF`，`BY` 带 `MF`）；重复的 `OCCURS`，即数组的数组（HRLHLHPDF333IMG）；屏幕项的 `LINE`、`COLUMN`、`FOREGROUND-COLOR` 和 `BACKGROUND-COLOR` 中带限定或下标的名字，以及不带符号、只有名字的 `LINE`（HRLHLHPDF519IMG、HRLHLHPDF508IMG、HRLHLHPDF512IMG、HRLHLHPDF503IMG）；值前没有 `CHARACTER` 的 `PROMPT`，以及没有 `RECORDS` 或 `CHARACTERS` 的 `BLOCK CONTAINS`，现在会报告（HRLHLHPDF524IMG、HRLHLHPDF312IMG）；`CUSTOM-ATTRIBUTE` 的图标 `NET` 和 `JVM`，`EVENT` 的图标 `NET`（GUID-BAE7479C、GUID-2A637728）。屏幕节里带 `MF` 的框不需要单独的标记：屏幕节本身的框带 `XOPEN` 和 `MF`，而 FLAG 的方言里没有只有 `XOPEN` 没有 `MF` 的。 同样已完成：标识部、环境部、编译组和编译指示语句，72 个图（2026-12-17）。因此修改的有：`COPY ... REPLACING` 的操作数可以是带限定或下标的标识符，对所有方言都是，因为标准也有（HRLHLHCOMP02IMG）；`LEADING` 和 `TRAILING` 的图标 `ISO2002`、`MF`；编译组中的第二个源单位，现在对 ANS85、COBOL370、OS390 和 ENTCOBOL 报告，以及没有源单位的编译组，对 Micro Focus 和 2002 年标准接受（HRLHLHPDF101）；`END OPERATOR` 后的运算符（HRLHLHPDF102；HRLHLHPDF101 的格式没有它，所以可以省略）；`END STATIC`，`CLASS-ID` 的 `STATIC`、属性子句和 `USING`，`METHOD-ID` 的 `SYNC`、`EXTENSION`、访问修饰符、`REDEFINE`、`ABSTRACT`、`FOR`、属性子句和 `USING`，`INTERFACE-ID` 的属性子句和 `USING`，以及 `CONSTRAINTS`、`CLASS-ATTRIBUTES` 和 `ASSEMBLY-ATTRIBUTES` 的图标 `NET`、`JVM`；`REPOSITORY` 中各说明符的图标；`LOCK MODE` 的 `EXCLUSIVE`、`ROLLBACK`（`MF`）和 `MULTIPLE`（`ISO2002`），以及拆分键的 `=`（`MF`）和 `SOURCE IS`（`ISO2002`）（GUID-7691A938）；省略配置节标题，`MF`（GUID-D063F048）。未修改：`BASIS`、`DELETE`、`INSERT`、`-INC` 和 `++INCLUDE` 仍然只在提供它们的指令（`PREPROCESS(BASIS)`、`LIBRARIAN`、`PANVALET`）下有效；`>>DEFINE` 的 `OFF OVERRIDE` 语法图里没有，但它无论如何都归入未知指令；委托在一个图里带 `NET` 和 `JVM`，在其他图里只带 `NET`，FLAG 的方言无法区分这两者。
+Enterprise Developer 11.0 的语法图（442 个；Visual COBOL 11.0 相同）按章与语法对照。已完成：数据部，77 个图（2026-12-17）。因此修改的有：`EXTERNAL` 的 `AS`，原来语法不接受（HRLHLHPDF316IMG，该子句唯一的图，文件和数据通用：`AS` 带 `ISO2002` 和 `MF`，`BY` 带 `MF`）；重复的 `OCCURS`，即数组的数组（HRLHLHPDF333IMG）；屏幕项的 `LINE`、`COLUMN`、`FOREGROUND-COLOR` 和 `BACKGROUND-COLOR` 中带限定或下标的名字，以及不带符号、只有名字的 `LINE`（HRLHLHPDF519IMG、HRLHLHPDF508IMG、HRLHLHPDF512IMG、HRLHLHPDF503IMG）；值前没有 `CHARACTER` 的 `PROMPT`，以及没有 `RECORDS` 或 `CHARACTERS` 的 `BLOCK CONTAINS`，现在会报告（HRLHLHPDF524IMG、HRLHLHPDF312IMG）；`CUSTOM-ATTRIBUTE` 的图标 `NET` 和 `JVM`，`EVENT` 的图标 `NET`（GUID-BAE7479C、GUID-2A637728）。屏幕节里带 `MF` 的框不需要单独的标记：屏幕节本身的框带 `XOPEN` 和 `MF`，而 FLAG 的方言里没有只有 `XOPEN` 没有 `MF` 的。 同样已完成：标识部、环境部、编译组和编译指示语句，72 个图（2026-12-17）。因此修改的有：`COPY ... REPLACING` 的操作数可以是带限定或下标的标识符，对所有方言都是，因为标准也有（HRLHLHCOMP02IMG）；`LEADING` 和 `TRAILING` 的图标 `ISO2002`、`MF`；编译组中的第二个源单位，现在对 ANS85、COBOL370、OS390 和 ENTCOBOL 报告，以及没有源单位的编译组，对 Micro Focus 和 2002 年标准接受（HRLHLHPDF101）；`END OPERATOR` 后的运算符（HRLHLHPDF102；HRLHLHPDF101 的格式没有它，所以可以省略）；`END STATIC`，`CLASS-ID` 的 `STATIC`、属性子句和 `USING`，`METHOD-ID` 的 `SYNC`、`EXTENSION`、访问修饰符、`REDEFINE`、`ABSTRACT`、`FOR`、属性子句和 `USING`，`INTERFACE-ID` 的属性子句和 `USING`，以及 `CONSTRAINTS`、`CLASS-ATTRIBUTES` 和 `ASSEMBLY-ATTRIBUTES` 的图标 `NET`、`JVM`；`REPOSITORY` 中各说明符的图标；`LOCK MODE` 的 `EXCLUSIVE`、`ROLLBACK`（`MF`）和 `MULTIPLE`（`ISO2002`），以及拆分键的 `=`（`MF`）和 `SOURCE IS`（`ISO2002`）（GUID-7691A938）；省略配置节标题，`MF`（GUID-D063F048）。未修改：`BASIS`、`DELETE`、`INSERT`、`-INC` 和 `++INCLUDE` 仍然只在提供它们的指令（`PREPROCESS(BASIS)`、`LIBRARIAN`、`PANVALET`）下有效；`>>DEFINE` 的 `OFF OVERRIDE` 语法图里没有，但它无论如何都归入未知指令；委托在一个图里带 `NET` 和 `JVM`，在其他图里只带 `NET`，FLAG 的方言无法区分这两者。另外已完成：语言的概念（第 1 部）和第 3 部的追加主题（报表编写、调试、分段、双字节字符、面向对象 COBOL 与 XML 的扩展、其他方言），77 个图（2026-12-17）。因此修改的有：限定符之后以算术表达式作下标，此前只有不带限定符的名字可以，现在与后者一样对 ANS85、COBOL370、OS390 和 ENTCOBOL 报告（HRLHLHCLANU045F002、HRLHLHCLAN26IMG）；内联方法调用的参数可以是 `OMITTED`（HRLHLHCLAN33IMG）；Micro Focus 的 `ADDRESS OF PROGRAM`，不含该页没有的 `PROCEDURE` 和 `FUNCTION`（HRLHLHCLAN36IMG）；声明节标题中的段号，以及 `USE FOR DEBUGGING` 至少要有一个操作数（HRLHLHDEBU04IMG、HRLHLHPDF601IMG）；`CLASS-OBJECT` 之前的部标题（HRLHLHOOXT05IMG）；`INVOKED` 必需而 `AS` 可省，`OR` 之后也一样（HRLHLHOOXT08IMG；语法原来正好相反），带 `FUNCTION` 的签名不定义语句；报表组中 `DISPLAY` 之前可省略 `USAGE`，那里的 `SIGN` 必须有 `SEPARATE`（HRLHLHRWRI21IMG、HRLHLHRWRI0Y）。报表编写的文件描述和 `CODE` 的框（HRLHLHRWRI01IMG、HRLHLHRWRI05IMG）放大三倍后可以读清，与语法一致。未修改：报表组中 `BLANK WHEN` 的 `ZEROS` 有 `OSVS` 和 `MF` 而没有 `VSC2`，但带 `VSC2` 的 FLAG 方言都没有报表编写；RM/COBOL 和 BS2000 的格式属于 `DIALECT"RM"` 和 `DIALECT"BS2000"`，这两者被拒绝。至此已对照 442 个图中的 226 个。
 
 ² 所依据的手册：RM/COBOL 为 Language Reference Manual 第二版，以及 Micro Focus 的 Syntax Summary；Fujitsu 为 NetCOBOL V10.2 的 COBOL文法書（B1WD-1361-03Z0）和 V13 的 ユーザーズガイド（B1WD-3698）；Hitachi 为 言語 拡張仕様編（3021-3-605-60）和 使用の手引。
 
@@ -139,7 +139,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 名称、控制流和数据使用对所有方言都会求出。
 - 项目和桌面应用程序提供有记录布局的方言供选择，严格模式则提供所有方言和版本。
 
-程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 53 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
+程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](#执行程序)。对 Micro Focus，57 条规则中已知 54 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](semantic-rules.md#运行时规则)。
 
 ### 作为 CALL 实参的数值字面量
 
@@ -258,6 +258,17 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ 对数据流而言与其他调用无异；使用 `--input` 时执行，参见 [dli.md](dli.md) |
 | `EXEC HTML` 等 | ◐ 保留文本，但不分析其内容 |
+
+解析所需的时间，单位为每行 µs，由 `parse_speed time` 和 `parse_speed time sql` 在测试用的机器上测得：1,000 到 30,000 行的虚构 COBOL 程序为 37 到 44，与之前相同。嵌入的 SQL 更慢，子查询嵌套得越深越慢，因为 `SQL.kg` 中每一层括号都有自己的 `%upto` 和 `%balancing`：
+
+| 子查询嵌套层数 | 1 | 2 | 3 | 4 | 5 | 6 | 2,000 行 SQL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 之前 | 176 | 318 | 481 | 663 | 873 | 1,106 | 581 |
+| 现在 | 117 | 197 | 285 | 389 | 514 | 658 | 345 |
+
+每个限制器（limiter）在每个 token 处都要试一次，每个平衡器（balancer）也在每个 token 处查找配对的开始或结束；每次尝试都会往后读，从而又让其他的也去尝试。现在尝试之前先看下一个 token，每个位置只看一次；解析器不可能以它开头的就不再尝试。这只在尝试不会把读到的 token 告诉平衡器的地方进行：即平衡器自己的尝试中，以及没有平衡器的地方。其他地方，平衡器会记住在试限制器时找到的东西，不去尝试就会改变树（`embedded_select_with_a_subquery`）：平衡器把配对记在其括号之前的那个 token 上，并在当时有效的限制下尝试能闭合它的东西。在 `WHERE X NOT IN ( SELECT Y FROM T2 ) ORDER BY A` 中，子查询的 `%notnested ')'` 让流停在它的 `)` 处，因此解析器读到 `T2` 时，外面 `WHERE` 的平衡器找不到这个 `)` 闭合了它们的配对。只有在 `T2` 处试 `WHERE` 的 `whereBoundary` 时（那时限制不起作用）它们才找得到，并把结果留到解析器再次读到 `T2` 时使用。Koopa 也是如此：保留这类匹配正是它对这个程序的修正（37fc33c，测试也是由它加入的），但那里没有说明为什么平衡器自己不能再次找到这个 `)`。树没有变化：各项测试、完整的 golden 文件，以及对虚构 SQL（`parse_speed write-sql`）和测试中的程序运行 `parse_speed digest`，结果都与之前相同。
+
+在平衡器监听的地方记住规则的结果（按平衡器记住的全部内容和限制器的顺序区分，并恢复它们之后的状态），树不变，但更慢：嵌套 6 层时只有 22% 的匹配能再次用上，其余的在平衡器记住的内容或限制器的顺序上不同（6 层每行 939 µs，2,000 行 SQL 每行 495）。所以没有采用。
 
 ## 执行程序
 
@@ -412,7 +423,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 | `BY REFERENCE`、`BY CONTENT`、`BY VALUE` | ✔ 也可以是 `ADDRESS OF` | ✔ 但不能是 `BY VALUE ADDRESS OF`，cobc 3.2 对它处理有误 | 与 IBM 相同 |
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` 或 `LINKAGE` 中 01 层或 77 层的记录、`INITIALIZED`、`LOC 24` 和 `31`、`RETURNING` | ✔ `BASED` 数据项的，长度不能带小数 | 与 IBM 相同 |
 | `SET ... TO ENTRY`、通过指针 `CALL` | ✔ 不能是嵌套程序的 `ENTRY` | ✔ 未知名称得到 `NULL` | 与 IBM 相同 |
-| Java | ✘ | ✘ | ✘ |
+| Java | ◐ `ALLOCATE`、`FREE` 和指向程序的指针尚未实现（见[翻译为 Java](#翻译为-java)） | ◐ 同左 | ◐ 同左 |
 
 Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` 和 `THREAD-POINTER` 会被拒绝。没有手册给出它们的大小：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 `USAGE` 子句没有，Net Express 3.1、4.0 和 Server Express 2.0 的也没有。关于 `CBL_EVENT_OPEN` 等例程的页面不在我们手头。它们的 `OPEN`、`CLOSE`、`SET` 和 `WAIT` 还需要运行时系统的线程。
 
@@ -548,7 +559,25 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 
 对象从不释放，程序无法察觉这一点。
 
-Micro Focus 有自己的面向对象机制；对它，以及没有面向对象机制的 GnuCOBOL，以上内容都会被拒绝。
+GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Micro Focus 有自己的面向对象机制，参见[下文](#micro-focus-的面向对象-cobol)。
+
+### Micro Focus 的面向对象 COBOL
+
+对 Micro Focus，原生 OO COBOL 按 Server Express 2.0（1999）的《OO Programming with Object COBOL》及其类库参考的描述执行；语法依据 HRLHLHOOXT01 至 08。Visual COBOL 3.0 至 11.0 的类库无法核对，因为它的参考（nxrclr.chm）不在这里。测试是 `crates/cobaltite-interp/tests/objects.rs` 中的 `micro_focus_*`。
+
+- `OBJECT SECTION` 中的 `CLASS-CONTROL`，为每个类指定其文件；类按这个名字在本次运行的文件中查找。带 `INHERITS FROM` 和 `DATA IS PROTECTED`、`PRIVATE` 或 `RESTRICTED` 的 `CLASS-ID`。没有 `INHERITS` 的类是一个独立层次的根：它的类对象仍有元类 Behavior 的 `new`，但它的对象没有 Base 的方法（11.3）。
+- 类的 `WORKING-STORAGE`，由它的所有对象共享（11.5.2）；`CLASS-OBJECT` 及其 `OBJECT-STORAGE`，类对象为其层次中的每个类各有一份（11.4.1）；`OBJECT` 及其 `OBJECT-STORAGE`，每个对象一份，继承来的也是（11.3.2）。
+- 名字为字面量或单词的 `METHOD-ID`；`USING` 和 `RETURNING` 与被调用的程序相同（11.6.1），所以参数是 `BY REFERENCE`；`LOCAL-STORAGE`、`EXIT METHOD`。
+- 对类、对象引用、`SELF`、`SELFCLASS` 和 `SUPER` 的 `INVOKE`，方法名为字面量，或对通用对象引用放在数据项中；`USING` `BY REFERENCE`，对某个类的对象引用还可以 `BY CONTENT`；`RETURNING` 和 `GIVING`。方法按名字查找，不分大小写（因为 OOCTRL(+F) 会折叠名字），先在该类及其继承的类中，类对象再到 Behavior，然后到 Base。都没有时，Base 发送 "doesNotUnderstand"，运行结束（11.3.1）。
+- 对象引用一开始为 `NULL`，其他数据为空格时也是："A data item of class object is initialized to null"（lrpdf4，HRLHLHPDF40R）。
+- 类库中的：Behavior 的 `new`；Behavior 的 `initializeClass`，即 "Empty initialization method for classes"（clbeha0c）；`isClass`；`finalize`，销毁对象并返回 `NULL`，之后在它上面调用方法会结束运行；`class`，即类对象；`copy` 和 `basicCopy`，浅拷贝；`equal`，是否为同一对象，以 1 或 0 表示（17.2.1）；`hash`，"the object reference to the object"（17.3），这里是 Cobaltite 自己的编号。
+
+以下内容会被拒绝：
+
+- `WITH DATA`，即由 Checker 从它生成的文件中把父类的数据复制进源程序（11.3.2.1）；`EXTEND`；类的 `PROCEDURE DIVISION`，它对类做一次初始化（11.4.2）；`BY VALUE` 的实参和形参；`INVOKE` 的 `ON EXCEPTION`，Micro Focus 的手册中没有它；类方法中的 `SELFCLASS`，那是元类 Behavior；OOCTRL 的设置。
+- 类自己定义的 "doesNotUnderstand"，因为手册没有说明它得到什么；以及没有 Base 的类的对象收到的、它没有对应方法的消息。
+- Base 和 Behavior 的其他方法：`basicnew`，留存的参考副本中没有它的页面；`className`、`description`、`display`、`respondsTo`、`implements` 和 `Name`，它们需要 CharacterArray 的对象；以及其余所有方法。类库的其他类列在 [todo.md](../todo.md) 中。
+- 对象引用的 `INITIALIZE`，以及 `REPLACING OBJECT-REFERENCE`。
 
 ### 命令行和环境
 
@@ -737,7 +766,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` | ◐ 只在使用 `--input` 时，其中有 PCB、数据库和消息；[常用调用和命令](dli.md#调用和命令) |
 | `JSON GENERATE`、`XML GENERATE` | ◐ 对 IBM、Micro Focus 和 GnuCOBOL，参见 [XML 和 JSON](#xml-和-json) |
 | `JSON PARSE`、`XML PARSE` | ◐ 对 IBM 和 Micro Focus；cobc 3.2 没有它们 |
-| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol) |
+| 面向对象 COBOL：类、方法、`INVOKE`、对象引用 | ◐ 对 IBM，限于用 COBOL 编写的类，参见[上文](#ibm-的面向对象-cobol)；对 Micro Focus，限于用 COBOL 编写的类以及类库的 Base 和 Behavior，依据 Server Express 2.0，参见[上文](#micro-focus-的面向对象-cobol) |
 | `RECURSIVE` | ✔ 对 IBM，但不能带指针。对 Micro Focus，有 `LOCAL-STORAGE SECTION` 的程序是递归的，其中的程序也是；带 `RECURSIVE` 而没有该节的程序会被拒绝，因为手册既说它是递归的，又说只有带 `LOCAL-STORAGE SECTION` 的程序才能再次被调用（HRLHLHPDFX02、HRLHLHPDF306） |
 
 ## 翻译为 Java
@@ -755,7 +784,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 没有 `VALUE` 的数据 | ✔ 初值与 `cobaltite run` 的字节相同，例如 IBM 的 `LOW-VALUES`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，只在可能先读后写时才是 `Cobol.Area` |
 | 作为整体使用的组项 | ✔ 数字保留放入其组项的字符，与 `cobaltite run` 相同。嵌套程序读取的记录以及 `CALL` 设置的组项尚不支持：在那里数字中的空格变为零，其他任何不是数字的内容使程序终止 |
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序。递归的程序（`RECURSIVE`，Micro Focus 下也包括有 `LOCAL-STORAGE SECTION` 的程序）可以在返回之前再次被调用（也可以经过其他程序），但其中不能含有其他程序、带参数的节或 `DECLARE`；其他程序如果可能这样被调用则会被拒绝 |
-| 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个记录的区域加上其中的位置：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 只能在记录之内）、`=` 和 `<>`、指针的 `MOVE`、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`，以及 `LINKAGE SECTION` 和文件的记录。`CANCEL` 之后的存储，以及调用结束后的 `LOCAL-STORAGE`，在使用其地址的地方结束程序，与解释器相同。指针在 Java 里没有数值，所以指针的 `DISPLAY`、作为整体使用的含指针的组项、被取地址的含指针的记录，以及比较哪个地址更小，都会被拒绝；程序参数的地址（Java 里它是实参的副本，或只在调用期间共享存储）、带参数的节的参数的地址、`ALLOCATE`、`FREE` 和指向程序的指针也会被拒绝 |
+| 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处），以及 Micro Focus 的 `GIVING ADDRESS OF`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：以副本调用这样的参数，程序只是继续传递的参数的地址，以及参数化节的参数的地址，Java 里它们是副本；`ALLOCATE`、`FREE` 和指向程序的指针尚未实现 |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |
 | 嵌套程序，带 `COMMON` 和 `GLOBAL` | ✔ |
 | 类、方法、`INVOKE`、对象引用 | ✘ |
