@@ -439,7 +439,7 @@ def insertStatement =
   # '(' selectStatement ')' lets the select's trailing escapes swallow
   # the closing parenthesis.
   where def insertSource =
-      ( insertValues
+      ( insertValues [ returningClause ]
       | subquery
       | selectStatement
       )
@@ -480,6 +480,7 @@ def updateStatement =
     [ [AS] (%not SET) correlationName ]
     set
     [`where]
+    [ returningClause ]
     [unknown: --> eof]
 
   where def correlationName =  identifier  end
@@ -489,7 +490,7 @@ def updateStatement =
      ( CURRENT OF cursorName
      | ( searchCondition
        | unknown : _*
-       ) %upto { eof }
+       ) %upto { ( RETURNING | RETURN | eof ) }    # [Pro*COBOL 5-7]
      )
   end
 end
@@ -533,10 +534,11 @@ def set =
     end
 end
 
-def deleteStatement = 
+def deleteStatement =
     [ arrayRows ] DELETE [FROM] targetTable
     [ [AS] (%not reservedAfterTarget) correlationName ]
     [`where]
+    [ returningClause ]
     [unknown: --> eof]
 
   # Oracle: t_alias in DELETE of its SQL Language Reference. Db2: correlation-name.
@@ -554,8 +556,28 @@ def deleteStatement =
      ( CURRENT OF cursorName
      | ( searchCondition
        | unknown : _*
-       ) %upto { eof }
+       ) %upto { ( RETURNING | RETURN | eof ) }    # [Pro*COBOL 5-7]
      )
+  end
+end
+
+# What a statement which changes rows gives back: after VALUES of INSERT, after WHERE of
+# UPDATE and DELETE. The number of expressions and of host variables is the same.
+def returningClause =                                # [Pro*COBOL 5-7, E-23, E-40, E-64]
+    ( RETURNING | RETURN )
+    returningExprs
+    returningInto
+
+  where def returningExprs =
+      returningExpr (',' returningExpr)*
+  end
+
+  where def returningExpr =
+      extendedValueExpression
+  end
+
+  where def returningInto =
+      INTO hostParameterSpecification (',' hostParameterSpecification)*
   end
 end
 
