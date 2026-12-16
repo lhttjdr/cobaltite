@@ -1025,8 +1025,15 @@ implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` and `N
   which start with `xml`, as only names which start with a digit are told to get a `_`; characters other
   than ASCII; `COMP-1`, `COMP-2` and tables without occurrences, as for JSON.
 
-The pages of Visual COBOL 3.0, 4.0, 5.0, 8.0 and 11.0 were read, and agree on all this. The default
-`COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
+The pages of Enterprise Developer and Visual COBOL 3.0 to 11.0 were read (`XML GENERATE`, HRLHLHPDFC0G; `XML PARSE`,
+HRLHLHPDFC0F; `XMLPARSE`, GUID-958A71F1; the special registers, HRLHLHCLANU020), and agree on all this: the four
+open points (references with `XMLSS` in native code; the case of the letters of `hex.` elements; an empty element; the
+declaration for a receiver which is not national, and names which start with `xml`) are in none, and Enterprise
+Developer 3.0 and 4.0 do not have the sentence on references at all. Net Express 4.0 (`lrpdfc`) and 5.0 (`lhclan`) and
+Server Express 4.0 (`lrclan`) have `XML PARSE` with the events of IBM Enterprise COBOL 3, which is `COMPAT`; Net
+Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements. The contents of Net
+Express 5.0 list a page for `XML GENERATE` (`lhpdfc0g.htm`), which the copy here does not have (2026-12-17). The
+default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
 ### Object-oriented COBOL of IBM
 

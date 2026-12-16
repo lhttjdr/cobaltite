@@ -538,7 +538,7 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
 - `ENCODING` は注記にすぎず、テキストは UTF-8 です。国別の項目、`RETURNING NATIONAL`、`XML-NTEXT`、`XML-NNAMESPACE`、`XML-NNAMESPACE-PREFIX` は[拒否します](#micro-focus-の国別項目と-dbcs-項目)。
 - ページが述べていないため拒否するもの：`WITH XML-DECLARATION`（エンコーディングは国別の受け取り側についてしか書かれていない）；中身のない要素（`XML GENERATE` がプログラムの実行時に拒否する）；`xml` で始まる名前（数字で始まる名前に `_` が付くことしか書かれていない）；ASCII 以外の文字；JSON と同じく `COMP-1`、`COMP-2`、出現のない表。
 
-Visual COBOL 3.0、4.0、5.0、8.0、11.0 のページを読み、これらの点で一致しています。Net Express の既定の `COMPAT`（GUID-DC36414C）は Visual COBOL のものではありません。
+Enterprise Developer と Visual COBOL 3.0〜11.0 のページ（`XML GENERATE`、HRLHLHPDFC0G。`XML PARSE`、HRLHLHPDFC0F。`XMLPARSE`、GUID-958A71F1。特殊レジスタ、HRLHLHCLANU020）を読み、これらの点で一致しています。未解決の 4 点（ネイティブコードでの `XMLSS` の参照、`hex.` 要素の英字の大文字小文字、空の要素、各国文字でない受取り側の宣言と `xml` で始まる名前）はどれにも書かれておらず、Enterprise Developer 3.0 と 4.0 には参照についての文自体がありません。Net Express 4.0（`lrpdfc`）と 5.0（`lhclan`）、Server Express 4.0（`lrclan`）の `XML PARSE` は IBM Enterprise COBOL 3 のイベント、つまり `COMPAT` です。Net Express 3.0 と 3.1、Server Express 1.0〜5.0、Object COBOL 4.1 には XML の文がありません。Net Express 5.0 の目次には `XML GENERATE` のページ（`lhpdfc0g.htm`）がありますが、ここの写しにはありません（2026-12-17）。Net Express の既定の `COMPAT`（GUID-DC36414C）は Visual COBOL のものではありません。
 
 ### IBM のオブジェクト指向 COBOL
 
