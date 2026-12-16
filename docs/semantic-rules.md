@@ -401,6 +401,25 @@ COBOL 8.0 and with its default directives. Each tells the page where it is. The 
 says why. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
+What is still not known for Micro Focus, after all the manuals here were searched (the Japanese Language References of
+Visual COBOL and Enterprise Developer 3.0 to 11.0; Net Express 3.0, 3.1 and 4.0; Server Express 1.0, 2.0 and 5.0; Object
+COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX; COBOL for UNIX on HP MPE/iX 5.0):
+
+- Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
+  are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
+- For which files a declarative for `INPUT`, `OUTPUT`, `I-O` or `EXTEND` is, when the file is closed
+  (`files.declaratives-after-close`, HRLHLHPDFC0C), and so in which order declaratives of programs around are looked
+  for (`files.first-declarative`), which is only told for `USE BEFORE REPORTING` (HRLHLHRWRI1C).
+- Where `DISPLAY` puts the sign of `COMP-3`, of `SIGN LEADING` which is not separate, and of `COMP-X`: only that they
+  get a separate sign (HRLHLHPDF80D, and the same rule in all the older books).
+- How `COMP-1` and `COMP-2` take part in arithmetic of 40 digits, also with exponents which are not integers, and the
+  precision of functions such as `SQRT`. They are IEEE numbers of 6 to 7 and of 15 to 16 digits (the Programmer's Guide
+  of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), and the result of an operation in floating point is
+  always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done.
+
+Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at the end is
+concluded from the separate sign, and so done.
+
 Twelve rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.

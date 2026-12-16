@@ -132,6 +132,25 @@ There is no version for 23 and 24: the Japanese manuals of 10.0 and 11.0 name th
 word in their tables has them. These tables (HRLHLHARES01U005, HRLHLHARES04) are the same as
 those of 8.0, but for the byte order mark at the start of the files of 8.0. So these levels reserve the words of 22: no word is added, and the release notes of 9.0 to 11.0 name no new reserved words. The older manuals (Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 1.0, 2.0 and 5.0) come before these levels.
 
+Visual COBOL 12.0 (October 2026) has no level of its own. Its "Cumulative Changes from Server Express to
+Visual COBOL for Eclipse (UNIX) 12.0" (docs-be.rocketsoftware.com, `visualcobol_rn12_120_pdf`) puts
+`LANGLEVEL"23"` in 10.0 and `"24"` in 11.0, as the manuals do. The same notes put in 11.0, not 12.0,
+the renaming of `MFLEVEL` to `LANGLEVEL` and of the value `"MF"` to `"ROCKET"` in `ARITHMETIC`,
+`COPYSEARCH`, `DIALECT`, `FLAG`, `FP-ROUNDING`, `PERFORM-TYPE` and `SIGN`. The notes name no reserved
+words for 12.0. What 12.0 changes for programs, by "What's New in Visual COBOL 12.0" (pages 22, 23 and 25)
+and "Significant Changes in Release 12.0" (page 105):
+
+- Control literals: a new kind of literal whose escaped characters stand for controls such as new line
+  and tab. The notes do not give their syntax, so they are not supported.
+- `CHECKDIV"ILZERO"`: a division by zero without `ON SIZE ERROR` gives 0. `TRUNC"ACU"`: decimal
+  truncation when `MOVE` goes to a `COMP-5` item. Both values are refused here, like other values of
+  these directives which have no rule.
+- `JVMGENERICREFERENCE`, new, is for JVM COBOL only.
+- The run-time system now takes hard links to one file for the same file when it locks files, and a file
+  replaced while open for a new one.
+
+So there is no version 12.0 here: as for 10.0 and 11.0, the words are those of level 22.
+
 Words which Micro Focus calls context-sensitive are names elsewhere, so they are not in the
 list, though the tables up to 5.0 have them among the reserved words, too. A few became
 context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
