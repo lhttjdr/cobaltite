@@ -58,9 +58,8 @@ cobc 3.2 的其他 `-std` 也以同样方式测量过：64 位，种子 77 和 4
 | `rm` | `GC,GC+RM` | 上面两项都有 |
 | `gcos` | `GC,GC+GCOS` | 2、4 或 8 个字节，以及它自己的用法词：`COMP` 是 `COMP-3`，`COMP-1` 是 `BINARY-SHORT`，`COMP-2` 是 `BINARY-LONG`，`COMP-5` 和 `COMP-8` 是 `PACKED-DECIMAL`，`COMP-9` 是 `FLOAT`，`COMP-10` 是 `FLOAT-LONG`，`COMP-15` 是 `FLOAT-EXTENDED` |
 
-程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错），见 [todo.md](../todo.md#record-layouts-of-gnucobol)。
-
-
-为此，该工具接受 `--std`，并在它自己的一个配置中把它传给 cobc：该配置包含那个 `-std` 的配置，并写到控制台，因为 `acu` 和 `realia` 否则会在屏幕上显示 `DISPLAY`。它用 `BINARY-DOUBLE UNSIGNED` 和 `ADDRESS OF` 找出数据项的位置，对某些配置不保留的词使用 `-freserved`，并略去 cobc 在该 `-std` 下不能编译的用法。`cobol85` 和 `xopen` 没有 `ADDRESS OF`，所以对它们用 `--words default` 把 `default` 的保留字交给 cobc；它们自己的保留字只有标准的别名。对 `gcos` 这做不到，因为它的词改变了用法的含义。解析器得到的是规则的词。
+为了测量布局，该工具接受 `--std`，并在它自己的一个配置中把它传给 cobc：该配置包含那个 `-std` 的配置，并写到控制台，因为 `acu` 和 `realia` 否则会在屏幕上显示 `DISPLAY`。它用 `BINARY-DOUBLE UNSIGNED` 和 `ADDRESS OF` 找出数据项的位置，对某些配置不保留的词使用 `-freserved`，并略去 cobc 在该 `-std` 下不能编译的用法。`cobol85` 和 `xopen` 没有 `ADDRESS OF`，所以对它们用 `--words default` 把 `default` 的保留字交给 cobc；它们自己的保留字只有标准的别名。对 `gcos` 这做不到，因为它的词改变了用法的含义。解析器得到的是规则的词。
 
 没有测量 32 位，因为没有 32 位的 cobc。
+
+程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错），见 [todo.md](../todo.md#record-layouts-of-gnucobol)。

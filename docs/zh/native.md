@@ -111,7 +111,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_caller`、`cbl_caller_back` | 在 `CALL` 和外层程序的 `GLOBAL` 说明性过程前后：调用方的栈，与解释器的相同，用于 `MODULE-CALLER-ID`。 |
 | `cbl_described`、`cbl_described_call` | 对不存在、但输入描述中有说明的程序的 `CALL`。`cbl_described` 接受 `CALL` 如何接收返回内容（`RETURNS_NONE` 等），`cbl_described_call` 接受 `RETURNING` 的数据项，没有时为空指针。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：元数据中的第 `n` 条语句，带有找出其位置的函数（`cobaltite_native::sql::SqlLocate`）以及该函数从调用中得到的内容；以及用于 `WHENEVER` 的、上一条语句是否以 `NOT FOUND`（0）、`SQLERROR`（1）或 `SQLWARNING`（2）结束。 |
-| `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：元数据中的第 `n` 条命令，带有找出其位置的函数（`cobaltite_native::cics::CicsLocate`）以及该函数从调用中得到的内容；它给出程序是继续（`GOES_ON`）、离开（`LEAVES`），还是调用 `LINK` 启动的程序（`CALLS` 减去其编号）。以及对用于 CICS 的程序的 `CALL`：它使用 EIB 的哪些部分必须已知，源程序中的第一个程序首先得到 EIB 和 DFHCOMMAREA。 |
+| `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：元数据中的第 `n` 条命令，带有找出其位置的函数（`cobaltite_native::cics::CicsLocate`）以及该函数从调用中得到的内容；它给出程序是继续（`GOES_ON`）、离开（`LEAVES`），还是调用 `LINK` 启动的程序（`CALLS` 减去该程序的编号，见 `cobaltite_native::cics::CALLS`）。以及对用于 CICS 的程序的 `CALL`：它使用 EIB 的哪些部分必须已知，源程序中的第一个程序首先得到 EIB 和 DFHCOMMAREA。 |
 | `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | 链接级别和任务，见上文：在某个级别的程序返回之后，在 `LINK` 处和 `main` 中，下一个任务在那里开始；以什么调用那个程序；程序在调用之后是否离开，或转到其 `HANDLE ABEND` 标号；`ALTER` 改变的 `GO TO` 转到哪里；在这个任务之后还有任务时的 `STOP RUN`。 |
 | `cbl_dli` | `EXEC DLI`：元数据中的第 `n` 条命令，带有找出其位置的函数，与 `cbl_cics` 相同；程序在它之后继续，或者运行以其状态给出的异常终止结束。 |
 | `cbl_is_dli`、`cbl_dli_call` | 对不存在程序的 `CALL`：它是否是 DL/I 的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`，以及该调用，带有其实参的指针和长度，如果第一个实参是二进制数，还带有计数的句柄，否则为 `u32::MAX`。 |

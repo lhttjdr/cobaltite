@@ -58,9 +58,8 @@ cobc 3.2 のほかの `-std` も、同じ方法で、64 ビット、シード 77
 | `rm` | `GC,GC+RM` | 直前の二つの両方 |
 | `gcos` | `GC,GC+GCOS` | 2、4、8 バイト、および用途を表すその語：`COMP` は `COMP-3`、`COMP-1` は `BINARY-SHORT`、`COMP-2` は `BINARY-LONG`、`COMP-5` と `COMP-8` は `PACKED-DECIMAL`、`COMP-9` は `FLOAT`、`COMP-10` は `FLOAT-LONG`、`COMP-15` は `FLOAT-EXTENDED` です |
 
-これらでプログラムがどう実行されるかは、その後 `cobaltite probe` のプログラム（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）で測定しました。プログラムは `GC+MVS` で実行されます。ほかのものでは測定できなかった規則があるので、プログラムは拒否されます。[todo.md](../todo.md#record-layouts-of-gnucobol) を参照してください。
-
-
-そのために、このツールは `--std` を受け付け、それを独自の構成に入れて cobc に渡します：その構成はその `-std` の構成を取り込み、コンソールに書き出します。`acu` と `realia` は、そうしなければ `DISPLAY` を画面に表示するからです。データ項目の場所は `BINARY-DOUBLE UNSIGNED` と `ADDRESS OF` で求め、一部の構成が予約しない語には `-freserved` を使い、cobc がその `-std` でコンパイルしない用途は省きます。`cobol85` と `xopen` には `ADDRESS OF` がないので、これらでは `--words default` が cobc に `default` の予約語を与えます。それら自身の予約語は規格の別名しか持たないからです。`gcos` ではこれはできません。その語が用途の意味を変えるからです。パーサーは規則の語を受け取ります。
+レイアウトを測るために、このツールは `--std` を受け付け、それを独自の構成に入れて cobc に渡します：その構成はその `-std` の構成を取り込み、コンソールに書き出します。`acu` と `realia` は、そうしなければ `DISPLAY` を画面に表示するからです。データ項目の場所は `BINARY-DOUBLE UNSIGNED` と `ADDRESS OF` で求め、一部の構成が予約しない語には `-freserved` を使い、cobc がその `-std` でコンパイルしない用途は省きます。`cobol85` と `xopen` には `ADDRESS OF` がないので、これらでは `--words default` が cobc に `default` の予約語を与えます。それら自身の予約語は規格の別名しか持たないからです。`gcos` ではこれはできません。その語が用途の意味を変えるからです。パーサーは規則の語を受け取ります。
 
 32 ビットは、そのための cobc がなかったので測定していません。
+
+これらでプログラムがどう実行されるかは、その後 `cobaltite probe` のプログラム（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）で測定しました。プログラムは `GC+MVS` で実行されます。ほかのものでは測定できなかった規則があるので、プログラムは拒否されます。[todo.md](../todo.md#record-layouts-of-gnucobol) を参照してください。
