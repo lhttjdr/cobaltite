@@ -94,8 +94,8 @@ added to each version. What came with an update is taken to be there from the st
 
 ⁶ The numbers are the levels of the directive `MFLEVEL` (`LANGLEVEL` since 11.0): 10 is COBOL 3.2, 11 Net
 Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 its 3.0 and 22 its 8.0.
-All are in [dialect-versions.md](dialect-versions.md). The words of levels 23 (10.0)
-and 24 (11.0) are not known.
+All are in [dialect-versions.md](dialect-versions.md). Levels 23 (10.0) and 24 (11.0)
+reserve the words of 22, as their tables are the same.
 
 ⁷ Those on which GnuCOBOL and the manual of IBM agree.
 
@@ -195,10 +195,36 @@ They are compared with the parameter only where it is known how they are passed:
 | --- | --- |
 | IBM | a remark: its Language Reference allows this only `BY VALUE` |
 | GnuCOBOL | `COMP-5` of 4 bytes if it fits, else of 8; always 8 with a decimal point, which is dropped. Measured with cobc 3.2 |
-| Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. With addresses of 8 bytes it is refused, as the manual tells only of 32 bits |
+| Micro Focus | an integer of 32 bits without its decimal point, in `COMP-X` if it is not negative and in `COMP` if it is. Also with addresses of 8 bytes: the sentence of HRLHLHPDF804 has no condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart |
 | NetCOBOL | refused: its Language Reference has no numeric literal among the arguments of `CALL` |
 | COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
 | the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
+
+### Parameterized sections of Micro Focus
+
+Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
+HRLHLHPDF601), which `PERFORM` gives arguments (format 4 in GUID-FF194F09) and which can be used as functions
+(GUID-7241BE36). 10.0 and 11.0 have neither these pages nor format 4 of `PERFORM`. `check` tells:
+
+- The types of parameters, of the `RETURNING` item and of locals of `DECLARE`: `BINARY-CHAR` and the others of
+  `binary-*`, `FLOAT-SHORT`, `FLOAT-LONG`, `POINTER` or a `TYPEDEF` (HRLHLHPDF601, GUID-E7356F19). A local cannot
+  have a `TYPEDEF` which is a group (GUID-A509BE56, 9.0 to 11.0).
+- Parameters with a default value come last and are `BY VALUE`, and the value has to fit (HRLHLHPDF601).
+- A `PERFORM` or a function needs an argument for each parameter without a default, and no more than there are
+  parameters. Each argument has to be one which `MOVE` could move to the parameter, `BY CONTENT` needs a parameter
+  `BY REFERENCE`, and what is passed `BY REFERENCE` has the `TYPEDEF` of the parameter or the same description,
+  except that a `TYPEDEF` of one `PIC X` takes any `PIC X`. The `RETURNING` item has to be one which `MOVE` could move
+  to the item after `RETURNING` of the `PERFORM` (GUID-7241BE36, GUID-FF194F09).
+- A paragraph in a parameterized section cannot be performed (GUID-4987D1E4).
+- What `DECLARE` declares is known from there to the end of its paragraph or section, and so are the parameters in
+  their section (GUID-E7356F19, GUID-A3B817EE). The pages call that the innermost block and name paragraphs,
+  sections and methods as blocks, but do not tell whether a statement such as `IF` is one as well, in 9.0 to
+  11.0; it is taken not to be.
+
+Not told, and not checked: the type of a parameter or `RETURNING` item without `AS` (the examples of GUID-B798A606
+leave it out); whether `BY VALUE` and `BY REFERENCE` of the argument have to be those of the parameter (GUID-7241BE36)
+or the section's win (GUID-FF194F09); which constants can be passed `BY REFERENCE`; and pointers `BY VALUE`. Such
+sections are not executed.
 
 ### Products which programs use
 
@@ -331,20 +357,20 @@ For Micro Focus, from its Language Reference:
 - Items in floating point, larger ones and parts of items are refused.
 - A numeric literal which is passed `BY REFERENCE` or `BY CONTENT` is an integer of 32 bits without its
   decimal point: in `COMP-X` if it is not negative, in `COMP` if it is. The parameter has to have the same
-  description. The manual tells nothing of 64 bits: there such a literal is refused.
+  description. So it is with addresses of 8 bytes as well: Visual COBOL and Enterprise Developer 4.0 to 11.0 have the sentence in HRLHLHPDF804 without a condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart. Visual COBOL and Enterprise Developer 3.0, Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 have no numeric literals there at all.
 - NetCOBOL has no numeric literal among the arguments of `CALL` (6.4.6 of its Language Reference, syntax
   rule 8). COBOL2002 has constants only in `BY VALUE`, where a numeric one is 4 bytes in binary (16.3.2 of
   the 拡張仕様編, 17.1.3 of the ユーザーズガイド). Both are refused elsewhere.
 - `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
   system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
   as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
-  there. A smaller item is refused, as no page tells what the rest of the area then has.
+  there. A smaller item is refused: EXIT and STOP (HRLHLHPDF907, HRLHLHPDFC06) want an item with the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0; that the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has.
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
   other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
   gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
-  stops with an error. With a program which has `RETURNING` it is as for IBM.
+  stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. An item which is not a number is refused: HRLHLHPDF804 has it take the type of what is given back, but the page on programs of RM/COBOL without `DIALECT"RM"` (GUID-DE0AF376 of Visual COBOL 8.0) says that it has to be a number, and no other page here tells more. With a program which has `RETURNING` it is as for IBM.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation refuses `GIVING` of `GOBACK` and `EXIT PROGRAM`, and `CALL ... GIVING` of a program
@@ -655,9 +681,9 @@ For Micro Focus, `INITIALIZE` sets pointers to `NULL` with the directive `INITPT
 `NOINITPTR` it leaves them as they are. `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
 each pointer of that kind to it, as `SET` would. With the directive `FASTINIT`, which is on by default, in each table
 of groups the first element gives its `FILLER` items and pointers to the other elements before the items are set;
-not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them.
+not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them. Of `FASTINIT` the manuals here have only that sentence of HRLHLHPDF90B: its own page (GUID-4ADDAE29) is in the tables of contents of Visual COBOL and Enterprise Developer 5.0 to 11.0, but not among the pages, so the cases above stay refused.
 `REPLACING OBJECT-REFERENCE` is refused, as object references are only executed for IBM, and `REPLACING
-FUNCTION-POINTER` is refused for all, as are the categories of pointers for IBM and GnuCOBOL.
+FUNCTION-POINTER` is refused for all, as are the categories of pointers for IBM and GnuCOBOL. No page tells the size of `FUNCTION-POINTER`, so such items are refused: Visual COBOL and Enterprise Developer 3.0 to 11.0 have it only in the table of reserved words (MF12), in what `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` leave out, and in an example of `JSON GENERATE` which redefines a `PIC S9(9) COMP-5` with one (GUID-7D25F3CC); Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 only have function pointers of C.
 
 With [CICS](cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and so is what `EXEC CICS ADDRESS COMMAREA`
 gives. The storage of a program which `LINK`
@@ -674,6 +700,14 @@ Supported are positions by `AT` and `(line, column)`, groups as several fields, 
 something, colours, and the options after `WITH` but those below. Of the routines which are called by a number only
 `X"AF"` with the function 1 is there, which switches function keys on. At first they are off, so
 `ACCEPT` refuses them.
+
+`BACK` and `FORE`, as in `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7`, which one program has, are parsed, but strict mode reports
+them for all dialects and `run` refuses them: no manual has them. The pages of `ACCEPT` and `DISPLAY` of the directive `MS`
+(HRLHLHDMSO01U908 to U911, the same in Visual COBOL and Enterprise Developer 3.0 to 11.0) have only `BACKGROUND-COLOR` and
+`FOREGROUND-COLOR`; the tables of reserved words have only `GO-BACK` of ACUCOBOL-GT; Net Express 3.0 to 4.0, Server Express
+2.0 and Object COBOL 4.1 have neither word, and leave the syntax of `MS` to a book which is not here ("Language Reference –
+Additional Topics", lrasyn of Net Express 3.0). `BCOLOR` and `FCOLOR` are no syntax either: they are words in the value of the
+item of a `CONTROL` clause, read when the program runs (HRLHLHPDF509).
 
 The manual does not tell these, and we do what is written here:
 
@@ -858,7 +892,7 @@ COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
 one they are refused. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
-folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read.
+folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
 In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
 

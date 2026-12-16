@@ -838,6 +838,26 @@ fn notes_with_quotes() {
     }
 }
 
+/// The text of NOTE is split up before COPY and REPLACE look at it, so a COPY which follows a
+/// note with a quote on its line is expanded.
+#[test]
+fn copy_after_a_note_with_a_quote() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let source = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+                  \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
+                  \x20          DISPLAY 'X'. NOTE DON'T. COPY NOTED.\n\
+                  \x20          STOP RUN.\n";
+    let strict = Dialect::from_name("MF");
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    let tree = r.tree.unwrap();
+    assert_eq!(count(&tree, "noteStatement"), 1);
+    assert_eq!(count(&tree, "displayStatement"), 2);
+    assert_eq!(count(&tree, "stopStatement"), 1);
+}
+
 
 /// What DIALECT, MF and ANS85 do to the reserved words of Micro Focus: DIALECT"OSVS" sets NOMF,
 /// NOANS85 and OSVS (HRCDRHCDIRBA), DIALECT"DOSVS" NOMF, NOANS85 and DOSVS

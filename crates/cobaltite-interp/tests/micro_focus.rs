@@ -486,16 +486,18 @@ fn giving_by_type() {
     };
     let main = "CALL 'GIVEADDR' GIVING ADDRESS OF L DISPLAY L MOVE 'efgh' TO L \
                 CALL 'GIVEADDR' RETURNING INTO P SET ADDRESS OF L TO P DISPLAY L \
-                CALL 'GIVETEXT' GIVING INTO T DISPLAY T CALL 'GIVENUM' GIVING R MOVE R TO E DISPLAY E CALL 'GIVERC' RETURNING R MOVE R TO E DISPLAY E";
-    assert_eq!(execute(main), "abcd\nefgh\nwxyz\n 0005\n 0006\n");
+                CALL 'GIVENUM' GIVING R MOVE R TO E DISPLAY E CALL 'GIVERC' RETURNING R MOVE R TO E DISPLAY E";
+    assert_eq!(execute(main), "abcd\nefgh\n 0005\n 0006\n");
     assert_eq!(execute("CALL 'GIVEADDR' GIVING R"), "GIVEADDR gives back ADDRESS OF W, but R after RETURNING does not have its type and usage");
     assert_eq!(execute("CALL 'GIVENUM' GIVING ADDRESS OF L"), "GIVENUM gives back 5, but ADDRESS OF L after RETURNING does not have its type and usage");
     assert_eq!(execute("CALL 'GIVENUM' GIVING B"), "GIVENUM gives back 5, but B after RETURNING does not have its type and usage");
     assert_eq!(execute("CALL 'GIVETEXT' GIVING R"), "GIVETEXT gives back K, but R after RETURNING does not have its type and usage");
-    assert_eq!(execute("CALL 'GIVERC' GIVING T"), "GIVERC gives back RETURN-CODE, but T after RETURNING does not have its type and usage");
 
     let errors = lowered_source(&source("CALL 'GIVEADDR' GIVING ADDRESS OF W")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the address of W cannot be set")), "{errors:?}");
+    // GUID-DE0AF376 of Visual COBOL 8.0 wants a number after GIVING of a CALL, which 804 does not.
+    let errors = lowered_source(&source("CALL 'GIVETEXT' GIVING INTO T")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: T after GIVING, which is not a number")), "{errors:?}");
 }
 
 /// HRLHLHPDF804, HRLHLHPDF907: the system area has the size of an address, here 8 bytes, and
@@ -831,6 +833,21 @@ fn numeric_literals_passed() {
     assert_eq!(run(unsigned, "CALL \"S\" USING -1").unwrap(), "4294967295\n");
     let e = run(signed, "CALL \"S\" USING 12345678901").unwrap_err();
     assert!(e.iter().any(|e| e.contains("does not fit in the 32 bits")), "{e:?}");
+    // Also with addresses of 8 bytes: the sentence of 804 has no condition, unlike that on BY VALUE.
+    let wide = |sub: &str, call: &str| lowered_as(&source(sub, call), SourceFormat::FIXED, Some(8)).map(|p| shown(Ok(p)));
+    assert_eq!(wide(signed, "CALL \"S\" USING 42").unwrap(), "+000000042\n");
+}
+
+/// BACK and FORE in place of BACKGROUND-COLOR and FOREGROUND-COLOR are in no manual, so a
+/// program with them is not executed; BACKGROUND-COLOR is (HRLHLHDMSO01U909, U910).
+#[test]
+fn short_colours_are_refused() {
+    let source = |display: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n{display}\nSTOP RUN.\n")
+    };
+    let errors = lowered_source(&source("DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: BACK, which is in no manual")), "{errors:?}");
+    assert!(lowered_source(&source("DISPLAY (1, 1) SPACES WITH BACKGROUND-COLOR 1 FOREGROUND-COLOR 7.")).is_ok());
 }
 
 /// The Programmer's Guide of Object COBOL 4.1 (prdevc.htm, Function Names and Printer
