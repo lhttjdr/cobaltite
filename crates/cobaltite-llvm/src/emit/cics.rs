@@ -267,7 +267,7 @@ impl Gen<'_> {
 
     /// The function which finds what `%which` of command `index` is, when the runtime uses it:
     /// as `cobaltite_native::cics::CicsLocate` tells.
-    pub(super) fn cics_locator(&mut self, index: usize, entries: &[Entry]) {
+    pub(super) fn cics_locator(&mut self, prefix: &str, index: usize, entries: &[Entry]) {
         use cobaltite_native::cics::{ADDRESS, ARGUMENT};
         self.body.clear();
         self.allocas.clear();
@@ -304,7 +304,7 @@ impl Gen<'_> {
         let _ = std::fmt::Write::write_fmt(
             &mut self.functions,
             format_args!(
-                "define internal void @cics{index}(ptr %ctx, ptr %env, i32 %which, i32 %mode, ptr %ptr, ptr %len) {{\nentry:\n{}{start}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n\n",
+                "define internal void @{prefix}{index}(ptr %ctx, ptr %env, i32 %which, i32 %mode, ptr %ptr, ptr %len) {{\nentry:\n{}{start}  switch i32 %which, label %none [{cases} ]\nnone:\n  unreachable\n{}}}\n\n",
                 self.allocas, self.body
             ),
         );

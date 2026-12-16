@@ -1,0 +1,199 @@
+//! DL/I of IMS, with `cobaltite_description::dli::exec`, which the interpreter uses too. As for
+//! EXEC CICS, the code gives with each EXEC DLI a function which finds where an option of it
+//! is, when the runtime uses it ([`CicsLocate`]). The masks of the PCBs are storage of the
+//! runtime, which the first program gets as its parameters, unless it is one for CICS.
+
+use std::io::Write;
+use std::ops::Range;
+
+use cobaltite_description::dli::exec::{self, Commands, Counts, Executes, Session, Units};
+use cobaltite_description::executing::Problem;
+use cobaltite_runtime::dli::Command;
+use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::Decimal;
+use serde::{Deserialize, Serialize};
+
+use crate::cics::{CicsLocate, CicsPlace, Compiled, NameOf, NumberOf, ARGUMENT, NUMBER, PLACE};
+use crate::{bytes, bytes_mut, Ctx};
+
+/// A command, whose places are indexes into [`DliMeta::places`], as for EXEC CICS.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DliMeta {
+    pub command: Command<Compiled>,
+    /// The program which has it.
+    pub program: u32,
+    pub places: Vec<CicsPlace>,
+}
+
+fn text_of_problem(p: Problem) -> String {
+    match p {
+        Problem::Text(t) => t,
+        Problem::Fault(f) => f.to_string(),
+        Problem::Output(e) => e.to_string(),
+    }
+}
+
+impl Ctx {
+    /// Makes the PCBs and the databases, if the description has them, as the interpreter's
+    /// `prepare_dli`.
+    pub(crate) fn prepare_dli(&mut self) -> Result<(), String> {
+        let Some(ims) = self.described.as_ref().and_then(|d| d.description.ims.clone()) else { return Ok(()) };
+        self.masks = (0..ims.pcbs.len()).map(|p| exec::first_mask(&ims, p).into_boxed_slice()).collect();
+        let masks = self.masks.iter().map(|m| m.as_ptr() as usize..m.as_ptr() as usize + m.len()).collect();
+        let is_cics = self.meta.programs[0].cics.is_some();
+        self.dli = Session::new(ims, is_cics, masks)?;
+        Ok(())
+    }
+
+    /// The PCBs which the first program gets, in their order: where they are and their lengths.
+    pub(crate) fn pcb_parameters(&self) -> Result<Vec<(*mut u8, u64)>, String> {
+        let program = &self.meta.programs[0];
+        let count = program.parameters.len();
+        if count > self.masks.len() {
+            return Err(format!("{} has {count} parameters, but the PSB in the description of the input has only {} PCBs", program.name, self.masks.len()));
+        }
+        if let Some(i) = program.by_value.iter().position(|&b| b) {
+            return Err(format!("{} has {} BY VALUE, but IMS passes a PCB", program.name, program.parameters[i]));
+        }
+        Ok(self.masks[..count].iter().map(|m| (m.as_ptr() as *mut u8, m.len() as u64)).collect())
+    }
+
+    /// Where the masks of the PCBs are, which have addresses.
+    pub(crate) fn mask_with(&self, at: usize) -> Option<Range<usize>> {
+        self.dli.areas().find(|r| r.contains(&at))
+    }
+
+    /// The run ends as it should: what the program did is committed.
+    pub(crate) fn dli_ends(&mut self) -> Result<(), String> {
+        DliRun { ctx: self, command: None }.dli_ends().map_err(text_of_problem)
+    }
+
+    /// A sync point of CICS, which also ends the PSB.
+    pub(crate) fn dli_sync_point(&mut self, rolls_back: bool) -> Result<(), Problem> {
+        DliRun { ctx: self, command: None }.dli_sync_point(rolls_back)
+    }
+}
+
+/// What executes DL/I: a command, with the function of the program which finds its places and
+/// what that gets; or none, at the end of the run and at a sync point.
+struct DliRun<'a> {
+    ctx: *mut Ctx,
+    command: Option<(&'a DliMeta, CicsLocate, *const u8)>,
+}
+
+impl DliRun<'_> {
+    fn ctx(&self) -> &Ctx {
+        // SAFETY: see `cbl_dli`.
+        unsafe { &*self.ctx }
+    }
+
+    #[allow(clippy::mut_from_ref)]
+    fn ctx_mut(&self) -> &mut Ctx {
+        // SAFETY: see `cbl_dli`: a command is executed by one function at a time.
+        unsafe { &mut *self.ctx }
+    }
+
+    fn command(&self) -> (&DliMeta, CicsLocate, *const u8) {
+        self.command.expect("only a command uses its places")
+    }
+
+    /// What [`CicsLocate`] puts at its last two pointers for place `which`, which gets `length`
+    /// at the last first.
+    fn located(&self, which: u32, mode: u32, length: u64) -> (*mut u8, u64) {
+        let (_, locate, env) = self.command();
+        let (mut ptr, mut len) = (std::ptr::null_mut(), length);
+        // SAFETY: the function of the program for this command, with what it gets.
+        unsafe { locate(self.ctx, env, which, mode, &mut ptr, &mut len) };
+        (ptr, len)
+    }
+
+    fn place(&self, which: u32) -> Range<usize> {
+        let (ptr, len) = self.located(which, PLACE, 0);
+        ptr as usize..ptr as usize + len as usize
+    }
+}
+
+impl Executes for DliRun<'_> {
+    type Parts = Compiled;
+
+    fn dli(&self) -> &Session {
+        &self.ctx().dli
+    }
+
+    fn dli_mut(&mut self) -> &mut Session {
+        &mut self.ctx_mut().dli
+    }
+
+    fn characters(&self, name: &NameOf, _: usize) -> Result<Vec<u8>, Problem> {
+        Ok(match name {
+            NameOf::Bytes(b) => b.clone(),
+            NameOf::Item(which) => self.bytes(self.place(*which)).to_vec(),
+        })
+    }
+
+    fn number(&self, n: &NumberOf) -> Result<Decimal, Problem> {
+        let (_, h) = self.located(n.value, NUMBER, 0);
+        Ok(self.ctx().decimal(h as u32))
+    }
+
+    fn area(&self, a: &u32) -> Result<Range<usize>, Problem> {
+        // All of its bytes are there, as the interpreter's `argument_range` finds them.
+        let (ptr, room) = self.located(*a, ARGUMENT, self.area_size(a) as u64);
+        Ok(ptr as usize..ptr as usize + room as usize)
+    }
+
+    fn area_size(&self, a: &u32) -> usize {
+        self.command().0.places[*a as usize].size as usize
+    }
+
+    fn block(&self, t: &u32) -> Result<Range<usize>, Problem> {
+        Ok(self.place(*t))
+    }
+
+    fn bytes(&self, r: Range<usize>) -> &[u8] {
+        // SAFETY: what the program found, or a mask, which goes on for so many bytes.
+        unsafe { bytes(r.start as *const u8, r.len() as u64) }
+    }
+
+    fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
+        // SAFETY: as `bytes`.
+        unsafe { bytes_mut(r.start as *mut u8, r.len() as u64) }
+    }
+
+    fn out(&mut self) -> &mut dyn Write {
+        &mut *self.ctx_mut().out
+    }
+
+    fn time_now(&self) -> Result<Now, Problem> {
+        self.ctx().time_now().map_err(Problem::Text)
+    }
+
+    fn counts(&mut self) -> Option<&mut Counts> {
+        self.ctx_mut().described.as_mut().map(|d| &mut d.dli)
+    }
+
+    fn address_of(&self, at: usize) -> Result<u64, Problem> {
+        self.ctx_mut().address_at(at, "the PCB").map_err(Problem::Text)
+    }
+
+    fn cics_commits(&mut self) {
+        // SAFETY: as for the command.
+        unsafe { crate::cics::cics_commits(self.ctx) }
+    }
+}
+
+/// EXEC DLI: command `index` of [`crate::Meta::dli`], with the function of the program which
+/// finds where its places are, and what that gets. The program goes on after it, or the run ends.
+///
+/// # Safety
+///
+/// As for [`crate::cics::cbl_cics`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_dli(ctx: *mut Ctx, index: u32, locate: CicsLocate, env: *const u8) {
+    let all = &(*ctx).meta;
+    let meta = &all.dli[index as usize];
+    let mut run = DliRun { ctx, command: Some((meta, locate, env)) };
+    if let Err(p) = run.exec_dli(&meta.command) {
+        (*ctx).fail(&text_of_problem(p));
+    }
+}

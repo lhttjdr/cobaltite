@@ -32,6 +32,8 @@ pub(crate) struct Described {
     pub(crate) sql: cobaltite_description::sql::Session,
     /// How much of `cics` the run took.
     pub(crate) taken: Taken,
+    /// How much of `ims` the run used.
+    pub(crate) dli: cobaltite_description::dli::exec::Counts,
 }
 
 /// An item of a program which a description can name, as `cobaltite_ir::Datum` has it.
@@ -66,7 +68,6 @@ fn not_compiled(d: &Description) -> Option<&'static str> {
     let all = [
         // Compiled programs have no screens.
         (d.keys.is_some(), "keys"),
-        (d.ims.is_some(), "ims"),
     ];
     all.into_iter().find(|a| a.0).map(|a| a.1)
 }
@@ -93,7 +94,8 @@ pub(crate) fn read(has_arguments: bool) -> (Option<Described>, Option<System>) {
         }
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let taken = Taken::new(&description);
-        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken }
+        let dli = cobaltite_description::dli::exec::Counts::new(&description);
+        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken, dli }
     });
     let described_one = described.as_ref().and_then(|d| d.description.communication(&now).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
@@ -224,6 +226,7 @@ impl Ctx {
             d.calls.unused(&d.description).for_each(|what| eprintln!("{name}: not used: {what}"));
             cobaltite_description::sql::unused(&d.description, &d.answers).for_each(|what| eprintln!("{name}: not used: {what}"));
             d.taken.unused(&d.description).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
+            d.dli.unused(&d.description).iter().for_each(|what| eprintln!("{name}: not used: {what}"));
         }
         self.mcs.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
         std::process::exit(code)
@@ -247,6 +250,13 @@ impl Ctx {
                 Ok(all) => self.parameters = all,
                 Err(text) => self.not_given(&text),
             }
+            return;
+        }
+        if description.ims.is_some() {
+            if description.parm.is_some() || !description.parameters.is_empty() {
+                self.not_given("a program for IMS gets its PCBs as parameters, so the description has no `parm` or `parameters`");
+            }
+            // They are the masks of the PCBs: see `cbl_parameters`.
             return;
         }
         let p = &self.meta.programs[0];
@@ -336,9 +346,20 @@ impl Ctx {
 #[no_mangle]
 pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
     ctx.prepare_cics();
+    if let Err(text) = ctx.prepare_dli() {
+        ctx.not_given(&text);
+    }
     ctx.make_parameters();
     ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
     ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();
+    // A program for IMS gets the PCBs.
+    if ctx.meta.programs[0].cics.is_none() && ctx.dli.is_on() {
+        match ctx.pcb_parameters() {
+            Ok(pcbs) => (ctx.addresses, ctx.lengths) = pcbs.into_iter().unzip(),
+            Err(text) => ctx.not_given(&text),
+        }
+        return ctx.addresses.len() as u64;
+    }
     // DFHCOMMAREA of a program for CICS, which can be shorter than its record, or not there.
     match ctx.cics.first {
         Some(Some(length)) => {
@@ -392,6 +413,10 @@ pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const 
         _ => given::Returning::Item(&returning_name),
     };
     let Some(d) = ctx.described.as_mut() else { return false };
+    let is_dli = cobaltite_description::dli::exec::is_dli_call(&name).is_some();
+    if is_dli && d.description.ims.is_some() && !d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(&name)) {
+        ctx.fail(&format!("not supported when compiling: CALL '{name}' of DL/I"));
+    }
     let call = d.calls.next(&d.description, &name, has_case).cloned();
     let call = call.and_then(|call| given::check_returning(&name, &call.does, how).map(|_| call));
     match call {

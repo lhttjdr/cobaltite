@@ -15,6 +15,7 @@ mod calls;
 pub mod cics;
 pub mod communication;
 mod described;
+pub mod dli;
 mod levels;
 mod meta;
 pub mod outside;
@@ -170,6 +171,9 @@ pub struct Ctx {
     undefined: undefined::Undefined,
     /// What there is of CICS.
     cics: cics::Session,
+    /// What there is of IMS, and the masks of its PCBs.
+    dli: cobaltite_description::dli::exec::Session,
+    masks: Vec<Box<[u8]>>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -253,6 +257,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         storage: Default::default(),
         undefined: Default::default(),
         cics: Default::default(),
+        dli: Default::default(),
+        masks: Vec::new(),
     };
     let mut ctx = Box::new(ctx);
     ctx.needs_description();
@@ -404,6 +410,10 @@ pub unsafe extern "C" fn cbl_fail(ctx: *mut Ctx, text: u32) -> ! {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) -> ! {
     let ctx = &mut *ctx;
+    // The run ends as it should: what it did with DL/I is committed.
+    if let Err(text) = ctx.dli_ends() {
+        ctx.fail(&text);
+    }
     if let Err(e) = ctx.out.flush().and_then(|_| ctx.errors.flush()) {
         ctx.fail(&e.to_string());
     }
