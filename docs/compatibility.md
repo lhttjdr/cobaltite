@@ -1295,6 +1295,14 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   (GUID-EBF6F038), so `WS_A` is `WS-A`, also in reserved words such as `WORKING_STORAGE`. Its page says COBOL words, so
   literals and what is between `EXEC` and `END-EXEC` are left as they are, and so are the names in `COPY`, which come
   before. It holds from where it is set, up to `NOACU-UNDERSCORE`.
+- With `ACUCOMMENT` of Micro Focus, which `DIALECT"ACU"` and `ACU` set too, a line with `|` in its indicator area is a
+  comment line, in free format one with `|` in the first column; `$SET` can turn it on and off anywhere. Its page
+  (GUID-200F1867, online for Visual COBOL 2.3 to 7.0; only in the tables of contents of Enterprise Developer 5.0 to 11.0 and
+  Visual COBOL 5.0 to 11.0 here) says "lines of code starting with a pipe", without a column. ACUCOBOL-GT has `|` only in
+  its terminal format, where it starts the identification area, a comment to the end of the line, anywhere outside a
+  literal (2.2.2 of the Reference Manual of 8.1.3), and the terminal format of Micro Focus does not have it
+  (GUID-E09B1605). The indicator area is taken, as where the other comment lines are marked; a `|` elsewhere is
+  not taken, and fails to compile.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
