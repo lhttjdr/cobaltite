@@ -95,17 +95,33 @@ in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
 Without that it is an error. Parameters at the end can be left out; then the program is called
 without them, except for `cobaltite sql` (see below).
 
-What is `"unknown"` can only be moved on as characters, by a MOVE of characters to characters
-which are not JUSTIFIED, or by STRING of characters into characters; what it is moved to is then
-not known either. STRING keeps what is not known of its target where it puts nothing. With
-`DELIMITED BY` an item which is not all known is only taken if the delimiter is found before its
-first byte which is not known; otherwise where it is is not known, and the program ends. Any other
-use of it ends the program with an error which names the parameter: a comparison, arithmetic,
-DISPLAY, STRING of or into national characters or numbers, or with a delimiter or POINTER which is
-not known, UNSTRING, INSPECT, functions such as TRIM, a call of a program which is not in the run,
-or a statement for files. It can be put into
-the text of a dynamic SQL statement, which is then known only in part (see below). Compiled
-programs do not have it.
+What is `"unknown"` can only be moved on as characters; what it is moved to is then not known
+either. What does so, as long as what it does does not depend on what is not known:
+
+- MOVE of characters to characters which are not JUSTIFIED.
+- STRING of characters into characters. It keeps what is not known of its target where it puts
+  nothing. With `DELIMITED BY`, where the delimiter is has to be known: it is found without looking
+  at what is not known, as when it is before that.
+- UNSTRING of characters. Where each piece ends has to be known in the same way, so with
+  `DELIMITED BY` the delimiter has to be found before what is not known; without it the pieces are
+  as long as the fields. A piece moves what is not known on into a field of characters; into one of
+  a number it ends the program. `DELIMITER IN`, `COUNT IN`, `POINTER` and `TALLYING` are known.
+- INSPECT of characters. Where BEFORE and AFTER put the region has to be known. TALLYING counts
+  only if what it finds is the same whatever is not known: it must not have to compare a character
+  which is not known, so `FOR LEADING` which stops before it and `FOR CHARACTERS` count, but
+  `FOR ALL` over it does not. REPLACING replaces in the same case, and what it puts there is then
+  known; if each phrase is `CHARACTERS` or `ALL` of one character, each character is replaced by
+  what it is, so it replaces the known ones and those which are not known stay so. CONVERTING does
+  that too.
+- The functions UPPER-CASE, LOWER-CASE, REVERSE and TRIM of one item of characters, in MOVE or
+  STRING, without reference modification of what they give. TRIM needs its first character which
+  is not a space (LEADING), or its last (TRAILING), or both, to be known.
+
+Any other use of it ends the program with an error which names the parameter: a comparison,
+arithmetic, DISPLAY, the same of national characters or numbers, a delimiter, POINTER or pattern
+which is not known, other functions, a call of a program which is not in the run, or a statement
+for files. It can be put into the text of a dynamic SQL statement, which is then known only in
+part (see below). Compiled programs do not have it.
 
 A `COMMAREA` is described in the same way, if the program has it after `USING`.
 For a program with `EXEC CICS` it is in `cics.commarea` instead.

@@ -827,6 +827,42 @@ LINKAGE SECTION.\n01 W PIC X(10). 01 K. 05 K-T PIC X(4). 05 K-W PIC X(6).\nPROCE
     let in_rest = "K is used, but what is in it is not known, as it comes from the parameter K, of which the description of the input does not tell all";
     assert_eq!(fails(&k, "STRING K DELIMITED BY 'Z' INTO Q."), in_rest);
     assert_eq!(fails(other, "STRING 'A' DELIMITED BY W INTO Q."), missing);
+
+    // K is "SELE" and six characters which are not known. INSPECT TALLYING only counts if it does
+    // not have to look at those: LEADING stops before them, CHARACTERS does not look at all.
+    let shown = |procedure: &str| {
+        let (out, result, _) = run(&k, procedure);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    assert_eq!(shown("MOVE 0 TO N. INSPECT K TALLYING N FOR LEADING 'S'. DISPLAY N."), ok("1\n"));
+    assert_eq!(shown("MOVE 0 TO N. INSPECT K TALLYING N FOR CHARACTERS BEFORE 'L'. DISPLAY N."), ok("2\n"));
+    assert_eq!(shown("MOVE 0 TO N. INSPECT K TALLYING N FOR CHARACTERS AFTER 'E'. DISPLAY N."), ok("8\n"));
+    assert_eq!(fails(&k, "INSPECT K TALLYING N FOR ALL 'E'."), in_rest);
+    // REPLACING: what it finds has to be known; then what it puts there is known.
+    assert_eq!(shown("INSPECT K REPLACING CHARACTERS BY 'Z' AFTER 'L'. DISPLAY K."), ok("SELZZZZZZZ\n"));
+    assert_eq!(fails(&k, "INSPECT K REPLACING ALL 'EL' BY 'XY' ALL 'E' BY 'X'."), in_rest);
+    // Of one character each, those which are not known stay so, the others are replaced.
+    assert_eq!(executes(&k, "MOVE K TO Q. INSPECT Q REPLACING ALL 'E' BY 'X'."), (Ok(0), Some(format!("SXLX{part}"))));
+    // CONVERTING as well, if where it converts is known.
+    assert_eq!(executes(&k, "MOVE K TO Q. INSPECT Q CONVERTING 'SE' TO 'se'."), (Ok(0), Some(format!("seLe{part}"))));
+    assert_eq!(fails(&k, "INSPECT K CONVERTING 'SE' TO 'se' BEFORE 'Q'."), in_rest);
+
+    // UNSTRING: where each piece ends has to be known; the pieces move what is not known on
+    // into characters, not into numbers.
+    assert_eq!(shown("MOVE SPACES TO Q. UNSTRING K DELIMITED BY 'L' INTO Q. DISPLAY Q(1:3) '|'."), ok("SE |\n"));
+    assert_eq!(fails(&k, "UNSTRING K DELIMITED BY 'L' INTO Q(1:10) Q(11:10)."), in_rest);
+    assert_eq!(executes(&k, "MOVE SPACES TO Q. UNSTRING K INTO Q(1:4) Q(5:6)."), (Ok(0), Some(format!("SELE{part}"))));
+    assert_eq!(fails(&k, "UNSTRING K INTO Q(1:4) N."), in_rest);
+
+    // Functions which move characters as they are, if where they go is known.
+    assert_eq!(executes(&k, "MOVE FUNCTION LOWER-CASE(K) TO Q."), (Ok(0), Some(format!("sele{part}"))));
+    assert_eq!(executes(&k, "MOVE FUNCTION REVERSE(K) TO Q."), (Ok(0), Some(format!("{part}ELES"))));
+    assert_eq!(executes(&k, "MOVE FUNCTION TRIM(K LEADING) TO Q."), (Ok(0), Some(format!("SELE{part}"))));
+    assert_eq!(executes(&k, "MOVE SPACES TO Q. STRING FUNCTION LOWER-CASE(K) DELIMITED BY 'l' INTO Q."), (Ok(0), Some("se".to_string())));
+    // TRIM has to know its last character which is not a space.
+    assert_eq!(fails(&k, "MOVE FUNCTION TRIM(K) TO Q."), in_rest);
+    assert_eq!(fails(other, "MOVE FUNCTION TRIM(W LEADING) TO Q."), missing);
 }
 
 /// Pro*COBOL makes NAME-LEN and NAME-ARR at level 05 of `PIC X(n) VARYING`, a VARCHAR (G 4-21),
