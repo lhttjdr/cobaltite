@@ -106,7 +106,7 @@ end
 
 def programPrototype = %except(IBM ILE TANDEM ACU RM ISO<2002)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         programPrototypeIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -128,7 +128,7 @@ end
 
 def functionPrototype = %except(ILE TANDEM ACU RM IBM<6.4 MF<12 ISO<2002)
     ( identificationDivision:
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         functionPrototypeIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -246,7 +246,7 @@ end
 
 def functionDefinition = %except(ILE TANDEM ACU RM IBM<6.4 MF<12 ISO<2002)
     ( identificationDivision: 
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         functionIdParagraph
         [optionsParagraph]
         [metadata]
@@ -271,7 +271,7 @@ end
 # directly in the class.
 def classDefinition = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         classIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -373,7 +373,7 @@ end
 
 def factoryDefinition = %except(GC ACU RM TANDEM ILE ISO<2002)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         factoryParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -390,7 +390,7 @@ end
 # The name which .NET has for a factory.
 def staticDefinition = %only(MF FUJITSU)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         ( staticParagraph : STATIC [.] [IMPLEMENTS (name)+ .] )
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -410,7 +410,7 @@ end
 
 def instanceDefinition = %except(GC ACU RM TANDEM ILE ISO<2002)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         objectParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -437,7 +437,7 @@ end
 
 def interfaceDefinition = %except(IBM GC ACU RM TANDEM ILE MF<11 ISO<2002)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         interfaceIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -465,7 +465,7 @@ end
 
 def methodDefinition = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         methodIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -538,7 +538,7 @@ end
 # [MF managed COBOL]
 def propertyDefinition = %only(MF FUJITSU)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         propertyIdParagraph
     )
     [dataDivision]
@@ -576,7 +576,7 @@ end
 
 def callPrototypeDefinition = %only(MF GC)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         callPrototypeIdParagraph
         [optionsParagraph]
         [metadata]                               # [MF] For all source units (HRLHLHPDFX01).
@@ -601,7 +601,7 @@ end
 
 def delegateDefinition = %only(MF FUJITSU)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         delegateIdParagraph
     )
     
@@ -623,7 +623,7 @@ end
 
 def enumDefinition = %only(MF FUJITSU)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         enumIdParagraph
     )
     
@@ -657,7 +657,7 @@ end
 
 def iteratorDefinition = %only(MF)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         iteratorIdParagraph
     )
     
@@ -687,7 +687,7 @@ end
 
 def operatorDefinition = %only(MF)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         operatorIdParagraph
     )
     
@@ -729,7 +729,7 @@ end
 
 def valueTypeDefinition = %only(MF)
     ( identificationDivision :
-        [header: (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ID | IDENTIFICATION) DIVISION .]
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         valueTypeIdParagraph
     )
     
@@ -2647,7 +2647,8 @@ def blankClause =
 end
 
 def blankWhenZeroClause =
-    BLANK [WHEN] zero
+    # ZEROS and ZEROES are OS/VS COBOL, VS COBOL II and Micro Focus (GUID-BAE7479C, HRLHLHPDF404).
+    BLANK [WHEN] ((%at ZERO) zero | %except(ICONOSVS ICONVSC2 ICONMF) zero)
 end
 
 def blinkClause =
@@ -2877,7 +2878,7 @@ def occursClause =
 
       | # fixed-table, occurs-depending-table, report-writer
         fixed : ( (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES]
-                | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO) (%at DEPENDING)]
+                | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
                 )
 
       | %only(MF) any : ANY (ANY)*                   # [MF managed COBOL] One for each dimension, HRLHLHPDF40F.
@@ -2892,7 +2893,8 @@ def occursClause =
       # fixed-table, occurs-depending-table, dynamic-capacity-table
       (key)*
       
-      ( indexedBy : INDEXED [BY] (indexName)+ )*
+      [ indexedBy : INDEXED [BY] (indexName)+ ]
+      ( indexedBy : %except(ICONOSVS ICONVSC2 ICONMF) INDEXED [BY] (indexName)+ )*
 
       # The other way round. GnuCOBOL only takes it with -std=mf.
       [ %except(IBM GC ISO) (key)+ ]
@@ -3132,13 +3134,13 @@ def usageOperand =
     | %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF) COMPUTATIONAL-2                       # *OSVS *VSC2 *MF *XOPEN
     | %except(ISO ICONOSVS ICONVSC2 ICONXOPEN ICONMF) COMPUTATIONAL-3                       # *OSVS *VSC2 *MF *XOPEN
     | %except(ISO TANDEM ICONOSVS ICONVSC2 ICONMF) COMPUTATIONAL-4                       # *OSVS *VSC2 *MF *XOPEN
-    | %except(ISO) COMPUTATIONAL-5                       # *OSVS *VSC2 *MF *XOPEN
+    | %except(ISO ICONOSVS ICONVSC2 ICONMF) COMPUTATIONAL-5                       # *OSVS *VSC2 *MF *XOPEN
     | %except(IBM ILE TANDEM ISO) COMPUTATIONAL-6                       # *OSVS *VSC2 *MF *XOPEN
     | %except(ISO TANDEM ICONOSVS ICONVSC2 ICONMF) COMP-1                                # *OSVS *VSC2 *MF *XOPEN
     | %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF) COMP-2                                # *OSVS *VSC2 *MF *XOPEN
     | %except(ISO ICONOSVS ICONVSC2 ICONXOPEN ICONMF) COMP-3                                # *OSVS *VSC2 *MF *XOPEN
     | %except(ISO TANDEM ICONOSVS ICONVSC2 ICONMF) COMP-4                                # *OSVS *VSC2 *MF *XOPEN
-    | %except(MF<3 ISO) COMP-5                                # *OSVS *VSC2 *MF *XOPEN
+    | %except(MF<3 ISO ICONOSVS ICONVSC2 ICONMF) COMP-5                                # *OSVS *VSC2 *MF *XOPEN
     | %except(IBM ILE TANDEM MF<10 FUJITSU<12 ISO) COMP-6                                # *OSVS *VSC2 *MF *XOPEN
     | %except(IBM ILE TANDEM FUJITSU MF<2 RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COMPUTATIONAL-X                       # *MF
     | %except(IBM ILE TANDEM FUJITSU MF<2 RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COMP-X                                # *MF
@@ -3245,14 +3247,11 @@ end
 def procedureDivision =
     header
 
-    [declaratives]
+    [declaratives sectionsAfterDeclaratives]
 
-    # I have found descriptions of the format for procedure divisions where if
-    # you use sections everything must be inside a section. That is, there can 
-    # be no leading statements or paragraphs. This however conflicts with
-    # actual code I have seen. I therefore do not enforce this rule and accept
-    # leading statements and paragraphs, whether there are sections or not.
-    (sentence)*
+    # Leading sentences and paragraphs are taken whether there are sections or not. Sentences before
+    # a paragraph are ISO2002, OSVS, VSC2 and MF (HRLHLHPDF601, HRLHLHPDF602).
+    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
     (paragraph)*
     (section)*
 
@@ -3345,7 +3344,7 @@ end
 # No keywords are added to the program by this body, as the statement and paragraph starts of a
 # procedure division do not belong to the keywords of the divisions before it.
 private def %nokeywords procedureDivisionBodyWithoutHeader =
-    [declaratives]
+    [declaratives sectionsAfterDeclaratives]
     ( (sentence)+ (paragraph)* (section)*
     | (paragraph)+ (section)*
     | (section)+
@@ -3387,8 +3386,20 @@ def declaratives =
     ( END DECLARATIVES . | %only(MF) (END DECLARATIVES) )
 end
 
+# After DECLARATIVES, sentences and paragraphs outside a section are ISO2002, OSVS, VSC2 and MF
+# (HRLHLHPDF601); the diagram of the report writer, HRLHLHRWRI23, has the same box without ISO2002.
+# It takes no text, so it is reported at the word before it, the period of END DECLARATIVES.
+private def sectionsAfterDeclaratives =
+    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) %at (sentence | paragraph) ]
+end
+
 def declarativeSection =
-    ( sectionName SECTION . | %only(MF) (sectionName SECTION) )
+    ( sectionName SECTION . | %only(MF) (sectionName SECTION)
+    # [MF] The header of a declarative section can be left out in OS/VS COBOL and VS COBOL II
+    # (HRLHLHRWRI23); Micro Focus takes all that its manual boxes (HRLHLHNOTN). The USE sentence
+    # has to be there then.
+    | %only(MF ICONOSVS ICONVSC2) %at USE
+    )
     [ sentence :
       ( statement : useStatement ) .          # GNU Cobol also has sections to perform here.
     | omittedUseSentence
@@ -3410,7 +3421,7 @@ def section =
     | sectionName SECTION [%except(ISO>=2002) segmentNumber] .
     | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
     )
-    (sentence)*
+    [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
     (paragraph)*
 end
 
@@ -4578,7 +4589,7 @@ end
 
 def uponClause =
     UPON
-    ( %except(IBM ILE TANDEM ACU RM ISO)
+    ( %except(IBM ILE TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
       ( ARGUMENT-NUMBER
       | COMMAND-LINE
       | ENVIRONMENT-VALUE
@@ -5251,7 +5262,7 @@ end
 ## GOBACK statement.
 ## -----------------------------------------------------------------------------
 
-def gobackStatement = %except(TANDEM MF<5 ISO<2002)
+def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
     GOBACK
         [ %except(IBM ILE ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING)          # *MF
           ( (addressOf | identifier | integer) (%not moreArithmeticOp)

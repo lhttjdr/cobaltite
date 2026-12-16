@@ -53,6 +53,8 @@ return-code = "s9(9)-comp-5"
 binary = "picture"
 # (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2")
 comp-5 = "wraps"
+# Not with TRUNC"ACU", see options.rs.
+comp-5-moves = "as-others"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # (HRLHLHCLANU020)
@@ -245,6 +247,7 @@ tables = "by-sequence"
 "run.return-code" = "manual"
 "run.binary" = "manual"
 "run.comp-5" = "manual"
+"run.comp-5-moves" = "manual"
 "run.independent-segments" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"

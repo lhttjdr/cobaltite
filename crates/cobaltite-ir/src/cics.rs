@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Decimal, Kind, Number, Repr};
+use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 pub use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::cics::{Command, Parts};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
@@ -756,7 +756,7 @@ impl Lowerer<'_> {
             return Some(place(0, EIB_SIZE, Kind::Text));
         }
         let &(_, address, size, kind) = EIB_FIELDS.iter().find(|f| f.0 == name)?;
-        let number = |repr, digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, ebcdic_sign: false });
+        let number = |repr, digits| Kind::Number(Number { repr, digits, scale: 0, signed: true, signs: Signs::Ascii });
         let kind = match kind {
             EibKind::Text => Kind::Text,
             EibKind::Packed => number(Repr::Packed, 7),

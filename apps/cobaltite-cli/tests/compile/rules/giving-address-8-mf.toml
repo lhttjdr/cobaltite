@@ -1,0 +1,7 @@
+# Micro Focus on a 64-bit system: addresses, and so the system area of
+# GIVING, are of 8 bytes.
+format = 1
+name = 'giving-address-8-mf'
+extends = ['MF']
+[storage]
+address = 8

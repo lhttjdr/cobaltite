@@ -1,9 +1,11 @@
 //! Sequential files.
 
+use std::borrow::Cow;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
+use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
 
 /// How records are kept in a file.
@@ -349,6 +351,14 @@ impl SequentialFile {
     /// the length it has in the file.
     pub fn read(&mut self, record: &mut [u8]) -> (Status, usize) {
         let mut length = 0;
+        // Text is read as ASCII, and converted after (8.11.1 of prnals). The bytes which are not
+        // read come back as they were, as the tables are the inverse of each other.
+        if self.is_converted() {
+            let mut ascii = charset::to_ascii_bytes(record);
+            let status = self.read_record(&mut ascii, &mut length);
+            record.copy_from_slice(&charset::from_ascii_bytes(&ascii));
+            return (status, length);
+        }
         let status = self.read_record(record, &mut length);
         (status, length)
     }
@@ -436,7 +446,7 @@ impl SequentialFile {
             let n = size.min(record.len());
             record[..n].copy_from_slice(&all[..n]);
             if !self.rules.keeps_rest_of_area {
-                record[n..].fill(b' ');
+                record[n..].fill(charset::local(b' '));
             }
             open.last_read = Some(size);
             *length = size;
@@ -465,7 +475,7 @@ impl SequentialFile {
                 return FAILED;
             }
             if !self.rules.keeps_rest_of_area {
-                record[size..].fill(b' ');
+                record[size..].fill(charset::local(b' '));
             }
             open.last_read = Some(size);
             *length = size;
@@ -479,13 +489,26 @@ impl SequentialFile {
         }
         open.last_read = Some(n);
         if n < record.len() && !self.rules.keeps_rest_of_area {
-            record[n..].fill(b' ');
+            record[n..].fill(charset::local(b' '));
         }
         if n < record.len() && !self.rules.has_gnucobol_statuses { WRONG_LENGTH } else { OK }
     }
 
+    /// With `CHARSET"EBCDIC"`, records of text files and printers are written in ASCII (8.11.1
+    /// of prnals), and read in it.
+    fn is_converted(&self) -> bool {
+        charset::ebcdic() && matches!(self.organization, Organization::Lines | Organization::Print)
+    }
+
+    /// A record as it is written, see [`SequentialFile::is_converted`].
+    fn as_written<'a>(&self, record: &'a [u8]) -> Cow<'a, [u8]> {
+        if self.is_converted() { Cow::Owned(charset::to_ascii_bytes(record)) } else { Cow::Borrowed(record) }
+    }
+
     /// `before`: the line is written before advancing, not after.
     pub fn write(&mut self, record: &[u8], advance: Option<(Advance, bool)>) -> Status {
+        let converted = self.as_written(record);
+        let record = &*converted;
         let Some(Open { stream: Stream::Writer(w), in_line, headed, .. }) = &mut self.open else { return *b"48" };
         let more = if self.organization == Organization::Varying { 4 } else { 0 };
         match self.organization {
@@ -548,6 +571,8 @@ impl SequentialFile {
     /// WRITE for a file with LINAGE. `next` is for the page after this one. If
     /// that is not valid nothing more can be written, or only by some rules.
     pub fn write_on_page(&mut self, record: &[u8], advance: Option<(Advance, bool)>, next: Page) -> Written {
+        let converted = self.as_written(record);
+        let record = &*converted;
         let done = |status| Written { status, at_end_of_page: false };
         let whole = self.rules.pages_have_whole_lines;
         let Some(Open { stream: Stream::Writer(w), in_line, page, line, is_above, .. }) = &mut self.open else {
@@ -625,6 +650,8 @@ impl SequentialFile {
     /// A line of a report: so many after the one before it on the page. Without a
     /// text these are only empty lines. Spaces at the end are left out.
     pub fn print(&mut self, n: usize, text: Option<&[u8]>) -> Status {
+        let converted = text.map(|t| self.as_written(t));
+        let text = converted.as_deref();
         let whole = self.rules.report_pages_are_lines;
         let Some(Open { stream: Stream::Writer(w), in_line, is_new, is_at_top, .. }) = &mut self.open else { return *b"48" };
         let text = text.map(|t| &t[..t.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1)]);
@@ -657,6 +684,8 @@ impl SequentialFile {
         if matches!(self.open, Some(Open { stream: Stream::Uncreated, .. })) {
             return *b"43";
         }
+        let converted = self.as_written(record);
+        let record = &*converted;
         if let Some(Open { stream: Stream::Lines(r), last_read, line_at, .. }) = &mut self.open {
             if self.rules.lines_of_micro_focus {
                 return rewrite_line_of_micro_focus(r, line_at.take(), record);

@@ -31,6 +31,8 @@ pub struct Generate<P: Parts> {
     /// JSON-CODE or XML-CODE.
     pub code: P::Item,
     pub from: Shape<P>,
+    /// As the manuals of Micro Focus have it: what they do not tell is refused.
+    pub micro_focus: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -54,6 +56,8 @@ pub struct ParseJson<P: Parts> {
     pub code: P::Item,
     /// JSON-STATUS
     pub status: P::Item,
+    /// As the manuals of Micro Focus have it: other codes, and more is refused.
+    pub micro_focus: bool,
 }
 
 /// The items of XML PARSE, and of its special registers.
@@ -71,6 +75,8 @@ pub struct ParseXml<P: Parts> {
     pub texts: [(P::Item, P::Item); 3],
     /// The lengths of the others, which are empty.
     pub empty: [P::Item; 3],
+    /// As the manuals of Micro Focus have it: what they do not tell is refused.
+    pub micro_focus: bool,
 }
 
 /// A group or item, and what its text looks like.

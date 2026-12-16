@@ -9,6 +9,7 @@ use std::cmp::Ordering;
 use cobaltite_rules::RunRules;
 use serde::{Deserialize, Serialize};
 
+use crate::charset;
 use crate::functions::{self, Now};
 use crate::statements::Wrong;
 use crate::{
@@ -194,8 +195,10 @@ pub fn place_of_text(texts: &[Vec<u8>], is_national: bool, order: Ordering, coll
 }
 
 /// That of NUMVAL-C and TEST-NUMVAL-C, the last of the texts. Nothing stands for none at all.
+/// With EBCDIC it is given as ASCII, as [`number_function`] reads the text so.
 pub fn currency_sign(rules: &RunRules, sign: Option<Vec<u8>>) -> Result<Option<Vec<u8>>, Wrong> {
     let Some(sign) = sign else { return Ok(None) };
+    let sign = charset::to_ascii_bytes(&sign);
     // GnuCOBOL does not care for spaces around it.
     let start = if !rules.is_limited() { sign.iter().position(|b| *b != b' ').unwrap_or(sign.len()) } else { 0 };
     let end = if !rules.is_limited() { sign.iter().rposition(|b| *b != b' ').map_or(start, |i| i + 1) } else { sign.len() };
@@ -240,7 +243,28 @@ pub struct TextArguments {
 
 /// A function which gives characters, but not one of `ShownNumber`, `ShownArgument`,
 /// `ShownAbsolute` and `AsStored`; and without reference modification.
+///
+/// With EBCDIC (8.11 of prnals) it works on the same ASCII characters, and gives EBCDIC ones,
+/// but for the bytes themselves: MAX and MIN compare them, CHAR gives one, HEX-OF and BIT-OF show
+/// them, and HEX-TO-CHAR and BIT-TO-CHAR give them.
 pub fn text_function(s: &dyn Surroundings, function: TextFunction, is_national: bool, a: TextArguments) -> Result<Vec<u8>, Wrong> {
+    use TextFunction::*;
+    if !charset::ebcdic() || is_national {
+        return text_function_of(s, function, is_national, a);
+    }
+    let (views, converts) = match function {
+        Maximum | Minimum | Character => (false, false),
+        Hexadecimal | Bits => (false, true),
+        OfHexadecimal | OfBits => (true, false),
+        _ => (true, true),
+    };
+    let texts = if views { a.texts.iter().map(|t| charset::ascii_view(t)).collect() } else { a.texts };
+    let a = TextArguments { texts, ..a };
+    let text = if views || converts { charset::as_ascii(|| text_function_of(s, function, is_national, a))? } else { text_function_of(s, function, is_national, a)? };
+    Ok(if converts { charset::from_ascii_view(&text) } else { text })
+}
+
+fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: bool, a: TextArguments) -> Result<Vec<u8>, Wrong> {
     use TextFunction::{ShownAbsolute, ShownArgument, ShownNumber};
     let mut all = a.texts;
     if matches!(function, TextFunction::Maximum | TextFunction::Minimum) {
@@ -359,7 +383,19 @@ impl<N> Default for NumberArguments<N> {
 }
 
 /// A function which gives a number, computed with `N`. `form` is the digits it can have.
+///
+/// With EBCDIC (8.11 of prnals) a text is read as the same ASCII characters, but for ORD and the
+/// places of the largest and smallest texts, which take the bytes themselves.
 pub fn number_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
+    let views = !matches!(function, NumberFunction::Ord | NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum);
+    if !charset::ebcdic() || !views || a.texts_are_national {
+        return number_function_of(s, function, form, a);
+    }
+    let text = a.text.as_deref().map(charset::ascii_view);
+    charset::as_ascii(|| number_function_of(s, function, form, NumberArguments { text, ..a }))
+}
+
+fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
     let of = |n: i128| N::from(Decimal::new(n, 0));
     let is_place = matches!(function, NumberFunction::PlaceOfMaximum | NumberFunction::PlaceOfMinimum);
     if is_place && !a.texts.is_empty() {

@@ -180,8 +180,8 @@ and "Significant Changes in Release 12.0" (page 105):
 - Control literals: a new kind of literal whose escaped characters stand for controls such as new line
   and tab. The notes do not give their syntax, so they are not supported.
 - `CHECKDIV"ILZERO"`: a division by zero without `ON SIZE ERROR` gives 0. `TRUNC"ACU"`: decimal
-  truncation when `MOVE` goes to a `COMP-5` item. Both values are refused here, like other values of
-  these directives which have no rule.
+  truncation when `MOVE` goes to a `COMP-5` item. The first is refused here; the second is taken, as an open rule
+  (see [compatibility](compatibility.md#options-in-the-source)).
 - `JVMGENERICREFERENCE`, new, is for JVM COBOL only.
 - The run-time system now takes hard links to one file for the same file when it locks files, and a file
   replaced while open for a new one.

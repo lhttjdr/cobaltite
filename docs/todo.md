@@ -394,15 +394,6 @@ no longer reserved is reported. Left out:
   section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
   modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
   Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-- For `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"` (see compatibility.md), boxes
-  without a mark of their own are not reported, as the grammar has no part for just what they box:
-  the literals and `SUPPRESS` of `COPY` (not in `Cobol.kg`); boxes which only make something optional (the paragraphs of the
-  configuration section, the lower bound of `OCCURS`, the header of a section in `DECLARATIVES`); `ZEROS` and
-  `ZEROES` of `BLANK WHEN` (the rule `zero` is shared); `INDEXED BY` repeated in `OCCURS`; `COMP` (row 252, though
-  `COMP` is of ANS'74) and `COMP-5` (row 258, unsure); sentences without a section in the procedure division
-  (rows 313, 316, 319, 583, 584; the rule is shared); a function name after `ACCEPT ... FROM` (the same part as
-  a mnemonic name) and `DISPLAY ... UPON` (row 391, likely); `GOBACK` (row 408; see the boxes below);
-  `RETURNING` in the header of the procedure division; `ID` in the other units.
 - The icons of single rules in the text of the manual are not used for `FLAG`, only the boxes of the syntax
   diagrams and the icons of whole formats and pages. `reference/micro-focus/boxes/texticons.txt` has them: 1617
   sentences on 485 pages have an icon which OS/VS COBOL or VS COBOL II lacks. They are rules in words (the
@@ -412,10 +403,10 @@ no longer reserved is reported. Left out:
   own.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
   how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
-  `COMPUTE` (HRLHLHPDF809); the icons of `GOBACK` (HRLHLHPDF908); the second alternative of `GO TO` format 1
+  `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
   (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
   description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402); `EXTERNAL AS` and
-  `BY` (HRLHLHPDF409); `USAGE COMP-5` (HRLHLHPDF40Q); two boxes of the file description of the report writer
+  `BY` (HRLHLHPDF409); two boxes of the file description of the report writer
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
@@ -461,16 +452,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): next line sequential files and the printer (8.11.1 of prnals), `ASSIGN` with an item, other files by their bytes,
-   edited items, intrinsic functions, and the other directives of the dialects which set it.
+   [compatibility.md](compatibility.md#options-in-the-source)): next the other directives of the dialects which set it.
 
-
-Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
-in `crates/cobaltite-interp/tests/micro_focus.rs`):
-
-- `GIVING` of `GOBACK` and `CALL` was only tested in compiled programs with addresses of 4 bytes (the
-  interpreter also with 8, test `system_area_of_addresses`). What the manuals tell is in
-  [compatibility.md](compatibility.md#by-value-and-returning).
 
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
@@ -483,7 +466,7 @@ Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initi
   as `new` of `Base`, which "OO Programming with Object COBOL" and the class library reference tell (INVOKE, lrpdf9 of
   Net Express 3.0 and HRLHLHPDF90D); these books are not here.
 
-National items are there only for IBM. For others it has to be found out first what they do, and for DBCS items and
+National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
 
 Of `EXEC SQL`, these are refused: descriptors in `OPEN`, `FETCH` and `EXECUTE` whose `SQLDATA` is not a pointer, or
@@ -516,7 +499,10 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
-codes of IBM are missing, which are in the manual of z/OS XML System Services. With Micro Focus nothing of it is executed.
+codes of IBM are missing, which are in the manual of z/OS XML System Services.
+For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
+in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
+receiver which is not national, and names which start with `xml`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
@@ -525,8 +511,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
 - IBM: `NUMCHECK` with `ABD` for binary items, and floating point with `ARITH(EXTEND)`, as the manuals do not tell
   enough, see [compatibility.md](compatibility.md#options-in-the-source). Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85`, `SIGN` with `acu`, `mbp`, `ncr`,
-  `realia` and `vax` (see [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
+- Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
+  [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
   `MS`, `MS"2"`, `IBM-MS` and `PC1`, whose pages (HRCDRHCDIR4H, 3L, 52) tell which words they reserve, which strict mode
   takes, and that they set `DEFAULTBYTE"0"` and `ACCEPTREFRESH`, but not what else they change for Microsoft COBOL V1 and V2
   or IBM COBOL 1.00, `COMS85`, as the compiler does not support the communication module (COBCH1895 in the

@@ -11,7 +11,7 @@ use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUs
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
-use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Repr, SignPlace, Style};
+use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::give;
 use crate::{words, Answer, Cell, Column, Description, Ending, Value};
@@ -524,7 +524,7 @@ fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>) 
             if len != precision as usize / 2 + 1 {
                 return Err(format!("{field}: a packed decimal of {precision} digits has {} bytes, not {len}", precision / 2 + 1));
             }
-            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true, ebcdic_sign: false };
+            let number = Number { repr: Repr::Packed, digits: precision, scale, signed: true, signs: Signs::Ascii };
             Ok((External { kind: ExternalType::Decimal, length: None, precision: Some(precision as i64), scale: Some(scale as i64), conv_buffer: None }, Kind::Number(number)))
         }
         2 => text(ExternalType::Number),
@@ -2097,7 +2097,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             ));
         }
         let elements = rows.unwrap_or(1);
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
         let mut out = Vec::new();
         for j in 1..=room {
             let (name, _) = &names[j as usize - 1];
@@ -2169,7 +2169,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if row.len() != room {
             return wrong(format!("a row in the description of the input has {} values, but SQLDNUM is {room}: {}", row.len(), short(&s.text)));
         }
-        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
+        let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
         let n_row = occurrence.unwrap_or(1);
         for j in 1..=room as u64 {
             let cell = &row[j as usize - 1];
@@ -2289,10 +2289,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let name = format!("SQLVAR({n})");
             let number = |p: &M::Place| Ok::<_, Wrong>(self.number(&p.occurrence(n))?.to_integer().unwrap_or(-1));
             let (sqltype, length) = (number(&d.kind)?, number(&d.size)?);
-            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, ebcdic_sign: false });
+            let binary = |digits| Kind::Number(Number { repr: Repr::WholeBinary, digits, scale: 0, signed: true, signs: Signs::Ascii });
             let (precision, scale) = ((length >> 8) as u32, (length & 0xFF) as i32);
             let decimal = |repr| match precision {
-                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true, ebcdic_sign: false })),
+                1..=31 if scale as u32 <= precision => Ok(Kind::Number(Number { repr, digits: precision, scale, signed: true, signs: Signs::Ascii })),
                 _ => wrong(format!("SQLLEN of {name} has the precision {precision} and the scale {scale}")),
             };
             let floating = |short, long| Kind::Floating(if length == 4 { short } else { long });
