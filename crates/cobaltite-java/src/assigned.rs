@@ -75,11 +75,14 @@ pub(crate) fn is_number(format: Format, bytes: &[u8]) -> bool {
 
 impl Translator<'_> {
     /// The numbers in records which are used, without a VALUE, whose bytes at the start are
-    /// not a number, with why they have to be in an area. `bases` are the addresses of records.
-    pub fn unset_numbers(&self, bases: &HashMap<ItemId, Option<usize>>) -> Vec<(ItemId, Unset)> {
+    /// not a number, with why they have to be in an area, and those which are fields anyway as
+    /// they are only used by their values (`only_by_value`), whose bytes are read as a number.
+    /// `bases` are the addresses of records.
+    pub fn unset_numbers(&self, bases: &HashMap<ItemId, Option<usize>>) -> (Vec<(ItemId, Unset)>, Vec<ItemId>) {
         let p = self.program;
         let mut candidates: Vec<(ItemId, Range<usize>)> = Vec::new();
         let mut out: Vec<(ItemId, Unset)> = Vec::new();
+        let mut by_value = Vec::new();
         for i in 0..p.items.len() {
             let item = &p.items[i];
             if item.is_group() || item.renames.is_some() || item.value.is_some() || !p.has(i) {
@@ -95,7 +98,13 @@ impl Translator<'_> {
                 starts = starts.iter().flat_map(|s| (0..gl.occurrences as usize).map(move |n| s + n * gl.size as usize)).collect();
             }
             let size = l.size as usize;
-            if starts.iter().all(|&s| self.ir.memory.get(s..s + size).is_some_and(|b| is_number(format, b))) {
+            let bytes = |s: &usize| self.ir.memory.get(*s..*s + size);
+            if starts.iter().all(|s| bytes(s).is_some_and(|b| is_number(format, b))) {
+                continue;
+            }
+            // What it has at first is read as the interpreter reads it: the field has that.
+            if starts.iter().all(|s| bytes(s).is_some_and(|b| format.constant(b).is_some())) && self.only_by_value(i) {
+                by_value.push(i);
                 continue;
             }
             let is_redefined = |g: ItemId| p.items[g].redefines.is_some() || p.items.iter().any(|x| x.redefines == Some(g));
@@ -107,7 +116,7 @@ impl Translator<'_> {
             }
         }
         if candidates.is_empty() {
-            return out;
+            return (out, by_value);
         }
         let unknown = |candidates: &[(ItemId, Range<usize>)], out: &mut Vec<(ItemId, Unset)>| {
             out.extend(candidates.iter().map(|c| (c.0, Unset::Unknown)));
@@ -117,7 +126,7 @@ impl Translator<'_> {
         });
         if self.ir.uses_pointers || !is_followed {
             unknown(&candidates, &mut out);
-            return out;
+            return (out, by_value);
         }
         let analysis = Analysis { memory: self.ir.memory.len(), records: &self.ir.records, candidates: &candidates };
         // What others change or hand on.
@@ -168,7 +177,7 @@ impl Translator<'_> {
                 _ => {}
             }
         }
-        out
+        (out, by_value)
     }
 }
 
@@ -414,4 +423,211 @@ fn end_roles<'p>(end: &'p End, out: &mut Vec<(&'p Place, Role)>) {
     crate::data::end_places(end, &mut all);
     let role = if matches!(end, End::Call { .. }) { Role::Unknown } else { Role::Used };
     out.extend(all.into_iter().map(|q| (q, role)));
+}
+
+/// The places which an operation reads only as values, and those it writes a number into,
+/// all of them: what a number which is only used by its value can be in.
+fn by_value<'p>(o: &'p Operation, reads: &mut Vec<&'p Place>, writes: &mut Vec<&'p Place>) {
+    let is_number = |q: &Place| matches!(&*q.kind, cobaltite_runtime::Kind::Number(_) | cobaltite_runtime::Kind::Floating(_));
+    let is_whole = |q: &Place| q.part.is_none() && q.cut.is_none();
+    match o {
+        Operation::Move { from, to } => {
+            let numeric = |q: &Place| match &*q.kind {
+                cobaltite_runtime::Kind::Number(_) | cobaltite_runtime::Kind::Floating(_) => true,
+                cobaltite_runtime::Kind::Edited(e) | cobaltite_runtime::Kind::NationalEdited(e) => e.is_numeric,
+                _ => false,
+            };
+            if let Operand::Item(p) = from {
+                if is_whole(p) && is_number(p) && to.iter().all(numeric) {
+                    value_place(p, reads);
+                }
+            }
+            for t in to {
+                if is_numeric(from) && is_whole(t) && is_number(t) {
+                    writes.push(t);
+                }
+                subscripts_by_value(t, reads);
+            }
+        }
+        Operation::Compute { value, stores, .. } => {
+            value_expression(value, reads);
+            for s in stores {
+                if is_whole(&s.to) && is_number(&s.to) {
+                    writes.push(&s.to);
+                }
+                subscripts_by_value(&s.to, reads);
+                s.with.iter().for_each(|e| value_expression(e, reads));
+            }
+        }
+        Operation::Divide { dividend, divisor, quotient, remainder, .. } => {
+            value_expression(dividend, reads);
+            value_expression(divisor, reads);
+            for t in [&quotient.to, remainder] {
+                if is_whole(t) && is_number(t) {
+                    writes.push(t);
+                }
+                subscripts_by_value(t, reads);
+            }
+            quotient.with.iter().for_each(|e| value_expression(e, reads));
+        }
+        Operation::Tally { phrases, .. } => {
+            for (_, counter) in phrases {
+                if is_whole(counter) && is_number(counter) {
+                    writes.push(counter);
+                }
+                subscripts_by_value(counter, reads);
+            }
+        }
+        Operation::Fill { to, pieces } => {
+            let is_all = pieces.len() == 1 && pieces[0].0 == 0 && pieces[0].1.len() == to.size;
+            if is_all && is_whole(to) && is_number(to) && Format::of(to).is_some_and(|f| crate::assigned::is_number(f, &pieces[0].1)) {
+                writes.push(to);
+            }
+            subscripts_by_value(to, reads);
+        }
+        Operation::Accept { to, from } if from.clock().is_some() => {
+            if is_whole(to) && is_number(to) {
+                writes.push(to);
+            }
+            subscripts_by_value(to, reads);
+        }
+        _ => {}
+    }
+}
+
+fn value_place<'p>(p: &'p Place, reads: &mut Vec<&'p Place>) {
+    reads.push(p);
+    subscripts_by_value(p, reads);
+}
+
+fn subscripts_by_value<'p>(p: &'p Place, reads: &mut Vec<&'p Place>) {
+    p.subscripts.iter().for_each(|s| value_expression(&s.value, reads));
+}
+
+fn value_expression<'p>(e: &'p cobaltite_ir::Expression, reads: &mut Vec<&'p Place>) {
+    use cobaltite_ir::Expression;
+    match e {
+        Expression::Item(p) => value_place(p, reads),
+        Expression::Negate(e) => value_expression(e, reads),
+        Expression::Binary { left, right, .. } => {
+            value_expression(left, reads);
+            value_expression(right, reads);
+        }
+        // A function can look at the characters.
+        _ => {}
+    }
+}
+
+fn value_condition<'p>(c: &'p cobaltite_ir::Condition, reads: &mut Vec<&'p Place>) {
+    use cobaltite_ir::Condition;
+    match c {
+        Condition::Not(c) => value_condition(c, reads),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            value_condition(a, reads);
+            value_condition(b, reads);
+        }
+        Condition::Numbers(a, _, b) => {
+            value_expression(a, reads);
+            value_expression(b, reads);
+        }
+        _ => {}
+    }
+}
+
+impl Translator<'_> {
+    /// Whether the program uses an item only by its value. Then the bytes it has at the start
+    /// are only ever read by `Number::get`, as the interpreter reads them, and a field with
+    /// what that gives is the same (`initial_values` in `data.rs`). This is the one place
+    /// which decides it.
+    ///
+    /// By its value are: arithmetic (not the arguments of a function), both sides of a
+    /// comparison of numbers, a MOVE of all of it to numbers, numeric-edited or floating-point
+    /// items, and subscripts. Into all of it a number may be stored: by MOVE of a number,
+    /// COMPUTE and the like, a counter of INSPECT TALLYING, ACCEPT of a date or a time, and
+    /// INITIALIZE with a number.
+    ///
+    /// Each other use looks at its bytes, and so does anything which is not known here, such
+    /// as a statement which is added later: DISPLAY, a MOVE to characters, a comparison of
+    /// characters, a class condition, INSPECT, STRING, UNSTRING, ACCEPT of a line, a part of it,
+    /// its group or a REDEFINES or RENAMES over it, GLOBAL or EXTERNAL, a record of a file, a
+    /// CALL, GIVING of GOBACK, and a program in this one.
+    pub(crate) fn only_by_value(&self, item: ItemId) -> bool {
+        self.not_by_value(item).is_none()
+    }
+
+    /// Why it is not only used by its value, if it is not.
+    pub(crate) fn not_by_value(&self, item: ItemId) -> Option<&'static str> {
+        let p = self.program;
+        let chain = self.fields.chain(p, item);
+        let is_redefined = |g: ItemId| p.items[g].redefines.is_some() || p.items.iter().any(|x| x.redefines == Some(g));
+        if chain.iter().any(|&g| is_redefined(g) || p.items[g].global || p.items[g].external) {
+            return Some("REDEFINES, GLOBAL or EXTERNAL");
+        }
+        if p.items.iter().any(|x| x.renames.is_some()) || p.files.iter().any(|f| f.records.iter().any(|r| chain.contains(r))) {
+            return Some("RENAMES, or a record of a file");
+        }
+        let touches = |q: &Place| q.item.is_some_and(|i| chain.contains(&i));
+        let is_below = self.programs_below().into_iter().any(|(id, l)| id != self.id && places(l).iter().any(|q| q.area != Area::Own && touches(q)));
+        if is_below {
+            return Some("a program in this one");
+        }
+        for f in &self.ir.files {
+            let mut all = Vec::new();
+            places_of_file(f).for_each(|s| place(s, &mut all));
+            operand(&f.assigned, &mut all);
+            if let Some(l) = &f.linage {
+                [&l.lines, &l.top, &l.bottom].into_iter().chain(&l.footing).for_each(|e| expression(e, &mut all));
+            }
+            if all.iter().any(|q| touches(q)) {
+                return Some("a file");
+            }
+        }
+        for b in &self.ir.blocks {
+            for (o, _) in &b.operations {
+                let (mut reads, mut writes, mut all) = (Vec::new(), Vec::new(), Vec::new());
+                by_value(o, &mut reads, &mut writes);
+                data_places(o, &mut all);
+                let fine = |q: &&Place| q.item == Some(item) && (reads.iter().chain(&writes).any(|r| std::ptr::eq(*r, *q)));
+                if all.iter().any(|q| touches(q) && !fine(q)) {
+                    return Some(operation_name(o));
+                }
+                if !matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Tally { .. } | Operation::Accept { .. } | Operation::Display { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Unstring { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Release { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Return { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::ForgetException | Operation::Switch { .. } | Operation::Alter { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } | Operation::Cancel { .. } | Operation::Print { .. } | Operation::PrintPage { .. }) {
+                    // Places which `operation_places` does not list.
+                    return Some("a statement which is not followed");
+                }
+            }
+            // Ends which have places that `end_places` does not list.
+            let is_known = matches!(&b.end, End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } | End::Call { .. } | End::Leave { given: None, .. } | End::Stop);
+            if !is_known {
+                return Some("a statement which is not followed");
+            }
+            let (mut reads, mut all) = (Vec::new(), Vec::new());
+            if let End::Branch { condition, .. } = &b.end {
+                value_condition(condition, &mut reads);
+            }
+            if let End::Switch { on, .. } = &b.end {
+                value_expression(on, &mut reads);
+            }
+            crate::data::end_places(&b.end, &mut all);
+            if all.iter().any(|q| touches(q) && !(q.item == Some(item) && reads.iter().any(|r| std::ptr::eq(*r, *q)))) {
+                return Some("a condition or a CALL");
+            }
+        }
+        None
+    }
+}
+
+/// What an operation does with an item which is not only its value.
+fn operation_name(o: &Operation) -> &'static str {
+    match o {
+        Operation::Move { .. } => "a MOVE of its characters, or into its group or a part of it",
+        Operation::Display { .. } => "DISPLAY",
+        Operation::Fill { .. } => "INITIALIZE",
+        Operation::Accept { .. } => "ACCEPT",
+        Operation::String { .. } | Operation::Unstring { .. } => "STRING or UNSTRING",
+        Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => "INSPECT",
+        Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Release { .. } => "WRITE, REWRITE or RELEASE",
+        Operation::Compute { .. } | Operation::Divide { .. } => "arithmetic with a function or a part of it",
+        _ => "another statement",
+    }
 }
