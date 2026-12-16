@@ -830,6 +830,8 @@ fn micro_focus_without_its_own_words() {
     assert_eq!(with("$SET NOMF\n", evaluate, ""), ["EVALUATE"]);
     assert_eq!(with("$SET NOANS85\n", evaluate, ""), ["EVALUATE"]);
     assert_eq!(with("$SET NOMF NOANS85\n", evaluate, ""), [""; 0]);
+    // NOMF is NOLANGLEVEL since Visual COBOL 11.0 (HRCDRHCDIR4E).
+    assert_eq!(with("$SET NOLANGLEVEL NOANS85\n", evaluate, ""), [""; 0]);
     assert_eq!(with("$SET DIALECT\"OSVS\"\n", evaluate, ""), [""; 0]);
     assert_eq!(with("$SET DIALECT\"VSC22\"\n", evaluate, ""), ["EVALUATE"]);
     assert_eq!(with("$SET DIALECT\"VSC23\"\n", evaluate, ""), ["EVALUATE"]);
@@ -880,6 +882,7 @@ fn levels_of_micro_focus() {
     assert_eq!(with("$SET MF\"19\"\n", json, ""), ["JSON"]);
     assert_eq!(with("$SET MF\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MFLEVEL(18)\n", json, ""), [""; 0]);
+    assert_eq!(with("$SET LANGLEVEL\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MF\"18\" MF\"22\"\n", json, ""), ["JSON"]);
     // Of levels after 22 the words are not known.
     assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), [""; 0]);

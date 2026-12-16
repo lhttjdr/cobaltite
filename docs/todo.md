@@ -41,8 +41,9 @@ Precompiler options:
 2. Done: `EXEC ORACLE OPTION` is left out where it only tells how the precompiler works, and refuses the program
    where it changes what the program does, in any division (G 14-5 to 14-7). The latter can be followed as 13 to 18
    are done.
-3. `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` leave nothing out: both branches are compiled, executed
-   and searched for tables (G 2-18, "Conditional Precompilations"). **parse, find**
+3. Done: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE` and `ENDIF` on a line of their own are directives (G 2-18).
+   CMS, MVS, UNIX and VMS, which Pro*COBOL may define itself, refuse the program unless defined; other symbols
+   count as not defined, with a remark. Which symbols a Pro*COBOL defines is not known beyond these four.
 
 Declarations and host variables:
 
@@ -55,9 +56,14 @@ Declarations and host variables:
    the item is converted (G 4-34 to 4-36, E-66, 6-12). **parse, run**
 8. An indicator which is a group, for a host variable which is a group, is refused; so is one elementary indicator
    table for a table of groups, or fewer indicators than items (G 4-20, 7-15). **run**
-9. A value longer than its host variable is an error of the description, not a truncation with the length in the
-   indicator and `SQLWARN1` (G 4-18, 5-5, 7-7); no answer can set `SQLWARN` at all (G 8-8). **run**
-10. NULL without an indicator is an error of the description, not SQLCODE -1405 (G 4-19, 14-30, UNSAFE_NULL=NO). **run**
+9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
+   `SQLWARN0` and `SQLWARN1` are 'W' (G 4-18, 8-8). Without an indicator the program is refused when it happens: the
+   manual says on 5-5 that this is an error with MODE=ORACLE, on 7-7 that there is no error but a warning, and on 7-14
+   that it is no error with DBMS=V7 or V8. A number too large, and a text for `PIC N`, are still errors of the
+   description. No answer can set `SQLWARN` (G 8-8). **run**
+10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-14,
+    UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
+    ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
 11. The built-in SQLCA and ORACA are not GLOBAL, so a nested program without its own has no SQLCODE (G 2-17, 2-18,
     NESTED=YES); `INCLUDE SQLCA.ANX` gives an SQLCA which is not EXTERNAL (G 2-20). The ORACA is never filled
     (G 8-17). `PIC N` values of input are read as UTF-8 (to check). **run**
@@ -73,15 +79,14 @@ Statements:
     E-64); `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE`, `COMMENT ON` (Table 2-1); cursor variables `ALLOCATE`,
     `FREE`, `FETCH` and `CLOSE` of `:cv` (6-23 to 6-26, E-7, E-37); `CONTEXT ALLOCATE`, `USE`, `FREE` and `ENABLE
     THREADS` (E-14 to E-16, E-27); all `LOB` statements (E-42 to E-50, 13-8 to 13-18). **parse**
-13. `ROLLBACK TO sp` without the word SAVEPOINT, and `ROLLBACK FORCE`, are executed as a whole ROLLBACK, which ends
-    every cursor (G E-56, E-57). **run**
-14. COMMIT ends the cursors which are not WITH HOLD and ROLLBACK all of them, as with Db2; with the default
-    CLOSE_ON_COMMIT=NO they stay open (G 3-11, 14-11). DDL commits before and after itself (G 3-10, E-57), which is
-    not counted. **run**
-15. OPEN of an open cursor is refused; with MODE=ORACLE it is opened again (G E-52, 14-22). **run**
-16. The end of the rows is SQLCODE +100 unless a description says `not-found = 1403`; the default of Pro*COBOL is
-    +1403 (G 14-14, 8-11). **run**
-17. `SQLERRD(3)` is not set by SELECT INTO, nor by FETCH into host variables which are not tables (G 8-6, 8-8, E-35). **run**
+13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
+14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
+    with MODE=ORACLE and CLOSE_ON_COMMIT=NO (G 3-10, 3-11, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
+    RENAME, REVOKE and TRUNCATE, also when they fail (G 3-10, E-57, Table 2-1). A FETCH of such a cursor then needs
+    an answer. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart.
+15. Done: OPEN of an open cursor opens it again (G 14-22, 5-10).
+16. Done: the end of the rows is SQLCODE +1403 with `--sql oracle`, unless the description says `not-found` (G 14-14).
+17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6, 8-8).
 18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
 19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
 20. A WHENEVER does not reach the programs after the one in which it is, though it holds to the end of the file
@@ -468,7 +473,11 @@ no longer reserved is reported. Left out:
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
   (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985.
-- The words of the levels 23 and 24 of `MF` are not known, so these levels change nothing.
+- The words of the levels 23 and 24 of `MF` (`LANGLEVEL` since 11.0) are not known, so these levels change
+  nothing. The page of the directive names them (HRCDRHCDIR4E of Visual COBOL 11.0: 23 is 10.0, the default
+  is 24), but the tables of reserved words (HRLHLHARES01U005) of 8.0, 10.0 and 11.0, of Visual COBOL and
+  Enterprise Developer, are the same, no word in them has `MF23` or `MF24`, and no release notes name new
+  reserved words. Whether these levels add none is not told.
 - `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and

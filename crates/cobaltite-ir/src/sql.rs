@@ -186,7 +186,7 @@ impl Lowerer<'_> {
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
-        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step })), exec);
+        self.add(Operation::Sql(Box::new(Sql { text: text_of(&s), action, uses, into, rows, describes, through, step, oracle: self.pro_cobol })), exec);
         for (outcome, label) in self.whenever.get(&Rc::as_ptr(exec)).cloned().unwrap_or_default() {
             let Some(Definition::Procedure(to)) = self.definition(&label)? else { return unsupported(&label) };
             if self.declarative_of(Some(to)) != self.declarative_of(context.procedure) {
@@ -435,6 +435,10 @@ impl Lowerer<'_> {
     /// Pro*COBOL by "DECLARE CURSOR" in the Programmer's Guide, and for HiRDB by the
     /// notes of DECLARE CURSOR in the SQL Reference.
     pub fn foreign_cursors(&mut self, model: &cobaltite_semantics::Model) {
+        let mut current_of = Vec::new();
+        for p in model.programs.iter().filter(|p| p.parent.is_none()) {
+            names_of_current_of(&p.node, &mut current_of);
+        }
         let own: Vec<String> = self.cursors.iter().map(|c| c.name.clone()).collect();
         let this = self.id;
         for (id, p) in model.programs.iter().enumerate().filter(|(id, _)| *id != this) {
@@ -452,6 +456,9 @@ impl Lowerer<'_> {
                     self.cursors.push(cursor);
                 }
             }
+        }
+        for c in &mut self.cursors {
+            c.current_of = current_of.contains(&c.name);
         }
     }
 
@@ -649,6 +656,7 @@ impl Lowerer<'_> {
         let nothing = SqlArea {
             uses_state: uses("SQLSTATE"),
             uses_count: uses("SQLERRD"),
+            uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC", "SQLCA"].iter().any(|n| uses(n)),
             reads_total: subscripts.iter().any(|s| *s != Some(3)),
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
             ..SqlArea::default()
@@ -731,6 +739,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
         counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,
+        current_of: false,
     })
 }
 
@@ -809,4 +818,15 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
         out.push(place(group, start, end - start, Kind::Text));
     }
     (address, out)
+}
+
+/// The cursors of `CURRENT OF` in `node`, in upper case.
+fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>) {
+    for c in node.children() {
+        if c.is_node_named("cursorName") && node.is_node_named("where") {
+            out.push(upper(&c));
+        } else {
+            names_of_current_of(&c, out);
+        }
+    }
 }

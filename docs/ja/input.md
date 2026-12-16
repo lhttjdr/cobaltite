@@ -54,7 +54,7 @@ WS-RATE = 1.0825
 | `communication` | `CD` を持つプログラムには `--mcs` が必要です | 後述を参照してください |
 | `sql` | SQL を実行するとエラーになります | 後述を参照してください |
 | `other-sql` | `sql` に応答のない SQL はエラーになります | 後述を参照してください |
-| `not-found` | 100 | 行がない（残っていない）場合の `SQLCODE`。たとえば Oracle では 1403 です |
+| `not-found` | 100。`--sql oracle` では 1403 | 行がない（残っていない）場合の `SQLCODE`。1403 は Pro\*COBOL のオプション END_OF_FETCH の既定値です（Pro\*COBOL Programmer's Guide 10.2、14-14） |
 
 プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
 

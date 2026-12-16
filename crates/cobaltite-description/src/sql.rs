@@ -99,10 +99,14 @@ pub struct Session {
 }
 
 impl Session {
-    /// After a unit of work, which ended by this.
-    fn closes_cursors(&mut self, by: &'static str, all: bool) {
+    /// After a unit of work, which ended by this. With Pro*COBOL (`oracle`) and its defaults
+    /// MODE=ORACLE and CLOSE_ON_COMMIT=NO, COMMIT and ROLLBACK close only the cursors which are
+    /// FOR UPDATE, or of CURRENT OF; the others stay open, also without WITH HOLD (Pro*COBOL
+    /// Programmer's Guide 10.2, 3-10, 3-11, 5-11, 14-11).
+    fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: bool) {
         for open in self.open.values_mut() {
-            if all || !open.holds {
+            let closes = if oracle { open.for_update } else { all || !open.holds };
+            if closes {
                 open.ended_by.get_or_insert(by);
             }
         }
@@ -110,7 +114,7 @@ impl Session {
 
     /// EXEC CICS SYNCPOINT is for the database as well.
     pub fn ends_unit(&mut self, rolls_back: bool) {
-        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back);
+        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back, false);
     }
 
     /// Whether the last statement ended so, for WHENEVER.
@@ -145,6 +149,9 @@ struct Open {
     fetched: usize,
     /// COMMIT does not close it.
     holds: bool,
+    /// For Pro*COBOL: its query is FOR UPDATE, or it is of CURRENT OF, so that COMMIT and
+    /// ROLLBACK close it.
+    for_update: bool,
     /// It can have been closed by this.
     ended_by: Option<&'static str>,
 }
@@ -322,10 +329,15 @@ pub struct With<'a, M> {
     pub seen: Option<&'a mut Option<Seen>>,
 }
 
+/// The first words of the data definition statements of Pro*COBOL (Pro*COBOL Programmer's Guide
+/// 10.2, Table 2-1). That of ALTER SESSION too, as the manual does not tell it apart: a cursor
+/// which it may close needs an answer when it is fetched from.
+const DEFINITIONS: [&str; 8] = ["ALTER", "CREATE", "DROP", "GRANT", "NOAUDIT", "RENAME", "REVOKE", "TRUNCATE"];
+
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
-    let mut x = Executing { m: memory, description, session, given, program, seen: None };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, truncated: false };
     let result = x.sql(s);
     if let Some(out) = seen {
         *out = x.seen;
@@ -340,6 +352,8 @@ struct Executing<'a, 'b, M: Memory> {
     given: &'a mut [usize],
     program: &'b Program<'b, M::Place>,
     seen: Option<Seen>,
+    /// For Pro*COBOL: a text was cut to fit its host variable, see [`Executing::fitted`].
+    truncated: bool,
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -417,13 +431,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         self.session.unknown = None;
         let mut result = self.answered(s, other.as_deref(), &values)?;
-        let code = result.ending.code;
+        self.truncated = false;
         if !s.into.is_empty() {
             let is_table = s.into.iter().any(|h| h.occurs.is_some());
+            let mut is_null = false;
             for (i, row) in result.rows.iter().enumerate() {
-                self.put_row(s, is_table.then_some(i as u64 + 1), row)?;
+                if !self.put_row(s, is_table.then_some(i as u64 + 1), row)? {
+                    is_null = true;
+                    break;
+                }
+            }
+            if is_null {
+                result = self.null_without_indicator(s)?;
             }
         }
+        let code = result.ending.code;
         let what = match &s.action {
             SqlAction::Prepare { .. } | SqlAction::Describe { .. } => words(&s.text),
             _ => words(other.as_deref().unwrap_or(&s.text)),
@@ -446,7 +468,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.tell(&result, what, s)?;
         self.session.outcome = match code {
             0 => None,
-            c if c == description.not_found => Some(SqlOutcome::NotFound),
+            c if c == description.not_found(s.oracle) => Some(SqlOutcome::NotFound),
             c if c < 0 => Some(SqlOutcome::Error),
             _ => Some(SqlOutcome::Warning),
         };
@@ -457,15 +479,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => self.session.prepared.remove(&key),
             };
         }
-        // Whether cursors are still open after this depends on the database.
+        // Whether cursors are still open after this depends on the database. ROLLBACK TO a
+        // savepoint, with the word SAVEPOINT or without it as Pro*COBOL has it, and ROLLBACK
+        // FORCE of Pro*COBOL do not end the current transaction (Pro*COBOL Programmer's Guide
+        // 10.2, E-56, E-57). There a data definition statement commits before and after itself,
+        // whether it fails or not (3-10, E-57).
+        let definition = DEFINITIONS.iter().find(|&&d| s.oracle && is(what, d));
         let ended_by = match () {
+            _ if definition.is_some() => definition.copied(),
             _ if code < 0 => None,
             _ if is(what, "COMMIT") => Some("COMMIT"),
-            _ if is(what, "ROLLBACK") && !what.iter().any(|w| w == "SAVEPOINT") => Some("ROLLBACK"),
+            _ if is(what, "ROLLBACK") && !what.iter().any(|w| ["SAVEPOINT", "TO", "FORCE"].contains(&w.as_str())) => Some("ROLLBACK"),
             _ => None,
         };
         if let Some(by) = ended_by {
-            self.session.closes_cursors(by, by == "ROLLBACK");
+            self.session.closes_cursors(by, by == "ROLLBACK", s.oracle);
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
@@ -550,8 +578,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             },
             SqlAction::Open { .. } => {
                 let key = self.cursor_key();
-                if let Some(Open { ended_by: None, .. }) = self.session.open.get(&key) {
-                    // Some databases open it again.
+                // Some databases open it again: so does Pro*COBOL with MODE=ORACLE, its
+                // default (Pro*COBOL Programmer's Guide 10.2, 14-22, 5-10).
+                if let (Some(Open { ended_by: None, .. }), false) = (self.session.open.get(&key), s.oracle) {
                     return wrong(format!("the cursor {} is open already, and what happens then is not supported", key.1));
                 }
                 let a = answer?;
@@ -561,7 +590,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let Some(rows) = &a.rows else { return lacks(a, "rows", "a cursor is opened") };
                 let c = self.cursor();
                 let text = other.filter(|_| matches!(c.query, Query::Prepared(_))).map(str::to_string);
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, ended_by: None };
+                // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-12).
+                let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
+                let for_update = s.oracle && (c.current_of || other.is_some_and(is_for_update));
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None };
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }
@@ -596,8 +628,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => single_row(s, a, description)?,
                         Some(n) => several_rows(s, a, n as usize, description)?,
                     };
-                    if n.is_some() && !s.into.is_empty() && !is_rowset && result.ending.code >= 0 {
-                        // That of Oracle and HiRDB is for all which were fetched so far.
+                    if (n.is_some() || s.oracle) && !s.into.is_empty() && !is_rowset && result.ending.code >= 0 {
+                        // That of Oracle and HiRDB is for all which were fetched so far; with
+                        // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
                         let all = open.map_or(result.rows.len(), |o| {
                             o.fetched += result.rows.len();
@@ -647,10 +680,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         open.fetched += rows.len();
                         let ending = match found {
                             Found::All => Ending::default(),
-                            Found::NotAll => Ending { code: description.not_found, ..Ending::default() },
+                            Found::NotAll => Ending { code: description.not_found(s.oracle), ..Ending::default() },
                             Found::NotAllBefore => Ending { code: 20237, state: Some("02504".into()), ..Ending::default() },
                         };
-                        let count = n.map(|_| if is_rowset { rows.len() } else { open.fetched });
+                        let count = match n {
+                            Some(_) if is_rowset => Some(rows.len()),
+                            _ if n.is_some() || s.oracle => Some(open.fetched),
+                            _ => None,
+                        };
                         // After the last row, and after FETCH LAST, the description of FETCH in the
                         // SQL Reference of Db2 for z/OS has the rows of the result table in
                         // SQLERRD1 and SQLERRD2. On the last row by another FETCH it is not clear.
@@ -691,7 +728,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 several_rows(s, a, n, description)
             }
-            _ if !s.into.is_empty() => single_row(s, answer?, description),
+            // Pro*COBOL tells the rows of SELECT INTO in SQLERRD(3) (8-6, 8-8).
+            _ if !s.into.is_empty() => single_row(s, answer?, description).map(|r| {
+                let count = (s.oracle && r.ending.code >= 0).then_some(r.rows.len());
+                Result2 { count: r.count.or(count), ..r }
+            }),
             _ => match answer {
                 Ok(Answer { rows: Some(_), line, .. }) => {
                     wrong(format!("the answer in line {line} of the description of the input has rows, but this statement does not get any: {}", short(&s.text)))
@@ -981,7 +1022,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// `occurrence`: which one of the tables, if they are.
-    fn put_row(&mut self, s: &Sql<M::Place>, occurrence: Option<u64>, row: &[Cell]) -> Done<()> {
+    /// Puts a row into the host variables. `false` if Pro*COBOL stops at a NULL for a host
+    /// variable without an indicator, see [`Executing::null_without_indicator`].
+    fn put_row(&mut self, s: &Sql<M::Place>, occurrence: Option<u64>, row: &[Cell]) -> Done<bool> {
         if row.len() != s.into.len() {
             let text = format!("a row in the description of the input has {} values, but there are {} host variables: {}", row.len(), s.into.len(), short(&s.text));
             return wrong(text);
@@ -990,20 +1033,69 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let one = occurrence.map(|n| h.occurrence(n));
             let h = one.as_ref().unwrap_or(h);
             let indicated = match cell {
+                Cell::Null if h.indicator.is_none() && s.oracle => return Ok(false),
                 Cell::Null if h.indicator.is_none() => {
                     return wrong(format!("the description of the input has NULL for {}, which has no indicator", h.name));
                 }
                 Cell::Null => -1,
-                Cell::Value(v) => {
-                    self.set_host(h, v)?;
-                    0
-                }
+                Cell::Value(v) => match self.fitted(s, h, v)? {
+                    Some((cut, length)) => {
+                        self.set_host(h, &cut)?;
+                        self.truncated = true;
+                        length
+                    }
+                    None => {
+                        self.set_host(h, v)?;
+                        0
+                    }
+                },
             };
             if let Some(i) = &h.indicator {
                 self.set_place(i, &Value::Number(Decimal::new(indicated, 0)))?;
             }
         }
-        Ok(())
+        Ok(true)
+    }
+
+    /// For Pro*COBOL, a text which is longer than its host variable of characters: as much of
+    /// it as fits, and how long it is, which the indicator gets (Pro*COBOL Programmer's Guide
+    /// 10.2, 4-18, 5-5, 8-8). Without an indicator the manual does not agree with itself.
+    fn fitted(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value) -> Done<Option<(Value, i128)>> {
+        let Value::Text(t) = value else { return Ok(None) };
+        let place = match &h.value {
+            HostValue::Item(p) => p,
+            HostValue::Varying { text, .. } => text,
+        };
+        let kind = self.m.kind(place);
+        if !s.oracle || kind.is_national() || matches!(kind, Kind::Number(_) | Kind::Floating(_)) {
+            return Ok(None);
+        }
+        let size = self.m.bytes_mut(place)?.len();
+        if t.len() <= size {
+            return Ok(None);
+        }
+        if h.indicator.is_none() {
+            return wrong(format!(
+                "not supported: the description of the input has {t:?} for {}, which has {size} bytes and no indicator: the \
+                 Pro*COBOL Programmer's Guide says on page 5-5 that this is an error with MODE=ORACLE, on 7-7 that it is not: {}",
+                h.name,
+                short(&s.text)
+            ));
+        }
+        let end = (0..=size).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
+        Ok(Some((Value::Text(t[..end].to_string()), t.len() as i128)))
+    }
+
+    /// Pro*COBOL with UNSAFE_NULL=NO, its default, stops at a NULL for a host variable without
+    /// an indicator, with ORA-01405 and SQLSTATE 22002 (Pro*COBOL Programmer's Guide 10.2, 14-30,
+    /// 7-14). Its text is not in the manual, nor whether SQLERRD(3) counts the row of the NULL.
+    fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
+        let uses = self.program.uses;
+        if uses.message || uses.count {
+            let what = if uses.message { "SQLERRM, whose text for ORA-01405 the manual does not have" } else { "SQLERRD, and whether SQLERRD(3) counts the row with the NULL is not known" };
+            return wrong(format!("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses {what}: {}", short(&s.text)));
+        }
+        Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), ..Ending::default() }, ..Result2::default() })
     }
 
     fn set_place(&mut self, p: &M::Place, value: &Value) -> Done<()> {
@@ -1055,7 +1147,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let area: &SqlArea<M::Place> = self.program.area;
         // Another program can look at it as well, as it is GLOBAL or passed on.
         let uses = self.program.uses;
-        let is_not_found = ending.code == self.description.not_found;
+        let is_not_found = ending.code == self.description.not_found(s.oracle);
         if let Some(p) = &area.code {
             self.set_place(p, &Value::Number(Decimal::new(ending.code as i128, 0)))?;
         }
@@ -1110,8 +1202,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.set_place(text, &Value::Text(message.to_string()))?;
             self.set_place(length, &Value::Number(Decimal::new(message.len() as i128, 0)))?;
         }
+        // SQLWARN0 and SQLWARN1 are 'W' when a text was cut (Pro*COBOL Programmer's Guide 10.2, 8-8).
         if let Some(p) = &area.warnings {
-            self.set_place(p, &Value::Text(String::new()))?;
+            // An SQLCA may have fewer flags than two.
+            let size = self.m.bytes_mut(p)?.len();
+            let flags = if self.truncated { &"WW"[..size.min(2)] } else { "" };
+            self.set_place(p, &Value::Text(flags.to_string()))?;
         }
         Ok(())
     }
@@ -1125,7 +1221,7 @@ fn lacks<T>(a: &Answer, what: &str, when: &str) -> Done<T> {
 fn several_rows<P>(s: &Sql<P>, a: &Answer, n: usize, description: &Description) -> Done<Result2> {
     let mut ending = a.ending.clone();
     let rows = match a.rows.as_deref() {
-        None if ending.code < 0 || ending.code == description.not_found => &[],
+        None if ending.code < 0 || ending.code == description.not_found(s.oracle) => &[],
         None => return lacks(a, "rows", "this statement gets rows"),
         Some(all) if all.len() > n => {
             let text = short(&s.text);
@@ -1134,7 +1230,7 @@ fn several_rows<P>(s: &Sql<P>, a: &Answer, n: usize, description: &Description) 
         Some(all) => all,
     };
     if rows.len() < n && !a.tells_code {
-        ending.code = description.not_found;
+        ending.code = description.not_found(s.oracle);
     }
     let count = (ending.code >= 0).then_some(rows.len());
     Ok(Result2 { rows: rows.to_vec(), ending, count, ..Result2::default() })
@@ -1144,8 +1240,8 @@ fn several_rows<P>(s: &Sql<P>, a: &Answer, n: usize, description: &Description) 
 fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Result2> {
     let ending = a.ending.clone();
     match a.rows.as_deref() {
-        Some([]) if ending.code == 0 => Ok(Result2 { ending: Ending { code: description.not_found, ..ending }, ..Result2::default() }),
-        None if ending.code < 0 || ending.code == description.not_found => Ok(Result2 { ending, ..Result2::default() }),
+        Some([]) if ending.code == 0 => Ok(Result2 { ending: Ending { code: description.not_found(s.oracle), ..ending }, ..Result2::default() }),
+        None if ending.code < 0 || ending.code == description.not_found(s.oracle) => Ok(Result2 { ending, ..Result2::default() }),
         None => lacks(a, "rows", "this statement gets a row"),
         Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
         Some(all) => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
