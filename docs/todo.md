@@ -443,15 +443,22 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
   open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
-- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
+- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
+  is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
+  (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
+  `PIC X` item, with or without its trailing spaces, or for a number is not told there; the native form, with
+  literals only, is HRLHLHCLANU014F006. Managed programs are not executed here in any case (`run.objects`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
 numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
 to the digits of the picture; 3.0 and 4.0 and the older manuals do not have it); level 78 constants whose expressions need the
-place of an item (`NEXT`, `START OF`, which in WORKING-STORAGE count from the start of the DATA DIVISION, and
-how its records are placed is not told), `LENGTH OF` an item
-with `OCCURS` (one occurrence or all?), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
+place of an item outside of the LINKAGE SECTION and EXTERNAL records (`NEXT`, `START OF`, which there count from the
+start of the DATA DIVISION or of the LOCAL-STORAGE SECTION, and how the records are placed in it is not told: the
+directive ALIGN only says that a level 01 item starts a multiple of its bytes after the one before), `LENGTH OF` an item
+with `OCCURS` (one occurrence or all? "the size of the storage allocated for" it, HRLHLHPDF40R and lrpdf4 of Net
+Express 4.0, Server Express 2.0 and Object COBOL 4.1, and "the current number of bytes of storage used by" it,
+HRLHLHCLANU020 and lrclan, do not tell), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
 they are used before the items are laid out, as in a `PICTURE` (other expressions are worked out, by the rule
 `types.constant-logic`); and the
 XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
@@ -523,12 +530,14 @@ no longer reserved is reported. Left out:
   `BY` (HRLHLHPDF409); `USAGE COMP-5` (HRLHLHPDF40Q); two boxes of the file description of the report writer
   (HRLHLHRWRI0G) and one of `CODE` (HRLHLHRWRI0M); `RETURNING` in the header of the procedure division, whose icons
   read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
-  (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985.
+  (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
+  these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
+  it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
+  be fetched then.
 - `DIALECT` with dialects other than `MF`, `ANS85`,
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
   `ISO2002`.
-- Keywords in `EXEC ... END-EXEC` are not checked: what the preprocessors of SQL and CICS need is not told.
 - A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
   whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
   function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
@@ -562,6 +571,8 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
 searched, is in [semantic-rules.md](semantic-rules.md#run-time-rules): programs which depend on it are refused, and
 only a new manual can change that.
+The books which the download still brings (Net Express 5.0 to 6.0, Server Express 2.2 to 6.0, Mainframe Express,
+Enterprise Developer 2.1) are to be searched for these too.
 
 What `cobaltite run` does not support is in the table of
 [compatibility.md](compatibility.md#executing-programs), and is refused when the

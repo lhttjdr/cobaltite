@@ -24,7 +24,8 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   ANS85 is on by default (HRCDRHCDIR18): so `BINARY`, which `MF.txt` has from level 7, is reserved from level 1.
   At level 22 `MF.txt` has them all. With `NOMF`, which `DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"` and
   `"ANS85"` set, only they count. With `NOMF` or `NOANS85`, strict mode reports keywords which are no
-  longer reserved, as syntax which needs a word is only there where it is reserved. All these files leave out
+  longer reserved, as syntax which needs a word is only there where it is reserved. Not in `EXEC ... END-EXEC`: its text can be
+  anything without `END-EXEC`, and goes to the preprocessor or another component (HRLHLHPDF905). All these files leave out
   `CHAR-VARYING`, the name of an SQL type, as `MF.txt` does. To make them again, take the rows of the first
   table of `HRLHLHARES01U005.html`: the first cell is the word (without the `[ ]` of `[EVALUATE]` and the
   number of `1. SELF`), then come the columns MF, 74, 85, I2, XO, SAA, OS, DVS, VS, C370, MVS, RM, MS, DG,

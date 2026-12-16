@@ -349,6 +349,26 @@ fn constant_expressions() {
     refused(data, "DISPLAY L5.", "not supported: L5");
 }
 
+/// HRLHLHPDF40R and the example HRLHLHEXAM0B: NEXT is the offset of the byte after the entry
+/// before it, after the first element of a table, and where the first item of a group starts;
+/// START OF is the offset of the item. For the LINKAGE SECTION and EXTERNAL records they count
+/// from the start of the level 01 item. Elsewhere from the start of the DATA DIVISION, and where
+/// its records are is not told, so those are refused.
+#[test]
+fn constants_with_offsets() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 W PIC X(5).\n78 W1 VALUE NEXT.\n78 W2 VALUE START OF W.\n\
+                  LINKAGE SECTION.\n01 L.\n 05 A PIC X(3).\n 78 N1 VALUE NEXT.\n 05 T OCCURS 4.\n 78 N2 VALUE NEXT.\n\
+                  \x20 10 E PIC XX.\n 78 N3 VALUE NEXT.\n 05 Z PIC X.\n78 S1 VALUE START OF Z + 1.\n78 S2 VALUE START OF L.\n\
+                  PROCEDURE DIVISION.\n";
+    let run = |procedure: &str| lowered_source(&format!("{source}{procedure}\n")).map(|p| shown(Ok(p)));
+    assert_eq!(run("DISPLAY N1 ' ' N2 ' ' N3 ' ' S1 ' ' S2.").unwrap(), "3 3 5 12 0\n");
+    for name in ["W1", "W2"] {
+        let e = run(&format!("DISPLAY {name}.")).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(&format!("not supported: {name}"))), "{e:?}");
+    }
+}
+
 /// A level 78 constant is used only when its value is known. Those of other
 /// expressions, and BINARY with its number of bytes, are not yet supported, and
 /// must not be taken for something else.
