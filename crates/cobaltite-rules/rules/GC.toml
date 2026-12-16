@@ -54,6 +54,9 @@ other = "size"
 usage = { COMP-6 = 1 }
 
 [names]
+# Measured with cobc 3.2: "word length exceeds maximum of 63 characters", also with -std=ibm,
+# mvs, mf, acu, rm, gcos, bs2000 and realia; 30 with cobol85 and xopen, 31 with cobol2002.
+length = 63
 assign-to-items = true
 assign-defines-items = true
 rename-records = true

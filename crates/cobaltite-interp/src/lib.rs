@@ -157,7 +157,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -302,6 +302,8 @@ struct Machine<'a> {
     arguments: Vec<String>,
     changed: outside::Changed,
     objects: Vec<objects::Instance>,
+    /// [MF] The class object of each class which got a message, by the program of the class.
+    class_objects: HashMap<usize, usize>,
     /// How programs which are not in others were called, if they are of IBM.
     ways: RefCell<HashMap<usize, Ways>>,
     /// Bytes of record areas which READ left undefined, with the name of the file. Using them
@@ -470,7 +472,7 @@ impl<'a> Machine<'a> {
         let loaded = |id: usize| self.loaded[id].as_ref().expect("it and those around it were called");
         let (id, n) = match area {
             Area::Own => return Ok((self.current.base, None)),
-            Area::Outer(up) if matches!(self.programs[self.outer(up)].unit, cobaltite_ir::Unit::Object) => {
+            Area::Outer(up) if self.is_object_data(self.outer(up)) => {
                 return Ok((self.object_data(self.outer(up))?, None));
             }
             Area::Outer(up) => return Ok((loaded(self.outer(up)).base, None)),

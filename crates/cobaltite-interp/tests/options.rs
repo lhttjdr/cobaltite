@@ -446,3 +446,15 @@ fn gnucobol_octal_literals() {
     let refused = lower(false).map(|_| ()).unwrap_err();
     assert!(refused.iter().all(|e| e.text.contains("hp-octal-literals")), "{refused:?}");
 }
+
+/// The most characters of a name, names.length: 30 for IBM, 63 for GnuCOBOL. The parser takes
+/// longer words, so a longer name is an error of the program.
+#[test]
+fn name_lengths() {
+    let source = |length: usize| program("T", &format!("01 {}\n    PIC X VALUE 'A'.", "B".repeat(length)), &format!("DISPLAY {}", "B".repeat(length)));
+    shows(IBM, &source(30), "A\n");
+    let name = "B".repeat(31);
+    let expected = format!("5:the name {name} has more than 30 characters, the most which the dialect allows");
+    refused(IBM, &source(31), &[expected.as_str()]);
+    shows(GC, &source(50), "A\n");
+}

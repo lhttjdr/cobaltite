@@ -165,6 +165,20 @@ pub enum Shown {
     MicroFocus,
 }
 
+/// Which classes, methods, INVOKE and object references a compiler has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Objects {
+    /// None.
+    None,
+    /// As IBM has them for Java: classes written in COBOL, with java.lang.Object at the root of
+    /// each hierarchy, and methods found by their names and the types of their parameters.
+    Java,
+    /// As Micro Focus has them in native code: classes named by CLASS-CONTROL, methods found by
+    /// their names alone, with parameters as CALL has them, and Base and Behavior of its class
+    /// library as "OO Programming with Object COBOL" of Server Express 2.0 tells them.
+    MicroFocus,
+}
+
 /// Which programs can be called again before they came back. Each such call has its own
 /// LOCAL-STORAGE and parameters, while WORKING-STORAGE is shared.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -362,7 +376,7 @@ const SELDOM_NEEDED: Run = Run {
     advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),
     shares_sort_return: Some(false),
-    has_java_objects: Some(false),
+    objects: Some(Objects::None),
     recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
     ..Run::NONE
@@ -552,10 +566,8 @@ run_rules! {
     /// the mainframe.
     is_little_endian: bool = "byte-order", |v| choice(v, &[("big-endian", false), ("little-endian", true)]);
     pointers: Pointers = "pointers", |v| choice(v, &[("ibm", Pointers::Ibm), ("gnucobol", Pointers::GnuCobol), ("micro-focus", Pointers::MicroFocus)]);
-    /// Classes, methods, INVOKE and object references, as IBM has them for Java: classes written
-    /// in COBOL, with java.lang.Object at the root of each hierarchy. Otherwise the compiler does
-    /// not have them.
-    has_java_objects: bool = "objects", |v| choice(v, &[("none", false), ("java", true)]);
+    /// See [`Objects`].
+    objects: Objects = "objects", |v| choice(v, &[("none", Objects::None), ("java", Objects::Java), ("micro-focus", Objects::MicroFocus)]);
     /// See [`Recursion`].
     recursion: Recursion = "recursion", |v| {
         choice(v, &[

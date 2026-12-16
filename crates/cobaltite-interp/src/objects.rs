@@ -1,11 +1,17 @@
 //! Object-oriented COBOL, as IBM has it for Java: objects, and INVOKE of the methods of classes
 //! written in COBOL. java.lang.Object is the root of each hierarchy, with NEW and `equals`, the
 //! only of its methods which the manuals name. Objects stay until the run ends.
+//!
+//! Micro Focus has its own, of native OO COBOL: each class has a class object, an instance of
+//! the metaclass Behavior with its own copy of the data of each CLASS-OBJECT of its hierarchy;
+//! methods are found by name, first in the class and those it inherits from, then in Behavior
+//! and Base of the class library ("OO Programming with Object COBOL" of Server Express 2.0,
+//! 11.3.1, 11.4.1); and "finalize" of Base destroys an object.
 
 use std::ops::Range;
 
-use cobaltite_ir::{is_little, BlockId, Invoke, Invoked, Java, Operand, Place, Returning, Unit, ROOT};
-use cobaltite_runtime::Kind;
+use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Place, Returning, Unit, BASE, ROOT};
+use cobaltite_runtime::{Kind, Repr};
 
 use crate::{Frame, Machine, Problem, Result1};
 
@@ -13,8 +19,13 @@ use crate::{Frame, Machine, Problem, Result1};
 pub(crate) struct Instance {
     /// The program of its class; `None` for java.lang.Object itself.
     class: Option<usize>,
-    /// Where its copy of the data of each OBJECT paragraph starts, by the program of that.
+    /// Where its copy of the data of each OBJECT paragraph starts, by the program of that; for
+    /// a class object that of each CLASS-OBJECT paragraph.
     data: Vec<(usize, usize)>,
+    /// [MF] It is the class object of its class.
+    is_class: bool,
+    /// [MF] "finalize" destroyed it.
+    is_gone: bool,
 }
 
 fn wrong<T>(text: String) -> Result1<T> {
@@ -40,7 +51,8 @@ impl<'a> Machine<'a> {
         loop {
             let last = out[out.len() - 1];
             let Unit::Class { name, parent } = &self.programs[last].unit else { unreachable!("it is a class") };
-            if parent == ROOT {
+            // Micro Focus: Base of the class library, or no class.
+            if parent == ROOT || parent == BASE || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {
@@ -132,7 +144,7 @@ impl<'a> Machine<'a> {
                 }
             }
         }
-        self.objects.push(Instance { class, data });
+        self.objects.push(Instance { class, data, is_class: false, is_gone: false });
         Ok(self.objects.len() - 1)
     }
 
@@ -177,6 +189,9 @@ impl<'a> Machine<'a> {
             }
             None => None,
         };
+        if let (Some(arguments), Some(name)) = (&invoke.cobol, &name) {
+            return self.invoke_by_name(invoke, arguments, name);
+        }
         // Before anything is changed, also by the method.
         let values = invoke.arguments.iter().map(|a| Ok(self.memory[self.range(&a.place)?].to_vec())).collect::<Result1<Vec<_>>>()?;
         let types: Vec<&Java> = invoke.arguments.iter().map(|a| &a.java).collect();
@@ -314,5 +329,317 @@ impl<'a> Machine<'a> {
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(program.entry)
+    }
+}
+
+/// [MF] The instance methods of Base in its class library reference (clbase00 of Server Express
+/// 2.0), and those of Behavior, of which class objects are instances (clbeha00).
+const OF_BASE: &[&str] = &[
+    "addSpy", "addSpyCallback", "basicCopy", "becomes", "class", "className", "CompatibilityError", "connect", "connectTo",
+    "containsCharacters", "containsDBCSCharacters", "copy", "copyContents", "dealloc", "deepCopy", "deepfinalize",
+    "deepfinalizeWithDepth", "defineInSocket", "description", "disconnectSignal", "dispatchEvent", "display", "displayRecursion",
+    "doEvent", "doIdleProcessing", "duplicatesNotOK", "duplicatesOK", "equal", "finalize", "getSignalHandlers", "getTraceLevel",
+    "hash", "isBitmap", "isClass", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDBCSEnvironment", "isDesktop",
+    "isIcon", "isInputSignal", "isMenu", "isMenubar", "isMenuParent", "isMetaClass", "isOutputSignal", "isPopUp", "isPrinter",
+    "isProcessItem", "isSequenced", "isSubMenu", "isTypeOf", "isWindow", "makeComponent", "malloc", "prepareToBeSaved",
+    "raiseExceptionWithTextCollection", "readyForApplicationStart", "reallydeepfinalize", "registerBaseMessageFile",
+    "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
+    "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
+];
+const OF_BEHAVIOR: &[&str] = &[
+    "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
+    "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
+    "initializeClassExtension", "isClass", "isimmediatesubclass", "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance",
+    "respondsTo", "superclass",
+];
+
+impl<'a> Machine<'a> {
+    /// [MF] Whether the program of a factory or object definition has data which each object has
+    /// its own copy of: that of OBJECT, and for Micro Focus that of CLASS-OBJECT, which the class
+    /// object has.
+    pub(crate) fn is_object_data(&self, id: usize) -> bool {
+        match self.programs[id].unit {
+            Unit::Object => true,
+            Unit::Factory => self.programs[id].rules.objects == cobaltite_rules::Objects::MicroFocus,
+            _ => false,
+        }
+    }
+
+    /// [MF] The class object of a class, made when it gets its first message, with its own copy
+    /// of the data of the CLASS-OBJECT paragraph of each class of its hierarchy (11.4.1).
+    fn class_object(&mut self, class: usize) -> Result1<usize> {
+        if let Some(&o) = self.class_objects.get(&class) {
+            return Ok(o);
+        }
+        let mut data = Vec::new();
+        for k in self.hierarchy(class)? {
+            self.load_once(k)?;
+            let is_it = |p: &cobaltite_ir::Program| p.parent == Some(k) && matches!(p.unit, Unit::Factory);
+            if let Some(f) = self.programs.iter().position(is_it) {
+                let base = self.memory.len();
+                self.memory.extend(&self.programs[f].memory);
+                data.push((f, base));
+            }
+        }
+        self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false });
+        let object = self.objects.len() - 1;
+        self.class_objects.insert(class, object);
+        Ok(object)
+    }
+
+    /// [MF] Whether the hierarchy of a class has Base at its root, and so its methods.
+    fn has_base(&self, class: usize) -> Result1<bool> {
+        let top = *self.hierarchy(class)?.last().expect("it has the class");
+        Ok(matches!(&self.programs[top].unit, Unit::Class { parent, .. } if parent == BASE))
+    }
+
+    /// [MF] INVOKE: the method of the class of the object, or of one it inherits from, by its
+    /// name, which has no case, as OOCTRL(+F) folds it to lower case (HRCDRHCDIR4U) and the class
+    /// library reference writes "basicnew" beside "isMetaClass"; then Behavior for a class object
+    /// and Base. What none of them has, Base answers with "doesNotUnderstand", which stops the
+    /// run (11.3.1).
+    fn invoke_by_name(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let (object, classes) = match &invoke.target {
+            Invoked::Class(c) => {
+                let Some(class) = self.class(c) else {
+                    return wrong(format!("there is no class {c:?} in this run: of the class library only Base and Behavior are executed"));
+                };
+                (self.class_object(class)?, self.hierarchy(class)?)
+            }
+            Invoked::Object(p) => {
+                let Some(object) = self.object_in(p)? else {
+                    return wrong(format!("a method is invoked on {}, which refers to no object", p.name));
+                };
+                if self.objects[object].is_gone {
+                    return wrong(format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", p.name));
+                }
+                let class = self.objects[object].class.expect("objects of Micro Focus have a class");
+                (object, self.hierarchy(class)?)
+            }
+            Invoked::Super => {
+                let mut classes = self.hierarchy(self.class_of_method(self.current.program))?;
+                classes.remove(0);
+                (self.current.object.expect("a method of Micro Focus has SELF"), classes)
+            }
+        };
+        let is_class = self.objects[object].is_class;
+        let programs = self.programs;
+        for &k in &classes {
+            let found = programs.iter().position(|p| match &p.unit {
+                Unit::Method(m) => {
+                    let unit = p.parent.expect("a method is in a factory or object definition");
+                    programs[unit].parent == Some(k) && m.is_factory == is_class && m.name.eq_ignore_ascii_case(name)
+                }
+                _ => false,
+            });
+            if let Some(method) = found {
+                return self.enter_by_name(method, object, invoke, arguments);
+            }
+        }
+        let class = self.objects[object].class.expect("objects of Micro Focus have a class");
+        let what = if is_class { "the class object of" } else { "an object of" };
+        let class_name = self.class_name(class);
+        // "All class objects are instances of Behavior", which "is a subclass of Base" (11.3.1),
+        // also those of a class which does not inherit from Base: "The "new" method ... is part
+        // of the metaclass, Behavior, and is always available" (11.3). What an object of such
+        // a class does with a message which it has no method for, the manual does not tell.
+        if !is_class && !self.has_base(class)? {
+            return wrong(format!(
+                "not supported: {name:?} to {what} {class_name}, which has no method of this name and does not inherit from Base"
+            ));
+        }
+        let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
+            return self.of_library(m, object, invoke, arguments);
+        }
+        // What "doesNotUnderstand" which a class has of its own gets, the manual does not tell.
+        let has_own = |k: &usize| self.programs.iter().any(|p| match &p.unit {
+            Unit::Method(m) => {
+                p.parent.is_some_and(|u| self.programs[u].parent == Some(*k)) && m.is_factory == is_class && m.name.eq_ignore_ascii_case("doesNotUnderstand")
+            }
+            _ => false,
+        });
+        match classes.iter().any(has_own) {
+            true => wrong(format!("not supported: \"doesNotUnderstand\" of {class_name}, which {what} {class_name} would get for {name:?}")),
+            false => wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run")),
+        }
+    }
+
+    /// [MF] Calls a method, which gets the arguments as a program which is called does.
+    fn enter_by_name(&mut self, id: usize, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        let programs = self.programs;
+        let program = &programs[id];
+        let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
+        match (&invoke.returning, &program.returning) {
+            (Returning::Item(to), None) => return wrong(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, to.name)),
+            (Returning::Nothing, Some(_)) => return wrong(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
+            (Returning::Item(_), Some(_)) => self.check_returning(program, Some(&invoke.returning))?,
+            (Returning::Nothing, None) => {}
+        }
+        self.load_once(self.class_of_method(id))?;
+        let is_called_again = self.is_called_again(id)?;
+        let parameters = self.parameters_for(id, arguments)?;
+        let base = self.load(id)?;
+        let local = if is_called_again { self.activation(id) } else { base };
+        let copies = match self.programs.iter().any(|p| p.uses_pointers) {
+            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
+            false => Vec::new(),
+        };
+        let class = self.objects[object].class.expect("objects of Micro Focus have a class");
+        let selfclass = match &m.selfclass {
+            Some(place) => Some((place, self.class_object(class)?)),
+            None => None,
+        };
+        for (place, o) in m.myself.iter().map(|p| (p, object)).chain(selfclass) {
+            let at = if program.is_local(place.address) { local } else { base };
+            self.put_object(at + place.address..at + place.address + place.size, Some(o));
+        }
+        let frame = Frame {
+            program: id,
+            base,
+            parameters,
+            returning: Some(&invoke.returning),
+            performs: Vec::new(),
+            then: invoke.then,
+            declarative: None,
+            copies,
+            object: Some(object),
+            local,
+            saved: Vec::new(),
+        };
+        self.callers.push(std::mem::replace(&mut self.current, frame));
+        self.tell_addresses()?;
+        Ok(program.entry)
+    }
+
+    /// [MF] A method of Behavior or Base. Only those whose pages in the class library reference
+    /// tell all they do are executed.
+    fn of_library(&mut self, method: &str, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        let is_class = self.objects[object].is_class;
+        let class = self.objects[object].class.expect("objects of Micro Focus have a class");
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        match method {
+            // An instance with the data of each OBJECT paragraph of its hierarchy as at first
+            // (11.6.3).
+            "new" => {
+                no_arguments(method)?;
+                let made = self.new_object(Some(class))?;
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "Destroys the object to which this message is sent. The result is always set to
+            // null" (clbase0u).
+            "finalize" if !is_class => {
+                no_arguments(method)?;
+                self.objects[object].is_gone = true;
+                self.give_object(method, invoke, None)?;
+            }
+            // "Return the class of the receiver" (clbase05).
+            "class" if !is_class => {
+                no_arguments(method)?;
+                let made = self.class_object(class)?;
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "Return a shallow copy of the receiver" (clbase03, clbase0d): object references in
+            // it refer to the same objects.
+            "copy" | "basicCopy" if !is_class => {
+                no_arguments(method)?;
+                let mut data = Vec::new();
+                for &(unit, at) in &self.objects[object].data.clone() {
+                    let size = self.programs[unit].memory.len();
+                    let base = self.memory.len();
+                    self.memory.extend_from_within(at..at + size);
+                    data.push((unit, base));
+                }
+                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false });
+                let made = self.objects.len() - 1;
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "The default behavior for this method is to determine whether they are identical"
+            // (clbase0t): "The default "equal" method in Base simply compares the object references
+            // of the two objects" (17.2.1 of "OO Programming with Object COBOL").
+            "equal" => {
+                let [other] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                if !matches!(&*other.place.kind, Kind::Object) {
+                    return wrong(format!("the method {method:?} compares with an object, but {} is not an object reference", other.place.name));
+                }
+                let is_same = self.object_in(&other.place)? == Some(object);
+                self.give_boolean(method, invoke, is_same, "PIC 99 COMP-5")?;
+            }
+            // "Return true is this object is a class otherwise return false", in PIC 9 COMP-5 of
+            // Behavior (clbeha0d) and PIC 99 COMP-5 of Base (clbase10).
+            "isClass" => {
+                no_arguments(method)?;
+                self.give_boolean(method, invoke, is_class, if is_class { "PIC 9 COMP-5" } else { "PIC 99 COMP-5" })?;
+            }
+            // "Empty initialization method for classes" (clbeha0c).
+            "initializeClass" if is_class => {
+                no_arguments(method)?;
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+            }
+            // "The default "hash" mechanism in base returns the object reference to the object"
+            // (17.3), in PIC S9(9) COMP-5 (clbase0x). Object references are numbers of their own
+            // here, so the values are not those of Micro Focus.
+            "hash" => {
+                no_arguments(method)?;
+                let value = object as i32 + 1;
+                match &invoke.returning {
+                    Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })) => {
+                        let is_little = matches!(&*to.kind, Kind::Number(n) if matches!(n.repr, Repr::Native { is_little: true } | Repr::Wrapped { is_little: true }));
+                        let range = self.range(to)?;
+                        self.memory[range].copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
+                    }
+                    Returning::Item(to) => return wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
+                    Returning::Nothing => return wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
+                }
+            }
+            _ => {
+                let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
+                let why = match method {
+                    "basicnew" => ", whose page is not in the copies of the class library reference which are left",
+                    "className" | "description" | "display" | "respondsTo" | "implements" | "Name" => {
+                        ", as it needs objects of CharacterArray, which is not executed"
+                    }
+                    _ => "",
+                };
+                return wrong(format!("not supported: the method {method:?} of {of} of the class library{why}"));
+            }
+        }
+        Ok(invoke.then)
+    }
+
+    /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
+    /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of one byte.
+    fn give_boolean(&mut self, method: &str, invoke: &Invoke, value: bool, picture: &str) -> Result1<()> {
+        let is_binary = |n: &cobaltite_runtime::Number| {
+            n.scale == 0 && !n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })
+        };
+        match &invoke.returning {
+            Returning::Item(to) if to.size == 1 && matches!(&*to.kind, Kind::Number(n) if is_binary(n)) => {
+                let range = self.range(to)?;
+                self.memory[range].copy_from_slice(&[value as u8]);
+                Ok(())
+            }
+            Returning::Item(to) => wrong(format!("the method {method:?} gives back {picture}, but {} is not described so", to.name)),
+            Returning::Nothing => wrong(format!("the method {method:?} gives back {picture}, but INVOKE has no RETURNING")),
+        }
+    }
+
+    /// [MF] What a method of the class library gives back, an object or null, into the object
+    /// reference after RETURNING.
+    fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
+        match &invoke.returning {
+            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => {
+                let range = self.range(to)?;
+                self.put_object(range, object);
+                Ok(())
+            }
+            Returning::Item(to) => wrong(format!("the method {method:?} gives back an object reference, but {} is not one", to.name)),
+            Returning::Nothing => wrong(format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
+        }
     }
 }

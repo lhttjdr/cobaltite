@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
-use cobaltite_ir::{ByValue, End, Operand, Operation, Passing, Place, Returning};
+use cobaltite_ir::{Address, ByValue, End, Operand, Operation, Passing, Place, Returning};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::ItemId;
 
@@ -334,7 +334,19 @@ impl<'a> Translator<'a> {
             Operation::Move { from, .. } => Some(from.clone()),
             _ => None,
         });
+        let address = self.operations(s).into_iter().find_map(|o| match o {
+            Operation::Point { at, .. } => Some(at.clone()),
+            _ => None,
+        });
         let value = match from {
+            // GIVING ADDRESS OF: the area has the address, if it fits.
+            None if address.is_some() => {
+                let value = self.pointer_value(address.as_ref().expect("it is there"))?;
+                match given.size < 8 {
+                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::texts::quoted(given.name.as_bytes())),
+                    false => value,
+                }
+            }
             Some(Operand::Number(n, _)) => match n.to_integer() {
                 Some(n) => format!("{n}L"),
                 None => return unsupported(s),
@@ -369,8 +381,12 @@ impl<'a> Translator<'a> {
     }
 
     /// How many items a program has to get.
+    /// How many items a program has to be called with: without one, a parameter whose address
+    /// it uses has none.
     fn needed(&self, id: usize) -> usize {
-        self.interfaces[id].parameters.iter().rposition(|p| p.name.is_some()).map_or(0, |n| n + 1)
+        let to = &self.interfaces[id];
+        let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
+        to.parameters.iter().rposition(|p| p.name.is_some() && !is_based(p)).map_or(0, |n| n + 1)
     }
 
     /// Whether a program can be called with these items.
@@ -388,7 +404,7 @@ impl<'a> Translator<'a> {
         // For Micro Focus the item after GIVING gets the system area, as COMP-5 of its size.
         let area = area_of(there).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
         if let (Some(size), Some(Returning::Item(to))) = (area, call.returning) {
-            let fits = to.size == size && is_comp_5(to, self.ir.rules.is_little_endian);
+            let fits = to.size == size && (is_comp_5(to, self.ir.rules.is_little_endian) || matches!(&*to.kind, Kind::Pointer(_)));
             return fits && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some());
         }
         let returns_the_same = match (call.returning, &there.returning) {
@@ -523,7 +539,11 @@ impl<'a> Translator<'a> {
         if is_again {
             self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));
         }
+        let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
         for (a, passing, p) in &passed {
+            if is_based(p) {
+                continue;
+            }
             if a.part.is_some() && call.arguments.iter().any(|x| x.place.cut.is_some() && x.place.name == a.name) {
                 return self.no(format!("CALL with a part of {}, whose length depends on an item", a.name));
             }
@@ -548,13 +568,14 @@ impl<'a> Translator<'a> {
             };
             self.method.line(code + ";");
         }
+        self.tell_addresses(id, call, &object)?;
         self.method.line(format!("{object}.run();"));
         // What it gives back is taken before its frame is given back.
         let mut backs: HashMap<ItemId, String> = HashMap::new();
         if is_again {
             let mut given: Vec<&Parameter> = Vec::new();
             for (a, _, p) in &passed {
-                if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+                if p.changes && !is_based(p) && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
                     given.push(p);
                 }
             }
@@ -591,6 +612,13 @@ impl<'a> Translator<'a> {
             self.method.line(format!("long {area} = {given};"));
             let half = 1u128 << (8 * size - 1);
             let value = match call.returning {
+                // An address, which GIVING ADDRESS OF gave.
+                Some(Returning::Item(a)) if matches!(&*a.kind, Kind::Pointer(_)) => {
+                    let address = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
+                    let code = assigned(&self.path(a)?, &address);
+                    self.method.line(code + ";");
+                    None
+                }
                 // Its bytes, which are COMP-5 of the same size there.
                 Some(Returning::Item(a)) => match number_of(a).map(|n| (n.signed, size)) {
                     Some((true, 4)) => Some((a.clone(), Num::new(format!("(int) {area}"), UNARY, Type::Int, half, 0, true))),
@@ -615,7 +643,7 @@ impl<'a> Translator<'a> {
             self.method.line(format!("returnCode = {object}.returnCode;"));
         }
         for (a, _, p) in &passed {
-            if p.changes && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+            if p.changes && !is_based(p) && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
                 let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
                 self.method.line(code + ";");
             }
@@ -675,6 +703,39 @@ impl<'a> Translator<'a> {
             return self.no(format!("CALL with {}, which is shorter than the parameter", a.name));
         }
         self.area_of(item, a).map(Some)
+    }
+
+    /// A parameter whose address the program uses is where the argument is, and has its address,
+    /// as the interpreter gives them when the program starts: in the order of the records.
+    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str) -> Result<()> {
+        let interfaces = self.interfaces.clone();
+        let to = &interfaces[id];
+        for b in &to.ir.based {
+            let Some(n) = b.parameter else { continue };
+            let field = to.parameters.get(n).and_then(|p| p.name.clone());
+            let address = match call.arguments.get(n) {
+                None => "0L".to_string(),
+                Some(a) if call.copy_of(&a.place).is_some() || call.address_of(&a.place).is_some() || a.place.item.is_none() => {
+                    return self.no(format!("CALL with a copy of {} for {}, whose address {} uses, as Java does not give addresses to copies", a.place.name, b.name, self.world.names[id]));
+                }
+                Some(a) => {
+                    let address = self.pointer_value(&Address::Of(Place { cut: None, ..a.place.clone() }))?;
+                    // Without the rules of GnuCOBOL what has no address cannot be passed.
+                    let is_based = a.place.item.is_some_and(|i| self.based_records().contains(&self.record_of(i)));
+                    match is_based && !self.ir.rules.has_gnucobol_pointers() {
+                        true => format!("Cobol.argumentAt({address}, {})", crate::texts::quoted(a.place.name.as_bytes())),
+                        false => address,
+                    }
+                }
+            };
+            match field {
+                Some(field) => self.method.line(format!("{object}.{field}.pointTo({address});")),
+                // The address is given all the same.
+                None if address != "0L" => self.method.line(format!("{address};")),
+                None => {}
+            }
+        }
+        Ok(())
     }
 
     /// Gives the parameter what is in an item.

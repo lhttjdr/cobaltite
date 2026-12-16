@@ -85,6 +85,8 @@ file-status = "set"
 return-after-end = "error"
 
 [names]
+# "A COBOL word is a character-string of not more than 30 characters" (IV-5).
+length = 30
 rename-records = false
 registers = []
 file-registers = []
