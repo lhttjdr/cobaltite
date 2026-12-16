@@ -6,7 +6,7 @@
 //! `cobaltite_native::sql::SqlLocate`).
 
 use cobaltite_ir::arithmetic;
-use cobaltite_ir::{declared_uses, AreasUse, Operation, Place, Program, SqlOutcome};
+use cobaltite_ir::{declared_uses, AreasUse, BlockId, Operation, Place, Program, SqlOutcome};
 use cobaltite_native::sql::{SqlMeta, SqlPlace};
 use cobaltite_runtime::Kind;
 
@@ -16,6 +16,8 @@ use super::{numbers, Gen};
 pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_sql(ptr, i32, ptr, ptr)
 declare i1 @cbl_sql_ended(ptr, i32)
+declare zeroext i1 @cbl_is_oracle_call(ptr, ptr, i64)
+declare void @cbl_oracle_call(ptr, ptr, i64, ptr, ptr, ptr, i64)
 ";
 
 /// Why the run needs a description of the input, as `cobaltite run` tells it.
@@ -148,5 +150,33 @@ impl Gen<'_> {
             SqlOutcome::Warning => cobaltite_native::sql::SQL_WARNING,
         };
         self.call("i1", "cbl_sql_ended", &format!("ptr %ctx, i32 {n}"))
+    }
+
+    /// A CALL of a routine of the SQLLIB of Pro*COBOL which is not there: SQLGLM and SQLGLS (G
+    /// 8-9, 8-16). If it is one, it does it and goes on to `then`; if not, it goes on to `no`.
+    pub(super) fn oracle_call(&mut self, name: &str, length: &str, arguments: &[cobaltite_ir::Argument], then: BlockId) {
+        let (yes, no) = (self.label(), self.label());
+        let is = self.call("i1", "cbl_is_oracle_call", &format!("ptr %ctx, ptr {name}, i64 {length}"));
+        self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
+        self.start(&yes);
+        let args: Vec<_> = arguments.iter().filter(|a| !matches!(a.passing, cobaltite_ir::Passing::Omitted)).collect();
+        let count = args.len();
+        let (ptrs, lens, kinds) =
+            (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))), self.alloca(&format!("[{} x i32]", count.max(1))));
+        for (i, a) in args.iter().enumerate() {
+            let (ptr, len) = self.argument_range(a);
+            let kind = self.t.kind(&a.place.kind);
+            let (ps, ls, ks) = (self.value(), self.value(), self.value());
+            self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store ptr {ptr}, ptr {ps}"));
+            self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store i64 {len}, ptr {ls}"));
+            self.line(format!("{ks} = getelementptr [{} x i32], ptr {kinds}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("store i32 {kind}, ptr {ks}"));
+        }
+        self.line(format!("call void @cbl_oracle_call(ptr %ctx, ptr {name}, i64 {length}, ptr {ptrs}, ptr {lens}, ptr {kinds}, i64 {count})"));
+        let then = self.to(then);
+        self.line(format!("br label %{then}"));
+        self.start(&no);
     }
 }

@@ -53,21 +53,6 @@ Precompiler options:
 Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
-5. Done: a group of two items at level 49 is a VARCHAR only with VARCHAR=YES; with the default VARCHAR=NO of
-   Pro*COBOL it is a group of two host variables (G 4-21, 14-31). A VARCHAR of `PIC N` or `PIC G` is refused.
-7. Done in part: `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are understood (G 4-34 to 4-36, E-66, 6-12,
-   6-13). VAR changes how the item is converted: text which keeps or strips blanks, LOW-VALUE at the end of
-   `STRING` and `CHARZ`, raw bytes, the length field of `VARCHAR`/`VARRAW`/`LONG VARCHAR`/`LONG VARRAW`, the
-   scale of `DECIMAL` and `DISPLAY`, and the type code and length of ANSI dynamic SQL; ARRAYLEN sets how many
-   elements of a host table a statement uses. What is not there: a host table in a PL/SQL block, which is
-   what the manual has for ARRAYLEN (6-12, 6-13), is still refused (see 25); the check of all tables of
-   `EXECUTE ... USING` when one has `ARRAYLEN ... EXECUTE` (6-13) is not done; `DATE`, `NUMBER`, `VARNUM`
-   and `ROWID` keep the bytes as they are, as the description of the input has no such values (their internal
-   formats are in Table 4-3 on 4-4 and Table 4-13 on 4-38); `CONVBUFSZ` has no effect, as there is no
-   conversion between character sets. **run**
-8. Done: an indicator which is a group for a host group, one elementary indicator table for a table of groups,
-   and fewer indicators than the items of a group (G 4-20, 7-15); a shorter elementary indicator table for an
-   elementary host table is still refused.
 9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
    `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
    manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4
@@ -122,7 +107,6 @@ Statements:
     says `not-found` (G 14-14).
 17. Done: SQLERRD(3) is 1 or 0 after SELECT INTO, and the running total after FETCH (G 8-6).
 18. Done: `MINUS`, `START WITH` and `CONNECT BY` (G E-60), and `LOCK TABLE` of one or more tables (G 3-17).
-19. The routines SQLGLM and SQLGLS are not there, so a CALL of them needs a description (G 8-9, 8-16). **run**
 
 Dynamic SQL:
 
@@ -151,12 +135,6 @@ Dynamic SQL:
     of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29). A `columns` entry of the description
     needs `nullable`, and `precision` and `scale` for a NUMBER column (see input.md). What is not there:
     - the compiled path: it has none of SQLADR, SQLPRC, SQLPR2 and SQLNUL, nor the SQLDA of Method 4;
-    - the external datatypes other than VARCHAR2 (1), LONG (8), CHARF (96) and INTEGER (3): Table 11-2 (11-11,
-      11-12) lists NUMBER (2), FLOAT (4), STRING (5), VARNUM (6), DECIMAL (7), VARCHAR (9), ROWID (11), DATE (12),
-      VARRAW and RAW (15, 23, 24, 94, 95), UNSIGNED (68), DISPLAY (91), CHARZ (97), CURSOR (102) and MLSLABEL (106),
-      but not the bytes which each buffer has; they are refused when used;
-    - a select-list item or bind variable of the internal type NUMBER (2) which is not coerced before OPEN or FETCH
-      (the internal Oracle format, 11-14);
     - the conversion format strings SELDFMT/BNDDFMT and their lengths SELDFMTL/BNDDFMTL (11-6, 11-7): nothing is
       done with them;
     - a name longer than MAX-VNAMEL when DESCRIBE puts it in (the manual does not tell what Oracle writes then, 11-9):
@@ -220,9 +198,6 @@ Dynamic SQL:
     - FETCH ... USING DESCRIPTOR is taken as INTO DESCRIPTOR: the example on 10-7 writes USING, the syntax on 10-19
       INTO.
 24. Done: `EXECUTE IMMEDIATE` with its text not in quotes (G E-32) or a host variable without its colon (G 10-17).
-25. A PL/SQL block of method 2 cannot give values back through USING (G 9-22), and the tables in a block of dynamic
-    SQL are not found, as only one SQL statement is parsed (G 9-22). **run, find**
-
 26. Done: `WHENEVER ... DO PERFORM`, `DO CALL ... USING`, `STOP` and `NOTFOUND` (G E-68, 8-11 to 8-13).
 27. Done: `RETURNING ... INTO` of INSERT, UPDATE and DELETE, which gives a row back as `SELECT ... INTO` does, and
     is NOT FOUND without one (G 5-7, E-23, E-40, E-64, 8-15).
@@ -233,9 +208,6 @@ Dynamic SQL:
 31. Done: `PARTITION (p)` of the table which INSERT, UPDATE and DELETE change (G E-23, E-40, E-64).
 32. Done: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its base table as
     that of a view is (G E-23, E-40, E-64).
-33. Done: `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON`, whose syntax is that of the SQL Language
-    Reference 23 (the Pro*COBOL Programmer's Guide only names them, Table 2-1); AUDIT, NOAUDIT, ANALYZE and COMMENT
-    are data definition statements which commit, and EXPLAIN PLAN is not (SQL Language Reference 23, chapter 10).
 
 Names of tables:
 

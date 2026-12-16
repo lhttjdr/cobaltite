@@ -268,13 +268,55 @@ which changes what it sends and what it receives. `CHARF` keeps trailing blanks,
 them, `STRING` and `CHARZ` end with LOW-VALUE, `RAW` sends the bytes as they are, `VARCHAR`,
 `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` have a length field before the data (which a group can
 hold as its first item), and the scale of `DECIMAL` and `DISPLAY` rounds the value. ANSI dynamic SQL
-takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set. The types `DATE`,
-`NUMBER`, `VARNUM` and `ROWID` keep the bytes of the description and of the host variable as they
-are. `CONVBUFSZ` has no effect, as there is no conversion between character sets. A host variable
-of `PIC N` or `PIC G` cannot have a VAR.
+takes its type code and length from the VAR when `TYPE` and `LENGTH` are not set. `NUMBER` and
+`VARNUM` hold the internal format of Oracle numbers (an exponent byte and up to 20 base-100 digits,
+G 8.0.5 4-13, Table 4-13 on 4-38 of 10.2), which a number of the description is put in; only the
+bytes of the number are set, after a length byte for VARNUM, and the rest stays as it was. On input
+NUMBER takes all bytes of the host variable, VARNUM as many as its length byte says. `DATE` holds
+the 7 bytes of Table 4-3 on 4-4, which a text `YYYY-MM-DD` or `YYYY-MM-DD HH:MI:SS` of the
+description is put in (a negative year is before the Common Era), and which input gives as
+`YYYY-MM-DD HH:MI:SS`. `{ hex = ... }` puts its bytes as they are into any of them. `ROWID` keeps the
+bytes of the description and of the host variable as they are: the manuals say that one "can
+assume nothing about its contents" (10.2, 4-7) and that its size is system-specific (8.0.5, 4-14).
+`CONVBUFSZ` has no effect, as there is no conversion between character sets. A host variable of
+`PIC N` or `PIC G` cannot have a VAR.
 
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12,
-6-13): a statement uses that many elements, or fewer if the table is shorter.
+6-13): a statement uses that many elements, or fewer if the table is shorter. When a host table of
+`EXECUTE ... USING` has `ARRAYLEN ... EXECUTE`, each host variable there has to be such a table or
+a scalar, else the program is in error, as Pro*COBOL gives an error when it precompiles (6-13).
+A host table in a block of PL/SQL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`) is passed whole, or
+as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): `with` gives the
+elements, as `NAMES(1)`. The manual has such tables only as input, so an answer which sets one with
+`sets` is refused.
+
+Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the
+default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is
+refused (G 4-21, 14-31).
+
+The indicator of a host group can be a group (of which there can be fewer than the items, the
+first ones) or an elementary indicator table; for a table of groups it can be one elementary
+indicator table (G 4-20, 7-15). A shorter elementary indicator table for an elementary host table
+is refused.
+
+`EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE
+and COMMENT are data definition statements, which commit before and after themselves as the other
+data definition statements do (SQL Language Reference 23, chapter 10).
+
+`CALL "SQLGLM"` gives the full message of the last answer with `message` (`SQLERRMC` holds its
+first 70 bytes and `SQLERRML` their length), cut to MAX-SIZE and at most 512 bytes, blank-padded in
+MSG-TEXT, with its length in MSG-LENGTH. `CALL "SQLGLS"` gives the text of the most recently parsed
+SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE
+IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the
+buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT,
+FETCH, ROLLBACK and RELEASE). Both work in the interpreter and in compiled programs. The
+Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the
+message is what `message` of the description has.
+
+A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE`
+and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones
+back with `sets`, named by the host variable of USING or by the placeholder of the block; the
+tables in the block are found from its statements (G 9-22).
 
 ### Pseudotypes of Pro*COBOL
 
@@ -380,7 +422,12 @@ needs one with `columns`, as for `DESCRIBE OUTPUT`, and for the SQLDA `nullable`
 and `scale` for a NUMBER column. `OPEN` and `EXECUTE ... USING DESCRIPTOR` take the values of the bind
 variables from the buffers which the SQLDA addresses, and match an answer by their names in the text of the
 statement; `FETCH ... USING DESCRIPTOR` puts the rows into those buffers, with the types and lengths of the
-SQLDA.
+SQLDA. A buffer of the external datatypes NUMBER (2), FLOAT (4), VARNUM (6), VARCHAR (9), ROWID (11),
+DATE (12), VARRAW (15), RAW (23), LONG RAW (24), LONG VARCHAR (94) and LONG VARRAW (95) has the format which
+EXEC SQL VAR gives them (Table 11-2 on 11-12 refers to chapter 4 for it), with the length field of VARCHAR and
+the like in the buffer; so a NUMBER column which is not coerced is fetched in the internal format of Oracle
+(11-14). STRING (5) and CHARZ (97) are refused, as Table 11-2 has them for EXEC SQL VAR only, UNSIGNED (68)
+as it has it as not supported, and DECIMAL (7) and DISPLAY (91) as the SQLDA has no scale for them.
 
 ### WHENEVER of Pro*COBOL
 

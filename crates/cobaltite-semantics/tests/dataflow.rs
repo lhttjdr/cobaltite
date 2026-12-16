@@ -348,6 +348,16 @@ fn varying_text() {
     check_for(procedure, &[], "A>T1", true);
 }
 
+/// Pro*COBOL: the tables in a block of PL/SQL which is the text of dynamic SQL (G 9-22).
+#[test]
+fn dynamic_blocks_of_pl_sql() {
+    let block = "BEGIN DELETE FROM T1; UPDATE T2 SET C = 1; END;";
+    let run = format!("A. MOVE '{block}' TO Q. EXEC SQL PREPARE S1 FROM :Q END-EXEC. EXEC SQL EXECUTE S1 END-EXEC.");
+    check_for(&run, &[], "A>T1 A>T2", true);
+    let immediate = "A. EXEC SQL EXECUTE IMMEDIATE 'BEGIN DELETE FROM T1; UPDATE T2 SET C = 1; END;' END-EXEC.";
+    check_for(immediate, &[], "A>T1 A>T2", true);
+}
+
 /// Pro*COBOL: the database of AT, by its name or a host variable, is told apart from the table;
 /// a cursor is at that of its DECLARE, a prepared statement at that of its DECLARE STATEMENT.
 #[test]

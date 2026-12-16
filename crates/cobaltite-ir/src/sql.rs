@@ -439,6 +439,12 @@ impl Lowerer<'_> {
         }
         let rows = match &array {
             Some(n) => Some(SqlRows { most: None, wanted: Some(n.clone()) }),
+            // Host tables are passed to a block of PL/SQL whole, or as many elements as ARRAYLEN
+            // says, and it is executed once (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-12).
+            None if s.is_node_named("plsqlBlockStatement") => {
+                let most = uses.iter().filter_map(|h| h.occurs).min();
+                most.map(|most| SqlRows { most: Some(most), wanted: None })
+            }
             None => self.sql_rows(&s, &uses, &into)?,
         };
         let action = match s.name().unwrap_or_default() {
@@ -506,6 +512,15 @@ impl Lowerer<'_> {
             "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some() || into_oracle.is_some())?,
             _ => SqlAction::Execute,
         };
+        // With ARRAYLEN ... EXECUTE for a host table of EXECUTE ... USING, all its host variables
+        // are such tables or scalars; else Pro*COBOL gives an error when it precompiles
+        // (Pro*COBOL Programmer's Guide 10.2, 6-13).
+        if matches!(action, SqlAction::ExecutePrepared { .. }) && uses.iter().any(|h| h.arraylen.as_ref().is_some_and(|a| a.execute)) {
+            if let Some(h) = uses.iter().find(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute)) {
+                let why = "as another host table of USING has ARRAYLEN ... EXECUTE, and then each one needs it (Pro*COBOL Programmer's Guide 10.2, 6-13)";
+                return error(&s, format!("{} is a host table without ARRAYLEN ... EXECUTE, {why}", h.name));
+            }
+        }
         // These are used as well, but they are not in a row.
         let wanted = rows.as_ref().and_then(|r| r.wanted.as_ref());
         let start = match &action {
@@ -827,6 +842,9 @@ impl Lowerer<'_> {
                 _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),
                 // With Db2 each row gets those which are not.
+                // With ARRAYLEN ... EXECUTE the tables go whole to a block of PL/SQL, which is
+                // executed once, with scalars as well (Pro*COBOL Programmer's Guide 10.2, 6-13).
+                _ if kind == "executeStatement" && uses.iter().any(|h| h.arraylen.as_ref().is_some_and(|a| a.execute)) => {}
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
                 _ if upper(s).contains("WHERE CURRENT OF") => return no("there is only one current row"),
                 _ => {}
@@ -1476,9 +1494,6 @@ impl Lowerer<'_> {
                 continue;
             }
             for h in self.host(&c)? {
-                if h.occurs.is_some() {
-                    return error(&c, format!("not supported: {}, as a table in a block of PL/SQL", text_of(&c)));
-                }
                 if !uses.iter().any(|u| u.name == h.name) {
                     uses.push(h);
                 }
