@@ -4,6 +4,9 @@
 
 use std::ops::Range;
 
+use num_bigint::BigInt;
+use num_traits::{Signed, ToPrimitive};
+
 use crate::{charset, display_as, functions, move_to, Arithmetic, Decimal, Exact, Fault, Form, Kind, Source, Style};
 
 /// The text for an item which should have a number, but has something else.
@@ -104,13 +107,34 @@ pub fn quotient_scale(kind: &Kind) -> i32 {
     }
 }
 
+/// How the item of the quotient of a DIVIDE with REMAINDER has it: how many digits, and whether
+/// with a sign. With `run.remainder = "stored-quotient"` the remainder is computed with that.
+pub fn stored_quotient(kind: &Kind) -> (u32, bool) {
+    match kind {
+        Kind::Number(n) => (n.digits, n.signed),
+        Kind::Edited(e) | Kind::NationalEdited(e) => (e.size().0 as u32, e.has_sign()),
+        _ => unreachable!("the target is a number"),
+    }
+}
+
+/// The digits of a quotient, as an item with `stored` has them, see [`stored_quotient`]; with
+/// `None`, all of them.
+fn as_stored(digits: BigInt, stored: Option<(u32, bool)>) -> BigInt {
+    match stored {
+        None => digits,
+        Some((n, signed)) => (if signed { digits } else { digits.abs() }) % BigInt::from(10).pow(n),
+    }
+}
+
 /// DIVIDE with REMAINDER where intermediate results have at most `most` digits: the quotient,
-/// rounded if it is to be, and the remainder, with the quotient which is not rounded.
-pub fn limited_division(a: Decimal, b: Decimal, decimals: u32, rounded: bool, most: u32) -> Result<(Decimal, Decimal), Fault> {
+/// rounded if it is to be, and the remainder, with the quotient which is not rounded, as
+/// [`remainder_after`] has it.
+pub fn limited_division(a: Decimal, b: Decimal, decimals: u32, rounded: bool, most: u32, stored: Option<(u32, bool)>) -> Result<(Decimal, Decimal), Fault> {
     let form = |decimals: u32| Form { integer: most - decimals, decimals };
     let rounding = a.divided_by(b, form(decimals + rounded as u32))?;
     // That for the remainder is not rounded.
     let exact = a.divided_by(b, form(decimals))?;
+    let exact = Decimal::new(as_stored(exact.digits(decimals as i32, false), stored).to_i128().expect("it has at most `most` digits"), decimals as i32);
     let wide = |x: i32, y: i32| form(x.max(y).clamp(0, most as i32) as u32);
     let product = exact.times(b, wide(exact.scale + b.scale, 0))?;
     Ok((rounding, a.plus(product.negated(), wide(a.scale, product.scale))?))
@@ -121,10 +145,11 @@ pub fn whole_quotient<N: Arithmetic>(a: &N, b: &N) -> Result<N, Fault> {
     a.quotient(b, Form { integer: 0, decimals: 0 })
 }
 
-/// The remainder after the quotient is stored with `scale`, which is not rounded for it.
-pub fn remainder_after<N: Arithmetic>(a: &N, b: &N, quotient: &N, scale: i32) -> Result<Exact, Fault> {
+/// The remainder after the quotient is stored with `scale`, which is not rounded for it. With
+/// `stored`, the quotient as its item has it, see [`stored_quotient`]; otherwise all its digits.
+pub fn remainder_after<N: Arithmetic>(a: &N, b: &N, quotient: &N, scale: i32, stored: Option<(u32, bool)>) -> Result<Exact, Fault> {
     let any = Form { integer: 0, decimals: 0 };
-    let stored = Exact::new(quotient.digits(scale, false), scale);
+    let stored = Exact::new(as_stored(quotient.digits(scale, false), stored), scale);
     a.exact().sum(&stored.product(&b.exact(), any)?.opposite(), any)
 }
 

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, Shown};
-use cobaltite_runtime::{Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
+use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -355,7 +355,9 @@ impl Lowerer<'_> {
                         continue;
                     }
                     let (b, after) = self.cut_comp_5(vec![(b, to.clone())], s)?;
-                    self.move_to(Operand::Item(a), b, s)?;
+                    let a = Operand::Item(a);
+                    self.check_moved(&a, s);
+                    self.move_to(a, b, s)?;
                     for (cut, place, node) in after {
                         self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
                     }
@@ -398,11 +400,24 @@ impl Lowerer<'_> {
         };
         let to = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
         let (to, after) = self.cut_comp_5(to, s)?;
+        self.check_moved(&from, s);
         self.move_to(from, to, s)?;
         for (cut, place, node) in after {
             self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
         }
         Ok(())
+    }
+
+    /// HOST-NUMMOVE of Micro Focus: a numeric item of USAGE DISPLAY which is moved stops the
+    /// program if its characters are not a valid number, as the page tells only that it is like
+    /// the mainframe for "a subset" of such moves (HRCDRHCDIR8U): what they give is not known.
+    fn check_moved(&mut self, from: &Operand, s: &Rc<Tree>) {
+        let Operand::Item(p) = from else { return };
+        if !self.program.settings.host_num_move || !crate::conditions::is_zoned(p) {
+            return;
+        }
+        let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
+        self.when(Condition::Not(Box::new(Condition::Class(p.clone(), Class::Numeric))), s, |l| l.add(Operation::Fail(text), s));
     }
 
     /// With `run.comp-5-moves = "picture"` (`TRUNC"ACU"` of Micro Focus) a MOVE to a COMP-5
@@ -922,6 +937,13 @@ impl Lowerer<'_> {
         };
         if [&dividend, &divisor].into_iter().any(has_floating) || is_floating(&t.place) || is_floating(&remainder.place) {
             return error(s, "not supported: REMAINDER in floating point");
+        }
+        // The remainder is computed with the quotient as its item has it, which can have more
+        // digits than its picture in these.
+        let holds_more = |n: &Number| matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. });
+        if self.rules.remainder_of_stored_quotient && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
+            let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
+            return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
         }
         let checked = has_size_error(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };

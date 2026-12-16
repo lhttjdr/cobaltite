@@ -77,6 +77,9 @@ pub struct ProgramMeta {
     /// What a PERFORM of a parameterized section keeps, as `cobaltite_ir::Program::frames`.
     #[serde(default)]
     pub frames: Vec<Vec<(u64, u64)>>,
+    /// PERFORM-TYPE"OSVS" and the like, as `cobaltite_ir::Program::buckets`.
+    #[serde(default)]
+    pub buckets: Option<cobaltite_runtime::performs::Buckets>,
     /// How many bytes its memory has, and where its records are in it, as
     /// `cobaltite_ir::Program::records`: each is a piece of storage of its own for pointers.
     pub size: u64,

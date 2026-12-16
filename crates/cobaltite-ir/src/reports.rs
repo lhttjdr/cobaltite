@@ -1045,7 +1045,7 @@ impl Lowerer<'_> {
         self.end(End::Return { procedure: r.last, next: r.first }, node, before);
     }
 
-    fn when(&mut self, condition: Condition, node: &Tree, body: impl FnOnce(&mut Self)) {
+    pub(crate) fn when(&mut self, condition: Condition, node: &Tree, body: impl FnOnce(&mut Self)) {
         self.choose(condition, node, body, |_| {});
     }
 

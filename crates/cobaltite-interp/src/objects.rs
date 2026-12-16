@@ -10,14 +10,15 @@
 
 use std::ops::Range;
 
+use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Place, Returning, Unit, BASE, ROOT};
-use cobaltite_runtime::{Kind, Repr};
+use cobaltite_runtime::{statements, Kind, Repr};
 
 use crate::{Frame, Machine, Problem, Result1};
 
 /// An object.
 pub(crate) struct Instance {
-    /// The program of its class; `None` for java.lang.Object itself.
+    /// The program of its class; `None` for java.lang.Object itself and a CharacterArray.
     class: Option<usize>,
     /// Where its copy of the data of each OBJECT paragraph starts, by the program of that; for
     /// a class object that of each CLASS-OBJECT paragraph.
@@ -26,6 +27,8 @@ pub(crate) struct Instance {
     is_class: bool,
     /// [MF] "finalize" destroyed it.
     is_gone: bool,
+    /// [MF] It is a CharacterArray of the class library, with these characters.
+    characters: Option<Vec<u8>>,
 }
 
 fn wrong<T>(text: String) -> Result1<T> {
@@ -50,7 +53,7 @@ impl<'a> Machine<'a> {
         let mut out = vec![class];
         loop {
             let last = out[out.len() - 1];
-            let Unit::Class { name, parent } = &self.programs[last].unit else { unreachable!("it is a class") };
+            let Unit::Class { name, parent, .. } = &self.programs[last].unit else { unreachable!("it is a class") };
             // Micro Focus: Base of the class library, or no class.
             if parent == ROOT || parent == BASE || parent.is_empty() {
                 return Ok(out);
@@ -77,7 +80,10 @@ impl<'a> Machine<'a> {
     }
 
     fn name_of_object(&self, object: usize) -> &'a str {
-        self.objects[object].class.map_or(ROOT, |c| self.class_name(c))
+        match &self.objects[object] {
+            Instance { characters: Some(_), .. } => CHARACTER_ARRAY,
+            o => o.class.map_or(ROOT, |c| self.class_name(c)),
+        }
     }
 
     /// The object which an object reference refers to.
@@ -144,7 +150,7 @@ impl<'a> Machine<'a> {
                 }
             }
         }
-        self.objects.push(Instance { class, data, is_class: false, is_gone: false });
+        self.objects.push(Instance { class, data, is_class: false, is_gone: false, characters: None });
         Ok(self.objects.len() - 1)
     }
 
@@ -381,7 +387,7 @@ impl<'a> Machine<'a> {
                 data.push((f, base));
             }
         }
-        self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false });
+        self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false, characters: None });
         let object = self.objects.len() - 1;
         self.class_objects.insert(class, object);
         Ok(object)
@@ -402,16 +408,25 @@ impl<'a> Machine<'a> {
         let (object, classes) = match &invoke.target {
             Invoked::Class(c) => {
                 let Some(class) = self.class(c) else {
-                    return wrong(format!("there is no class {c:?} in this run: of the class library only Base and Behavior are executed"));
+                    if c == CHARACTER_ARRAY {
+                        return self.to_character_arrays(invoke, arguments, name);
+                    }
+                    return wrong(format!(
+                        "there is no class {c:?} in this run: of the class library only Base, Behavior and CharacterArray are executed"
+                    ));
                 };
                 (self.class_object(class)?, self.hierarchy(class)?)
             }
             Invoked::Object(p) => {
+                // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(p)? else {
-                    return wrong(format!("a method is invoked on {}, which refers to no object", p.name));
+                    return self.to_nil(invoke, arguments, name);
                 };
                 if self.objects[object].is_gone {
                     return wrong(format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", p.name));
+                }
+                if self.objects[object].characters.is_some() {
+                    return self.to_character_array(object, invoke, arguments, name);
                 }
                 let class = self.objects[object].class.expect("objects of Micro Focus have a class");
                 (object, self.hierarchy(class)?)
@@ -423,18 +438,8 @@ impl<'a> Machine<'a> {
             }
         };
         let is_class = self.objects[object].is_class;
-        let programs = self.programs;
-        for &k in &classes {
-            let found = programs.iter().position(|p| match &p.unit {
-                Unit::Method(m) => {
-                    let unit = p.parent.expect("a method is in a factory or object definition");
-                    programs[unit].parent == Some(k) && m.is_factory == is_class && m.name.eq_ignore_ascii_case(name)
-                }
-                _ => false,
-            });
-            if let Some(method) = found {
-                return self.enter_by_name(method, object, invoke, arguments);
-            }
+        if let Some(method) = self.method_by_name(&classes, is_class, name) {
+            return self.enter_by_name(method, object, invoke, arguments);
         }
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let what = if is_class { "the class object of" } else { "an object of" };
@@ -452,17 +457,37 @@ impl<'a> Machine<'a> {
         if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
             return self.of_library(m, object, invoke, arguments);
         }
-        // What "doesNotUnderstand" which a class has of its own gets, the manual does not tell.
-        let has_own = |k: &usize| self.programs.iter().any(|p| match &p.unit {
-            Unit::Method(m) => {
-                p.parent.is_some_and(|u| self.programs[u].parent == Some(*k)) && m.is_factory == is_class && m.name.eq_ignore_ascii_case("doesNotUnderstand")
-            }
-            _ => false,
-        });
-        match classes.iter().any(has_own) {
-            true => wrong(format!("not supported: \"doesNotUnderstand\" of {class_name}, which {what} {class_name} would get for {name:?}")),
-            false => wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run")),
+        // "If you want to create objects which can handle messages they don't understand, you
+        // can reimplement the "doesNotUnderstand" message", which Base sends "back to the
+        // object which originally received the message" (11.3.1). What it gets, the manual
+        // does not tell, so only one without parameters is executed, for an INVOKE without
+        // RETURNING, after which the program goes on after the INVOKE.
+        let all = self.hierarchy(class)?;
+        let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand") else {
+            return wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
+        };
+        let program = &self.programs[own];
+        if !program.parameters.is_empty() || program.returning.is_some() {
+            return wrong(format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets"));
         }
+        if let Returning::Item(to) = &invoke.returning {
+            return wrong(format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name));
+        }
+        self.enter_by_name(own, object, invoke, &[])
+    }
+
+    /// [MF] The method of this name, in any case, of the first of these classes which has one.
+    fn method_by_name(&self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
+        let programs = self.programs;
+        classes.iter().find_map(|&k| {
+            programs.iter().position(|p| match &p.unit {
+                Unit::Method(m) => {
+                    let unit = p.parent.expect("a method is in a factory or object definition");
+                    programs[unit].parent == Some(k) && m.is_factory == is_class && m.name.eq_ignore_ascii_case(name)
+                }
+                _ => false,
+            })
+        })
     }
 
     /// [MF] Calls a method, which gets the arguments as a program which is called does.
@@ -553,7 +578,7 @@ impl<'a> Machine<'a> {
                     self.memory.extend_from_within(at..at + size);
                     data.push((unit, base));
                 }
-                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false });
+                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false, characters: None });
                 let made = self.objects.len() - 1;
                 self.give_object(method, invoke, Some(made))?;
             }
@@ -586,24 +611,55 @@ impl<'a> Machine<'a> {
             // here, so the values are not those of Micro Focus.
             "hash" => {
                 no_arguments(method)?;
-                let value = object as i32 + 1;
-                match &invoke.returning {
-                    Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })) => {
-                        let is_little = matches!(&*to.kind, Kind::Number(n) if matches!(n.repr, Repr::Native { is_little: true } | Repr::Wrapped { is_little: true }));
-                        let range = self.range(to)?;
-                        self.memory[range].copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
-                    }
-                    Returning::Item(to) => return wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
-                    Returning::Nothing => return wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
+                self.give_integer(method, invoke, object as i32 + 1)?;
+            }
+            // "Return true if this class responds to the message lnkMessage" (clbeha0m), whose
+            // name a CharacterArray has: a method of the class object, of its class or one it
+            // inherits from, or of Behavior, which "is a subclass of Base" (11.3.1). The name
+            // has no case and no spaces at its end, as that of INVOKE.
+            "respondsTo" if is_class => {
+                let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                let characters = self.characters_of(method, message)?;
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let classes = self.hierarchy(class)?;
+                let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
+                let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
+                self.give_boolean(method, invoke, responds, "PIC 99 COMP-5")?;
+            }
+            // "Return the classname of this instance" (clbase06), as a CharacterArray.
+            "className" if !is_class => {
+                no_arguments(method)?;
+                let name = self.name_for_people(method, class)?;
+                let made = self.new_characters(name.into_bytes());
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "Return a string which contains the description of this object" (clbase0j), which
+            // is "an instance of the class checkaccount" for an object of CheckAccount (17.4.1).
+            "description" if !is_class => {
+                no_arguments(method)?;
+                let name = self.name_for_people(method, class)?;
+                let made = self.new_characters(format!("an instance of the class {name}").into_bytes());
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "The default "display" method in Base displays a description of the object"
+            // (17.4.1), without ending the line, as "display" of a collection displays all its
+            // elements "between parentheses" by sending each one "display", and the tutorial of
+            // collections has `display " "` after "display" of a CharacterArray (7.1).
+            "display" if !is_class => {
+                no_arguments(method)?;
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
                 }
+                let name = self.name_for_people(method, class)?;
+                self.write_out(format!("an instance of the class {name}").as_bytes())?;
             }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 let why = match method {
-                    "basicnew" => ", whose page is not in the copies of the class library reference which are left",
-                    "className" | "description" | "display" | "respondsTo" | "implements" | "Name" => {
-                        ", as it needs objects of CharacterArray, which is not executed"
-                    }
+                    "basicnew" | "Name" => ", whose page is not in the copies of the class library reference which are left",
+                    "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
+                    "description" => ", as the class library reference does not tell what it gives for a class object",
+                    "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
                     _ => "",
                 };
                 return wrong(format!("not supported: the method {method:?} of {of} of the class library{why}"));
@@ -641,5 +697,223 @@ impl<'a> Machine<'a> {
             Returning::Item(to) => wrong(format!("the method {method:?} gives back an object reference, but {} is not one", to.name)),
             Returning::Nothing => wrong(format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
         }
+    }
+}
+
+/// [MF] The methods of the NilObject (clnill02 of the class library reference of Server Express
+/// 2.0), of which only `equal` and `shallowCopy` have pages which tell what they do. The class
+/// library references of Net Express 3.0, 3.1 and 4.0, Server Express 4.0 and 5.1 and Object
+/// COBOL 4.1 are not in the Wayback Machine.
+const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
+
+impl<'a> Machine<'a> {
+    /// [MF] A message to a null object reference, which "is always taken to refer to the
+    /// NilObject" (10.6.1 of "OO Programming with Object COBOL").
+    fn to_nil(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        match method {
+            // "Return true if anObject is equal to NULL" (clnill06).
+            Some("equal") => {
+                let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
+                if !matches!(&*other.place.kind, Kind::Object) {
+                    return wrong(format!("the method \"equal\" compares with an object, but {} is not an object reference", other.place.name));
+                }
+                let is_null = self.object_in(&other.place)?.is_none();
+                self.give_boolean("equal", invoke, is_null, "PIC 99 COMP-5")?;
+            }
+            // "Return NULL" (clnill0a).
+            Some("shallowCopy") => {
+                if !arguments.is_empty() {
+                    return wrong("the method \"shallowCopy\" has no parameters, but INVOKE has USING".into());
+                }
+                self.give_object("shallowCopy", invoke, None)?;
+            }
+            Some("storingObjects") => {
+                return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
+            }
+            Some(m) => return wrong(format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
+            // What the NilObject has of Behavior and Base, the reference does not tell.
+            None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
+                return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
+            }
+            // "Should you accidentally send a message to the NilObject it will raise a
+            // "doesNotUnderstand" exception" (10.6.1).
+            None => return wrong(format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
+        }
+        Ok(invoke.then)
+    }
+}
+
+/// [MF] The file of CharacterArray in the class library: "CharacterArray is class "chararry""
+/// (clchar00 of the class library reference of Server Express 2.0).
+const CHARACTER_ARRAY: &str = "chararry";
+
+impl<'a> Machine<'a> {
+    /// [MF] A message to the class CharacterArray: only those which make one with characters
+    /// which the program gives are executed; "new" and "withLength" make one whose "contents
+    /// are undefined" (clchar14, clchar1e).
+    fn to_character_arrays(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let characters = if name.eq_ignore_ascii_case("withValue") {
+            // "Returns an instance of CharacterArray with the value of null-terminated string
+            // lnkString" (clchar1g).
+            let [value] = arguments else { return wrong("the method \"withValue\" has one parameter".into()) };
+            let bytes = &self.memory[self.range(&value.place)?];
+            let Some(end) = bytes.iter().position(|&b| b == 0) else {
+                return wrong(format!("the method \"withValue\" takes a string which ends with a null, but {} has none", value.place.name));
+            };
+            bytes[..end].to_vec()
+        } else if name.eq_ignore_ascii_case("withLengthValue") {
+            // "Returns a new CharacterArray instance of length lnkSize and value lnkValue.
+            // Although lnkValue here is specified as PIC X, you can pass in a string of any
+            // length. Specify lnkSize in bytes" (clchar1f).
+            let [size, value] = arguments else { return wrong("the method \"withLengthValue\" has two parameters".into()) };
+            let size = self.size_in("withLengthValue", &size.place)?;
+            let range = self.range(&value.place)?;
+            if size > range.len() {
+                return wrong(format!("not supported: \"withLengthValue\" with {size} bytes of {}, which has {}: what is after it is not read", value.place.name, range.len()));
+            }
+            self.memory[range.start..range.start + size].to_vec()
+        } else {
+            return wrong(format!("not supported: the method {name:?} of the class CharacterArray of the class library"));
+        };
+        let made = self.new_characters(characters);
+        self.give_object(name, invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] A size of the class library, PIC S9(9) COMP-5, which the method reads from the
+    /// argument as it is there.
+    fn size_in(&self, method: &str, place: &Place) -> Result1<usize> {
+        let is_it = place.size == 4 && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n) == Some(true));
+        if !is_it {
+            return wrong(format!("the method {method:?} takes a size in PIC S9(9) COMP-5, but {} is not described so", place.name));
+        }
+        let size = self.integer(place)?;
+        usize::try_from(size).map_err(|_| Problem::Text(format!("the method {method:?} takes a size, but {} is {size}", place.name)))
+    }
+
+    /// [MF] What a method of the class library gives back in PIC S9(9) COMP-5.
+    fn give_integer(&mut self, method: &str, invoke: &Invoke, value: i32) -> Result1<()> {
+        match &invoke.returning {
+            Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })) => {
+                let is_little = matches!(&*to.kind, Kind::Number(n) if is_little(n) == Some(true));
+                let range = self.range(to)?;
+                self.memory[range].copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
+                Ok(())
+            }
+            Returning::Item(to) => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
+            Returning::Nothing => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
+        }
+    }
+
+    /// [MF] The characters of the CharacterArray which an argument refers to.
+    fn characters_of(&self, method: &str, argument: &Argument) -> Result1<Vec<u8>> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the method {method:?} takes a CharacterArray, but {} is not an object reference", argument.place.name));
+        }
+        match self.object_in(&argument.place)?.map(|o| &self.objects[o]) {
+            Some(Instance { characters: Some(c), is_gone: false, .. }) => Ok(c.clone()),
+            _ => wrong(format!("not supported: {method:?} with {}, which does not refer to a CharacterArray", argument.place.name)),
+        }
+    }
+
+    /// [MF] A message to a CharacterArray. Of its methods and those it inherits (clchar00), only
+    /// these are executed.
+    fn to_character_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let characters = self.objects[object].characters.clone().expect("it is a CharacterArray");
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        if is("display") {
+            // "Display the value of this instance" (clchar0k).
+            no_arguments("display")?;
+            if let Returning::Item(to) = &invoke.returning {
+                return wrong(format!("the method \"display\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
+            }
+            self.write_out(&characters)?;
+        } else if is("equal") {
+            // "Returns true (1) if anotherstring is equal to this instance else returns false
+            // (0)" (clchar0l). What it does with strings of other lengths, the page does not tell.
+            let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
+            let others = self.characters_of("equal", other)?;
+            if others.len() != characters.len() {
+                return wrong(format!("not supported: \"equal\" of CharacterArrays of {} and {} characters, as the class library reference does not tell how they are compared", characters.len(), others.len()));
+            }
+            self.give_boolean("equal", invoke, others == characters, "PIC 99 COMP-5")?;
+        } else if is("getValue") {
+            // "Returns the value of this instance into buffer lnkString", which has to be "long
+            // enough to hold the value of this instance" (clchar0p).
+            no_arguments("getValue")?;
+            let Returning::Item(to) = &invoke.returning else { return wrong("the method \"getValue\" gives back the characters, but INVOKE has no RETURNING".into()) };
+            let range = self.range(to)?;
+            if range.len() < characters.len() {
+                return wrong(format!("\"getValue\" puts {} characters into {}, which has {}, so it would write over what is after it", characters.len(), to.name, range.len()));
+            }
+            self.memory[range.start..range.start + characters.len()].copy_from_slice(&characters);
+        } else if is("setValue") {
+            // "Set the value of this instance to lnkString. This method reads the same number
+            // of bytes from lnkstring as the current size of this CharacterArray instance"
+            // (clchar19).
+            let [value] = arguments else { return wrong("the method \"setValue\" has one parameter".into()) };
+            let range = self.range(&value.place)?;
+            if range.len() < characters.len() {
+                return wrong(format!("not supported: \"setValue\" reads {} characters from {}, which has {}: what is after it is not read", characters.len(), value.place.name, range.len()));
+            }
+            let read = self.memory[range.start..range.start + characters.len()].to_vec();
+            self.objects[object].characters = Some(read);
+        } else if is("sizeInBytes") {
+            // "Returns the number of bytes required for this instance" (clchar1a).
+            no_arguments("sizeInBytes")?;
+            let size = i32::try_from(characters.len()).map_err(|_| Problem::Text("a CharacterArray is too long for \"sizeInBytes\"".into()))?;
+            self.give_integer("sizeInBytes", invoke, size)?;
+        } else if is("finalize") {
+            // Of Base: "Destroys the object to which this message is sent. The result is always
+            // set to null" (clbase0u).
+            no_arguments("finalize")?;
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else if is("isClass") {
+            // Of Base (clbase10).
+            no_arguments("isClass")?;
+            self.give_boolean("isClass", invoke, false, "PIC 99 COMP-5")?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of a CharacterArray of the class library"));
+        }
+        Ok(invoke.then)
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] A CharacterArray with these characters.
+    fn new_characters(&mut self, characters: Vec<u8>) -> usize {
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, characters: Some(characters) });
+        self.objects.len() - 1
+    }
+
+    /// [MF] What "display" of the class library writes: on the console, where DISPLAY writes,
+    /// without ending the line.
+    fn write_out(&mut self, characters: &[u8]) -> Result1<()> {
+        let text = statements::written(characters);
+        if self.uses_screen() {
+            return self.print_on_screen(&text);
+        }
+        self.out.write_all(&text)?;
+        Ok(())
+    }
+
+    /// [MF] The name of a class which the class library gives people, as "checkaccount" for
+    /// CheckAccount (17.4.1): in lower case, whether it is that of CLASS-ID or the file which
+    /// CLASS-CONTROL gives it, which "names the class at run time" (11.2), the manual does not
+    /// tell, so only a class whose two names are the same has one.
+    fn name_for_people(&self, method: &str, class: usize) -> Result1<String> {
+        let Unit::Class { name, word, .. } = &self.programs[class].unit else { unreachable!("it is a class") };
+        if word.to_lowercase() != *name {
+            return wrong(format!(
+                "not supported: {method:?} of an object of {word}, whose file is {name:?}: whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell"
+            ));
+        }
+        Ok(name.clone())
     }
 }

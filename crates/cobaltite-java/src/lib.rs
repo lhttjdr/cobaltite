@@ -161,6 +161,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let text = format!("not supported in Java: {}, which has national or DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
             errors.extend(syntax::error::<()>(&i.node, text).err());
         }
+        if lowered.buckets.is_some() {
+            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PERFORM-TYPE other than \"MF\"").err());
+        }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
@@ -218,6 +221,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
 
     let world = calls::World::of(programs.iter().zip(&lowered).collect())?;
     let mut translators: Vec<Translator> = (0..programs.len()).map(|i| Translator::new(i, &world)).collect();
+    // A Java class keeps what its fields point to from one call to the next.
+    let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
+    let errors: Vec<Error> = unlinked.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE").err()).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| std::mem::take(&mut t.errors)).collect() };
     // Programs in others come after these, and use their names.
     for i in 0..translators.len() {
