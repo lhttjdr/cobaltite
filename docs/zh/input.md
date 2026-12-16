@@ -81,7 +81,15 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。
 
-`"unknown"` 的内容只能作为字符继续传送，即通过字符到非 JUSTIFIED 字符的 MOVE，或把字符 STRING 到字符中；传送到的目标此时也是未知的。STRING 在目标中没有放入内容的地方保留其未知部分。带 `DELIMITED BY` 时，并非全部已知的项只有在分隔符出现在其第一个未知字节之前时才会被取用；否则分隔符在哪里是未知的，程序结束。对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字的 STRING（或 STRING 到它们中）、分隔符或 POINTER 未知的 STRING、UNSTRING、INSPECT、TRIM 等函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
+`"unknown"` 的内容只能作为字符继续传送；传送到的目标此时也是未知的。只要操作的结果不取决于未知的内容，以下操作可以这样传送：
+
+- 字符到非 JUSTIFIED 字符的 MOVE。
+- 把字符 STRING 到字符中。目标中没有放入内容的地方保留其未知部分。带 `DELIMITED BY` 时，分隔符的位置必须是已知的：不看未知的内容就能找到它，例如它在未知部分之前。
+- 字符的 UNSTRING。每一段在哪里结束同样必须已知，所以带 `DELIMITED BY` 时，分隔符必须在未知部分之前找到；不带时各段与字段一样长。一段把未知的内容传入字符字段；传入数字字段会结束程序。`DELIMITER IN`、`COUNT IN`、`POINTER` 和 `TALLYING` 是已知的。
+- 字符的 INSPECT。BEFORE 和 AFTER 划出的区域必须已知。TALLYING 只有在无论未知内容是什么，找到的都相同时才计数：它不能需要比较未知的字符，所以在未知部分之前停下的 `FOR LEADING` 和 `FOR CHARACTERS` 可以计数，越过未知部分的 `FOR ALL` 则不行。REPLACING 在同样的情况下替换，替换进去的内容随后是已知的；如果每个短语都是 `CHARACTERS` 或单个字符的 `ALL`，每个字符按它自身替换，因此已知的字符被替换，未知的仍然未知。CONVERTING 也是这样。
+- 在 MOVE 或 STRING 中，对一个字符项使用的函数 UPPER-CASE、LOWER-CASE、REVERSE 和 TRIM，且其结果没有引用修改。TRIM 要求其第一个（LEADING）或最后一个（TRAILING）或两者的非空格字符是已知的。
+
+对它的其他任何使用都会以指出该参数的错误结束程序：比较、算术、DISPLAY、对国家字符或数字做上述操作、未知的分隔符、POINTER 或模式、其他函数、对不在本次运行中的程序的调用，或文件语句。它可以放入动态 SQL 语句的文本中，该语句此时只部分已知（见下文）。编译后的程序没有它。
 
 如果程序在 `USING` 之后有 `COMMAREA`，它也以同样方式描述。对于带 `EXEC CICS` 的程序，它改为写在 `cics.commarea` 中。
 

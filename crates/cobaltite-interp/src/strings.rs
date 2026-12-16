@@ -1,9 +1,12 @@
 //! STRING, UNSTRING and INSPECT, step by step as in `cobaltite_runtime::strings`, which compiled
 //! programs share. Each item is found when the statement comes to it.
 
+use std::cell::Cell;
+
 use cobaltite_ir::{unknown, Field, Operand, Phrase, Place, Region};
 use cobaltite_runtime::statements;
 use cobaltite_runtime::strings::{self, Inspecting, Stringing, Unstringing};
+use cobaltite_runtime::unknown::Symbol;
 use cobaltite_runtime::{Kind, Source};
 
 use crate::{Machine, Outcome, Problem, Result1};
@@ -42,15 +45,19 @@ impl Machine<'_> {
             let all = self.text_of(item, national, 1)?;
             let delimiter = delimiter.as_ref().map(|d| self.text_of(d, national, 1)).transpose()?;
             // What is not known of the characters it moves, which `check_known_in` let it move.
-            let taken = match item {
-                Operand::Item(p) if !self.unknown.is_empty() && unknown::moves_characters(p, into) => self.unknown.taken(&self.range(p)?),
-                _ => Vec::new(),
+            let (taken, name) = match item {
+                Operand::Item(p) if !self.unknown.is_empty() && unknown::moves_characters(p, into) => (self.unknown.taken(&self.range(p)?), p.name.as_str()),
+                Operand::Function(f) if !national => (self.unknown_of_function(f)?, "the result of the function"),
+                _ => (Vec::new(), ""),
             };
-            // Where the delimiter is has to be known: it is before the first byte which is not.
-            if let (Some(d), Some((first, why)), Operand::Item(p)) = (&delimiter, taken.first(), item) {
-                let known = &all[..first.start];
-                if cobaltite_runtime::text::before(known, d).len() == known.len() {
-                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&p.name, why)));
+            // Where the delimiter is has to be known, whatever the characters which are not.
+            if let (Some(d), Some((_, why))) = (&delimiter, taken.first()) {
+                let seen = Cell::new(false);
+                let unknown: Vec<_> = taken.iter().map(|(r, why)| (r.clone(), why.as_str())).collect();
+                let text = Symbol::text(&all, &cobaltite_runtime::unknown::positions(&unknown, all.len()), &seen);
+                cobaltite_runtime::text::before(&text, &Symbol::known(d, &seen));
+                if seen.get() {
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(name, why)));
                 }
             }
             let at = s.at;
@@ -86,19 +93,38 @@ impl Machine<'_> {
         for (d, all) in delimiters {
             u.delimiter(self.text_of(d, national, 1)?, *all);
         }
+        // What is not known of the characters, which `check_known_in` let it take apart: where
+        // each piece ends has to be known, and the pieces move it on into characters.
+        let source = self.range(from)?;
+        let unknown = self.unknown_positions(from)?;
         for field in into {
             if !u.has_more() {
                 break;
             }
+            if let Some((positions, why)) = &unknown {
+                if !u.next_is_known(positions) {
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&from.name, why)));
+                }
+            }
             let range = self.range(&field.to)?;
-            u.take(&field.to.kind, &mut self.memory[range], &field.to.name)?;
+            u.take(&field.to.kind, &mut self.memory[range.clone()], &field.to.name)?;
+            if !self.unknown.is_empty() {
+                let piece = u.piece().expect("a piece was taken");
+                let taken = self.unknown.taken(&(source.start + piece.start..source.start + piece.end));
+                if !taken.is_empty() && !unknown::moves_characters(from, &field.to) {
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&from.name, &taken[0].1)));
+                }
+                self.unknown.put(&taken, range);
+            }
             if let Some(d) = &field.delimiter {
                 let range = self.range(d)?;
-                u.delimiter_in(&d.kind, &mut self.memory[range], &d.name)?;
+                u.delimiter_in(&d.kind, &mut self.memory[range.clone()], &d.name)?;
+                self.unknown.knows(range);
             }
             if let Some(c) = &field.count {
                 let range = self.range(c)?;
-                u.count_in(&c.kind, &mut self.memory[range], &c.name)?;
+                u.count_in(&c.kind, &mut self.memory[range.clone()], &c.name)?;
+                self.unknown.knows(range);
             }
         }
         if u.is_done() {
@@ -154,7 +180,14 @@ impl Machine<'_> {
         for (p, _) in phrases {
             self.phrase(&mut i, p)?;
         }
-        i.search(self.rules().inspects_by_phrase);
+        // A count is only known if it is the same whatever the characters which are not known.
+        let by_phrase = self.rules().inspects_by_phrase;
+        if let Some((positions, why)) = self.unknown_positions(item)? {
+            if !i.finds_the_same(&positions, by_phrase) {
+                return Err(Problem::Text(cobaltite_runtime::unknown::text(&item.name, &why)));
+            }
+        }
+        i.search(by_phrase);
         for (n, (_, counter)) in phrases.iter().enumerate() {
             self.set_integer(counter, self.integer(counter)? + i.tallied(n))?;
         }
@@ -168,9 +201,30 @@ impl Machine<'_> {
             let by = self.inspected(by, i.is_national(), i.replaced_length())?;
             i.replacement(by)?;
         }
-        i.search(self.rules().inspects_by_phrase);
+        // What it finds has to be the same whatever the characters which are not known; then
+        // what it replaces is known. If each character is replaced by what it is, those which are
+        // not known stay so, and only where the phrases look has to be known.
+        let by_phrase = self.rules().inspects_by_phrase;
+        let unknown = self.unknown_positions(item)?;
+        let all_found = match &unknown {
+            Some((positions, why)) if !i.finds_the_same(positions, by_phrase) => {
+                if !i.replaces_by_position() || !i.regions_are_known(positions) {
+                    return Err(Problem::Text(cobaltite_runtime::unknown::text(&item.name, why)));
+                }
+                false
+            }
+            _ => true,
+        };
+        i.search(by_phrase);
         i.replace();
-        self.put_inspected(item, &i)
+        self.put_inspected(item, &i)?;
+        if unknown.is_some() && all_found {
+            let start = self.range(item)?.start;
+            for r in i.replaced() {
+                self.unknown.knows(start + r.start..start + r.end);
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn convert(&mut self, item: &Place, from: &Operand, to: &Operand, region: &Region) -> Result1<()> {
@@ -181,7 +235,28 @@ impl Machine<'_> {
         let to = self.inspected(to, i.is_national(), length)?;
         i.convert_to(to)?;
         self.region(&mut i, region)?;
+        // Each character becomes what it is converted to, so those which are not known stay so;
+        // only where it converts has to be known.
+        if let Some((positions, why)) = self.unknown_positions(item)? {
+            if !i.region_is_known(&positions) {
+                return Err(Problem::Text(cobaltite_runtime::unknown::text(&item.name, &why)));
+            }
+        }
         i.convert();
         self.put_inspected(item, &i)
+    }
+
+    /// Of an item of characters some of which are not known, which they are, and why the first
+    /// is not. `None` if all are known, or if it is not of characters: `check_known_in` lets
+    /// only those be used.
+    fn unknown_positions(&self, item: &Place) -> Result1<Option<(Vec<bool>, String)>> {
+        if self.unknown.is_empty() || !matches!(*item.kind, Kind::Text) {
+            return Ok(None);
+        }
+        let range = self.range(item)?;
+        let within = self.unknown.within(&range);
+        let Some((_, why)) = within.first() else { return Ok(None) };
+        let why = why.to_string();
+        Ok(Some((cobaltite_runtime::unknown::positions(&within, range.len()), why)))
     }
 }

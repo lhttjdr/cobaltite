@@ -99,10 +99,10 @@ pub fn inspect<T: PartialEq>(text: &[T], phrases: &[Phrase<T>]) -> Vec<(usize, u
             let applies = fits
                 && match p.search {
                     Search::Characters => true,
-                    _ if !text[at..].starts_with(&p.pattern) => false,
-                    Search::All => true,
-                    Search::Leading => leading[i] == at,
-                    Search::First => !done[i],
+                    // Only compares where it can apply: see `unknown::Symbol`.
+                    Search::Leading if leading[i] != at => false,
+                    Search::First if done[i] => false,
+                    _ => text[at..].starts_with(&p.pattern),
                 };
             applies.then_some((i, length))
         });

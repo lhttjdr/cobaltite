@@ -10,18 +10,6 @@ Still open:
 - It was only tried on programs written for the tests, on none from practice. These
   often need something which the interpreter refuses, such as subset pointers of DL/I.
 
-## From a comparison with another tool for Pro*COBOL
-
-A project which reads Pro*COBOL programs for Oracle compared its own tool with cobaltite (2026-12-15). What
-cobaltite was found not to have, checked here as noted:
-
-- For finding dynamic SQL, their tool joins the `VALUE` of the items of a group, replaces `:name`, and drops
-  `@` with the name of a database link, for each item over all its assignments, without the flow of control.
-  `cobaltite sql` follows the flow by executing, and tells the database link apart (see input.md).
-- Statements of which only a part is known: MOVE and STRING of characters move what is not known on, see
-  "Parameters" in input.md. Still to do: INSPECT, UNSTRING and functions such as TRIM over bytes which
-  are not known stop the program.
-
 ## Pro*COBOL
 
 Checked on 2026-12-16 against the Pro*COBOL 10.2 Programmer's Guide ("G", pages as in its footers), with the 10.1 Guide,
