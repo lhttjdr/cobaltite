@@ -40,7 +40,7 @@
 | Micro Focus COBOL | Net Express 5.1 まで、Server Express（`MF:1` から `MF:12`）⁶ | マニュアルの一部 ¹ | ◐ | ✔ | ✔ | – | ◐ Object COBOL 4.1、Net Express 3.0、3.1、4.0、Server Express 2.0 の言語リファレンス、Server Express 5.0 の言語リファレンスの一部のページ、Object COBOL 4.1 と 4.1.20、Server Express 1.0 と 2.0 のその他の本。Wayback Machine から：[reference](../../reference/README.md) を参照 |
 | `MF` | WrapPack 適用の Net Express 5.1、6.0（`MF:13` から `MF:15`） | マニュアルの一部 ¹ | ◐ | ◐ | ✔ | – | ✘ |
 | | Visual COBOL、Enterprise Developer 9.0 まで（`MF:16` から `MF:22`） | 予約語、マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ◐ 3.0 から 9.0 の言語リファレンス（日本語）。[8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) はその他の本のページも；2.x のものはない：[reference](../../reference/README.md) を参照 |
-| | Visual COBOL、Enterprise Developer 10.0、11.0（`LANGLEVEL` 23、24；`MF:22` として扱う）⁶ | マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | Visual COBOL、Enterprise Developer 10.0、11.0、12.0（`LANGLEVEL` 23、24；`MF:22` として扱う）⁶ | 予約語、マニュアルの一部 ¹、12.0 のリリースノート | ◐ | ◐ | ◐ | – | ✔ 10.0 と 11.0 の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照。12.0 のリリースノート：[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2 | なし | ◐ | ✘ | ✘ | – | ◐ リリースノート |
@@ -78,7 +78,7 @@
 
 ⁵ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
-⁶ 番号は指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）は、表が同じなので、22 と同じ語を予約します。
+⁶ 番号は指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）は、表が同じなので、22 と同じ語を予約します。12.0 は新しいレベルを加えていません（Cumulative Changes 12.0）。
 
 ⁷ GnuCOBOL と IBM のマニュアルが一致するもの。
 
@@ -109,7 +109,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 ¹³ そのキーワード（付録 B）は名前として使っても拒否しません。マニュアルが矛盾していて、自身のプログラムがその一部をホスト変数に使っているからです。todo.md を参照してください。
 
-¹⁴ どのバージョンも同じです。実行するもの：問合せ、カーソル（スクロール可能なものと `WITH HOLD` も）、`INSERT`、`UPDATE`、`DELETE` と `RETURNING`、ホスト表と `FOR`、`VARCHAR` と `EXEC SQL VAR`、標識変数、方法 1 から 4 の動的 SQL と ANSI 動的 SQL、`COMMIT`、`ROLLBACK` とセーブポイント、`WHENEVER`、`CONNECT` と `AT`、ホスト変数としての疑似型、`ALLOCATE` と `FREE`（表のものも）、実行時コンテキスト、`ENABLE THREADS`、LOB の文（BFILE は入力の記述から）、`SQLWARN` のフラグ（答えからも）と `PIC N` の文字単位で切り詰めたテキスト、MODE=ORACLE が各文の有効範囲に求める SQLCA（NESTED=YES では GLOBAL、`SQLCA.ANX` からは EXTERNAL）、ANSI 動的 SQL での `PIC X` のバイトの型 VARCHAR、VARRAW、RAW、LONG RAW、LONG VARCHAR、LONG VARRAW、そして [Pro\*COBOL のオプション](input.md#procobol-のオプション)にあるオプション（ASSUME_SQLCODE、DBMS、PICX、SELECT_ERROR、COMMON_PARSER、DEFINE、NESTED を含む）。理由を示して拒否するもの：カーソル変数の `FETCH` と `CLOSE`、およびマニュアルがエラーとしながらどのエラーかを述べていない LOB の操作。PL/SQL ブロックは `CALL` と同じくその答えで実行し、中の PL/SQL 自体は実行しません。ほかに残っているものは todo.md にあります。
+¹⁴ どのバージョンも同じです。実行するもの：問合せ、カーソル（スクロール可能なものと `WITH HOLD` も）、`INSERT`、`UPDATE`、`DELETE` と `RETURNING`、ホスト表と `FOR`、`VARCHAR` と `EXEC SQL VAR`、標識変数、方法 1 から 4 の動的 SQL と ANSI 動的 SQL、`COMMIT`、`ROLLBACK` とセーブポイント、`WHENEVER`、`CONNECT` と `AT`、ホスト変数としての疑似型、`ALLOCATE` と `FREE`（表のものも）、実行時コンテキスト、`ENABLE THREADS`、LOB の文（BFILE は入力の記述から）、`SQLWARN` のフラグ（答えからも）と `PIC N` の文字単位で切り詰めたテキスト、MODE=ORACLE が各文の有効範囲に求める SQLCA（NESTED=YES では GLOBAL、`SQLCA.ANX` からは EXTERNAL）、ANSI 動的 SQL での `PIC X` のバイトの型 VARCHAR、VARRAW、RAW、LONG RAW、LONG VARCHAR、LONG VARRAW、そして [Pro\*COBOL のオプション](input.md#procobol-のオプション)にあるオプション（ASSUME_SQLCODE、DBMS、PICX、SELECT_ERROR、COMMON_PARSER、DEFINE、NESTED を含む）。SQLLIB のルーチン `SQLGLM`、`SQLGLS`、`SQLADR`、`SQLPRC`、`SQLPR2`、`SQLNUL` も呼び出せ、方法 4 とその SQLDA はコンパイルしたプログラムでも動きます。理由を示して拒否するもの：カーソル変数の `FETCH` と `CLOSE`、およびマニュアルがエラーとしながらどのエラーかを述べていない LOB の操作。PL/SQL ブロックは `CALL` と同じくその答えで実行し、中の PL/SQL 自体は実行しません。ほかに残っているものは todo.md にあります。
 
 ¹⁵ 各バージョンにあるものはマニュアルによって異なります：8.0.5 にはカーソル変数がありますが、LOB、`SQL-CONTEXT`、`SQL-ROWID`、ANSI 動的 SQL はありません。8.1.5 にはそれらと実行時コンテキストがありますが、「Multithreaded applications are not supported in Pro\*COBOL」と述べています。8.1.6 で `ENABLE THREADS` と THREADS=YES が加わりました。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を受け付けません。ここではその既定値 `NO` で扱いますが、`--precompiler-option COMMON_PARSER=YES` を与えると拒否します。DBMS=V7 または V8 では、標識変数のないホスト表に長すぎるテキストが来ると拒否します。8.0.5 のガイドがこれを ORA-01406 としているためです（10-6）。
 
@@ -305,6 +305,8 @@ Micro Focus については、その Language Reference によります：
 
 GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国別項目が未完成であると警告し、他の項目からの `MOVE` では 1 バイトの文字を入れますが、`N"…"` からは 2 バイトの文字を入れます。Micro Focus が何をするかはわかっていません。
 
+`USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、PICTURE の `N`、`B`、`/`、`0` がそれぞれ 2 バイトを占め、`SYNCHRONIZED` は無視されます（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。そのため、それを持つレコードは配置され、全体として転記や書き出しができます。項目そのものは拒否されます。その文字はロケールのコードページ、つまりシフト JIS か EUC です（HRLHLHEDBC0N；Object COBOL 4.1 の National Language Support）。`MOVE` が埋め、比較が補う全角の空白はコードページで決まります（HRLHLHEDBC0T、HRLHLHEDBC0Y）。また `MOVE` は 1 バイトの文字を対応する 2 バイトの文字に変えますが、その対応表はどのマニュアルにもありません。調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。
+
 `DISPLAY` は IBM の符号付き数値を、そのコンパイラの既定である `DISPSIGN(COMPAT)` と同じように表示します：小数点なしで、符号を最後の桁に含めるので、`-12.2` は `12K` になります。正の数がそのような文字を持つのはゾーン 10 進の場合だけです（`12B`）。ここではゾーン 10 進の数は常にそれを持ちますが、メインフレームでは、符号なしの数字がその集団項目に転記された後には持ちません。読みやすくするには、規則ファイルの `[run]` に `display-numbers = "readable"` を設定してください。これは GnuCOBOL の動作です。`-std=ibm`（`--rules GC,GC+IBM`）では `122-` と表示されます。
 
 規則 `run.byte-order` は、IBM の `COMP-5`、ポインタ、指標がバイトをどの順序で持つかを示します：最上位バイトが先の `big-endian`、または最下位バイトが先の `little-endian` です。IBM は、その Language Reference がすべての 2 進データについて述べているとおり `big-endian` です。cobc 3.2 は Intel と同じく `little-endian` で、`-std=ibm` でも同様です。Micro Focus についてはマニュアルがシステムに任せており、Windows に合わせて `little-endian` とします。`BINARY` と `COMP` は常に `big-endian` です。
@@ -385,6 +387,8 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 | `ALLOCATE`、`FREE` | ✔ `CHARACTERS` または `LINKAGE` のレベル 01 か 77 のレコード、`INITIALIZED`、`LOC 24` と `31`、`RETURNING` | ✔ `BASED` 項目の。小数部を持つ長さは不可 | IBM と同じ |
 | `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ 入れ子プログラムの `ENTRY` は不可 | ✔ 未知の名前は `NULL` になる | IBM と同じ |
 | Java | ✘ | ✘ | ✘ |
+
+Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` は拒否されます。その大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要です。
 
 アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。`INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
 
@@ -475,6 +479,7 @@ cobc がそこで行い、こちらでも同じようにしていること：
 
 - IBM について：1208 以外のすべての `ENCODING`、および国別のテキストについては 1200 以外；DBCS 文字を持つ項目；最初の要素の属性を伴う `NAMESPACE`；国別でない項目に対して `JSON PARSE` が持つ ASCII 以外の文字；`WITH DETAIL`；`VALIDATING`；コンパイラオプション `XMLPARSE(COMPAT)` と同じ動作の `XML PARSE`。
 - `XML PARSE` に対する整形式でない文書は、プログラムをエラーで終了させます。マニュアルにはわずかな例外のコードしかないためです：一致しない終了タグと、宣言されていない接頭辞のものです。これらは処理手続きに渡されます。
+- Micro Focus の XML 構文：`ORGANIZATION IS XML`、`XD`、`IDENTIFIED BY`、`IS ATTRIBUTE`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、およびそのようなファイルの `OPEN`、`READ`、`WRITE`、`REWRITE`、`DELETE`、`START`、`CLOSE`。構文解析はされますが、それを含むプログラムは拒否されます。そのページ（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHXMLS01 から HRLHLHXMLS17、および XML 構文拡張のガイド）には、構文、状態コード、読み取りの例が二つあります。値が要素や属性のテキストにどうなるか（空白、数値、符号、`<` や `&` のような文字）は書かれていません。`READ` が要素のない項目に何を残すか、何が切り捨てられるか、どの宣言と改行が書かれるか（`LINE ADVANCING`）、エンコーディングも書かれていません。`WRITE` の状態は書いた大きさなので、これらはすべて正確でなければなりません。`CHECK VALIDITY` にはスキーマが要り、ストリームは URL、パイプ、CGI でもありえます。レコードへのアクセスとプリプロセッサ `PREXML` についてのページは手元にありません。Net Express、Server Express、Object COBOL 4.1 にはこの構文がありません。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
 ### IBM のオブジェクト指向 COBOL
@@ -519,14 +524,18 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
 
 厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。ほかの方言の `FLAG` と `FLAGAS"S"` または `"E"` は拒否されます。
+文法だけでは分からないものは、プログラムのほかの部分から判断します：`READ` と `START` の分割キー（`RECORD KEY IS K = A B` の `K`。READ 形式 5、START 形式 2）、`CALL` が呼び出すプログラムとしての手続きポインタ（GUID-53ED6D97）、添字の中で指標名の `+` または `-` の後にあるデータ名（レベル 78 の定数は除く。HRLHLHCLANU045F002）、そして `FLAG"VSC2"` と `VSC2"3"` または `"4"`（既定）のとき、相対・索引・行順ではないファイルへの `WRITE` の `NOT INVALID KEY` と `END-WRITE` です。これらは形式 3 にしかありません（HRLHLHPDFC33IMG。形式 4 ではすべての方言にあります）。見出しを省略した手続き部（HRLHLHPDF602IMG）は、その前の語で報告します。これはプログラムのほかの部分の後にだけ認め、プログラムの終わりまで続きます。固定形式と可変形式では A 領域の語（段落名、節名または `DECLARATIVES`）から始まる場合だけです。そのため、文だけのもの（登録集原文など）はプログラムにならず、前の部が受け付けられなかったものを手続き部として試すこともありません。プログラム名の後の注記項、たとえば `PROGRAM-ID. P. THIS IS A COMMENT.`（HRLHLHPDFX05IMG。指令 `PROGID-COMMENT`、HRCDRHCDIR94）は、その最初の語で報告します。注記項は B 領域で `IS`、`AS` や属性の語ではない語から始まり、自由形式では行末まで、またはほかの段落や部を始める語の前まで（自由形式には A 領域がないため）、それ以外では次の A 領域の語の前まで続きます（Net Express 3.1、lrpdfx）。そのため、その後の A 領域の `REPLACE OFF.` は文のままです。機能名は `C01` から `C12` です（HRLHLHPDF205）。
+`FLAG"VSC2"` では `VSC2` のレベルが効きます（HRCDRHCDIR76。Object COBOL 4.1 の cyadir）：レベル 1 では、条件指定のない文の明示範囲符を報告します。たとえば `ON SIZE ERROR` のない `END-ADD` です。レベル 1 と 2 では `NOT` 付きの条件指定、`CLASS`、`SYMBOLIC CHARACTERS` も、レベル 1 では `EVALUATE` の `ALSO` も報告します。`END-IF`、`END-EVALUATE`、`END-PERFORM`、`END-SEARCH` はどのレベルでも使えます：これらの文が持つのは条件式であり（Net Express 3.1 の lrglos）、`AT END` や `ON SIZE ERROR` を例とする条件指定ではありません。また `IF` の構文図では `END-IF` に `VSC2` のアイコンがあります。レベル 4 はレベル 3 と同じです：Object COBOL 4.1 と Server Express 1.0 のそのページがそう述べており、予約語表でも両者の語は同じです。
 
 | | プログラムの動作を変えるもの |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`、およびそれらの `NO` 付きの形 |
+| Micro Focus | `ALTCOMMENT`、`APOST`、`ARITHMETIC`、`ASSIGN`、`CASE`、`CHECKDIV`、`COMP-5`、`CURRENCY-SIGN`、`DEFAULTBYTE`、`DIALECT`、`DPC-IN-SUBSCRIPT`、`FOLD-CALL-NAME`、`IBMCOMP`、`INTDATE`、`LANGLEVEL`、`MF`、`MFCOMMENT`、`NSYMBOL`、`ODOSLIDE`、`OPTIONAL-FILE`、`QUOTE`、`RECMODE`、`TRUNC`、`TRUNCCALLNAME`、`ZEROLENGTHFALSE`、およびそれらの `NO` 付きの形 |
 | GnuCOBOL | `DYNAMIC` または `EXTERNAL` を伴う `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus の `DIALECT"x"` は、その方言のページが挙げている指令を設定します（HRCDRHCDIR2P）。それぞれを単独で指定したかのように扱います。`DIALECT"MF"` と `DIALECT"ANS85"` は受け付けます。ほかの方言は拒否され、そのページの中でサポートされていない最初の指令を示します。`DIALECT"MF"` は指令を既定値に設定しますが、そのページには `NOTRUNCCALLNAME` も `NODPC-IN-SUBSCRIPT` もないため、この二つはそのままになります。
+- Visual COBOL 11.0 は `MFLEVEL` と `MF` を `LANGLEVEL` に、`MFCOMMENT` を `ALTCOMMENT` に、`MFSYNC` を `SYNC` に改名し、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` を `"ROCKET"` に改名しました。古い名前も引き続き使え、同じ動作をします（12.0 の Cumulative Changes 28 ページ "What was new in 11.0"）。新しい名前は古い名前として扱います。`SIGN"MF"` は `SIGN"ASCII"` です（HRCDRHCDIR61）。`FP-ROUNDING` のページ（HRCDRHCDIR8R）には値 `"MF"` がなく、`COPYSEARCH` はサポートしないので、どちらの名前でも拒否されたままです。
+- 12.0 で変わった `CHECKDIV"ILZERO"` と `TRUNC"ACU"` は拒否されます。前者は 12.0 のリリースノートにしかなく、マネージ COBOL 向けです（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。後者は `DIALECT"ACU"` が設定する指令（11.0 の GUID-04C1CFF2）とそのノートにしかなく、ノートは `MOVE` の受け取り側が `COMP-5` のときピクチャの桁数で切り捨てることしか述べていません。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページにはどちらの値もなく、12.0 のページはここにも amc.rocketsoftware.co.jp にもありません。
 - Micro Focus の `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：長さ 0 の二つの集団の間の比較、および長さ 0 の項目と表意定数の間の比較は、関係の種類を問わずすべて偽になります。
 - Micro Focus の `TRUNCCALLNAME"n"`（HRCDRHCDIR99）：`CALL` が呼び出すプログラムの名前は、リテラルでも項目の中でも `n` 文字に切り詰められます。同じソースの中のプログラムの名前も切り詰めるかどうかは、マニュアルに書かれていません：そのようなプログラムが、ほかの名前を切り詰めたものと同じ名前を持つ場合、または名前が、切り詰めた名前を収められる項目の中にある場合、その呼び出しは拒否されます。`n` 文字を超える名前の `CANCEL` と `ENTRY` は拒否されます。そのページは `CALL` が呼び出す名前についてしか述べていないからです。
 - Micro Focus の `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：`DECIMAL-POINT IS COMMA` のとき、`A(1,2)` のように添字の中の数字の間にあるコンマは小数点になります。その場合、添字は拒否されます。コンマの横に空白があれば、`A(1, 2)` のように区切り記号になります。

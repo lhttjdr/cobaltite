@@ -48,7 +48,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | Micro Focus COBOL | up to Net Express 5.1, Server Express (`MF:1` to `MF:12`) ⁶ | manual, in part ¹ | ◐ | ✔ | ✔ | – | ◐ the Language References of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, pages of that of Server Express 5.0, and other books of Object COBOL 4.1 and 4.1.20 and Server Express 1.0 and 2.0, from the Wayback Machine: see [reference](../reference/README.md) |
 | `MF` | Net Express 5.1 with WrapPacks, 6.0 (`MF:13` to `MF:15`) | manual, in part ¹ | ◐ | ◐ | ✔ | – | ✘ |
 | | Visual COBOL, Enterprise Developer up to 9.0 (`MF:16` to `MF:22`) | reserved words, manual, in part ¹ | ◐ | ◐ | ◐ | – | ◐ the Language References of 3.0 to 9.0, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) with pages of other books; none of 2.x: see [reference](../reference/README.md) |
-| | Visual COBOL, Enterprise Developer 10.0, 11.0 (`LANGLEVEL` 23, 24; taken as `MF:22`) ⁶ | manual, in part ¹ | ◐ | ◐ | ◐ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | Visual COBOL, Enterprise Developer 10.0, 11.0, 12.0 (`LANGLEVEL` 23, 24; taken as `MF:22`) ⁶ | reserved words, manual, in part ¹; release notes of 12.0 | ◐ | ◐ | ◐ | – | ✔ the Language References of 10.0 and 11.0, in Japanese: see [reference](../reference/README.md); release notes of 12.0: [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | nothing | ◐ | ✘ | ✘ | – | ◐ release notes |
@@ -95,7 +95,7 @@ added to each version. What came with an update is taken to be there from the st
 ⁶ The numbers are the levels of the directive `MFLEVEL` (`LANGLEVEL` since 11.0): 10 is COBOL 3.2, 11 Net
 Express 3.0, 12 Net Express 4.0 to 5.1, 16 Visual COBOL R3, 19 its 3.0 and 22 its 8.0.
 All are in [dialect-versions.md](dialect-versions.md). Levels 23 (10.0) and 24 (11.0)
-reserve the words of 22, as their tables are the same.
+reserve the words of 22, as their tables are the same; 12.0 adds no level (Cumulative Changes 12.0).
 
 ⁷ Those on which GnuCOBOL and the manual of IBM agree.
 
@@ -148,7 +148,9 @@ runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the 
 the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR,
 VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
 [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
-COMMON_PARSER, DEFINE and NESTED. Refused, with the reason: `FETCH` and `CLOSE` of a
+COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
+`SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
+Refused, with the reason: `FETCH` and `CLOSE` of a
 cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
 What else is open is in todo.md.
 
@@ -447,6 +449,16 @@ For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items ar
 characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
 For Micro Focus it is not known what it does.
 
+Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
+bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
+HRLHLHEDBC0O of Visual COBOL and Enterprise Developer 3.0 to 11.0). So records which have them are laid out, and
+can be moved and written as a whole. The items themselves are refused. Their characters are in the code page of
+the locale, Shift JIS or EUC (HRLHLHEDBC0N; National Language Support of Object COBOL 4.1). The code page
+decides the space of two bytes with which `MOVE` pads and comparisons fill in (HRLHLHEDBC0T, HRLHLHEDBC0Y). And
+`MOVE` turns characters of one byte into the characters of two bytes which match them, but no manual has that
+table. We looked in the Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express
+3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1.
+
 `DISPLAY` shows signed numbers of IBM as with `DISPSIGN(COMPAT)`, the default of its compiler:
 without a decimal point, and with the sign in the last digit, so that `-12.2` is `12K`. Positive
 numbers have such a letter only if they are zoned (`12B`). Here a zoned number always has it, on the
@@ -674,6 +686,12 @@ their bytes is that of `COMP-5` (see above).
 | `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
 | Java | ✘ | ✘ | ✘ |
 
+`USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` of Micro
+Focus are refused. No manual tells their size: neither the `USAGE` clause of Visual COBOL and Enterprise
+Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0. The pages on the routines
+`CBL_EVENT_OPEN` and the like are not among those we have. Their `OPEN`, `CLOSE`, `SET` and `WAIT` also need
+the threads of the run-time system.
+
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file. They are never given out twice, so a pointer to storage which is gone, such as the
 `LOCAL-STORAGE` of a program which has ended, one which was cancelled, or what `FREE` gave back, is an error where it is
@@ -822,6 +840,17 @@ These are refused, as it is not known what the compiler does:
 - A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
   codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
   not declared. These are given to the processing procedure.
+- The XML syntax of Micro Focus: `ORGANIZATION IS XML`, `XD`, `IDENTIFIED BY`, `IS ATTRIBUTE`, `COUNT IN`,
+  `NAMESPACE`, `PROCESSING-INSTRUCTION`, and `OPEN`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE`
+  of such files. It is parsed, but its programs are refused. Its pages (HRLHLHXMLS01 to HRLHLHXMLS17 and the
+  guide of the XML syntax extensions, in Visual COBOL and Enterprise Developer 3.0 to 11.0) give the syntax,
+  the status codes and two examples which read. They do not tell how a value becomes the text of an element or
+  attribute: spaces, numbers, signs, characters such as `<` and `&`. Nor do they tell what `READ` leaves in items
+  without an element, what is cut off, which declaration and new lines are written (`LINE ADVANCING`), or the
+  encoding. The status of a `WRITE` is the size of what is written, so all of that would have to be exact.
+  `CHECK VALIDITY` needs schemas, and the streams can be URLs, pipes and CGI. The pages on accessing the
+  records and on the preprocessor `PREXML` are not among those we have. Net Express, Server Express and Object
+  COBOL 4.1 do not have the syntax.
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
@@ -901,11 +930,13 @@ of directives where they are: one or more on a line, `&` at the start of a line 
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
 In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. `FLAG` of another dialect with `FLAGAS"S"` or `"E"` is refused.
+What the grammar cannot tell is found from the rest of the program: a split key (`K` of `RECORD KEY IS K = A B`) in `READ` and `START` (READ format 5, START format 2); a procedure pointer as the program of `CALL` (GUID-53ED6D97); a data name after `+` or `-` of an index name in a subscript, which a constant of level 78 is not (HRLHLHCLANU045F002); and, for `FLAG"VSC2"` with `VSC2"3"` or `"4"`, the default, `NOT INVALID KEY` and `END-WRITE` of a `WRITE` to a file which is not relative, indexed or line sequential, which only format 3 has (HRLHLHPDFC33IMG; format 4 has them for all). A procedure division without its header (HRLHLHPDF602IMG) is reported at the word before it; it is taken only after another part of the program, up to the end of the program, and in fixed and variable format only from a word in area A, the name of a paragraph or section or `DECLARATIVES`; so statements alone, as in a copybook, are no program, and what a division before it could not take is not tried as one. A comment entry after the program name, `PROGRAM-ID. P. THIS IS A COMMENT.` (HRLHLHPDFX05IMG; directive `PROGID-COMMENT`, HRCDRHCDIR94), is reported at its first word; it begins in area B with a word which is not `IS`, `AS` or one of the words of the attributes, and ends at the end of the line in free format, or before a word which starts another paragraph or division there, as free format has no area A, and before the next word in area A otherwise (Net Express 3.1, lrpdfx), so `REPLACE OFF.` in area A after it stays a statement. Function names are `C01` to `C12` (HRLHLHPDF205).
+With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object COBOL 4.1): at level 1 a scope terminator is reported in a statement which has no conditional phrase, as `END-ADD` without `ON SIZE ERROR`; at levels 1 and 2 also `NOT` phrases, `CLASS` and `SYMBOLIC CHARACTERS`, and `ALSO` of `EVALUATE` at level 1. `END-IF`, `END-EVALUATE`, `END-PERFORM` and `END-SEARCH` stay at every level: what these statements have are conditional expressions (lrglos of Net Express 3.1), not conditional phrases, whose examples are `AT END` and `ON SIZE ERROR`, and the diagram of `IF` has `END-IF` with the icon `VSC2`. Level 4 is the same as level 3: the page of Object COBOL 4.1 and Server Express 1.0 says so, and the table of reserved words has the same words for both.
 
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
+| Micro Focus | `ALTCOMMENT`, `APOST`, `ARITHMETIC`, `ASSIGN`, `CASE`, `CHECKDIV`, `COMP-5`, `CURRENCY-SIGN`, `DEFAULTBYTE`, `DIALECT`, `DPC-IN-SUBSCRIPT`, `FOLD-CALL-NAME`, `IBMCOMP`, `INTDATE`, `LANGLEVEL`, `MF`, `MFCOMMENT`, `NSYMBOL`, `ODOSLIDE`, `OPTIONAL-FILE`, `QUOTE`, `RECMODE`, `TRUNC`, `TRUNCCALLNAME`, `ZEROLENGTHFALSE`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -919,6 +950,16 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
   has neither `NOTRUNCCALLNAME` nor `NODPC-IN-SUBSCRIPT`, which then stay as they are.
+- Visual COBOL 11.0 renamed `MFLEVEL` and `MF` to `LANGLEVEL`, `MFCOMMENT` to `ALTCOMMENT` and `MFSYNC` to `SYNC`,
+  and the value `"MF"` to `"ROCKET"` in `ARITHMETIC`, `COPYSEARCH`, `DIALECT`, `FLAG`, `FP-ROUNDING`, `PERFORM-TYPE`
+  and `SIGN`; the old names still work and do the same ("What was new in 11.0", page 28 of the Cumulative Changes of
+  12.0). The new names are taken as the old ones. `SIGN"MF"` is `SIGN"ASCII"` (HRCDRHCDIR61). `FP-ROUNDING` has no
+  value `"MF"` on its page (HRCDRHCDIR8R) and `COPYSEARCH` is not supported, so these stay refused with either name.
+- `CHECKDIV"ILZERO"` and `TRUNC"ACU"`, which 12.0 changed, are refused. The first is only in the release notes of
+  12.0, for managed COBOL (a division by zero without `ON SIZE ERROR` gives 0). The second is only in what
+  `DIALECT"ACU"` sets (GUID-04C1CFF2 of 11.0) and in those notes, which tell only that a `MOVE` to `COMP-5` is cut
+  to the digits of the picture. The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
+  neither value; there are no pages of 12.0 here or at amc.rocketsoftware.co.jp.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an

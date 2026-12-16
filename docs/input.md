@@ -387,7 +387,10 @@ a BLOB, and `"directory/filename"` for a BFILE, split at the first `/`. NULL is 
 initialized, and needs no indicator (13-8). The other way round, a locator in `VALUES` or `WITH` gives the
 database the text of the CLOB, the bytes of the BLOB in hexadecimal, two upper-case digits each, or
 `directory/filename`, and NULL if it is not initialized. A host variable of `SQL-ROWID` keeps the text which an
-answer gives it in the same way.
+answer gives it in the same way. A block of PL/SQL, also one of dynamic SQL, sets a locator through the
+`sets` of its answer, as an OUT or IN OUT parameter, which the manual implies when it allows only IN for a
+locator written through the LOB Buffering Subsystem and not flushed (13-7); such a locator, and `SELECT` into
+a locator for which buffering is enabled, stop the run.
 
 The files of BFILEs are in the description of the input, by the alias of their `DIRECTORY` and their `FILENAME`
 as `LOB FILE SET` or `BFILENAME` give them, which must be the same, also in case:

@@ -292,6 +292,9 @@ pub enum UsageSize {
     CompX,
     /// Packed, without a sign.
     TwoDigitsPerByte,
+    /// Two bytes for each position of a picture of N, B, / and 0, as USAGE
+    /// NCHAR of Micro Focus.
+    TwoBytesEach,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -2525,6 +2525,8 @@ fn lobs_of_pro_cobol() {
     assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open).1.unwrap_err().contains("as a LOB is open"));
     let read_only = format!("{select} SQL{{LOB OPEN :A-CLOB}}. MOVE 1 TO AMT. SQL{{LOB WRITE :AMT FROM :BUF INTO :A-CLOB}}.");
     assert!(run(&clob, &read_only).1.unwrap_err().contains("is open READ ONLY"));
+    let buffered = format!("{select} SQL{{LOB ENABLE BUFFERING :A-CLOB}}. SQL{{SELECT C INTO :A-CLOB FROM T FOR UPDATE}}.");
+    assert!(run(&clob, &buffered).1.unwrap_err().contains("buffering is enabled for :A-CLOB, which it sets"));
     let chunk = format!("{select} SQL{{LOB DESCRIBE :A-CLOB GET CHUNKSIZE INTO :LEN}}.");
     assert!(run(&clob, &chunk).1.unwrap_err().contains("CHUNKSIZE is what the database chooses"));
     // What the precompiler finds.
@@ -2600,4 +2602,10 @@ fn dynamic_plsql_of_pro_cobol() {
     let procedure = "SQL{PREPARE S1 FROM 'BEGIN :V1 := :V2 + 1; END;'}. SQL{EXECUTE S1 USING :R, :P}.
         IF R = 6 DISPLAY 'MAPPED' END-IF. DISPLAY SQLCODE.";
     assert_eq!(run(toml, decl, procedure), ("MAPPED\n+0000000000\n".to_string(), Ok(0)));
+    // A locator which the block sets, as an OUT parameter, holds the LOB of the answer (13-7).
+    let decl = "01 C SQL-CLOB. 01 AMT PIC S9(9) COMP. 01 BUF PIC X(5).";
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"BEGIN GET_DOC(:D); END;\"\nsqlcode = 0\n[sql.sets]\n'D' = 'HELLO'\n";
+    let procedure = "SQL{ALLOCATE :C}. SQL{PREPARE S1 FROM 'BEGIN GET_DOC(:D); END;'}. SQL{EXECUTE S1 USING :C}.
+        MOVE 5 TO AMT. SQL{LOB READ :AMT FROM :C INTO :BUF}. DISPLAY BUF AMT.";
+    assert_eq!(run(toml, decl, procedure), ("HELLO+000000005\n".to_string(), Ok(0)));
 }

@@ -203,6 +203,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     pub(super) fn put_handle_value(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, cell: &Cell) -> Done<bool> {
         let Some(kind) = h.handle.filter(|k| k.is_lob() || *k == HandleKind::Rowid) else { return Ok(false) };
         let handle = self.allocated_handle(s, h, kind)?;
+        // SELECT into a locator for which buffering is enabled is an error, and so is a block of
+        // PL/SQL which sets one that was written through the buffers: such a locator may only be
+        // an IN parameter (13-7). That a block or procedure may set a locator at all, as an OUT
+        // or IN OUT parameter, is what this rule implies.
+        if let Some(locator) = self.session.locators.get(&handle) {
+            let is_select = words(&s.text).first().is_some_and(|w| w == "SELECT");
+            if locator.buffering && is_select || locator.unflushed {
+                return self.lob_error(s, &format!("buffering is enabled for {}, which it sets", h.name), "13-7");
+            }
+        }
         let value = match cell {
             Cell::Null => None,
             Cell::Value(v) => Some(v),

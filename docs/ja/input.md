@@ -224,7 +224,7 @@ rows = [["SMITH"]]
 
 ### Pro*COBOL の LOB
 
-`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` のロケータは `ALLOCATE` で空の LOB を得ます（13-5）。`SQL-BFILE` のロケータは、`LOB FILE SET` かほかの文がファイルを与えるまでファイルを持ちません（13-6）。そのようなホスト変数に LOB を取り出す文は、その答えから値を取ります：CLOB と NCLOB はテキスト、BLOB はテキストか `{ hex = "..." }`、BFILE は `"directory/filename"` で、最初の `/` で分けます。NULL は初期化されていないロケータで、標識変数は要りません（13-8）。逆に、`VALUES` や `WITH` にあるロケータは、CLOB のテキスト、BLOB のバイトの 16 進（1 バイトにつき大文字 2 桁）、または `directory/filename` をデータベースに渡し、初期化されていなければ NULL を渡します。`SQL-ROWID` のホスト変数も、同じように答えが与えたテキストを保持します。
+`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` のロケータは `ALLOCATE` で空の LOB を得ます（13-5）。`SQL-BFILE` のロケータは、`LOB FILE SET` かほかの文がファイルを与えるまでファイルを持ちません（13-6）。そのようなホスト変数に LOB を取り出す文は、その答えから値を取ります：CLOB と NCLOB はテキスト、BLOB はテキストか `{ hex = "..." }`、BFILE は `"directory/filename"` で、最初の `/` で分けます。NULL は初期化されていないロケータで、標識変数は要りません（13-8）。逆に、`VALUES` や `WITH` にあるロケータは、CLOB のテキスト、BLOB のバイトの 16 進（1 バイトにつき大文字 2 桁）、または `directory/filename` をデータベースに渡し、初期化されていなければ NULL を渡します。`SQL-ROWID` のホスト変数も、同じように答えが与えたテキストを保持します。PL/SQL ブロック（動的 SQL のものも）は、その答えの `sets` でロケータを OUT または IN OUT パラメータとして設定します。マニュアルは、LOB Buffering Subsystem で書かれて FLUSH されていないロケータは IN パラメータにしかできないとしており、ロケータが OUT パラメータになりうることを前提にしています（13-7）。そのようなロケータ、およびバッファリングが有効なロケータへの `SELECT` は実行を止めます。
 
 BFILE のファイルは入力の記述にあり、`LOB FILE SET` や `BFILENAME` が与える `DIRECTORY` の別名と `FILENAME` で探します。大文字と小文字も含めて同じでなければなりません：
 

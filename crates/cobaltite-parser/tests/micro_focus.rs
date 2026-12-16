@@ -163,6 +163,9 @@ fn comments_by_sequence_numbers_set() {
     assert_eq!(stops("      $SET CONSTANT NOMFCOMMENT \"X\"\n"), 1);
     assert_eq!(stops("      $SET DIALECT\"ANS85\"\n"), 2);
     assert_eq!(stops("      $SET DIALECT\"ANS85\" DIALECT\"MF\"\n"), 1);
+    // The names of Visual COBOL 11.0.
+    assert_eq!(stops("      $SET NOALTCOMMENT\n"), 2);
+    assert_eq!(stops("      $SET DIALECT\"ANS85\" DIALECT\"ROCKET\"\n"), 1);
 }
 
 /// A control character below the space in the first column makes a comment line too, as `*` does
