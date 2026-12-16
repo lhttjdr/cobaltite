@@ -1070,3 +1070,30 @@ fn explain_and_auditing_statements() {
     assert_eq!(nodes(&r, "commentStatement").len(), 2);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// Pro*COBOL: EXEC SQL VAR and ARRAYLEN (G 4-34 to 4-36, E-66, 6-12, 6-13).
+#[test]
+fn var_and_arraylen_of_pro_cobol() {
+    let r = free(&data("01 BONUS PIC S9(6)V99 DISPLAY SIGN LEADING SEPARATE OCCURS 100 TIMES.
+        01 MY-DIM PIC S9(9) COMP.
+        01 MY-LONG-VARCHAR.
+            05 UC-LEN PIC S9(9) COMP.
+            05 UC-ARR PIC X(6000).
+        01 BUFFER PIC X(8192).
+        01 NAME-FIELD PIC X(11).
+        01 RAW-NUM PIC X(200).
+        01 ONLY-BUF PIC X(512).
+        EXEC SQL VAR BONUS IS DISPLAY(8,2) END-EXEC.
+        EXEC SQL VAR MY-LONG-VARCHAR IS LONG VARCHAR(6000) END-EXEC.
+        EXEC SQL VAR BUFFER IS LONG RAW CONVBUFSZ IS (1024) END-EXEC.
+        EXEC SQL VAR NAME-FIELD IS STRING (11) END-EXEC.
+        EXEC SQL VAR RAW-NUM IS RAW (200) END-EXEC.
+        EXEC SQL VAR ONLY-BUF CONVBUFSZ (512) END-EXEC.
+        EXEC SQL ARRAYLEN BONUS (MY-DIM) END-EXEC.
+        EXEC SQL ARRAYLEN BONUS (MY-DIM) EXECUTE END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "varStatement").len(), 6);
+    assert_eq!(nodes(&r, "arraylenStatement").len(), 2);
+    assert_eq!(nodes(&r, "externalDataType"), ["DISPLAY", "LONG VARCHAR", "LONG RAW", "STRING", "RAW"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}

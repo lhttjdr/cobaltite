@@ -50,6 +50,8 @@ def sqlStatement =
     | callStatement
     | associateLocatorsStatement
     | allocateCursorStatement
+    | varStatement
+    | arraylenStatement
     | withSelectStatement
     
     | alterStatement
@@ -1016,6 +1018,60 @@ def withSelectStatement =
 
     where def cteName =  identifier  end
   end
+end
+
+# Pro*COBOL: host variable equivalencing (G 4-34 to 4-36, E-66).
+def varStatement =
+    VAR bareHostParameterName
+    ( IS externalDataType [ varTypeParameters ] [ varConvBuf ]
+    | varConvBuf
+    )
+    [unknown: --> eof]
+
+  where def varTypeParameters =
+      '(' numericLiteral [ ',' ( signedNumericLiteral | numericLiteral ) ] ')'
+  end
+
+  where def varConvBuf =
+      CONVBUFSZ [IS] '(' numericLiteral ')'
+  end
+end
+
+def externalDataType =
+    ( LONG RAW
+    | LONG VARCHAR
+    | LONG VARRAW
+    | DISPLAY TRAILING
+    | DISPLAY
+    | OVERPUNCH LEADING
+    | OVERPUNCH TRAILING
+    | UNSIGNED DISPLAY
+    | UNSIGNED
+    | CHARF
+    | CHARZ
+    | CHAR
+    | DATE
+    | DECIMAL
+    | FLOAT
+    | INTEGER
+    | LONG
+    | NUMBER
+    | RAW
+    | ROWID
+    | STRING
+    | VARCHAR2
+    | VARCHAR
+    | VARNUM
+    | VARRAW
+    )
+end
+
+# Pro*COBOL: the dimension of a host table which a PL/SQL block binds (G 6-12, 6-13).
+def arraylenStatement =
+    ARRAYLEN bareHostParameterName
+    '(' bareHostParameterName ')'
+    [ EXECUTE ]
+    [unknown: --> eof]
 end
 
 def describeStatement =

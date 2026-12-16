@@ -61,5 +61,26 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
             );
             p.refused.push((node, why));
         }
+        // "If DECLARE_SECTION=TRUE then you must have a Declare Section and you must place
+        // EXEC SQL VAR statements in the Declare Section" (Pro*COBOL Programmer's Guide 10.2, 4-34).
+        let mut inside = false;
+        let mut stack = vec![p.node.clone()];
+        while let Some(node) = stack.pop() {
+            if node.is_node_named("declareSectionStatement") {
+                inside = node.start_token().is_some_and(|t| t.text().eq_ignore_ascii_case("BEGIN"));
+                continue;
+            }
+            if node.is_node_named("execSQLStatement") && !inside {
+                if let Some(v) = crate::syntax::first_below(&node, "varStatement") {
+                    let text = crate::syntax::text_of(&v);
+                    let why = format!(
+                        "not supported: {text}, as with DECLARE_SECTION=YES EXEC SQL VAR has to be in a Declare Section \
+                         (Pro*COBOL Programmer's Guide 10.2, 4-34)"
+                    );
+                    p.refused.push((node.clone(), why));
+                }
+            }
+            stack.extend(node.children().into_iter().rev());
+        }
     }
 }

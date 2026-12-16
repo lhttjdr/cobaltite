@@ -33,9 +33,10 @@ reading the code.
 
 Precompiler options:
 
-1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE and UNSAFE_NULL are
-   taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with the
-   status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28). Not yet: VARCHAR (14-31), PICX (14-25),
+1. Done in part: MODE, END_OF_FETCH, CLOSE_ON_COMMIT, DECLARE_SECTION, DYNAMIC, TYPE_CODE, UNSAFE_NULL and VARCHAR
+   are taken from `--precompiler-option` and `precompiler-options` (see input.md), by the precedence of G 14-3, with
+   the status variables of MODE=ANSI and ANSI14 as Table 8-5 has them (G 8-28); VARCHAR makes a group of two items
+   at level 49 a VARCHAR (14-31, 4-21; see 5), and cannot be given inline. Not yet: PICX (14-25),
    SELECT_ERROR (14-27), NESTED (14-23), DBMS (14-13), ASSUME_SQLCODE (14-9, Table 8-6), DEFINE (14-14),
    COMMON_PARSER (11.1 and later); they are refused. With MODE=ANSI14 the manual says on 3-11 and 3-12 that COMMIT
    and ROLLBACK close all cursors, but Table 14-1 that CLOSE_ON_COMMIT is NO: they may be closed. With ANSI14, 8-2
@@ -52,14 +53,23 @@ Precompiler options:
 Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
-5. A group of two items at level 49 is always a VARCHAR; with the default VARCHAR=NO of Pro*COBOL it is a group of
-   two host variables (G 4-21, 14-31). With `PIC N` or `PIC G` it is refused. **run**
+5. Done: a group of two items at level 49 is a VARCHAR only with VARCHAR=YES; with the default VARCHAR=NO of
+   Pro*COBOL it is a group of two host variables (G 4-21, 14-31). A VARCHAR of `PIC N` or `PIC G` is refused.
 6. `SQL-CURSOR`, `SQL-CONTEXT`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`, `SQL-NCLOB`, `SQL-BFILE` are not usages
    (checked for SQL-CURSOR; G Table 4-6, 4-27, 6-23, 12-6, 13-5). **parse**
-7. `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are not understood (checked for VAR); VAR would also change how
-   the item is converted (G 4-34 to 4-36, E-66, 6-12). **parse, run**
-8. An indicator which is a group, for a host variable which is a group, is refused; so is one elementary indicator
-   table for a table of groups, or fewer indicators than items (G 4-20, 7-15). **run**
+7. Done in part: `EXEC SQL VAR x IS type` and `EXEC SQL ARRAYLEN` are understood (G 4-34 to 4-36, E-66, 6-12,
+   6-13). VAR changes how the item is converted: text which keeps or strips blanks, LOW-VALUE at the end of
+   `STRING` and `CHARZ`, raw bytes, the length field of `VARCHAR`/`VARRAW`/`LONG VARCHAR`/`LONG VARRAW`, the
+   scale of `DECIMAL` and `DISPLAY`, and the type code and length of ANSI dynamic SQL; ARRAYLEN sets how many
+   elements of a host table a statement uses. What is not there: a host table in a PL/SQL block, which is
+   what the manual has for ARRAYLEN (6-12, 6-13), is still refused (see 25); the check of all tables of
+   `EXECUTE ... USING` when one has `ARRAYLEN ... EXECUTE` (6-13) is not done; `DATE`, `NUMBER`, `VARNUM`
+   and `ROWID` keep the bytes as they are, as the description of the input has no such values (their internal
+   formats are in Table 4-3 on 4-4 and Table 4-13 on 4-38); `CONVBUFSZ` has no effect, as there is no
+   conversion between character sets. **run**
+8. Done: an indicator which is a group for a host group, one elementary indicator table for a table of groups,
+   and fewer indicators than the items of a group (G 4-20, 7-15); a shorter elementary indicator table for an
+   elementary host table is still refused.
 9. Done in part: a text longer than its host variable of characters is cut, with its length in the indicator, and
    `SQLWARN0` and `SQLWARN1` are 'W' (G 4-4, 4-19, 8-9). Without an indicator the program is refused when it happens: the
    manual says on 4-20 that this is an error with MODE=ORACLE, on 5-5 that there is no error but a warning, and on 7-4

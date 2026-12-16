@@ -6,10 +6,10 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, OracleSqlda};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, OracleSqlda};
 use cobaltite_runtime::{Decimal, Number, Repr};
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{Definition, ItemId, NotUnderstood, Target};
+use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, Target, Usage};
 
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
@@ -17,7 +17,7 @@ use crate::statements::{part, Context};
 use crate::syntax::{error, nodes, parts, text_of, unsupported, upper, Part, Result};
 use crate::*;
 
-pub use cobaltite_runtime::sql::{AreasUse, Occurrence, SqlOutcome};
+pub use cobaltite_runtime::sql::{AreasUse, ArrayLen, Occurrence, SqlOutcome};
 
 /// The statement, and its parts, as the interpreter and compiled programs both have them, with
 /// places in storage: see [`cobaltite_runtime::sql`].
@@ -239,6 +239,8 @@ impl Lowerer<'_> {
             "declareSectionStatement",
             "declareDatabaseStatement",
             "declareStatementStatement",
+            "varStatement",
+            "arraylenStatement",
         ];
         let words = upper(&s);
         let words = words.split_whitespace().collect::<Vec<_>>();
@@ -993,7 +995,7 @@ impl Lowerer<'_> {
                         HostValue::Item(place)
                     }
                 };
-                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None }))
+                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None }))
             }
             // The quotes can be left out (G E-32).
             "unquotedText" => Ok(SqlText::Literal(text_of(n))),
@@ -1006,6 +1008,211 @@ impl Lowerer<'_> {
         let name = part(s, "cursorName")?;
         let found = self.cursors.iter().position(|c| c.name == upper(&name));
         found.map_or_else(|| error(&name, format!("there is no DECLARE for the cursor {} in this source", upper(&name))), Ok)
+    }
+
+    /// EXEC SQL VAR and ARRAYLEN only tell the precompiler about host variables (Pro*COBOL
+    /// Programmer's Guide 10.2, 4-34 to 4-36, E-66, 6-12, 6-13).
+    pub fn host_declarations(&mut self, node: &Rc<Tree>) {
+        for c in node.children() {
+            match c.name().unwrap_or_default() {
+                "sourceUnit" => {}
+                "execSQLStatement" => {
+                    if let Some(v) = c.descendant(&["sqlStatement", "varStatement"]) {
+                        if let Err(e) = self.declare_var(&v) {
+                            self.fail(e);
+                        }
+                    } else if let Some(a) = c.descendant(&["sqlStatement", "arraylenStatement"]) {
+                        if let Err(e) = self.declare_arraylen(&a) {
+                            self.fail(e);
+                        }
+                    }
+                }
+                _ => self.host_declarations(&c),
+            }
+        }
+    }
+
+    fn declare_var(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() {
+            return error(s, format!("not supported: {}, as VAR is of Pro*COBOL", text_of(s)));
+        }
+        let name = part(s, "bareHostParameterName")?;
+        let (node, target) = self.host_item(&name)?;
+        let Definition::Item(id) = target.definition else { unreachable!("is an item") };
+        if self.item_is_national(&target) {
+            return error(&node, format!("not supported: VAR of {}, which is NCHAR (Pro*COBOL Programmer's Guide 10.2, 4-34)", text_of(&name)));
+        }
+        let Some(external) = self.external_of_var(s)? else { return Ok(()) };
+        if let Some(prefix) = external.kind.varying() {
+            let (_, l) = self.around(target.program).expect("it is this one or around it");
+            if let Some(size) = l.program.items[id].layout.map(|l| l.size) {
+                let least = prefix as u64 + 1;
+                if size < least {
+                    return error(&node, format!("not supported: VAR of {}, which has {size} bytes, as {} needs at least {least} (Pro*COBOL Programmer's Guide 10.2, 4-34)", text_of(&name), external.kind.name()));
+                }
+            }
+        }
+        self.sql_vars.insert((target.program, id), external);
+        Ok(())
+    }
+
+    /// The external datatype and parameters of an EXEC SQL VAR, or `None` if it has only
+    /// CONVBUFSZ, which changes no conversion here.
+    fn external_of_var(&self, s: &Rc<Tree>) -> Result<Option<VarType>> {
+        let Some(datatype) = s.child_named("externalDataType") else {
+            if let Some(cb) = s.child_named("varConvBuf") {
+                self.var_number(&cb, "CONVBUFSZ")?;
+                return Ok(None);
+            }
+            return unsupported(s);
+        };
+        let written = upper(&datatype).split_whitespace().collect::<Vec<_>>().join(" ");
+        let kind = match written.as_str() {
+            "CHAR" => ExternalType::Char,
+            "CHARF" => ExternalType::CharF,
+            "CHARZ" => ExternalType::CharZ,
+            "DATE" => ExternalType::Date,
+            "DECIMAL" => ExternalType::Decimal,
+            "DISPLAY" => ExternalType::Display,
+            "DISPLAY TRAILING" => ExternalType::DisplayTrailing,
+            "FLOAT" => ExternalType::Float,
+            "INTEGER" => ExternalType::Integer,
+            "LONG" => ExternalType::Long,
+            "LONG RAW" => ExternalType::LongRaw,
+            "LONG VARCHAR" => ExternalType::LongVarchar,
+            "LONG VARRAW" => ExternalType::LongVarraw,
+            "NUMBER" => ExternalType::Number,
+            "OVERPUNCH LEADING" => ExternalType::OverpunchLeading,
+            "OVERPUNCH TRAILING" => ExternalType::OverpunchTrailing,
+            "RAW" => ExternalType::Raw,
+            "ROWID" => ExternalType::Rowid,
+            "STRING" => ExternalType::String,
+            "UNSIGNED" => ExternalType::Unsigned,
+            "UNSIGNED DISPLAY" => ExternalType::UnsignedDisplay,
+            "VARCHAR" => ExternalType::Varchar,
+            "VARCHAR2" => ExternalType::Varchar2,
+            "VARNUM" => ExternalType::Varnum,
+            "VARRAW" => ExternalType::Varraw,
+            _ => return unsupported(&datatype),
+        };
+        let (mut length, mut precision, mut scale) = (None, None, None);
+        if let Some(p) = s.child_named("varTypeParameters") {
+            let inner = text_of(&p).trim().trim_start_matches('(').trim_end_matches(')').to_string();
+            match inner.split_once(',') {
+                Some((prec, sc)) => {
+                    let num = |t: &str, what: &str| -> Result<i64> {
+                        let t: String = t.chars().filter(|c| c.is_ascii_digit() || *c == '-' || *c == '+').collect();
+                        t.parse::<i64>().map_err(|_| crate::Error { position: crate::syntax::position(&p), text: format!("not supported: {what}, which has to be an integer: {}", text_of(&p)) })
+                    };
+                    precision = Some(num(prec, "the precision of VAR")?);
+                    scale = Some(num(sc, "the scale of VAR")?);
+                }
+                None => length = Some(self.var_number(&p, "the length of VAR")?),
+            }
+        }
+        let conv_buffer = match s.child_named("varConvBuf") {
+            Some(cb) => Some(self.var_number(&cb, "CONVBUFSZ")?),
+            None => None,
+        };
+        let needs_ps = matches!(
+            kind,
+            ExternalType::Decimal
+                | ExternalType::Display
+                | ExternalType::DisplayTrailing
+                | ExternalType::UnsignedDisplay
+                | ExternalType::OverpunchLeading
+                | ExternalType::OverpunchTrailing
+        );
+        if needs_ps {
+            let (Some(p), Some(sc)) = (precision, scale) else {
+                return error(s, format!("not supported: {}, as {} needs a precision and a scale (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s), kind.name()));
+            };
+            if !(1..=99).contains(&p) || !(-84..=99).contains(&sc) {
+                return error(s, format!("not supported: {}, as its precision has to be from 1 to 99 and its scale from -84 to 99 (Pro*COBOL Programmer's Guide 10.2, 4-34)", text_of(s)));
+            }
+        } else if precision.is_some() || scale.is_some() {
+            return error(s, format!("not supported: {}, as a precision and a scale are only for DECIMAL and DISPLAY (Pro*COBOL Programmer's Guide 10.2, 4-34)", text_of(s)));
+        }
+        if let Some(n) = length {
+            let no_length = matches!(
+                kind,
+                ExternalType::Date
+                    | ExternalType::Decimal
+                    | ExternalType::Display
+                    | ExternalType::DisplayTrailing
+                    | ExternalType::Number
+                    | ExternalType::OverpunchLeading
+                    | ExternalType::OverpunchTrailing
+                    | ExternalType::Rowid
+                    | ExternalType::UnsignedDisplay
+                    | ExternalType::Varnum
+            );
+            if no_length {
+                return error(s, format!("not supported: {}, as {} has no length (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s), kind.name()));
+            }
+            if n == 0 {
+                return error(s, format!("not supported: {}, as its length has to be more than 0", text_of(s)));
+            }
+            if kind == ExternalType::Float && !matches!(n, 4 | 8) {
+                return error(s, format!("not supported: {}, as the length of FLOAT has to be 4 or 8 (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s)));
+            }
+        }
+        Ok(Some(VarType { kind, length, precision, scale, conv_buffer }))
+    }
+
+    fn var_number(&self, node: &Rc<Tree>, what: &str) -> Result<u64> {
+        let n = self.var_number_signed(node, what)?;
+        u64::try_from(n).map_err(|_| crate::Error { position: crate::syntax::position(node), text: format!("not supported: {what}, which has to be more than 0: {}", text_of(node)) })
+    }
+
+    fn var_number_signed(&self, node: &Rc<Tree>, what: &str) -> Result<i64> {
+        let text: String = text_of(node).chars().filter(|c| c.is_ascii_digit() || *c == '-' || *c == '+').collect();
+        text.parse::<i64>().map_err(|_| crate::Error { position: crate::syntax::position(node), text: format!("not supported: {what}, which has to be an integer: {}", text_of(node)) })
+    }
+
+    fn item_is_national(&self, target: &Target) -> bool {
+        let Some((_, l)) = self.around(target.program) else { return false };
+        let Definition::Item(id) = target.definition else { return false };
+        fn national(items: &[DataItem], id: ItemId) -> bool {
+            let item = &items[id];
+            item.national_group
+                || item.usage == Usage::National
+                || item.picture.as_ref().is_some_and(|p| p.is_national())
+                || item.children.iter().any(|&c| national(items, c))
+        }
+        national(&l.program.items, id)
+    }
+
+    fn declare_arraylen(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() {
+            return error(s, format!("not supported: {}, as ARRAYLEN is of Pro*COBOL", text_of(s)));
+        }
+        let names = s.children_named("bareHostParameterName");
+        let [table_name, dim_name] = names.as_slice() else { return unsupported(s) };
+        let (h_node, h_target) = self.host_item(table_name)?;
+        let Definition::Item(hid) = h_target.definition else { unreachable!("is an item") };
+        let Some((_, l)) = self.around(h_target.program) else {
+            return crate::nested::elsewhere(&h_node);
+        };
+        if l.program.items[hid].occurs.is_none() {
+            return error(&h_node, format!("not supported: {}, as ARRAYLEN is for a host table (Pro*COBOL Programmer's Guide 10.2, 6-12)", text_of(&table_name)));
+        }
+        let (d_node, d_target) = self.host_item(dim_name)?;
+        let place = self.place_in(Some(d_target), &d_node, Vec::new())?;
+        if !(matches!(&*place.kind, Kind::Number(n) if n.scale == 0) && place.size == 4) {
+            return error(&d_node, format!("not supported: {}, as the dimension of ARRAYLEN has to be a 4-byte integer host variable (Pro*COBOL Programmer's Guide 10.2, 6-12)", text_of(dim_name)));
+        }
+        let execute = upper(s).split_whitespace().any(|w| w == "EXECUTE");
+        self.arraylens.insert((h_target.program, hid), (d_target, d_node, execute));
+        Ok(())
+    }
+
+    fn external_for(&self, program: ProgramId, id: ItemId) -> Option<VarType> {
+        self.outwards().find_map(|l| l.sql_vars.get(&(program, id)).cloned())
+    }
+
+    fn arraylen_for(&self, program: ProgramId, id: ItemId) -> Option<(Target, Rc<Tree>, bool)> {
+        self.outwards().find_map(|l| l.arraylens.get(&(program, id)).cloned())
     }
 
     /// The declarations can be anywhere in the program.
@@ -1063,7 +1270,7 @@ impl Lowerer<'_> {
         let query = part(d, "queryExpression")?;
         let mut names = Vec::new();
         host_names(&query, &mut names);
-        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None };
+        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
@@ -1233,14 +1440,23 @@ impl Lowerer<'_> {
         let items = &l.program.items;
         let &[length, text] = &items[id].children[..] else { return Ok(None) };
         // PIC X(n) VARYING of Pro*COBOL makes them at level 05 under an item of level 01 or 77 (G 4-21).
-        let is_varchar = |i: ItemId| items[i].level == 49 || items[i].is_varying_part();
-        if !is_varchar(length) || !is_varchar(text) {
+        // The implicit form of two items at level 49 is a VARCHAR only with VARCHAR=YES, or for
+        // another precompiler than Pro*COBOL (G 4-21, 14-31).
+        let varying_clause = items[length].is_varying_part() && items[text].is_varying_part();
+        let implicit = items[length].level == 49
+            && items[text].level == 49
+            && items[id].level <= 48
+            && (self.oracle.is_none() || self.oracle.is_some_and(|o| o.varchar));
+        if !varying_clause && !implicit {
             return Ok(None);
         }
         let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
             (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
+            (Kind::Number(_), k) if k.is_national() || *k == Kind::Dbcs => {
+                error(name, format!("not supported: {}, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)", text_of(name)))
+            }
             _ => unsupported(name),
         }
     }
@@ -1254,40 +1470,115 @@ impl Lowerer<'_> {
             _ => part(spec, "hostParameterName")?,
         };
         let (node, target) = self.host_item(&name)?;
+        let Definition::Item(main_id) = target.definition else { unreachable!("is an item") };
+        let (_, main_l) = self.around(target.program).expect("it is this one or around it");
+        let main_is_group = main_l.program.items[main_id].is_group();
+        let main_is_table = main_l.program.items[main_id].occurs.is_some();
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
         let Some(indicator) = spec.child_named("indicator") else {
-            return Ok(out.into_iter().map(|(name, value, occurs)| Host { name, value, indicator: None, occurs }).collect());
+            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
+        let (_, ind_l) = self.around(target.program).expect("it is this one or around it");
+        let ind_is_group = ind_l.program.items[id].is_group();
+        let ind_is_table = ind_l.program.items[id].occurs.is_some();
         let checked = |place: Place| match &*place.kind {
             Kind::Number(n) if n.scale == 0 && n.signed => Ok(place),
             _ => error(&indicator, format!("{} cannot be an indicator", place.name)),
         };
+        let host_of = |e: Expanded, indicator: Option<Place>| Host {
+            name: e.name,
+            value: e.value,
+            indicator,
+            occurs: e.occurs,
+            external: e.external,
+            arraylen: e.arraylen,
+        };
+        if main_is_group && ind_is_group {
+            // A group of indicators for a group, whose nullable fields are the first ones
+            // (Pro*COBOL Programmer's Guide 10.2, 4-20, 7-15).
+            let all = self.expanded(&indicator, &node, target, &host_name(&indicator))?;
+            if all.len() > out.len() {
+                let (text, n, m) = (text_of(spec), out.len(), all.len());
+                return error(spec, format!("not supported: {text}, as it has {n} host variables, but {m} indicators"));
+            }
+            let mut inds = Vec::with_capacity(all.len());
+            for ind in all {
+                let HostValue::Item(p) = ind.value else {
+                    return error(spec, format!("not supported: {}, as its indicator {} is not one item", text_of(spec), ind.name));
+                };
+                inds.push((checked(p)?, ind.occurs));
+            }
+            return out
+                .into_iter()
+                .enumerate()
+                .map(|(i, e)| match inds.get(i) {
+                    Some((p, occ)) if e.occurs.is_some() == occ.is_some() && e.occurs <= *occ => Ok(host_of(e, Some(p.clone()))),
+                    Some(_) => error(spec, format!("{} must be a table of indicators which is as long as {}", host_name(&indicator), e.name)),
+                    None => Ok(host_of(e, None)),
+                })
+                .collect();
+        }
+        if main_is_group && main_is_table && ind_is_table && !ind_is_group {
+            // One elementary indicator table for a table of groups (G 7-15).
+            let all = self.expanded(&indicator, &node, target, &host_name(&indicator))?;
+            let [ind] = all.as_slice() else {
+                return error(&indicator, format!("not supported: {}, as it is not one elementary indicator table", text_of(&indicator)));
+            };
+            let HostValue::Item(p) = &ind.value else { return error(&indicator, format!("{} is not an indicator", text_of(&indicator))) };
+            let place = checked(p.clone())?;
+            let occ = ind.occurs;
+            return out
+                .into_iter()
+                .map(|e| {
+                    if e.occurs.is_some() && e.occurs <= occ {
+                        Ok(host_of(e, Some(place.clone())))
+                    } else {
+                        error(spec, format!("{} must be a table of indicators which is as long as {}", host_name(&indicator), e.name))
+                    }
+                })
+                .collect();
+        }
         // Tables have tables of indicators, in the same order.
-        if out.iter().any(|o| o.2.is_some()) {
+        if out.iter().any(|o| o.occurs.is_some()) {
             let all = self.expanded(&indicator, &node, target, &host_name(&indicator))?;
             if all.len() != out.len() {
                 let (text, n, m) = (text_of(spec), out.len(), all.len());
                 return error(spec, format!("not supported: {text}, as it has {n} host variables, but {m} indicators"));
             }
-            let one = |((name, value, occurs), (indicator, i, n)): (Expanded, Expanded)| match i {
-                HostValue::Item(p) if occurs.is_some() == n.is_some() && occurs <= n => {
-                    Ok(Host { name, value, indicator: Some(checked(p)?), occurs })
-                }
-                _ => error(spec, format!("{indicator} must be a table of indicators which is as long as {name}")),
+            let one = |(main, ind): (Expanded, Expanded)| match ind.value {
+                HostValue::Item(p) if main.occurs.is_some() == ind.occurs.is_some() && main.occurs <= ind.occurs => Ok(host_of(main, Some(checked(p)?))),
+                _ => error(spec, format!("{} must be a table of indicators which is as long as {}", ind.name, main.name)),
             };
             return out.into_iter().zip(all).map(one).collect();
         }
-        let is_table = self.around(target.program).is_some_and(|(_, l)| l.program.items[id].occurs.is_some());
-        let one = |(i, (name, value, occurs))| {
+        let is_table = ind_l.program.items[id].occurs.is_some();
+        let one = |(i, e): (usize, Expanded)| {
             let subscripts = if is_table { vec![Expression::Number(Decimal::new(i as i128 + 1, 0))] } else { Vec::new() };
             let place = self.place_in(Some(target), &node, subscripts)?;
             // Only the first ones have an indicator if the table is shorter.
             let has_one = if is_table { place.subscripts.iter().all(|s| (i as u64) < s.max) } else { i == 0 };
-            Ok(Host { name, value, indicator: if has_one { Some(checked(place)?) } else { None }, occurs })
+            Ok(host_of(e, if has_one { Some(checked(place)?) } else { None }))
         };
         out.into_iter().enumerate().map(one).collect()
+    }
+
+    /// A group which EXEC SQL VAR makes a VARCHAR or VARRAW: the first item is the length
+    /// and the second the string (G 4-35).
+    fn varying_var(&self, name: &Rc<Tree>, item: Target, id: ItemId, is_table: bool) -> Result<Option<HostValue>> {
+        let Some((_, l)) = self.around(item.program) else { return Ok(None) };
+        let items = &l.program.items;
+        let &[length, text] = &items[id].children[..] else { return Ok(None) };
+        if items[length].is_group() || items[text].is_group() || items[length].redefines.is_some() || items[text].redefines.is_some() {
+            return Ok(None);
+        }
+        let place = |i: ItemId| self.place_in(Some(Target { definition: Definition::Item(i), ..item }), name, first(is_table));
+        let (length, text) = (place(length)?, place(text)?);
+        match (&*length.kind, &*text.kind) {
+            (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
+            _ => Ok(None),
+        }
     }
 
     /// The name and the place of a host variable, or of those in a structure, and how
@@ -1301,17 +1592,53 @@ impl Lowerer<'_> {
             Some(_) => Ok(l.tables(i)?.last().map(|t| t.2)),
             None => Ok(None),
         };
-        let value = |i: ItemId, is_table: bool| {
+        let value = |i: ItemId, is_table: bool| -> Result<Option<HostValue>> {
             let target = Target { definition: Definition::Item(i), ..target };
+            if let Some(e) = self.external_for(target.program, i) {
+                if items[i].is_group() {
+                    if e.kind.varying().is_some() {
+                        if let Some(v) = self.varying_var(node, target, i, is_table)? {
+                            return Ok(Some(v));
+                        }
+                        return error(node, format!("not supported: {written}, as VAR gives it {}, which needs a length field and a text field", e.kind.name()));
+                    }
+                    if let Some(v) = self.varchar(node, target, is_table)? {
+                        return Ok(Some(v));
+                    }
+                    // The group as it is: VAR gives its bytes their external datatype.
+                    return Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?)));
+                }
+            }
             match self.varchar(node, target, is_table)? {
                 Some(v) => Ok(Some(v)),
                 None if items[i].is_group() => Ok(None),
                 None => Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?))),
             }
         };
+        let arraylen = |i: ItemId, all: Option<u64>, parent: Option<ItemId>| -> Result<Option<ArrayLen<Place>>> {
+            if all.is_none() {
+                return Ok(None);
+            }
+            let declared = self
+                .arraylen_for(target.program, i)
+                .or_else(|| parent.and_then(|p| self.arraylen_for(target.program, p)));
+            match declared {
+                Some((dim_target, dim_node, execute)) => {
+                    let dimension = self.place_in(Some(dim_target), &dim_node, Vec::new())?;
+                    Ok(Some(ArrayLen { dimension, execute }))
+                }
+                None => Ok(None),
+            }
+        };
         let all = occurs(id)?;
         if let Some(v) = value(id, all.is_some())? {
-            return Ok(vec![(written.to_string(), v, all)]);
+            return Ok(vec![Expanded {
+                name: written.to_string(),
+                value: v,
+                occurs: all,
+                external: self.external_for(target.program, id),
+                arraylen: arraylen(id, all, None)?,
+            }]);
         }
         let mut out = Vec::new();
         for &c in items[id].children.iter().filter(|&&c| items[c].redefines.is_none()) {
@@ -1320,7 +1647,14 @@ impl Lowerer<'_> {
             let Some(v) = one else {
                 return error(spec, format!("not supported: {written}, as it has groups in it, or a table in a table"));
             };
-            out.push((format!("{written}.{}", items[c].name.as_deref().unwrap_or("FILLER")), v, all.or(own)));
+            let occ = all.or(own);
+            out.push(Expanded {
+                name: format!("{written}.{}", items[c].name.as_deref().unwrap_or("FILLER")),
+                value: v,
+                occurs: occ,
+                external: self.external_for(target.program, c),
+                arraylen: arraylen(c, occ, Some(id))?,
+            });
         }
         Ok(out)
     }
@@ -1476,7 +1810,13 @@ fn host_name(spec: &Rc<Tree>) -> String {
 }
 
 /// See [`Host`].
-type Expanded = (String, HostValue, Option<u64>);
+struct Expanded {
+    name: String,
+    value: HostValue,
+    occurs: Option<u64>,
+    external: Option<VarType>,
+    arraylen: Option<ArrayLen<Place>>,
+}
 
 /// The subscripts of the first one in a table.
 fn first(is_table: bool) -> Vec<Expression> {
