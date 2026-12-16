@@ -425,7 +425,7 @@ impl<'a> Gen<'a> {
         if !self.programs[self.program].ebcdic {
             return self.bytes_global(name);
         }
-        let ebcdic: Vec<u8> = name.iter().map(|b| cobaltite_runtime::charset::to_ebcdic(*b).expect("the IR gives names of ASCII")).collect();
+        let ebcdic: Vec<u8> = name.iter().map(|b| cobaltite_runtime::charset::to_ebcdic(*b)).collect();
         self.bytes_global(&ebcdic)
     }
 

@@ -30,10 +30,10 @@ impl Named for ProgramMeta {
 }
 
 /// The name of a program, as the interpreter takes it from an item: with EBCDIC it is converted
-/// to ASCII (prnals 8.11 of Server Express 2.0), or why it cannot be.
-pub(crate) unsafe fn name_in(ptr: *const u8, len: u64) -> Result<String, String> {
-    let name = statements::written(bytes(ptr, len), "CALL")?;
-    Ok(String::from_utf8_lossy(&name).trim_matches([' ', '\0']).to_string())
+/// to ASCII (prnals 8.11 of Server Express 2.0).
+pub(crate) unsafe fn name_in(ptr: *const u8, len: u64) -> String {
+    let name = statements::written(bytes(ptr, len));
+    String::from_utf8_lossy(&name).trim_matches([' ', '\0']).to_string()
 }
 
 impl Ctx {
@@ -142,14 +142,14 @@ impl Ctx {
 /// several programs ends the run.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> i32 {
-    let name = name_in(name, len).unwrap_or_else(|t| ctx.fail(&t));
+    let name = name_in(name, len);
     ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
 }
 
 /// A CALL without ON EXCEPTION of a program which is not there.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64) -> ! {
-    let name = name_in(name, len).unwrap_or_else(|t| ctx.fail(&t));
+    let name = name_in(name, len);
     ctx.fail(&statements::no_program(&name))
 }
 

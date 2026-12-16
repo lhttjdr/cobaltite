@@ -257,7 +257,7 @@ pub extern "C" fn cbl_forget_copy(ctx: &mut Ctx, ptr: *const u8, len: u64) {
 /// interpreter's `address_of_program`. `is_dynamic`: whether the program is loaded for it.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> u64 {
-    let name = crate::programs::name_in(name, len).unwrap_or_else(|t| ctx.fail(&t));
+    let name = crate::programs::name_in(name, len);
     let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
     let is_described = found.is_none() && ctx.is_described(caller, &name);
     let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers();

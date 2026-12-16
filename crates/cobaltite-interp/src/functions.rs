@@ -224,7 +224,7 @@ impl Machine<'_> {
     /// and so does the end of the input.
     pub(crate) fn pause(&mut self, text: &Operand) -> Result1<()> {
         let text = self.displayed(text)?;
-        let mut text = statements::written(&text, "STOP").map_err(Problem::Text)?;
+        let mut text = statements::written(&text);
         text.push(b'\n');
         if self.uses_screen() && self.has_screens_of_gnucobol() {
             return Err(Problem::Text("not supported: STOP with a literal while the screen is used, as it was not measured".into()));

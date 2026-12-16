@@ -995,7 +995,7 @@ pub unsafe extern "C" fn cbl_display_constant(ctx: *mut Ctx, id: u32) {
 pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: bool, to_errors: bool) {
     let ctx = &mut *ctx;
     let text = std::mem::take(&mut ctx.shown);
-    let mut text = statements::written(&text, "DISPLAY").unwrap_or_else(|t| ctx.fail(&t));
+    let mut text = statements::written(&text);
     if newline {
         text.push(b'\n');
     }
@@ -1016,7 +1016,7 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: b
 pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     let ctx = &mut *ctx;
     let text = std::mem::take(&mut ctx.shown);
-    let mut text = statements::written(&text, "STOP").unwrap_or_else(|t| ctx.fail(&t));
+    let mut text = statements::written(&text);
     text.push(b'\n');
     if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
         ctx.fail("not supported: STOP with a literal while the screen is used, as it was not measured");

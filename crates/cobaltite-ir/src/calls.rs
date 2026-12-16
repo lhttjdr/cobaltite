@@ -302,10 +302,7 @@ impl Lowerer<'_> {
             },
             // A literal is the name itself, in ASCII as on the system; an item is converted when
             // the program runs (prnals 8.11 of Server Express 2.0).
-            Operand::Text(t) if self.is_ebcdic() => match t.iter().map(|b| cobaltite_runtime::charset::to_ascii(*b)).collect() {
-                Some(t) => Ok(Operand::Text(t)),
-                None => error(node, "not supported: a name of a program with characters which are not converted to ASCII (CHARSET\"EBCDIC\")"),
-            },
+            Operand::Text(t) if self.is_ebcdic() => Ok(Operand::Text(t.iter().map(|b| cobaltite_runtime::charset::to_ascii(*b)).collect())),
             Operand::Item(_) | Operand::Text(_) => Ok(name),
             _ => unsupported(node),
         }

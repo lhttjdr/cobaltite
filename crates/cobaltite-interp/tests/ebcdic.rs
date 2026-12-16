@@ -26,6 +26,10 @@ fn source(options: &str, data: &str, procedure: &str, after: &str) -> String {
 
 /// What the programs show with this input, or how they fail.
 fn shown(source: &str, input: &[u8]) -> String {
+    String::from_utf8(shown_bytes(source, input)).unwrap()
+}
+
+fn shown_bytes(source: &str, input: &[u8]) -> Vec<u8> {
     let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
     let mut out = Vec::new();
     let world = World { input: &mut &input[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
@@ -33,7 +37,7 @@ fn shown(source: &str, input: &[u8]) -> String {
         Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
         other => other.map(|_| ()).unwrap(),
     }
-    String::from_utf8(out).unwrap()
+    out
 }
 
 #[track_caller]
@@ -79,26 +83,22 @@ fn order_of_ebcdic() {
     assert_eq!(shown(&source("CHARSET\"ASCII\"", data, procedure, ""), b""), "ASCII\nCLASSES\n");
 }
 
-/// ACCEPT converts the line from ASCII, also for a number; a character which is not converted
-/// is refused.
+/// ACCEPT converts the line from ASCII, also for a number. Beyond ASCII it is the code page 437
+/// (8.11 of prnals): its "é", 0x82, is X"51" in CCSID 37, and DISPLAY gives it back.
 #[test]
 fn accept() {
     let data = "01 T PIC X(4).\n01 N PIC 9(3).\n01 Y REDEFINES N PIC X(3).";
-    let procedure = "    ACCEPT T\n    IF T = X'C1C24040' DISPLAY 'CONVERTED' END-IF\n    ACCEPT N\n    IF Y = X'F0F4F2' DISPLAY 'NUMBER' END-IF\n    DISPLAY T N\n    ACCEPT T";
-    assert_eq!(
-        shown(&source(EBCDIC, data, procedure, ""), "AB\n042\n\u{e9}\n".as_bytes()),
-        "CONVERTED\nNUMBER\nAB  042\nnot supported: ACCEPT with the byte X\"C3\", as only the characters of ASCII 0x00 to 0x7F are converted to and from EBCDIC (CHARSET\"EBCDIC\")"
-    );
+    let procedure = "    ACCEPT T\n    IF T = X'C1C24040' DISPLAY 'CONVERTED' END-IF\n    ACCEPT N\n    IF Y = X'F0F4F2' DISPLAY 'NUMBER' END-IF\n    DISPLAY T N\n\
+                     \x20   ACCEPT T\n    IF T = X'51404040' DISPLAY 'BEYOND ASCII' END-IF\n    DISPLAY T";
+    assert_eq!(shown_bytes(&source(EBCDIC, data, procedure, ""), b"AB\n042\n\x82\n"), b"CONVERTED\nNUMBER\nAB  042\nBEYOND ASCII\n\x82   \n");
 }
 
-/// What DISPLAY cannot convert yet is refused, not shown as it is.
+/// DISPLAY converts all bytes, also those which are no characters of ASCII: X"41" of CCSID 37
+/// is 0xFF of the code page 437.
 #[test]
 fn display_of_other_bytes() {
     let procedure = "    MOVE X'C141' TO T\n    DISPLAY T";
-    assert_eq!(
-        shown(&source(EBCDIC, "01 T PIC X(2).", procedure, ""), b""),
-        "not supported: DISPLAY with the byte X\"41\", as only the characters of ASCII 0x00 to 0x7F are converted to and from EBCDIC (CHARSET\"EBCDIC\")"
-    );
+    assert_eq!(shown_bytes(&source(EBCDIC, "01 T PIC X(2).", procedure, ""), b""), b"A\xFF\n");
 }
 
 /// The name of a program in an item is converted to ASCII for CALL and CANCEL; a literal is the
@@ -115,6 +115,7 @@ fn names_of_programs() {
 fn not_yet() {
     let with = |data: &str, procedure: &str| source(EBCDIC, data, procedure, "");
     refused(&with("01 E PIC -9(3).", "    DISPLAY E"), "not supported: edited items with CHARSET\"EBCDIC\"");
+    refused(&with("01 T PIC X(3).", "    MOVE '\u{e9}' TO T"), "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY FUNCTION UPPER-CASE(T)"), "not supported: intrinsic functions with CHARSET\"EBCDIC\"");
     refused(&with("01 T PIC X(3).", "    DISPLAY 'HOME' UPON ENVIRONMENT-NAME"), "not supported: ACCEPT and DISPLAY other than those of the standard with CHARSET\"EBCDIC\"");
     // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC.

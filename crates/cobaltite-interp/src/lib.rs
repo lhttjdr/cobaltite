@@ -609,7 +609,7 @@ impl<'a> Machine<'a> {
         let bytes = self.characters(name, 1)?;
         // A literal is in ASCII already; an item is converted (prnals 8.11 of Server Express 2.0).
         let bytes = match name {
-            Operand::Item(_) => statements::written(&bytes, "CALL").map_err(Problem::Text)?,
+            Operand::Item(_) => statements::written(&bytes),
             _ => bytes,
         };
         Ok(String::from_utf8_lossy(&bytes).trim_matches([' ', '\0']).to_string())
@@ -1033,7 +1033,7 @@ impl<'a> Machine<'a> {
                 for i in items {
                     text.extend(self.displayed(i)?);
                 }
-                let mut text = statements::written(&text, "DISPLAY").map_err(Problem::Text)?;
+                let mut text = statements::written(&text);
                 if *newline {
                     text.push(b'\n');
                 }

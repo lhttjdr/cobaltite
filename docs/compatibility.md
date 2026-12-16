@@ -996,8 +996,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   (HHDATHCONF03 of Visual COBOL 8.0). The table is that of IBM CDRA for them, package `002501B5`, the files
   `01B50025.S-RC-D` and `002501B5.S-RC-D`, variant `S-RC-D` (round trip, the default of CDRA), from `cdctables.zip`
   of IBM, downloaded 2026-12-17 (the SHA-256 are in [reference](../reference/README.md) and in
-  [charset.rs](../crates/cobaltite-runtime/src/charset.rs)). So far only its ASCII half, 0x00 to 0x7F, is used, and
-  `DISPLAY` or `ACCEPT` of another byte is refused when it happens.
+  [charset.rs](../crates/cobaltite-runtime/src/charset.rs)). The two tables are inverse to each other, so all 256 bytes are
+  converted and come back as they were; "ASCII" beyond 0x7F is the code page 437, which the manual names (8.11). A
+  literal with characters beyond ASCII is refused, as the manual takes the source in that code page, and which of its
+  characters those of the source in UTF-8 are is not known here.
   - Literals, figurative constants, `VALUE`s and what the runtime makes, as spaces for padding and the digits of
     numbers, are EBCDIC: `"A"` is `X"C1"`, `SPACE` `X"40"`, `ZERO` `X"F0"`. A hexadecimal literal is the bytes it gives.
   - Zoned numbers have the digits `X"F0"` to `X"F9"` and the sign in a digit as on the mainframe: `X"C0"` to `X"C9"`

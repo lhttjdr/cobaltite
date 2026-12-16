@@ -1583,10 +1583,12 @@ impl<'a> Lowerer<'a> {
         }
         if self.is_ebcdic() {
             // As the literals of the mainframe (prnals 8.11 of Server Express 2.0).
-            return match text.bytes().map(charset::to_ebcdic).collect::<Option<Vec<u8>>>() {
-                Some(bytes) => Ok(bytes),
-                None => error(node, "not supported: characters other than ASCII with CHARSET\"EBCDIC\", as only those are converted to EBCDIC for now"),
-            };
+            // The source is taken to be in the code page 437 there (8.11), whose characters beyond
+            // ASCII are not known from UTF-8 here.
+            if !text.is_ascii() {
+                return error(node, "not supported: characters other than ASCII in literals with CHARSET\"EBCDIC\", as the manual takes the source in the code page 437, and which of its characters these are is not known here");
+            }
+            return Ok(text.bytes().map(charset::to_ebcdic).collect());
         }
         Ok(text.as_bytes().to_vec())
     }
