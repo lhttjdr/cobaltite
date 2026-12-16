@@ -304,6 +304,18 @@ pub enum SameArea {
     Storage,
 }
 
+/// What OPEN I-O and EXTEND do with a file which is neither OPTIONAL nor NOT OPTIONAL and
+/// is not there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum MissingForUpdate {
+    /// It is an error, as for one which is NOT OPTIONAL.
+    Error,
+    /// It is taken as OPTIONAL: it is made, with the status 05.
+    Created,
+    /// It is an error for I-O. For EXTEND it is not known, and such an OPEN is refused.
+    ErrorForInputOutput,
+}
+
 /// How programs get at the command line and at environment variables.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Surroundings {
@@ -576,6 +588,12 @@ run_rules! {
     /// be opened I-O, and REWRITE replaces a line by one which is as long on disk. Otherwise
     /// lines are written and read as they are.
     lines_of_micro_focus: bool = "files.line-sequential", |v| choice(v, &[("as-bytes", false), ("micro-focus", true)]);
+    /// See [`MissingForUpdate`].
+    missing_for_update: MissingForUpdate = "files.missing-for-update", |v| choice(v, &[
+        ("error", MissingForUpdate::Error),
+        ("created", MissingForUpdate::Created),
+        ("error-for-i-o", MissingForUpdate::ErrorForInputOutput),
+    ]);
     /// If the length for WRITE in an item is more than that of the area, all of
     /// the area is written. Otherwise this is an error with a FILE STATUS.
     cuts_lengths: bool = "files.too-large-length", |v| choice(v, &[("error", false), ("cut", true)]);

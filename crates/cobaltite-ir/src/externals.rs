@@ -57,7 +57,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (assigned, "what it is assigned to"),
         (a.record.size == b.record.size && a.smallest == b.smallest, "the length of its records"),
         (organization, "its organization"),
-        (a.is_optional == b.is_optional, "whether it is OPTIONAL"),
+        (a.is_optional == b.is_optional && a.is_not_optional == b.is_not_optional, "whether it is OPTIONAL"),
         (access(a) == access(b), "its ACCESS MODE"),
         (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
         (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),

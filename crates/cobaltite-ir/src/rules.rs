@@ -3,7 +3,7 @@
 use cobaltite_rules::ReturnCode;
 use cobaltite_runtime::{Number, Repr};
 
-pub use cobaltite_rules::{FirstValue, Precision, RestOfArea, RunRules as Rules};
+pub use cobaltite_rules::{FirstValue, MissingForUpdate, Precision, RestOfArea, RunRules as Rules};
 
 /// How RETURN-CODE is kept.
 pub(crate) fn return_code(rules: &Rules) -> Number {
@@ -46,6 +46,7 @@ pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::S
         smallest: f.smallest,
         fits: f.fits,
         is_optional: f.is_optional,
+        is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
         rules: file_rules(rules),
         keyed,
     }

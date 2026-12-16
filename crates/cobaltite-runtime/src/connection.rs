@@ -42,6 +42,8 @@ pub struct Shape {
     /// whose records have their lengths, and in keyed files.
     pub fits: Option<(usize, usize)>,
     pub is_optional: bool,
+    /// I-O and EXTEND take it as OPTIONAL.
+    pub is_optional_for_update: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
 }
@@ -67,7 +69,8 @@ impl<S> Opened<S> {
             Some(k) => {
                 let file = KeyedFile::new(shape.organization, k.access, k.keys.clone(), shape.largest, shape.rules)
                     .with_fits(shape.fits)
-                    .optional(shape.is_optional);
+                    .optional(shape.is_optional)
+                    .optional_for_update(shape.is_optional_for_update);
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,
@@ -77,7 +80,8 @@ impl<S> Opened<S> {
                 SequentialFile::new(shape.organization, shape.largest, shape.rules)
                     .with_shortest(shape.smallest)
                     .with_fits(shape.fits)
-                    .optional(shape.is_optional),
+                    .optional(shape.is_optional)
+                    .optional_for_update(shape.is_optional_for_update),
             ),
         }
     }
