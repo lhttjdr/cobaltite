@@ -168,6 +168,15 @@ struct Balancer {
     open: Vec<usize>,
 }
 
+/// What a balancer finding nothing came to (see `Parse::balancer_detect`).
+struct NoPair {
+    limiters: Vec<u64>,
+    limits_cleared: u64,
+    seen: usize,
+    asked_stack: bool,
+    asked_balance: bool,
+}
+
 struct Limiter {
     id: u64,
     parser: P,
@@ -412,6 +421,12 @@ pub struct Parse<'g> {
     /// Where none of these limiters is, as found in `limits` before it was
     /// cleared this often: by the place, the balance number and the limiters.
     no_limits: FastMap<(usize, usize, bool, u64), (Vec<u64>, u64)>,
+    /// Counts what trying something may do besides reading: stopping at a
+    /// limiter, and taking note of a rule which matched.
+    effects: u64,
+    /// Where a balancer found nothing to open or close, as in `no_limits`
+    /// and by the balancer, with how far it read and what it asked.
+    no_pairs: FastMap<(usize, usize, bool, bool, u64, usize), NoPair>,
     numbers: Numbers,
     /// The last [`Parse::balance_number`], after the numbers it was made of.
     balance: (Vec<u64>, u64),
@@ -517,6 +532,8 @@ impl<'g> Parse<'g> {
             limits_cleared: 0,
             limits_tried: 0,
             no_limits: FastMap::default(),
+            effects: 0,
+            no_pairs: FastMap::default(),
             numbers: Numbers::default(),
             balance: (Vec::new(), 0),
             asked_stack: Cell::new(false),
@@ -1151,6 +1168,7 @@ impl<'g> Parse<'g> {
         for idx in 0..self.limiters.len() {
             if self.is_at_limiter(idx, &mut balance) {
                 at_limit = true;
+                self.effects += 1;
                 let l = self.limiters.remove(idx);
                 self.limiters.insert(0, l);
                 break;
@@ -1436,6 +1454,7 @@ impl<'g> Parse<'g> {
     /// `pending`. It is in the rules on the stack, and in others `inside` of
     /// these.
     fn reach(&mut self, i: usize, inside: Option<&Inside>) {
+        self.effects += 1;
         let around = || Around { head: self.head.clone(), inside: inside.cloned() };
         if i < self.reached.from {
             if self.reached.before.is_none() {
@@ -2195,18 +2214,60 @@ impl<'g> Parse<'g> {
         could_open
     }
 
+    /// Looks for what opens or closes a pair here. Where nothing did, the
+    /// same comes of it as long as all it depends on is the same: the tokens,
+    /// the limiters and the balancers. Then it does what it did again, without
+    /// trying, if it did nothing more than reading and asking.
     fn balancer_detect(&mut self, b: usize, data: Option<Data>) {
-        if self.balancer_try_closing(b) {
-            let pair = *self.bal(b).open.last().unwrap();
-            self.balancer_push(b, data, Kind::Close, pair);
-        } else {
-            for pair in 0..self.bal(b).pairs.len() {
-                if self.balancer_try_opening(b, pair) {
-                    self.balancer_push(b, data, Kind::Open, pair);
-                    break;
-                }
+        let balance = self.balance_number();
+        let no_skip = self.is_set(Opt::NoSkip);
+        let place = (self.generation, self.position, no_skip, self.limits_enabled, balance, b);
+        if let Some(known) = self.no_pairs.get(&place) {
+            let limiters = self.limiters.iter().map(|l| l.id);
+            if known.limits_cleared == self.limits_cleared && known.limiters.iter().copied().eq(limiters) {
+                self.seen = self.seen.max(known.seen);
+                self.asked_stack.set(self.asked_stack.get() || known.asked_stack);
+                self.asked_balance |= known.asked_balance;
+                return;
             }
         }
+        let (effects, tried, messages) = (self.effects, self.limits_tried, self.message_count());
+        let seen = std::mem::take(&mut self.seen);
+        let asked_stack = self.asked_stack.replace(false);
+        let asked_balance = std::mem::take(&mut self.asked_balance);
+        let found = if self.balancer_try_closing(b) {
+            let pair = *self.bal(b).open.last().unwrap();
+            self.balancer_push(b, data, Kind::Close, pair);
+            true
+        } else {
+            let opened = (0..self.bal(b).pairs.len()).find(|&pair| self.balancer_try_opening(b, pair));
+            if let Some(pair) = opened {
+                self.balancer_push(b, data, Kind::Open, pair);
+            }
+            opened.is_some()
+        };
+        let known = NoPair {
+            limiters: self.limiters.iter().map(|l| l.id).collect(),
+            limits_cleared: self.limits_cleared,
+            seen: self.seen,
+            asked_stack: self.asked_stack.get(),
+            asked_balance: self.asked_balance,
+        };
+        self.seen = self.seen.max(seen);
+        self.asked_stack.set(known.asked_stack || asked_stack);
+        self.asked_balance |= asked_balance;
+        let alike = (self.generation, self.effects, self.limits_tried, self.message_count()) == (place.0, effects, tried, messages);
+        if !found && alike {
+            if self.no_pairs.len() > MOST_FINDINGS {
+                self.no_pairs.clear();
+            }
+            self.no_pairs.insert(place, known);
+        }
+    }
+
+    fn message_count(&self) -> usize {
+        let messages = self.messages.borrow();
+        messages.warnings.len() + messages.errors.len()
     }
 
     fn balancer_start(&mut self, b: usize, last: Option<Data>) {
