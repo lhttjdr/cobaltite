@@ -185,13 +185,19 @@ refused with an error. Still missing, with what is probably needed most first:
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
   - Numbers without a `VALUE` whose bytes at the start are not a number are in a `Cobol.Area` where
     they may be used before they are set (`assigned.rs`). After a `PERFORM` only what may be unset
-    before it counts; of the programs of `IBM`, about 250 numbers are in an area only for this, of
+    before it counts, and numbers which are only used by their values are fields anyway; of the
+    programs of `IBM`, about 190 numbers are in an area only for this, of
     about 420 before. Most of them are only not known to be set first, which the analysis could
     follow too:
     - a `CALL ... BY REFERENCE`: when the program which is called is translated with it, whether it
       reads the item before it sets it;
     - `REDEFINES`, and the records of files: their bytes, followed for each description;
     - tables, a `MOVE` of characters or into a group, and comparisons of characters.
+    - where it is known to have still its bytes from the start, what a statement gets from them
+      could be a constant, computed when it is translated with the code of the interpreter, and
+      where it is known to be set, the field. This needs whether a number may be set besides
+      whether it may be unset, at each block. None of the programs of the COBOL 85 test suite has
+      a number which only this would make a field.
 - All files which are translated together need the same dialect, rules and encoding in the project.
 - `GOBACK` and `EXIT PROGRAM` with `GIVING`, which only Micro Focus has (`crates/cobaltite-java/src/statements.rs`), and `CALL ...
   RETURNING` of a program in another one which has no `RETURNING` in its header, are refused
