@@ -528,18 +528,20 @@ Parsed, but not executed, and partly not checked:
 - Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
-`USAGE BINARY (n)` and the like, with the number of bytes, whose storage is laid out (rule
-`storage.binary.given-bytes`), but the manual does not tell what happens to numbers which do not fit; level 78 constants whose expressions need the
+`USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
+numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
+to the digits of the picture; 3.0 and 4.0 and the older manuals do not have it); level 78 constants whose expressions need the
 place of an item (`NEXT`, `START OF`, which in WORKING-STORAGE count from the start of the DATA DIVISION, and
 how its records are placed is not told), `LENGTH OF` an item
 with `OCCURS` (one occurrence or all?), or the date (`DATE-COMPILED`), and those with `LENGTH OF` an item where
 they are used before the items are laid out, as in a `PICTURE` (other expressions are worked out, by the rule
-`types.constant-logic`); `COPY ... PREFIXING` and `SUFFIXING`, which
-leave the copybook out; and the
+`types.constant-logic`); and the
 XML syntax (`ORGANIZATION XML`, `XD`), which needs the preprocessor of Micro Focus. `USAGE EVENT-POINTER`,
-`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. With MFCOMMENT, a line is a
-comment if column 1 has `*`; the manual says the same of control characters, which is not done, as a tab
-there would make the line a comment.
+`NCHAR` and `JAPANESE` are parsed, but their sizes are not known. `COPY ... PREFIXING` leaves out a copybook with
+`ADDRESS` in it, as the Japanese page names "アドレス名" among what is prefixed and no page we have explains it
+(HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0, Enterprise Developer 3.0 to 11.0; not in Net Express 3.0 to 4.0, Server
+Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page could
+not be fetched on 2026-12-17 (the site refuses programs, and the Wayback Machine was offline).
 
 No manual we have tells of these, which are accepted because programs have them: `INVOKED AS` in a call
 prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the

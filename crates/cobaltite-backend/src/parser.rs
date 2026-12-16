@@ -184,6 +184,17 @@ impl Parser for GrammarParser {
                 comments: l.number_of_lines_with_comments().max(0) as usize,
             })
             .unwrap_or_default();
+        // Lines of which it is not known what they are: a program with them is not executed.
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        for problem in unclear {
+            if opts.executing {
+                accepted = false;
+                parse.messages().error(None, problem);
+            } else {
+                parse.messages().warn(None, problem);
+            }
+        }
         parse.done();
 
         if !accepted && parse.messages().errors.is_empty() {

@@ -14,7 +14,10 @@ use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSourc
 use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
-use super::replacing::{all_phrases_from, phrases_for_joining};
+use cobaltite_cobol::sources::ReplacingPhrase;
+use cobaltite_grammars::dialects::Dialect;
+
+use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renaming};
 use super::statement::{self, Line};
 use crate::tokens::columns_for;
 
@@ -32,6 +35,9 @@ pub struct CopyInclude {
     debugging_lines: bool,
     /// See [`Dialect::ignores_missing_libraries`](cobaltite_grammars::dialects::Dialect::ignores_missing_libraries).
     ignores_missing_libraries: bool,
+    /// For the names which PREFIXING, SUFFIXING and JOINING change: whose syntax it is, and which
+    /// words are reserved.
+    dialect: Option<Dialect>,
     pending: VecDeque<Data>,
     handled: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
@@ -58,6 +64,7 @@ impl CopyInclude {
             project,
             debugging_lines,
             ignores_missing_libraries: false,
+            dialect: None,
             pending: VecDeque::new(),
             handled: Vec::new(),
             dialect_uses: Vec::new(),
@@ -68,6 +75,55 @@ impl CopyInclude {
     /// A copybook which the library does not have is looked for as if no library was named.
     pub fn ignoring_missing_libraries(self, ignores: bool) -> CopyInclude {
         CopyInclude { ignores_missing_libraries: ignores, ..self }
+    }
+
+    /// The dialect of the source, for PREFIXING, SUFFIXING and JOINING without DISJOINING.
+    pub fn with_dialect(self, dialect: Option<Dialect>) -> CopyInclude {
+        CopyInclude { dialect, ..self }
+    }
+
+    /// How the COPY statement changes the names of the copybook, if it does: by PREFIXING and
+    /// SUFFIXING of Micro Focus, or by JOINING without DISJOINING. `Err` tells why it cannot be done.
+    fn renaming(&self, copy: &Tree, library: Option<&str>) -> Result<Option<Renaming>, String> {
+        let joining = copy.child_named("joining").filter(|j| j.children_named("disjoined").is_empty());
+        let prefixing = copy.child_named("prefixing");
+        if joining.is_none() && prefixing.is_none() {
+            return Ok(None);
+        }
+        let Some(dialect) = self.dialect else {
+            return Err("as the dialect is not known, and so neither which words are names".into());
+        };
+        if let Some(prefixing) = prefixing {
+            // Hitachi has them too, but its standard part, which tells of them, is not among our manuals.
+            if dialect.name != "MF" {
+                return Err(format!("as PREFIXING and SUFFIXING are only known for Micro Focus, not {}", dialect.title));
+            }
+            let (mut prefix, mut suffix, mut last) = (None, None, String::new());
+            for c in prefixing.children() {
+                let text = c.all_text().trim().to_string();
+                if c.is_node_named("cobolWord") {
+                    let to = if last == "PREFIXING" { &mut prefix } else { &mut suffix };
+                    if to.replace(text.to_uppercase()).is_some() {
+                        return Err(format!("as {last} is there twice"));
+                    }
+                } else if !text.is_empty() {
+                    last = text.to_uppercase();
+                }
+            }
+            return Ok(Some(Renaming::Prefixing { prefix: prefix.unwrap_or_default(), suffix: suffix.unwrap_or_default() }));
+        }
+        let joining = joining.expect("one of them is there");
+        let word = joining.child_named("joined").map(|w| w.all_text().trim().to_uppercase()).unwrap_or_default();
+        let is_prefix = joining.has_child("prefix");
+        match dialect.name {
+            "MF" => Ok(Some(Renaming::Joining { word, is_prefix, redefines_of_01: false })),
+            // Only for the descriptors in these libraries (NetCOBOL V11.1 Language Reference, COPY).
+            "FUJITSU" if library.is_some_and(|l| eq_ignore_case(l, "XMDLIB") || eq_ignore_case(l, "XFDLIB")) => {
+                Ok(Some(Renaming::Joining { word, is_prefix, redefines_of_01: true }))
+            }
+            "FUJITSU" => Err(format!("as {} has JOINING without DISJOINING only for XMDLIB and XFDLIB", dialect.title)),
+            _ => Err(format!("as {} has no JOINING", dialect.title)),
+        }
     }
 
     /// All COPY statements which got handled, in syntax tree form.
@@ -109,6 +165,7 @@ impl CopyInclude {
                 return self.pending.pop_front();
             };
 
+            let uses_before = self.dialect_uses.len();
             let Some(copy) =
                 statement::parse_statement(&self.grammars, self.grammar, "copyStatement", &copy_statement, true, &mut self.dialect_uses)
             else {
@@ -122,6 +179,8 @@ impl CopyInclude {
             if self.handle_copy_statement(&copy, &mut line) {
                 self.pending.push_back(Data::Tree(copy));
             } else {
+                // The statement goes on as program text, whose parse finds what it uses.
+                self.dialect_uses.truncate(uses_before);
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);
                 return self.pending.pop_front();
@@ -171,11 +230,14 @@ impl CopyInclude {
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
         let Some(text_name) = statement::all_text_of(copy, "textName") else { return false };
         let library_name = statement::all_text_of(copy, "libraryName");
-        if copy.has_child("prefixing") {
-            // Left out, so that the program is known to be incomplete.
-            self.problems.push(format!("not supported: PREFIXING and SUFFIXING of COPY {text_name}"));
-            return false;
-        }
+        // Left out where it cannot be done, so that the program is known to be incomplete.
+        let renaming = match self.renaming(copy, library_name.as_deref()) {
+            Ok(renaming) => renaming,
+            Err(why) => {
+                self.problems.push(format!("not supported: the names of COPY {text_name}, {why}"));
+                return false;
+            }
+        };
 
         let file = self.current_file();
         let mut found = self.project.locate_copybook(&text_name, library_name.as_deref(), file.as_deref());
@@ -210,12 +272,28 @@ impl CopyInclude {
             }
         };
 
+        // The page of PREFIXING also names "アドレス名", which no page we have explains (HRLHLHCOMP02
+        // of Visual COBOL 11.0; no English one could be had): a copybook which may have such names
+        // is left out.
+        if matches!(renaming, Some(Renaming::Prefixing { .. })) && has_word(&text, "ADDRESS") {
+            self.problems.push(format!(
+                "not supported: PREFIXING and SUFFIXING of COPY {text_name}, as it has ADDRESS, and the manual does not tell which address names they change"
+            ));
+            return false;
+        }
+
         // Any REPLACING instructions which need to be activated.
         let instructions = statement::replacement_instructions(copy);
-        let replacements = match copy.child_named("joining") {
-            Some(joining) => phrases_for_joining(&joining),
-            None if instructions.is_empty() => None,
-            None => Some(all_phrases_from(&instructions, self.debugging_lines)),
+        let replacements = match (renaming, copy.child_named("joining")) {
+            (Some(how), _) => {
+                let dialect = self.dialect.expect("the renaming needs one");
+                let reserves = Box::new(move |w: &str| dialect.reserves(w) != Some(false));
+                let phrase: Rc<dyn ReplacingPhrase> = Rc::new(RenameNames::new(how, reserves));
+                Some(Rc::new(vec![phrase]))
+            }
+            (None, Some(joining)) => phrases_for_joining(&joining),
+            (None, None) if instructions.is_empty() => None,
+            (None, None) => Some(all_phrases_from(&instructions, self.debugging_lines)),
         };
 
         let Some(replaced) = replaced(copy) else { return false };
@@ -241,6 +319,32 @@ impl CopyInclude {
         self.handled.push(copy.clone());
         true
     }
+}
+
+/// Whether the text has the word, in any case, outside of literals and of the comment lines of
+/// fixed format.
+fn has_word(text: &str, word: &str) -> bool {
+    text.lines().filter(|l| !matches!(l.chars().nth(6), Some('*' | '/'))).any(|line| {
+        let mut quote = None;
+        let mut current = String::new();
+        for c in line.chars().chain([' ']) {
+            match quote {
+                Some(q) if c == q => quote = None,
+                Some(_) => {}
+                None if c == '"' || c == '\'' => quote = Some(c),
+                None if c.is_alphanumeric() || c == '-' || c == '_' => {
+                    current.push(c);
+                    continue;
+                }
+                None => {}
+            }
+            if eq_ignore_case(&current, word) {
+                return true;
+            }
+            current.clear();
+        }
+        false
+    })
 }
 
 /// Whether the statement is in this file, or in something which the file
