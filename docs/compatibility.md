@@ -1082,16 +1082,24 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - The `WORKING-STORAGE` of a class, which all its objects share (11.5.2); `CLASS-OBJECT` with its
   `OBJECT-STORAGE`, of which the class object has one copy for each class of its hierarchy (11.4.1);
   `OBJECT` with its `OBJECT-STORAGE`, one copy for each object, also of what it inherits (11.3.2).
-- `METHOD-ID` with the name as a literal or a word; `USING` and `RETURNING`, which are as for a program
-  which is called (11.6.1), so the parameters are `BY REFERENCE`; `LOCAL-STORAGE`, `EXIT METHOD`.
-- `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS` and `SUPER`, with the name of the
-  method as a literal or, for a universal object reference, in an item; `USING` `BY REFERENCE` and, for
-  an object reference of a class, `BY CONTENT`; `RETURNING` and `GIVING`. A method is found by its name,
-  in any case, as OOCTRL(+F) folds names, in the class and those it inherits from, then for a class
-  object in Behavior, then in Base. If none has it, Base sends "doesNotUnderstand", which ends the run
-  (11.3.1).
+- `METHOD-ID` with the name as a literal or a word; `USING`, also `BY VALUE`, and `RETURNING`, which
+  are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
+- `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of
+  the method as a literal or in an item; `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with
+  `SELF`, `SELFCLASS` and `NIL` as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
+  ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of
+  lrpdf9, HRLHLHPDF90D). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
+  class and those it inherits from, then for a class object in Behavior, then in Base. If none has
+  it, Base sends "doesNotUnderstand" back to the object (11.3.1): a method of that name which a class
+  has of its own is executed if it has no parameters and no `RETURNING`, and the program goes on
+  after the `INVOKE`; without one the run ends.
+- `NIL`, "an object reference referencing a nil object", which the Checker inserts into each program
+  (11.7): it is null, as "An object handle with value x"0000" always refers to the NilObject" (14.2.1).
+  It is no reserved word in Visual COBOL (HRLHLHARES01U005), so an item of that name is used instead.
 - Object references are `NULL` at first, also where the other data is spaces: "A data item of class
-  object is initialized to null" (lrpdf4, HRLHLHPDF40R).
+  object is initialized to null" (lrpdf4, HRLHLHPDF40R). `INITIALIZE` sets them as pointers
+  (HRLHLHPDF90B): to `NULL` with INITPTR, to identifier-2 of `REPLACING OBJECT-REFERENCE`, and
+  FASTINIT copies them.
 - Of the class library: `new` of Behavior; `initializeClass` of Behavior, an "Empty initialization method for classes" (clbeha0c);
   `isClass`; `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it
   later ends the run; `class`, the class object; `copy` and `basicCopy`, a shallow copy; `equal`,
@@ -1102,16 +1110,17 @@ These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
   files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); arguments and parameters `BY VALUE`; `ON EXCEPTION` of `INVOKE`, which the manuals of
-  Micro Focus do not have; `SELFCLASS` in a class method, which is the metaclass Behavior; settings
-  of OOCTRL.
-- A "doesNotUnderstand" which a class has of its own, as the manual does not tell what it gets, and a
-  message which an object of a class without Base has no method for.
+  (11.4.2); `ON EXCEPTION` of `INVOKE`, which the general format of Micro Focus does not have
+  (HRLHLHPDF90D); `SELFCLASS` in a class method, which is the metaclass Behavior; settings of OOCTRL.
+- A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
+  `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
+  without Base has no method for.
+- Messages to a null object reference, and so to `NIL`: they go to the NilObject (10.6.1), whose class
+  nilobject has methods of its own (clnill02) whose pages do not tell what they do.
 - The other methods of Base and Behavior: `basicnew`, whose page is not in the copies of the reference
   which are left; `className`, `description`, `display`, `respondsTo`, `implements` and `Name`,
   which need objects of CharacterArray; and all others. The other classes of the library are
   listed in [todo.md](todo.md).
-- `INITIALIZE` of object references, and `REPLACING OBJECT-REFERENCE`.
 
 ### The command line and the environment
 

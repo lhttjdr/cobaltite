@@ -371,6 +371,8 @@ impl Resolver<'_> {
             || (wanted.is_empty() && functions::is_intrinsic(&name) && self.all_intrinsic())
             || self.is_provided(&name, &wanted)
             || (wanted.is_empty() && matches!(name.as_str(), "LIN" | "COL") && self.program().settings.ms)
+            // Micro Focus: NIL, which the Checker inserts ("OO Programming with Object COBOL", 11.7).
+            || (wanted.is_empty() && name == "NIL" && self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus))
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         // Micro Focus: the type itself is not a data item, and no manual tells what a name of the
         // type in its own description stands for where the type is used.
