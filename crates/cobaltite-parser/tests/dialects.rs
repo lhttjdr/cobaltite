@@ -2135,7 +2135,9 @@ fn micro_focus_by_the_diagrams_of_the_procedure_division() {
     // exception phrases (HRLHLHPDF803IMG).
     let environment = "ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W NOT ON EXCEPTION MOVE \"OK\" TO W END-ACCEPT.";
     assert_eq!(micro_focus("", ws, environment), [""; 0]);
-    assert_eq!(micro_focus("", ws, "ACCEPT A FROM ENVIRONMENT \"HOME\". ACCEPT A FROM ESCAPE KEY."), [""; 0]);
+    assert_eq!(micro_focus("", ws, "ACCEPT A FROM ESCAPE KEY."), [""; 0]);
+    // The name of the variable is a data item (the rules of format 6), not a literal.
+    assert_eq!(micro_focus("", ws, "ACCEPT A FROM ENVIRONMENT \"HOME\"."), ["\"HOME\""]);
     assert_eq!(micro_focus("", ws, "ACCEPT A FROM ESCAPE."), ["ESCAPE"]);
     assert_eq!(micro_focus("", ws, "ACCEPT A FROM LINE NUMBER ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT."), ["ON"]);
     // RANDOM without an argument has no parentheses (HRLHLHPDF745IMG).
