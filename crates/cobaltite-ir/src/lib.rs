@@ -62,7 +62,7 @@ pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{file_rules, shape, style, FirstValue, Precision, RestOfArea, Rules};
+pub use rules::{file_rules, shape, style, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{declared_uses, occurrence, AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
@@ -185,6 +185,8 @@ pub struct File {
     pub external: Option<String>,
     /// OPTIONAL: it does not have to be there.
     pub is_optional: bool,
+    /// NOT OPTIONAL: it has to be there, also where [`MissingForUpdate::Created`](cobaltite_rules::MissingForUpdate) would have it made.
+    pub is_not_optional: bool,
     /// What it is assigned to: a text, or an item which has it.
     pub assigned: Operand,
     /// How its records are kept one after the other.

@@ -267,3 +267,5 @@ RULE run.reports gnucobol
 RULE run.debug-subjects all
 RULE run.byte-order little-endian
 RULE storage.after-variable-table moves-as-gnucobol
+RULE run.files.missing-for-update started
+RULE run.files.missing-for-update error

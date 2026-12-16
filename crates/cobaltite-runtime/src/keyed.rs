@@ -212,6 +212,7 @@ pub struct KeyedFile {
     last_number: u64,
     rules: FileRules,
     is_optional: bool,
+    is_optional_for_update: bool,
     open: Option<Open>,
     /// See [`KeyedFile::with_fits`].
     fits: Option<(usize, usize)>,
@@ -234,7 +235,7 @@ impl Open {
 impl KeyedFile {
     /// `largest`: the length of the longest record.
     pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
-        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, open: None, fits: None }
+        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None }
     }
 
     /// See [`SequentialFile::optional`](crate::files::SequentialFile::optional).
@@ -244,6 +245,11 @@ impl KeyedFile {
 
     pub fn optional(self, is_optional: bool) -> KeyedFile {
         KeyedFile { is_optional, ..self }
+    }
+
+    /// See [`SequentialFile::optional_for_update`](crate::files::SequentialFile::optional_for_update).
+    pub fn optional_for_update(self, is_optional_for_update: bool) -> KeyedFile {
+        KeyedFile { is_optional_for_update, ..self }
     }
 
     /// It is open, but not there.
@@ -295,7 +301,8 @@ impl KeyedFile {
         if path.as_os_str().is_empty() {
             return files::without_name(&self.rules);
         }
-        let was_missing = self.is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
+        let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        let was_missing = is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
         let gnucobol_relative = self.rules.has_gnucobol_statuses && self.keys.is_empty();
         let is_directory = gnucobol_relative && mode == OpenMode::Input && path.is_dir();
