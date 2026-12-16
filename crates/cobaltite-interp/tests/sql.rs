@@ -1423,7 +1423,11 @@ fn commit_of_pro_cobol() {
     let for_update = "SELECT NAME FROM CUST FOR UPDATE";
     assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x'}"), ("A    \n".to_string(), Err(unknown.to_string())));
     assert_eq!(after(for_update, "SQL{COMMIT FORCE '22.31.83'}"), stays);
-    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' FORCE 'y'}"), stays);
+    // RELEASE comes after COMMENT, and is not shown after FORCE (G E-11).
+    assert_eq!(after(for_update, "SQL{COMMIT COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(after(for_update, "SQL{COMMIT WORK COMMENT 'x' RELEASE}"), ("A    \n".to_string(), Err(unknown.to_string())));
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT WORK RELEASE}"), stays);
+    assert_eq!(after("SELECT NAME FROM CUST", "SQL{COMMIT RELEASE}"), stays);
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
@@ -1432,8 +1436,9 @@ fn commit_of_pro_cobol() {
     refused("SQL{COMMIT COMMENT '123456789012345678901234567890123456789012345678901'}.", "has a comment of 51 characters, of which there can be 50 at most");
     // Fifty characters are allowed.
     assert!(lowered_for(&source("SQL{COMMIT COMMENT '12345678901234567890123456789012345678901234567890'}."), true).is_ok());
-    // The manual does not show RELEASE with COMMENT or FORCE.
-    refused("SQL{COMMIT COMMENT 'x' RELEASE}.", "not understood");
+    // COMMENT and FORCE are alternatives, and RELEASE follows COMMENT, not FORCE.
+    refused("SQL{COMMIT COMMENT 'x' FORCE 'y'}.", "not understood");
+    refused("SQL{COMMIT FORCE 'x' RELEASE}.", "not understood");
     refused("SQL{COMMIT RELEASE FORCE 'x'}.", "not understood");
     let errors = lowered(&source("SQL{COMMIT FORCE '22.31.83'}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: COMMIT FORCE '22.31.83', as COMMENT and FORCE of COMMIT are of Pro*COBOL")), "{errors:?}");
@@ -2065,6 +2070,126 @@ fn groups_and_indicators_of_pro_cobol() {
     let procedure = "MOVE SPACES TO GB(1).
         SQL{SELECT A, B, C INTO :GT:GIT FROM T}. DISPLAY GA(1) GB(1) GC(1) GIT-A(1) GIT-B(1) GA(2) GB(2) GC(2) GIT-A(2) GIT-B(2) SQLCODE.";
     assert_eq!(run(toml, decl, procedure), ("a1  c1+0000-0001a2b2c2+0000+0000+0000000000\n".to_string(), Ok(0)));
+}
+
+/// Pro*COBOL: a WHENEVER holds to the end of the source file, also for the SQL statements of the
+/// program units after it (G 8-15, E-69). The action is put at the statement, so its paragraph is
+/// one of the program with the statement.
+#[test]
+fn whenever_across_programs() {
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.
+        PROCEDURE DIVISION.
+        SQL{WHENEVER SQLERROR GOTO ERR}.
+        CALL 'I'. DISPLAY 'BACK'. STOP RUN.
+        ERR. DISPLAY 'ERR-M'. STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. I. PROCEDURE DIVISION.
+        SQL{DELETE FROM T1}. DISPLAY 'I GOES ON'.
+        GOBACK.
+        ERR. DISPLAY 'ERR-I'. GOBACK.
+        END PROGRAM I. END PROGRAM M.";
+    let text = text.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    let toml = answer("DELETE FROM T1", "sqlcode = -1");
+    let (out, result, _) = outcome_for(&toml, &text, true);
+    assert_eq!((out.as_str(), result), ("ERR-I\nBACK\n", Ok(0)));
+
+    // Another WHENEVER for the same outcome replaces it, also across the program units.
+    let reset = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+        01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.
+        PROCEDURE DIVISION.
+        EXEC SQL WHENEVER SQLERROR GOTO ERR END-EXEC.
+        CALL 'I'. DISPLAY 'BACK'. STOP RUN.
+        ERR. DISPLAY 'ERR-M'. STOP RUN.
+        IDENTIFICATION DIVISION. PROGRAM-ID. I. PROCEDURE DIVISION.
+        EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+        EXEC SQL DELETE FROM T1 END-EXEC. DISPLAY 'I GOES ON'.
+        GOBACK.
+        ERR. DISPLAY 'ERR-I'. GOBACK.
+        END PROGRAM I. END PROGRAM M.";
+    let (out, result, _) = outcome_for(&toml, reset, true);
+    assert_eq!((out.as_str(), result), ("I GOES ON\nBACK\n", Ok(0)));
+}
+
+/// Pro*COBOL: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB and SQL-BFILE
+/// are the pseudotypes of host variables (G Table 4-6 on 4-12, 4-25, 6-23, 12-6, 13-5).
+/// SQL-CONTEXT is as long as the S9(9) COMP items which the manual passes for one (12-5, 12-6,
+/// where it also says that CONTEXT FREE puts a null pointer in it); the others are handles, as
+/// long as an address, to the memory which ALLOCATE gives (E-7, E-37).
+#[test]
+fn pseudotypes_of_pro_cobol_are_host_variables() {
+    let program = |declarations: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{declarations}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let decl = "01 CUR-VAR SQL-CURSOR. 01 MY-CTX SQL-CONTEXT. 01 MY-ROWID SQL-ROWID.
+        01 A-BLOB SQL-BLOB. 01 A-CLOB SQL-CLOB. 01 MY-NCLOB SQL-NCLOB. 01 A-BFILE SQL-BFILE.";
+    let procedure = "MOVE 5 TO MY-CTX. DISPLAY MY-CTX.
+        SQL{INSERT INTO T VALUES (:CUR-VAR, :MY-ROWID, :A-BLOB, :A-CLOB, :MY-NCLOB, :A-BFILE)}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for("other-sql = { sqlcode = 0 }", &program(decl, procedure), true);
+    assert_eq!((out.as_str(), result), ("+000000005\n+0000000000\n", Ok(0)));
+}
+
+/// The handles of Pro*COBOL: ALLOCATE and FREE of cursor variables and locators, the runtime
+/// contexts of CONTEXT ALLOCATE, USE and FREE, each with its own cursors, and ENABLE THREADS
+/// (G 12-5 to 12-7, 14-29, E-7, E-14, E-15, E-27, E-37).
+#[test]
+fn handles_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 CUR-VAR SQL-CURSOR. 01 CTX1 SQL-CONTEXT. 01 CTX2 SQL-CONTEXT. 01 A-BLOB SQL-BLOB. 01 NAME PIC X(5). 01 N PIC S9(9) COMP.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let run = |given: &[&str], toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options(given));
+        (out, result)
+    };
+    let why = |given: &[&str], procedure: &str| lowered_with(&program(procedure), options(given)).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    // CONTEXT FREE puts a null pointer into it.
+    let contexts = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT ALLOCATE :CTX2}. DISPLAY CTX1. DISPLAY CTX2.
+        SQL{CONTEXT FREE :CTX1}. DISPLAY CTX1. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], "", contexts), ok("+000000001\n+000000002\n+000000000\n+0000000000\n"));
+    // Each context has its own cursors: C1 is opened in both, and not in the default one.
+    let toml = answer("SELECT NAME FROM CUST", "rows = [['A']]\nrepeat = true");
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}.";
+    let both = format!(
+        "{declare} SQL{{CONTEXT ALLOCATE :CTX1}}. SQL{{CONTEXT ALLOCATE :CTX2}}.
+        SQL{{CONTEXT USE :CTX1}}. SQL{{OPEN C1}}. SQL{{CONTEXT USE :CTX2}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.
+        SQL{{CONTEXT USE DEFAULT}}. SQL{{FETCH C1 INTO :NAME}}."
+    );
+    let (out, result) = run(&[], &toml, &both);
+    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :NAME".to_string()));
+    // A context which is not allocated, or no more.
+    let freed = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT FREE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}.";
+    assert!(run(&[], "other-sql = { sqlcode = 0 }", freed).1.unwrap_err().contains("the runtime context in :CTX1 of CONTEXT USE is not allocated"));
+    assert!(run(&[], "", "SQL{CONTEXT FREE :CTX1}.").1.unwrap_err().contains("as :CTX1 is not allocated"));
+    // ALLOCATE and FREE of a cursor variable and a locator; FREE once more is not known.
+    let handles = "SQL{ALLOCATE :CUR-VAR}. SQL{ALLOCATE :A-BLOB}. SQL{FREE :A-BLOB}. SQL{FREE :CUR-VAR}. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], "", handles), ok("+0000000000\n"));
+    assert!(run(&[], "", "SQL{ALLOCATE :CUR-VAR}. SQL{FREE :CUR-VAR}. SQL{FREE :CUR-VAR}.").1.unwrap_err().contains("as :CUR-VAR is not allocated"));
+    assert!(why(&[], "SQL{ALLOCATE :N}.").contains("ALLOCATE :N needs a host variable of type SQL-CURSOR, SQL-ROWID"));
+    assert!(why(&[], "SQL{CONTEXT ALLOCATE :CUR-VAR}.").contains("needs a host variable of type SQL-CONTEXT"));
+    assert!(why(&[], "SQL{CONTEXT USE :N}.").contains("needs a host variable of type SQL-CONTEXT"));
+    // ENABLE THREADS needs THREADS=YES, and then each statement a context of its own.
+    assert!(why(&[], "SQL{ENABLE THREADS}.").contains("ENABLE THREADS needs the precompiler option THREADS=YES"));
+    let threads = "SQL{ENABLE THREADS}. SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}. DISPLAY SQLCODE.";
+    assert_eq!(run(&["THREADS=YES"], "other-sql = { sqlcode = 0 }", threads), ok("+0000000000\n"));
+    let outside = "SQL{ENABLE THREADS}. SQL{DELETE FROM T}.";
+    assert!(why(&["THREADS=YES"], outside).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
+    let default = "SQL{ENABLE THREADS}. SQL{CONTEXT USE DEFAULT}. SQL{DELETE FROM T}.";
+    assert!(why(&["THREADS=YES"], default).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
+    let twice = "SQL{ENABLE THREADS}. SQL{ENABLE THREADS}.";
+    assert!(run(&["THREADS=YES"], "", twice).1.unwrap_err().contains("for the second time"));
+    let late = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{ENABLE THREADS}.";
+    assert!(run(&["THREADS=YES"], "", late).1.unwrap_err().contains("after another executable SQL statement"));
+    // Cursor variables are opened in PL/SQL, and LOBs are not in the description.
+    assert!(why(&[], "SQL{FETCH :CUR-VAR INTO :NAME}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    assert!(why(&[], "SQL{CLOSE :CUR-VAR}.").contains("as the query of a cursor variable is opened in a block of PL/SQL"));
+    assert!(why(&[], "SQL{LOB TRIM :A-BLOB TO :N}.").contains("as the description of the input does not have LOBs"));
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and

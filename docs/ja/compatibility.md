@@ -37,9 +37,10 @@
 | `ILE` | その他 | なし | ◐ | ◐ | ✘ | – | ◐ [1994 年の COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | Net Express 5.1 まで、Server Express（`MF:1` から `MF:12`）⁶ | マニュアルの一部 ¹ | ◐ | ✔ | ✔ | – | ✘ |
+| Micro Focus COBOL | Net Express 5.1 まで、Server Express（`MF:1` から `MF:12`）⁶ | マニュアルの一部 ¹ | ◐ | ✔ | ✔ | – | ◐ Object COBOL 4.1、Net Express 3.0、3.1、4.0、Server Express 2.0 の言語リファレンス、Server Express 5.0 の言語リファレンスの一部のページ、Object COBOL 4.1 と 4.1.20、Server Express 1.0 と 2.0 のその他の本。Wayback Machine から：[reference](../../reference/README.md) を参照 |
 | `MF` | WrapPack 適用の Net Express 5.1、6.0（`MF:13` から `MF:15`） | マニュアルの一部 ¹ | ◐ | ◐ | ✔ | – | ✘ |
-| | Visual COBOL、Enterprise Developer 9.0 まで（`MF:16` から `MF:22`） | 予約語、マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ◐ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) のページ |
+| | Visual COBOL、Enterprise Developer 9.0 まで（`MF:16` から `MF:22`） | 予約語、マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ◐ 3.0 から 9.0 の言語リファレンス（日本語）。[8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) はその他の本のページも；2.x のものはない：[reference](../../reference/README.md) を参照 |
+| | Visual COBOL、Enterprise Developer 10.0、11.0（`LANGLEVEL` 23、24；`MF:22` として扱う）⁶ | マニュアルの一部 ¹ | ◐ | ◐ | ◐ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2 | なし | ◐ | ✘ | ✘ | – | ◐ リリースノート |
@@ -77,13 +78,40 @@
 
 ⁵ 言語解説書と移行ガイドによるもので、各バージョンに更新（PTF）で追加されたものを含みます。更新で加わったものは、最初からあったものとみなします。
 
-⁶ 番号は指令 `MFLEVEL` のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）の語はわかっていません。
+⁶ 番号は指令 `MFLEVEL`（11.0 からは `LANGLEVEL`）のレベルです：10 は COBOL 3.2、11 は Net Express 3.0、12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 はその 3.0、22 はその 8.0 です。すべて [dialect-versions.md](dialect-versions.md) にあります。レベル 23（10.0）と 24（11.0）は、表が同じなので、22 と同じ語を予約します。
 
 ⁷ GnuCOBOL と IBM のマニュアルが一致するもの。
 
 ⁸ GnuCOBOL 3.2 とそのオプション `-std=cobol85`、`-std=cobol2002`、`-std=cobol2014` で、そのテストスイートのプログラムについて比較しました。違いの大部分は、規格にはないが厳格モードが報告しない構文です。
 
 ⁹ この規格に従ってプログラムを実行できます。規格はレイアウトをコンパイラに任せているので、レイアウトは GnuCOBOL のものになり、`cobaltite layout` はそれに依存する箇所に `!` の印を付けます。規則と、それぞれがどのようにわかったかは [ISO1985.toml](../../crates/cobaltite-rules/rules/ISO1985.toml) にあります。
+
+### プリコンパイラ
+
+Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。そのバージョンを選ぶオプションはないので、各行はそのバージョンのプログラムがどこまで理解されるかを示します。列は上の表と同じで、さらに **実行**：`--input` が[記述](input.md#sql)の答えで SQL をどこまで実行するかを示します。
+
+| プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁵ | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md) |
+| | 10.1、10.2 | マニュアル ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| | 11.1、11.2 ¹⁵ | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
+| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
+| | 23 | 10.2 のマニュアル。一部はこの版 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
+| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹¹ | ✘ ¹² | ✘ ¹³ | ◐ ¹⁴ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+
+¹¹ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) と [todo.md](../todo.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
+
+¹² Pro\*COBOL のバージョンは選ばれません：どのバージョンでも全バージョンの文を受け付けるので、後から加わった文、たとえば 8.1.5 の LOB の文や 8.1.6 の `ENABLE THREADS` も、古いバージョンで報告されません。文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
+
+¹³ そのキーワード（付録 B）は名前として使っても拒否しません。マニュアルが矛盾していて、自身のプログラムがその一部をホスト変数に使っているからです。todo.md を参照してください。
+
+¹⁴ どのバージョンも同じです。実行するもの：問合せ、カーソル（スクロール可能なものと `WITH HOLD` も）、`INSERT`、`UPDATE`、`DELETE` と `RETURNING`、ホスト表と `FOR`、`VARCHAR` と `EXEC SQL VAR`、標識変数、方法 1 から 4 の動的 SQL と ANSI 動的 SQL、`COMMIT`、`ROLLBACK` とセーブポイント、`WHENEVER`、`CONNECT` と `AT`、ホスト変数としての疑似型、`ALLOCATE` と `FREE`、実行時コンテキスト、`ENABLE THREADS`、そして [Pro\*COBOL のオプション](input.md#procobol-のオプション)にあるオプション。理由を示して拒否するもの：LOB の文、カーソル変数の `FETCH` と `CLOSE`、`FOR :n ALLOCATE`。PL/SQL ブロックは `CALL` と同じくその答えで実行し、中の PL/SQL 自体は実行しません。ほかに残っているものは todo.md にあります。
+
+¹⁵ 各バージョンにあるものはマニュアルによって異なります：8.0.5 にはカーソル変数がありますが、LOB、`SQL-CONTEXT`、`SQL-ROWID`、ANSI 動的 SQL はありません。8.1.5 にはそれらと実行時コンテキストがありますが、「Multithreaded applications are not supported in Pro\*COBOL」と述べています。8.1.6 で `ENABLE THREADS` と THREADS=YES が加わりました。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を受け付けません。ここではその既定値 `NO` で扱います。
 
 ### 比較していないコンパイラ
 
@@ -107,7 +135,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 52 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
+プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](#プログラムの実行)を参照してください。Micro Focus については 57 の規則のうち 53 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](semantic-rules.md#実行時の規則)できます。
 
 ### CALL の引数としての数字定数
 
@@ -117,10 +145,22 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | --- | --- |
 | IBM | 注記：その Language Reference はこれを `BY VALUE` でのみ認めている |
 | GnuCOBOL | 収まれば 4 バイトの `COMP-5`、収まらなければ 8 バイト。小数点があれば常に 8 バイトで、小数点は取り除かれる。cobc 3.2 で測定 |
-| Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負이면 `COMP`。アドレスが 8 バイトの場合は拒否されます。マニュアルは 32 ビットについてしか述べていないからです |
+| Micro Focus | 小数点を除いた 32 ビットの整数で、負でなければ `COMP-X`、負なら `COMP`。アドレスが 8 バイトでも同じです：HRLHLHPDF804 のこの文には条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています |
 | NetCOBOL | 拒否：その Language Reference には `CALL` の引数に数字定数がありません |
 | COBOL2002 | `BY VALUE` のみ。そこでは 4 バイトの 2 進数。それ以外では拒否されます |
 | その他 | わかっていない：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL、ISO 規格（1985、2002、2014、2023） |
+
+### Micro Focus のパラメーター化セクション
+
+Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメーターと `RETURNING` 項目を持てます（GUID-5F718DAC、HRLHLHPDF601）。`PERFORM` が引数を与え（GUID-FF194F09 の書き方 4）、関数としても使えます（GUID-7241BE36）。10.0 と 11.0 には、これらのページも `PERFORM` の書き方 4 もありません。`check` は次を調べます：
+
+- パラメーター、`RETURNING` 項目、`DECLARE` のローカル項目の型：`BINARY-CHAR` などの `binary-*`、`FLOAT-SHORT`、`FLOAT-LONG`、`POINTER`、または `TYPEDEF`（HRLHLHPDF601、GUID-E7356F19）。ローカル項目は集団項目の `TYPEDEF` を持てません（GUID-A509BE56、9.0 から 11.0）。
+- 既定値を持つパラメーターは最後に置き、`BY VALUE` とし、その値は収まらなければなりません（HRLHLHPDF601）。
+- `PERFORM` や関数は、既定値のない各パラメーターに引数を与え、パラメーターの数より多くは与えません。各引数は `MOVE` でパラメーターに転記できるものでなければならず、`BY CONTENT` には `BY REFERENCE` のパラメーターが必要で、`BY REFERENCE` で渡すものはパラメーターの `TYPEDEF` か同じ記述を持たなければなりません。ただし 1 バイトの `PIC X` の `TYPEDEF` には任意の `PIC X` を渡せます。`RETURNING` 項目は、`PERFORM` の `RETURNING` の後の項目へ `MOVE` で転記できるものでなければなりません（GUID-7241BE36、GUID-FF194F09）。
+- パラメーター化セクションの中の段落は `PERFORM` できません（GUID-4987D1E4）。
+- `DECLARE` が宣言する名前は、そこから段落またはセクションの終わりまで有効で、パラメーターはそのセクションの中で有効です（GUID-E7356F19、GUID-A3B817EE）。ページはそれを最奥の包含ブロックと呼び、段落、セクション、メソッドをブロックとしていますが、`IF` のような文もブロックかどうかは 9.0 から 11.0 のどれも述べていません。ここではブロックではないとします。
+
+述べられておらず、調べないもの：`AS` を省いたときのパラメーターや `RETURNING` 項目の型（GUID-B798A606 の例は省いています）、引数の `BY VALUE` と `BY REFERENCE` がパラメーターと同じでなければならないのか（GUID-7241BE36）、セクションのものが優先するのか（GUID-FF194F09）、どの定数を `BY REFERENCE` で渡せるか、そして `BY VALUE` のポインター。このようなセクションは実行されません。
 
 ### プログラムが使用する製品
 
@@ -196,6 +236,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 固定、自由、可変、TANDEM 形式 | ✔ |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
+| `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない。`PREFIXING` と `SUFFIXING` は、その語を次の名前の前と後ろに付ける：レベル番号の直後の名前（`FILLER` を除く）、`REDEFINES` の直後の名前（レベル 01 の記述項を除く）、`RENAMES` の後の名前と修飾子、`OCCURS` の指標名と `KEY IS` の後の名前と修飾子。これらの名前へのその他の参照は変わらない。`ADDRESS` を含む登録集は省かれる。そのページはアドレス名にも触れているが、説明していないため。`DISJOINING` なしの `JOINING w AS PREFIX` は、レベル番号の直後と `REDEFINES` の直後の名前（レベル 01 の記述項を除く）の前に `w-` を、`AS SUFFIX` は後ろに `-w` を付ける；Fujitsu では `XMDLIB` と `XFDLIB` の記述子だけで、レベル 01 も含む（NetCOBOL V11.1 言語リファレンス）。`DISJOINING` 付きでは、ハイフンまでの、またはハイフンからの語の部分を置き換える。それ以外では登録集は省かれ、問題が報告される |
 | Pro\*COBOL の条件付きプリコンパイル：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ それぞれが 1 行に単独で書かれていれば指令として扱います。複数行にわたるものはプログラムを拒否し、SQL プリコンパイラが Oracle でない（`--sql oracle` でない）場合も拒否します。シンボルは `EXEC ORACLE DEFINE` または `-D` で定義され、`-D` はプリコンパイラの `DEFINE=` にあたります。Pro\*COBOL はインストール先でいくつかのシンボルを自分で定義し、マニュアルが名前を挙げているのは CMS、MVS、UNIX、VMS です。これらは定義されていなければプログラムを拒否します。ほかのシンボルは定義されていないものとし、そう扱ったシンボルを注記で示します（G 2-18） |
 | `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす。コメント `/* ... */` は Oracle のヒントも含め、その SQL Language Reference のとおりコメントであり、文のテキストには含めない。`--` はコメントとしない。`sql = "oracle"`（`--sql oracle`）では、`SELECT` と `FETCH` の `INTO` にあるコロンのない名前は、データ項目であればホスト変数とする。Pro\*COBOL がそう扱うためで、Precompilers 1.8 から 26ai までのマニュアルはすべて、FIPS フラガーがこれを Oracle の拡張として挙げている（FIPS オプション）。11.1 以降の統合パーサー（`COMMON_PARSER=YES`）はこれを受け付けないが、cobaltite はプリコンパイラのオプションを知らないので、既定値の `NO` とする。他のプリコンパイラでは扱わない。`EXEC SQL INCLUDE` の登録集は、Pro\*COBOL のマニュアルの INCLUDE オプションの順に探す：プリコンパイラのカレント・ディレクトリに当たるプログラムのフォルダ、登録集のフォルダを順に、最後に標準ファイルのディレクトリに当たる内蔵の登録集 |
 | `EXEC CICS` | ✔ コマンドとそのオプション；EIB のフィールド |
@@ -228,10 +269,10 @@ Micro Focus については、その Language Reference によります：
 - 2 進項目は `COMP-5` として渡します。パラメータは用途を除いて同じ記述を持ち、用途は `BINARY`、`COMP`、`COMP-4`、`COMP-5`、`COMP-X` のいずれかでよく、バイトはその順序で入れられます。
 - その他の項目と、システム領域の大きさまでの定数は、そのまま、同じ記述を持つパラメータに渡されます。英数字定数と国別定数は、さらに 8 文字未満でなければなりません。
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
-- `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負이면 `COMP` になります。パラメータは同じ記述でなければなりません。マニュアルは 64 ビットについては何も述べていません：そこではそのような定数は拒否されます。
+- `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負なら `COMP` になります。パラメータは同じ記述でなければなりません。アドレスが 8 バイトでも同じです：Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804 ではこの文に条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています。Visual COBOL と Enterprise Developer 3.0、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 では、そこに数字定数はまったく使えません。
 - NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8）。COBOL2002 には `BY VALUE` にだけ定数があり、数字の定数は 4 バイトの 2 進数です（拡張仕様編の 16.3.2、ユーザーズガイドの 17.1.3）。どちらも、それ以外では拒否されます。
-- `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます。その場合に領域の残りに何が入るかをどのページも示していないためです。
-- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`RETURNING` を持つプログラムについては IBM と同じです。
+- `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
+- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。数値でない項目は拒否されます：HRLHLHPDF804 は返されたものの型を持つとしていますが、`DIALECT"RM"` を使わない RM/COBOL プログラムについてのページ（Visual COBOL 8.0 の GUID-DE0AF376）は数値でなければならないとしており、ここにあるほかのページはそれ以上を述べていません。`RETURNING` を持つプログラムについては IBM と同じです。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、`GOBACK` と `EXIT PROGRAM` の `GIVING`、および `RETURNING` のないプログラムの `CALL ... GIVING` を拒否します。
 
@@ -347,7 +388,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。`INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
 
-Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。`INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。既定で有効な指令 `FASTINIT` では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。`REPLACING OBJECT-REFERENCE` は、オブジェクト参照が IBM についてしか実行されないため拒否され、`REPLACING FUNCTION-POINTER` はすべてについて拒否されます。IBM と GnuCOBOL についてのポインタの種類も同様に拒否されます。
+Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によりポインタを `NULL` に設定します。`NOINITPTR` ではそのまま残します。`INITIALIZE ... REPLACING DATA-POINTER BY` または `PROGRAM-POINTER BY` と項目を指定すると、その種類の各ポインタを、`SET` と同じようにその項目に設定します。既定で有効な指令 `FASTINIT` では、集団項目の各表で、項目が設定される前に、最初の要素がその `FILLER` 項目とポインタを他の要素に与えます；`OCCURS DEPENDING ON` を持つ表の後、および可変長の項目の中では行いません。`NOFASTINIT` ではそれらをそのまま残します。ここにあるマニュアルの `FASTINIT` については HRLHLHPDF90B のその一文しかありません：その指令のページ（GUID-4ADDAE29）は Visual COBOL と Enterprise Developer 5.0 から 11.0 の目次にありますが、ページそのものはないので、上の場合は引き続き拒否されます。`REPLACING OBJECT-REFERENCE` は、オブジェクト参照が IBM についてしか実行されないため拒否され、`REPLACING FUNCTION-POINTER` はすべてについて拒否されます。IBM と GnuCOBOL についてのポインタの種類も同様に拒否されます。`FUNCTION-POINTER` の大きさはどのページも述べていないので、そのような項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0 では、予約語の表（MF12）、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` が扱わないもの、そして `PIC S9(9) COMP-5` をそれで再定義する `JSON GENERATE` の例（GUID-7D25F3CC）にしかなく、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 には C の関数ポインタしかありません。
 
 [CICS](cics.md) では、`ADDRESS OF DFHCOMMAREA` は COMMAREA のアドレスであり、`EXEC CICS ADDRESS COMMAREA` が与えるものも同様です。`LINK` が実行したプログラムの記憶域はその後なくなりますが、`GETMAIN` が与えたものはなくなりません。
 
@@ -356,6 +397,8 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CONSOLE IS CRT`、`CURSOR`、`CRT STATUS` は、`--dialect MF` で Visual COBOL 8.0 のマニュアルに従って実行されます。端末がない場合は、入力の記述に[キー](input.md#キー)が必要です。このいずれもコンパイラとは比較していません。コンパイルされたプログラム（`cobaltite compile`）もこれを実行します。
 
 サポートしているもの：`AT` と `(line, column)` による位置、複数のフィールドとしての集団、何かを消去する表意定数、色、および下記のものを除く `WITH` の後のオプション。番号で呼び出されるルーチンのうち、あるのは機能 1 の `X"AF"` だけで、これはファンクションキーを有効にします。最初は無効なので、`ACCEPT` はそれらを拒否します。
+
+`BACK` と `FORE`（あるプログラムの `DISPLAY (1, 1) SPACES WITH BACK 1 FORE 7` のようなもの）は構文解析されますが、厳格モードはどの方言についても報告し、`run` は拒否します：どのマニュアルにもないからです。指令 `MS` の `ACCEPT` と `DISPLAY` のページ（HRLHLHDMSO01U908 から U911。Visual COBOL と Enterprise Developer 3.0 から 11.0 で同じ）には `BACKGROUND-COLOR` と `FOREGROUND-COLOR` しかなく、予約語の表には ACUCOBOL-GT の `GO-BACK` しかありません。Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 にはどちらの語もなく、`MS` の構文はここにない本（Net Express 3.0 の lrasyn にある「Language Reference – Additional Topics」）に任せています。`BCOLOR` と `FCOLOR` も構文ではありません：`CONTROL` 句の項目の値の中の語で、プログラムの実行時に読まれます（HRLHLHPDF509）。
 
 マニュアルが示していないもので、ここに書いたとおりに扱うもの：
 
@@ -473,7 +516,7 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 
 ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。
 
-Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。
+Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
 
 厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。ほかの方言の `FLAG` と `FLAGAS"S"` または `"E"` は拒否されます。
 
@@ -489,7 +532,8 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 - Micro Focus の `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：`DECIMAL-POINT IS COMMA` のとき、`A(1,2)` のように添字の中の数字の間にあるコンマは小数点になります。その場合、添字は拒否されます。コンマの横に空白があれば、`A(1, 2)` のように区切り記号になります。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`CASE` とともに指定された場合は拒否されます。
-- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。
+- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ただしタブは別です：コンパイラはタブをそのタブ位置まで展開しますが（`SOURCETABSTOP`、HRCDRHCDIRCE）、それが 1 桁目を見る前かどうかはどのページにもありません。1 桁目にタブがあるプログラムは実行されず、`check` は警告します。
+- Micro Focus の `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は、`$SET` にあってもソースの外から来ても、その位置から予約語を変更します（Visual COBOL 11.0 の HRCDRHCDIR12、13、4C、50、5L、および Server Express 2.0 の `cyadir.htm`）。`ADDRSV "w" ...` は 1 つ以上の語を予約します；`REMOVE "w" ...` はそれらを一覧から外し、名前として使えるようにします。`ADDSYN "r" = "w"` は予約されていない語を予約語 `r` の代わりにします；`OVERRIDE` は 1 組以上についてそうし、その後 `r` は予約語ではなくなります；`MAKESYN "r1" = "r2"` は予約語 `r2` を `r1` の代わりにします。`=` の前後には空白が必要です。予約語でない語には別名を付けられず、予約語を `ADDSYN` や `OVERRIDE` の新しい語にすることもできません；そのような指令は誤りです。これらはコンパイラと比べてはいません。規則の `[names.words]` は Micro Focus にも使えます。
 
 - **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧にあります。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `SIGN"ASCII"` もそこにあります。Micro Focus では、これらは `DIALECT"MF"` の設定（HRCDRHCDIRB7）と、Visual COBOL 11.0 のマニュアルにおけるほかの各指令のページに書かれた既定値（`TERMPAGE` や `LITVAL-SIZE"4"` など）です。ただし、それが別の設定に依存しない場合に限ります。
 - **その他のものはすべて** `run` と `java` で**拒否されます**。サポートしていないのか、わかっていないのかにかかわらず、その位置が示されます。`check` はそれらについて不確かであるというメッセージを出します。
@@ -528,7 +572,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 
 別名は、方言が予約している語を表すものでなければなりません。方言がその構文を持たない予約語は、そうすると名前にはなれませんが、理解されることもありません。
 
-GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`、およびそれがない場合と同じ `default`）は、3.2 の `cobc --list-reserved` がそれらとともに出すもので、cobc が文脈依存と呼ぶものを除きます。独自のファイルにある一覧はサポートしていません。`[names.words]` は一覧の語を変更します。GnuCOBOL が予約し、これらの一覧が予約しない語は、ソースがそれを宣言している場所では名前です；キーワードとして使われると厳格モードが報告します。その場合 cobc は何もコンパイルしないためです。`OVERRIDE` を伴う `$SET` が解放するものは、そこでは見ません。`names.reserved-words` と `[names.words]` はその他の方言では拒否されます：これらは cobc のオプションであり、その構文は GnuCOBOL だけが持つためです。
+GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`、およびそれがない場合と同じ `default`）は、3.2 の `cobc --list-reserved` がそれらとともに出すもので、cobc が文脈依存と呼ぶものを除きます。独自のファイルにある一覧はサポートしていません。`[names.words]` は一覧の語を変更します。GnuCOBOL が予約し、これらの一覧が予約しない語は、ソースがそれを宣言している場所では名前です；キーワードとして使われると厳格モードが報告します。その場合 cobc は何もコンパイルしないためです。`OVERRIDE` を伴う `$SET` が解放するものは、そこでは見ません。`names.reserved-words` はその他の方言では拒否され、`[names.words]` は GnuCOBOL と Micro Focus 以外では拒否されます；Micro Focus は指令でも予約語を変更します（[ソース中のオプション](#ソース中のオプション)を参照）。
 
 `intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。`check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。
 
@@ -593,6 +637,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | 数値を返す関数の `DISPLAY` | ✔ GnuCOBOL について；IBM のマニュアルにはない |
 | その他の組込み関数 | ✘ |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目 | ✔ |
+| Micro Focus の `BINARY (n)`、`COMP-5 (n)` など、n バイトのもの | ◐ そのバイトが PICTURE のすべての値を保持できる場合は、ほかの 2 進項目と同じ；バイトがそれより少ない場合、収まらない数がどうなるかはどのページにもない（HRLHLHPDF40Q） |
 | `COMP-1`、`COMP-2` | ✔ ただし関数が整数を必要とする場所、`REMAINDER`、GnuCOBOL での `ROUNDED` は不可 |
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM についてのみ、かつコードページに依存しないものだけ |

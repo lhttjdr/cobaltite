@@ -195,6 +195,30 @@ rows = [["SMITH"]]
 
 带表的 `SELECT ... INTO` 在行数少于出现次数时需要 `sqlcode`，因为文档没有说明这种情况。带表的 `INSERT`、`UPDATE`、`DELETE` 和 `EXECUTE` 是一次执行，行数取最短的表，或按 `FOR :N INSERT`、`FOR :N ROWS`（Db2）或 `BY :N ROWS`（HiRDB 的 `EXECUTE`）所述。对 `INSERT ... VALUES`，如果其条目没有 `row-count`，则 `row-count` 就是该数字。`statement` 可以省略语句前的 `FOR :N`。
 
+### Pro*COBOL 的关键字用作名字
+
+变量可以取 Pro*COBOL 关键字之一作为名字（G 附录 B，B-1 到 B-3；共 256 个词，10.1、10.2 和 11.2 相同）。附录 B 说这样的名字不能「用作程序中的变量」，但 2-5 说「任何合法的 COBOL 标识符都可以用作宿主变量标识符」，而且手册自己的程序和示例就用这些名字声明变量，并在 SQL 中使用：示例程序 ORACON（10.1、10.2、11.2 和 26 的第 12 章）中的 `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、示例程序 10（11-33）中的 `PRECISION` 和 `SCALE`、`FILENAME` 和 `DIRECTORY`（13-6、13-19）、`DATA`（10-15），以及 `HOUR` 和 `MINUTE`（4-17）。因此不拒绝它们。「如果用作数据库对象（如列）的名字，可能会出错」（B-1）说的是数据库，这里没有数据库。
+
+### Pro*COBOL 的伪类型
+
+`SQL-CURSOR`、`SQL-CONTEXT`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 和 `SQL-BFILE` 是 Pro*COBOL 的伪类型，用于没有 PICTURE 的宿主变量（G Table 4-6，4-12、4-25、6-23、12-6、13-5）。预编译器把它们换成什么，手册大多没有说明：`SQL-CURSOR` 变量「在 Pro*COBOL 生成的代码中实现为一个 COBOL 组项」（6-22），但没有给出它的字段；其余的是指向 `ALLOCATE` 所分配内存的句柄（E-7、E-37）。查过 8.0.5 到 26 的 Programmer's Guide、12.1 到 23 的 Release Notes、Precompilers 1.8 Programmer's Guide 和 Pro*COBOL 1.8 Supplement：没有哪个版本说得更多。这里把它们当作不透明的句柄：`SQL-CONTEXT` 占 4 字节，与手册示例中传给子程序、在子程序里重新声明为 `SQL-CONTEXT` 的 `S9(9) COMP` 项相同（12-5、12-6），并作为 9 位的带符号二进制数；其余的与方言的地址等长，并作为指针项，所以 COBOL 语句不对它们做运算，输入的描述也不会把值放入它们。
+
+### Pro*COBOL 的句柄与运行时上下文
+
+`ALLOCATE :v` 和 `FREE :v` 接受 `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 或 `SQL-BFILE` 的宿主变量，`CONTEXT ALLOCATE :c` 和 `CONTEXT FREE :c` 接受 `SQL-CONTEXT` 的宿主变量（E-7、E-14、E-15、E-37、13-6）；其他类型的变量被拒绝。它们都不访问数据库：`ALLOCATE` 把一个不为 0 的新句柄放入变量，`FREE` 把它交还。`CONTEXT FREE` 把空指针（0）放入变量（E-15）；`FREE` 不这样做，因为手册没有这样说。对没有分配或已经释放的句柄执行 `FREE` 会使运行停止，因为手册只说它必须已经分配（E-15、E-37）。用于定位器表的 `FOR :n ALLOCATE`（13-6）被拒绝。
+
+`CONTEXT USE :c` 和 `CONTEXT USE DEFAULT` 像 `WHENEVER` 一样，作用于源代码中位于其后的可执行语句（12-6、E-15）。每个运行时上下文有自己的连接（12-7 的示例 1），因此这里也有自己的预编译语句、打开的游标和描述符：在一个上下文中打开的游标，在另一个上下文中不是打开的。在 `CONTEXT USE :c` 之后、而 `:c` 没有分配时执行语句，会使运行停止（12-6、E-15）。
+
+`ENABLE THREADS` 需要预编译选项 THREADS=YES，否则被拒绝（E-27）。它必须执行一次，且在所有其他可执行语句之前（12-6、E-27）；第二次执行，或在其他语句之后执行，会使运行停止，因为手册没有说是哪个错误。THREADS=YES 时，除 `ENABLE THREADS`、`CONTEXT ALLOCATE` 和 `CONTEXT FREE` 外，每个可执行语句都必须位于某个上下文（不是 `DEFAULT`）的 `CONTEXT USE` 之后，否则像预编译器一样拒绝（12-5、14-29）。线程本身不在这里启动：启动线程的是 COBOL，不是 SQL。
+
+游标变量的 `FETCH :cv` 和 `CLOSE :cv` 能被解析，但被拒绝：游标变量的查询是在 PL/SQL 块或存储过程中打开的（6-22 到 6-26），两者都不给出它的行。LOB 语句（E-42 到 E-50、13-8 到 13-18）能被解析，并按手册标注的 IN 或 IN OUT 知道哪些宿主变量会被设置；它们被拒绝，因为输入的描述中没有 LOB。
+
+### Pro*COBOL 的 COMMIT
+
+`COMMIT` 的 `COMMENT 'text'` 和 `FORCE 'text' [, integer]` 是二选一，`RELEASE` 写在 `COMMIT [WORK]` 或 `COMMENT` 之后，不在 `FORCE` 之后（G E-11）：
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`。
+带 `COMMENT` 的 `COMMIT` 与普通 `COMMIT` 一样结束当前事务；`COMMIT FORCE` 只提交处于 in-doubt 状态的那个事务，不影响当前事务，所以不会关闭 FOR UPDATE 的游标（G 3-17、E-11）。
+
 ### Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
 
 `EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节，`VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存），`DECIMAL` 和 `DISPLAY` 的 scale 对数值舍入。ANSI 动态 SQL 在未设置 `TYPE` 和 `LENGTH` 时取 VAR 的类型码和长度。`NUMBER` 和 `VARNUM` 存放 Oracle 数值的内部格式（一个指数字节和最多 20 个百进制数字，G 8.0.5 4-13，10.2 的 4-38 Table 4-13），描述中的数放入其中；只设置数值本身的字节，VARNUM 前面再加一个长度字节，其余字节保持原样。输入时 NUMBER 取宿主变量的全部字节，VARNUM 取长度字节所说的字节数。`DATE` 存放 4-4 Table 4-3 的 7 个字节，描述中的文本 `YYYY-MM-DD` 或 `YYYY-MM-DD HH:MI:SS` 放入其中（负的年份是公元前），输入时给出 `YYYY-MM-DD HH:MI:SS`。`{ hex = ... }` 把它的字节原样放入其中任何一种。`ROWID` 保持描述和宿主变量的字节不变：手册说对其内容“不能作任何假定”（10.2，4-7），其大小因系统而异（8.0.5，4-14）。因为没有字符集之间的转换，`CONVBUFSZ` 不起作用。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
@@ -255,6 +279,10 @@ Method 4 在这里的其他做法：
 - 占位符个数不等于 SQLDNUM 时的 OPEN 或 EXECUTE 会被拒绝，因为手册没有说此时会怎样。
 - 曾在一份 Method 4 字段简表中出现的 SELLN、SELTYP、SELPREC、SELSCL、SELNUL 和 SELNAM，不在 Programmer's Guide 8.0.5 至 26 的任何 Method 4 SQLDA 中：SELTYP、SELPREC、SELLEN 和 SELNAME 是 ANSI 动态 SQL 的项（10-6），SELSCL 和 SELNUL 根本没有出现。
 
+### Pro*COBOL 的 WHENEVER
+
+`WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。
@@ -277,6 +305,7 @@ Method 4 在这里的其他做法：
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
+| `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
 | `VARCHAR` | YES：两个第 49 层数据项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写那些不起作用的选项，因为手册规定上表中的选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。

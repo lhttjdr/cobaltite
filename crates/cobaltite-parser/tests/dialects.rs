@@ -490,7 +490,7 @@ fn directives_and_copy_statements_are_checked() {
                   \x20      PROCEDURE DIVISION.\n           CONTINUE.\n";
     let check = |dialect: &str| {
         let strict = Some(Dialect::from_name(dialect).unwrap());
-        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, ..Default::default() };
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
         assert!(r.valid, "{:?}", r.errors);
         r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>()
@@ -838,6 +838,26 @@ fn notes_with_quotes() {
     }
 }
 
+/// The text of NOTE is split up before COPY and REPLACE look at it, so a COPY which follows a
+/// note with a quote on its line is expanded.
+#[test]
+fn copy_after_a_note_with_a_quote() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let source = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
+                  \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
+                  \x20          DISPLAY 'X'. NOTE DON'T. COPY NOTED.\n\
+                  \x20          STOP RUN.\n";
+    let strict = Dialect::from_name("MF");
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    let tree = r.tree.unwrap();
+    assert_eq!(count(&tree, "noteStatement"), 1);
+    assert_eq!(count(&tree, "displayStatement"), 2);
+    assert_eq!(count(&tree, "stopStatement"), 1);
+}
+
 
 /// What DIALECT, MF and ANS85 do to the reserved words of Micro Focus: DIALECT"OSVS" sets NOMF,
 /// NOANS85 and OSVS (HRCDRHCDIRBA), DIALECT"DOSVS" NOMF, NOANS85 and DOSVS
@@ -932,7 +952,7 @@ fn directives_from_outside() {
     let with = |outside: &[&str], set: &str, data: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
         let directives = Directives::gather(&folder, None, &lines).unwrap();
-        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives));
+        let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
         let source = format!("{set}{}", program(data, "STOP RUN."));
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);

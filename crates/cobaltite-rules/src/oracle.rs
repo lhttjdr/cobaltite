@@ -34,6 +34,9 @@ pub struct OracleOptions {
     pub unsafe_null: bool,
     /// VARCHAR=YES (14-31): a group of two items at level 49 is a VARCHAR.
     pub varchar: bool,
+    /// THREADS=YES (14-29, 12-5): a program can have ENABLE THREADS, and each executable
+    /// statement must be after a CONTEXT USE of a runtime context of its own.
+    pub threads: bool,
 }
 
 impl Default for OracleOptions {
@@ -47,6 +50,7 @@ impl Default for OracleOptions {
             type_code_ansi: false,
             unsafe_null: false,
             varchar: false,
+            threads: false,
         }
     }
 }
@@ -69,6 +73,7 @@ pub fn not_inline(name: &str) -> Option<&'static str> {
         "TYPE_CODE" => "14-29",
         "UNSAFE_NULL" => "14-30",
         "VARCHAR" => "14-31",
+        "THREADS" => "14-29",
         _ => return None,
     })
 }
@@ -115,7 +120,7 @@ impl OracleOptions {
                 if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && value == "NO") {
                     continue;
                 }
-                if name != "MODE" && !MICRO.contains(&name.as_str()) {
+                if name != "MODE" && name != "THREADS" && !MICRO.contains(&name.as_str()) {
                     return Err(format!("not supported: the option {name}={value} of Pro*COBOL"));
                 }
                 given.retain(|(n, _, _)| *n != name);
@@ -162,6 +167,7 @@ impl OracleOptions {
             type_code_ansi: one_of("TYPE_CODE")?,
             unsafe_null: yes_no("UNSAFE_NULL")?,
             varchar: yes_no("VARCHAR")?,
+            threads: yes_no("THREADS")?,
         };
         if out.unsafe_null && mode != Mode::Oracle {
             return Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into());
@@ -197,6 +203,10 @@ mod tests {
         assert!(!of(&["MODE=ANSI14", "CLOSE_ON_COMMIT=NO"], &[]).unwrap().close_on_commit);
         assert!(!of(&["MODE=ANSI"], &["CLOSE_ON_COMMIT=NO"]).unwrap().close_on_commit);
         assert_eq!(of(&["DYNAMIC=ANSI"], &["MODE=ANSI13"]).unwrap().dynamic_ansi, true);
+        // THREADS is not a micro option of MODE (14-29).
+        assert!(of(&["THREADS=YES"], &[]).unwrap().threads);
+        assert!(!of(&["MODE=ANSI"], &[]).unwrap().threads);
+        assert!(of(&["THREADS=MAYBE"], &[]).is_err());
     }
 
     #[test]

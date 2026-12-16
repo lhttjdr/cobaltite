@@ -195,6 +195,30 @@ rows = [["SMITH"]]
 
 表を使う `SELECT ... INTO` は、行数が出現数より少ない場合、`sqlcode` が必要です。文書がそれを述べていないからです。表を使う `INSERT`、`UPDATE`、`DELETE`、`EXECUTE` は 1 回の実行であり、行数は、最も短い表の出現数、`FOR :N INSERT`、`FOR :N ROWS`（Db2）、`BY :N ROWS`（HiRDB の `EXECUTE`）の指定に従います。`INSERT ... VALUES` では、専用のエントリが `row-count` を持たなければ、その行数が `row-count` になります。`statement` では、文の前の `FOR :N` を省略できます。
 
+### 名前としての Pro*COBOL のキーワード
+
+変数は Pro*COBOL のキーワードのどれかを名前として持てます（G 付録 B、B-1 から B-3。256 語で、10.1、10.2、11.2 で同じ）。付録 B はそのような名前を「プログラム中の変数として使えない」と述べていますが、2-5 は「有効な COBOL 識別子はどれもホスト変数の識別子として使える」と述べており、マニュアル自身のプログラムや例がこれらの名前で変数を宣言して SQL の中で使っています：サンプル・プログラム ORACON（10.1、10.2、11.2、26 の第 12 章）の `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、サンプル・プログラム 10（11-33）の `PRECISION` と `SCALE`、`FILENAME` と `DIRECTORY`（13-6、13-19）、`DATA`（10-15）、`HOUR` と `MINUTE`（4-17）。そのため拒否しません。「データベース・オブジェクト（列など）の名前として使うとエラーになることがあります」（B-1）はデータベースの話で、ここにはデータベースはありません。
+
+### Pro*COBOL の疑似型
+
+`SQL-CURSOR`、`SQL-CONTEXT`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB`、`SQL-BFILE` は、PICTURE を持たないホスト変数のための Pro*COBOL の疑似型です（G Table 4-6、4-12、4-25、6-23、12-6、13-5）。プリコンパイラがこれを何に置き換えるかは、ほとんど述べられていません：`SQL-CURSOR` 変数は「Pro*COBOL が生成するコードでは COBOL の集団項目として実装され」（6-22）、その項目は示されていません。ほかのものは、`ALLOCATE` が割り当てるメモリを指すハンドルです（E-7、E-37）。8.0.5 から 26 までの Programmer's Guide、12.1 から 23 までの Release Notes、Precompilers 1.8 Programmer's Guide、Pro*COBOL 1.8 Supplement を調べましたが、これ以上を述べる版はありません。ここではこれらを不透明なハンドルとして扱います。`SQL-CONTEXT` は 4 バイトで、マニュアルの例がサブプログラムに渡し、そこで `SQL-CONTEXT` として宣言し直す `S9(9) COMP` の項目と同じ長さであり（12-5、12-6）、9 桁の符号付き 2 進数として扱います。それ以外は方言のアドレスと同じ長さで、ポインタ項目として扱うので、COBOL の文はそれらで計算せず、入力の記述も値を入れません。
+
+### Pro*COBOL のハンドルと実行時コンテキスト
+
+`ALLOCATE :v` と `FREE :v` は `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB`、`SQL-BFILE` のホスト変数を、`CONTEXT ALLOCATE :c` と `CONTEXT FREE :c` は `SQL-CONTEXT` のホスト変数を取ります（E-7、E-14、E-15、E-37、13-6）。それ以外の変数は拒否します。どれもデータベースには問い合わせません：`ALLOCATE` は 0 でない新しいハンドルを変数に入れ、`FREE` はそれを返します。`CONTEXT FREE` は変数に NULL ポインタ（0）を入れます（E-15）が、`FREE` は入れません。マニュアルがそう述べていないからです。割り当てられていない、またはすでに解放されたハンドルの `FREE` は実行を止めます。マニュアルは割り当て済みでなければならないとしか述べていないからです（E-15、E-37）。ロケータの表のための `FOR :n ALLOCATE`（13-6）は拒否します。
+
+`CONTEXT USE :c` と `CONTEXT USE DEFAULT` は、`WHENEVER` と同じく、ソースでその後にある実行文に効きます（12-6、E-15）。実行時コンテキストはそれぞれ自分の接続を持つので（12-7 の例 1）、ここでもそれぞれが自分の準備された文、開いたカーソル、記述子を持ちます：あるコンテキストで開いたカーソルは、別のコンテキストでは開いていません。割り当てられていないコンテキストの `CONTEXT USE :c` の後の文は実行を止めます（12-6、E-15）。
+
+`ENABLE THREADS` にはプリコンパイラ・オプション THREADS=YES が必要で、ないときは拒否します（E-27）。これはほかのすべての実行文より前に一度だけ実行しなければなりません（12-6、E-27）。二度目、またはほかの文の後のものは実行を止めます。マニュアルがどのエラーかを述べていないからです。THREADS=YES のとき、`ENABLE THREADS`、`CONTEXT ALLOCATE`、`CONTEXT FREE` 以外の実行文は、`DEFAULT` でないコンテキストの `CONTEXT USE` の後になければならず、そうでなければプリコンパイラと同じく拒否します（12-5、14-29）。スレッドそのものはここでは開始しません：開始するのは COBOL で、SQL ではありません。
+
+カーソル変数の `FETCH :cv` と `CLOSE :cv` は構文解析し、拒否します：カーソル変数の問合せは PL/SQL ブロックかストアド・プロシージャで開かれ（6-22 から 6-26）、どちらもその行を示さないからです。LOB の文（E-42 から E-50、13-8 から 13-18）は構文解析し、マニュアルが IN か IN OUT と記すとおりに、どのホスト変数が設定されるかも分かります。入力の記述に LOB がないので、これらは拒否します。
+
+### Pro*COBOL の COMMIT
+
+`COMMIT` では `COMMENT 'text'` と `FORCE 'text' [, integer]` は択一で、`RELEASE` は `COMMIT [WORK]` または `COMMENT` の後に書き、`FORCE` の後には書きません（G E-11）：
+`COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`。
+`COMMENT` 付きの `COMMIT` は通常の `COMMIT` と同じく現在のトランザクションを終えます。`COMMIT FORCE` は in-doubt トランザクションだけをコミットし、現在のトランザクションには影響しないので、FOR UPDATE のカーソルは閉じません（G 3-17、E-11）。
+
 ### Pro*COBOL の EXEC SQL VAR と ARRAYLEN
 
 `EXEC SQL VAR` はホスト変数に Pro*COBOL の外部データ型を指定し（G 4-34 から 4-36、E-66）、送るときと受け取るときの変換を変えます。`CHARF` は末尾の空白を残し、`VARCHAR2` はそれを取り除き、`STRING` と `CHARZ` は LOW-VALUE で終わり、`RAW` はバイトをそのまま送り、`VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` はデータの前に長さフィールドを持ち（グループの最初の項目がそれを持てます）、`DECIMAL` と `DISPLAY` の位取りは値を丸めます。ANSI 動的 SQL は `TYPE` と `LENGTH` が未設定のとき VAR の型コードと長さを使います。`NUMBER` と `VARNUM` は Oracle の数値の内部形式（指数バイトと最大 20 個の 100 進の桁、G 8.0.5 4-13、10.2 の 4-38 Table 4-13）を持ち、記述の数値をそこに入れます。設定するのは数値のバイトだけで、VARNUM ではその前に長さバイトを置き、残りはそのままです。入力では NUMBER はホスト変数の全バイトを、VARNUM は長さバイトが示す数のバイトを取ります。`DATE` は 4-4 の Table 4-3 の 7 バイトを持ち、記述のテキスト `YYYY-MM-DD` または `YYYY-MM-DD HH:MI:SS` をそこに入れ（負の年は紀元前）、入力では `YYYY-MM-DD HH:MI:SS` になります。`{ hex = ... }` はそのバイトをどれにもそのまま入れます。`ROWID` は記述とホスト変数のバイトをそのままにします：マニュアルはその内容について「何も仮定できない」（10.2、4-7）とし、サイズはシステムによるとしています（8.0.5、4-14）。文字集合間の変換がないため `CONVBUFSZ` は何もしません。`PIC N` または `PIC G` のホスト変数には VAR を付けられません。
@@ -254,6 +278,10 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - プレースホルダの数が SQLDNUM と違うときの OPEN や EXECUTE は、どうなるかマニュアルにないため拒否されます。
 - Method 4 のフィールドの短い一覧にあった SELLN、SELTYP、SELPREC、SELSCL、SELNUL、SELNAM は、Programmer's Guide 8.0.5 から 26 のどの Method 4 の SQLDA にもありません。SELTYP、SELPREC、SELLEN、SELNAME は ANSI 動的 SQL の項目で（10-6）、SELSCL と SELNUL はまったく出てきません。
 
+### Pro*COBOL の WHENEVER
+
+`WHENEVER` の範囲は位置で決まります：同じ条件の別の `WHENEVER` に置き換えられるまで、ソースファイルの最後まで、それが書かれたプログラムの後のプログラム単位にある SQL 文にも及びます（G 8-15、E-69）。その動作は文の所に置かれるので、ラベルが指す段落は文のあるプログラムのものです。その名前の段落がそこになければ、未定義です。
+
 ### 一つのソースのプログラム
 
 カーソルと準備された文は、同じソースファイル中のすべてのプログラムで使え、カーソルの宣言はその中で 1 回しかできません。3 つのプリコンパイラの文書がいずれもそう述べています。`DECLARE` を持つプログラムとは別のプログラムでの `OPEN` は、問い合わせがホスト変数を持つ場合、拒否します。そこでどのホスト変数を指すのかが述べられていないからです。ただし `OPEN` が `USING` を持つ場合は除きます。そのホスト変数は、Db2 の SQL Reference の `DECLARE CURSOR` と同じく、問い合わせのホスト変数の値を一対一で与えます。エントリでは、ホスト変数は引き続き問い合わせ中の名前で書きます。
@@ -276,6 +304,7 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
 | `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
+| `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
 | `VARCHAR` | YES：レベル 49 の二つの項目からなるグループは VARCHAR です。既定の NO では二つのホスト変数になります（4-21、14-31）。 |
 
 リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には何もしないオプションしか書けません。上の表のオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。

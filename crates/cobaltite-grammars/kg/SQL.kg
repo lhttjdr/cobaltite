@@ -50,6 +50,11 @@ def sqlStatement =
     | callStatement
     | associateLocatorsStatement
     | allocateCursorStatement
+    | allocateHostStatement
+    | freeHostStatement
+    | contextStatement
+    | enableThreadsStatement
+    | lobStatement
     | varStatement
     | arraylenStatement
     | withSelectStatement
@@ -681,7 +686,13 @@ def descriptorName =
 end
 
 def closeStatement =
-    CLOSE cursorName
+    CLOSE ( cursorName | cursorVariable )
+end
+
+# A cursor variable of Pro*COBOL, of type SQL-CURSOR: FETCH and CLOSE have it in place of the
+# name of a cursor (Pro*COBOL Programmer's Guide 10.2, 6-23 to 6-26, E-10, E-33).
+def cursorVariable =
+    hostParameterSpecification
 end
 
 def rollbackStatement =
@@ -788,7 +799,7 @@ end
 
 def fetchStatement =
     [ arrayRows ] FETCH [ SENSITIVE | INSENSITIVE ]
-    [fetchOrientation] [rowsetClause] [FROM] cursorName
+    [fetchOrientation] [rowsetClause] [FROM] ( cursorName | cursorVariable )
     [fetchFor]
     [fetchUsingDescriptor]
     [fetchInto]
@@ -830,12 +841,15 @@ def fetchStatement =
   end
 end
 
+# Pro*COBOL: COMMIT [WORK] [COMMENT 'text'] [RELEASE], and COMMIT [WORK] FORCE 'text' [, integer]
+# (G E-11; the syntax diagram of the 26 guide, img/commit.png). COMMENT and FORCE are
+# alternatives, and RELEASE comes after COMMENT, not after FORCE.
 def commitStatement =
     COMMIT [WORK | TRANSACTION]
-    ( RELEASE | HOLD
-    | [ commitComment ]
-      [ commitForce ]
-    )
+    [ RELEASE | HOLD
+    | commitComment [RELEASE]
+    | commitForce
+    ]
 
   # A comment for the current transaction, which the server keeps if it becomes in doubt.
   where def commitComment =                          # [Pro*COBOL E-11, 3-17]
@@ -997,6 +1011,69 @@ def allocateCursorStatement =                        # [IBM DB2 SQL Statements]
     ALLOCATE cursorName CURSOR
     [ FOR RESULT SET hostParameterSpecification ]
     [unknown: --> eof]
+end
+
+# Pro*COBOL: [FOR :n] ALLOCATE :cursor_variable or :host_ptr, and FREE in the same way, for a
+# cursor variable or a locator of a LOB (Pro*COBOL Programmer's Guide 10.2, E-7, E-37, 13-6).
+def allocateHostStatement =
+    [ arrayRows ] ALLOCATE hostParameterSpecification
+end
+
+def freeHostStatement =
+    [ arrayRows ] FREE hostParameterSpecification
+end
+
+# Pro*COBOL: the runtime contexts (Pro*COBOL Programmer's Guide 10.2, 12-5, 12-6, E-14, E-15).
+# CONTEXT USE is a directive, which counts where it is written, as WHENEVER does.
+def contextStatement =
+    CONTEXT
+    ( contextAllocate: ALLOCATE hostParameterSpecification
+    | contextFree: FREE hostParameterSpecification
+    | contextUse: USE ( hostParameterSpecification | DEFAULT )
+    )
+end
+
+# Pro*COBOL: it needs THREADS=YES (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27).
+def enableThreadsStatement =
+    ENABLE THREADS
+end
+
+# Pro*COBOL: the statements of LOBs, each of which is [AT db] LOB ... (Pro*COBOL Programmer's
+# Guide 10.2, E-42 to E-50, 13-8 to 13-18).
+# Each host variable is lobIn, lobInOut or lobOut, as the manual marks it IN or IN OUT (13-8 to
+# 13-18); those of DESCRIBE after INTO are set.
+def lobStatement =
+    LOB
+    ( lobAppend: APPEND lobIn TO lobInOut
+    | lobAssign: ASSIGN lobIn TO lobInOut
+    | lobClose: CLOSE lobInOut
+    | lobCopy: COPY lobIn FROM lobIn [lobAt] TO lobIn [lobAt]
+    | lobCreateTemporary: CREATE TEMPORARY lobInOut
+    | lobDescribe: DESCRIBE lobIn GET lobAttribute (',' lobAttribute)*
+      INTO lobOut (',' lobOut)*
+    | lobDisableBuffering: DISABLE BUFFERING lobInOut
+    | lobEnableBuffering: ENABLE BUFFERING lobInOut
+    | lobErase: ERASE lobInOut FROM lobInOut [lobAt]
+    | lobFileCloseAll: FILE CLOSE ALL
+    | lobFileSet: FILE SET lobInOut DIRECTORY '=' lobIn ',' FILENAME '=' lobIn
+    | lobFlushBuffer: FLUSH BUFFER lobInOut [FREE]
+    | lobFreeTemporary: FREE TEMPORARY lobInOut
+    | lobLoad: LOAD lobIn FROM FILE lobInOut [lobAt] INTO lobInOut [lobAt]
+    | lobOpen: OPEN lobInOut [ READ ONLY | READ WRITE ]
+    | lobRead: READ lobInOut FROM lobIn [lobAt] INTO lobInOut [lobLength]
+    | lobTrim: TRIM lobInOut TO lobIn
+    | lobWrite: WRITE [APPEND] [FIRST | NEXT | LAST | ONE] lobInOut FROM lobIn [lobLength]
+      INTO lobInOut [lobAt]
+    )
+
+  where def lobIn = hostParameterSpecification end
+  where def lobInOut = hostParameterSpecification end
+  where def lobOut = hostParameterSpecification end
+  where def lobAt = AT hostParameterSpecification end
+  where def lobLength = WITH LENGTH hostParameterSpecification end
+  where def lobAttribute =
+      ( CHUNKSIZE | DIRECTORY | FILEEXISTS | FILENAME | ISOPEN | ISTEMPORARY | LENGTH )
+  end
 end
 
 # A fullselect introduced by common table expressions. Each CTE is a

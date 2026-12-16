@@ -9,7 +9,7 @@ use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, OracleSqlda};
 use cobaltite_runtime::{Decimal, Number, Repr};
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, Target, Usage};
+use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
 
 use crate::lower::Lowerer;
 use crate::operands::unquoted;
@@ -89,11 +89,23 @@ pub(crate) enum WheneverAction {
 pub(crate) type Whenever = Vec<(SqlOutcome, WheneverAction)>;
 
 /// Those for each statement: WHENEVER is for all which are after it in the
-/// source, up to the next one for the same outcome.
+/// source, up to the next one for the same outcome. It stays in its program unit.
 pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*const Tree, Whenever>) {
+    whenever_in(node, now, out, false);
+}
+
+/// `across_units`: WHENEVER holds to the end of the source file, also for the SQL statements in
+/// the program units after it (Pro*COBOL Programmer's Guide 10.2, 8-15, E-69).
+pub(crate) fn whenever_across_units(root: &Rc<Tree>) -> HashMap<*const Tree, Whenever> {
+    let mut out = HashMap::new();
+    whenever_in(root, &mut Vec::new(), &mut out, true);
+    out
+}
+
+fn whenever_in(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*const Tree, Whenever>, across_units: bool) {
     for c in node.children() {
         match c.name().unwrap_or_default() {
-            "sourceUnit" => {}
+            "sourceUnit" if !across_units => {}
             "execSQLStatement" => match c.descendant(&["sqlStatement", "wheneverStatement"]) {
                 Some(w) => {
                     let text = upper(&w);
@@ -114,7 +126,29 @@ pub(crate) fn whenever(node: &Rc<Tree>, now: &mut Whenever, out: &mut HashMap<*c
                     out.insert(Rc::as_ptr(&c), now.clone());
                 }
             },
-            _ => whenever(&c, now, out),
+            _ => whenever_in(&c, now, out, across_units),
+        }
+    }
+}
+
+/// The CONTEXT USE of Pro*COBOL before a statement: `None` without one, `Some(None)` for
+/// DEFAULT, else its host variable.
+pub(crate) type ContextUse = Option<Option<Rc<Tree>>>;
+
+/// Those for each statement: CONTEXT USE is for all executable statements which are after it
+/// in the source, up to the next one, as WHENEVER is (Pro*COBOL Programmer's Guide 10.2, 12-6,
+/// E-15).
+pub(crate) fn context_use(node: &Rc<Tree>, now: &mut ContextUse, out: &mut HashMap<*const Tree, ContextUse>) {
+    for c in node.children() {
+        match c.name().unwrap_or_default() {
+            "sourceUnit" => {}
+            "execSQLStatement" => match c.descendant(&["sqlStatement", "contextStatement", "contextUse"]) {
+                Some(u) => *now = Some(u.child_named("hostParameterSpecification")),
+                None => {
+                    out.insert(Rc::as_ptr(&c), now.clone());
+                }
+            },
+            _ => context_use(&c, now, out),
         }
     }
 }
@@ -249,9 +283,50 @@ impl Lowerer<'_> {
         if s.is_node_named("wheneverStatement") && is_of_oracle && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as NOTFOUND, STOP and DO are of Pro*COBOL", text_of(&s)));
         }
+        let is_of_pro_cobol = ["allocateHostStatement", "freeHostStatement", "contextStatement", "enableThreadsStatement", "lobStatement"]
+            .iter()
+            .any(|n| s.is_node_named(n))
+            || s.has_child("cursorVariable");
+        if is_of_pro_cobol && self.oracle.is_none() {
+            return error(&s, format!("not supported: {}, as it is of Pro*COBOL", text_of(&s)));
+        }
+        if let Some(u) = s.child_named("contextUse") {
+            // It is a directive, which only names the runtime context (12-6, E-15).
+            if let Some(spec) = u.child_named("hostParameterSpecification") {
+                self.handle(&s, &spec, true)?;
+            }
+            return Ok(());
+        }
         if is_declaration.iter().any(|n| s.is_node_named(n)) {
             return Ok(());
         }
+        if s.has_child("cursorVariable") {
+            let why = "as the query of a cursor variable is opened in a block of PL/SQL or a stored procedure (Pro*COBOL Programmer's Guide 10.2, 6-22 to 6-26), and neither tells its rows";
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+        }
+        if s.is_node_named("lobStatement") {
+            let why = "as the description of the input does not have LOBs (Pro*COBOL Programmer's Guide 10.2, 13-8 to 13-18)";
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+        }
+        if s.is_node_named("enableThreadsStatement") && !self.oracle.is_some_and(|o| o.threads) {
+            return error(&s, format!("{} needs the precompiler option THREADS=YES (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27)", text_of(&s)));
+        }
+        if s.child_named("arrayRows").is_some() && (s.is_node_named("allocateHostStatement") || s.is_node_named("freeHostStatement")) {
+            let why = "as FOR with ALLOCATE and FREE is for tables of locators of LOBs (Pro*COBOL Programmer's Guide 10.2, 13-6), which are not supported";
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
+        }
+        // Which runtime context it is executed in. ENABLE THREADS and those of the contexts are
+        // not in one; with THREADS=YES all others must be in one of the program (12-5, 14-29).
+        let is_outside = s.is_node_named("enableThreadsStatement") || s.is_node_named("contextStatement");
+        let runtime_context = match self.contexts.get(&Rc::as_ptr(exec)) {
+            _ if is_outside => None,
+            Some(Some(Some(spec))) => Some(self.handle(&s, spec, true)?),
+            _ if self.oracle.is_some_and(|o| o.threads) => {
+                let why = "which THREADS=YES needs for each executable statement (Pro*COBOL Programmer's Guide 10.2, 12-5, 14-29)";
+                return error(&s, format!("{} is not after a CONTEXT USE of a runtime context, {why}", text_of(&s)));
+            }
+            _ => None,
+        };
         if let Some(clause) = below(&s, "returningClause") {
             self.returning(&s, &clause)?;
         }
@@ -423,6 +498,17 @@ impl Lowerer<'_> {
                 SqlAction::Open { cursor }
             }
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
+            "allocateHostStatement" | "freeHostStatement" | "contextStatement" => {
+                let is_context = s.is_node_named("contextStatement");
+                let Some(spec) = below(&s, "hostParameterSpecification") else { return unsupported(&s) };
+                let host = self.handle(&s, &spec, is_context)?;
+                if s.is_node_named("allocateHostStatement") || s.has_child("contextAllocate") {
+                    SqlAction::Allocate { host, is_context }
+                } else {
+                    SqlAction::Free { host, is_context }
+                }
+            }
+            "enableThreadsStatement" => SqlAction::EnableThreads,
             "fetchStatement" => self.fetch(&s, &into, rows.as_ref(), into_ansi.is_some() || into_oracle.is_some())?,
             _ => SqlAction::Execute,
         };
@@ -468,6 +554,7 @@ impl Lowerer<'_> {
                 describes_oracle,
                 using_oracle,
                 into_oracle,
+                context: runtime_context,
             })),
             exec,
         );
@@ -476,7 +563,16 @@ impl Lowerer<'_> {
             let condition = Condition::Sql(outcome);
             let label = match &action {
                 WheneverAction::GoTo(label) | WheneverAction::Perform(label) => {
-                    let Some(Definition::Procedure(to)) = self.definition(label)? else { return unsupported(label) };
+                    let definition = match self.outcome(label) {
+                        Some(_) => self.definition(label)?,
+                        // The WHENEVER is in another program unit: Pro*COBOL puts its action at the
+                        // SQL statement, so the name is a paragraph of this program.
+                        None => match self.program.procedures.iter().position(|p| p.name.eq_ignore_ascii_case(&upper(label))) {
+                            Some(to) => Some(Definition::Procedure(to)),
+                            None => return error(label, format!("{} is not defined", upper(label))),
+                        },
+                    };
+                    let Some(Definition::Procedure(to)) = definition else { return unsupported(label) };
                     Some(to)
                 }
                 WheneverAction::Call(_) | WheneverAction::Stop => None,
@@ -1431,6 +1527,36 @@ impl Lowerer<'_> {
             }
         }
         Ok(())
+    }
+
+    /// The host variable of a handle of Pro*COBOL: of a runtime context (`is_context`), which
+    /// is of type SQL-CONTEXT (E-14, E-15), or of ALLOCATE and FREE, which is of type SQL-CURSOR,
+    /// SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE (E-7, E-37, 13-6).
+    fn handle(&self, s: &Rc<Tree>, spec: &Rc<Tree>, is_context: bool) -> Result<Host> {
+        let Some(name) = spec.child_named("hostParameterName") else { return unsupported(spec) };
+        if spec.has_child("indicator") {
+            return error(spec, format!("{} cannot have an indicator", text_of(spec)));
+        }
+        let (_, item) = self.host_item(&name)?;
+        let pseudo = match (item.definition, self.around(item.program)) {
+            (Definition::Item(id), Some((_, l))) => l.program.items[id].usage.sql_pseudo(),
+            _ => None,
+        };
+        let fits = if is_context { pseudo == Some(SqlPseudo::Context) } else { pseudo.is_some_and(|p| p != SqlPseudo::Context) };
+        if !fits {
+            let (what, pages) = if is_context {
+                ("SQL-CONTEXT", "E-14, E-15")
+            } else {
+                ("SQL-CURSOR, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE", "E-7, E-37, 13-6")
+            };
+            let text = format!("{} needs a host variable of type {what}, which {} is not (Pro*COBOL Programmer's Guide 10.2, {pages})", text_of(s), text_of(spec));
+            return error(spec, text);
+        }
+        let mut all = self.host(spec)?;
+        match (all.pop(), all.is_empty()) {
+            (Some(h), true) if h.occurs.is_none() => Ok(h),
+            _ => error(spec, format!("not supported: {}, as {} is not one item", text_of(s), text_of(spec))),
+        }
     }
 
     fn is_resolved_bare(&self, spec: &Rc<Tree>) -> bool {

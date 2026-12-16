@@ -9,6 +9,8 @@
 - `crates/cobaltite-grammars/src/dialects.rs`：方言とそのバージョン。古いものが先です。バージョンなしの名前は最新のものを意味します。
 - `crates/cobaltite-grammars/kg/Cobol.kg`：規則の一部の前に付ける印。たとえば `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比較の後のバージョンは、`dialects.rs` の一覧にあるものでなければなりません。`OSVS`、`DOSVS`、`VSC2<3` は、その指令を伴う Micro Focus で、この指令は IBM の古いコンパイラの語を予約します。そのような構文はその指令があるときだけ存在し、`%except(MF OSVS)` の中でも同様です。指令は語を予約するだけなので（HRLHLHNOTN）、マニュアルで `OSVS` と印の付いた構文のうち、これらの語をどれも必要としないものは `%only(MF)` です。たとえば `= TO`、`> THAN`、`A (= B OR > C)`、ピリオドのない節と段落の見出しです。括弧は引用符の代わりになるので、`$SET` は `VSC2(2)` を `VSC2"2"` として読みます（HRCDRHCDIR0X）。
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`：これらの指令が予約するもの。Visual COBOL 8.0 の表によります（VSC2 のレベルについては `WORD 1 2`）。`MF-ANS85.txt` と `MF-ANS74.txt` は、その表の列 `85`（指令 ANS85）と `74`（指令なし）です。これらはどのレベルでも数えます。レベル（`MF"n"`）は Micro Focus 自身の語しか変えず（HRCDRHCDIR4E）、ANS85 はデフォルトで有効だからです（HRCDRHCDIR18）：そのため、`MF.txt` ではレベル 7 からある `BINARY` は、レベル 1 から予約されます。レベル 22 では `MF.txt` がそれらをすべて持ちます。`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"ANS85"` が設定する `NOMF` があると、それらだけが数えられます。`NOMF` または `NOANS85` があると、厳格モードは、もう予約されていないキーワードを報告します。語を必要とする構文は、その語が予約されているところにしか存在しないからです。これらのファイルはどれも、`MF.txt` と同じく、SQL の型の名前である `CHAR-VARYING` を除いています。作り直すには、`HRLHLHARES01U005.html` の最初の表の行を取ります：最初のセルが語で（`[EVALUATE]` の `[ ]` と `1. SELF` の番号は除きます）、続いて列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD、ACU が来ます。`...` は空のセルです。
+  `FILE-LIMIT`、`TRACK-AREA`、`TRACK-LIMIT`、`ACTUAL KEY`、`TOTALING` は `OSVS` が予約しますが、Micro Focus のどのマニュアルにもそれらを使う構文がないので、文法は Micro Focus にはそれらを与えません：Object COBOL 4.1 から Visual COBOL と Enterprise Developer 11.0 まで、これらの語は予約語の表（lrares、HRLHLHARES01U005）にしかなく、`ACTUAL` は `ACTUAL-PARAMS` にしかありません。Object COBOL 4.1 の prlimi は `NOMINAL KEY` はサポートされないとしています。
+- OS/VS COBOL の NOTE（HRLHLHPDFA05、Object COBOL 4.1 の lrpdfa）。`OSVS`、`DOSVS`、`VSC2` 1 または 2 がそれを予約する場合と、Fujitsu：ピリオドまでの文は注記で、固定形式ではそれが始める段落も注記です。その文の中の引用符は定数を始めません。`COPY` と `REPLACE` にとっても同じです：`NOTE DON'T. COPY A.` は `A` を複写します。自由形式では A 領域がないので、段落の最初の文であってもピリオドまでしか注記になりません：自由形式の NOTE を述べたマニュアルはありません（Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 の lrintr の「Free Format」は、A 領域と B 領域を区別しないとしか述べていません）。その文はまず字句に分けられるので、そのためにはソースの方言を指定する必要があります。
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。配置はバージョンに依存しません。
@@ -50,7 +52,7 @@
 | --- | --- | --- |
 | ISO | 2014 年の規格の草案とその変更一覧。`-std=cobol85`、`2002`、`2014` を指定した GnuCOBOL 3.2 | 2023：公開された新機能の一覧だけで、予約語はありません |
 | IBM | Enterprise COBOL の言語リファレンス 4.2、5.2、6.1 から 6.4、および 6.4 の移行ガイド | 5.1 は変更一覧だけによります。PTF が追加したものは、そのバージョンの最初からあるものとして数えます |
-| Micro Focus | Net Express 6.0（`lhares01.htm`）、Server Express 4.0、Visual COBOL 2.1 から 11.0 の予約語と文脈依存語の表。それぞれ `MFLEVEL` のレベル付き。リリースノート | レベル 23 と 24 の語 |
+| Micro Focus | Net Express 6.0（`lhares01.htm`）、Server Express 4.0、Visual COBOL 2.1 から 11.0 の予約語と文脈依存語の表。それぞれ `MFLEVEL` のレベル付き。リリースノート | – |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | 別の本にある関数と予約語。`-std=acu` を指定した GnuCOBOL 3.2 はいくつかの語を知っていますが、それは証拠になりません |
 | RM/COBOL | Language Reference Manual 12 とその補遺 12.14 | なし。バージョン 2.0 用のオプションだけが名前にする語も予約されています |
 | Fujitsu | NetCOBOL V10.2 と V10.5 の COBOL文法書（B1WD-1361-03Z0、-06Z0）、V11.0 から V12.2 の Language Reference（B1WD-3304-01ENZ0 から -05ENZ0、B1WD-3477-01ENZ0 から -04ENZ0）、Linux 用 V12 と Windows 用 V13 のリリースノート | 一覧としての V10.4 の予約語と、V13 が追加したもの（あれば） |
@@ -74,7 +76,7 @@ NetCOBOL について分かっていること：
 | 16 | Visual COBOL R3 | 24 | 11.0 |
 | 17 | Visual COBOL 2.2 Update 1 | | |
 
-23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。
+23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。したがってこれらのレベルは 22 と同じ語を予約します：語は増えておらず、9.0 から 11.0 のリリースノートも新しい予約語を挙げていません。古いマニュアル（Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0、2.0、5.0）はこれらのレベルより前のものです。
 
 Micro Focus が文脈依存と呼ぶ語は、ほかの場所では名前なので一覧に入っていません。ただし 5.0 までの表はそれらを予約語の中にも入れています。いくつかは後になって文脈依存になりました：6.0 の表は `PARSE`、`ENCODING` などを、2.3 の表は `NAME` を移しています。`TRANSACTION` は 3.0 からなくなっています。
 

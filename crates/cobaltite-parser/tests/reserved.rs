@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use cobaltite_grammars::dialects::Word;
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat};
+use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat};
 
 fn gc(words: &[(&str, Word)]) -> Dialect {
     let words: BTreeMap<String, Word> = words.iter().map(|(w, x)| (w.to_string(), x.clone())).collect();
@@ -98,7 +98,61 @@ fn directives() {
     // Only GnuCOBOL.
     let source = program("$SET ADDSYN \"DISPLAY\" = \"FOO\"", "01 X PIC X.", "FOO X");
     let mf = Dialect::from_name("MF").unwrap();
-    assert!(!parse(&source, mf).valid);
+    assert!(parse(&source, mf).valid, "{:?}", parse(&source, mf).errors);
+}
+
+/// The pages of `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` in the manual of Visual
+/// COBOL 11.0 (HRCDRHCDIR12, 13, 4C, 50 and 5L) and of Server Express 2.0 (`cyadir.htm`). Not
+/// compared with the compiler.
+#[test]
+fn directives_of_micro_focus() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let errors = |r: &ParseResults| r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>();
+    let source = program("$SET ADDSYN \"DISPLAY\" = \"FOO\"", "01 X PIC X.", "FOO X");
+    let r = parse(&source, mf);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    // One or more words in ADDRSV and REMOVE.
+    let source = program("$SET ADDRSV \"HELLO\" \"WORLD\"", "01 X PIC X.\n01 hello PIC X.\n01 world PIC X.", "DISPLAY X");
+    let r = parse(&source, mf);
+    assert!(r.valid, "{:?}", r.errors);
+    assert_eq!(warnings(&r), ["hello is a reserved word of Micro Focus MFLEVEL 22.", "world is a reserved word of Micro Focus MFLEVEL 22."]);
+    let source = program("$SET REMOVE \"HELLO\" \"WORLD\"", "01 HELLO PIC X.\n01 WORLD PIC X.", "MOVE 'A' TO HELLO\nMOVE 'B' TO WORLD");
+    let r = parse(&source, mf);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    // MAKESYN makes the second stand for the first; OVERRIDE also lets the first be a name.
+    let source = program("$SET MAKESYN \"MOVE\" = \"DISPLAY\"", "01 X PIC X.\n01 Y PIC X.", "DISPLAY X TO Y\nMOVE X TO Y");
+    assert!(parse(&source, mf).valid);
+    let source = program("$SET OVERRIDE \"DISPLAY\" = \"FOO\"", "01 DISPLAY PIC X.", "FOO DISPLAY");
+    let r = parse(&source, mf);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    // OVERRIDE takes more than one pair.
+    let source = program("$SET OVERRIDE \"DISPLAY\" = \"FOO\" \"MOVE\" = \"BAR\"", "01 DISPLAY PIC X.\n01 MOVE PIC X.", "FOO DISPLAY\nBAR MOVE");
+    let r = parse(&source, mf);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    // What the manual wants, and what is wrong.
+    for (directive, problem) in [
+        ("$SET ADDSYN \"DISPLAY\"=\"FOO\"", "the equals sign of ADDSYN must be surrounded by spaces"),
+        ("$SET ADDSYN \"DISPLAY\" = \"MOVE\"", "'MOVE' is already reserved"),
+        ("$SET ADDSYN \"NOSUCH\" = \"FOO\"", "'NOSUCH' is not a reserved word"),
+        ("$SET MAKESYN \"MOVE\" = \"FOO\"", "'FOO' is not a reserved word"),
+        ("$SET OVERRIDE \"NOSUCH\" = \"FOO\"", "'NOSUCH' is not a reserved word"),
+        ("$SET ADDSYN \"DISPLAY\"", "ADDSYN needs \"word\" = \"word\""),
+        ("$SET ADDRSV", "ADDRSV needs a word in quotes"),
+    ] {
+        let r = parse(&program(directive, "", "CONTINUE"), mf);
+        assert!(!r.valid, "{directive}");
+        assert_eq!(errors(&r), [problem], "{directive}");
+    }
+    // From outside the source, as ADDSYN here, and what is wrong with it.
+    let outside = |line: &str| Directives::gather(&std::env::temp_dir(), None, &[line.to_string()]).unwrap();
+    let d = mf.with_outside(&outside("ADDSYN \"DISPLAY\" = \"FOO\"")).unwrap();
+    assert!(parse(&program("", "01 X PIC X.", "FOO X"), d).valid);
+    assert_eq!(mf.with_outside(&outside("ADDSYN \"NOSUCH\" = \"FOO\"")).unwrap_err(), "'NOSUCH' is not a reserved word");
+    // The words of the rules, [names.words], are for Micro Focus too.
+    let words: BTreeMap<String, Word> = [("FOO".to_string(), Word::Alias("DISPLAY".into()))].into();
+    let d = mf.with_words(&words).unwrap();
+    let r = parse(&program("", "01 X PIC X.", "FOO X"), d);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
 }
 
 fn with_list(list: &'static str, words: &[(&str, Word)]) -> Dialect {

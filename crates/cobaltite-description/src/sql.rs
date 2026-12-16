@@ -104,21 +104,64 @@ pub struct Session<P = ()> {
     pub outcome: Option<SqlOutcome>,
     /// Why it is not known how the last statement ended: only part of its text was known.
     pub unknown: Option<String>,
+    /// Pro*COBOL: the handles which ALLOCATE and CONTEXT ALLOCATE gave, which are not freed,
+    /// with `true` for a runtime context; and the last one which was given.
+    handles: HashMap<u64, bool>,
+    last_handle: u64,
+    /// What is of each runtime context of Pro*COBOL, while another one is used: each has its
+    /// own connections, and so its own statements, cursors and descriptors (12-6).
+    contexts: HashMap<u64, Contexted<P>>,
+    /// ENABLE THREADS was executed, and an executable statement was (E-27).
+    threads: bool,
     /// The full text of the message of the last error, which CALL "SQLGLM" gives (Pro*COBOL
     /// Programmer's Guide 10.2, 8-9).
     pub last_message: Option<String>,
     /// The text of the most recently parsed SQL statement and its function code, which
     /// CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide 10.2, 8-16).
     pub last_statement: Option<(String, i32)>,
+    executed: bool,
+}
+
+/// What a runtime context of Pro*COBOL has of a [`Session`].
+struct Contexted<P> {
+    prepared: HashMap<(usize, String), String>,
+    open: HashMap<(usize, String), Open>,
+    descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
+}
+
+impl<P> Default for Contexted<P> {
+    fn default() -> Contexted<P> {
+        Contexted { prepared: HashMap::new(), open: HashMap::new(), descriptors: HashMap::new() }
+    }
 }
 
 impl<P> Default for Session<P> {
     fn default() -> Session<P> {
-        Session { prepared: HashMap::new(), open: HashMap::new(), descriptors: HashMap::new(), outcome: None, unknown: None, last_message: None, last_statement: None }
+        Session {
+            prepared: HashMap::new(),
+            open: HashMap::new(),
+            descriptors: HashMap::new(),
+            outcome: None,
+            unknown: None,
+            handles: HashMap::new(),
+            last_handle: 0,
+            contexts: HashMap::new(),
+            threads: false,
+            executed: false,
+            last_message: None,
+            last_statement: None,
+        }
     }
 }
 
 impl<P> Session<P> {
+    /// Puts what is of a runtime context in place of what is of the one in use.
+    fn swap_context(&mut self, other: &mut Contexted<P>) {
+        std::mem::swap(&mut self.prepared, &mut other.prepared);
+        std::mem::swap(&mut self.open, &mut other.open);
+        std::mem::swap(&mut self.descriptors, &mut other.descriptors);
+    }
+
     /// After a unit of work, which ended by this: the cursors which may be closed then. With
     /// Pro*COBOL (`oracle`) COMMIT and ROLLBACK close the cursors which are FOR UPDATE, or of
     /// CURRENT OF; with CLOSE_ON_COMMIT=YES all others too, but not those WITH HOLD (Pro*COBOL
@@ -749,7 +792,8 @@ const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
     let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false };
-    let result = x.sql(s);
+    let result = x.in_context(s);
+    x.session.executed = true;
     if let Some(out) = seen {
         *out = x.seen;
     }
@@ -771,13 +815,107 @@ struct Executing<'a, 'b, M: Memory> {
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// In the runtime context of Pro*COBOL which CONTEXT USE gives, if there is one.
+    fn in_context(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        let Some(h) = &s.context else { return self.sql(s) };
+        let handle = self.handle_of(h)?;
+        if self.session.handles.get(&handle) != Some(&true) {
+            let text = short(&s.text);
+            return wrong(format!("not supported: {text}, as the runtime context in {} of CONTEXT USE is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15)", h.name));
+        }
+        let mut state = self.session.contexts.remove(&handle).unwrap_or_default();
+        self.session.swap_context(&mut state);
+        let result = self.sql(s);
+        self.session.swap_context(&mut state);
+        self.session.contexts.insert(handle, state);
+        result
+    }
+
+    /// The handle in a host variable of a handle: a number for SQL-CONTEXT, else a pointer.
+    fn handle_of(&self, h: &Host<M::Place>) -> Done<u64> {
+        let HostValue::Item(p) = &h.value else { unreachable!("a handle is one item") };
+        match self.m.kind(p) {
+            Kind::Number(_) => Ok(self.number(p)?.to_integer().and_then(|n| u64::try_from(n).ok()).unwrap_or(0)),
+            Kind::Pointer(pointer) => {
+                let bytes = self.m.bytes(p)?;
+                let mut all = [0u8; 8];
+                let n = bytes.len().min(8);
+                if pointer.is_little {
+                    all[..n].copy_from_slice(&bytes[..n]);
+                    Ok(u64::from_le_bytes(all))
+                } else {
+                    all[8 - n..].copy_from_slice(&bytes[bytes.len() - n..]);
+                    Ok(u64::from_be_bytes(all))
+                }
+            }
+            _ => unreachable!("a handle is a number or a pointer"),
+        }
+    }
+
+    fn put_handle(&mut self, h: &Host<M::Place>, handle: u64) -> Done<()> {
+        let HostValue::Item(p) = &h.value else { unreachable!("a handle is one item") };
+        let value = match self.m.kind(p) {
+            Kind::Number(_) => Value::Number(Decimal::new(handle as i128, 0)),
+            Kind::Pointer(pointer) => {
+                let size = self.m.bytes(p)?.len();
+                let bytes = if pointer.is_little { handle.to_le_bytes() } else { handle.to_be_bytes() };
+                let bytes = if pointer.is_little { bytes[..size.min(8)].to_vec() } else { bytes[8 - size.min(8)..].to_vec() };
+                Value::Bytes(bytes)
+            }
+            _ => unreachable!("a handle is a number or a pointer"),
+        };
+        self.set_place(p, &value)
+    }
+
+    /// ALLOCATE, FREE, CONTEXT ALLOCATE, CONTEXT FREE and ENABLE THREADS of Pro*COBOL, which
+    /// do not ask the database.
+    fn handle_statement(&mut self, s: &Sql<M::Place>) -> Done<Result2> {
+        let text = short(&s.text);
+        match &s.action {
+            SqlAction::EnableThreads => {
+                if self.session.threads {
+                    return wrong(format!("not supported: {text} for the second time: the manual says that it is executed only once, and that more than one is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27)"));
+                }
+                if self.session.executed {
+                    return wrong(format!("not supported: {text} after another executable SQL statement: the manual says that it must be before all others, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 12-6, E-27)"));
+                }
+                self.session.threads = true;
+            }
+            SqlAction::Allocate { host, is_context } => {
+                self.session.last_handle += 1;
+                let handle = self.session.last_handle;
+                self.session.handles.insert(handle, *is_context);
+                self.put_handle(host, handle)?;
+            }
+            SqlAction::Free { host, is_context } => {
+                let handle = self.handle_of(host)?;
+                if self.session.handles.get(&handle) != Some(is_context) {
+                    let pages = if *is_context { "E-15" } else { "E-37" };
+                    return wrong(format!("not supported: {text}, as {} is not allocated: the manual says that it has to be, but not what happens then (Pro*COBOL Programmer's Guide 10.2, {pages})", host.name));
+                }
+                self.session.handles.remove(&handle);
+                // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
+                if *is_context {
+                    self.session.contexts.remove(&handle);
+                    self.put_handle(host, 0)?;
+                }
+            }
+            _ => unreachable!("it is a statement of a handle"),
+        }
+        Ok(Result2::default())
+    }
+
     fn sql(&mut self, s: &Sql<M::Place>) -> Done<()> {
-        // What only changes a descriptor of ANSI dynamic SQL does not ask the database.
-        if matches!(
-            s.action,
-            SqlAction::AllocateDescriptor { .. } | SqlAction::DeallocateDescriptor { .. } | SqlAction::SetDescriptor { .. } | SqlAction::GetDescriptor { .. }
-        ) {
-            let result = self.ansi_statement(s)?;
+        // What only changes a descriptor of ANSI dynamic SQL, or a handle of Pro*COBOL, does not
+        // ask the database.
+        let local = match s.action {
+            SqlAction::AllocateDescriptor { .. } | SqlAction::DeallocateDescriptor { .. } | SqlAction::SetDescriptor { .. } | SqlAction::GetDescriptor { .. } => {
+                Some(self.ansi_statement(s)?)
+            }
+            SqlAction::Allocate { .. } | SqlAction::Free { .. } | SqlAction::EnableThreads => Some(self.handle_statement(s)?),
+            _ => None,
+        };
+        if let Some(result) = local {
             let what = words(&s.text);
             self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
             self.session.unknown = None;
