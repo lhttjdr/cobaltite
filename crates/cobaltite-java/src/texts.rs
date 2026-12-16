@@ -516,7 +516,8 @@ impl Translator<'_> {
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
-            Style::MicroFocus => Some("micro-focus"),
+            Style::MicroFocus if n.scale < 0 || matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            Style::MicroFocus => return self.shown_by_micro_focus(n, p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
@@ -534,6 +535,33 @@ impl Translator<'_> {
             Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(n).expect("has a type")),
             _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(n, p.size)),
         })
+    }
+
+    /// What DISPLAY shows of a number for Micro Focus (run.display-numbers = "micro-focus"):
+    /// its digits, and a sign after them, or before them if it is leading or not zoned. Binary numbers
+    /// which are not cut to their picture have one digit more.
+    fn shown_by_micro_focus(&mut self, n: &Number, p: &Place) -> Result<String> {
+        if let Some(field) = self.shown_field(n, p)? {
+            return Ok(field.replacen("showField", "displayDigitsField", 1));
+        }
+        if field_type(n, p.size).is_none() {
+            return self.no(format!("the PICTURE of {}", p.name));
+        }
+        let picture = match n.repr {
+            Repr::Zoned(_) => crate::stored::picture(n).expect("has a type"),
+            _ => {
+                let width = match n.repr {
+                    Repr::Binary | Repr::Integer { .. } => n.digits,
+                    Repr::Native { .. } | Repr::Wrapped { .. } | Repr::WholeBinary => n.digits + 1,
+                    _ => n.digits,
+                };
+                let scale = n.scale as u32;
+                let nines = |count: u32| if count == 0 { String::new() } else { format!("9({count})") };
+                let point = if scale > 0 { "V" } else { "" };
+                format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
+            }
+        };
+        Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
     }
 
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {
