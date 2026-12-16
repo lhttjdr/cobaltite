@@ -1421,7 +1421,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `SYNC` (5.7.1.11), these are aligned on single bytes.
 - With `LOCALSOURCEFORMAT` of Micro Focus, which `ACU` and `DIALECT"ACU"` set (GUID-338E190E), a `SOURCEFORMAT` set in a
   copybook ends with it, and the format of the source which copies it is in effect again (GUID-7E443122, Visual COBOL
-  8.0, from the manual site of Rocket in Japanese; not in the books here). Its default is `NOLOCALSOURCEFORMAT`, so
+  8.0, in Japanese, which the first download of the books here left out). Its default is `NOLOCALSOURCEFORMAT`, so
   without it the format set in a copybook stays after it. `$SET` can turn it on and off anywhere. Other dialects keep
   the rule of the standard, where the format ends with the copybook.
 - With `FP-ROUNDING"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` or `"VSC2"` all receivers of an arithmetic
