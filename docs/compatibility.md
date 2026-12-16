@@ -80,6 +80,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 
 For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. No version has had every syntax diagram compared with the grammar, so it stays "in part". Missing books (as of 2026-12-17): for `MF:1` to `MF:10`, every Language Reference before Object COBOL 4.1, COBOL 3.2 included; for `MF:12`, those of Net Express 5.0 and 5.1, Server Express 1.0 and 4.0, and all of Server Express 5.0 but some pages; for `MF:13` to `MF:15`, those of Net Express 5.1 with WrapPacks, 6.0 and Visual COBOL R1; for `MF:16` to `MF:18`, those of Visual COBOL R3 and 2.x; for 12.0, its Language Reference (only the release notes are here). For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here, and what is left is the comparison of all its diagrams with the grammar. So no cell of these rows is ✔ for the syntax.
 
+The diagrams of Enterprise Developer 11.0 (442; Visual COBOL 11.0 has the same) are compared with the grammar chapter by chapter. Done: the data division, 77 diagrams (2026-12-17). Changed by it: `AS` of `EXTERNAL`, which the grammar did not take (HRLHLHPDF316IMG, the one diagram of the clause, for files and data: `AS` has `ISO2002` and `MF`, `BY` `MF`); `OCCURS` repeated, an array of arrays (HRLHLHPDF333IMG); a qualified or subscripted name in `LINE`, `COLUMN`, `FOREGROUND-COLOR` and `BACKGROUND-COLOR` of a screen item, and `LINE` with a name and no sign (HRLHLHPDF519IMG, HRLHLHPDF508IMG, HRLHLHPDF512IMG, HRLHLHPDF503IMG); `PROMPT` without `CHARACTER` before its value, and `BLOCK CONTAINS` without `RECORDS` or `CHARACTERS`, now reported (HRLHLHPDF524IMG, HRLHLHPDF312IMG); the icons `NET` and `JVM` of `CUSTOM-ATTRIBUTE` and `NET` of `EVENT` (GUID-BAE7479C, GUID-2A637728). The boxes with `MF` inside the screen section need no marks of their own: the section is boxed `XOPEN` and `MF`, and no dialect of FLAG has `XOPEN` without `MF`. Done too: the identification and environment divisions, the compilation group and the compiler-directing statements, 72 diagrams (2026-12-17). Changed by them: a qualified or subscripted identifier as an operand of `COPY ... REPLACING`, for all dialects, as the standard has it too (HRLHLHCOMP02IMG); the icons `ISO2002` and `MF` of `LEADING` and `TRAILING`; a second source unit in a compilation group, now reported for ANS85, COBOL370, OS390 and ENTCOBOL, and a compilation group without one, taken for Micro Focus and the standard of 2002 (HRLHLHPDF101); the operator after `END OPERATOR` (HRLHLHPDF102; the format of HRLHLHPDF101 leaves it out, so it is optional); the icons `NET` and `JVM` of `END STATIC`, of `STATIC`, the attribute clause and `USING` of `CLASS-ID`, of `SYNC`, `EXTENSION`, the access modifiers, `REDEFINE`, `ABSTRACT`, `FOR`, the attribute clause and `USING` of `METHOD-ID`, of the attribute clause and `USING` of `INTERFACE-ID`, and of `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`; the icons of the specifiers of `REPOSITORY`; `EXCLUSIVE` and `ROLLBACK` (`MF`) and `MULTIPLE` (`ISO2002`) of `LOCK MODE`, and `=` (`MF`) and `SOURCE IS` (`ISO2002`) of a split key (GUID-7691A938); the header of the configuration section left out, `MF` (GUID-D063F048). Not changed: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` stay for the directives which give them (`PREPROCESS(BASIS)`, `LIBRARIAN`, `PANVALET`); `OFF OVERRIDE` of `>>DEFINE`, which the diagram does not have, goes to the unknown directives anyway; the delegate has `NET` and `JVM` in one diagram and `NET` in the others, which no dialect of FLAG tells apart.
+
 ² The manuals are, for RM/COBOL: Language Reference Manual, second edition, and the
 Syntax Summary of Micro Focus; for Fujitsu: COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0) and
 ユーザーズガイド of V13 (B1WD-3698); for Hitachi: 言語 拡張仕様編 (3021-3-605-60) and 使用の手引.
@@ -1149,7 +1151,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     data), the screen, the communication module, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, XML and JSON, objects and
     debugging. Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
-  - The dialects which set it, as `DIALECT"OSVS"`, are still refused, as their other directives are not taken yet.
+  - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
+    `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
+    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `ADV` for `DIALECT"MVS"`.
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. It is refused with another `DEFAULTBYTE` than `"32"` and `"0"`. `FDCLEAR"2"`, which clears the area after
@@ -1190,12 +1194,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   9.2.5, 10.0.1 and 10.5.1; Visual COBOL 3.0 and 6.0 give the options there, GUID-FEFEB219, but not the default), so it sets `run.binary = "picture"`, as `TRUNC"ANSI"`. Both rules are open: the
   first is not so before 12.0, which has the level of 11.0, and the second is only taken from ACUCOBOL-GT. A `MOVE`
   to such an item and to another in its record is refused, as the item gets its number after the others.
+- Of what `DIALECT"ACU"` sets (GUID-04C1CFF2), `COMP1"BINARY"` makes a `COMP-1` item `S9(4) COMP`, whatever its
+  picture, "the behaviour of ACUCOBOL-GT and RM/COBOL" (GUID-45C29E5B; the rule `storage.comp-1 = "s9(4)-comp"`);
+  `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), which are refused for Micro Focus; and with
+  `DISPLAY"CRT"` a `DISPLAY` without `UPON` is as with `UPON CRT` (GUID-4A9B6F3D), until `DISPLAY"CONSOLE"`. Its page
+  lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
   `SEQUENTIAL"RECORD"`, `TRUNC"ANSI"`, `NOOLDINDEX`, `OPTIONAL-FILE`, `NORETRYLOCK` and `ALIGN"8 OPT"` (HRCDRHCDIR5R),
   but not within the page of a dialect, which gives what is set in the end: that of `ANS85` has `NOOPTIONAL-FILE`
-  before `NORM`. `RM` is refused, as it sets `COMP-6"1"`, `OLDINDEX` and `RETRYLOCK`. `NOANS85` and `ANS85"SYNTAX"`
+  before `NORM`. `RM` is refused, as it sets `OLDINDEX` and `RETRYLOCK`. `NOANS85` and `ANS85"SYNTAX"`
   are refused, as they give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express 2.0), which the
   manuals give for few of the conditions with other statuses in ANSI'85: 9/013 for a missing file (fhmisc), and 00
   for 04, 05 and 07 (emfsta of Server Express 2.0), but not those for 14 and 35 to 49. So is `DIALECT"ISO2002"`,
