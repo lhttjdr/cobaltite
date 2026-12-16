@@ -38,6 +38,7 @@
 - **CALL：** 被调用的类有一个对象 `program`，因为它在调用之间保存其数据。参数是它的字段：调用方设置它们，调用 `run()`，并取回可能在那里被改变的参数。这是一个副本，只要没有别的东西能看到它，就与存储本身一样好。
 - **共享存储的参数：** 如果同一存储被传递两次，或者对被调用的程序也是 GLOBAL，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置。
 - **嵌套程序**是内部类，在外层程序中有一个对象。所以它们像外层程序一样把 GLOBAL 数据作为字段使用。在一个源单元中，除 `run` 和 `closeFiles` 外，没有名字被使用两次。
+- **Micro Focus 的原生 OO COBOL**（`objects.rs`）：类是一个 Java 类，它唯一的对象 `program` 持有类的 WORKING-STORAGE，它的 `KIND` 告诉运行库的 `Cobol.Objects` 如何创建它的对象、它有哪些方法。它的 CLASS-OBJECT 段落是内部类 `Factory`，OBJECT 段落是 `Instance`；每个对象和每个类对象对其层次中的每个类各有一个，与解释器相同。方法是这些类的内部类，每次调用都是它的一个新对象，所以方法可以调用自身。对象引用是 `long`，即其对象从 1 起的编号，没有对象时为 0，所以 "hash" 给出与解释器相同的值。`INVOKE` 向 `Cobol.Objects` 查找方法，Base、Behavior 和 NilObject 的方法也由它执行；可能具有该名字的方法随后像程序一样被调用，`doesNotUnderstand` 不带实参。拒绝的有：方法的 WORKING-STORAGE（它的所有调用共享它）；数据中有组项或表的对象的 "copy"（在执行时）；同一段落中名字只有大小写不同的两个方法；`INVOKE` 的 `ON EXCEPTION`；以及暂时还不支持的类扩展、类的 `PROCEDURE DIVISION`、`WITH DATA` 和类库的其他类。IBM 的面向对象 COBOL 被拒绝：在 z/OS 上它的类是 Java 类，其方法按签名区分，为它们写的 Java 代码必须适合那些类。
 - **CANCEL** 生成一个新对象。在此之前用 `closeFiles()` 关闭程序的文件。如果名字在数据项中，它是一个 `switch`，与 `CALL` 相同。
 - **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则被拒绝（报错）。
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。

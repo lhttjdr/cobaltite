@@ -258,6 +258,7 @@ impl<'a> Translator<'a> {
             "inspectStatement" => self.inspect(s)?,
             "acceptStatement" => self.accept(s)?,
             "callStatement" => return self.call_program(s),
+            "invokeStatement" => return self.invoke(s),
             "cancelStatement" => self.cancel(s)?,
             "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s, true),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
@@ -304,6 +305,8 @@ impl<'a> Translator<'a> {
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,
+            Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
+            Operation::SetClass { to, class } => self.set_class(to, class)?,
             _ => return unsupported(s),
         }
         Ok(())
@@ -370,8 +373,8 @@ impl<'a> Translator<'a> {
                 self.operation(o, s)?;
                 continue;
             }
-            // A pointer gets NULL, or with REPLACING what it says.
-            if let Operation::Point { .. } = o {
+            // A pointer gets NULL, or with REPLACING what it says; for Micro Focus an object reference too.
+            if let Operation::Point { .. } | Operation::SetObject { .. } = o {
                 self.operation(o, s)?;
                 continue;
             }
@@ -1335,6 +1338,7 @@ impl<'a> Translator<'a> {
         let what = upper(s);
         match what.as_str() {
             "EXIT PROGRAM" if self.is_called() => return Ok(self.go_back()),
+            "EXIT METHOD" => return Ok(self.go_back()),
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),

@@ -29,13 +29,13 @@ use crate::texts::Text;
 use crate::{key, names, Error, Translator};
 
 /// What `CALL` has besides the program.
-struct Call<'a> {
+pub(crate) struct Call<'a> {
     /// What BY CONTENT copies.
-    copies: Vec<(&'a Place, &'a Operand)>,
+    pub copies: Vec<(&'a Place, &'a Operand)>,
     /// What BY CONTENT copies of a pointer, or of an address.
-    addresses: Vec<(&'a Place, &'a ir::Address)>,
-    arguments: &'a [ir::Argument],
-    returning: Option<&'a Returning>,
+    pub addresses: Vec<(&'a Place, &'a ir::Address)>,
+    pub arguments: &'a [ir::Argument],
+    pub returning: Option<&'a Returning>,
 }
 
 impl<'a> Call<'a> {
@@ -100,7 +100,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
@@ -108,7 +108,12 @@ impl<'a> World<'a> {
             }
             out.names.push(name);
             // From the name as it is written: that of a module can be cut.
-            out.classes.push(classes.add(&names::class_name(&lowered.written_name)));
+            out.classes.push(match lowered.unit {
+                // [MF] Their names are those of the runtime: see `objects.rs`.
+                ir::Unit::Factory => "Factory".into(),
+                ir::Unit::Object => "Instance".into(),
+                _ => classes.add(&names::class_name(&lowered.written_name)),
+            });
             let is_code = |p: &&Place| p.item.is_none() && p.name == "RETURN-CODE";
             out.uses_return_code |= crate::data::places(lowered).iter().any(is_code);
             // For GnuCOBOL RETURNING of a CALL can get the RETURN-CODE of the program.
@@ -228,7 +233,7 @@ impl<'a> Translator<'a> {
     }
 
     pub fn calls_others(&self) -> bool {
-        !self.world.reached[self.id].is_empty()
+        !self.world.reached[self.id].is_empty() || self.invokes()
     }
 
     /// Whether it uses files, or a program does which it calls.
@@ -262,6 +267,9 @@ impl<'a> Translator<'a> {
 
     /// The object of a program, as this one finds it.
     fn object_of(&self, id: usize) -> String {
+        if let Some(invoked) = &self.invoked {
+            return invoked.clone();
+        }
         match self.world.parents[id] {
             Some(_) => self.fields.programs[&id].clone(),
             None => format!("{}.program", self.world.classes[id]),
@@ -394,7 +402,7 @@ impl<'a> Translator<'a> {
     /// How many items a program has to get.
     /// How many items a program has to be called with: without one, a parameter whose address
     /// it uses has none.
-    fn needed(&self, id: usize) -> usize {
+    pub(crate) fn needed(&self, id: usize) -> usize {
         let to = &self.interfaces[id];
         let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
         to.parameters.iter().rposition(|p| p.name.is_some() && !is_based(p)).map_or(0, |n| n + 1)
@@ -409,7 +417,7 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether both have the same arguments BY VALUE, and the same after RETURNING.
-    fn is_as_in_header(&self, id: usize, call: &Call) -> bool {
+    pub(crate) fn is_as_in_header(&self, id: usize, call: &Call) -> bool {
         let there = self.interfaces[id].ir;
         let mut by_value = call.arguments.iter().zip(&there.by_value);
         // For Micro Focus the item after GIVING gets the system area, as COMP-5 of its size.
@@ -604,7 +612,7 @@ impl<'a> Translator<'a> {
         }
     }
 
-    fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
+    pub(crate) fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let name = &self.world.names[id];
@@ -623,7 +631,7 @@ impl<'a> Translator<'a> {
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
         // A call of a recursive program which can be running: it gets a frame of its own.
-        let is_again = to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
+        let is_again = self.invoked.is_none() && to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
         // As in the interpreter, whose storage for such a call has no addresses.
         if is_again && (to.ir.uses_pointers || !to.ir.based.is_empty()) {
             return self.no(format!("a CALL of {name}, which can be running and uses pointers or parameters BY REFERENCE of sections"));
@@ -1158,6 +1166,13 @@ pub(crate) fn changed_places(p: &ir::Program) -> Vec<&Place> {
                 out.push(to);
             }
         }
+        // [MF] The method gets the arguments as a program which is called.
+        if let End::Invoke(i) = &b.end {
+            out.extend(i.cobol.iter().flatten().map(|a| &a.place));
+            if let Returning::Item(to) = &i.returning {
+                out.push(to);
+            }
+        }
     }
     out
 }
@@ -1181,6 +1196,7 @@ pub(crate) fn changed_by(o: &Operation) -> Vec<&Place> {
         Operation::Point { to, .. } => to.iter().collect(),
         Operation::PointBy { pointer, .. } | Operation::Free { pointer } => vec![pointer],
         Operation::Allocate { to, .. } => to.iter().collect(),
+        Operation::SetObject { to, .. } | Operation::SetClass { to, .. } => vec![to],
         _ => Vec::new(),
     }
 }

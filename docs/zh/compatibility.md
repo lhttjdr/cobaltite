@@ -843,7 +843,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处，调用者只是继续传递自己的参数时也是如此），给这样的参数的 `BY CONTENT` 和 `BY VALUE` 副本（在调用结束前有自己的存储），参数化节的参数（`BY REFERENCE` 在实参所在之处，`BY CONTENT` 是每个实参各有自己存储的副本），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：把指针所指的记录继续传给其地址被使用的参数，因为 Java 不知道它在哪块存储中，以及嵌套在其他程序中的程序的地址 |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |
 | 嵌套程序，带 `COMMON` 和 `GLOBAL` | ✔ |
-| 类、方法、`INVOKE`、对象引用 | ✘ |
+| 类、方法、`INVOKE`、对象引用 | ◐ Micro Focus 的用 COBOL 写的类，以及类库的 Base、Behavior 和 NilObject，与 `run` 相同；方法可以调用自身。暂不支持类扩展、类的 `PROCEDURE DIVISION`、`WITH DATA` 和类库的其他类。拒绝：方法的 WORKING-STORAGE（它的所有调用共享它）、数据中有组项或表的对象的 "copy"、同一段落中名字只有大小写不同的两个方法，以及 `INVOKE` 的 `ON EXCEPTION`。IBM 的 ✘：在 z/OS 上它的类是 Java 类，为它们写的 Java 代码必须适合那些类，见[翻译为 Java](java.md) |
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
 | `OPTIONAL` 文件 | ✔ 采用解释器的状态，目录缺失时也是如此 |
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |

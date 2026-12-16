@@ -40,7 +40,7 @@ pub(crate) struct Fields {
     pub methods: Scope,
     /// Records which are used, and where they are in memory. Parameters are
     /// elsewhere.
-    records: Vec<(ItemId, Option<usize>)>,
+    pub records: Vec<(ItemId, Option<usize>)>,
     /// Other descriptions of the same storage, which are not used.
     pub hidden: HashSet<ItemId>,
     pub areas: Areas,
@@ -271,6 +271,8 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             to.iter().for_each(|t| place(t, out));
         }
         Operation::Free { pointer } => place(pointer, out),
+        Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, out)),
+        Operation::SetClass { to, .. } => place(to, out),
         // These are refused where the statement is.
         _ => {}
     }
@@ -298,6 +300,22 @@ pub(crate) fn end_places<'p>(end: &'p End, out: &mut Vec<&'p Place>) {
                 }
             }
             if let Some(cobaltite_ir::Returning::Item(to)) = returning {
+                place(to, out);
+            }
+        }
+        End::Invoke(i) => {
+            if let cobaltite_ir::Invoked::Object(p) = &i.target {
+                place(p, out);
+            }
+            i.method.iter().for_each(|m| operand(m, out));
+            i.arguments.iter().for_each(|a| place(&a.place, out));
+            for a in i.cobol.iter().flatten() {
+                place(&a.place, out);
+                if let cobaltite_ir::Passing::Value(from) = &a.passing {
+                    operand(from, out);
+                }
+            }
+            if let cobaltite_ir::Returning::Item(to) = &i.returning {
                 place(to, out);
             }
         }
@@ -396,6 +414,7 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
             address(a, out);
             address(b, out);
         }
+        Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, out)),
         _ => {}
     }
 }
@@ -646,6 +665,7 @@ impl<'a> Translator<'a> {
     pub fn declarations(&mut self) -> (Vec<String>, Vec<String>) {
         self.spread_texts();
         let (mut fields, mut classes) = (Vec::new(), Vec::new());
+        self.class_declarations(&mut fields);
         if self.is_called() && self.program.parent.is_none() {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
@@ -712,7 +732,9 @@ impl<'a> Translator<'a> {
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));
         let closing: Vec<usize> = inner.clone().filter(|&i| self.files_of(i)).collect();
-        for (i, class) in self.world.classes.iter().enumerate().filter(|(i, _)| self.world.parents[*i] == Some(self.id)) {
+        // [MF] Not of a class: see `objects.rs`.
+        let is_program = |i: usize| matches!(self.world.all[i].1.unit, cobaltite_ir::Unit::Program);
+        for (i, class) in self.world.classes.iter().enumerate().filter(|(i, _)| self.world.parents[*i] == Some(self.id) && is_program(*i)) {
             fields.push(format!("    private {class} {} = new {class}();", self.fields.programs[&i]));
         }
         if let Some(name) = &self.fields.start_local_storage {
@@ -734,6 +756,7 @@ impl<'a> Translator<'a> {
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());
         }
+        self.copy_method(&mut fields);
         fields.append(&mut self.fields.areas.methods);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);
@@ -873,7 +896,7 @@ impl<'a> Translator<'a> {
         let i = &self.program.items[item];
         let number = self.format(item);
         let java = match number.and_then(|n| n.java(size_of(i))) {
-            _ if i.usage.is_pointer() => "long",
+            _ if i.usage.is_pointer() || i.usage == Usage::ObjectReference => "long",
             Some(java) => java,
             None if is_text(i) => "String",
             None => {
@@ -883,6 +906,8 @@ impl<'a> Translator<'a> {
         };
         let all = match i.usage.is_pointer() {
             true => self.first_pointers(item),
+            // [MF] None at first.
+            false if i.usage == Usage::ObjectReference => vec!["0".to_string(); i.occurs.and_then(|o| o.max).unwrap_or(1) as usize],
             false => self.initial_values(item, number)?,
         };
         let Some(count) = i.occurs.and_then(|o| o.max) else {
@@ -1084,11 +1109,13 @@ impl<'a> Translator<'a> {
                 });
                 continue;
             }
-            if i.usage.is_pointer() && !self.initializes_pointers() {
+            // [MF] Object references are as pointers.
+            let is_pointer = i.usage.is_pointer() || i.usage == Usage::ObjectReference;
+            if is_pointer && !self.initializes_pointers() {
                 continue;
             }
             let value = match i.usage {
-                _ if i.usage.is_pointer() => "0".to_string(),
+                _ if is_pointer => "0".to_string(),
                 _ => match self.initialized(c) {
                     Some(value) => value,
                     None => return error(&i.node, "not supported in Java: INITIALIZE of a group with this item"),
@@ -1107,6 +1134,9 @@ impl<'a> Translator<'a> {
     /// What INITIALIZE gives an item.
     pub fn initialized(&self, item: ItemId) -> Option<String> {
         let i = &self.program.items[item];
+        if i.usage == Usage::ObjectReference {
+            return Some("0L".into());
+        }
         if let Some(n) = self.format(item) {
             // Not an index.
             let is_number = i.picture.is_some() || matches!(n, Format::Floating(_));

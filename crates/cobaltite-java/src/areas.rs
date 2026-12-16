@@ -327,7 +327,7 @@ impl Translator<'_> {
     fn cleared(&self, item: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let i = &self.program.items[item];
         let size = size_of(i);
-        if i.usage.is_pointer() {
+        if i.usage.is_pointer() || i.usage == cobaltite_semantics::Usage::ObjectReference {
             // NULL, if INITIALIZE sets pointers.
             return Ok(if self.initializes_pointers() { vec![(0, vec![0; size])] } else { Vec::new() });
         }

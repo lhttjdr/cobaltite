@@ -97,6 +97,19 @@ interpreter decides what is right, and the tests compare with it.
 - **Nested programs** are inner classes, with one object in the program around
   them. So they use GLOBAL data as fields, like that one does. No name is used
   twice in a source unit, apart from `run` and `closeFiles`.
+- **Native OO COBOL of Micro Focus** (`objects.rs`): a class is a Java class whose one object, `program`,
+  has the class WORKING-STORAGE, and whose `KIND` tells `Cobol.Objects` of the runtime how its objects are made and
+  which methods it has. Its CLASS-OBJECT paragraph is the inner class `Factory`, its OBJECT paragraph `Instance`;
+  each object, and each class object, has one of them for each class of its hierarchy, as in the interpreter. A
+  method is an inner class of these, and each invocation is a new object of it, so a method can invoke itself. An
+  object reference is a `long`, the number of its object from 1, 0 for none, so "hash" gives what it gives in the
+  interpreter. `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior and the NilObject
+  do; the methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments.
+  Refused: the WORKING-STORAGE of a method, which all its invocations share; "copy" of an object whose data has
+  groups or tables (when it is executed); two methods of one paragraph whose names differ only in case; `ON
+  EXCEPTION` of `INVOKE`; and, not yet, class extensions, the `PROCEDURE DIVISION` of a class, `WITH DATA` and the other
+  classes of the class library. Object-oriented COBOL of IBM is refused: its classes are Java classes on z/OS, whose
+  methods are told apart by their signatures, and Java code for them would have to be written to fit those classes.
 - **CANCEL** makes a new object. Files of the program are closed before, with
   `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
 - **MOVE to several items** takes what is moved again for each of them. It is refused
