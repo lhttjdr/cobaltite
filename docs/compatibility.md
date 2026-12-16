@@ -1144,6 +1144,26 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
   elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
+- An IdentityDictionary (`identitydictionary is class "idictnry"`, clidic00) "ofValues" with
+  Association as its template, as a Dictionary above, but which finds a key "only if the
+  dictionary contained the same object reference". Its `includes` and `occurrencesOf` are refused,
+  as no page tells whether it compares the data by value too.
+- A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are
+  not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`,
+  cliset00), which "compares object references instead of values": `add`, `includes`,
+  `occurrencesOf` (one or zero, clvalu0b), `remove` without `RETURNING` (an exception when it is
+  not there, clvalu0f), `size`, `hash` (the size, clcoll0o), `isEmpty`, `capacity` while it has not
+  grown, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array,
+  OrderedCollection or set (clvalu04, clvalu0a) and `finalize`. "equal" is sent only to elements of
+  the same hash, which here is that of Base, "based on object handles", or of CharacterArray,
+  "calculated from its contents" (clchar0x), so equal elements have the same hash. An element
+  equal to one there is not added, also by `concat`: "If you attempt to add a duplicate element,
+  it is ignored" (clvalu01 of Server Express 1.0, as the copy of 2.0 lacks the pages `add`, `do`
+  and `includes` of ValueSet); the class page settles the tutorial, which tells both that it "will
+  cause an exception" and that it "will not be added a second time" (opcolu). `remove` lists no
+  returning parameter but says it returns the element, so `RETURNING` with it is refused; `minus`
+  with a collection which compares otherwise is refused too, as no page tells which comparison is
+  used.
 - An Array (`Array is class "array"`, clarry00) "ofReferences", "an indexed collection of
   objects" whose indices "range in value between 1 and the size of the array": `atPut` and `at`,
   which raise an exception outside of them (clarry01, clarry02), `first` and `last` (clseqn0g,
@@ -1874,7 +1894,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary, Bag, Array and OrderedCollection of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
