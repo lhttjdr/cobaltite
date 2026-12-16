@@ -52,7 +52,7 @@ reported, as it can be a mistake.
 | `files` | opening a file which is not in it is an error | the paths |
 | `other-files` | | `"environment"`: files which are not in `files` are found as without a description |
 | `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |
-| `parameters` | using a parameter is an error | see below; not together with `parm` |
+| `parameters` | using a parameter is an error; for `cobaltite sql` what is in it is not known | see below; not together with `parm` |
 | `calls` | calling a program which is not there is an error, also with `ON EXCEPTION` | see below |
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
@@ -90,9 +90,16 @@ gives the bytes as they are for any item, and needs exactly as many as that has.
 
 Each has the name of a parameter, and either `value` for all of it, or `values` for the items
 in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
-`"low-values"`, or `"initialized"` for zeros in numbers and spaces in all others. Without
-that it is an error. Parameters at the end can be left out; then the program is called
-without them.
+`"low-values"`, `"initialized"` for zeros in numbers and spaces in all others, or `"unknown"`.
+Without that it is an error. Parameters at the end can be left out; then the program is called
+without them, except for `cobaltite sql` (see below).
+
+What is `"unknown"` can only be moved on as characters, by a MOVE of characters to characters
+which are not JUSTIFIED; what it is moved to is then not known either. Any other use of it ends
+the program with an error which names the parameter: a comparison, arithmetic, DISPLAY, STRING,
+INSPECT, a call of a program which is not in the run, or a statement for files. It can be put into
+the text of a dynamic SQL statement, which is then known only in part (see below). Compiled
+programs do not have it.
 
 A `COMMAREA` is described in the same way, if the program has it after `USING`.
 For a program with `EXEC CICS` it is in `cics.commarea` instead.
@@ -308,3 +315,15 @@ If a description lacks something, the program ends there with an error. What was
 that is still printed, and the exit status is 3. Often that is the way to write a description: the
 error tells what it needs next. With `--all` every SQL statement is printed as well, in the
 order in which they were executed, with the values of its host variables.
+
+A parameter which the description does not have is there for `cobaltite sql`, as if it had
+`rest = "unknown"` for all of it. A dynamic statement whose text is partly from such bytes is
+printed with `…` for each part which is not known, and its tables are found from the rest, as
+`CLEAR writes CUST2023, from part of the text, with a.toml`. Nothing is guessed for the rest: what
+the statement does is not known, so neither is what it puts into the SQLCA or into host variables,
+and using that, as WHENEVER does, ends the program. A cursor for such a statement cannot be opened,
+nor can it be described. A statement which is all from such bytes is SQL which is not known.
+
+For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
+`SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link
+REMOTE.EXAMPLE.COM`. For other databases `@` is part of the name.

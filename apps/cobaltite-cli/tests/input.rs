@@ -203,6 +203,44 @@ PROGRAM Q
     assert_eq!((code, messages.as_str()), (2, "sql needs at least one --input, see docs/input.md.\n"));
 }
 
+/// A parameter which the description does not have is not known, but it can be part of the
+/// text of a statement: the tables are found from the rest.
+#[test]
+fn sql_known_in_part() {
+    let p = Place::new("sql-part");
+    p.write("r.cob", "IDENTIFICATION DIVISION.
+PROGRAM-ID. R.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    EXEC SQL INCLUDE SQLCA END-EXEC.
+01 TABNAME PIC X(8).
+01 TXT PIC X(60) VALUE SPACES.
+LINKAGE SECTION.
+01 COND PIC X(20).
+PROCEDURE DIVISION USING COND.
+MAIN SECTION.
+    EXEC SQL SELECT NAME INTO :TABNAME FROM CONFIG END-EXEC.
+    MOVE 'DELETE FROM ' TO TXT(1:12).
+    MOVE TABNAME TO TXT(13:8).
+    MOVE ' WHERE ' TO TXT(21:7).
+    MOVE COND TO TXT(28:20).
+    PERFORM CLEAR.
+    GOBACK.
+CLEAR SECTION.
+    EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+");
+    p.write("a.toml", "format = 1\n[[sql]]\nstatement = 'SELECT ... FROM CONFIG'\nrows = [['T24']]\n");
+    let (code, out, messages) = p.run(&["sql", "--format", "FREE", "--preprocess", "--sql", "db2", "--input", "a.toml", "--all", "r.cob"]);
+    assert_eq!((code, messages.as_str()), (0, ""));
+    let out = out.replace(&format!("{}{}", p.0.display(), std::path::MAIN_SEPARATOR), "");
+    let expected = "  r.cob:20:5: EXECUTE IMMEDIATE :TXT
+      is DELETE FROM T24      WHERE …
+      only part of its text is known, so what it does is not
+";
+    assert!(out.contains(expected), "{out}");
+    assert!(out.contains("CLEAR writes T24, from part of the text, with a.toml"), "{out}");
+}
+
 /// The program of a transaction which START starts comes after the task, by
 /// `--transaction` or by the description.
 #[test]

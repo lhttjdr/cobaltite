@@ -114,7 +114,7 @@ impl<'a> Texts<'a> {
             Some(Target { program, definition: Definition::Item(i) }) if program == self.id => {
                 // Of a VARCHAR, which has its length first, only the text.
                 let text = match self.p.items[i].children[..] {
-                    [_, text] if self.p.items[text].level == 49 => text,
+                    [_, text] if self.p.items[text].level == 49 || self.p.items[text].is_varying_part() => text,
                     _ => i,
                 };
                 self.before(text, step)

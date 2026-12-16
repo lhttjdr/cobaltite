@@ -20,6 +20,7 @@ mod pointers;
 mod screens;
 mod sql;
 mod strings;
+mod unknown;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -150,7 +151,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -300,6 +301,8 @@ struct Machine<'a> {
     undefined: cobaltite_runtime::undefined::Marks,
     /// For each program, the statements before which the marks of `undefined` are forgotten.
     forgetting: Vec<HashSet<undefined::At>>,
+    /// Bytes whose value is not known, by the rules of [`cobaltite_ir::unknown`].
+    unknown: cobaltite_runtime::unknown::Unknown,
 }
 
 // How a program of IBM was called, see [`Program::calls_statically`]. A pointer to it
@@ -628,6 +631,9 @@ impl<'a> Machine<'a> {
                 id
             }
             Callable::Described(name) => {
+                for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
+                    self.check_known(&[&a.place])?;
+                }
                 if self.call_dli(&name, arguments)? {
                     return Ok(then);
                 }
@@ -731,6 +737,10 @@ impl<'a> Machine<'a> {
         }
         self.cics.left(self.callers.len());
         let left = std::mem::replace(&mut self.current, caller);
+        if let Some(Returning::Item(to)) = left.returning {
+            let range = self.range(to)?;
+            self.unknown.knows(range);
+        }
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
@@ -779,9 +789,11 @@ impl<'a> Machine<'a> {
         let return_code = &program.return_code;
         if !is_area {
             let from = program.returning.as_ref().unwrap_or(return_code);
+            self.check_known(&[from])?;
             return Ok((from.clone(), self.memory[self.range(from)?].to_vec()));
         }
         if let Some(given) = giving {
+            self.check_known(&[given])?;
             return Ok((given.clone(), self.memory[self.range(given)?].to_vec()));
         }
         let (size, number) = cobaltite_ir::system_area(program).map_err(Problem::Text)?;
@@ -815,6 +827,9 @@ impl<'a> Machine<'a> {
             self.undefined.clear();
         } else if !self.undefined.is_empty() {
             self.check_all(&undefined::end_uses(end))?;
+        }
+        if !self.unknown.is_empty() {
+            self.check_known_at_end(end)?;
         }
         Ok(Some(match *end {
             End::Jump(b) => b,
@@ -917,6 +932,7 @@ impl<'a> Machine<'a> {
                 self.check_all(&undefined::uses(operation))?;
             }
         }
+        self.check_known_in(operation)?;
         match operation {
             Operation::SortBegin { .. } | Operation::SortTable { .. } | Operation::Return { .. } | Operation::SortEnd { .. } => {
                 self.raise(Exception::Unknown("SORT and MERGE"));
@@ -944,10 +960,18 @@ impl<'a> Machine<'a> {
                     Operand::Item(p) => Source::Item(&p.kind, &copy),
                     other => constant(other),
                 };
+                // What is not known of the characters it moves, which `check_known_in` let it move.
+                let taken = match from {
+                    Operand::Item(p) if !self.unknown.is_empty() => self.unknown.taken(&self.range(p)?),
+                    _ => Vec::new(),
+                };
                 for t in to {
                     let range = self.range(t)?;
                     self.defines(&range);
-                    move_to(&t.kind, &mut self.memory[range], source).map_err(|f| not_valid(f, from, &copy))?;
+                    move_to(&t.kind, &mut self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?;
+                    if !taken.is_empty() {
+                        self.unknown.put(&taken, range);
+                    }
                 }
             }
             Operation::Compute { value, stores, checked, continues } => {
@@ -1358,6 +1382,7 @@ impl<'a> Machine<'a> {
         if !self.undefined.is_empty() {
             self.check_all(&undefined::condition_uses(c))?;
         }
+        self.check_known(&undefined::condition_uses(c))?;
         Ok(match c {
             Condition::Always(b) => *b,
             Condition::Not(c) => !self.condition(c)?,
@@ -1376,7 +1401,7 @@ impl<'a> Machine<'a> {
             Condition::Debugging => self.debugs()?,
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
-            Condition::Sql(outcome) => self.sql.outcome == Some(*outcome),
+            Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,
         })
     }
 

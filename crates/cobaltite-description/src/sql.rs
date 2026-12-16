@@ -3,11 +3,13 @@
 //! execute statements with [`execute`], each with its own storage, which [`Memory`] reaches.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_runtime::calls::written;
 use cobaltite_runtime::sql::{AreasUse, Cursor, Descriptor, FetchFrom, Host, HostValue, Occurrence, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 use cobaltite_runtime::statements::{self, Wrong};
+use cobaltite_runtime::unknown::PART;
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Repr, SignPlace, Style};
 
 use crate::given::give;
@@ -18,9 +20,22 @@ pub trait Memory {
     type Place: Clone + Occurrence;
     fn name<'a>(&'a self, p: &'a Self::Place) -> &'a str;
     fn kind<'a>(&'a self, p: &'a Self::Place) -> &'a Kind;
-    /// Where the place is, which can be wrong, as for a parameter which is not there.
+    /// Where the place is, which can be wrong, as for a parameter which is not there, or for
+    /// bytes which are not known.
     fn bytes(&self, p: &Self::Place) -> Result<&[u8], Wrong>;
+    /// What is put there is known.
     fn bytes_mut(&mut self, p: &Self::Place) -> Result<&mut [u8], Wrong>;
+    /// The bytes of a place which are the text of a dynamic statement, with the parts which
+    /// are not known, from its start. Only the interpreter has such parts, see
+    /// `cobaltite_runtime::unknown`.
+    fn text_bytes(&self, p: &Self::Place) -> Result<(&[u8], Vec<Range<usize>>), Wrong> {
+        Ok((self.bytes(p)?, Vec::new()))
+    }
+    /// What is in the place is not known any more, for this reason. Only after a statement
+    /// whose text [`Memory::text_bytes`] did not give all of.
+    fn not_known(&mut self, _p: &Self::Place, _why: &str) -> Result<(), Wrong> {
+        Ok(())
+    }
     /// The value of an item of hexadecimal floating point.
     fn hexadecimal(&self, p: &Self::Place) -> Result<Decimal, Wrong>;
     /// The place with so many bytes at the address which the pointer at `pointer` has.
@@ -60,8 +75,11 @@ pub struct Seen {
     /// The host variables which it uses, and what was in them. `None` for NULL.
     pub values: Vec<(String, Option<String>)>,
     /// `None` if the description does not have what it needs, so that the
-    /// program did not get any further.
+    /// program did not get any further, or if it is [`Seen::partial`].
     pub code: Option<i32>,
+    /// Only part of the text of the statement which it executes is known, with
+    /// `cobaltite_runtime::unknown::PART` for the rest, so what it does is not known.
+    pub partial: bool,
 }
 
 /// What the statements of all programs have left behind.
@@ -76,6 +94,8 @@ pub struct Session {
     open: HashMap<(usize, String), Open>,
     /// How the last statement ended.
     pub outcome: Option<SqlOutcome>,
+    /// Why it is not known how the last statement ended: only part of its text was known.
+    pub unknown: Option<String>,
 }
 
 impl Session {
@@ -96,6 +116,14 @@ impl Session {
     /// Whether the last statement ended so, for WHENEVER.
     pub fn ended(&self, outcome: SqlOutcome) -> bool {
         self.outcome == Some(outcome)
+    }
+
+    /// The same, and why that is not known if it is not.
+    pub fn ended_if_known(&self, outcome: SqlOutcome) -> Result<bool, String> {
+        match &self.unknown {
+            Some(why) => Err(format!("WHENEVER looks at how the last SQL statement ended, which is not known, as it is {why}")),
+            None => Ok(self.ended(outcome)),
+        }
     }
 }
 
@@ -381,7 +409,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Fetch { .. } => self.session.open.get(&self.cursor_key()).and_then(|o| o.text.clone()),
             _ => None,
         };
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None });
+        // What it executes is only known in part, so there is no answer for it.
+        let partial = other.as_ref().is_some_and(|t| t.contains(PART));
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None, partial });
+        if partial {
+            return self.not_known(s, other.as_deref().unwrap_or_default());
+        }
+        self.session.unknown = None;
         let mut result = self.answered(s, other.as_deref(), &values)?;
         let code = result.ending.code;
         if !s.into.is_empty() {
@@ -732,11 +766,70 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// With [`PART`] for each part which is not known.
     fn dynamic_text(&self, from: &SqlText<M::Place>) -> Done<String> {
         match from {
             SqlText::Literal(t) => Ok(t.clone()),
-            SqlText::Host(h) => Ok(self.host_text(&h.value)?.trim_end().to_string()),
+            SqlText::Host(h) => Ok(self.partial_text(&h.value)?.trim_end().to_string()),
         }
+    }
+
+    /// As [`Executing::host_text`], with [`PART`] for each part which is not known.
+    fn partial_text(&self, value: &HostValue<M::Place>) -> Done<String> {
+        let (bytes, unknown, n) = match value {
+            HostValue::Item(p) => {
+                let (bytes, unknown) = self.m.text_bytes(p)?;
+                (bytes, unknown, None)
+            }
+            HostValue::Varying { length, text } => {
+                let n = self.number(length)?;
+                let (bytes, unknown) = self.m.text_bytes(text)?;
+                match n.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= bytes.len()) {
+                    Some(n) => (bytes, unknown, Some(n)),
+                    None => return wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), bytes.len())),
+                }
+            }
+        };
+        let bytes = &bytes[..n.unwrap_or(bytes.len())];
+        let mut out = String::new();
+        let mut at = 0;
+        for r in unknown.iter().filter(|r| r.start < bytes.len()) {
+            out.push_str(&String::from_utf8_lossy(&bytes[at..r.start]));
+            out.push(PART);
+            at = r.end.min(bytes.len());
+        }
+        out.push_str(&String::from_utf8_lossy(&bytes[at..]));
+        Ok(if n.is_some() { out } else { out.trim_end_matches(' ').to_string() })
+    }
+
+    /// After a statement of which only part of the text of what it executes is known: what it
+    /// does is not known, nor how it ends, so that the program cannot look at that. A cursor
+    /// for such a statement cannot be opened, as what it fetches would not be known either.
+    fn not_known(&mut self, s: &Sql<M::Place>, text: &str) -> Done<()> {
+        if matches!(s.action, SqlAction::Open { .. } | SqlAction::Describe { .. }) || s.describes.is_some() {
+            return wrong(format!("not supported: {}, as only part of the text of the statement is known: {text}", short(&s.text)));
+        }
+        let why = format!("an SQL statement of which only part of the text is known: {}", short(&s.text));
+        let area: &SqlArea<M::Place> = self.program.area;
+        let message = area.message.iter().flat_map(|(a, b)| [a, b]);
+        for p in area.code.iter().chain(&area.state).chain(&area.count).chain(&area.total).chain(&area.warnings).chain(message) {
+            self.m.not_known(p, &why)?;
+        }
+        for h in &s.into {
+            for n in 1..=h.occurs.unwrap_or(1) {
+                let h = if h.occurs.is_some() { h.occurrence(n) } else { h.clone() };
+                let places = match &h.value {
+                    HostValue::Item(p) => vec![p],
+                    HostValue::Varying { length, text } => vec![length, text],
+                };
+                for p in places.into_iter().chain(&h.indicator) {
+                    self.m.not_known(p, &why)?;
+                }
+            }
+        }
+        self.session.outcome = None;
+        self.session.unknown = Some(why);
+        Ok(())
     }
 
     /// What DESCRIBE puts into an SQLDA. See "SQLDA contents returned for DESCRIBE OUTPUT"

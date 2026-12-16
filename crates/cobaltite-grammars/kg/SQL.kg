@@ -1633,7 +1633,9 @@ def cursorName =
 end
 
 def tableName =
-    ( catalogName . ( module | schemaName ) . identifier
+    # More parts: the domains of a database link of Oracle, as in SCOTT.EMP@REMOTE.EXAMPLE.COM,
+    # where @ is in the word (the Pro*COBOL Programmer's Guide, DELETE in appendix E).
+    ( catalogName . ( module | schemaName ) . identifier ( . identifier )*
     |               ( module | schemaName ) . identifier
     |                                         identifier
     )
