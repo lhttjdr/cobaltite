@@ -35,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::ProgramArea;
+use cobaltite_cobol::sources::{CompilerDirectives, ProgramArea};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -111,6 +111,9 @@ pub struct WordDirectives {
     pub flag: Option<&'static str>,
     /// The severity of FLAGAS: `S` and `E` make the flags errors.
     pub flag_as: Option<char>,
+    /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
+    /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
+    pub copy_names: Option<u8>,
 }
 
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
@@ -141,22 +144,22 @@ const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOP
 /// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
 /// [`WordDirectives::set`].
 const DIALECT_WORDS: &[(&str, &str)] = &[
-    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF NOXOPEN NODG NOMS"),
-    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS"#),
-    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS"#),
-    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS"#),
-    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS"#),
-    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS"#),
-    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
-    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
-    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF NOXOPEN NODG NOMS"#),
-    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA NOXOPEN NODG NOMS"#),
-    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
-    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2 NOXOPEN NODG NOMS"#),
-    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1" NOXOPEN NODG NOMS"#),
-    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2" NOXOPEN NODG NOMS"#),
-    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3" NOXOPEN NODG NOMS"#),
-    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4" NOXOPEN NODG NOMS"#),
+    ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"),
+    ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
+    ("BS2000-OFFLOAD", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
+    ("COBOL370", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("COBOL371", r#"ANS85 COBOL370"1" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("COBOL372", r#"ANS85 COBOL370"2" NODOSVS NOENTCOBOL FLAG"COBOL370" FLAGAS"S" NOMF NOOS390 NOOSVS NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("DOSVS", r#"NOANS85 NOCOBOL370 DOSVS NOENTCOBOL FLAG"DOSVS" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("ENTCOBOL", r#"ANS85 NOCOBOL370 NODOSVS ENTCOBOL FLAG"ENTCOBOL" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("ISO2002", r#"NOANS85 NOBS2000 NOENTCOBOL FLAG"ISO2002" NOFLAGAS ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
+    ("MVS", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"MVS" FLAGAS"S" MVS NOMF NOOS390 NOOSVS NOSAA NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("OS390", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OS390" FLAGAS"S" NOMF NOMVS NOOSVS OS390 NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("OSVS", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"OSVS" FLAGAS"S" NOMF NOMVS NOOS390 OSVS NOSAA NOVSC2 NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("VSC21", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"1" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("VSC22", r#"NOANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"2" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("VSC23", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"3" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
+    ("VSC24", r#"ANS85 NOCOBOL370 NODOSVS NOENTCOBOL FLAG"VSC2" FLAGAS"S" NOMF NOMVS NOOS390 NOOSVS NOSAA VSC2"4" NOXOPEN NODG NOMS TRUNCCOPY"8""#),
 ];
 
 impl WordDirectives {
@@ -179,6 +182,7 @@ impl WordDirectives {
         mf_level: None,
         flag: None,
         flag_as: None,
+        copy_names: None,
     };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
@@ -268,6 +272,8 @@ impl WordDirectives {
                 ("NOFLAG", _) => self.flag = None,
                 ("FLAGAS", Some(severity)) => self.flag_as = severity.chars().next().map(|c| c.to_ascii_uppercase()),
                 ("NOFLAGAS", _) => self.flag_as = None,
+                ("TRUNCCOPY", Some(length)) => self.copy_names = length.parse().ok().filter(|l| *l >= 8).or(self.copy_names),
+                ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("DIALECT", Some(dialect)) => {
                     self = match dialect {
                         // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
@@ -470,6 +476,31 @@ impl Dialect {
     /// the directives from outside the source turn it off.
     pub fn has_comments_by_sequence_numbers(&self) -> bool {
         self.name == "MF" && self.outside.is_none_or(|o| o.outside.iter().fold(true, |is, t| mf_comment(t, is)))
+    }
+
+    /// Whether a format which a copybook sets ends with it: as the standard has it, but for Micro
+    /// Focus, which has it only with LOCALSOURCEFORMAT (GUID-7E443122), from outside the source
+    /// here. ACU and DIALECT"ACU" set it (GUID-338E190E).
+    pub fn has_local_formats(&self) -> bool {
+        self.name != "MF" || self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_acu("LOCALSOURCEFORMAT", t, is)))
+    }
+
+    /// The same after this directive, when it was or was not before: `$SET` with
+    /// LOCALSOURCEFORMAT, which can be anywhere, NOLOCALSOURCEFORMAT, ACU or DIALECT.
+    pub fn local_formats_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        by_acu("LOCALSOURCEFORMAT", &text, before)
+    }
+
+    /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
+    pub fn with_formats(self, directives: CompilerDirectives) -> CompilerDirectives {
+        directives
+            .with_local_formats(self.has_local_formats())
+            .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`

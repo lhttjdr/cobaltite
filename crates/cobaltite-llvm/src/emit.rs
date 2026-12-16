@@ -56,6 +56,7 @@ declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
+declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
 declare void @cbl_display_end(ptr, i32, i1 zeroext, i1 zeroext)
@@ -1556,7 +1557,12 @@ impl<'a> Gen<'a> {
                 for t in to {
                     let a = self.place(t);
                     let kind = self.t.kind(&t.kind);
-                    self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                    match self.programs[program].byte_moves {
+                        Some(by_bytes) if matches!(from, Operand::Item(_)) => {
+                            self.line(format!("call void @cbl_move_to_mf(ptr %ctx, i32 {kind}, ptr {}, i64 {}, i1 {by_bytes})", a.ptr, a.len))
+                        }
+                        _ => self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len)),
+                    }
                 }
             }
             Operation::Compute { value, stores, checked, continues } if self.inline_compute(value, stores, *checked, *continues) => {}
@@ -3003,7 +3009,7 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
-        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning) {
+        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) {
             return self.fail(&text);
         }
         let arguments = self.cics_called(id, arguments);

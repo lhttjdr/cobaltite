@@ -690,6 +690,12 @@ fn screen_items_of_micro_focus() {
          05 LINE PLUS 1 COL NUMBER IS + 2 PIC 99 FROM N OCCURS 3 TIMES.\n05 LINE 3 VALUE 'X' ERASE EOL.",
     );
     assert_eq!(theirs, [""; 0]);
+    // LINE or COLUMN without a value, the next line or column: ACUCOBOL-GT and Micro Focus, but
+    // not GnuCOBOL. It takes no text, so it is reported at the word before it.
+    let next = "05 LINE COLUMN VALUE 'X'.";
+    assert_eq!(screen(next), [""; 0]);
+    let gnucobol = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\nSCREEN SECTION. 01 S1.\n{next}\nPROCEDURE DIVISION.\nDISPLAY S1.\n");
+    assert_eq!(objections(&gnucobol, "GC"), ["LINE", "COLUMN"]);
     for entry in [
         "05 GLOBAL LINE 1 VALUE 'X'.",
         "05 LINE 1 VALUE ZERO.",
@@ -791,13 +797,13 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     assert_eq!(with("", after_a_relation), [""; 0]);
     let others = who("01 A PIC X(8).", after_a_relation);
     assert!(!others.contains(&"IBM") && !others.contains(&"MF"), "{others:?}");
-    // Headers of sections and paragraphs, DECLARATIVES and END DECLARATIVES without their
-    // periods (HRLHLHPDF601).
+    // Headers of sections and paragraphs without their periods (HRLHLHPDF601); DECLARATIVES and
+    // END DECLARATIVES keep theirs, which the diagram draws outside any box.
     let periods = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
                    INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X'.\n\
                    DATA DIVISION. FILE SECTION. FD F. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n\
-                   PROCEDURE DIVISION.\nDECLARATIVES\nDS SECTION\nUSE AFTER ERROR PROCEDURE ON F.\n\
-                   END DECLARATIVES\nS SECTION\nFIRST-ONE\nDISPLAY A.\nSECOND-ONE DISPLAY A.\nSTOP RUN.\n";
+                   PROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION\nUSE AFTER ERROR PROCEDURE ON F.\n\
+                   END DECLARATIVES.\nS SECTION\nFIRST-ONE\nDISPLAY A.\nSECOND-ONE DISPLAY A.\nSTOP RUN.\n";
     assert_eq!(objections(periods, "MF"), [""; 0]);
     let r = parse(periods, "MF");
     let tree = r.tree.unwrap();
@@ -2216,4 +2222,69 @@ fn micro_focus_by_the_diagrams_of_the_statements() {
     // More groups of SET TO TRUE or FALSE, MF JVM NET (GUID-5A2A8882).
     assert_eq!(flagged(conditions, "SET F1 TO FALSE F2 TO TRUE."), icons);
     assert_eq!(flagged(conditions, "SET F1 TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
+}
+
+/// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
+#[test]
+fn micro_focus_by_the_other_diagrams() {
+    let class = |header: &str, body: &str| format!("{header}\n{body}\nEND CLASS C1.\n");
+    let method = |header: &str| format!("{header}\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.");
+    // SERIALIZABLE (GUID-FCE41781); the signature anywhere in the list of METHOD-ID
+    // (GUID-E8D2C1D1); an array type after AS (GUID-C37C8AC1).
+    for (header, body) in [
+        ("CLASS-ID C1 SERIALIZABLE.", method("METHOD-ID M1.")),
+        ("CLASS-ID C1.", method("METHOD-ID M1 STATIC (A AS BINARY-LONG).")),
+        ("CLASS-ID C1.", method("METHOD-ID M1 PUBLIC RETURNING R AS BINARY-LONG.")),
+        ("CLASS-ID C1.", method("METHOD-ID M1 (A AS STRING OCCURS ANY) RETURNING R AS BINARY-LONG OCCURS 3.")),
+        ("CLASS-ID C1.", "METHOD-ID M1 STATIC.\nPROCEDURE DIVISION USING BY VALUE ARGS AS STRING OCCURS ANY.\nGOBACK.\nEND METHOD.".into()),
+    ] {
+        assert_eq!(objections(&class(header, &body), "MF"), [""; 0], "{header} {body}");
+    }
+    // Declaratives in the procedure division of an object (HRLHLHPDF615IMG).
+    let object = "IDENTIFICATION DIVISION. CLASS-ID. C.\nOBJECT.\nPROCEDURE DIVISION.\nDECLARATIVES.\nDS SECTION.\n\
+                  USE AFTER ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\nMETHOD-ID. M.\nPROCEDURE DIVISION.\nGOBACK.\n\
+                  END METHOD M.\nEND OBJECT.\nEND CLASS C.\n";
+    assert_eq!(objections(object, "MF"), [""; 0]);
+    assert!(parse(object, "MF").to_xml(false).contains("<declaratives>"));
+    // DATE-COMPILED in a constant (HRLHLHPDF40R).
+    let constants = "WORKING-STORAGE SECTION. 78 C VALUE DATE-COMPILED. 78 D VALUE 1 + DATE-COMPILED.";
+    assert_eq!(micro_focus("", constants, "DISPLAY C D."), [""; 0]);
+    let ws = "WORKING-STORAGE SECTION. 01 A PIC X(9). 01 B PIC X(9).";
+    // AND between the two values of a JSON boolean can be left out (GUID-003D2E80).
+    let json = |and: &str| micro_focus("", ws, &format!("JSON PARSE A INTO B CONVERTING B FROM JSON BOOLEAN USING \"Y\" {and}\"N\" END-JSON."));
+    assert_eq!(json(""), json("AND "));
+    // EQUALS without TO (HRLHLHPDF621IMG).
+    assert_eq!(micro_focus("", ws, "IF A EQUALS B CONTINUE END-IF."), [""; 0]);
+    assert_eq!(micro_focus("", ws, "IF A EQUALS TO B CONTINUE END-IF."), ["TO"]);
+    // XML GENERATE suppresses only zeros, spaces, low and high values (GUID-846684AB).
+    assert_eq!(micro_focus("", ws, "XML GENERATE A FROM B SUPPRESS WHEN SPACES."), [""; 0]);
+    assert_eq!(micro_focus("", ws, "XML GENERATE A FROM B SUPPRESS WHEN QUOTE."), ["QUOTE"]);
+    // The periods after DECLARATIVES and END DECLARATIVES are required (HRLHLHPDF601IMG); a
+    // declarative section header without its period is OSVS and MF.
+    let declaratives = |flag: &str, section: &str| {
+        format!(
+            "{flag}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nPROCEDURE DIVISION.\n\
+             DECLARATIVES.\n{section}\nUSE AFTER ERROR PROCEDURE ON F.\nEND DECLARATIVES.\nS SECTION.\nMAIN.\nSTOP RUN.\n"
+        )
+    };
+    assert!(!parse(&declaratives("", "DS SECTION.").replace("DECLARATIVES.\n", "DECLARATIVES\n"), "MF").valid);
+    let flag = |f: &str, section: &str| objections(&declaratives(&format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"), section), "MF");
+    assert_eq!(flag("VSC2", "DS SECTION."), [""; 0]);
+    assert_eq!(flag("VSC2", "DS SECTION"), ["DS"]);
+    assert!(flag("ANS85", "DS SECTION").contains(&"DS".to_string()));
+    assert_eq!(flag("OSVS", "DS SECTION"), flag("OSVS", "DS SECTION."));
+    // USE needs a file or a mode (HRLHLHPDFC28IMG).
+    assert!(!parse(&declaratives("", "DS SECTION.").replace(" ON F.", "."), "MF").to_xml(false).contains("<errorDeclarative>"));
+    // The XML syntax is Micro Focus (HRLHLHXMLS01).
+    let xml = |flag: &str| {
+        let source = format!(
+            "{flag}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(xml(""), [""; 0]);
+    assert!(xml("$SET FLAG\"OSVS\" FLAGAS\"S\"\n").contains(&"ORGANIZATION".to_string()));
 }

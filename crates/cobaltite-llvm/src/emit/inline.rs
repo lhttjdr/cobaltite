@@ -117,6 +117,8 @@ fn integer(p: &Place) -> Option<Number> {
         }
         // The last half byte is the sign.
         Repr::Packed => n.digits == 2 * p.size as u32 - 1 && n.digits <= 37,
+        // A digit in each byte, which the runtime reads and writes.
+        Repr::Decimal => false,
         // In UTF-16.
         Repr::National(_) => false,
     };
