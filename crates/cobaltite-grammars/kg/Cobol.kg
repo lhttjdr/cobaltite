@@ -4379,7 +4379,10 @@ def callStatement =
         [[BY] REFERENCE]
         (modifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ((%at (literal (%not moreArithmeticOp))) arg) | arg)+
     end
-    where def byContent   =   %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONVSC2 ICONMF) [BY] CONTENT    (modifier | arg)+  end
+    # An identifier is ANS85, a literal, an expression and LENGTH OF VS COBOL II and MF (GUID-53ED6D97).
+    where def byContent   =   %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONVSC2 ICONMF) [BY] CONTENT
+        (modifier | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) ((%not (identifier (%not (moreArithmeticOp | '&')))) arg) | arg)+
+    end
     where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONCOB370 ICONXOPEN ICONMF) [BY] VALUE      (modifier | arg)+  end
 
     where def modifier =
@@ -4450,11 +4453,12 @@ def chainStatement = %only(MF>=3 GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def chainUsing =
-    USING (literal | identifier)*
-          ( [BY] REFERENCE (addressOf | identifier | OMITTED | literal)+
+    USING
+          # BY REFERENCE can be left out, also before OMITTED, and there is at least one (GUID-0A73140E).
+          ( [[BY] REFERENCE] (addressOf | identifier | OMITTED | literal)+
           | [BY] CONTENT (literal | identifier)+
           | [BY] VALUE (identifier | integer [SIZE [IS] integer] | literal)+
-          )*
+          )+
 end
 
 ## #############################################################################
@@ -4479,7 +4483,7 @@ end
 
 # Seen in PERCobol Language Reference Manual.
 def commitStatement = %except(IBM TANDEM RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    COMMIT ['WORK'] [TRANSACTION]
+    COMMIT [%except(MF) 'WORK'] [%except(MF) TRANSACTION]   # Micro Focus: COMMIT alone (HRLHLHPDF815IMG).
 end
 
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDF808.html
@@ -5268,9 +5272,9 @@ def exitStatement =
     
     # [MF] Only formats 1 and 4 are not Micro Focus, the standard of 2002 or .NET, and GIVING
     # after EXIT PROGRAM is Micro Focus (HRLHLHPDF907 of Enterprise Developer 11.0).
-    [ endpoint :
-      ( PROGRAM            # STD.BK
-      | %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) PARAGRAPH          # STD.BK
+    ( (endpoint : PROGRAM) [exitGiving]        # STD.BK
+    | [ endpoint :
+      ( %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) PARAGRAPH          # STD.BK
       | %except(IBM<5.2 ILE FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) SECTION            # STD.BK
       | %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) PERFORM [%except(FUJITSU) CYCLE]    # STD.BK
       | %except(GC ACU RM TANDEM ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) METHOD             # STD.BK
@@ -5278,8 +5282,11 @@ def exitStatement =
       | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ITERATOR           # *.NET
       | %only(HITACHI) USE
      )]
+      # Micro Focus: GIVING only after EXIT PROGRAM (HRLHLHPDF911IMG).
+      [%except(MF) exitGiving]
+    )
 
-    [ %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (returningPhrase | %except(MF) raisingPhrase)]
+  where private def exitGiving = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (returningPhrase | %except(MF) raisingPhrase) end
 end
 
 def returningPhrase =
@@ -5330,7 +5337,8 @@ end
 def goToStatement =
     GO [TO]
     ( %only(GC) goToEntry : (ENTRY (alphanumericLiteral)+) [dependingOn]
-    | (procedureName)+ [dependingOn]
+    | (procedureName)+ dependingOn
+    | procedureName                    # One without DEPENDING (HRLHLHPDF913IMG).
     | %except(ISO>=2002) %at somethingFollowingAStatement      # Waits for an ALTER.
     | (procedureName)* [dependingOn]
     )
@@ -5388,7 +5396,7 @@ end
 
 def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
     INVOKE
-    ( identifier [%only(MF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
+    ( identifier [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
     # [MF managed COBOL] An expression, which an object view alone is not.
     | %only(MF) (%not (plainIdentifier objectView)) identifier
     | %only(HITACHI) literal literal                   # * Hitachi: for OLE.
@@ -5397,14 +5405,14 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     [ USING
       ( [[BY] REFERENCE] ( addressOf | OMITTED | literal | identifier )
       | [BY] CONTENT
-        ( LENGTH OF identifier
+        ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH OF identifier
         | literal    (%not moreArithmeticOp)
         | identifier (%not moreArithmeticOp)
         | arithmeticExpression
         )
       | [BY] VALUE
-        ( LENGTH OF identifier
-        | integer SIZE [IS] integer
+        ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH OF identifier
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE [IS] integer
         | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
         | integer    (%not moreArithmeticOp)
         | identifier (%not moreArithmeticOp)
@@ -5414,9 +5422,10 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
       )+
     ]
 
-    [ ( GIVING | RETURNING )
-      ( addressOf
-      | [INTO] identifier
+    [ ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) GIVING | RETURNING )
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) INTO identifier
+      | identifier
       )
     ]
 
@@ -5434,7 +5443,10 @@ end
 ## -----------------------------------------------------------------------------
 
 def exhibitStatement = %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO FLAGVSC2 ICONOSVS ICONMF)
-    EXHIBIT ([NAMED | CHANGED NAMED | CHANGED] (identifier | literal))+
+    # Micro Focus: NAMED and CHANGED once, before all operands (HRLHLHPDF12907IMG); GnuCOBOL
+    # takes them before each.
+    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] (identifier | literal)
+    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) (identifier | literal) | (identifier | literal) )*
 end
 
 # Ref:
@@ -6061,22 +6073,26 @@ end
 
 def searchStatement =
     SEARCH 
-    ( ALL identifier
-    | identifier [VARYING (identifier | indexName)]
+    # Without a statement after WHEN: SEARCH ALL then only sets the index. The brackets which
+    # allow it are boxed MF in format 1 and VSC2 MF in SEARCH ALL (HRLHLHPDFC05IMG, C06IMG).
+    ( ALL identifier [atEnd]
+      ( when : WHEN condition (searchStatements | searchAllWithoutStatement) )+
+    | identifier [VARYING (identifier | indexName)] [atEnd]
+      ( when : WHEN condition (searchStatements | searchWithoutStatement) )+
     )
-   
-    [atEnd]
-   
-    # SEARCH ALL can do without a statement: it only sets the index.
-    ( when :
-        WHEN condition
-        [ nestedStatements : (statement : nextSentenceStatement)
-        | nestedStatements
-        ]
-    )+
    
     [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-SEARCH]
 end
+
+private def searchStatements =
+    ( nestedStatements : (statement : nextSentenceStatement)
+    | nestedStatements
+    )
+end
+
+# Without text, so rules of their own to be reported.
+private def searchWithoutStatement = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (WHEN | END-SEARCH | somethingFollowingAStatement) end
+private def searchAllWithoutStatement = %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) %at (WHEN | END-SEARCH | somethingFollowingAStatement) end
 
 def atEnd =
     [AT] END nestedStatements
@@ -6238,15 +6254,25 @@ private def setLocale = %except(IBM ILE TANDEM MF FUJITSU ACU RM ISO<2002)
     (locale: LOCALE (USER-DEFAULT | (category: justAName)+)) (to: TO (USER-DEFAULT | SYSTEM-DEFAULT | literal | identifier))
 end
 
+# [MF managed COBOL] Parentheses split the values of SET CONTENT OF into sub-arrays (HRLHLHPDFC03).
+private def contentList = '(' (contentList | argument)+ ')' end
+
+# [MF managed COBOL] SET SIZE OF with a value for each dimension (GUID-C49355E8).
+def setSizes = %only(MF)
+    (sizeOf: ('SIZE' OF identifier)) (to: (TO | '=')) (sizeValue)+
+  where private def sizeValue = (%not somethingFollowingAStatement) (identifier | integer) end
+end
+
 private def setOther =
     # There may be more than one group when setting switches and conditions.
     # [MF] More conditions, FALSE and LENGTH OF are Micro Focus (HRLHLHPDFC03 of Enterprise
     # Developer 11.0).
-    ( (setTarget)+ (to: TO (on: ON | off: OFF | true: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) TRUE | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF ICONNET ICONJVM) FALSE))
+    ( (setTarget)+ (to: TO (on: ON | off: OFF | true: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) TRUE | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) FALSE))
       (%at ((setTarget)+ TO))
     )*
 
-    ( (setTarget)+
+    ( %only(MF) (%at ('SIZE' OF identifier (TO | '=') (identifier | integer) (%not somethingFollowingAStatement) (identifier | integer))) setSizes
+    | (setTarget)+
       ( to: (TO | %only(MF) '=') (
           on:  ON                              # STD Format 3 (switch setting)
         | off: OFF                             # STD Format 3 (switch setting)
@@ -6279,7 +6305,7 @@ private def setOther =
         | integer (%not (moreArithmeticOp | %only(MF) '&'))
         | arithmeticExpression (%not (%only(MF) '&'))   # STD Format 1
         | literal                              # [MF managed COBOL]
-        | %only(MF) content: '(' (argument)+ ')'         # [MF managed COBOL]
+        | %only(MF) content: ('(' (contentList | argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
         [objectView]                                     # [MF managed COBOL]
       )
@@ -6355,8 +6381,8 @@ def startStatement =
       | %at ((identifier)+ (USING | RETURNING | IDENTIFIED | STATUS | [NOT] [ON] EXCEPTION))
       )
       (literal | identifier)+
-      [USING [BY CONTENT] identifier]
-      [RETURNING INTO identifier | IDENTIFIED BY identifier]
+      [USING [[BY] CONTENT] identifier]                         # HRLHLHPDFC45IMG
+      [RETURNING [INTO] identifier | IDENTIFIED [BY] identifier]
       [STATUS [IS] identifier]
       ![onException | notOnException]
   end
@@ -6517,7 +6543,7 @@ def unstringStatement =
     
     [ DELIMITED [BY] [ALL] (identifier | literal)
       ( OR [ALL] (identifier | literal)
-      | %only(MF) ([ALL] (identifier | literal))    # [MF] HRLHLHPDFC0B
+      | %only(MF FLAGVSC2 ICONOSVS) ([ALL] (identifier | literal))    # [MF] HRLHLHPDFC0B, box OSVS MF
       )*
     ]
     
@@ -6833,7 +6859,7 @@ def xmlParseStatement = %except(TANDEM RM MF<12 FUJITSU ISO FLAGOSVS FLAGDOSVS F
       ![onException | notOnException]
     | # [MF] HRLHLHPDFC0F: without a procedure.
       %only(MF) (onException [notOnException] | notOnException [onException])
-    | %only(MF) (%at (END-XML | .))
+    | %only(MF) %at (END-XML | somethingFollowingAStatement)
     )
     [`end : END-XML]
   
@@ -7832,8 +7858,9 @@ def relationObject =
 end
 
 private def relationOperand =
-    ( figurativeConstant: (NULL | NULLS)
-    | addressOf
+    # [MF] The comparison of pointers is VS COBOL II and MF (HRLHLHPDF60E).
+    ( %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) figurativeConstant: (NULL | NULLS)
+    | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) addressOf
     | identifier  (%not moreArithmeticOp)
     | literal     (%not moreArithmeticOp)
     | arithmeticExpression

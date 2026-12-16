@@ -1610,6 +1610,32 @@ fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'sta
         };
         Some((t, what, icons))
     }));
+    // GUID-49AC93D0 (IF): END-IF after NEXT SENTENCE VSC2 MF; after a statement ANS85, which the
+    // grammar marks.
+    found.extend(end_ifs_after_next_sentence(tree).into_iter().map(|t| (t, "END-IF after NEXT SENTENCE", &["VSC2", "MF"][..])));
+    found
+}
+
+/// The END-IF of each IF whose last branch is NEXT SENTENCE.
+fn end_ifs_after_next_sentence(tree: &Rc<Tree>) -> Vec<TokenRef> {
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("ifStatement") {
+            return;
+        }
+        let children = n.children();
+        let Some(end) = children.iter().find(|c| c.is_node_named("end")).and_then(|e| e.start_token()) else {
+            return;
+        };
+        let branch = children.iter().rev().find(|c| c.is_node_named("thenBranch") || c.is_node_named("elseBranch"));
+        let next_sentence = branch.and_then(|b| b.child_named("nestedStatements")).is_some_and(|s| {
+            let statements: Vec<_> = s.children().into_iter().filter(|c| c.is_node_named("statement")).collect();
+            matches!(&statements[..], [only] if only.child_named("nextSentenceStatement").is_some())
+        });
+        if next_sentence {
+            found.push(end);
+        }
+    });
     found
 }
 

@@ -402,16 +402,17 @@ no longer reserved is reported. Left out:
   of the dialect; which it is only reading tells. So they cannot be taken as a whole: each needs a check of its
   own.
 - These boxes of Enterprise Developer 11.0 could not be read with certainty, so what they box has no `FLAG` term:
-  how far the brackets go which let `SEARCH` do without a statement after `WHEN` (HRLHLHPDFC01); `ROUNDED` in
-  `COMPUTE` (HRLHLHPDF809); the second alternative of `GO TO` format 1
-  (HRLHLHPDF909); how far the box of the configuration section goes (HRLHLHPDF202); where `ANS85` is on the file
-  description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
-  `RETURNING` in the header of the procedure division, whose icons
-  read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS` (HRLHLHDPF602). The icon on `END-STRING` is cut off
-  (HRLHLHPDFC07); it has `FLAGOSVS FLAGDOSVS` as all the other scope terminators of the standard of 1985. Each of
-  these diagrams is the same image in all versions of Visual COBOL and Enterprise Developer 3.0 to 11.0 which have
-  it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English pages, the next place to look, could not
-  be fetched then.
+  `ROUNDED` in `COMPUTE` (HRLHLHPDF809); how far the box of the configuration section goes (HRLHLHPDF202); where
+  `ANS85` is on the file description of line sequential files (HRLHLHPDF401); `data-name` or `FILLER` (HRLHLHPDF402);
+  `RETURNING` in the header of the procedure division, whose icons read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390`
+  and `MVS` (HRLHLHDPF602). Each of these diagrams is the same image in all versions of Visual COBOL and Enterprise
+  Developer 3.0 to 11.0 which have it (8 to 18 of them; checked on 2026-12-17), so none is clearer; the English
+  pages, the next place to look, could not be fetched then. Enlarging them three times (nearest neighbour), which
+  made the boxes of `SEARCH`, `GO TO` and the report writer readable, is the next thing to try.
+- `SET ... UP BY` or `DOWN BY`: the diagram has `( LENGTH OF identifier-4 )` in parentheses (HRLHLHPDFC11IMG of
+  Enterprise Developer 11.0), while the rule writes `LENGTH OF identifier-4` without them, as do the rules of
+  Enterprise Developer 3.0 and Net Express 4.0. The grammar takes it without; whether the parentheses are part of
+  the syntax is not settled. The diagram of 3.0 (`lrpdfc11.gif`) is not downloaded.
 - Segmentation (HRLHLHSEGM01IMG of Enterprise Developer 11.0) boxes, with `OSVS` and `MF`, a section header left out,
   so that paragraphs come before the first section. The grammar takes such paragraphs without a mark; HRLHLHPDF601IMG
   boxes paragraphs outside a section only after `END DECLARATIVES`, with other icons. Whether the ones before the
