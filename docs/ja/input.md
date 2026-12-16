@@ -339,7 +339,9 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 ### Pro*COBOL の SQLCA と回答
 
-MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の有効範囲になければなりません（G 2-7、2-20。8.0.5 から 26 までの各版の Programmer's Guide で同じ）。自分の `SQLCODE` だけで SQLCA のないプログラムは拒否されます。別のことをほのめかすのは 8-9 だけ（「if you have explicitly declared SQLCODE and not included SQLCA」）で、それは SQLGLM の話です。NESTED=YES（既定）では、`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL なので、自分のものを持たない入れ子のプログラムにもあります（2-17、14-23）。プログラムが自分で宣言したものは書かれたとおりで、NESTED=NO ではどれも GLOBAL ではありません。`EXEC SQL INCLUDE SQLCA.ANX` は EXTERNAL の SQLCA を与えます（2-20）。この名前のファイルは `SQLCA.cpy` より先に見つかります。ORACA は埋められません。埋められるのは ORACA=YES のときだけで（8-17、14-24）、このオプションは拒否されます。
+MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の有効範囲になければなりません（G 2-7、2-20。8.0.5 から 26 までの各版の Programmer's Guide で同じ）。自分の `SQLCODE` だけで SQLCA のないプログラムは拒否されます。別のことをほのめかすのは 8-9 だけ（「if you have explicitly declared SQLCODE and not included SQLCA」）で、それは SQLGLM の話です。NESTED=YES（既定）では、`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL なので、自分のものを持たない入れ子のプログラムにもあります（2-17、14-23）。プログラムが自分で宣言したものは書かれたとおりで、NESTED=NO ではどれも GLOBAL ではありません。`EXEC SQL INCLUDE SQLCA.ANX` は EXTERNAL の SQLCA を与えます（2-20）。この名前のファイルは `SQLCA.cpy` より先に見つかります。
+
+ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-21）。このとき ORACA は文の有効範囲に `EXEC SQL INCLUDE ORACA` によってなければならず（14-24）、なければプログラムは拒否されます。ORASTXTF は文のテキストをいつ保存するかを決めます：0 は保存しない、1 は SQLERROR のとき、2 は SQLERROR か SQLWARNING のとき、3 は常に（8-19）。マニュアルに説明のないほかの値ではプログラムは止まります。テキストは `CALL "SQLGLS"` が返すものと同じで、ORASTXTL がその長さ、ORASTXTC が先頭 70 文字です。CONNECT、FETCH、COMMIT、ROLLBACK は Pro\*COBOL が解析するので、テキストは保存されません（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN と、そのほか Oracle に送られる文は保存します。方法 2 と 3 のサンプルは、EXECUTE や OPEN が失敗した後に準備した文のテキストを表示します（9-11 から 9-17）。CLOSE、DESCRIBE などについては Oracle が解析するかどうかをマニュアルが述べていないので、その後のテキストのフィールドは不明になります。ORASFNMC はソースファイルの名前（フォルダーなし）、ORASFNML はその長さ、ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。カーソル・キャッシュの統計（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）は SQLLIB がデータベースとしたことの結果で、ここにはデータベースがありません。それを設定する COMMIT や ROLLBACK の後（8-20）、これらは不明になります。ORACCHF、ORADBGF、ORAHCHF は SQLLIB に自己検査をさせるだけなので、ここでは何もしません。ORACAID と ORACABC はプログラムの値のままです。SQLLIB がいつ設定するかをマニュアルが述べていないためです。コンパイルしたプログラムではバイトを不明と印せないので、そこでこれらのフィールドを読むプログラムは、そのフィールドが不明になるところで理由を示して止まります。ORACA=YES と NO は下のほかのオプションと同じように指定でき、ソースの `EXEC ORACLE OPTION` にも書けます。その場合はそこからファイルの終わりまで有効です（14-6）。
 
 回答は SQLCA の SQLWARN2 から SQLWARN4 のフラグを設定でき（8-8、8-9）、そのとき SQLWARN0 も設定されます：
 
@@ -372,9 +374,10 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 | `COMMON_PARSER` | YES：コロンのないホスト変数は拒否されます（Programmer's Guide 11.2、14-33）。そこにあるほかの制限は、データベースにつながるプリコンパイラのもので、ここにはありません。 |
 | `DEFINE` | `EXEC ORACLE IFDEF` の記号（2-18、14-14）で、`--define` と同じです。 |
 | `NESTED` | NO：`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL になりません（2-17、14-23）。上を参照。 |
+| `ORACA` | YES：ORACA が埋められます（8-17）。上を参照。`EXEC ORACLE OPTION` にも書けます。 |
 | `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
 
-リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には何もしないオプションしか書けません。上の表のオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
+リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には ORACA と何もしないオプションしか書けません。上の表のほかのオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 
 ## 動的 SQL を見つける
 
@@ -406,7 +409,7 @@ PROGRAM PROG
 Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
 Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。
 
-Pro*COBOL では、実務にあるようなバッチプログラムで試しました：固定形式で、ORACA と WHENEVER を使い、方法 1、2、3 の文を STRING でオペレーターの入力から組み立てます（テスト `pro_cobol_dynamic_sql_of_a_batch_program`）。Guide にあるこれらの方法のサンプルプログラム（G 9-7 から 9-17）でも試しました。結果は同じですが、`EXEC ORACLE OPTION (ORACA=YES)` を除いたときだけ動きます。このオプションは、ORACA が埋められないため拒否されます（上を参照）。
+Pro*COBOL では、実務にあるようなバッチプログラムで試しました：固定形式で、ORACA と WHENEVER を使い、方法 1、2、3 の文を STRING でオペレーターの入力から組み立てます（テスト `pro_cobol_dynamic_sql_of_a_batch_program`）。Guide にあるこれらの方法のサンプルプログラム（G 9-7 から 9-17）でも試しました。これらには `EXEC ORACLE OPTION (ORACA=YES)` があります。結果は同じで、記述で Oracle のエラーを与えると、テストのプログラムと同じように ORACA のテキスト、ファイル、行を表示します。
 
 ## Micro Focus の指令
 

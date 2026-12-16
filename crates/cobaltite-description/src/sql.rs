@@ -34,10 +34,15 @@ pub trait Memory {
     fn text_bytes(&self, p: &Self::Place) -> Result<(&[u8], Vec<Range<usize>>), Wrong> {
         Ok((self.bytes(p)?, Vec::new()))
     }
-    /// What is in the place is not known any more, for this reason. Only after a statement
-    /// whose text [`Memory::text_bytes`] did not give all of.
+    /// What is in the place is not known any more, for this reason: after a statement whose
+    /// text [`Memory::text_bytes`] did not give all of, and in the ORACA.
     fn not_known(&mut self, _p: &Self::Place, _why: &str) -> Result<(), Wrong> {
         Ok(())
+    }
+    /// Whether [`Memory::not_known`] keeps what is not known apart from the rest, so that using
+    /// it ends the program. Only the interpreter does.
+    fn marks_unknown(&self) -> bool {
+        false
     }
     /// The value of an item of hexadecimal floating point.
     fn hexadecimal(&self, p: &Self::Place) -> Result<Decimal, Wrong>;
@@ -804,8 +809,8 @@ const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false };
-    let result = x.in_context(s);
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None };
+    let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
         *out = x.seen;
@@ -825,6 +830,8 @@ struct Executing<'a, 'b, M: Memory> {
     at: Option<(String, String)>,
     /// For Pro*COBOL: a text was cut to fit its host variable, see [`Executing::fitted`].
     truncated: bool,
+    /// The text which the statement had Oracle parse, as CALL "SQLGLS" gives it, if it did.
+    parsed: Option<String>,
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -1105,6 +1112,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => s.text.clone(),
         };
         self.session.last_statement = Some((parsed.clone(), sql_function_code(&parsed)));
+        self.parsed = Some(parsed);
         self.truncated = false;
         if !s.into.is_empty() {
             let is_table = s.into.iter().any(|h| h.occurs.is_some());
@@ -1204,6 +1212,86 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
+        }
+        Ok(())
+    }
+
+    /// Pro*COBOL with ORACA=YES: what the ORACA has after the statement (Pro*COBOL Programmer's
+    /// Guide 10.2, 8-17 to 8-21). The flags of DEBUG, ORADBGF, ORACCHF and ORAHCHF, only have
+    /// SQLLIB check its own memory, so they change nothing here.
+    fn oraca(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        let program = self.program;
+        let Some(area) = program.area.oraca.as_ref().filter(|_| s.oracle.is_some_and(|o| o.oraca)) else { return Ok(()) };
+        let first = words(&s.text).into_iter().next().unwrap_or_default();
+        let ends_transaction = matches!(first.as_str(), "COMMIT" | "ROLLBACK");
+        // "They are automatically set by every COMMIT or ROLLBACK statement your program issues"
+        // (8-20), from the cursor cache of SQLLIB, which is not here.
+        if ends_transaction {
+            let why = "the statistics of the cursor cache in the ORACA, which COMMIT and ROLLBACK set from what SQLLIB did (Pro*COBOL Programmer's Guide 10.2, 8-20)";
+            self.oraca_not_known(&area.statistics.iter().collect::<Vec<_>>(), program.uses.oraca_statistics, why)?;
+        }
+        // "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the
+        // ORACA" (8-20).
+        if ends_transaction || first == "CONNECT" || matches!(s.action, SqlAction::Fetch { .. }) {
+            return Ok(());
+        }
+        // ORASTXTF: "0 Never save ... 1 ... on SQLERROR only. 2 ... on SQLERROR or SQLWARNING.
+        // 3 Always save the SQL statement text" (8-19).
+        let flag = self.number(&area.flag)?;
+        let error = self.session.outcome == Some(SqlOutcome::Error);
+        let warning = self.session.outcome == Some(SqlOutcome::Warning);
+        let flag = flag.to_integer();
+        let saved = match flag {
+            Some(0) => return Ok(()),
+            Some(1) => error,
+            Some(2) => error || warning,
+            Some(3) => true,
+            _ => return wrong(format!("ORASTXTF is {}, and the Pro*COBOL Programmer's Guide 10.2 only tells what 0 to 3 do (8-19)", flag.map_or("not a whole number".to_string(), |n| n.to_string()))),
+        };
+        let places = [&area.text.0, &area.text.1, &area.file.0, &area.file.1, &area.line];
+        let reads = program.uses.oraca_text;
+        // How it ended is not known, so neither is whether the text is saved, nor what it is.
+        if let Some(why) = self.session.unknown.clone() {
+            return self.oraca_not_known(&places, reads, &format!("the ORACA after {why}"));
+        }
+        if !saved {
+            return Ok(());
+        }
+        // The text which Oracle parsed, as CALL "SQLGLS" gives it: of a statement as it is
+        // written, of the query of a cursor which OPEN opens, or of the statement which PREPARE,
+        // EXECUTE IMMEDIATE and EXECUTE have. The samples of methods 2 and 3 save the text on
+        // SQLERROR and show it, which only helps if an error of EXECUTE or of OPEN of the prepared
+        // statement has it saved (9-11 to 9-17). Whether CLOSE, DESCRIBE and the like have Oracle
+        // parse something, or only SQLLIB does them, the Guide does not say.
+        let parses = matches!(s.action, SqlAction::Execute | SqlAction::Call | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. });
+        let (Some(text), true) = (self.parsed.clone(), parses) else {
+            let why = format!("the ORACA after {}, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)", short(&s.text));
+            return self.oraca_not_known(&places, reads, &why);
+        };
+        let Some((file, line)) = s.source.clone() else { unreachable!("a statement with ORACA=YES has its source") };
+        // "At most, the first 70 characters of text are saved", ORASTXTL "the length of the
+        // current SQL statement"; ORASFNML "the length of the filename stored in ORASFNMC", of
+        // which "At most, the first 70 characters are stored"; ORASLNR "the line at (or near)
+        // which the current SQL statement can be found" (8-19, 8-20).
+        let file = prefix_bytes(&file, 70).to_string();
+        self.set_place(&area.text.0, &Value::Number(Decimal::new(text.len() as i128, 0)))?;
+        self.set_place(&area.text.1, &Value::Text(prefix_bytes(&text, 70).to_string()))?;
+        self.set_place(&area.file.0, &Value::Number(Decimal::new(file.len() as i128, 0)))?;
+        self.set_place(&area.file.1, &Value::Text(file))?;
+        self.set_place(&area.line, &Value::Number(Decimal::new(line as i128, 0)))
+    }
+
+    /// Places of the ORACA whose contents are not known. A compiled program cannot keep them
+    /// apart, so it ends if it looks at them.
+    fn oraca_not_known(&mut self, places: &[&M::Place], reads: bool, why: &str) -> Done<()> {
+        if !self.m.marks_unknown() {
+            return match reads {
+                true => wrong(format!("not supported in a compiled program which looks at them: {why}")),
+                false => Ok(()),
+            };
+        }
+        for p in places {
+            self.m.not_known(p, why)?;
         }
         Ok(())
     }

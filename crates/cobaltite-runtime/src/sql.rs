@@ -55,6 +55,9 @@ pub struct Sql<P> {
     /// For Pro*COBOL: the runtime context of the CONTEXT USE before it, `None` for DEFAULT or
     /// without one (Pro*COBOL Programmer's Guide 10.2, 12-6, E-15).
     pub context: Option<Host<P>>,
+    /// For Pro*COBOL with ORACA=YES: the name of the file which has the statement, without its
+    /// folder, and the line on which its EXEC SQL starts, for ORASFNM and ORASLNR (8-20).
+    pub source: Option<(String, i32)>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -567,6 +570,28 @@ pub struct SqlArea<P> {
     /// SQLERRD(1) or SQLERRD(2), or SQLERRD(1) alone, can be what the program looks at.
     pub reads_total: bool,
     pub reads_first: bool,
+    /// The program has the names of the text, the file or the line of the ORACA, or of its
+    /// statistics of the cursor cache, or of all of it.
+    pub reads_oraca_text: bool,
+    pub reads_oraca_statistics: bool,
+    /// For Pro*COBOL: the ORACA, if a statement of the program has ORACA=YES.
+    pub oraca: Option<OracaArea<P>>,
+}
+
+/// The Oracle communications area of Pro*COBOL, as far as it is filled (Pro*COBOL Programmer's Guide
+/// 10.2, 8-17 to 8-21).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct OracaArea<P> {
+    /// ORASTXTF: when the text is saved.
+    pub flag: P,
+    /// ORASTXTL and ORASTXTC
+    pub text: (P, P),
+    /// ORASFNML and ORASFNMC
+    pub file: (P, P),
+    /// ORASLNR
+    pub line: P,
+    /// ORAHOC, ORAMOC, ORACOC, ORANOR, ORANPR and ORANEX: the statistics of the cursor cache.
+    pub statistics: Vec<P>,
 }
 
 impl<P> Default for SqlArea<P> {
@@ -583,6 +608,9 @@ impl<P> Default for SqlArea<P> {
             uses_message: false,
             reads_total: false,
             reads_first: false,
+            reads_oraca_text: false,
+            reads_oraca_statistics: false,
+            oraca: None,
         }
     }
 }
@@ -596,6 +624,8 @@ pub struct AreasUse {
     pub message: bool,
     pub total: bool,
     pub first: bool,
+    pub oraca_text: bool,
+    pub oraca_statistics: bool,
 }
 
 impl AreasUse {
@@ -607,6 +637,8 @@ impl AreasUse {
             out.message |= a.uses_message;
             out.total |= a.reads_total;
             out.first |= a.reads_first;
+            out.oraca_text |= a.reads_oraca_text;
+            out.oraca_statistics |= a.reads_oraca_statistics;
         }
         out
     }
@@ -644,6 +676,7 @@ impl<P> Sql<P> {
             using_oracle: self.using_oracle.as_ref().map(|d| d.map(f)),
             into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
             context: self.context.as_ref().map(|h| h.map(f)),
+            source: self.source.clone(),
         }
     }
 }
@@ -839,6 +872,15 @@ impl<P> SqlArea<P> {
             uses_message: self.uses_message,
             reads_total: self.reads_total,
             reads_first: self.reads_first,
+            reads_oraca_text: self.reads_oraca_text,
+            reads_oraca_statistics: self.reads_oraca_statistics,
+            oraca: self.oraca.as_ref().map(|o| OracaArea {
+                flag: f(&o.flag),
+                text: (f(&o.text.0), f(&o.text.1)),
+                file: (f(&o.file.0), f(&o.file.1)),
+                line: f(&o.line),
+                statistics: o.statistics.iter().map(&mut *f).collect(),
+            }),
         }
     }
 }

@@ -148,7 +148,9 @@ runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the 
 the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR,
 VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
 [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
-COMMON_PARSER, DEFINE and NESTED. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
+COMMON_PARSER, DEFINE, NESTED and ORACA. With ORACA=YES the ORACA is filled after each statement:
+the text, the file and the line of the statement; the statistics of the cursor cache are not known
+after COMMIT and ROLLBACK, as there is no database. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
 `SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
 Refused, with the reason: `FETCH` and `CLOSE` of a
 cursor variable, and what the manual calls an error of LOBs without saying which. A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not.
