@@ -470,13 +470,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
 
-Calls of Micro Focus (`BY VALUE` and `GIVING`, manual HRLHLHPDF804, 907 and 908; test `by_value_and_giving`
-in `crates/cobaltite-interp/tests/micro_focus.rs`):
-
-- `GIVING` of `GOBACK` and `CALL` was only tested in compiled programs with addresses of 4 bytes (the
-  interpreter also with 8, test `system_area_of_addresses`). What the manuals tell is in
-  [compatibility.md](compatibility.md#by-value-and-returning).
-
 Pointers of Micro Focus (HRLHLHPDF40Q, HRLHLHPDF90B; tests `pointers` and `initialize_of_micro_focus` in `crates/cobaltite-interp/tests/micro_focus.rs`):
 
 - Object references are not executed for Micro Focus, so `INITIALIZE` of them (made `NULL` from the level MF15

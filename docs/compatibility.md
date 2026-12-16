@@ -383,7 +383,9 @@ program is refused, or ends with an error at the `CALL`.
 
 For Micro Focus, from its Language Reference:
 
-- The system area has the size of an address: 4 bytes, or 8 with rules which have addresses of 8 bytes.
+- The system area has the size of an address: 4 bytes, or 8 with rules which have addresses of 8 bytes. Both
+  sizes are tested in the interpreter and in compiled programs (`giving-address-mf` and `giving-address-8-mf` in
+  `apps/cobaltite-cli/tests/compile`, the latter with rules which have addresses of 8 bytes).
 - `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the bytes of the
   system area, without the decimal point. The parameter is a binary item of that size, of any usage and picture.
   With `SIZE` after it a numeric literal has that many bytes, from 1 to the size of the area.
