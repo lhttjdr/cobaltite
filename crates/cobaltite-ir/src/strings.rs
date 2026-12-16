@@ -107,9 +107,6 @@ impl Lowerer<'_> {
                                 }
                                 addresses.push((of_program, at, node));
                             }
-                            "OBJECT-REFERENCE" if is_mf => {
-                                return error(&e, "not supported: INITIALIZE with REPLACING OBJECT-REFERENCE, as there are no object references for Micro Focus");
-                            }
                             "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE" => {
                                 return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
                             }

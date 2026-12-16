@@ -2,6 +2,12 @@
 //! and object data, methods, INVOKE, and object references. On z/OS these classes are Java
 //! classes. Here only those written in COBOL can be executed, and java.lang.Object is the root of
 //! each hierarchy, with only what the manuals name of it: NEW and `equals`.
+//!
+//! Micro Focus has its own, of native OO COBOL (HRLHLHOOXT01 to 08, and "OO Programming with
+//! Object COBOL" of Server Express 2.0): classes are named by the files which CLASS-CONTROL gives
+//! them, each class has a class object with data of its own, methods are found by their names
+//! alone and get their parameters as CALL gives them, and Base and Behavior of the class library
+//! give the methods which create and destroy objects.
 
 use std::fmt;
 use std::rc::Rc;
@@ -19,13 +25,19 @@ use crate::*;
 /// The class at the root of all others.
 pub const ROOT: &str = "java.lang.Object";
 
+/// [MF] The file of the class Base of the class library, at the root of those which have its
+/// methods ("OO Programming with Object COBOL", 11.3). A class which inherits from no class has
+/// [`Unit::Class`] with an empty parent.
+pub const BASE: &str = "base";
+
 /// What a program of the IR is.
 #[derive(Clone, Debug, Default)]
 pub enum Unit {
     #[default]
     Program,
     /// A class, by the names which Java has for it and for the class it inherits from. It has
-    /// no statements, and the programs in it are its factory and object definitions.
+    /// no statements, and the programs in it are its factory and object definitions. For Micro
+    /// Focus the names are those of the files which CLASS-CONTROL gives, in lower case.
     Class { name: String, parent: String },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
@@ -46,8 +58,11 @@ pub struct Method {
     pub parameters: Vec<Java>,
     /// That of what is after RETURNING, which is [`Program::returning`].
     pub returning: Option<Java>,
-    /// For an instance method: where it has the object it was invoked on, SELF.
+    /// For an instance method: where it has the object it was invoked on, SELF. For Micro Focus
+    /// also for a class method, where it is the class object.
     pub myself: Option<Place>,
+    /// [MF] Where an instance method has the class object of SELF, SELFCLASS.
+    pub selfclass: Option<Place>,
 }
 
 /// The types which COBOL and Java have in common: a method is found by them.
@@ -110,6 +125,9 @@ pub struct Invoke {
     pub then: BlockId,
     /// ON EXCEPTION, when there is no such method. Without it that is an error.
     pub otherwise: Option<BlockId>,
+    /// [MF] The arguments, as CALL has them, in place of `arguments`: the method is found by its
+    /// name alone, and gets them as a program gets those of a CALL (HRLHLHPDF90D).
+    pub cobol: Option<Vec<Argument>>,
 }
 
 #[derive(Clone, Debug)]
@@ -144,7 +162,7 @@ pub(crate) fn unit_node(node: &Tree) -> Option<&'static str> {
         return Some("class");
     }
     match node.name()? {
-        "factoryDefinition" => Some("factory"),
+        "factoryDefinition" | "classObjectDefinition" => Some("factory"),
         "instanceDefinition" => Some("object"),
         "methodDefinition" => Some("method"),
         "valueTypeDefinition" | "interfaceDefinition" | "propertyDefinition" | "iteratorDefinition" => Some("other"),
@@ -183,20 +201,49 @@ impl<'a> Lowerer<'a> {
     /// Classes and methods are refused unless the rules have them.
     pub fn objects_allowed(&self, node: &Tree) -> Result<()> {
         self.needs("run.objects", node)?;
-        if !self.rules.has_java_objects {
+        if self.rules.objects == cobaltite_rules::Objects::None {
             return error(node, "not supported: classes, methods and INVOKE, as the compiler does not have them");
         }
         Ok(())
     }
 
-    /// The names of a class: as the program has it, and as Java has it.
+    /// The names of a class: as the program has it, and as Java has it, or for Micro Focus the
+    /// file which CLASS-CONTROL gives it.
     pub fn class_names(&self, node: &Rc<Tree>) -> Result<(String, String)> {
         let word = upper(node).trim().to_string();
         let is_it = |l: &&Lowerer<'a>| l.program.others.iter().any(|o| o.kind == "class" && o.name == word);
         match self.outwards().find(is_it) {
+            Some(_) if self.is_micro_focus_objects() => Ok((word.clone(), self.file_of_class(&word, node)?)),
             Some(l) => Ok((word.clone(), l.java_name(&word, node)?)),
+            None if self.is_micro_focus_objects() => error(node, format!("{word} is not a class in the CLASS-CONTROL paragraph")),
             None => error(node, format!("{word} is not a class in the REPOSITORY paragraph")),
         }
+    }
+
+    /// Whether classes are those of Micro Focus.
+    pub(crate) fn is_micro_focus_objects(&self) -> bool {
+        self.rules.objects == cobaltite_rules::Objects::MicroFocus
+    }
+
+    /// [MF] The file which the CLASS-CONTROL paragraph of this program, or of one around it,
+    /// gives a class, in lower case: it names the class at run time ("OO Programming with Object
+    /// COBOL", 11.2), and the files of Windows have no case.
+    fn file_of_class(&self, word: &str, node: &Tree) -> Result<String> {
+        for l in self.outwards() {
+            let mut paragraphs = Vec::new();
+            crate::environment::all_below(&l.program.node, "classControlParagraph", &mut paragraphs);
+            for p in paragraphs {
+                let children = nodes(&p);
+                let is_it = |n: &Rc<Tree>| n.is_node_named("className") && text_of(n).trim().eq_ignore_ascii_case(word);
+                let Some(at) = children.iter().position(is_it) else { continue };
+                let Some(literal) = children[at + 1..].iter().find(|n| n.is_node_named("literal")) else { return unsupported(&p) };
+                return match l.literal(literal)? {
+                    Operand::Text(t) if !t.is_empty() => Ok(String::from_utf8_lossy(&t).to_lowercase()),
+                    _ => error(literal, format!("not supported: {}, as the file of a class", text_of(literal))),
+                };
+            }
+        }
+        error(node, format!("{word} is not a class in the CLASS-CONTROL paragraph"))
     }
 
     /// The name which Java has for a class of the REPOSITORY paragraph of this program, or that
@@ -222,6 +269,9 @@ impl<'a> Lowerer<'a> {
         let node = &self.program.node;
         self.objects_allowed(node)?;
         let Some(heading) = crate::syntax::below(node, "classIdParagraph") else { return unsupported(node) };
+        if self.is_micro_focus_objects() {
+            return self.class_of_micro_focus(&heading);
+        }
         let (mut name, mut parents, mut is_inherits) = (None, Vec::new(), false);
         for p in parts(&heading) {
             match p {
@@ -246,11 +296,53 @@ impl<'a> Lowerer<'a> {
         Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)? })
     }
 
+    /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
+    /// (HRLHLHOOXT02). DATA IS PROTECTED, PRIVATE and RESTRICTED only tell whether a class which
+    /// inherits WITH DATA can use its data by name.
+    fn class_of_micro_focus(&self, heading: &Rc<Tree>) -> Result<Unit> {
+        let (mut name, mut parents, mut is_inherits, mut is_data) = (None, Vec::new(), false, false);
+        for p in parts(heading) {
+            match p {
+                Part::Word(w) if w == "CLASS-ID" && name.is_none() => {}
+                Part::Word(w) if w == "DATA" && name.is_some() && !is_inherits => is_data = true,
+                Part::Word(w) if w == "IS" && is_data => {}
+                Part::Word(w) if is_data && ["PROTECTED", "PRIVATE", "RESTRICTED"].contains(&w.as_str()) => is_data = false,
+                Part::Word(w) if w == "INHERITS" && name.is_some() && !is_inherits => is_inherits = true,
+                Part::Word(w) if w == "FROM" && is_inherits && parents.is_empty() => {}
+                // The Checker would copy the data of the class it inherits from into the source,
+                // from files it made (11.3.2.1). The grammar has WITH DATA only after EXTEND, so
+                // WITH comes as the name of another class.
+                Part::Node(n) if !parents.is_empty() && upper(&n) == "WITH" => {
+                    return error(heading, "not supported: WITH DATA, by which a class uses the data of the class it inherits from by name");
+                }
+                Part::Node(n) if name.is_none() => name = Some(n),
+                Part::Node(n) if is_inherits && parents.is_empty() => parents.push(n),
+                _ => return error(heading, format!("not supported: {}", text_of(heading))),
+            }
+        }
+        let Some(name) = name else { return unsupported(heading) };
+        // Executed once, when the class gets its first message (11.4.2).
+        let mut divisions = Vec::new();
+        crate::environment::all_below(&self.program.node, "procedureDivision", &mut divisions);
+        let class = self.program.node.child_named("classDefinition");
+        if divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c)))) {
+            return error(heading, "not supported: the PROCEDURE DIVISION of a class, which initializes it");
+        }
+        let parent = match parents.first() {
+            Some(p) => self.file_of_class(&upper(p), p)?,
+            None => String::new(),
+        };
+        Ok(Unit::Class { name: self.file_of_class(&upper(&name), &name)?, parent })
+    }
+
     /// A method, after its header and its data.
     pub fn method_unit(&mut self, by_value: &[Option<Place>], returning: &Option<Place>) -> Result<Unit> {
         let node = self.program.node.clone();
         self.objects_allowed(&node)?;
         let Some(heading) = crate::syntax::below(&node, "methodIdParagraph") else { return unsupported(&node) };
+        if self.is_micro_focus_objects() {
+            return self.method_of_micro_focus(&heading, by_value);
+        }
         let name = match nodes(&heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
                 Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
@@ -260,7 +352,7 @@ impl<'a> Lowerer<'a> {
             _ => return error(&heading, format!("not supported: {}, as IBM has a literal for the name of a method", text_of(&heading))),
         };
         let is_factory = match self.outer.as_deref().and_then(|o| o.program.node.name()) {
-            Some("factoryDefinition") => true,
+            Some("factoryDefinition" | "classObjectDefinition") => true,
             Some("instanceDefinition") => false,
             _ => return error(&heading, "a method has to be in the FACTORY or OBJECT paragraph of a class"),
         };
@@ -283,7 +375,42 @@ impl<'a> Lowerer<'a> {
             self.registers.push(("SELF", place.clone()));
             place
         });
-        Ok(Unit::Method(Method { name, is_factory, parameters, returning, myself }))
+        Ok(Unit::Method(Method { name, is_factory, parameters, returning, myself, selfclass: None }))
+    }
+
+    /// [MF] A method: its parameters and what it gives back are those of the header, as for a
+    /// program which is called (HRLHLHOOXT07). The quotation marks around its name can be left
+    /// out. Both class and instance methods have SELF; instance methods also SELFCLASS, as in a
+    /// class method that is the metaclass Behavior (11.6.2).
+    fn method_of_micro_focus(&mut self, heading: &Rc<Tree>, by_value: &[Option<Place>]) -> Result<Unit> {
+        let name = match nodes(heading).as_slice() {
+            [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
+                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                _ => return unsupported(literal),
+            },
+            [name] if name.is_node_named("name") => text_of(name).trim().to_string(),
+            _ => return error(heading, format!("not supported: {}", text_of(heading))),
+        };
+        let is_factory = match self.outer.as_deref().and_then(|o| o.program.node.name()) {
+            Some("classObjectDefinition") => true,
+            Some("instanceDefinition") => false,
+            _ => return error(heading, "a method has to be in the CLASS-OBJECT or OBJECT paragraph of a class"),
+        };
+        if let Some(i) = by_value.iter().position(Option::is_some) {
+            let item = self.parameters()[i];
+            let name = self.program.items[item].name.as_deref().unwrap_or("FILLER");
+            return error(&self.program.items[item].node, format!("not supported: the parameter {name} of a method BY VALUE, as arguments of INVOKE BY VALUE are not supported"));
+        }
+        let mut register = |name: &'static str| {
+            let size = self.address_size().unwrap_or(8);
+            let place = Place { kind: Rc::new(Kind::Object), ..self.temporary(name, size) };
+            self.local.push(place.address..place.address + size);
+            self.registers.push((name, place.clone()));
+            place
+        };
+        let myself = Some(register("SELF"));
+        let selfclass = (!is_factory).then(|| register("SELFCLASS"));
+        Ok(Unit::Method(Method { name, is_factory, parameters: Vec::new(), returning: None, myself, selfclass }))
     }
 
     fn wrong(&self, node: &Tree) -> Error {
@@ -295,6 +422,17 @@ impl<'a> Lowerer<'a> {
         match self.registers.iter().find(|r| r.0 == "SELF") {
             Some((_, p)) => Ok(p.clone()),
             None => error(node, "SELF is only in an instance method, the object it was invoked on"),
+        }
+    }
+
+    /// [MF] Where SELFCLASS is, in an instance method.
+    fn selfclass(&self, node: &Tree) -> Result<Place> {
+        match self.registers.iter().find(|r| r.0 == "SELFCLASS") {
+            Some((_, p)) => Ok(p.clone()),
+            None if self.registers.iter().any(|r| r.0 == "SELF") => {
+                error(node, "not supported: SELFCLASS in a class method, which is the metaclass Behavior")
+            }
+            None => error(node, "SELFCLASS is only in a method"),
         }
     }
 
@@ -384,6 +522,7 @@ impl<'a> Lowerer<'a> {
         let from = match value.name().unwrap_or_default() {
             "null" => None,
             _ if special(value).as_deref() == Some("SELF") => Some((self.myself(value)?, Some(None))),
+            _ if special(value).as_deref() == Some("SELFCLASS") => Some((self.selfclass(value)?, Some(None))),
             _ => match self.object_target(value)? {
                 Some(p) => {
                     let class = self.java_of(&p, value)?;
@@ -454,6 +593,7 @@ impl<'a> Lowerer<'a> {
     pub fn special_value(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
         match special(node)?.as_str() {
             "SELF" => Some(self.myself(node).map(|p| Value::Operand(Operand::Item(p)))),
+            "SELFCLASS" => Some(self.selfclass(node).map(|p| Value::Operand(Operand::Item(p)))),
             "SUPER" => Some(error(node, "SUPER is only in INVOKE")),
             _ => None,
         }
@@ -462,6 +602,9 @@ impl<'a> Lowerer<'a> {
     /// INVOKE.
     pub fn invoke(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         self.objects_allowed(s)?;
+        if self.is_micro_focus_objects() {
+            return self.invoke_of_micro_focus(s, context);
+        }
         let mut all = parts(s).into_iter();
         let (Some(Part::Word(_)), Some(Part::Node(first)), Some(second)) = (all.next(), all.next(), all.next()) else { return unsupported(s) };
         let (mut arguments, mut returning, mut returning_type) = (Vec::new(), Returning::Nothing, None);
@@ -548,10 +691,96 @@ impl<'a> Lowerer<'a> {
         let after = self.block();
         let then = if called.is_some() { self.block() } else { after };
         let otherwise = failed.is_some().then(|| self.block());
-        let invoke = Invoke { target, method, arguments, returning, returning_type, then, otherwise };
+        let invoke = Invoke { target, method, arguments, returning, returning_type, then, otherwise, cobol: None };
         self.end(End::Invoke(Box::new(invoke)), s, after);
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
+        Ok(())
+    }
+
+    /// [MF] INVOKE: the method is found by its name in the class of the object, then in those
+    /// it inherits from, and it gets the arguments as a program called by CALL does
+    /// (HRLHLHPDF90D). With a universal object reference they can only be BY REFERENCE, and
+    /// BY VALUE is not supported. The page has no ON EXCEPTION.
+    fn invoke_of_micro_focus(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        use crate::calls::By;
+        let mut all = parts(s).into_iter();
+        let (Some(Part::Word(_)), Some(Part::Node(first)), Some(Part::Node(second))) = (all.next(), all.next(), all.next()) else {
+            return error(s, format!("not supported: {}", text_of(s)));
+        };
+        let target = match special(&first).as_deref() {
+            Some("SELF") => Invoked::Object(self.myself(&first)?),
+            Some("SELFCLASS") => Invoked::Object(self.selfclass(&first)?),
+            Some("SUPER") if upper(&first) == "SUPER" => {
+                self.myself(&first)?;
+                Invoked::Super
+            }
+            Some(_) => return error(&first, format!("a method cannot be invoked on {}", upper(&first))),
+            None => match self.object_target(&first)? {
+                Some(p) => Invoked::Object(p),
+                None => Invoked::Class(self.class_names(&first)?.1),
+            },
+        };
+        // SELF, SELFCLASS and SUPER are not declared with a class.
+        let is_universal = match &target {
+            Invoked::Object(p) if p.item.is_none() => true,
+            Invoked::Object(p) => self.java_of(p, &first)?.is_none(),
+            Invoked::Super => true,
+            Invoked::Class(_) => false,
+        };
+        let method = if second.is_node_named("literal") {
+            match self.literal(&second)? {
+                o @ Operand::Text(_) => o,
+                _ => return error(&second, "the name of a method is an alphanumeric literal"),
+            }
+        } else {
+            let place = self.place(&second)?;
+            if !matches!(&*place.kind, Kind::Text) {
+                return error(&second, format!("{} cannot have the name of a method, as it is not alphanumeric", place.name));
+            }
+            if !is_universal {
+                return error(&second, format!("the name of the method is in {}, so {} has to be a universal object reference", place.name, upper(&first)));
+            }
+            Operand::Item(place)
+        };
+        let (mut arguments, mut returning) = (Vec::new(), Returning::Nothing);
+        let (mut by, mut using, mut is_returning) = (By::Reference, false, false);
+        for p in all {
+            match p {
+                Part::Word(w) if w == "USING" && !using => using = true,
+                Part::Word(w) if using && w == "BY" => {}
+                Part::Word(w) if using && w == "REFERENCE" => by = By::Reference,
+                Part::Word(w) if using && w == "CONTENT" && is_universal => {
+                    return error(s, format!("{} is a universal object reference, so the arguments are BY REFERENCE", upper(&first)));
+                }
+                Part::Word(w) if using && w == "CONTENT" => by = By::Content,
+                Part::Word(w) if using && w == "VALUE" => return error(s, "not supported: arguments of INVOKE BY VALUE"),
+                Part::Word(w) if w == "RETURNING" || w == "GIVING" => (using, is_returning) = (false, true),
+                Part::Node(n) if is_returning && n.is_node_named("identifier") => {
+                    let place = self.any_place(&n)?;
+                    if place.part.is_some() {
+                        return error(&n, format!("a part of {} cannot be after RETURNING", place.name));
+                    }
+                    returning = Returning::Item(place);
+                    is_returning = false;
+                }
+                Part::Node(n) if n.is_node_named("onException") || n.is_node_named("notOnException") => {
+                    return error(&n, "not supported: ON EXCEPTION of INVOKE, which the manuals of Micro Focus do not have");
+                }
+                Part::Node(n) if n.is_node_named("end") => {}
+                Part::Node(n) if using && (n.is_node_named("identifier") || n.is_node_named("literal")) => {
+                    if special(&n).is_some() {
+                        return error(&n, format!("not supported: {} as an argument", upper(&n)));
+                    }
+                    arguments.push(self.argument_of(&n, by, None, s)?);
+                }
+                _ => return error(s, format!("not supported: {}", text_of(s))),
+            }
+        }
+        let then = self.block();
+        let invoke = Invoke { target, method: Some(method), arguments: Vec::new(), returning, returning_type: None, then, otherwise: None, cobol: Some(arguments) };
+        self.end(End::Invoke(Box::new(invoke)), s, then);
+        self.body(then, None, then, s, context);
         Ok(())
     }
 

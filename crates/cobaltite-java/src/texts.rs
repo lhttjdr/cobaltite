@@ -201,7 +201,7 @@ impl Translator<'_> {
 
     pub fn text_of(&mut self, p: &Place) -> Result<Text> {
         if matches!(&*p.kind, Kind::Pointer(_)) {
-            return self.no(format!("{} as characters: Java has no numbers for addresses", p.name));
+            return self.pointer_bytes(p);
         }
         if let Some(n) = self.number_as_bytes(p) {
             return self.bytes_of(&Place { kind: std::rc::Rc::new(n.kind()), ..p.clone() });
@@ -584,6 +584,7 @@ impl Translator<'_> {
             },
             Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => self.no("national literals"),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
+            Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => self.shown_pointer(p),
             Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus => {
                 self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "micro-focus"))
             }
@@ -699,8 +700,8 @@ impl Translator<'_> {
             }
             Condition::Debugging => return self.no("USE FOR DEBUGGING"),
             Condition::Addresses(a, relation, b) => {
-                let (code, is_not) = self.addresses_test(a, *relation, b)?;
-                Test::simple(code, negated != is_not)
+                let code = self.addresses_test(a, *relation, b)?;
+                Test::simple(code, negated)
             }
             Condition::Same(..) => return self.no("object references"),
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => return self.no("this condition"),

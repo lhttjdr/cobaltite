@@ -63,3 +63,7 @@ numbers-for-edited = false
 "compare" = "measured"
 "move" = "measured"
 "types" = "measured"
+
+[names]
+# Measured with cobc 3.2 -std=cobol85: "word length exceeds maximum of 30 characters".
+length = 30

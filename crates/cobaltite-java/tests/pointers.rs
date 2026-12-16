@@ -1,5 +1,5 @@
 //! Pointers, ADDRESS OF and SET ADDRESS OF, which have to do the same in Java as in the
-//! interpreter: a pointer is the area of a record and a place in it.
+//! interpreter, with the same addresses.
 
 mod common;
 
@@ -22,14 +22,6 @@ LINKAGE SECTION.
 
 fn groups(prefix: &str, data: &str, procedures: &[&str]) -> Vec<Vec<String>> {
     procedures.iter().enumerate().map(|(n, p)| vec![program(&format!("{prefix}{n}"), data, &format!("{p}\nSTOP RUN."))]).collect()
-}
-
-/// What Java refuses of a program.
-#[track_caller]
-fn refused(dialect: Dialect, data: &str, procedure: &str, expected: &str) {
-    let source = program("PREFUSED", data, &format!("{procedure}\nSTOP RUN."));
-    let errors = translated_together(&[source], dialect).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains(expected)), "{procedure}: {errors:?}");
 }
 
 /// The records of the LINKAGE SECTION which are where a pointer says, by the rules of IBM and of
@@ -78,6 +70,16 @@ LINKAGE SECTION.
     check_groups_by("ptr-mf", &groups("PMF", data, &procedures), &[], Dialect::MicroFocus);
 }
 
+/// GIVING ADDRESS OF of GOBACK for Micro Focus: the CALL gets the address
+/// after GIVING (HRLHLHPDF804).
+#[test]
+fn giving_addresses() {
+    let main = heading("T", "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).", "",
+        "CALL 'S' GIVING P SET ADDRESS OF L TO P DISPLAY L MOVE 'ZZ' TO L CALL 'S' GIVING P SET ADDRESS OF L TO P DISPLAY L STOP RUN.\nEND PROGRAM T.");
+    let sub = heading("S", "WORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.", "", "GOBACK GIVING ADDRESS OF W.\nEND PROGRAM S.");
+    check_calls("PGIV", Dialect::MicroFocus, &[(main, sub)]);
+}
+
 /// Tables of pointers.
 #[test]
 fn tables_of_pointers() {
@@ -108,21 +110,33 @@ fn moves_and_arithmetic() {
     check_groups_by("ptr-moves", &groups("PMOVE", DATA, &procedures), &[], Dialect::GnuCobol);
 }
 
-/// Java has no numbers for addresses, so it does not show them, put them into bytes, or tell
-/// which is lower.
+/// Addresses are numbers, which are those of the interpreter: they are shown, compared, and put
+/// into the bytes of a group.
 #[test]
-fn what_java_refuses() {
-    refused(Dialect::GnuCobol, DATA, "DISPLAY P", "P as characters: Java has no numbers for addresses");
-    refused(Dialect::Ibm, DATA, "DISPLAY Q", "Q as characters: Java has no numbers for addresses");
-    refused(Dialect::GnuCobol, DATA, "IF P < Q DISPLAY 'LESS' END-IF", "comparing which address is lower");
+fn numbers_of_addresses() {
+    let shown = "DISPLAY P SET P TO ADDRESS OF R DISPLAY P SET Q TO ADDRESS OF B DISPLAY Q
+        IF P < Q DISPLAY 'LESS' END-IF IF Q > P DISPLAY 'GREATER' END-IF IF P >= Q DISPLAY 'NOT' END-IF
+        SET P UP BY 3 IF P = Q DISPLAY 'SAME' END-IF SET P TO ADDRESS OF N DISPLAY P";
+    // For GnuCOBOL an item in a record without an address has its offset as one.
+    let offsets = "SET P TO ADDRESS OF A SET Q TO P SET Q UP BY 3 IF P < Q AND Q >= P DISPLAY 'LESS' END-IF
+        MOVE NULL TO P DISPLAY P SET ADDRESS OF L TO NULL SET P TO ADDRESS OF L2 DISPLAY P";
+    check_groups_by("ptr-numbers", &groups("PNUM", DATA, &[shown, offsets]), &[], Dialect::GnuCobol);
+    // IBM has no order of addresses, and they do not go up or down.
+    let ibm = "DISPLAY P SET P TO ADDRESS OF R DISPLAY P SET Q TO ADDRESS OF B DISPLAY Q
+        IF P = Q DISPLAY 'SAME' END-IF SET P TO ADDRESS OF N DISPLAY P SET Q TO ADDRESS OF A DISPLAY Q";
+    check_groups_by("ptr-numbers-ibm", &groups("PNUMI", DATA, &[ibm]), &[], Dialect::Ibm);
     let data = "WORKING-STORAGE SECTION.
-01 G. 05 P USAGE POINTER OCCURS 3. 05 X PIC X.
-01 H. 05 Q USAGE POINTER OCCURS 3. 05 Y PIC X.";
-    for procedure in ["MOVE G TO H", "IF G = H DISPLAY 'SAME' END-IF", "DISPLAY G"] {
-        refused(Dialect::GnuCobol, data, procedure, "a group with this item is used as a whole");
-    }
-    // A record with a pointer whose address is taken is in bytes.
-    refused(Dialect::GnuCobol, data, "SET P(1) TO ADDRESS OF G", "the pointer P in storage which has other descriptions");
+01 G. 05 P USAGE POINTER OCCURS 3. 05 X PIC X VALUE 'X'.
+01 H. 05 Q USAGE POINTER OCCURS 3. 05 Y PIC X.
+01 C PIC X(25).";
+    let procedures = [
+        "SET P(1) TO ADDRESS OF G SET P(2) TO ADDRESS OF X MOVE G TO H DISPLAY Q(1) ' ' Q(2) ' ' Q(3) ' ' Y
+        IF G = H DISPLAY 'SAME' END-IF SET Q(3) TO ADDRESS OF Y IF G = H DISPLAY 'STILL' END-IF",
+        "SET P(2) TO ADDRESS OF H MOVE G TO C MOVE C TO H DISPLAY Q(2) IF Q(2) = ADDRESS OF H DISPLAY 'H' END-IF",
+        "INITIALIZE G DISPLAY P(1) ' ' X SET P(3) TO ADDRESS OF C INITIALIZE H DISPLAY Q(3)",
+    ];
+    check_groups_by("ptr-bytes", &groups("PBYTES", data, &procedures), &[], Dialect::GnuCobol);
+    check_groups_by("ptr-bytes-ibm", &groups("PBYTESI", data, &procedures), &[], Dialect::Ibm);
 }
 
 fn heading(name: &str, data: &str, header: &str, statements: &str) -> String {
@@ -165,8 +179,9 @@ fn parameters() {
 }
 
 /// A record of the LINKAGE SECTION which is no parameter keeps its address from one call to the
-/// next. Java has a parameter as a copy of the argument, or shares its storage only for the call,
-/// so it refuses ADDRESS OF a parameter and SET ADDRESS OF it. It has no CALL with OMITTED yet.
+/// next. A parameter whose address the program uses is where the argument is, with its address,
+/// also when the program sets it. Java gives no address to a copy, or to a parameter which it
+/// only passes on. It has no CALL with OMITTED yet.
 #[test]
 fn address_of_parameters() {
     let main = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING R CALL 'S' USING R DISPLAY R STOP RUN.\nEND PROGRAM T.");
@@ -174,9 +189,33 @@ fn address_of_parameters() {
         heading("S", "WORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.\nLINKAGE SECTION.\n01 K PIC X(4).\n01 O PIC X(4).", " USING K",
             &format!("DISPLAY K IF ADDRESS OF O = NULL SET ADDRESS OF O TO ADDRESS OF W END-IF MOVE 'N' TO O\n{more} DISPLAY O GOBACK.\nEND PROGRAM S."))
     };
-    check_calls("PADR", Dialect::GnuCobol, &[(main.clone(), sub("MOVE 'ZZ' TO W"))]);
-    let errors = translated_together(&[main, sub("SET ADDRESS OF K TO ADDRESS OF W")], Dialect::GnuCobol).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("the address of K, a parameter of the program")), "{errors:?}");
+    check_calls("PADR", Dialect::GnuCobol, &[(main.clone(), sub("MOVE 'ZZ' TO W")), (main.clone(), sub("SET ADDRESS OF K TO ADDRESS OF W MOVE 'KW' TO K"))]);
+    // The address of a parameter is that of the argument, and what the program puts there the
+    // caller has at once.
+    let data = "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 G. 05 A PIC X(4) VALUE 'AAAA'. 05 B PIC X(4) VALUE 'BBBB'.";
+    let main = |statements: &str| heading("T", data, "", &format!("{statements} DISPLAY G STOP RUN.\nEND PROGRAM T."));
+    let sub = |header: &str, statements: &str| {
+        heading("S", "WORKING-STORAGE SECTION.\n01 Q USAGE POINTER.\nLINKAGE SECTION.\n01 X PIC X(4).\n01 Y PIC X(4).", header, &format!("{statements} GOBACK.\nEND PROGRAM S."))
+    };
+    let tells = sub(" USING X Y", "SET Q TO ADDRESS OF X DISPLAY Q SET Q TO ADDRESS OF Y DISPLAY Q MOVE 'XX' TO X MOVE 'YY' TO Y");
+    let pairs = [
+        (main("SET P TO ADDRESS OF B DISPLAY P CALL 'S' USING A B"), tells.clone()),
+        (main("CALL 'S' USING B A SET P TO ADDRESS OF G DISPLAY P"), tells.clone()),
+        (main("CALL 'S' USING A"), sub(" USING X Y", "SET Q TO ADDRESS OF Y DISPLAY Q SET ADDRESS OF Y TO ADDRESS OF X MOVE 'Z' TO Y")),
+    ];
+    check_calls("PADP", Dialect::GnuCobol, &pairs);
+    check_calls("PADPI", Dialect::Ibm, &pairs[..2]);
+    let errors = translated_together(&[main("CALL 'S' USING BY CONTENT A B"), tells.clone()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("as Java does not give addresses to copies")), "{errors:?}");
+    // What has no address is passed as nothing by GnuCOBOL, and cannot be passed for IBM.
+    let main = heading("T", "LINKAGE SECTION.\n01 L PIC X(4).", "", "SET ADDRESS OF L TO NULL CALL 'S' USING L STOP RUN.\nEND PROGRAM T.");
+    let sub = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' END-IF GOBACK.\nEND PROGRAM S.");
+    check_calls("PNONE", Dialect::GnuCobol, &[(main.clone(), sub.clone())]);
+    check_calls("PNONEI", Dialect::Ibm, &[(main, sub)]);
+    let main = |statements: &str| heading("T", data, "", &format!("{statements} DISPLAY G STOP RUN.\nEND PROGRAM T."));
+    let passes = heading("R", "LINKAGE SECTION.\n01 Z PIC X(8).", " USING Z", "CALL 'S' USING Z Z GOBACK.\nEND PROGRAM R.");
+    let errors = translated_together(&[main("CALL 'R' USING G"), passes, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the address of Z, a parameter of the program")), "{errors:?}");
     let omitted = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
     let tells = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
     let errors = translated_together(&[omitted, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();

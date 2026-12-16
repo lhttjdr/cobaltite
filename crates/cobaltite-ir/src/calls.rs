@@ -24,7 +24,7 @@ pub(crate) struct Header {
 
 /// How the arguments of a phrase are passed.
 #[derive(Clone, Copy, PartialEq)]
-enum By {
+pub(crate) enum By {
     Reference,
     Content,
     Value,
@@ -487,7 +487,11 @@ impl Lowerer<'_> {
             let place = self.temporary("OMITTED", 0);
             return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false });
         }
-        let node = &only(a)?;
+        self.argument_of(&only(a)?, by, size, s)
+    }
+
+    /// An argument which is not OMITTED: `node` is what is passed.
+    pub(crate) fn argument_of(&mut self, node: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
         if by == By::Value {
             return self.value_argument(node, size, s);
         }

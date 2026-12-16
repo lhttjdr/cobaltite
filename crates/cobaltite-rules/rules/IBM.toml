@@ -45,6 +45,9 @@ FUNCTION-POINTER = 4
 POINTER-32 = 4
 
 [names]
+# "The maximum size of a COBOL user-defined word is 30 bytes" (Language Reference of 6.4,
+# "COBOL words with single-byte characters"); characters here, as each is a byte.
+length = 30
 assign-to-items = false
 assign-defines-items = false
 rename-records = false

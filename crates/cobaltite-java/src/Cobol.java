@@ -2037,10 +2037,35 @@ final class Cobol {
             return new Area(size, true);
         }
 
-        /** SET ADDRESS OF: from now on it is where the pointer says. It need not fit there. */
-        final void pointTo(Pointer p) {
-            of = p.storage;
-            start = p.offset;
+        /** The address which SET ADDRESS OF gave a record where a pointer says. */
+        private long address;
+        /** That address is not that of any storage which there is. */
+        private boolean nowhere;
+
+        /**
+         * SET ADDRESS OF: from now on it is where the address is, which is found again when it is
+         * used, as in the interpreter. It need not fit there.
+         */
+        final void pointTo(long address) {
+            this.address = address;
+            Addresses.Piece piece = address == 0 ? null : Addresses.at(address);
+            nowhere = address != 0 && piece == null;
+            of = piece == null ? null : piece.root();
+            start = piece == null ? 0 : piece.start() + (int) (address - piece.first());
+        }
+
+        /** Its address, if a pointer gave it one: 0 if not. */
+        final long address() {
+            return address;
+        }
+
+        /** The area which has the storage which it is in. */
+        private Area rootArea() {
+            Area a = this;
+            while (a.of != null) {
+                a = a.of;
+            }
+            return a;
         }
 
         private Area(Area other, int position, int size) {
@@ -2105,13 +2130,15 @@ final class Cobol {
         /** The storage itself, which a record has only if it has an address. */
         /** For a recursive program: where it is, and what it has, to be given back after a call. */
         final Object saved() {
-            return new Object[] {of, start, all == null ? null : all.clone()};
+            return new Object[] {of, start, all == null ? null : all.clone(), address, nowhere};
         }
 
         final void restore(Object state) {
             Object[] s = (Object[]) state;
             of = (Area) s[0];
             start = (int) s[1];
+            address = (long) s[3];
+            nowhere = (boolean) s[4];
             if (all != null) {
                 System.arraycopy((char[]) s[2], 0, all, 0, all.length);
             }
@@ -2120,9 +2147,13 @@ final class Cobol {
         /** Its addresses are not good any more. */
         final void forget() {
             gone = true;
+            Addresses.forget(this);
         }
 
         private static Area storage(Area root) {
+            if (root.nowhere) {
+                throw new IllegalStateException("a record is used, but its address is not that of any storage, or of storage which is gone");
+            }
             if (root.gone) {
                 throw new IllegalStateException("a record is used, but its address is that of storage which is gone");
             }
@@ -2145,59 +2176,155 @@ final class Cobol {
     }
 
     /**
-     * A USAGE POINTER: where something is in the storage of a record, or a number which is the
-     * address of nothing that the program has, such as the spaces of a pointer without a VALUE.
-     * Java has no addresses, so it can only tell whether two of them are the same.
+     * The addresses of storage, as the interpreter gives them (cobaltite_runtime::pointer): a
+     * piece of storage, a record, gets one when it is first asked for, after those given before;
+     * there is always something free after it, and no address is given twice. So an address of
+     * storage which is gone, or one beyond its piece, is found out when it is used.
      */
-    static final class Pointer {
-        static final Pointer NULL = new Pointer(null, 0, 0);
-        /** The storage of a record, and where in it. */
-        private final Area storage;
-        private final int offset;
-        private final long number;
+    static final class Addresses {
+        /** So that small numbers are no addresses. */
+        private static long next = 0x1_0000L;
 
-        private Pointer(Area storage, int offset, long number) {
-            this.storage = storage;
-            this.offset = offset;
-            this.number = number;
+        /** A piece of storage: a record in the storage of an area, from `start` on. */
+        record Piece(Area root, int start, int size, long first) {
         }
 
-        /** ADDRESS OF: NULL for a record which has no address. */
-        static Pointer of(Area area) {
-            int at = 0;
-            Area a = area;
-            for (; a.of != null; a = a.of) {
-                at += a.start;
+        private record Key(Area root, int start) {
+        }
+
+        private static final java.util.HashMap<Key, Long> given = new java.util.HashMap<>();
+        private static final java.util.TreeMap<Long, Piece> pieces = new java.util.TreeMap<>(Long::compareUnsigned);
+
+        private Addresses() {
+        }
+
+        /** For a new run unit in the same Java: no address was given. */
+        static void startAgain() {
+            next = 0x1_0000L;
+            given.clear();
+            pieces.clear();
+        }
+
+        /** A new address, with `size` bytes after it: at least 16 after them are not used. */
+        static long take(int size) {
+            long address = next;
+            next = (address + size + 15) / 16 * 16 + 16;
+            return address;
+        }
+
+        /** The address of a piece of storage. */
+        static long give(Area root, int start, int size) {
+            Key key = new Key(root, start);
+            Long known = given.get(key);
+            if (known != null) {
+                return known;
             }
-            return a.all == null ? NULL : new Pointer(a, at, 0);
+            long address = take(size);
+            given.put(key, address);
+            pieces.put(address, new Piece(root, start, size, address));
+            return address;
         }
 
-        /** What the bytes of a pointer are at first. */
-        static Pointer number(long number) {
-            return number == 0 ? NULL : new Pointer(null, 0, number);
+        /** The piece which an address is in, or just after the end of: null if there is none. */
+        static Piece at(long address) {
+            var found = pieces.floorEntry(address);
+            if (found == null || Long.compareUnsigned(address - found.getKey(), found.getValue().size()) > 0) {
+                return null;
+            }
+            return found.getValue();
+        }
+
+        /** The storage of an area is gone: its addresses are not good any more. */
+        static void forget(Area root) {
+            given.keySet().removeIf(k -> k.root() == root);
+            pieces.values().removeIf(p -> p.root() == root);
         }
 
         /**
-         * SET UP BY or DOWN BY. With `within` it has to stay in its record, or be just after its
-         * end; otherwise only using it then fails.
+         * SET UP BY or DOWN BY for Micro Focus: what is outside the record which the pointer points
+         * into cannot be foretold (HRLHLHPDFC03), so it has to stay in it.
          */
-        Pointer up(long by, String name, boolean within) {
-            if (storage == null) {
-                if (within) {
-                    throw new IllegalStateException(name + " would point outside the record which it points into");
-                }
-                return number(number + by);
-            }
-            long at = offset + by;
-            if (within ? at < 0 || at > storage.size : at < Integer.MIN_VALUE || at > Integer.MAX_VALUE) {
+        static long within(long address, long by, String name) {
+            long moved = address + by;
+            var found = pieces.floorEntry(address);
+            boolean in = found != null && Long.compareUnsigned(address - found.getKey(), found.getValue().size()) <= 0;
+            if (!in || Long.compareUnsigned(moved, found.getKey()) < 0 || Long.compareUnsigned(moved - found.getKey(), found.getValue().size()) > 0) {
                 throw new IllegalStateException(name + " would point outside the record which it points into");
             }
-            return new Pointer(storage, (int) at, 0);
+            return moved;
         }
+    }
 
-        static boolean same(Pointer a, Pointer b) {
-            return a.storage == b.storage && a.offset == b.offset && a.number == b.number;
+    /**
+     * ADDRESS OF an item: that of the piece of storage which it is in, and how far the item is
+     * from its start. The piece starts `before` bytes before the area, and has `size` bytes.
+     */
+    static long address(Area item, Area area, int before, int size) {
+        Area root = item.rootArea();
+        if (root.all == null) {
+            throw new IllegalStateException("a record is used, but it has no address");
         }
+        int first = area.offset() - before;
+        return Addresses.give(root, first, size) + (item.offset() - first);
+    }
+
+    /**
+     * ADDRESS OF an item of a record which is where a pointer says: that address, and how far the
+     * item is from the start of the record. Without one only GnuCOBOL gives the offset.
+     */
+    static long addressIn(Area item, Area record, String name, boolean hasOffsets) {
+        long offset = item.offset() - record.offset();
+        if (record.address() != 0) {
+            return record.address() + offset;
+        }
+        if (offset > 0 && !hasOffsets) {
+            throw new IllegalStateException("there is no address of " + name + ", as the record which it is in has none");
+        }
+        return offset;
+    }
+
+    /** The address of an argument, which has to have one but with the rules of GnuCOBOL. */
+    static long argumentAt(long address, String name) {
+        if (address == 0) {
+            throw new IllegalStateException(name + " is used, but it has no address");
+        }
+        return address;
+    }
+
+    /** The address in the bytes of a pointer. */
+    static long pointerOf(String bytes, boolean isLittle) {
+        long n = 0;
+        for (int i = 0; i < bytes.length(); i++) {
+            n = n << 8 | bytes.charAt(isLittle ? bytes.length() - 1 - i : i) & 0xFF;
+        }
+        return n;
+    }
+
+    /** The bytes of a pointer with an address, if it fits into them. */
+    static String pointerBytes(long address, int size, boolean isLittle, String name) {
+        if (size < 8 && address >>> (8 * size) != 0) {
+            throw new IllegalStateException("there are no more addresses for " + name + ", as each is only used once");
+        }
+        char[] bytes = new char[size];
+        for (int i = 0; i < size; i++) {
+            bytes[isLittle ? i : size - 1 - i] = i < 8 ? (char) (address >>> (8 * i) & 0xFF) : 0;
+        }
+        return new String(bytes);
+    }
+
+    /** An address in a pointer of `size` bytes, if it fits there. */
+    static long fitted(long address, int size, String name) {
+        pointerBytes(address, size, true, name);
+        return address;
+    }
+
+    /** DISPLAY of a pointer: in hexadecimal with the rules of GnuCOBOL, else its digits. */
+    static String shownPointer(long address, boolean isLittle) {
+        if (isLittle) {
+            return String.format("0x%016x", address);
+        }
+        String digits = Long.toUnsignedString(address);
+        return digits.length() >= 10 ? digits : "0".repeat(10 - digits.length()) + digits;
     }
 
     /** What a recursive program kept of a call: see saveFrame. */

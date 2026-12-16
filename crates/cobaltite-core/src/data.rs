@@ -452,6 +452,11 @@ impl Token {
         self.with_tag_set(self.tags.minus(remove))
     }
 
+    /// The same token, at the same place, with another text.
+    pub fn with_text(self: &Rc<Self>, text: impl Into<Rc<str>>) -> TokenRef {
+        Token::from_parts(text, self.ranges.clone(), self.tags, self.replaced.clone())
+    }
+
     pub fn replacing_tag(self: &Rc<Self>, old: Tag, new: Tag) -> TokenRef {
         self.with_tag_set(self.tags.minus(Tags::of(&[old])).union(Tags::of(&[new])))
     }

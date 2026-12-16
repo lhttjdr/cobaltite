@@ -240,6 +240,8 @@ struct Limit {
     balance: u64,
 }
 
+type FirstToken = ((usize, usize, Gid, bool), (Option<Rc<str>>, Tags), usize);
+
 /// Some recent findings, by position. Newer ones take the place of older ones:
 /// the parser seldom goes far back. It starts small, as there are many short
 /// parses.
@@ -411,6 +413,9 @@ pub struct Parse<'g> {
     /// The number of things read from the source, less those put back.
     position: usize,
     aheads: Recent<(Place, Ahead)>,
+    /// What [`Parse::first_token`] found, by generation, position, grammar
+    /// and whether nothing gets skipped; and how far it read.
+    first_tokens: Recent<FirstToken>,
     /// The words at places where nothing is left to skip. "" if there is none.
     words: Recent<(Place, Word)>,
     outcomes: FastMap<(usize, P), Outcome>,
@@ -533,6 +538,7 @@ impl<'g> Parse<'g> {
             generation: 0,
             position: 0,
             aheads: Recent::new(1024),
+            first_tokens: Recent::new(1024),
             words: Recent::new(1024),
             outcomes: FastMap::default(),
             limits: FastMap::default(),
@@ -1216,6 +1222,9 @@ impl<'g> Parse<'g> {
         if let Some(&hit) = self.limits.get(&limit) {
             return hit;
         }
+        if self.closure_rules_out(parser, &head) {
+            return false;
+        }
         self.limits_tried += 1;
         self.bookmark();
         let hit = self.accepts_closure(parser, head);
@@ -1363,6 +1372,56 @@ impl<'g> Parse<'g> {
         let Some((g, starts)) = self.grammars.must_start(p) else { return false };
         let Some(ahead) = self.look_ahead(g) else { return false };
         !starts.fits(&self.next(&ahead))
+    }
+
+    /// Is it certain that the closure of `p` at `head` does not match here,
+    /// going by the first token? Unlike [`Parse::rules_out`] this also tells
+    /// where limiters apply: a limiter which stops the stream before that
+    /// token stops `p` too. Only where trying would not tell the balancers
+    /// about the tokens it reads, as they remember what they found then; not
+    /// trying changes the trees (`embedded_select_with_a_subquery`).
+    fn closure_rules_out(&mut self, p: P, head: &Head) -> bool {
+        if self.balancers_listen() {
+            return false;
+        }
+        let Some((g, starts)) = self.grammars.must_start(p) else { return false };
+        let (text, tags) = self.first_token(g, head);
+        !starts.fits_token(text.as_deref(), tags)
+    }
+
+    /// The text, in comparable form, and the tags of the token which comes
+    /// next after skipping, as for a parser of the closure at `head`. Limits do
+    /// not stop it. All limiters and balancers ask for it at each token, so it
+    /// is kept for the place, unless skipping asked about more than that.
+    fn first_token(&mut self, g: Gid, head: &Head) -> (Option<Rc<str>>, Tags) {
+        let place = (self.generation, self.position, g, self.is_set(Opt::NoSkip));
+        let known = self.first_tokens.get(self.position).filter(|(at, ..)| *at == place);
+        if let Some((found, seen)) = known.map(|(_, found, seen)| (found.clone(), *seen)) {
+            self.seen = self.seen.max(seen);
+            return found;
+        }
+        let seen = std::mem::take(&mut self.seen);
+        let asked_stack = self.asked_stack.replace(false);
+        let asked_balance = std::mem::take(&mut self.asked_balance);
+        let limits_enabled = std::mem::replace(&mut self.limits_enabled, false);
+        let at_matching = std::mem::replace(&mut self.head, head.clone());
+        self.bookmark();
+        self.skip_all(g);
+        let next = self.peek();
+        self.rewind();
+        self.head = at_matching;
+        self.limits_enabled = limits_enabled;
+        let found = match &next {
+            Some(Data::Token(t)) => (Some(self.grammars.comparable_text(g, t.text()).into()), t.tags()),
+            _ => (None, Tags::EMPTY),
+        };
+        if !self.asked_stack.get() && !self.asked_balance {
+            self.first_tokens.put(self.position, (place, found.clone(), self.seen));
+        }
+        self.seen = self.seen.max(seen);
+        self.asked_stack.set(self.asked_stack.get() || asked_stack);
+        self.asked_balance |= asked_balance;
+        found
     }
 
     fn next<'a>(&'a self, ahead: &'a Ahead) -> Next<'a> {
@@ -2238,6 +2297,9 @@ impl<'g> Parse<'g> {
         let bal = self.bal(b);
         let Some(&pair) = bal.open.last() else { return false };
         let (close, head) = (bal.pairs[pair].1, bal.head.clone());
+        if self.closure_rules_out(close, &head) {
+            return false;
+        }
         self.bookmark();
         let could_close = self.accepts_closure(close, head);
         self.rewind();
@@ -2247,6 +2309,9 @@ impl<'g> Parse<'g> {
     fn balancer_try_opening(&mut self, b: usize, pair: usize) -> bool {
         let bal = self.bal(b);
         let (open, head) = (bal.pairs[pair].0, bal.head.clone());
+        if self.closure_rules_out(open, &head) {
+            return false;
+        }
         self.bookmark();
         let could_open = self.accepts_closure(open, head);
         self.rewind();
