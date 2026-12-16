@@ -443,17 +443,18 @@ no longer reserved is reported. Left out:
   `NOT INVALID KEY` and `END-WRITE` are Micro Focus but the same words as in format 4; leaving out the header of
   the procedure division (HRLHLHPDF601), which only methods can do here. Other dialects of FLAG as errors are
   refused, as what they lack is not known.
-- In the environment division and the file section these are left (HRLHLHPDF205, HRLHLHPDF208, HRLHLHPDF209,
-  HRLHLHPDF401 of Enterprise Developer 11.0): what only the files of a format have, as line sequential files and
-  their file description (Micro Focus), `RECORDING MODE` of these and of indexed files, `EXTERNAL` or `DYNAMIC` and
-  `FILE STATUS` of sort files, as the grammar does not tell the formats apart.
-- In the identification division, functions, subscripts and the report writer these are left, as they are not
-  parsed: an arithmetic expression as a subscript and a data name after `+` or `-` of an index name (Micro Focus,
-  HRLHLHCLANU045F002); and these: `TEST-NUMVAL-F`, which has no page of its
-  own in Enterprise Developer 11.0; `RECORDING MODE` and `DATA RECORDS` on the file description of reports for
-  `OSVS`, and data names in its `LABEL` clause for `VSC2`, as it is the same rule as that of other files
-  (HRLHLHRWRI0G). A relative subscript of a data name is found by the names of indexes in the program, not by the
-  grammar.
+- In the identification division, functions, subscripts and the report writer these are left (HRLHLHCLANU045F002,
+  HRLHLHRWRI0G of Enterprise Developer 11.0):
+  - An arithmetic expression as a subscript, `T(I * 2)`: it is parsed as a function without the keyword
+    `FUNCTION`, as a name followed by a parenthesis is a function where the name is one, by the definition of
+    the function, and a subscripted table otherwise (HRLHLHCLANU045F004); which it is needs a symbol table.
+    `T(I * 2)` is not flagged, though `FLAG"OSVS"`, `"DOSVS"` and `"VSC2"` do not take it.
+  - A data name after `+` or `-` of an index name: it is parsed as an integer, which a word can be, so
+    whether it is flagged needs to know whether the word is a constant.
+  - `TEST-NUMVAL-F`, which has no page of its own in Enterprise Developer 11.0.
+  - Data names in the `LABEL` clause of the file description of a report, for `VSC2`: the box could not be read
+    with certainty.
+  A relative subscript of a data name is found by the names of indexes in the program, not by the grammar.
 - What is left out is reported at the word before it, as a missing period, or at the first word of the source.
   A header of the identification division, data division or file section, or `FILE-CONTROL.`, which is left out
   before a `COPY` is not reported: the copybook may hold it.
