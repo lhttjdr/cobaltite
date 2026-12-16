@@ -31,6 +31,7 @@ mod places;
 mod procedures;
 mod rules;
 mod sharing;
+mod sections;
 mod searching;
 mod sorting;
 mod statements;
@@ -123,7 +124,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         match ir::lower(m, ir::Options { utf8: options.utf8 }) {
             Ok(programs) => {
                 // The data of Java has no addresses.
-                for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_pointers) {
+                for (program, _) in m.programs.iter().zip(&programs).filter(|(_, l)| l.uses_other_pointers) {
                     errors.extend(syntax::error::<()>(&program.node, "not supported in Java: pointers and ADDRESS OF").err());
                 }
                 for (program, l) in m.programs.iter().zip(&programs) {
@@ -358,6 +359,12 @@ struct Translator<'a> {
     /// The method `perform` is needed, which follows jumps.
     follows_jumps: bool,
     uses_return_code: bool,
+    /// The local variables for the places without an item which a PERFORM of a parameterized
+    /// section sets, by their addresses: see `sections.rs`.
+    temporaries: HashMap<usize, String>,
+    /// The operations which compute the arguments of parameterized sections, by the addresses
+    /// of the places which they set.
+    temporary_writes: HashMap<usize, Vec<&'a ir::Operation>>,
     /// The fields which count for PERFORM ... TIMES, with their types.
     counters: Vec<(&'static str, String)>,
     /// What a [`ir::Expression::Value`] stands for.
@@ -405,9 +412,18 @@ impl<'a> Translator<'a> {
         let (program, lowered) = world.all[id];
         let mut operations: HashMap<At, Vec<&ir::Operation>> = HashMap::new();
         let mut ends: HashMap<At, Vec<&ir::End>> = HashMap::new();
+        let mut temporary_writes: HashMap<usize, Vec<&ir::Operation>> = HashMap::new();
         for b in &lowered.blocks {
             for (operation, position) in &b.operations {
                 operations.entry(key(position)).or_default().push(operation);
+                let targets: Vec<&ir::Place> = match operation {
+                    ir::Operation::Move { to, .. } => to.iter().collect(),
+                    ir::Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
+                    _ => Vec::new(),
+                };
+                for t in targets.into_iter().filter(|t| t.item.is_none() && matches!(t.name.as_str(), "(argument)" | "(content)")) {
+                    temporary_writes.entry(t.address).or_default().push(operation);
+                }
             }
             ends.entry(key(&b.end_position)).or_default().push(&b.end);
         }
@@ -435,6 +451,8 @@ impl<'a> Translator<'a> {
             follows_jumps: false,
             // Who calls it looks at it.
             uses_return_code: world.uses_return_code && world.is_called(id),
+            temporaries: HashMap::new(),
+            temporary_writes,
             counters: Vec::new(),
             value: None,
             value_decimals: None,
