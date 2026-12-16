@@ -113,6 +113,10 @@ Statements:
       analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH clause, an expression or a subquery in
       its list of columns, or a join, to be changed unless it has INSTEAD OF triggers; a join can also be updatable
       where a table is key-preserved, which is not known here (SQL Language Reference 23, CREATE VIEW). **run**
+    - What `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` do to a transaction is told by the SQL
+      Language Reference of 23, chapter 10: AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements,
+      which commit before and after themselves, and EXPLAIN PLAN is one of data manipulation, which does not. The
+      Pro*COBOL Programmer's Guide has no syntax for them in appendix E, only their names in Table 2-1. **parse**
 13. Done: `ROLLBACK TO sp`, with or without the word SAVEPOINT, and `ROLLBACK FORCE` end no cursor (G E-56, E-57).
 14. Done: COMMIT and ROLLBACK end only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, as
     with CLOSE_ON_COMMIT=NO, or all without WITH HOLD with YES (G 3-11, 3-12, 5-11, 14-11); so do ALTER, CREATE, DROP, GRANT, NOAUDIT,
