@@ -490,6 +490,7 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 - Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
 - Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。与 `CASE` 同时使用时会被拒绝。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。
+- Micro Focus 的 `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 从其所在位置起改变保留字，无论写在 `$SET` 中还是来自源程序之外（Visual COBOL 11.0 的 HRCDRHCDIR12、13、4C、50 和 5L，以及 Server Express 2.0 的 `cyadir.htm`）。`ADDRSV "w" ...` 保留一个或多个单词；`REMOVE "w" ...` 把它们从列表中去掉，使其可以作为名称。`ADDSYN "r" = "w"` 使一个非保留字代表保留字 `r`；`OVERRIDE` 对一对或多对单词这样做，并且此后 `r` 不再是保留字；`MAKESYN "r1" = "r2"` 使保留字 `r2` 代表 `r1`。`=` 两边必须有空格。不是保留字的单词不能被取别名，保留字也不能作为 `ADDSYN` 或 `OVERRIDE` 的新单词；这样的指令是错误。这些没有与编译器比较过。规则中的 `[names.words]` 对 Micro Focus 也适用。
 
 - **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `SIGN"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `LITVAL-SIZE"4"`，只要它不依赖别的设置。
 - **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息。
@@ -528,7 +529,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 
 别名必须代表该方言保留的一个单词。方言没有其语法的保留字因此不能作为名称，但也不会被理解。
 
-GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 和 `[names.words]` 对其他方言会被拒绝：它们是 cobc 的选项，其语法只有 GnuCOBOL 才有。
+GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 对其他方言会被拒绝，`[names.words]` 则对 GnuCOBOL 和 Micro Focus 以外的方言会被拒绝；Micro Focus 也用指令改变其保留字（参见[源程序中的选项](#源程序中的选项)）。
 
 使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样。
 

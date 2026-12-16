@@ -846,6 +846,14 @@ In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or 
   case, as they are without `CASE` anyway. With `CASE` it is refused.
 - `MFCOMMENT` and `NOMFCOMMENT` of Micro Focus (HRCDRHCDIR4F) can be given anywhere: a line with `*` in its first
   column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`.
+- `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` of Micro Focus change the reserved words from where they
+  stand, in `$SET` or from outside the source (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0, and
+  `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out
+  of the list, so that they can be names. `ADDSYN "r" = "w"` makes a word which is not reserved stand for the
+  reserved word `r`; `OVERRIDE` does so for one or more pairs, and `r` is then no reserved word; `MAKESYN "r1" = "r2"`
+  makes the reserved word `r2` stand for `r1`. The `=` must have spaces around it. What is not a reserved word cannot
+  be aliased, nor can a reserved word be the new word of `ADDSYN` or `OVERRIDE`; such a directive is an error. These
+  were not compared with the compiler. The words of `[names.words]` of the rules are for Micro Focus as well.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and
   GnuCOBOL they stay for all which follow. An option which is too late in the file to count for what it should, such as
   `$SET NOTRUNC` between two programs, is refused.
@@ -944,8 +952,9 @@ The reserved words of GnuCOBOL, and the lists of `-freserved-words` (`acu`, `bs2
 `cobc --list-reserved` of 3.2 gives with them, without those which it calls context sensitive. A list in a file of
 one's own is not supported. `[names.words]` changes the words of the list. A word which GnuCOBOL reserves and these
 do not is a name where the source declares it; used as a keyword, strict mode reports it, as cobc does not compile
-anything then. What `$SET` with `OVERRIDE` frees is not looked at there. `names.reserved-words` and
-`[names.words]` are refused for other dialects: they are options of cobc, whose syntax only GnuCOBOL has.
+anything then. What `$SET` with `OVERRIDE` frees is not looked at there. `names.reserved-words` is refused for
+other dialects, and `[names.words]` for all but GnuCOBOL and Micro Focus, which changes its words with directives too
+(see [Options in the source](#options-in-the-source)).
 
 With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
 the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in

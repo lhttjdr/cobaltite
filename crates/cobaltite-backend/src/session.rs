@@ -133,7 +133,8 @@ fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::
     };
     let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))?;
     let rules = rules(settings)?;
-    Ok(dialect.with_rules(&rules).map_err(ApiError::new)?.with_outside(&*directives(settings)?))
+    let dialect = dialect.with_rules(&rules).map_err(ApiError::new)?.with_outside(&*directives(settings)?).map_err(ApiError::new)?;
+    Ok(dialect)
 }
 
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` and the
