@@ -1173,7 +1173,7 @@ environment variables of the computer. With `--input` both are [in the descripti
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist the manual leaves the receiver undefined; here it gets spaces, and `ON EXCEPTION` runs |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist `ON EXCEPTION` runs, and the receiver is undefined (Visual COBOL and Enterprise Developer 4.0 to 11.0; 3.0, Net Express, Server Express and Object COBOL do not have the format): here it is not changed, and statements of `ON EXCEPTION` which read it are refused. Statements after the `ACCEPT`, and what those of `ON EXCEPTION` perform, are not checked |
 | `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
 | Spaces at the end of what a variable is set to | are cut off | are part of it |
 | `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |

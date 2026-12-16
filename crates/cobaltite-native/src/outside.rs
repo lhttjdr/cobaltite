@@ -1,6 +1,7 @@
 //! The command line and the environment, as `cobaltite_runtime::outside` has them: what the
 //! interpreter's `outside` does.
 
+use cobaltite_rules::Surroundings;
 use cobaltite_runtime::outside::name_of_variable;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{move_to, Decimal, Source};
@@ -97,7 +98,12 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
                 Ok(value) => value,
                 Err(text) => ctx.fail(&text),
             };
-            ctx.put_outside(kind, ptr, len, name, value.as_deref().unwrap_or_default());
+            // Format 6 of ACCEPT of Micro Focus leaves the item undefined (HRLHLHPDF801), so it is not
+            // changed; cobc puts spaces.
+            let keeps = what == VARIABLE && ctx.rules(program).surroundings == Surroundings::MicroFocus;
+            if value.is_some() || !keeps {
+                ctx.put_outside(kind, ptr, len, name, value.as_deref().unwrap_or_default());
+            }
             value.is_some()
         }
         SET_LINE => {

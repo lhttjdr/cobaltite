@@ -593,7 +593,7 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
 | --- | --- | --- |
 | `ACCEPT ... FROM ARGUMENT-NUMBER`、`ARGUMENT-VALUE`、`COMMAND-LINE`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
 | `DISPLAY ... UPON ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE` | ✔ | ✔ |
-| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ `ACCEPT` の書き方 6（Enterprise Developer 4.0 から 11.0 の HRLHLHPDF801）。名前はリテラルでなく英数字データ項目に入れ、受け取り側も英数字項目とする。`DISPLAY ... UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE` で設定した値が優先される。環境変数が存在しないとき、マニュアルでは受け取り側の値は不定だが、ここでは空白を入れ、`ON EXCEPTION` を実行する |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ `ACCEPT` の書き方 6（Enterprise Developer 4.0 から 11.0 の HRLHLHPDF801）。名前はリテラルでなく英数字データ項目に入れ、受け取り側も英数字項目とする。`DISPLAY ... UPON ENVIRONMENT-NAME` と `ENVIRONMENT-VALUE` で設定した値が優先される。環境変数が存在しないときは `ON EXCEPTION` を実行し、受け取り側の値は不定となる（Visual COBOL と Enterprise Developer 4.0 から 11.0。3.0、Net Express、Server Express、Object COBOL にはこの書き方がない）。ここでは受け取り側を変えず、それを読む `ON EXCEPTION` の文は拒否する。`ACCEPT` の後の文と、`ON EXCEPTION` の文が PERFORM するものは調べない |
 | `SET ENVIRONMENT` | ✔ | ✘ マニュアルにない |
 | 変数に設定する値の末尾の空白 | 切り取られる | 値の一部になる |
 | 引数が存在しない番号の `DISPLAY ... UPON ARGUMENT-NUMBER` | 例外 | マニュアルでは未定義なので、プログラムはエラーで終了する |

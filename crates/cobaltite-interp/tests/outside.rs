@@ -121,13 +121,23 @@ fn variables_of_gnucobol() {
     fails(Dialect::MicroFocus, "SET ENVIRONMENT 'EV' TO 'x'.", "not supported");
 }
 
-/// Format 6 of ACCEPT for Micro Focus (GUID-8DFE6307 of Enterprise Developer 4.0 to 11.0).
+/// Format 6 of ACCEPT for Micro Focus (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0). Without the
+/// variable the item is undefined: it is not changed, and the statements of ON EXCEPTION must not
+/// read it.
 #[test]
 fn variables_of_micro_focus() {
     let mf = |procedure: &str, expected: &str| check(Dialect::MicroFocus, procedure, expected);
     let accept = "MOVE 'old' TO X ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION MOVE 'EXC' TO W NOT ON EXCEPTION MOVE 'OK' TO W END-ACCEPT DISPLAY W X";
     mf(&format!("{accept}."), "OK hello   \n");
-    mf(&format!("MOVE 'NOPE' TO NM {accept}."), "EXC        \n");
+    let missing = "MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION DISPLAY 'EXC' NOT ON EXCEPTION DISPLAY 'OK' END-ACCEPT";
+    mf(&format!("{missing}."), "EXC\n");
+    mf("ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION MOVE 'a' TO X NOT ON EXCEPTION DISPLAY X END-ACCEPT.", "hello   \n");
+    let read = "after ON EXCEPTION of ACCEPT ... FROM ENVIRONMENT, which leaves the item undefined";
+    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION DISPLAY 'E' X END-ACCEPT.", &format!("not supported: DISPLAY 'E' X {read}"));
+    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION IF X = SPACES DISPLAY 'S' END-IF END-ACCEPT.", read);
+    fails(Dialect::MicroFocus, "ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION MOVE X(2:1) TO W END-ACCEPT.", read);
+    // cobc puts spaces.
+    check(Dialect::GnuCobol, "MOVE 'NOPE' TO NM MOVE 'old' TO X ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION DISPLAY '[' X ']' END-ACCEPT.", "[        ]\n");
     mf(&format!("MOVE 'EMPTY' TO NM {accept}."), "OK         \n");
     // What DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE set, with its spaces.
     mf(&format!("MOVE 'QQ' TO NM DISPLAY 'QQ' UPON ENVIRONMENT-NAME DISPLAY 'z ' UPON ENVIRONMENT-VALUE {accept}."), "OK z       \n");

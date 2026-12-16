@@ -87,6 +87,13 @@ pub(crate) struct Lowerer<'a> {
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
     pub rounds_all: Cell<bool>,
+    /// An item whose value is undefined in the statements being lowered, and the first of them
+    /// which reads it: see `accept_from_outside`.
+    pub undefined: Option<(Place, Option<String>)>,
+    /// The item which is undefined in the statements of the next [`Lowerer::branch`] for its
+    /// first phrase, as ON EXCEPTION; and what in them read it.
+    pub undefined_on_failure: Option<Place>,
+    pub undefined_read: Option<String>,
     /// The order of characters.
     pub order: crate::environment::Order,
     /// For each file the first one with its records at the same place.
@@ -295,6 +302,9 @@ fn program<'a>(
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
+        undefined: None,
+        undefined_on_failure: None,
+        undefined_read: None,
         order: None,
         areas: Vec::new(),
         blocks: Vec::new(),
