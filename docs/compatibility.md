@@ -1320,6 +1320,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `SIGN"ACU"`, which `DIALECT"ACU"` sets, and x'0C' with the others; with `SIGN"VAX"` the items are refused, as the
   table leaves out `-Dcv`. Only x'0D' is negative when it is read. As ACUCOBOL-GT aligns only binary items with
   `SYNC` (5.7.1.11), these are aligned on single bytes.
+- With `LOCALSOURCEFORMAT` of Micro Focus, which `ACU` and `DIALECT"ACU"` set (GUID-338E190E), a `SOURCEFORMAT` set in a
+  copybook ends with it, and the format of the source which copies it is in effect again (GUID-7E443122, Visual COBOL
+  8.0, from the manual site of Rocket in Japanese; not in the books here). Its default is `NOLOCALSOURCEFORMAT`, so
+  without it the format set in a copybook stays after it. `$SET` can turn it on and off anywhere. Other dialects keep
+  the rule of the standard, where the format ends with the copybook.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
