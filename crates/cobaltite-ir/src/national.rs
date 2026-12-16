@@ -78,7 +78,7 @@ impl Lowerer<'_> {
                     _ => SignPlace::Last,
                 };
                 let repr = Repr::National(place);
-                Ok(Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed }))
+                Ok(Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: false }))
             }
             _ => no(format!("has USAGE NATIONAL with the picture {}", picture.text)),
         }

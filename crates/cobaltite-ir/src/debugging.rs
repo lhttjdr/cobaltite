@@ -224,7 +224,7 @@ impl Lowerer<'_> {
         // There is a space before each but the first.
         let item = self.temporary("DEBUG-ITEM", 56 + size);
         let part = |name: &str, at: usize, size: usize| Place { name: name.into(), address: item.address + at, size, ..item.clone() };
-        let number = Number { repr: Repr::Zoned(SignPlace::Leading), digits: 4, scale: 0, signed: true };
+        let number = Number { repr: Repr::Zoned(SignPlace::Leading), digits: 4, scale: 0, signed: true, ebcdic_sign: false };
         let subscript = |name: &str, at: usize| Place { kind: Rc::new(Kind::Number(number)), ..part(name, at, 5) };
         let first = (item.address, vec![b' '; item.size]);
         let described = Debugging {

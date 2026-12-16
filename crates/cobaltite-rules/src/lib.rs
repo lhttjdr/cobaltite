@@ -163,6 +163,15 @@ pub struct Storage {
     /// `BINARY (2)` and the like, with the number of bytes of each binary item,
     /// take just these bytes (Micro Focus without IBMCOMP).
     pub given_binary_bytes: Option<bool>,
+    /// The characters of a sign in the first or the last digit of a zoned item: `{`, `A` to `I`
+    /// for positive numbers and `}`, `J` to `R` for negative ones, as for IBM (Micro Focus with
+    /// `SIGN"EBCDIC"`). Otherwise the digit is as it is for positive numbers, and has the bit
+    /// 0x40 for negative ones.
+    pub ebcdic_signs: Option<bool>,
+    /// Where the sign of a zoned item is if neither it nor a group which it is in has a SIGN
+    /// clause, and there is no NUMERIC SIGN clause (`SIGN"LEADING"` of Micro Focus). Otherwise
+    /// in its last digit.
+    pub default_sign: Option<DefaultSign>,
     /// Those of COMP-5, which can have a picture of characters as well.
     pub signed_native: Option<Sizes>,
     pub unsigned_native: Option<Sizes>,
@@ -200,6 +209,13 @@ pub enum Placing {
     /// Always directly before the item. The last item of a table moves to the
     /// end of the occurrence. As GnuCOBOL does.
     SlackInGroup,
+}
+
+/// Where the sign of a zoned item is, as by a SIGN clause.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DefaultSign {
+    pub leading: bool,
+    pub separate: bool,
 }
 
 /// Where items are which follow a table with OCCURS DEPENDING ON in its record.

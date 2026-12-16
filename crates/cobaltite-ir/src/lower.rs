@@ -830,7 +830,8 @@ impl<'a> Lowerer<'a> {
         }
         match self.kind_of(id).ok()? {
             Kind::Text | Kind::RightText => Some(b' '),
-            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) => Some(b'0'),
+            // Zero has a sign in a digit with the signs of IBM.
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && !(n.signed && n.ebcdic_sign) => Some(b'0'),
             _ => None,
         }
     }
@@ -1237,7 +1238,7 @@ impl<'a> Lowerer<'a> {
             return Ok(Kind::Object);
         }
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
-            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed }));
+            return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, ebcdic_sign: false }));
         }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
@@ -1306,11 +1307,17 @@ impl<'a> Lowerer<'a> {
         // PIC X(2) COMP-X is a number with 2 bytes.
         if let (Repr::Wrapped { .. }, Category::Alphanumeric) = (repr, picture.category) {
             return match picture.positions {
-                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false })),
+                n @ 1..=8 => Ok(Kind::Number(Number { repr, digits: Number::digits_of_bytes(n as usize), scale: 0, signed: false, ebcdic_sign: false })),
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }
         self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no)
+    }
+
+    /// Whether a zoned item has the signs of IBM in its digits: see `storage.embedded-sign` in
+    /// cobaltite-rules.
+    fn ebcdic_sign(&self, repr: Repr) -> bool {
+        matches!(repr, Repr::Zoned(_)) && self.program.settings.rules.storage.ebcdic_signs == Some(true)
     }
 
     /// What an item with a picture holds, or why that is not supported.
@@ -1331,7 +1338,7 @@ impl<'a> Lowerer<'a> {
             // The clause makes it numeric-edited.
             Category::Numeric if blank_when_zero => numeric()?,
             Category::Numeric => {
-                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed })
+                Kind::Number(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, ebcdic_sign: self.ebcdic_sign(repr) })
             }
             Category::NumericEdited => numeric()?,
             Category::Alphabetic | Category::Alphanumeric if justified => Kind::RightText,
