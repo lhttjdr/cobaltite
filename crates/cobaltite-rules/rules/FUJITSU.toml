@@ -41,7 +41,14 @@ assign-to-items = true
 [types]
 compute-addresses = false
 
+[calls]
+# 6.4.6 of the Language Reference, syntax rule 8: "Literal-2 must be a nonnumeric literal,
+# hexadecimal nonnumeric literal, or national nonnumeric literal"; BY REFERENCE and BY VALUE have
+# identifiers only.
+numeric-literals = "fujitsu"
+
 [evidence]
+"calls.numeric-literals" = "manual"
 "storage.placing" = "manual"
 "storage.address" = "manual"
 "storage.index" = "manual"

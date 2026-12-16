@@ -775,3 +775,33 @@ fn types_of_micro_focus() {
     let e = run("01 S TYPEDEF.\n   05 A PIC X(5).\n01 X USAGE S VALUE \"brown\".", "    DISPLAY A OF X").unwrap_err();
     assert!(e.iter().any(|e| e.contains("VALUE cannot be given beside USAGE S")), "{e:?}");
 }
+
+/// A numeric literal which CALL passes BY REFERENCE or BY CONTENT: an integer of 32 bits, in
+/// COMP-X if it is not negative and in COMP if it is, without the decimal point (HRLHLHPDF804 of
+/// Visual COBOL 6.0 to 11.0).
+#[test]
+fn numeric_literals_passed() {
+    let source = |sub: &str, call: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    {call}\n    STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC 9(10).\n\
+             LINKAGE SECTION.\n{sub}\nPROCEDURE DIVISION USING P.\n    {}\n",
+            if sub.contains("COMP-X") { "MOVE P TO D\n    DISPLAY D" } else { "DISPLAY P" }
+        ))
+    };
+    let run = |sub: &str, call: &str| lowered_as(&source(sub, call), SourceFormat::FIXED, None).map(|p| shown(Ok(p)));
+    let signed = "01 P PIC S9(9) COMP.";
+    // Of COMP-X nothing is shown: the number is moved to an item of 10 digits.
+    let unsigned = "01 P PIC 9(9) COMP-X.";
+    assert_eq!(run(signed, "CALL \"S\" USING 42").unwrap(), "+000000042\n");
+    assert_eq!(run(signed, "CALL \"S\" USING BY CONTENT 42").unwrap(), "+000000042\n");
+    // The decimal point is ignored.
+    assert_eq!(run(signed, "CALL \"S\" USING 1.5").unwrap(), "+000000015\n");
+    assert_eq!(run(signed, "CALL \"S\" USING BY CONTENT -1.5").unwrap(), "-000000015\n");
+    assert_eq!(run(unsigned, "CALL \"S\" USING 42").unwrap(), "0000000042\n");
+    // A negative one is in COMP, which an item without a sign takes for a large number.
+    assert_eq!(run(unsigned, "CALL \"S\" USING -1").unwrap(), "4294967295\n");
+    let e = run(signed, "CALL \"S\" USING 12345678901").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("does not fit in the 32 bits")), "{e:?}");
+}

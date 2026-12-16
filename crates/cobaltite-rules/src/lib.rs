@@ -250,6 +250,16 @@ pub enum NumericArguments {
     OnlyByValue,
     /// As COMP-5 of 4 or 8 bytes.
     GnuCobol,
+    /// As Micro Focus passes them BY REFERENCE and BY CONTENT: an integer of 32 bits, without
+    /// the decimal point, in COMP-X if it is not negative and in COMP if it is (HRLHLHPDF804 of
+    /// Visual COBOL 6.0 to 11.0). What it does with 64 bits is not told.
+    MicroFocus,
+    /// As COBOL2002 has them: only BY VALUE, where they are 4 bytes in binary
+    /// (16.3.2 of the 拡張仕様編, 17.1.3 of the ユーザーズガイド).
+    Hitachi,
+    /// NetCOBOL has no numeric literal among the arguments of CALL (6.4.6 of the Language
+    /// Reference, syntax rule 8).
+    Fujitsu,
 }
 
 /// Bytes by a number of digits or characters.

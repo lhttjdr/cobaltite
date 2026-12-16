@@ -343,7 +343,13 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.hp-octal-literals" => put!(rules.hp_octal_literals, yes_or_no),
         "calls.numeric-literals" => put!(rules.numeric_arguments, |v| choice(
             v,
-            &[("only-by-value", NumericArguments::OnlyByValue), ("gnucobol", NumericArguments::GnuCobol)]
+            &[
+                ("only-by-value", NumericArguments::OnlyByValue),
+                ("gnucobol", NumericArguments::GnuCobol),
+                ("micro-focus", NumericArguments::MicroFocus),
+                ("hitachi", NumericArguments::Hitachi),
+                ("fujitsu", NumericArguments::Fujitsu),
+            ]
         )),
         _ => {
             if let Some(key) = key.strip_prefix("run.") {
