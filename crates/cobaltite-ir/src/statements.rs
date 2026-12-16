@@ -445,6 +445,10 @@ impl Lowerer<'_> {
                 "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
                 "to" => {
                     let value = only(&n)?;
+                    // Refused with its reason.
+                    if value.is_node_named("concatenation") {
+                        self.value(&value)?;
+                    }
                     let targets = self.set_objects(std::mem::take(&mut targets), &value, s)?;
                     for t in self.set_pointers(targets, &value, s)? {
                         self.set_to(&t, &value, s)?;
@@ -627,7 +631,7 @@ impl Lowerer<'_> {
                 Part::Node(n) => n,
             };
             match n.name().unwrap_or_default() {
-                "identifier" => items.push(self.displayed(&n)?),
+                "identifier" | "concatenation" => items.push(self.displayed(&n)?),
                 "literal" => match self.shown_varying_length(&n, s)? {
                     Some(shown) => items.push(shown),
                     None => items.push(self.shown_literal(&n)?),

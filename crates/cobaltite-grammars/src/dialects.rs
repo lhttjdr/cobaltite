@@ -684,7 +684,8 @@ impl Dialect {
             let text = this.explain(u, &word);
             (word, text)
         });
-        let names = tree.map(defined_names).unwrap_or_default().into_iter().filter_map(|name| {
+        let devices = tree.filter(|_| self.name == "MF").map(device_mnemonic_names).unwrap_or_default();
+        let names = tree.map(defined_names).unwrap_or_default().into_iter().chain(devices).filter_map(|name| {
             let text = name.program_text();
             let text = text.trim();
             // GnuCOBOL takes any word for the name of a program.
@@ -870,10 +871,12 @@ impl Dialect {
 }
 
 /// Where the words are no keywords of COBOL: the names of functions, which are not reserved;
+/// mnemonic names, also those which are names of devices, as `PRINTER` in `SYSOUT IS PRINTER`;
 /// pictures; comments; what NOTE comments out; and what EXEC gives to a preprocessor, such as
 /// that of SQL, and copybooks.
 const NOT_KEYWORDS: &[&str] = &[
     "functionName",
+    "mnemonicName",
     "pictureString",
     "commentEntry",
     "programIdComment",
@@ -1779,8 +1782,8 @@ fn by_file_formats(tree: &Rc<Tree>, flag: &str) -> Vec<(TokenRef, &'static str)>
 
 /// The names which the program itself defines: of data, also in the screen section,
 /// paragraphs, sections, files, indexes, programs, and those of SPECIAL-NAMES. Not a
-/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`: whether that is a
-/// name is not known.
+/// mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, which
+/// [`device_mnemonic_names`] gives.
 pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
@@ -1805,6 +1808,28 @@ pub fn defined_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
                 (Some("specialNameStatement" | "fileMnemonicIs" | "callConvention"), Some("mnemonicName"))
             ) && !is_device();
             if defines {
+                found.push(c);
+            } else if c.has_children() {
+                todo.push(c);
+            }
+        }
+    }
+    found
+}
+
+/// The mnemonic names of SPECIAL-NAMES which are also the names of devices, as `PRINTER` in
+/// `SYSOUT IS PRINTER`. For Micro Focus they are names, and so cannot be reserved words: a
+/// mnemonic name is a user-defined word (HRLHLHPDF205; lrpdf2 of Net Express 3.0 and 3.1,
+/// Server Express 2.0 and Object COBOL 4.1), and reserved words are apart from user-defined
+/// words (HRLHLHCLANU005; lrclan of the same). That `PRINTER` may stand where a mnemonic name
+/// can (HRLHLHPDF205) is for using a function name, not for defining one.
+pub fn device_mnemonic_names(tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    let mut found = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(t) = todo.pop() {
+        for c in t.children().into_iter().rev() {
+            let is_device = c.children().iter().any(|d| d.is_node_named("cobolDevice"));
+            if t.name() == Some("specialNameStatement") && c.name() == Some("mnemonicName") && is_device {
                 found.push(c);
             } else if c.has_children() {
                 todo.push(c);

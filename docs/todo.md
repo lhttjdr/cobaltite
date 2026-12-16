@@ -387,11 +387,10 @@ Parsed, but not executed, and partly not checked:
 
 - Parameterized sections of Visual COBOL 9.0 are not executed; what is checked, and what the manuals leave
   open, is in [compatibility.md](compatibility.md#parameterized-sections-of-micro-focus).
-- Concatenation expressions of managed COBOL with other operands than literals (`DISPLAY C(I) & ": "`). The result
-  is a string, and an operand which is no string is first converted by `ToString` (.NET) or `toString` (JVM)
-  (GUID-CF8F85BD of Visual COBOL 8.0; the example in GUID-4B47C7F3 only joins strings). What that gives for a
-  `PIC X` item, with or without its trailing spaces, or for a number is not told there; the native form, with
-  literals only, is HRLHLHCLANU014F006. Managed programs are not executed here in any case (`run.objects`).
+- Concatenation expressions with literals only (`"A" & "B"`, HRLHLHCLANU014F006) are refused when programs are
+  lowered, though the manual tells what they give: the literals joined, of the class of the operands, a figurative
+  constant being one character. Those with other operands are of managed COBOL and refused with the reason (see
+  compatibility.md).
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
@@ -466,15 +465,6 @@ no longer reserved is reported. Left out:
   `OSVS`, `DOSVS` and `VSC21` to `VSC24` changes nothing, as the words of their columns (`ENT`, `C370`, `MVS`,
   `OS390`, `I2`, `BS`) are not kept; neither are those of `COBOL370`, `ENTCOBOL`, `MVS`, `OS390`, `XOPEN` and
   `ISO2002`.
-- A mnemonic name which is the name of a device, as `SYSOUT IS PRINTER`, is not reported if it is a reserved word:
-  whether it is a name there is not known. The manuals do not agree: a mnemonic name is a user-defined word, a
-  function name such as `PRINTER` can be used in its place (lhpdf205 of Server Express 5.0, lrpdf2 of Object
-  COBOL 4.1), and reserved words are apart from function names (lrclan of Object COBOL 4.1), but the table of
-  reserved words has `PRINTER` (MF3), `CONSOLE` (MF1) and, with `OSVS`, `SYSOUT` (HRLHLHARES01U005). Looked up
-  in Visual COBOL 11.0, Server Express 5.0 and Object COBOL 4.1 without more: there `PRINTER` is a function
-  name (HRLHLHPDF205, which lets a function name be used where a mnemonic name can, which is not defining
-  one), an implementor name of BS2000 (HRLHLHDSNI01U946) and a device of `ASSIGN` (HRLHLHPDF209); no page has
-  `SYSOUT IS PRINTER` or another reserved word as a mnemonic name.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

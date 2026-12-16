@@ -916,3 +916,13 @@ fn names_for_channels() {
         assert_eq!(execute(advancing), "\na\nb\n", "{advancing}");
     }
 }
+
+/// A concatenation expression of managed COBOL is refused with the reason: what ToString or
+/// toString gives for an item or a number no manual tells (GUID-CF8F85BD of Visual COBOL 8.0).
+#[test]
+fn concatenation_of_managed_cobol() {
+    let data = "01 T.\n    05 C PIC X(5) OCCURS 2.\n01 I PIC 9 VALUE 1.\n01 S PIC X(9).";
+    let why = "a concatenation expression of managed COBOL, as the manuals do not tell what ToString or toString gives for its operands";
+    refused(data, "DISPLAY C(I) & \": \".", &format!("not supported: C(I) & \": \", {why}"));
+    refused(data, "SET S TO C(1) & C(2).", why);
+}

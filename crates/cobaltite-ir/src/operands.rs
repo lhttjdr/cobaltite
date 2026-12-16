@@ -431,6 +431,18 @@ impl Lowerer<'_> {
         }
         let operand = match node.name().unwrap_or_default() {
             "addressOf" | "dataAddressIdentifier" => return self.address_of(node).map(Value::Address),
+            // Its result is a string of .NET or the JVM, and an operand which is no string is
+            // converted by ToString or toString (GUID-CF8F85BD of Visual COBOL 8.0, the only
+            // version which tells). What that gives for an item of PICTURE X, with its trailing
+            // spaces or without, or for a number, no manual of Visual COBOL 3.0 to 11.0 or
+            // Enterprise Developer 3.0 to 11.0 tells. The older ones, and native programs, only
+            // join literals (HRLHLHCLANU014F006; lrclan of Object COBOL 4.1 to Net Express 4.0).
+            "concatenation" => {
+                return error(node, format!(
+                    "not supported: {}, a concatenation expression of managed COBOL, as the manuals do not tell what ToString or toString gives for its operands",
+                    text_of(node)
+                ))
+            }
             "cicsValue" => self.cics_value(node)?,
             "identifier" if node.has_child("cicsValue") => self.cics_value(node)?,
             "conditionName" if only(node).is_ok_and(|n| n.has_child("cicsValue")) => self.cics_value(node)?,

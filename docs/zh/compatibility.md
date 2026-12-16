@@ -527,6 +527,8 @@ Micro Focus 有自己的面向对象机制；对它，以及没有面向对象�
 语法本身分辨不出的，根据程序的其余部分来判断：`READ` 和 `START` 中的分键（`RECORD KEY IS K = A B` 的 `K`；READ 格式 5、START 格式 2）；作为 `CALL` 所调用程序的过程指针（GUID-53ED6D97）；下标中索引名的 `+` 或 `-` 之后的数据名，78 级常量不算（HRLHLHCLANU045F002）；以及在 `FLAG"VSC2"` 加 `VSC2"3"` 或 `"4"`（默认）时，对非相对、非索引、非行顺序文件的 `WRITE` 中的 `NOT INVALID KEY` 和 `END-WRITE`，只有格式 3 才有它们（HRLHLHPDFC33IMG；格式 4 对所有方言都有）。省略头部的过程部（HRLHLHPDF602IMG）在其前一个词处报告；它只在程序的其他部分之后才被识别，一直到程序末尾，并且在固定格式和可变格式中只从 A 区的词（段名、节名或 `DECLARATIVES`）开始；因此只有语句（如副本文件中）不构成程序，前面的部无法接受的内容也不会被当作过程部来尝试。程序名之后的注释项，如 `PROGRAM-ID. P. THIS IS A COMMENT.`（HRLHLHPDFX05IMG；指令 `PROGID-COMMENT`，HRCDRHCDIR94），在其第一个词处报告；它从 B 区开始，第一个词不是 `IS`、`AS` 或属性词，在自由格式中到行尾结束，或者到开始另一个段或部的词之前（自由格式没有 A 区），其他格式中到下一个 A 区的词之前结束（Net Express 3.1，lrpdfx），因此其后 A 区的 `REPLACE OFF.` 仍是语句。功能名为 `C01` 到 `C12`（HRLHLHPDF205）。
 使用 `FLAG"VSC2"` 时，`VSC2` 的级别会起作用（HRCDRHCDIR76；Object COBOL 4.1 的 cyadir）：级别 1 下，没有条件短语的语句中的显式范围终止符会被报告，例如没有 `ON SIZE ERROR` 的 `END-ADD`；级别 1 和 2 下还会报告 `NOT` 短语、`CLASS` 和 `SYMBOLIC CHARACTERS`，级别 1 下还有 `EVALUATE` 的 `ALSO`。`END-IF`、`END-EVALUATE`、`END-PERFORM` 和 `END-SEARCH` 在所有级别下都保留：这些语句带的是条件表达式（Net Express 3.1 的 lrglos），不是条件短语（其示例为 `AT END` 和 `ON SIZE ERROR`），而且 `IF` 的语法图中 `END-IF` 带有 `VSC2` 图标。级别 4 与级别 3 相同：Object COBOL 4.1 和 Server Express 1.0 的该页面如此说明，保留字表中两者的词也相同。
 
+`SPECIAL-NAMES` 中同时也是设备名的助记名，例如 `SYSOUT IS PRINTER` 中的 `PRINTER`，在 Micro Focus 将其作为保留字时会被报告：助记名是用户定义字，而保留字与用户定义字不相交（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHPDF205 和 HRLHLHCLANU005；Object COBOL 4.1、Net Express 3.0 至 4.0 和 Server Express 2.0 的 lrpdf2 和 lrclan）。`PRINTER` 从 `MF"3"` 起是保留字，`CONSOLE` 从 `MF"1"` 起以及在 `DIALECT"OSVS"` 下是保留字（HRLHLHARES01U005）。`PRINTER` 这样的功能名可以用在助记名的位置（HRLHLHPDF205），这是指使用它，而不是定义它。该词不是保留字时（例如 `MF"2"` 下的 `PRINTER`），它在那里是名字，不会被当作已不再保留的关键字报告。
+
 | | 改变程序行为的选项 |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
@@ -629,6 +631,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `OPTIONAL` 文件 | ✔ |
 | 开关：`UPSI-0` 至 `UPSI-7`，对 GnuCOBOL 还有 `SWITCH-0` 至 `SWITCH-36` | ✔ 起初为关，或按 `--switches` 或 `--input` 的指定 |
 | `SPECIAL-NAMES` 中用于 `DISPLAY`、`ACCEPT` 和 `ADVANCING` 的设备名 | ✔ 不包括 `SYSPUNCH`。对于 `ADVANCING`，IBM 在这里只有表示下一页的 `C01` 和表示同一行的 `CSP`，因为其他的取决于打印机；对 GnuCOBOL，它们全部转到下一页；对 Micro Focus，`C01` 至 `C12`、`S01` 至 `S05` 和 `CSP` 相当于 `AFTER ADVANCING 1 LINE` |
+| Micro Focus 的连接表达式（`&`） | ✘ 拒绝，只有字面量的也是如此（HRLHLHCLANU014F006），这在 todo.md 中尚未解决。带其他操作数的属于托管 COBOL，会带理由拒绝：它用 `ToString` 或 `toString` 转换不是字符串的操作数（Visual COBOL 8.0 的 GUID-CF8F85BD，只有这一版这样说）；这对 `PIC X` 项（保留或去掉尾部空格）或数字会给出什么，Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的语言参考都没有说明，更早的手册只有字面量。它们会被解析，其中的名字会被检查 |
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
 | `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
 | `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 只适用于 GnuCOBOL，且不排斥其他程序，参见上文 |

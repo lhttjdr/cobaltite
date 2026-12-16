@@ -994,6 +994,28 @@ fn reserved_words_as_special_names_and_screen_names() {
     assert_eq!(with("CONSOLE IS CRT.", "WORKING-STORAGE SECTION. 01 NOTE PIC X."), ["NOTE"]);
 }
 
+/// A mnemonic name which is the name of a device is a name, and so no reserved word: PRINTER is
+/// one from MF"3", CONSOLE from MF"1", and with DIALECT"OSVS" CONSOLE is, PRINTER not
+/// (HRLHLHPDF205, HRLHLHCLANU005, HRLHLHARES01U005).
+#[test]
+fn reserved_words_as_mnemonic_names_of_devices() {
+    let with = |set: &str, special: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SPECIAL-NAMES. {special}\nDATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("", "SYSOUT IS PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSIN IS CONSOLE."), ["CONSOLE"]);
+    assert_eq!(with("", "SYSOUT PRINTER."), ["PRINTER"]);
+    assert_eq!(with("", "SYSOUT IS LISTING CONSOLE IS CRT."), [""; 0]);
+    assert_eq!(with("$SET MF\"2\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS PRINTER."), [""; 0]);
+    assert_eq!(with("$SET DIALECT\"OSVS\"\n", "SYSOUT IS CONSOLE."), ["CONSOLE"]);
+}
+
 /// FLAG with FLAGAS"S" or "E" makes what OS/VS COBOL, DOS/VS COBOL or VS COBOL II lacks an error, as
 /// the boxes of the Language Reference tell (HRLHLHNOTN of Enterprise Developer 11.0); DIALECT"OSVS"
 /// sets both (HRCDRHCDIRBA). Without FLAGAS, or with W or I, flags are no errors.
