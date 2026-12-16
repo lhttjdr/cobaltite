@@ -372,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 58 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 59 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -504,7 +504,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 46 of the 58 rules in `run`, `run.files` and `run.sort` (not `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the three for Micro Focus, `comp-5`, `comp-5-moves` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 46 of the 59 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the three for Micro Focus, `comp-5`, `comp-5-moves` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

@@ -26,7 +26,7 @@
 ## 决定
 
 - **数字**按其值的范围为 `int`、`long` 或 `BigDecimal`。文本保存时去掉末尾的空格。
-- **`COMP-1` 和 `COMP-2`** 按 GnuCOBOL 的规则为 `float` 和 `double`。Java 会对每个结果舍入，所以由它们计算出的结果是带全部数字的 `BigDecimal`（`Cobol.exact`），`Cobol.toDouble` 截去放不下的部分。只有程序知道这种数有多少位小数，所以需要它的商是 `Cobol.quotient`，构成商的各部分用 `setScale` 得到其小数位（`Translator::exact`）。`Cobol.compareFloating` 用于略有差异时也视为相等的两个数据项或字面量。作为字符时，它们就是数的字节（`stored.rs` 中的 `Format`）。
+- **`COMP-1` 和 `COMP-2`** 按 GnuCOBOL 的规则为 `float` 和 `double`。Java 会对每个结果舍入，所以由它们计算出的结果是带全部数字的 `BigDecimal`（`Cobol.exact`），`Cobol.toDouble` 截去放不下的部分。只有程序知道这种数有多少位小数，所以需要它的商是 `Cobol.quotient`，构成商的各部分用 `setScale` 得到其小数位（`Translator::exact`）。`Cobol.compareFloating` 用于略有差异时也视为相等的两个数据项或字面量。作为字符时，它们就是数的字节（`stored.rs` 中的 `Format`）。对 Micro Focus，`DISPLAY` 以带指数的形式显示它们，分别有 8 位和 18 位数字，例如 `-.12500000E-01`（`Cobol.showWithExponent`）。对 Micro Focus，IR 拒绝用它们计算和比较，因为没有手册说明如何进行（[semantic-rules.md](../semantic-rules.md)），所以它们只被传送、显示以及在组项中使用。
 - **IBM 的浮点**是十六进制的，是一个 `HexFloat`（`hexadecimal.rs`）。如果表达式中某部分是浮点，或接收结果的数据项是浮点，则全部用浮点计算，与 IBM 相同。`SQRT` 等函数也是如此。数字与解释器的相同，因为两者都舍入到最近的数。IBM 出现长度溢出（size error）的地方有 `HexFloat.SizeError`，它结束程序，或为 `ON SIZE ERROR` 而被捕获。`HexFloat` 保存它由之生成的字节，因为组项的 `MOVE` 可能给它任何结果都不会有的字节。
 - **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。
@@ -43,9 +43,9 @@
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
-- **递归程序**同样只有一个对象。调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
+- **递归程序**同样只有一个对象。调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。其中的程序各有一个对象，因为解释器对它们只有一份存储。调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 把数据项复制到参数里，调用后再复制回去；`BY CONTENT` 只复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **指针**是 `long` 数值，即解释器给出的地址（`pointers.rs`、`Cobol.Addresses`）。一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。`DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 忘掉这些存储的地址。程序使用其地址的参数就在实参所在之处：调用者算出实参的地址（为此实参的记录是 `Cobol.Area`），参数在 `run()` 之前按记录的顺序通过 `pointTo` 得到它，与解释器在程序开始时所做的相同。所以程序放进去的内容调用者立即可见，缺少的实参给出 `NULL`（IBM 下没有地址的实参结束程序），对参数 `SET ADDRESS OF` 只改变程序看的位置。被拒绝的有：以副本（`BY CONTENT`、`BY VALUE`）调用这样的参数，因为 Java 不给副本地址；以及程序不按地址使用、只是继续传递的参数的地址，Java 里它是实参的副本，或只在调用期间共享存储。`ALLOCATE`、`FREE` 和指向程序的指针尚未实现。
+- **指针**是 `long` 数值，即解释器给出的地址（`pointers.rs`、`Cobol.Addresses`）。一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。`DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。`CANCEL` 之后，以及调用结束后的 `LOCAL-STORAGE`，`forgetStorage()` 和 `forgetLocalStorage()` 忘掉这些存储的地址。程序使用其地址的参数就在实参所在之处：调用者算出实参的地址（为此实参的记录是 `Cobol.Area`），参数在 `run()` 之前按记录的顺序通过 `pointTo` 得到它，与解释器在程序开始时所做的相同。所以程序放进去的内容调用者立即可见，缺少的实参给出 `NULL`（IBM 下没有地址的实参结束程序），对参数 `SET ADDRESS OF` 只改变程序看的位置。被拒绝的有：以副本（`BY CONTENT`、`BY VALUE`）调用这样的参数，因为 Java 不给副本地址；以及程序不按地址使用、只是继续传递的参数的地址，Java 里它是实参的副本，或只在调用期间共享存储。`ALLOCATE` 给出新的存储（全为零，或 `INITIALIZED` 放入的内容），作为有自己地址的 `Cobol.Area`；与解释器相同，为它保留 2 的幂个字节，总共至多 2^30 字节，没有空间时指针得到 `NULL`。`FREE` 忘掉它的地址并使指针为 `NULL`；不是 `ALLOCATE` 给出的地址结束程序，但 GnuCOBOL 下什么也不做。位于指针所指记录中的实参与参数共享，所以该存储被释放后，被调程序也不能再用它。`SET ... TO ENTRY` 用同一套数给程序一个地址，每次相同，记在从地址到程序的表中，通过指针的 `CALL` 在那里找到它；`CANCEL` 使它失效，但 GnuCOBOL 下不会。嵌套在其他程序中的程序没有地址，会被拒绝；未知的名字也被拒绝，GnuCOBOL 下则为 `NULL`。
 
   解释器在哪里给出地址（`crates/cobaltite-interp/src`），以及 Java 在哪里给出：
 
@@ -54,8 +54,8 @@
   | 数据项的 `ADDRESS OF`：`SET`、比较、`INITIALIZE ... REPLACING DATA-POINTER`、`CALL ... ADDRESS OF` | `pointers.rs` 的 `address`、`address_at` | `pointers.rs` 的 `pointer_value` 生成的 `Cobol.address`、`Cobol.addressIn` |
   | 程序使用其地址的参数，在程序开始时 | `pointers.rs` 的 `tell_addresses` | `calls.rs` 的 `tell_addresses`：在 `run()` 之前 `pointTo` |
   | `GOBACK` 和 `EXIT PROGRAM` 的 `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` 的 `give_back` |
-  | `ALLOCATE` | `pointers.rs` 的 `new_storage` | ✘ 尚未实现 |
-  | `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | ✘ 尚未实现 |
+  | `ALLOCATE` | `pointers.rs` 的 `new_storage` | `pointers.rs` 的 `allocate` 生成的 `Cobol.Addresses.allocate` |
+  | `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | `calls.rs` 的 `program_address` 生成的 `Cobol.Addresses.ofProgram` |
   | Pro*COBOL 的 `CALL "SQLADR"` | `sql.rs` | ✘ Java 没有 `EXEC SQL` |
   | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java 没有 `EXEC CICS` |
   | DL/I 的 PCB | `dli.rs` | ✘ Java 没有 `EXEC DLI` |
@@ -82,6 +82,7 @@
 - **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。
 - **没有 `VALUE` 的数据**的初值是解释器给它的字节：IBM 为 `LOW-VALUES`，GnuCOBOL 为规则 `initialized` 放入的内容。文本就是这些字符，例如 `"\000".repeat(8)`。字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，如果程序在使用前总会先设置它，仍是字段，判断方法与 Java 判断变量是否已明确赋值相同（`assigned.rs`）。`PERFORM` 之后，只有在 `PERFORM` 之前和过程结尾处都可能未设的数才算可能未设，所以程序开头执行过一次的段落不影响后面的 `PERFORM`。只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。否则它在 `Cobol.Area` 中，并有注释说明原因：在某条路径上可能先读后写，或者无法确定。出现不超过 64 个的表，在下标都是数字的地方，每个出现单独跟踪。对于位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项，这是无法确定的。`BINARY`、`COMP-5` 和浮点数的任何字节都是数字，仍是字段。
 - **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
+- **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
 - **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。在第一个数据项之后还从其目标中取内容的，被拒绝（报错）。
 - **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。

@@ -54,7 +54,7 @@
 尚未完成，你手上的版本可能还没有：
 
 - 执行程序：部分 `EXEC CICS` 和 DL/I、Micro Focus 和 GnuCOBOL 以外的屏幕、IBM 以外的国家字符数据项、Micro Focus 的指针，以及部分内部函数尚不支持。全部内容见 [compatibility.md](compatibility.md#执行程序)。
-- 翻译为 Java 支持的更少，例如没有 `COMP-1` 和 `COMP-2`，也没有报表。
+- 翻译为 Java 支持的更少，例如没有报表。
 
 ### 与 Java 版本的比较
 

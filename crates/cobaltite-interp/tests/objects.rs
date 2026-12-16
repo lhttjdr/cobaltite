@@ -452,23 +452,66 @@ fn micro_focus_base_and_behavior() {
     );
     mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
     mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
-    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, as it needs objects of CharacterArray, which is not executed");
-    mf_check("INVOKE A \"balance\" RETURNING N", "a method is invoked on A, which refers to no object");
+    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
+    mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
+    mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
+    mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
 }
 
 #[test]
 fn micro_focus_refused() {
     let program = |s: &str| mf_client(MF_DATA, s);
     let mf = Dialect::MicroFocus;
-    refused(&[&program("INVOKE A \"deposit\" USING BY VALUE N")], mf, "not supported: arguments of INVOKE BY VALUE");
-    refused(&[&program("INVOKE A \"deposit\" USING BY CONTENT N")], mf, "A is a universal object reference, so the arguments are BY REFERENCE");
     refused(&[&program("INVOKE Other \"new\" RETURNING A")], mf, "OTHER is not a class in the CLASS-CONTROL paragraph");
     refused(&[&program("INVOKE SELF \"new\" RETURNING A")], mf, "SELF is only in an instance method");
+    refused(&[&program("SET NIL TO A")], mf, "NIL cannot be changed");
+    refused(&[&program("INVOKE A \"x\" ON EXCEPTION DISPLAY \"no\" END-INVOKE")], mf, "not supported: ON EXCEPTION of INVOKE");
+    refused(&[&program("INITIALIZE A REPLACING OBJECT-REFERENCE BY N")], mf, "N is not an object reference, which REPLACING OBJECT-REFERENCE needs");
     let one = |head: &str, class_object: &str| mf_class(head, "", class_object, "");
     refused(&[&one("Account INHERITS FROM Base WITH DATA", "")], mf, "not supported: WITH DATA");
     refused(&[&one("Account INHERITS FROM Base", &mf_method("m", "", "", "INVOKE SELFCLASS \"x\""))], mf, "not supported: SELFCLASS in a class method");
-    let by_value = mf_method("m", "LINKAGE SECTION.\n01 L PIC 9(4).", " USING BY VALUE L", "CONTINUE");
-    refused(&[&one("Account INHERITS FROM Base", &by_value)], mf, "not supported: the parameter L of a method BY VALUE");
+}
+
+/// [MF] What a program displays with this class.
+fn mf_run(data: &str, statements: &str, class: &str) -> String {
+    outcome_in(&[&mf_client(data, statements), class], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_arguments_nil_and_initialize() {
+    // BY VALUE and BY CONTENT are for any object reference for Micro Focus, unlike ISO2002, and so
+    // is the name of the method in an item (13.1.13 of lrpdf9); SELF can be an argument.
+    let object = [
+        mf_method("add", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " USING BY VALUE L", "ADD L TO Total"),
+        mf_method("spoil", "LINKAGE SECTION.\n01 L PIC X(3).", " USING L", "MOVE \"bad\" TO L"),
+        mf_method("total", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Total TO L"),
+        mf_method("same", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.\n01 R PIC X COMP-5.", " USING L RETURNING R", "INVOKE L \"equal\" USING SELF RETURNING R"),
+        mf_method("doesNotUnderstand", "", "", "DISPLAY \"not understood\""),
+    ];
+    let class = mf_class("Account INHERITS FROM Base", "", "", &format!("OBJECT-STORAGE SECTION.\n01 Total PIC S9(9) COMP-5 VALUE 0.\n{}", object.concat()));
+    let data = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 V PIC S9(9) COMP-5 VALUE 5.\n01 T PIC S9(9) COMP-5.\n\
+                01 X PIC X(3) VALUE \"ok\".\n01 M PIC X(10) VALUE \"total\".\n01 R PIC X COMP-5.\n\
+                01 G.\n  05 GR OBJECT REFERENCE.\n  05 GX PIC X(2) VALUE \"gx\".";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"add\" USING BY VALUE V\nINVOKE A \"add\" USING BY VALUE V\nINVOKE A M RETURNING T\nDISPLAY T\n\
+                      INVOKE A \"spoil\" USING BY CONTENT X\nDISPLAY X\nINVOKE A \"spoil\" USING X\nDISPLAY X\n\
+                      INVOKE A \"same\" USING A RETURNING R\nDISPLAY R\n\
+                      INVOKE A \"what\"\nINVOKE A \"what\" USING X\n\
+                      SET B TO NIL\nIF B = NIL DISPLAY \"nil\" END-IF\nINVOKE A \"equal\" USING NIL RETURNING R\nDISPLAY R\n\
+                      INITIALIZE G REPLACING OBJECT-REFERENCE BY A\nIF GR = A DISPLAY GX END-IF\n\
+                      INITIALIZE G\nIF GR = NULL DISPLAY \"[\" GX \"]\" END-IF\n\
+                      SET B TO A\nINITIALIZE B\nIF B = NULL DISPLAY \"initialized\" END-IF\n\
+                      INVOKE NIL \"equal\" USING B RETURNING R\nDISPLAY R\nINVOKE NIL \"Equal\" USING A RETURNING R\nDISPLAY R\n\
+                      SET B TO A\nINVOKE NIL \"shallowCopy\" RETURNING B\nIF B = NULL DISPLAY \"copy\" END-IF\nINVOKE NIL \"display\"";
+    assert_eq!(
+        mf_run(data, statements, &class),
+        "+0000000010\nok \nbad\n0001\nnot understood\nnot understood\nnil\n0000\ngx\n[  ]\ninitialized\n\
+         0001\n0000\ncopy\nnot supported: \"display\" of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left"
+    );
+    // What "doesNotUnderstand" gets, the manual does not tell.
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"what\" RETURNING T", &class),
+        "not supported: \"what\", which an object of account does not understand, with T after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\""
+    );
 }
 
 #[test]
@@ -484,4 +527,65 @@ fn micro_focus_class_without_base() {
         outcome_in(&[&program, &class], Dialect::MicroFocus),
         "hello\nnot supported: \"finalize\" to an object of account, which has no method of this name and does not inherit from Base"
     );
+}
+
+/// [MF] What a program displays which also has CharacterArray of the class library.
+fn mf_characters(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
+         CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
+         01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
+         01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
+         01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 R PIC 99 COMP-5.\n\
+         PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client, &mf_account()], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_character_array() {
+    // "withLengthValue" (clchar1f), "withValue" of a string which ends with a null (clchar1g),
+    // "display" without ending the line (clchar0k, 17.4.1), "getValue", "sizeInBytes", "equal",
+    // "setValue"; "className", "description" and "display" of Base (17.4.1); "respondsTo" of
+    // Behavior (clbeha0m).
+    let statements = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE S \"getValue\" RETURNING G\nDISPLAY G\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
+                      INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE CharacterArray \"WithLengthValue\" USING I X RETURNING U\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+                      MOVE \"cherry\" TO X\nINVOKE U \"setValue\" USING X\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+                      INVOKE Account \"new\" RETURNING A\nINVOKE A \"className\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE A \"description\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\nINVOKE A \"display\"\nDISPLAY \"|\"\n\
+                      MOVE \"deposit\" TO X\nMOVE 7 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"NEW\" TO X\nMOVE 3 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"isClass\" TO X\nMOVE 7 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      MOVE \"what\" TO X\nMOVE 4 TO L\nINVOKE CharacterArray \"withLengthValue\" USING L X RETURNING T\n\
+                      INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
+                      INVOKE T \"finalize\" RETURNING T\nIF T = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(
+        mf_characters(statements),
+        "banana|\nbanana****\n+0000000006\napple|\n001\n000\naccount|\nan instance of the class account|\nan instance of the class account|\n\
+         000\n001\n001\n000\ngone\n"
+    );
+    let new = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n";
+    let refused = [
+        (format!("{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
+         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters, as the class library reference does not tell how they are compared"),
+        (format!("{new}INVOKE S \"getValue\" RETURNING H"), "\"getValue\" puts 6 characters into H, which has 3, so it would write over what is after it"),
+        ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
+        ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
+        ("INVOKE CharacterArray \"new\" USING I RETURNING S".to_string(), "not supported: the method \"new\" of the class CharacterArray of the class library"),
+        (format!("{new}INVOKE S \"hash\" RETURNING L"), "not supported: the method \"hash\" of a CharacterArray of the class library"),
+        (format!("{new}INVOKE S \"setValue\" USING H"), "not supported: \"setValue\" reads 6 characters from H, which has 3: what is after it is not read"),
+        ("MOVE 11 TO I\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S".to_string(),
+         "not supported: \"withLengthValue\" with 11 bytes of X, which has 10: what is after it is not read"),
+        ("INVOKE Account \"new\" RETURNING A\nINVOKE Account \"respondsTo\" USING A RETURNING R".to_string(),
+         "not supported: \"respondsTo\" with A, which does not refer to a CharacterArray"),
+    ];
+    for (statements, expected) in refused {
+        assert_eq!(mf_characters(&statements), expected, "{statements}");
+    }
 }

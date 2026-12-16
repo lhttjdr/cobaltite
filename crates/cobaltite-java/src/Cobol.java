@@ -1337,6 +1337,24 @@ final class Cobol {
         return show(exact(value), 8);
     }
 
+    /** As Micro Focus shows COMP-1 and COMP-2, like {@code PIC -.9(8)E-99} and {@code PIC -.9(18)E-99}. */
+    static String showWithExponent(float value) {
+        return withExponent(exact(value), 8);
+    }
+
+    static String showWithExponent(double value) {
+        return withExponent(exact(value), 18);
+    }
+
+    private static String withExponent(BigDecimal value, int digits) {
+        BigDecimal number = value.round(new MathContext(digits, RoundingMode.HALF_UP)).stripTrailingZeros();
+        String all = number.unscaledValue().abs().toString();
+        int exponent = number.signum() == 0 ? 0 : all.length() - number.scale();
+        String power = (Math.abs(exponent) < 10 ? "0" : "") + Math.abs(exponent);
+        return (number.signum() < 0 ? "-." : " .") + all + "0".repeat(digits - all.length())
+            + (exponent < 0 ? "E-" : "E ") + power;
+    }
+
     private static String show(BigDecimal value, int digits) {
         if (value.signum() == 0) {
             return "0";
@@ -2198,8 +2216,92 @@ final class Cobol {
         private Addresses() {
         }
 
+        /** All which ALLOCATE can give at the same time, in bytes. */
+        private static final long MAX_ALLOCATED = 1L << 30;
+        /** What ALLOCATE keeps for the storage which it gave, by its address. */
+        private static final java.util.HashMap<Long, Long> blocks = new java.util.HashMap<>();
+        private static long allocated;
+
+        /**
+         * ALLOCATE of so many bytes, what is after the point counting as one more: the address of new
+         * storage with zeros, or 0 if there is no room. A power of 2 is kept for it, as in the
+         * interpreter.
+         */
+        static long allocate(java.math.BigDecimal bytes) {
+            java.math.BigDecimal whole = bytes.setScale(0, java.math.RoundingMode.CEILING);
+            if (whole.signum() <= 0 || whole.compareTo(java.math.BigDecimal.valueOf(MAX_ALLOCATED)) > 0) {
+                return 0;
+            }
+            int size = whole.intValueExact();
+            long kept = Long.highestOneBit(size) == size ? size : Long.highestOneBit(size) << 1;
+            if (allocated + kept > MAX_ALLOCATED) {
+                return 0;
+            }
+            allocated += kept;
+            long address = give(new Area(size, String.valueOf(new char[size])), 0, size);
+            blocks.put(address, kept);
+            return address;
+        }
+
+        /** The storage which ALLOCATE gave at an address. */
+        static Area block(long address) {
+            return pieces.get(address).root();
+        }
+
+        /**
+         * FREE of the storage of ALLOCATE at an address: whether it was that. Its addresses are not
+         * good any more. With the rules of GnuCOBOL another address is left alone.
+         */
+        static boolean free(long address, String name, boolean hasGnucobolPointers) {
+            Long kept = blocks.remove(address);
+            if (kept == null) {
+                if (hasGnucobolPointers) {
+                    return false;
+                }
+                throw new IllegalStateException("FREE for " + name + ", which does not have the address of storage from ALLOCATE");
+            }
+            allocated -= kept;
+            pieces.get(address).root().forget();
+            return true;
+        }
+
+        /** The programs which have addresses, by them. */
+        private static final java.util.HashMap<Long, String> programs = new java.util.HashMap<>();
+
+        /** SET ... TO ENTRY: the address of a program, which keeps it until CANCEL. */
+        static long ofProgram(String program) {
+            for (var p : programs.entrySet()) {
+                if (p.getValue().equals(program)) {
+                    return p.getKey();
+                }
+            }
+            long address = take(1);
+            programs.put(address, program);
+            return address;
+        }
+
+        /** The program which CALL through the pointer `name` calls. */
+        static String called(long address, String name) {
+            String program = programs.get(address);
+            if (program != null) {
+                return program;
+            }
+            if (address == 0) {
+                throw new IllegalStateException("the program in " + name + " is called, but it is NULL");
+            }
+            throw new IllegalStateException(name + " is called, but it does not have the address of a program, or of one which was cancelled");
+        }
+
+        /** CANCEL of a program: its address is not good any more. */
+        static void cancelled(String program) {
+            programs.values().removeIf(program::equals);
+        }
+
         /** For a new run unit in the same Java: no address was given. */
         static void startAgain() {
+            programs.clear();
+            blocks.clear();
+            allocated = 0;
             next = 0x1_0000L;
             given.clear();
             pieces.clear();
@@ -2281,6 +2383,11 @@ final class Cobol {
             throw new IllegalStateException("there is no address of " + name + ", as the record which it is in has none");
         }
         return offset;
+    }
+
+    /** What a figurative constant with these characters puts into so many bytes. */
+    static String filled(String unit, int size) {
+        return unit.repeat(size / unit.length() + 1).substring(0, size);
     }
 
     /** The address of an argument, which has to have one but with the rules of GnuCOBOL. */
