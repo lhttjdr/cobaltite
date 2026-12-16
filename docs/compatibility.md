@@ -1133,6 +1133,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered
   elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`,
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
+- OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0) with its defaults +F, by which the names of
+  methods have no case, -G, -P and +W, by which the WORKING-STORAGE of a factory or object is its
+  object storage, one copy for each; A, L and Q change nothing here. -F, +G (class data global to
+  instances, "not recommended"), +P (the types of parameters for COM) and -W, whose WORKING-STORAGE
+  the page does not tell, are refused.
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
@@ -1143,7 +1148,8 @@ These are refused:
 
 - `WITH DATA`, by which the Checker copies the data of the class it inherits from into the source, from
   files it makes (11.3.2.1); `EXTEND`; the `PROCEDURE DIVISION` of a class, which initializes it once
-  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; settings of OOCTRL.
+  (11.4.2); `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), OOCTRL(+G),
+  OOCTRL(+P) and OOCTRL(-W), see above.
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the
   images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0
   (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt)

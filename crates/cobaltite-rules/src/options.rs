@@ -1177,6 +1177,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // cobaltite-grammars.
         ("MFCOMMENT" | "NOMFCOMMENT" | "ALTCOMMENT" | "NOALTCOMMENT", _) if is_plain => Effect::None,
         // The grammars do it, see `ReservedWords` in cobaltite-grammars (GUID-EBF6F038).
+        ("OOCTRL", _) if !is_plain => object_controls(&s.arguments.concat()),
         ("ACUUNDERSCORE" | "NOACUUNDERSCORE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
@@ -1190,6 +1191,38 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
+}
+
+/// [MF] OOCTRL, "the language options for compiling native OO COBOL classes and interfaces"
+/// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0), whose default is OOCTRL(+A+F-G+L-P+Q+W). Of the
+/// options, A (the OLE class library for ActiveX controls), L (comments in the inheritance files
+/// .cls and .ins) and Q (IN and OF in the verb signatures of method interface definitions, which
+/// are refused in any case) do not change what a program does here. Of the others only the
+/// defaults are executed: +F, by which the names of methods are folded to lower case and so have
+/// no case; -G, as class data global to instances is "not recommended" and kept "for
+/// compatibility with earlier releases"; -P, as the types of parameters are for COM, with at
+/// most 31 of them; +W, by which the WORKING-STORAGE of a factory or object is its object storage.
+fn object_controls(options: &str) -> Effect {
+    let chars: Vec<char> = options.chars().collect();
+    if chars.is_empty() || chars.len() % 2 != 0 {
+        return Refused("as its options are each + or - and a letter");
+    }
+    for pair in chars.chunks(2) {
+        let on = match pair[0] {
+            '+' => true,
+            '-' => false,
+            _ => return Refused("as its options are each + or - and a letter"),
+        };
+        match (pair[1].to_ascii_uppercase(), on) {
+            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) | ('P', false) | ('W', true) => {}
+            ('F', false) => return Refused("as -F keeps the case of the names of methods, which are found in any case here"),
+            ('G', true) => return Refused("as +G makes class data global to instances, which the page does not recommend and tells no more of"),
+            ('P', true) => return Refused("as +P makes the types of parameters known for COM"),
+            ('W', false) => return Refused("as with -W the page does not tell what the WORKING-STORAGE of a factory or object is"),
+            _ => return Refused("as the page has no such option"),
+        }
+    }
+    Effect::None
 }
 
 #[cfg(test)]
@@ -1302,6 +1335,20 @@ mod tests {
         for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "OLDBLANKLINE"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+        // OOCTRL: its defaults and the options which change nothing here (HRCDRHCDIR4U).
+        let defaults = Line::Set("OOCTRL(+A+F-G+L-P+Q+W) OOCTRL(-A-L-Q) ooctrl(+f)".into());
+        assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
+        for (wrong, why) in [
+            ("OOCTRL(-F)", "as -F keeps the case of the names of methods, which are found in any case here"),
+            ("OOCTRL(+W-W)", "as with -W the page does not tell what the WORKING-STORAGE of a factory or object is"),
+            ("OOCTRL(+G)", "as +G makes class data global to instances, which the page does not recommend and tells no more of"),
+            ("OOCTRL(+P)", "as +P makes the types of parameters known for COM"),
+            ("OOCTRL(+X)", "as the page has no such option"),
+            ("OOCTRL(F)", "as its options are each + or - and a letter"),
+        ] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert_eq!(all, [format!("not supported: the option {wrong}, {why}")]);
         }
         for wrong in ["DIALECT\"RM\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);

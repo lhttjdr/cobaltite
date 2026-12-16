@@ -661,3 +661,22 @@ fn micro_focus_bag() {
         "not supported: the method \"ofValues\" of the class Bag of the class library"
     );
 }
+
+#[test]
+fn micro_focus_working_storage_of_objects() {
+    // OOCTRL(+W), the default: "the WORKING-STORAGE is the object storage of instances and
+    // factory (class) objects" (HRCDRHCDIR4U), each its own copy.
+    let object = [
+        "WORKING-STORAGE SECTION.\n01 Hits PIC 9 VALUE 0.\n".to_string(),
+        mf_method("hit", "", "", "ADD 1 TO Hits"),
+        mf_method("hits", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "MOVE Hits TO L"),
+    ];
+    let class_object = ["WORKING-STORAGE SECTION.\n01 Made PIC 9 VALUE 0.\n".to_string(), mf_method("made", "LINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Made\nMOVE Made TO L")];
+    let class = mf_class("Account INHERITS FROM Base", "", &class_object.concat(), &object.concat());
+    let data = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 H PIC 9.";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\n\
+                      INVOKE A \"hit\"\nINVOKE A \"hit\"\nINVOKE B \"hit\"\n\
+                      INVOKE A \"hits\" RETURNING H\nDISPLAY H\nINVOKE B \"hits\" RETURNING H\nDISPLAY H\n\
+                      INVOKE Account \"made\" RETURNING H\nINVOKE Account \"made\" RETURNING H\nDISPLAY H";
+    assert_eq!(mf_run(data, statements, &class), "2\n1\n2\n");
+}
