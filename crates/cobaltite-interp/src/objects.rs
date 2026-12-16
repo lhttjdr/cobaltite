@@ -1049,6 +1049,12 @@ const DICTIONARY: &str = "dictinry";
 const ASSOCIATION: &str = "associtn";
 /// [MF] The file of Bag: "Bag is class "bag"" (clbagg00).
 const BAG: &str = "bag";
+/// [MF] The file of IdentityDictionary: "identitydictionary is class "idictnry"" (clidic00).
+const IDENTITY_DICTIONARY: &str = "idictnry";
+/// [MF] The file of ValueSet: "ValueSet is class "valueset"" (clvalu00).
+const VALUE_SET: &str = "valueset";
+/// [MF] The file of IdentitySet: "IdentitySet is class "iset"" (cliset00).
+const IDENTITY_SET: &str = "iset";
 
 /// [MF] An object of the class library which is not written in COBOL.
 #[derive(Clone)]
@@ -1057,9 +1063,10 @@ pub(crate) enum Library {
     Characters(Vec<u8>),
     /// The class object of a class of the library, by its file.
     Class(&'static str),
-    /// A Dictionary "ofValues" with Association as its template, whose keys and data are
-    /// objects: each key, and its data or null.
-    Dictionary(Vec<(usize, Option<usize>)>),
+    /// A Dictionary or IdentityDictionary "ofValues" with Association as its template, whose
+    /// keys and data are objects: each key, and its data or null; an IdentityDictionary
+    /// compares keys by object reference.
+    Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool },
     /// A Bag "ofReferences", with its elements, as often as each was added.
     Bag(Vec<usize>),
     /// An Array "ofReferences", with an element at each index, or none where "atPut" did
@@ -1068,6 +1075,10 @@ pub(crate) enum Library {
     /// An OrderedCollection "ofReferences", with its elements in order and the capacity it
     /// was made with.
     Ordered { elements: Vec<usize>, capacity: usize },
+    /// A ValueSet or IdentitySet "ofReferences", with its elements, the capacity it was made
+    /// with until "grow" makes it larger by what the reference does not tell, and whether it
+    /// compares elements by object reference, as an IdentitySet does.
+    Set { elements: Vec<usize>, capacity: Option<usize>, identity: bool },
 }
 
 impl Library {
@@ -1076,7 +1087,10 @@ impl Library {
         match self {
             Library::Characters(_) => CHARACTER_ARRAY,
             Library::Class(c) => c,
-            Library::Dictionary(_) => DICTIONARY,
+            Library::Dictionary { identity: false, .. } => DICTIONARY,
+            Library::Dictionary { identity: true, .. } => IDENTITY_DICTIONARY,
+            Library::Set { identity: false, .. } => VALUE_SET,
+            Library::Set { identity: true, .. } => IDENTITY_SET,
             Library::Bag(_) => BAG,
             Library::Array(_) => ARRAY,
             Library::Ordered { .. } => ORDERED,
@@ -1086,14 +1100,14 @@ impl Library {
 
 impl<'a> Machine<'a> {
     /// [MF] SET of an object reference to the class object of a class: of one written in COBOL,
-    /// or of CharacterArray, Dictionary, Association, Bag, Array or OrderedCollection of the
-    /// class library.
+    /// or of CharacterArray, Dictionary, IdentityDictionary, Association, Bag, Array,
+    /// OrderedCollection, ValueSet or IdentitySet of the class library.
     pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result1<()> {
         let object = match self.class(class) {
             Some(c) => self.class_object(c)?,
             None => {
-                let Some(&file) = [CHARACTER_ARRAY, DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED].iter().find(|f| **f == class) else {
-                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only CharacterArray, Dictionary, Association, Bag, Array and OrderedCollection are"));
+                let Some(&file) = [CHARACTER_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET].iter().find(|f| **f == class) else {
+                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only CharacterArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet and IdentitySet are"));
                 };
                 let is_it = |o: &Instance| matches!(&o.library, Some(Library::Class(c)) if *c == file);
                 match self.objects.iter().position(is_it) {
@@ -1114,14 +1128,15 @@ impl<'a> Machine<'a> {
     fn to_library_class(&mut self, class: &str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         match class {
             CHARACTER_ARRAY => self.to_character_arrays(invoke, arguments, name),
-            DICTIONARY => self.to_dictionaries(invoke, arguments, name),
+            DICTIONARY | IDENTITY_DICTIONARY => self.to_dictionaries(class == IDENTITY_DICTIONARY, invoke, arguments, name),
+            VALUE_SET | IDENTITY_SET => self.to_sets(class == IDENTITY_SET, invoke, arguments, name),
             BAG => self.to_bags(invoke, arguments, name),
             ARRAY | ORDERED => self.to_sequences(if class == ARRAY { ARRAY } else { ORDERED }, invoke, arguments, name),
             ASSOCIATION => wrong(format!(
                 "not supported: the method {name:?} of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"
             )),
             _ => wrong(format!(
-                "there is no class {class:?} in this run: of the class library only Base, Behavior, CharacterArray, Dictionary, Association, Bag, Array and OrderedCollection are executed"
+                "there is no class {class:?} in this run: of the class library only Base, Behavior, CharacterArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet and IdentitySet are executed"
             )),
         }
     }
@@ -1131,7 +1146,8 @@ impl<'a> Machine<'a> {
         match self.objects[object].library.as_ref().expect("it is one of the class library") {
             Library::Characters(_) => self.to_character_array(object, invoke, arguments, name),
             Library::Class(c) => self.to_library_class(c, invoke, arguments, name),
-            Library::Dictionary(_) => self.to_dictionary(object, invoke, arguments, name),
+            Library::Dictionary { .. } => self.to_dictionary(object, invoke, arguments, name),
+            Library::Set { .. } => self.to_set(object, invoke, arguments, name),
             Library::Bag(_) => self.to_bag(object, invoke, arguments, name),
             Library::Array(_) => self.to_array(object, invoke, arguments, name),
             Library::Ordered { .. } => self.to_ordered(object, invoke, arguments, name),
@@ -1144,9 +1160,11 @@ impl<'a> Machine<'a> {
     /// to be objects you can use the Association class itself as a template" (7.3). Clones,
     /// which are classes made at run time, and "ofAssociations", which stores instances of
     /// Association, are not executed.
-    fn to_dictionaries(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+    /// An IdentityDictionary "compares object references instead of values" (clidic00).
+    fn to_dictionaries(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let which = if identity { "IdentityDictionary" } else { "Dictionary" };
         if !name.eq_ignore_ascii_case("ofValues") {
-            return wrong(format!("not supported: the method {name:?} of the class Dictionary of the class library"));
+            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
         }
         // "Returns a new instance of Dictionary capable of holding a number of associations
         // indicated by lnkSize", which "grows automatically if more elements than this are
@@ -1155,10 +1173,10 @@ impl<'a> Machine<'a> {
         let is_association = matches!(&*template.place.kind, Kind::Object)
             && matches!(self.object_in(&template.place)?.map(|o| &self.objects[o].library), Some(Some(Library::Class(ASSOCIATION))));
         if !is_association {
-            return wrong(format!("not supported: \"ofValues\" of Dictionary with {} as the template: only the class Association is executed, for keys and data which are objects", template.place.name));
+            return wrong(format!("not supported: \"ofValues\" of {which} with {} as the template: only the class Association is executed, for keys and data which are objects", template.place.name));
         }
         self.size_in("ofValues", &size.place)?;
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Dictionary(Vec::new())) });
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Dictionary { entries: Vec::new(), identity }) });
         let made = self.objects.len() - 1;
         self.give_object("ofValues", invoke, Some(made))?;
         Ok(invoke.then)
@@ -1192,7 +1210,7 @@ impl<'a> Machine<'a> {
         }
         // "equal" of a collection compares its elements (clseqn0d), and is not executed from
         // another collection.
-        let is_collection = |o: Option<usize>| matches!(o.map(|o| &self.objects[o].library), Some(Some(Library::Dictionary(_) | Library::Bag(_) | Library::Array(_) | Library::Ordered { .. })));
+        let is_collection = |o: Option<usize>| matches!(o.map(|o| &self.objects[o].library), Some(Some(Library::Dictionary { .. } | Library::Bag(_) | Library::Array(_) | Library::Ordered { .. } | Library::Set { .. })));
         if is_collection(a) || is_collection(b) {
             return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
         }
@@ -1223,26 +1241,25 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] A message to a Dictionary of objects (cldict00). What depends on the order of its
-    /// entries, which the reference does not tell, is not executed.
+    /// entries, which the reference does not tell, is not executed. An IdentityDictionary
+    /// "would only find it if the dictionary contained the same object reference as myKey"
+    /// (clidic00).
     fn to_dictionary(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Dictionary(entries)) = self.objects[object].library.clone() else { unreachable!("it is a Dictionary") };
+        let Some(Library::Dictionary { entries, identity }) = self.objects[object].library.clone() else { unreachable!("it is a Dictionary") };
+        let which = if identity { "IdentityDictionary" } else { "Dictionary" };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         let one = |m: &str| match arguments {
             [a] => Ok(a),
             _ => wrong(format!("the method {m:?} has one parameter")),
         };
         let find = |this: &Self, m: &str, key: Option<usize>| -> Result1<Option<usize>> {
-            for (i, (k, _)) in entries.iter().enumerate() {
-                if this.are_equal(m, Some(*k), key)? {
-                    return Ok(Some(i));
-                }
-            }
-            Ok(None)
+            let keys: Vec<usize> = entries.iter().map(|(k, _)| *k).collect();
+            first_of(&keys, key, &this.equality(m, identity)).map_err(Problem::Text)
         };
         // "Raise an exception if the dictionary does not contain aKey" (cldict05): without a
         // handler, "The default behavior is to display the exception number with an exception
         // message, then end the program" (20.2.6).
-        let missing = |m: &str, key: &Argument| wrong(format!("the Dictionary has no key {} for {m:?}, so it raises an exception, which ends the run as no exception handler is registered", key.place.name));
+        let missing = |m: &str, key: &Argument| raised(format!("the {which} has no key {} for {m:?}", key.place.name));
         let mut entries = entries.clone();
         if is("atPut") {
             // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a
@@ -1288,6 +1305,11 @@ impl<'a> Machine<'a> {
         } else if is("includes") || is("occurrencesOf") {
             // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the
             // number of times lnkData occurs within this dictionary" (cldict0q): of the data.
+            // Whether an IdentityDictionary compares its data by object reference too, the
+            // reference does not tell: it tells so only of its keys (clidic00).
+            if identity {
+                return wrong(format!("not supported: {name:?} of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference"));
+            }
             let data = one(name)?;
             let d = self.object_of(name, data)?;
             let mut count = 0;
@@ -1307,7 +1329,7 @@ impl<'a> Machine<'a> {
             if !arguments.is_empty() {
                 return wrong("the method \"size\" has no parameters, but INVOKE has USING".into());
             }
-            let size = i32::try_from(entries.len()).map_err(|_| Problem::Text("the Dictionary is too large for \"size\"".into()))?;
+            let size = i32::try_from(entries.len()).map_err(|_| Problem::Text(format!("the {which} is too large for \"size\"")))?;
             self.give_integer("size", invoke, size)?;
         } else if is("isEmpty") {
             // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
@@ -1324,10 +1346,10 @@ impl<'a> Machine<'a> {
             self.objects[object].is_gone = true;
             self.give_object("finalize", invoke, None)?;
         } else {
-            return wrong(format!("not supported: the method {name:?} of a Dictionary of the class library"));
+            return wrong(format!("not supported: the method {name:?} of a{} {which} of the class library", if identity { "n" } else { "" }));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Dictionary(entries));
+            self.objects[object].library = Some(Library::Dictionary { entries, identity });
         }
         Ok(invoke.then)
     }
@@ -1786,6 +1808,217 @@ impl<'a> Machine<'a> {
         }
         if !self.objects[object].is_gone {
             self.objects[object].library = Some(Library::Ordered { elements, capacity });
+        }
+        Ok(invoke.then)
+    }
+}
+
+/// [MF] How a collection compares two elements: by "equal" (7.1), or by object reference, as an
+/// IdentitySet and the keys of an IdentityDictionary do (cliset00, clidic00).
+type Equality<'e> = dyn Fn(Option<usize>, Option<usize>) -> Result<bool, String> + 'e;
+
+/// [MF] Where the first element equal to this one is.
+fn first_of(all: &[usize], element: Option<usize>, equal: &Equality) -> Result<Option<usize>, String> {
+    for (i, &k) in all.iter().enumerate() {
+        if equal(Some(k), element)? {
+            return Ok(Some(i));
+        }
+    }
+    Ok(None)
+}
+
+/// [MF] "add" of an element to a ValueSet or IdentitySet, in which "Duplicates are not allowed"
+/// (clvalu00, cliset00). What adding one does, the tutorial tells twice and differently: "trying
+/// to add an element which has the same value as one already in the collection will cause an
+/// exception", and of a ValueSet which "already contains an element with value "banana", so it
+/// will not be added a second time" (opcolu); so that is not executed.
+fn added_to_set(elements: &mut Vec<usize>, element: usize, which: &str, method: &str, equal: &Equality) -> Result<(), String> {
+    if first_of(elements, Some(element), equal)?.is_some() {
+        return Err(format!(
+            "not supported: {method:?} of an element to {which} which has an equal one, as the class library tutorial tells both that this raises an exception and that the element is not added (opcolu)"
+        ));
+    }
+    elements.push(element);
+    Ok(())
+}
+
+/// [MF] The elements which are in a set but not in another collection.
+fn set_minus(elements: &[usize], other: &[usize], equal: &Equality) -> Result<Vec<usize>, String> {
+    let mut kept = Vec::new();
+    for &e in elements {
+        if first_of(other, Some(e), equal)?.is_none() {
+            kept.push(e);
+        }
+    }
+    Ok(kept)
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] How a collection compares elements: by "equal", or by object reference.
+    fn equality<'s>(&'s self, method: &'s str, identity: bool) -> Box<Equality<'s>> {
+        Box::new(move |a, b| match identity {
+            true => Ok(a == b),
+            false => self.are_equal(method, a, b).map_err(|p| match p {
+                Problem::Text(t) => t,
+                other => format!("{other:?}"),
+            }),
+        })
+    }
+
+    /// [MF] ValueSet and IdentitySet: "ofReferences" makes one for objects, as of the other
+    /// collections (clvalu03). "ofValues" needs "intrinsics of type defined by the class
+    /// aTemplate" (clvalu0d), a clone of an intrinsic class, which is not executed.
+    fn to_sets(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let which = if identity { "IdentitySet" } else { "ValueSet" };
+        if !name.eq_ignore_ascii_case("ofReferences") {
+            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
+        }
+        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
+        let capacity = self.size_in("ofReferences", &size.place)?;
+        let library = Library::Set { elements: Vec::new(), capacity: Some(capacity), identity };
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+        let made = self.objects.len() - 1;
+        self.give_object("ofReferences", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The elements of a collection of objects which is an argument of a method of a set,
+    /// and whether they are compared by object reference.
+    fn members_for_set(&self, method: &str, which: &str, argument: &Argument) -> Result1<(Vec<usize>, bool)> {
+        let not_one = || wrong(format!("not supported: {method:?} of {which} with {}, which is not a Bag, Array, OrderedCollection, ValueSet or IdentitySet of objects", argument.place.name));
+        let Some(o) = self.object_of(method, argument)? else { return not_one() };
+        match &self.objects[o].library {
+            Some(Library::Bag(elements) | Library::Ordered { elements, .. }) => Ok((elements.clone(), false)),
+            Some(Library::Set { elements, identity, .. }) => Ok((elements.clone(), *identity)),
+            Some(Library::Array(elements)) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
+                Some(all) => Ok((all, false)),
+                None => wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+            },
+            _ => not_one(),
+        }
+    }
+
+    /// [MF] A message to a ValueSet, "a collection of non-ordered objects" which "tests for
+    /// duplicates by sending elements the "equal" message", or to an IdentitySet, which
+    /// "compares object references instead of values" (clvalu00, cliset00). "equal" is sent
+    /// only to elements of the same hash, which for those compared here is that of Base, "based
+    /// on object handles" (clvalu00), or that of CharacterArray, "calculated from its contents"
+    /// (clchar0x): equal elements have the same hash. What depends on the order of the
+    /// elements is not executed.
+    fn to_set(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let Some(Library::Set { mut elements, mut capacity, identity }) = self.objects[object].library.clone() else { unreachable!("it is a set") };
+        let which = if identity { "an IdentitySet" } else { "a ValueSet" };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        let nothing_back = |m: &str| match &invoke.returning {
+            Returning::Item(to) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {} after RETURNING", to.name)),
+            Returning::Nothing => Ok(()),
+        };
+        let size_of = |all: &[usize]| i32::try_from(all.len()).map_err(|_| Problem::Text(format!("{which} is too large for {name:?}")));
+        if is("add") {
+            // "add Using anelement" (clvalu00), with nothing after RETURNING.
+            let [e] = arguments else { return wrong("the method \"add\" has one parameter".into()) };
+            nothing_back("add")?;
+            let o = self.element_of("add", which, e)?;
+            added_to_set(&mut elements, o, which, "add", &self.equality("add", identity)).map_err(Problem::Text)?;
+        } else if is("includes") || is("occurrencesOf") {
+            // "Return true if this collection includes anElement" (clcoll0p); "The result of this
+            // is either one or zero because two equal elements cannot be stored in a set"
+            // (clvalu0b).
+            let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+            let o = self.element_of(name, which, e)?;
+            let found = first_of(&elements, Some(o), &self.equality(name, identity)).map_err(Problem::Text)?.is_some();
+            if is("includes") {
+                self.give_boolean("includes", invoke, found, "PIC 99 COMP-5")?;
+            } else {
+                self.give_integer("occurrencesOf", invoke, i32::from(found))?;
+            }
+        } else if is("remove") {
+            // "Remove anElement from this ValueSet's members. If anElement does not exist then
+            // raise an exception. Return the element that has been removed" (clvalu0f), which
+            // lists no returning parameter: so a RETURNING is not executed.
+            let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
+            if let Returning::Item(to) = &invoke.returning {
+                return wrong(format!("not supported: \"remove\" of {which} with {} after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter", to.name));
+            }
+            let o = self.element_of("remove", which, e)?;
+            match first_of(&elements, Some(o), &self.equality("remove", identity)).map_err(Problem::Text)? {
+                Some(i) => {
+                    elements.remove(i);
+                }
+                None => return raised(format!("{which} does not have {} for \"remove\"", e.place.name)),
+            }
+        } else if is("size") || is("hash") {
+            // "Return the number of elements stored" (clvalu0h); "Returns the size of a
+            // collection as the hash value" (clcoll0o).
+            no_arguments(name)?;
+            let size = size_of(&elements)?;
+            self.give_integer(name, invoke, size)?;
+        } else if is("isEmpty") {
+            // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+            no_arguments("isEmpty")?;
+            self.give_boolean("isEmpty", invoke, elements.is_empty(), "PIC 99 COMP-5")?;
+        } else if is("capacity") {
+            // "Return the number of elements this collection is capable of holding" (clvalu02):
+            // the size it was made with, until it holds more, as it grows "automatically"
+            // (opcolu), or "grow" makes it larger (clvalu08), by what the reference does not
+            // tell.
+            no_arguments("capacity")?;
+            let Some(c) = capacity.filter(|c| elements.len() <= *c) else {
+                return wrong(format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much"));
+            };
+            let c = i32::try_from(c).map_err(|_| Problem::Text(format!("{which} is too large for \"capacity\"")))?;
+            self.give_integer("capacity", invoke, c)?;
+        } else if is("grow") {
+            // "Cause this ValueSet collection to become larger in order to store more members"
+            // (clvalu08).
+            no_arguments("grow")?;
+            nothing_back("grow")?;
+            capacity = None;
+        } else if is("copy") || is("concat") || is("minus") {
+            // "Return a shallow copy of the receiver" (clvalu05), in which "if the elements are
+            // objects they are not copied" (clcoll0d); "Return a new set containing the members
+            // of this set concatenated with the members of aCollection" (clvalu04); "Return a
+            // new ValueSet which containing those elements which are in this ValueSet but not in
+            // aCollection" (clvalu0a). Of what the new one is capable of holding, the reference
+            // does not tell.
+            let made = match arguments {
+                [] if is("copy") => elements.clone(),
+                [other] if !is("copy") => {
+                    let (members, by_reference) = self.members_for_set(name, which, other)?;
+                    let equal = self.equality(name, identity);
+                    if is("concat") {
+                        let mut made = elements.clone();
+                        for m in members {
+                            added_to_set(&mut made, m, which, "concat", &equal).map_err(Problem::Text)?;
+                        }
+                        made
+                    } else if by_reference == identity {
+                        set_minus(&elements, &members, &equal).map_err(Problem::Text)?
+                    } else {
+                        return wrong(format!("not supported: \"minus\" of {which} with {}, which compares its elements otherwise, as the class library reference does not tell which comparison is used", other.place.name));
+                    }
+                }
+                _ => return wrong(format!("the method {name:?} has {} parameters", if is("copy") { "no" } else { "one" })),
+            };
+            let library = Library::Set { elements: made, capacity: None, identity };
+            self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+            let made = self.objects.len() - 1;
+            self.give_object(name, invoke, Some(made))?;
+        } else if is("finalize") {
+            // "Destroys the collection but not the objects stored within the collection"
+            // (clcoll0n).
+            no_arguments("finalize")?;
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+        }
+        if !self.objects[object].is_gone {
+            self.objects[object].library = Some(Library::Set { elements, capacity, identity });
         }
         Ok(invoke.then)
     }
