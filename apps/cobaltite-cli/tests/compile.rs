@@ -225,7 +225,8 @@ fn what_is_not_supported_is_reported() {
 /// runtime needs, as a static library: a new version of Rust can need others. On Windows rustc
 /// also tells `/defaultlib:msvcrt`, for the C runtime, which the linker gets from the runtime
 /// itself; if it does not go with what clang gives, the linker warns, and
-/// `compiled_programs_do_what_run_does` fails. Anything else which rustc tells is not given.
+/// `compiled_programs_do_what_run_does` fails. On macOS rustc also tells `-framework` and a
+/// framework, which `FRAMEWORKS` has. Anything else which rustc tells is not given.
 #[test]
 fn the_libraries_are_those_which_the_runtime_needs() {
     let profile = Path::new(env!("CARGO_BIN_EXE_cobaltite")).parent().unwrap();
@@ -242,11 +243,13 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     fn library(w: &str) -> Option<&str> {
         if cfg!(windows) { w.strip_suffix(".lib") } else { w.strip_prefix("-l") }
     }
-    let (mut needed, mut others) = (Vec::new(), Vec::new());
-    for w in told.split_whitespace() {
+    let (mut needed, mut frameworks, mut others) = (Vec::new(), Vec::new(), Vec::new());
+    let mut words = told.split_whitespace();
+    while let Some(w) = words.next() {
         match library(w) {
             Some(l) => needed.push(l),
             None if cfg!(windows) && w.starts_with("/defaultlib:") => {}
+            None if w == "-framework" => frameworks.push(words.next().expect("a framework after -framework")),
             None => others.push(w),
         }
     }
@@ -254,5 +257,7 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     needed.dedup();
     let mut given = cobaltite_cli::link::LIBRARIES.to_vec();
     given.sort_unstable();
-    assert_eq!((given, others), (needed, Vec::new()), "cobaltite_cli::link::LIBRARIES is not what rustc tells: {told}");
+    let mut given_frameworks = cobaltite_cli::link::FRAMEWORKS.to_vec();
+    given_frameworks.sort_unstable();
+    assert_eq!((given, given_frameworks, others), (needed, frameworks, Vec::new()), "cobaltite_cli::link::LIBRARIES and FRAMEWORKS are not what rustc tells: {told}");
 }
