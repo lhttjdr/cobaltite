@@ -8,7 +8,6 @@ mod mcs;
 mod probe;
 mod project;
 mod run;
-mod screen;
 mod sql;
 mod terminal;
 

@@ -33,8 +33,8 @@ with `EXEC SQL` needs a description, or else it ends before it starts, as `cobal
 With `cics` it has what CICS gives, as for `cobaltite run`, for the commands which compiled
 programs have (see below), and with `ims` what IMS gives for `EXEC DLI`. With `keys` it has what is typed on the
 screen, and the screens are written to the standard output, as for `cobaltite run` without a
-terminal. Without `keys` a statement on the screen ends the run, as compiled programs have no
-terminal yet. `COBALTITE_MCS` gives the message control system as
+terminal. Without `keys` the screen is the terminal, when the standard input and output are
+one, as for `cobaltite run`; without either, a statement on the screen ends the run. `COBALTITE_MCS` gives the message control system as
 `--mcs` does: a file, or a host with a port; `COBALTITE_STARTED_BY` and
 `COBALTITE_STARTED_BY_TERMINAL` are `--started-by` and `--started-by-terminal`.
 
@@ -247,7 +247,9 @@ writes LLVM IR as text. What the generated code does itself:
   `cobaltite_runtime::screen::program`, as the interpreter has it, with the numbers of places,
   which are found as those of `EXEC CICS`, by a function `@scr<n>` of the code. `DISPLAY`,
   `ACCEPT` and `STOP` with a literal for the console go to the screen while it is used, as in
-  the interpreter, so `cbl_display_end` and `cbl_pause` take the program.
+  the interpreter, so `cbl_display_end` and `cbl_pause` take the program. The terminal is
+  `cobaltite_console::Console`, which `cobaltite run` uses too; it is as before again when the
+  run ends, before what the run says at its end.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.
 - **The end.** `main` calls `cbl_start`, tells the runtime where the memory of each program

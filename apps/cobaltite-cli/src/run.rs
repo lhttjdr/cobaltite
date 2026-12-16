@@ -304,7 +304,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let stderr = std::io::stderr();
     let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
     let mut input = std::io::stdin().lock();
-    let mut console = (std::io::stdin().is_terminal() && std::io::stdout().is_terminal()).then(crate::screen::Console::default);
+    let mut console = (std::io::stdin().is_terminal() && std::io::stdout().is_terminal()).then(cobaltite_console::Console::default);
     let mcs = match &mut remote {
         Some(r) => Some(r as &mut dyn Control),
         None => local.as_mut().map(|l| l as &mut dyn Control),

@@ -12,6 +12,7 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 cobaltite-description = { path = "../cobaltite-description" }
+cobaltite-console = { path = "../cobaltite-console" }
 cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }

@@ -115,7 +115,7 @@ impl Executes for ScreenRun<'_> {
     }
 
     fn terminal(&mut self) -> Option<&mut dyn Terminal> {
-        None
+        self.ctx_mut().console.as_mut().map(|c| c as &mut dyn Terminal)
     }
 
     fn out(&mut self) -> &mut dyn Write {
@@ -231,6 +231,8 @@ impl Ctx {
             Problem::Fault(f) => self.fault(f),
             Problem::Output(e) => {
                 let _ = self.close_all();
+                self.console = None;
+                let _ = self.out.flush();
                 eprintln!("{e}");
                 self.exit(3)
             }

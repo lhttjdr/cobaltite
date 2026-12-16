@@ -177,6 +177,9 @@ pub struct Ctx {
     masks: Vec<Box<[u8]>>,
     /// What is on the screen, and what is known of it.
     on_screen: cobaltite_description::screens::OnScreen,
+    /// The terminal, when the program has one, as `cobaltite run` has it: only once the screen
+    /// is used is it changed, and it is as before when this is dropped.
+    console: Option<cobaltite_console::Console>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -263,6 +266,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         dli: Default::default(),
         masks: Vec::new(),
         on_screen: Default::default(),
+        console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);
     ctx.needs_description();
@@ -300,6 +304,8 @@ impl Ctx {
     /// Ends the run as the interpreter does when a program goes wrong.
     fn fail(&mut self, text: &str) -> ! {
         let _ = self.close_all();
+        // What it says comes below the screen, as with `cobaltite run`.
+        self.console = None;
         let _ = self.out.flush();
         let where_ = match self.meta.positions.get(self.position as usize) {
             Some(&(place, line, column)) => {
@@ -419,6 +425,7 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
         ctx.fail(&text);
     }
     ctx.leave_screen();
+    ctx.console = None;
     if let Err(e) = ctx.out.flush().and_then(|_| ctx.errors.flush()) {
         ctx.fail(&e.to_string());
     }

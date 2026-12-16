@@ -1,5 +1,7 @@
 //! `cobaltite run` in a terminal, as the desktop application runs programs, and
-//! with the settings of a project.
+//! with the settings of a project; and the screen of a compiled program.
+
+mod native;
 
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -55,8 +57,12 @@ struct Session {
 
 impl Session {
     fn new(folder: &Path, arguments: &[&str]) -> Session {
+        Session::of(env!("CARGO_BIN_EXE_cobaltite").into(), folder, arguments)
+    }
+
+    fn of(program: PathBuf, folder: &Path, arguments: &[&str]) -> Session {
         let command = Command {
-            program: env!("CARGO_BIN_EXE_cobaltite").into(),
+            program,
             arguments: arguments.iter().map(Into::into).collect(),
             folder: folder.to_path_buf(),
         };
@@ -221,5 +227,42 @@ fn dialects_of_the_project() {
         assert_eq!(f.run(&["run", "--project", ".", "S.cbl", "--", "a b"]).status.code(), Some(0));
         std::fs::write(f.0.join("in.toml"), "format = 1\n").unwrap();
         assert_eq!(f.run(&["run", "--project", ".", "--input", "in.toml", "S.cbl"]).stdout, out.stdout);
+    }
+}
+
+/// ACCEPT and DISPLAY on the screen of the terminal, by the rules of Micro Focus: with
+/// `cobaltite run`, and the same as a compiled program, when there is clang to compile it.
+#[test]
+fn the_screen() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SCR.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+                  SPECIAL-NAMES.\nCRT STATUS IS S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC X(5).\n\
+                  01 S.\n 05 S1 PIC X.\n 05 S2 PIC 99 COMP-X.\n 05 S3 PIC X.\n01 K PIC 99.\n01 F PIC 99 COMP-X VALUE 1.\n01 G.\n 05 G1 PIC 99 COMP-X VALUE 1.\n 05 G2 PIC X VALUE \"1\".\n 05 G3 PIC 99 COMP-X VALUE 0.\n 05 G4 PIC 99 COMP-X VALUE 11.\nPROCEDURE DIVISION.\n\
+                  DISPLAY \"Name:\" AT 0203 WITH HIGHLIGHT.\nACCEPT N AT 0210.\nDISPLAY \"[\" AT 0401 N \"]\".\n\
+                  CALL X\"AF\" USING F G.\n\
+                  DISPLAY \"Key:\" AT 0501.\nACCEPT N AT 0510.\nMOVE S2 TO K.\nDISPLAY \"<\" AT 0601 S1 K \">\".\nMOVE 4 TO RETURN-CODE.\nSTOP RUN.\n";
+    let config = b"[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let f = Folder::new("screen", &[("cobaltite.toml", config), ("SCR.cbl", source.as_bytes())]);
+    let program = f.0.join(if cfg!(windows) { "scr.exe" } else { "scr" });
+    let mut sessions = vec![("run", Session::new(&f.0, &["run", "--project", ".", "SCR.cbl"]))];
+    match native::options() {
+        Ok(options) => {
+            let mut compile = vec!["compile"];
+            compile.extend(options.iter().map(String::as_str));
+            compile.extend(["--project", ".", "SCR.cbl", "-o", program.to_str().unwrap()]);
+            let out = f.run(&compile);
+            assert_eq!(out.status.code(), Some(0), "{out:?}");
+            sessions.push(("compiled", Session::of(program, &f.0, &[])));
+        }
+        Err(why) => eprintln!("Only run: {why}."),
+    }
+    for (what, mut s) in sessions {
+        s.wait_for("Name:");
+        s.terminal.write(b"ab\r").unwrap();
+        s.wait_for("[ab   ]");
+        s.wait_for("Key:");
+        // F3, as xterm sends it.
+        s.terminal.write(b"c\x1bOR").unwrap();
+        s.wait_for("<103>");
+        assert_eq!(s.end(), End::Code(4), "{what}: {:?}", s.text());
     }
 }
