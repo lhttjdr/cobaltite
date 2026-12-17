@@ -1,0 +1,8 @@
+id: HRLHLHPDF305IMG
+page: HRLHLHPDF303 作業場所節
+versions: 5.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: {}
+---
+WORKING-STORAGE SECTION "." [ record-description-entry | 77-level-description-entry ] ...

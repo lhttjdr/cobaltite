@@ -39,6 +39,9 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
             (Organization::Print, OpenMode::Input | OpenMode::Both) if f.has_reports => "reading a file with reports",
             (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
             (Organization::Lines, OpenMode::Both) if !rewrites_lines => "I-O for a file which is LINE SEQUENTIAL",
+            // "Printer sequential files should not be opened for INPUT or I/O" (fhorgs of Net Express 3.1).
+            (Organization::LineAdvancing, OpenMode::Input | OpenMode::Both) => "reading a line advancing file, which is for a printer",
+            (Organization::LineAdvancing, _) if matches!(operation, Operation::SortGiving { .. }) => "GIVING for a line advancing file",
             _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
                 "EXTEND if the ACCESS MODE is not SEQUENTIAL"
             }
@@ -99,7 +102,7 @@ impl Lowerer<'_> {
             let has_rest = |f: &File| match self.rules.rest_of_area {
                 RestOfArea::Spaces => false,
                 RestOfArea::Kept => f.smallest != f.record.size,
-                RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print),
+                RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing),
             };
             if let Some(f) = file.as_mut().filter(|f| !f.is_for_sort && has_rest(f)) {
                 f.length_read = Some(self.counter("(length of the record)", 9));
@@ -241,6 +244,11 @@ impl Lowerer<'_> {
         if settings.sequential_lines && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             self.needs("run.files.line-sequential", select)?;
             organization = Organization::Lines;
+        }
+        // SEQUENTIAL"ADVANCING" of Micro Focus: a sequential file, told so or not, is a line advancing file
+        // (HRCDRHCDIR5X), as LINE ADVANCING FILE makes it (HRLHLHPDF209).
+        if settings.sequential_advancing && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+            organization = Organization::LineAdvancing;
         }
         // With RM the statuses are "mapped onto their RM equivalents" (lhdrmf01 of Net Express 5.0). The table
         // of those (fhscod of Server Express 1.0 and 2.0) is for CONVERTSTATUS"rmstat", which needs NOANS85
@@ -386,6 +394,17 @@ impl Lowerer<'_> {
             return unsupported(select);
         }
         let external = self.external_name(id);
+        if organization == Organization::LineAdvancing {
+            let what = match () {
+                _ if linage.is_some() => Some("LINAGE"),
+                _ if description.has_child("reportClause") => Some("REPORT"),
+                _ if self.program.settings.has_control_byte => Some("NOADV"),
+                _ => None,
+            };
+            if let Some(what) = what {
+                return error(description, format!("not supported: {what} for {name}, which SEQUENTIAL\"ADVANCING\" makes a line advancing file, as no page tells what they do together"));
+            }
+        }
         if linage.is_some() {
             let is_lines = organization == Organization::Lines && !self.rules.pages_have_whole_lines;
             if keyed.is_some() || is_lines {
@@ -959,7 +978,9 @@ impl Lowerer<'_> {
             if f.keyed.is_some() {
                 return error(s, format!("ADVANCING is not possible for {}", f.name));
             }
-            f.organization = Organization::Print;
+            if f.organization != Organization::LineAdvancing {
+                f.organization = Organization::Print;
+            }
         }
         self.debug_record(s)?;
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);

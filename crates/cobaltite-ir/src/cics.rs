@@ -82,8 +82,10 @@ macro_rules! form {
 
 const COMMANDS: &[Form] = &[
     form!(["ABEND"], Abend, [0x0e, 0x0c], [("ABCODE", Named(4)), ("CANCEL", Bare), ("NODUMP", Bare)], []),
-    // Not ACEE, CWA, TCTUA and TWA, which nothing here describes.
-    form!(["ADDRESS"], Address, [0x02, 0x02], [("COMMAREA", Pointer), ("EIB", Pointer)], []),
+    // Not ACEE, which is of RACF.
+    form!(["ADDRESS"], Address, [0x02, 0x02], [
+        ("COMMAREA", Pointer), ("CWA", Pointer), ("EIB", Pointer), ("TCTUA", Pointer), ("TWA", Pointer),
+    ], []),
     form!(["ASKTIME"], AskTime, [0x10, 0x02], [("ABSTIME", Out)], []),
     form!(["ASSIGN"], Assign, [0x02, 0x08], [
         ("ABCODE", Out), ("ABDUMP", Out), ("ABPROGRAM", Out), ("APPLID", Out), ("CWALENG", Out), ("FACILITY", Out),
@@ -91,6 +93,8 @@ const COMMANDS: &[Form] = &[
         ("SCRNHT", Out), ("SCRNWD", Out), ("STARTCODE", Out), ("SYSID", Out), ("TCTUALENG", Out), ("TWALENG", Out),
         ("USERID", Out), ("USERNAME", Out), ("CHANNEL", Out),
     ], []),
+    // Not SYSID, as there is no other system.
+    form!(["CANCEL"], Cancel, [0x10, 0x0c], [("REQID", Named(8)), ("TRANSID", Named(4))], []),
     form!(["DELAY"], Delay, [0x10, 0x04], [
         ("INTERVAL", Count), ("TIME", Count), ("FOR", Bare), ("UNTIL", Bare), ("HOURS", Count),
         ("MINUTES", Count), ("SECONDS", Count), ("REQID", Named(8)),
@@ -119,7 +123,7 @@ const COMMANDS: &[Form] = &[
         ("USERDATAKEY", Bare), ("CICSDATAKEY", Bare), ("EXECUTABLE", Bare),
     ], ["SET"]),
     form!(["HANDLE", "ABEND"], HandleAbend, [0x0e, 0x0e], [
-        ("ABEND", Bare), ("LABEL", OptLabel), ("CANCEL", Bare), ("RESET", Bare),
+        ("ABEND", Bare), ("LABEL", OptLabel), ("PROGRAM", Named(8)), ("CANCEL", Bare), ("RESET", Bare),
     ], []),
     // The names of keys and conditions are looked for elsewhere.
     form!(["HANDLE", "AID"], HandleAid, [0x02, 0x06], [("AID", Bare)], []),
@@ -129,6 +133,10 @@ const COMMANDS: &[Form] = &[
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("INTO", Bytes), ("SET", Pointer), ("NODATA", Bare), ("FLENGTH", Count),
         ("BYTEOFFSET", Count),
     ], []),
+    // Not ENTRY, which depends on the AMODE of what is loaded.
+    form!(["LOAD"], Load, [0x0e, 0x06], [
+        ("PROGRAM", Named(8)), ("SET", Pointer), ("LENGTH", Out), ("FLENGTH", Out), ("HOLD", Bare),
+    ], ["PROGRAM"]),
     form!(["LINK"], Link, [0x0e, 0x02], [
         ("PROGRAM", Named(8)), ("COMMAREA", Bytes), ("LENGTH", Count), ("DATALENGTH", Count), ("SYNCONRETURN", Bare), ("CHANNEL", Named(16)),
     ], ["PROGRAM"]),
@@ -141,24 +149,25 @@ const COMMANDS: &[Form] = &[
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("FROM", Bytes), ("FLENGTH", Count), ("DATATYPE", Count), ("APPEND", Bare),
     ], ["FROM"]),
     form!(["READ"], Read, [0x06, 0x02], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
         ("UPDATE", Bare), ("EQUAL", Bare), ("GTEQ", Bare), ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare),
         ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READNEXT"], ReadNext, [0x06, 0x0e], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READPREV"], ReadPrevious, [0x06, 0x10], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READQ", "TD"], ReadTd, [0x08, 0x04], [
-        ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare),
-    ], ["QUEUE", "INTO"]),
+        ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NOSUSPEND", Bare),
+    ], ["QUEUE"]),
     form!(["READQ"], ReadTs, [0x0a, 0x04], [
-        ("TS", Bare), ("QUEUE", Named(16)), ("INTO", Bytes), ("LENGTH", Count), ("NUMITEMS", Out), ("ITEM", Count), ("NEXT", Bare),
-    ], ["QUEUE", "INTO"]),
+        ("TS", Bare), ("QUEUE", Named(16)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NUMITEMS", Out), ("ITEM", Count),
+        ("NEXT", Bare),
+    ], ["QUEUE"]),
     form!(["RECEIVE", "MAP"], ReceiveMap, [0x18, 0x02], [
         ("MAP", Named(7)), ("MAPSET", Named(7)), ("INTO", Bytes), ("ASIS", Bare), ("TERMINAL", Bare),
     ], ["MAP"]),
@@ -170,11 +179,12 @@ const COMMANDS: &[Form] = &[
         ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare), ("RRN", Bare),
     ], ["FILE", "RIDFLD"]),
     form!(["RETRIEVE"], Retrieve, [0x10, 0x0a], [
-        ("INTO", Bytes), ("LENGTH", Count), ("RTRANSID", Out), ("RTERMID", Out), ("QUEUE", Out),
+        ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RTRANSID", Out), ("RTERMID", Out), ("QUEUE", Out),
     ], []),
     form!(["RETURN"], Return, [0x0e, 0x08], [
         ("TRANSID", Named(4)), ("COMMAREA", Bytes), ("LENGTH", Count), ("IMMEDIATE", Bare), ("CHANNEL", Named(16)),
     ], []),
+    form!(["RELEASE"], Release, [0x0e, 0x0a], [("PROGRAM", Named(8))], ["PROGRAM"]),
     form!(["REWRITE"], Rewrite, [0x06, 0x06], [
         ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare),
     ], ["FILE", "FROM"]),
@@ -236,7 +246,7 @@ const EITHER: &[&[&str]] = &[
     &["UNCOMMITTED", "CONSISTENT", "REPEATABLE"],
     &["DEFAULT", "ALTERNATE"],
     &["L40", "L64", "L80", "HONEOM"],
-    &["LABEL", "CANCEL", "RESET"],
+    &["LABEL", "PROGRAM", "CANCEL", "RESET"],
     &["USERDATAKEY", "CICSDATAKEY"],
     &["DATA", "DATAPOINTER"],
     &["LENGTH", "BELOW"],
@@ -578,6 +588,30 @@ impl Lowerer<'_> {
         }
         if given("COMMAREA") && given("CHANNEL") {
             return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
+        }
+        if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Read | CicsCommand::ReadNext | CicsCommand::ReadPrevious)
+            && !given("INTO") && !given("SET") {
+            return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
+        }
+        if given("SET") && form.command == CicsCommand::Retrieve {
+            return error(&s, "not supported: EXEC CICS RETRIEVE with SET, as no version of the API reference or of the programming guide of CICS says until when what it addresses stays valid");
+        }
+        if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd) {
+            let length = out.iter().find(|(o, _)| *o == "LENGTH").map(|(_, v)| v);
+            match length {
+                // "If you specify the SET option, the LENGTH must be specified"
+                None if form.command != CicsCommand::ReadTd => return error(&s, format!("EXEC CICS {} needs LENGTH with SET", form.command.name())),
+                Some(_) if form.command == CicsCommand::ReadTd => {
+                    return error(&s, "not supported: EXEC CICS READQ TD with SET and LENGTH, as the API reference only tells what LENGTH is with INTO");
+                }
+                Some(CicsValue::Number(e)) if !matches!(e, Expression::Item(_)) => {
+                    return error(&s, format!("LENGTH of EXEC CICS {} with SET needs an item, which it sets", form.command.name()));
+                }
+                _ => {}
+            }
+        }
+        if form.command == CicsCommand::Cancel && !given("REQID") {
+            return error(&s, "not supported: EXEC CICS CANCEL without REQID, which cancels a POST, and POST is not done here");
         }
         if form.command == CicsCommand::Return && given("CHANNEL") && !given("TRANSID") {
             return error(&s, "not supported: EXEC CICS RETURN with CHANNEL but without TRANSID, which the API reference only has for the next transaction");

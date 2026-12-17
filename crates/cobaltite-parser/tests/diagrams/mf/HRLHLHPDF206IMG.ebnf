@@ -1,0 +1,20 @@
+id: HRLHLHPDF206IMG
+page: HRLHLHPDF209 ファイル管理記述項, format 1 (sequential)
+versions: 6.0-11.0
+place: file-control
+select:
+template: {}.
+note: 4.0 and 5.0 have other bytes, not transcribed yet.
+---
+SELECT [ <MF: [ NOT ]> OPTIONAL ] file-name-1 ASSIGN [ TO ]
+  { [ EXTERNAL | DYNAMIC ] [ { LINE ADVANCING | MULTIPLE { REEL | UNIT } } FILE | DISK | KEYBOARD | DISPLAY | PRINTER | PRINTER-1 ]
+      { external-file-reference | data-name-1 | literal-1 } ...
+  | DISK FROM data-name-1 }
+  [ RESERVE { integer-1 | <OSVS: NO> } [ <OSVS: ALTERNATE> ] { AREA | AREAS } ]
+  [ { ORGANIZATION [ IS ] | <omit ANS85: [ ORGANIZATION [ IS ] ]> } <MF: [ BINARY | RECORD ]> SEQUENTIAL ]
+  [ ACCESS [ MODE ] [ IS ] SEQUENTIAL ]
+  <ISO2002 MF XOPEN: [ LOCK [ MODE ] [ IS ] { { MANUAL | AUTOMATIC } [ [ WITH ] { LOCK ON <ISO2002: [ MULTIPLE ]> { RECORD | RECORDS } | <MF: ROLLBACK> } ] | <MF: EXCLUSIVE> } ]>
+  [ <ANS85: PADDING [ CHARACTER ] [ IS ] { data-name-5 | literal-2 }> ]
+  [ <ANS85: RECORD DELIMITER [ IS ] { STANDARD-1 | character-string }> ]
+  [ [ FILE ] STATUS IS data-name-2 <VSC2: [ data-name-3 ]> ]
+  <ISO2002: [ SHARING WITH { ALL [ OTHER ] | NO [ OTHER ] } ]>

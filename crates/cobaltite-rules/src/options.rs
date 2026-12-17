@@ -234,6 +234,9 @@ pub struct Settings {
     /// SEQUENTIAL"LINE" of Micro Focus, which RM sets: files whose organization is sequential,
     /// told or not, are line sequential (HRCDRHCDIR5X). SEQUENTIAL"RECORD" is its default.
     pub sequential_lines: bool,
+    /// SEQUENTIAL"ADVANCING" of Micro Focus (HRCDRHCDIR5X): a sequential file, told so or not, is a line advancing
+    /// file, as with LINE ADVANCING FILE.
+    pub sequential_advancing: bool,
     /// EXITPROGRAM"GOBACK" of Micro Focus: EXIT PROGRAM is as GOBACK, so that in the main program it
     /// ends the run (GUID-4C982429). EXITPROGRAM"ANSI", its default, goes on there.
     pub exit_program_goes_back: bool,
@@ -440,6 +443,7 @@ enum Effect {
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
     SequentialLines(bool),
+    SequentialAdvancing,
     ExitProgramGoesBack(bool),
     RestrictGoTo(bool),
     InitByType(bool),
@@ -582,6 +586,7 @@ impl Settings {
             rm: None,
             sign_before_rm: None,
             sequential_lines: false,
+            sequential_advancing: false,
             native_ebcdic: false,
             exit_program_goes_back: false,
             restricts_go_to: false,
@@ -853,7 +858,8 @@ impl Settings {
             Effect::RuntimeEncoding(encoding) => self.runtime_encoding = Some(encoding),
             Effect::TabStop(stop) => self.tab_stop = Some(stop),
             Effect::ReportLine(length) => self.report_line = length,
-            Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
+            Effect::SequentialLines(are_lines) => (self.sequential_lines, self.sequential_advancing) = (are_lines, false),
+            Effect::SequentialAdvancing => (self.sequential_lines, self.sequential_advancing) = (false, true),
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
@@ -2026,7 +2032,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOAUTOLOCK" | "NOWRITELOCK" | "NOFILESHARE" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
-        ("SEQUENTIAL", Some("ADVANCING" | "ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their names"),
+        ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
+        // The books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 have
+        // only "ANSI-conforming RECORD SEQUENTIAL", and no book of file handling here tells more.
+        ("SEQUENTIAL", Some("ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their name"),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
@@ -2277,6 +2286,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // How b"" literals are taken, as numbers or as booleans (GUID-9B910ADC), matters
         // not, as they are refused for Micro Focus in any case.
         ("BINLIT", Some("NUMERIC" | "BOOLEAN")) => Effect::None,
+        // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
+        // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3", which counts only for DBCS items, refused for
+        // Micro Focus in any case; without a level it is XOPEN"4" (HRCDRHCDIR7E).
+        ("XOPEN", None | Some("3" | "4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
+        ("XOPEN", _) => Refused("as its level is 3 or 4 (HRCDRHCDIR7E)"),
+        // The grammars take its words, see `WordDirectives` in cobaltite-grammars.
+        ("DG", _) if is_plain => Refused("as what it changes for Data General Interactive COBOL 1.3, such as the switches A to Z and the locks of files (HRLHLHDDGI01), is not done here"),
+        ("DG", _) => Refused("as it has no parameter (HRCDRHCDIR2O)"),
+        // National items are refused for Micro Focus in any case, see `needs_national` in cobaltite-ir, so
+        // their byte order changes nothing (HRCDRHCDIR8B).
+        ("UNICODE", Some("PORTABLE")) => Effect::None,
+        ("SPZERO", _) if is_plain => Refused("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"),
+        // The grammar takes a comment entry after the program name with it, and AS and the attributes without
+        // it (HRCDRHCDIR94, HRLHLHPDFX02), see `WordDirectives` in cobaltite-grammars.
+        ("PROGIDCOMMENT", _) if is_plain => Effect::None,
+        ("ASSIGNPRINTER", _) => Refused("as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)"),
+        ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
         ("PCOMP", _) => Refused("as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"),
         ("XMLGEN", _) => Refused("as no XML model file is written for the XML Extensions here (GUID-50F7918A)"),
@@ -2929,5 +2955,59 @@ mod tests {
         let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS NOODOOSVS".into()), Place::BeforeAll);
         assert_eq!(all.len(), 1, "{all:?}");
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOODOOSVS".into()), Place::BeforeAll), [""; 0]);
+    }
+
+    /// The directives whose pages compatibility.md cites: what each does here, or why it is refused.
+    #[test]
+    fn micro_focus_directive_pages() {
+        let mf = |line: &str| refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+        let set = |line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            s
+        };
+        let refused = |line: &str, why: &str| {
+            let all = mf(line);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}")) && all[0].contains(why), "{line}: {all:?}");
+        };
+        // HRCDRHCDIR1E: ASSIGN-PRINTER; its default changes nothing.
+        refused("ASSIGN-PRINTER", "ASSIGN TO PRINTER without a file name");
+        refused("ASSIGN-PRINTER\"LPT1\"", "(HRCDRHCDIR1E)");
+        assert_eq!(mf("NOASSIGN-PRINTER"), [""; 0]);
+        // HRCDRHCDIR37: FILETYPE, of which only the default is taken; neither its "11", the mainframe
+        // print files, nor ASSIGN-PRINTER (HRCDRHCDIR1E) tell which files FDCLEAR"3" clears.
+        for other in ["FILETYPE\"11\"", "FILETYPE\"3\"", "FILETYPE\"21\""] {
+            refused(other, "(HRCDRHCDIR37)");
+        }
+        assert_eq!(mf("FILETYPE\"0\""), [""; 0]);
+        refused("FDCLEAR\"3\"", "which files are print files");
+        // HRCDRHCDIR2O: DG has no parameter; what it changes (HRLHLHDDGI01) is not done here.
+        refused("DG", "Data General Interactive COBOL 1.3");
+        refused("DG\"1\"", "as it has no parameter (HRCDRHCDIR2O)");
+        assert_eq!(mf("NODG"), [""; 0]);
+        // HRCDRHCDIR64: SPZERO is no default; spaces in a numeric item stay wrong data.
+        refused("SPZERO", "(HRCDRHCDIR64)");
+        assert_eq!(mf("NOSPZERO"), [""; 0]);
+        // HRCDRHCDIR73: the page of TRUNC has neither ACU nor CHECKDIV"ILZERO", which only the notes of
+        // 12.0 tell; TRUNC"ACU" is what DIALECT"ACU" sets (GUID-04C1CFF2).
+        let acu = set("TRUNC\"ACU\"");
+        assert_eq!(acu.rules.run.cuts_comp_5_moves, Some(true));
+        refused("CHECKDIV\"ILZERO\"", "release notes of 12.0");
+        refused("TRUNC\"XYZ\"", "");
+        // HRCDRHCDIR7E: XOPEN, at its levels 3 and 4 and without one, sets RTNCODE-SIZE"4" at once.
+        for line in ["XOPEN", "XOPEN\"3\"", "XOPEN\"4\"", "RTNCODE-SIZE\"2\" XOPEN"] {
+            assert_eq!(set(line).rules.run.return_code, Some(crate::ReturnCode::Integer9), "{line}");
+        }
+        assert_eq!(set("XOPEN RTNCODE-SIZE\"2\"").rules.run.return_code, Some(crate::ReturnCode::Binary4));
+        assert_eq!(set("NOXOPEN").rules.run.return_code, Settings::new(Rules::of(Dialect::MicroFocus)).rules.run.return_code);
+        refused("XOPEN\"5\"", "as its level is 3 or 4 (HRCDRHCDIR7E)");
+        // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
+        assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
+        refused("UNICODE\"UTF8\"", "");
+        // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
+        assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
+        // HRCDRHCDIR94: PROGID-COMMENT, a comment entry after the program name, which the grammar does.
+        assert_eq!(mf("PROGID-COMMENT NOPROGID-COMMENT"), [""; 0]);
+        refused("PROGID-COMMENT\"1\"", "");
     }
 }

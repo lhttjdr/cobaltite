@@ -1339,7 +1339,8 @@ fn json_of_micro_focus() {
         at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
     }
     at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
-    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
+    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md;
+    // their byte order, UNICODE (HRCDRHCDIR8B), so changes nothing.
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
 }
 
@@ -1658,6 +1659,9 @@ fn size_of_return_code() {
     assert_eq!(execute("RTNCODESIZE\"2\""), "CUT\n");
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODESIZE\"4\""), "ALL\n");
     assert_eq!(execute("RTNCODESIZE\"2\" NOTRUNC"), "ALL\n");
+    // XOPEN sets RTNCODE-SIZE"4" at once (HRCDRHCDIR7E).
+    assert_eq!(execute("RTNCODESIZE\"2\" XOPEN"), "ALL\n");
+    assert_eq!(execute("XOPEN RTNCODESIZE\"2\""), "CUT\n");
     // RTNCODE-TYPE"COMP5" (GUID-A34A0AD2): COMP-5 holds what its 2 bytes do, before or after the size.
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODETYPE\"COMP5\""), "ALL\n");
     assert_eq!(execute("RTNCODE-TYPE\"COMP5\" RTNCODESIZE\"2\""), "ALL\n");
@@ -2329,4 +2333,132 @@ fn tab_stops() {
     assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", literal), config(), None)), "A\tB\n");
     // With NO-SOURCETABSTOP a tab is one column: the star after five spaces and a tab is in column 7.
     assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
+}
+
+/// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in
+/// HRLHLHPDF209), as fhorgs of Net Express 3.1 has it: a carriage return when it is opened, each record without its
+/// spaces at the end and with a carriage return after it, line feeds or a form feed before or after, by default AFTER
+/// ADVANCING 1 LINE. It cannot be read. SEQUENTIAL"ANSI" is refused, as no page tells more than its name.
+#[test]
+fn sequential_advancing() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-advancing", std::process::id()));
+    let source = |set: &str, procedure: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let write = "OPEN OUTPUT F MOVE 'AB' TO R WRITE R MOVE 'C' TO R WRITE R AFTER 2 MOVE ' D' TO R WRITE R BEFORE 1\n\
+                 MOVE 'E' TO R WRITE R AFTER PAGE WRITE R BEFORE PAGE WRITE R AFTER 0 CLOSE F\n\
+                 OPEN EXTEND F MOVE 'F' TO R WRITE R CLOSE F.";
+    run(&lowered_source(&source("SEQUENTIAL\"ADVANCING\"", write)).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"\r\nAB\r\n\nC\r D\r\n\x0CE\rE\r\x0CE\r\r\nF\r");
+    // SEQUENTIAL"LINE" and SEQUENTIAL"RECORD" after it count.
+    run(&lowered_source(&source("SEQUENTIAL\"ADVANCING\" SEQUENTIAL\"RECORD\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.")).unwrap(), &mut Vec::new(), &mut Vec::new())
+        .map(|_| ())
+        .unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"AB  ");
+    for (procedure, why) in [
+        ("OPEN INPUT F CLOSE F.", "not supported: reading a line advancing file, which is for a printer"),
+        ("OPEN I-O F CLOSE F.", "not supported: reading a line advancing file, which is for a printer"),
+    ] {
+        let errors = lowered_source(&source("SEQUENTIAL\"ADVANCING\"", procedure)).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    }
+    let linage = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F CLOSE F.").replace("FD F.", "FD F LINAGE 10.");
+    let errors = lowered_source(&linage).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: LINAGE for F, which SEQUENTIAL\"ADVANCING\" makes a line advancing file")), "{errors:?}");
+    // Not for a file which is told to be another.
+    let lines = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.").replace("ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL");
+    run(&lowered_source(&lines).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"AB\n");
+}
+
+/// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): spaces in a
+/// numeric item end the program as other wrong characters do, and SPZERO itself is refused.
+/// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it (the
+/// parser reports it without, see `flags_of_micro_focus_on_comment_after_program_name`). XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
+/// (HRCDRHCDIR2O) is refused, as what it changes (HRLHLHDDGI01) is not done here.
+#[test]
+fn directive_pages() {
+    let data = "01 X PIC X(3) VALUE \"1 2\".\n01 N REDEFINES X PIC 9(3).\n01 M PIC 9(3).";
+    let numbers = |set: &str| lowered_as(&fixed(set, data, "    MOVE N TO M\n    DISPLAY M"), SourceFormat::FIXED, None);
+    let ended = "N does not have a valid number in it, but X\"312032\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(shown(numbers("")), ended);
+    assert_eq!(shown(numbers("NOSPZERO")), ended);
+    assert!(numbers("SPZERO").unwrap_err()[0].ends_with("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"));
+    let commented = |set: &str| {
+        let source = fixed(set, "01 A PIC X VALUE \"A\".", "    DISPLAY A").replace("PROGRAM-ID. T.", "PROGRAM-ID. T. THIS IS A COMMENT.");
+        lowered_as(&source, SourceFormat::FIXED, None)
+    };
+    for set in ["", " XOPEN", " XOPEN\"3\"", " UNICODE\"PORTABLE\""] {
+        assert_eq!(shown(commented(&format!("PROGID-COMMENT{set}"))), "A\n", "{set}");
+    }
+    assert!(commented("PROGID-COMMENT DG").unwrap_err()[0].contains("(HRLHLHDDGI01), is not done here"));
+}
+
+/// COMP-5 (HRLHLHCLANU943; HRCDRHCDIR20 with COMP-5"2", the default) holds what its bytes hold:
+/// a negative number in an unsigned one is kept as the complement of two, and the size error is
+/// by the digits of the picture (the rule run.comp-5 = "wraps" of MF-run.toml).
+#[test]
+fn comp_5_wraps() {
+    let data = "01 C PIC 9(2) COMP-5 VALUE 99.\n01 X REDEFINES C PIC X.";
+    check(data, "ADD 1 TO C ON SIZE ERROR DISPLAY 'SE' END-ADD DISPLAY C.", "SE\n099\n");
+    check(data, "COMPUTE C = 0 - 1 IF X = X'FF' DISPLAY 'FF' END-IF.", "FF\n");
+}
+
+/// A MOVE to COMP-5 stores the number as other statements do (the rule run.comp-5-moves =
+/// "as-others" of MF-run.toml): TRUNC"ANSI", the default (HRCDRHCDIR73), is not for COMP-5
+/// (HRLHLHCLANU943); only TRUNC"ACU" cuts it to its picture, see `truncation_of_acu`.
+#[test]
+fn comp_5_moves() {
+    let data = "01 C PIC 9(2) COMP-5 VALUE 0.";
+    check(data, "MOVE 123 TO C DISPLAY C.", "123\n");
+    check(data, "COMPUTE C = 123 DISPLAY C.", "123\n");
+}
+
+/// The figurative constant QUOTE is a quotation mark (the rule run.quote = "quotation-mark" of
+/// MF-run.toml): DIALECT"MF" has QUOTE (HRCDRHCDIRB7, HRCDRHCDIR5E; cyadir of Server Express 4.0
+/// SP2: NOAPOST and QUOTE); APOST makes it an apostrophe (HRCDRHCDIR19).
+#[test]
+fn quote_of_micro_focus() {
+    check("", "DISPLAY QUOTE.", "\"\n");
+    let apost = shown(lowered_as(&fixed("APOST", "", "DISPLAY QUOTE"), SourceFormat::FIXED, None));
+    assert_eq!(apost, "'\n");
+}
+
+/// INTDATE"ANSI", the default (HRCDRHCDIR3S): day 1 of INTEGER-OF-DATE is 1 January 1601 (the rule
+/// run.integer-dates = "ansi" of MF-run.toml); INTDATE"LILIAN" makes it 15 October 1582, so 1 January 1601
+/// is day 6654 then. 未定: whether the argument can then be before 1601, which INTEGER-OF-DATE does not
+/// allow (HRLHLHPDF70L: "YYYY ... 1601 以上"), while HRCDRHCDIR3S gives day 1 in 1582; such an argument
+/// ends the program, as it does without INTDATE"LILIAN".
+#[test]
+fn integer_dates() {
+    let data = "01 N PIC 9(7).";
+    check(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(16010101) DISPLAY N.", "0000001\n");
+    let lilian = |date: &str| {
+        let procedure = format!("COMPUTE N = FUNCTION INTEGER-OF-DATE({date}) DISPLAY N");
+        shown(lowered_as(&fixed("INTDATE\"LILIAN\"", data, &procedure), SourceFormat::FIXED, None))
+    };
+    assert_eq!(lilian("16010101"), "0006654\n");
+    assert_eq!(lilian("15821015"), "15821015 is not a valid argument of the function");
+}
+
+/// NOCOMS85, the default (HRCDRHCDIRB7): there is no communication module, which Visual COBOL 8.0
+/// does not support any more (COBCH1895), so a program with a CD is not executed (the rule
+/// run.communication = "none" of MF-run.toml).
+#[test]
+fn no_communication() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD CI FOR INPUT.\n\
+                  01 CI-REC PIC X(87).\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let errors = lowered_source(source).unwrap_err();
+    assert!(!errors.is_empty());
 }

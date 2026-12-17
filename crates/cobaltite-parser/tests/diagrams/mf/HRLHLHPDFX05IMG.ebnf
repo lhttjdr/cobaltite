@@ -1,0 +1,18 @@
+id: HRLHLHPDFX05IMG
+page: HRLHLHPDFX02 プログラム名段落, format 1
+versions: 5.0-11.0
+place: source
+template: $SET PROGID-COMMENT
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: format 1 is assumed with PROGID-COMMENT (HRLHLHPDFX02).
+---
+PROGRAM-ID "." program-name-1 [ <MF: comment-entry> ] "."

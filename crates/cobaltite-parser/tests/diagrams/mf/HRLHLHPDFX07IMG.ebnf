@@ -1,0 +1,17 @@
+id: HRLHLHPDFX07IMG
+page: HRLHLHPDFX09 翻訳日付段落
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+---
+DATE-COMPILED "." [ comment-entry ] ...

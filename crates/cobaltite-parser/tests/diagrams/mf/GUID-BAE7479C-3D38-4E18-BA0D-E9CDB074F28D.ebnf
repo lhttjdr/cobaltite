@@ -1,0 +1,39 @@
+id: GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D
+page: HRLHLHPDF402 データ記述項の骨組み, format 1
+versions: 3.0-11.0
+place: working-storage
+template: 01 G1.
+template: 05 DN2 PIC X.
+template: {}.
+note: the name has two alternatives: left out or not, boxed ANS85, and the same words boxed OSVS ISO2002. The second takes no sentence the first does not; the first, as it boxes only leaving them out, is transcribed.
+known: 05 CLS1 | FLAG"ANS74" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"ANS85" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"COBOL370" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"OS390" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"ENTCOBOL" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"ISO2002" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ANS74" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ANS85" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"COBOL370" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"OS390" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ENTCOBOL" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ISO2002" flagged | the same words as data-name-1 with no clause
+---
+level-number <omit ANS85: [ data-name-1 | FILLER ]>
+[ REDEFINES data-name-2 ]
+<ANS85: [ IS EXTERNAL <MF: [ BY literal-1 ]> ] [ IS GLOBAL ]>
+<MF: [ IS TYPEDEF ] [ IS THREAD-LOCAL ]>
+[ { PICTURE | PIC } IS character-string ]
+[ USAGE IS usage-clause ]
+[ OCCURS occurs-clause ]
+[ [ SIGN IS ] { LEADING | TRAILING } [ SEPARATE CHARACTER ] ]
+[ VALUE IS literal-1 ]
+<ISO2002 MF: [ { { VALUE IS | VALUES ARE }
+                 { { literal-6 } ... FROM "(" { subscript-1 } ... ")" [ TO "(" { subscript-2 } ... ")" ] } ... } ... ]>
+[ { SYNCHRONIZED | SYNC } [ LEFT | RIGHT ] ]
+[ { JUSTIFIED | JUST } RIGHT ]
+[ BLANK WHEN { ZERO | <OSVS VSC2 MF: { ZEROES | ZEROS }> } ]
+[ ANY LENGTH ]
+<ISO2002: [ PROPERTY [ WITH NO { GET | SET } ] ]>
+<NET JVM: [ class-name-1 ] [ PUBLIC ] [ PRIVATE ] [ PROTECTED ] [ INTERNAL ]
+          [ { CUSTOM-ATTRIBUTE IS class-name-1 [ "(" { parameter-1 } ... ")" ] } ... ]>

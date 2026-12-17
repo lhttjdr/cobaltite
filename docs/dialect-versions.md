@@ -18,9 +18,10 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   and headers of sections and paragraphs without a period. `$SET` reads `VSC2(2)` as
   `VSC2"2"`, as parentheses can take the place of quotes (HRCDRHCDIR0X).
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`, `MF-DOSVS.txt`, `MF-VSC2.txt`, `MF-COBOL370.txt`,
-  `MF-ENTCOBOL.txt`, `MF-MVS.txt`, `MF-OS390.txt`, `MF-SAA.txt`, `MF-ISO2002.txt`, `MF-BS2000.txt`, `MF-XOPEN.txt`, `MF-MS.txt`, `MF-DG.txt`: what these
+  `MF-ENTCOBOL.txt`, `MF-MVS.txt`, `MF-OS390.txt`, `MF-SAA.txt`, `MF-ISO2002.txt`, `MF-BS2000.txt`, `MF-XOPEN.txt`, `MF-MS.txt`: what these
   directives reserve, from the table of Visual COBOL 8.0 (`WORD 1 2` for the levels of VSC2, COBOL370, SAA and MS;
-  `C370,(2)` of `RETURNING`, in all versions, is read as `C370(2)`).
+  `C370,(2)` of `RETURNING`, in all versions, is read as `C370(2)`). Its column `DG` is not taken, as `DG` reserves
+  no words (see compatibility.md).
   `MF-ANS85.txt` and `MF-ANS74.txt` are its columns `85` (directive ANS85) and `74` (no directive). They
   count at every level, as the level (`MF"n"`) only changes the words of Micro Focus itself (HRCDRHCDIR4E) and
   ANS85 is on by default (HRCDRHCDIR18): so `BINARY`, which `MF.txt` has from level 7, is reserved from level 1.
@@ -28,7 +29,8 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   `"ANS85"` set, only they count. With `NOMF` or `NOANS85`, strict mode reports keywords which are no
   longer reserved, as syntax which needs a word is only there where it is reserved. Not in `EXEC ... END-EXEC`: its text can be
   anything without `END-EXEC`, and goes to the preprocessor or another component (HRLHLHPDF905). All these files leave out
-  `CHAR-VARYING`, the name of an SQL type, as `MF.txt` does. To make them again, take the rows of the first
+  `CHAR-VARYING`, the name of an SQL type; `MF.txt` has it, with the other names of SQL types, at levels 13 to 20
+  only (below). To make them again, take the rows of the first
   table of `HRLHLHARES01U005.html`: the first cell is the word (without the `[ ]` of `[EVALUATE]` and the
   number of `1. SELF`), then come the columns MF, 74, 85, I2, XO, SAA, OS, DVS, VS, C370, MVS, RM, MS, DG,
   BS, OS390, ENT, MGD and ACU; `...` is an empty cell.
@@ -106,7 +108,7 @@ What we have of these is in the table of [compatibility.md](compatibility.md#dia
 | --- | --- | --- |
 | ISO | draft of the standard of 2014 with its list of changes; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2023: only published lists of new features, no reserved words |
 | IBM | Enterprise COBOL language references 4.2, 5.2, 6.1 to 6.4, and the migration guide of 6.4 | 5.1 only by lists of changes. What a PTF added counts as there from the start of its version |
-| Micro Focus | tables of reserved and of context-sensitive words of Net Express 6.0 (`lhares01.htm`), Server Express 4.0 and Visual COBOL 2.1 to 11.0, with the level of `MFLEVEL` for each; release notes | – |
+| Micro Focus | tables of reserved and of context-sensitive words, with the level of `MFLEVEL` for each, of Object COBOL 4.1, Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1, Server Express 2.0 and 4.0 SP2, Enterprise Developer 2.1 to 2.3 and Visual COBOL and Enterprise Developer 3.0 to 11.0; release notes | the tables of the products of levels 1 to 9 and 13 to 15 |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | functions and reserved words, which are in another book; GnuCOBOL 3.2 with `-std=acu` knows some of the words, but that is no evidence |
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
@@ -197,10 +199,35 @@ and "Significant Changes in Release 12.0" (page 105):
 
 So there is no version 12.0 here: as for 10.0 and 11.0, the words are those of level 22.
 
-Words which Micro Focus calls context-sensitive are names elsewhere, so they are not in the
-list, though the tables up to 5.0 have them among the reserved words, too. A few became
-context-sensitive later: the table of 6.0 has moved `PARSE`, `ENCODING` and others, that of 2.3
-`NAME`. `TRANSACTION` is gone since 3.0.
+The words of each level of `MF.txt` are those of the table of the product nearest to that level
+(checked 2026-12-17): Object COBOL 4.1 for levels 1 to 10, Net Express 3.0 for 11, Net Express 4.0 for 12,
+Enterprise Developer 2.2 for 13 to 17 (2.1 has the same table) and 2.3 for 18, whose default is `MF"18"`,
+Visual COBOL 3.0 for 19, 5.0 for 20, 6.0 for 21 and 8.0 for 22. The tables of 2.1 to 2.3 have levels up to
+`MF15` only, which 16 to 18 take. Later tables date words back to levels whose own products did not
+reserve them: 3.0 gives `JOINING`, `DISJOINING`, `PREFIXING` and `SUFFIXING` the level 13, `BIT`, `BOOLEAN`
+and `GROUP-USAGE` 14, the words of XML 16, `DATE-AND-TIME` and `DAY-AND-TIME` 17 and `ATTRIBUTE` 18, which
+2.1 to 2.3 do not reserve, so they come with 19 here; 6.0 gives `JSON-CODE` and `JSON-STATUS` 19 and 20, which
+3.0 and 5.0 do not have. Enterprise Developer 3.0 has no `JSON`, `END-JSON`, `ALLOCATE` and `FREE` in its
+table, though its pages have the statements (`JSON GENERATE`, `ALLOCATE`) and Visual COBOL 3.0 and
+Enterprise Developer 4.0, of the same level, reserve them: its table is taken as incomplete. The table of
+2.2 writes `NCHAR` "N CHAR", where `NCHAR` sorts. Words which a table calls context-sensitive are names
+elsewhere, so they are not in the list, though the tables of 2.1 to 5.0 have them among the reserved words,
+too; Object COBOL 4.1 has no such table and reserves the words of screens (`AUTO`, `BELL`, `REQUIRED` and
+the others), Net Express 3.0 has them only in their syntax, and only Net Express 4.0 reserves `RECURSIVE`.
+A few became context-sensitive later: 2.3 has moved `NAME`, 6.0 `PARSE`, `ENCODING` and others, and the names
+of SQL types (`BLOB`, `CHAR`, `SQL`, ...), which 2.1 to 5.0 reserve from level 1 for every dialect. Its table
+still gives `CHAR-VARYING` to every dialect, also to the standards of 1974 and 1985, which do not reserve it,
+but it is an SQL type as the others are (GUID-4F4D6B22 of 11.0: `SQL [TYPE] [IS] CHAR-VARYING(n)`,
+OpenESQL only) and the only one which the context tables of 6.0 to 11.0 leave out: so it is taken as a
+mistake, and from level 21 on `CHAR-VARYING` is a name. `TRANSACTION` is gone since 3.0. Up to level 12 the
+words of object orientation are only reserved with the directive `MF-OO` (`MFOO`; "MF-OO sets MF
+immediately", default NOMF-OO, cyadir of Object COBOL 4.1), which `MF-OO.txt` lists: 16 in the table of
+Object COBOL 4.1, 17 in that of Net Express 3.0 and 14 in that of 4.0; 2.1 to 2.3 reserve them by level. At
+level 12 the tables of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP2 differ from that of
+4.0: they reserve those words without `MF-OO`, the names of SQL types, `END-XML`, `EXTERNAL-FORM`,
+`FUNCTION-POINTER`, `GET`, `IMPLEMENTS` and `NESTED`, and not `FORMAT` and `RECURSIVE`; one level cannot
+follow both. Tests: `versions_of_reserved_words`, `micro_focus_words_by_the_nearest_table` and
+`micro_focus_object_orientation_directive` in `crates/cobaltite-parser/tests/dialects.rs`.
 
 A word which the dialect does not reserve, though other dialects start syntax with it, is a name where
 the source defines it as one, so that syntax is not looked for: names of data, files and indexes, and
