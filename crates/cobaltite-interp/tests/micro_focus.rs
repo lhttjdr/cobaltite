@@ -2170,3 +2170,50 @@ fn declare_directive() {
     assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
     assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
 }
+
+/// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in
+/// HRLHLHPDF209), as fhorgs of Net Express 3.1 has it: a carriage return when it is opened, each record without its
+/// spaces at the end and with a carriage return after it, line feeds or a form feed before or after, by default AFTER
+/// ADVANCING 1 LINE. It cannot be read. SEQUENTIAL"ANSI" is refused, as no page tells more than its name.
+#[test]
+fn sequential_advancing() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-advancing", std::process::id()));
+    let source = |set: &str, procedure: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let write = "OPEN OUTPUT F MOVE 'AB' TO R WRITE R MOVE 'C' TO R WRITE R AFTER 2 MOVE ' D' TO R WRITE R BEFORE 1\n\
+                 MOVE 'E' TO R WRITE R AFTER PAGE WRITE R BEFORE PAGE WRITE R AFTER 0 CLOSE F\n\
+                 OPEN EXTEND F MOVE 'F' TO R WRITE R CLOSE F.";
+    run(&lowered_source(&source("SEQUENTIAL\"ADVANCING\"", write)).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"\r\nAB\r\n\nC\r D\r\n\x0CE\rE\r\x0CE\r\r\nF\r");
+    // SEQUENTIAL"LINE" and SEQUENTIAL"RECORD" after it count.
+    run(&lowered_source(&source("SEQUENTIAL\"ADVANCING\" SEQUENTIAL\"RECORD\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.")).unwrap(), &mut Vec::new(), &mut Vec::new())
+        .map(|_| ())
+        .unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"AB  ");
+    for (procedure, why) in [
+        ("OPEN INPUT F CLOSE F.", "not supported: reading a line advancing file, which is for a printer"),
+        ("OPEN I-O F CLOSE F.", "not supported: reading a line advancing file, which is for a printer"),
+    ] {
+        let errors = lowered_source(&source("SEQUENTIAL\"ADVANCING\"", procedure)).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    }
+    let linage = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F CLOSE F.").replace("FD F.", "FD F LINAGE 10.");
+    let errors = lowered_source(&linage).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: LINAGE for F, which SEQUENTIAL\"ADVANCING\" makes a line advancing file")), "{errors:?}");
+    // Not for a file which is told to be another.
+    let lines = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.").replace("ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL");
+    run(&lowered_source(&lines).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"AB\n");
+}

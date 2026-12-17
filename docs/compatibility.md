@@ -2048,6 +2048,16 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   tab or at the end of a line is not supported: a program with it is not executed.
   With `NONULL-ESCAPE` x"00" is a character as others, as for the other dialects. Both directives, and `EOF-1A`,
   can be anywhere, also from outside the source.
+- `SEQUENTIAL"ADVANCING"` of Micro Focus (HRCDRHCDIR5X) makes files whose organization is sequential, told or not,
+  line advancing files, as `LINE ADVANCING FILE` does (HRLHLHPDF209), which are for a printer. Their format is that
+  of printer sequential files in fhorgs of Net Express 3.1: `OPEN` writes a carriage return, and `WRITE` the record
+  without its spaces at the end and a carriage return after it, with line feeds, or a form feed for `PAGE`, before
+  it for `AFTER` and after it for `BEFORE`; without `ADVANCING` it is `AFTER ADVANCING 1 LINE` (HRLHLHPDF209).
+  `OPEN INPUT` and `I-O` are refused, as such files "should not be opened for INPUT or I/O", and so are `GIVING`,
+  `LINAGE`, `REPORT` and `NOADV` for them, as no page tells what they do together. `SEQUENTIAL"ANSI"` is refused:
+  the books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 call it no
+  more than "ANSI-conforming RECORD SEQUENTIAL", and neither the books of file handling here nor the web (searched
+  for that phrase and for `SEQUENTIAL"ANSI"`, 2026-12-17) tell more.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the
   byte `n`, 0 to 254, as it is, whatever the character set of the data: the page names `DEFAULTBYTE"64"` for a space

@@ -27,6 +27,10 @@ pub enum Organization {
     Lines,
     /// What WRITE ... ADVANCING makes: lines and pages for a printer.
     Print,
+    /// A line advancing file of Micro Focus, for a printer (LINE ADVANCING FILE in HRLHLHPDF209; the format in fhorgs of
+    /// Net Express 3.1): it starts with a carriage return, and each record ends with one, without the spaces at its
+    /// end. ADVANCING puts line feeds or a form feed before or after it, by default one line feed before.
+    LineAdvancing,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -325,14 +329,19 @@ impl SequentialFile {
                 }
             }
         }
-        let stream = match mode {
+        let mut stream = match mode {
             OpenMode::Input => Stream::Reader(BufReader::new(file)),
             OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(file)),
             OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(file)),
             // Records are replaced in place, which lines cannot be but by GnuCOBOL and Micro Focus.
-            OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print) => return *b"37",
+            OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => return *b"37",
             OpenMode::Both => Stream::Both(file),
         };
+        if let (Organization::LineAdvancing, Stream::Writer(w)) = (self.organization, &mut stream) {
+            if w.write_all(b"\r").is_err() {
+                return FAILED;
+            }
+        }
         // Reports go on with a page of their own.
         self.open = Some(Open { is_new: mode != OpenMode::Extend, headed, ..Open::new(stream) });
         // GnuCOBOL says it for new files with lines as well.
@@ -375,7 +384,7 @@ impl SequentialFile {
                 return AT_END;
             }
             // Lines end at once.
-            Stream::Directory if matches!(self.organization, Organization::Lines | Organization::Print) => {
+            Stream::Directory if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => {
                 open.at_end = true;
                 return AT_END;
             }
@@ -413,7 +422,7 @@ impl SequentialFile {
                 }
                 return status;
             }
-            Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print) => {
+            Stream::Reader(r) if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => {
                 return match line(r, record, length) {
                     Ok(Some(OK)) if self.rules.has_gnucobol_statuses && record.iter().any(|b| is_control(*b)) => HAS_CONTROL,
                     Ok(Some(s)) => s,
@@ -497,7 +506,7 @@ impl SequentialFile {
     /// With `CHARSET"EBCDIC"`, records of text files and printers are written in ASCII (8.11.1
     /// of prnals), and read in it.
     fn is_converted(&self) -> bool {
-        charset::ebcdic() && matches!(self.organization, Organization::Lines | Organization::Print)
+        charset::ebcdic() && matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing)
     }
 
     /// A record as it is written, see [`SequentialFile::is_converted`].
@@ -549,6 +558,16 @@ impl SequentialFile {
                 };
                 *in_line = !before || advance == Advance::Lines(0);
                 status(done)
+            }
+            Organization::LineAdvancing => {
+                let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
+                let moved = match advance {
+                    Advance::Lines(n) => vec![b'\n'; n],
+                    Advance::Page => vec![0x0C],
+                };
+                let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+                let text = [&record[..end], b"\r"].concat();
+                status(w.write_all(&if before { [text, moved].concat() } else { [moved, text].concat() }))
             }
         }
     }

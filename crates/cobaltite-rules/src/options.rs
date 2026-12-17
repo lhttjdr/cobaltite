@@ -200,6 +200,9 @@ pub struct Settings {
     /// SEQUENTIAL"LINE" of Micro Focus, which RM sets: files whose organization is sequential,
     /// told or not, are line sequential (HRCDRHCDIR5X). SEQUENTIAL"RECORD" is its default.
     pub sequential_lines: bool,
+    /// SEQUENTIAL"ADVANCING" of Micro Focus (HRCDRHCDIR5X): a sequential file, told so or not, is a line advancing
+    /// file, as with LINE ADVANCING FILE.
+    pub sequential_advancing: bool,
     /// EXITPROGRAM"GOBACK" of Micro Focus: EXIT PROGRAM is as GOBACK, so that in the main program it
     /// ends the run (GUID-4C982429). EXITPROGRAM"ANSI", its default, goes on there.
     pub exit_program_goes_back: bool,
@@ -400,6 +403,7 @@ enum Effect {
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
     SequentialLines(bool),
+    SequentialAdvancing,
     ExitProgramGoesBack(bool),
     RestrictGoTo(bool),
     InitByType(bool),
@@ -528,6 +532,7 @@ impl Settings {
             rm: None,
             sign_before_rm: None,
             sequential_lines: false,
+            sequential_advancing: false,
             native_ebcdic: false,
             exit_program_goes_back: false,
             restricts_go_to: false,
@@ -766,7 +771,8 @@ impl Settings {
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
             Effect::ReportLine(length) => self.report_line = length,
-            Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
+            Effect::SequentialLines(are_lines) => (self.sequential_lines, self.sequential_advancing) = (are_lines, false),
+            Effect::SequentialAdvancing => (self.sequential_lines, self.sequential_advancing) = (false, true),
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
@@ -1794,7 +1800,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOAUTOLOCK" | "NOWRITELOCK" | "NOFILESHARE" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
-        ("SEQUENTIAL", Some("ADVANCING" | "ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their names"),
+        ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
+        // The books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 have
+        // only "ANSI-conforming RECORD SEQUENTIAL", and no book of file handling here tells more.
+        ("SEQUENTIAL", Some("ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their name"),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
