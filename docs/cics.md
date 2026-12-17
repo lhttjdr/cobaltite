@@ -272,7 +272,8 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   `SEND PAGE RETAIN`, each input as its key and text. `AUTOPAGE` and `NOAUTOPAGE` do nothing, as they are not for
   3270 displays (dfhp4_sendpage). `SEND PAGE` raises `INVREQ` if the disposition changed in the message, or for
   `TRAILER`, which a message of `SEND MAP` only cannot have (dfhp4_sendpage). `PURGE MESSAGE` deletes the message
-  which is being built, with its pages in temporary storage (dfhp4_purgemessage). `SYNCPOINT` ends it, as above.
+  which is being built, with its pages in temporary storage (dfhp4_purgemessage). `SYNCPOINT` ends it, as above. `REQID`
+  is the same on all commands of the message, that of the first, `**` without it, else `IGREQID` (dfhp4_sendmap).
 - Refused: `SET`, which gives the pages in the form of the page buffer of BMS (see [todo](todo.md)), `ACCUM` and
   `PAGING` without the macros of the mapset, `PAGING` without `ACCUM`, as the pages read describe its pages only with
   `ACCUM`; `RETAIN`, `RELEASE`, `OPERPURGE`, `AUTOPAGE` and `NOAUTOPAGE` for a message of `TERMINAL`, as dfhp320

@@ -577,13 +577,13 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `DATE`, `TIME`
    and their delimiters, `DETECTDATE` and `ERRORMAP` (HRDBRHSQLO03 and the pages after it).
 3. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
-   "BMS mapsets"). Open: `SET` of `SEND MAP`, `REQID` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages
-   of CSPG, and
+   "BMS mapsets"). Open: `SET` of `SEND MAP` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages of CSPG,
+   and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
    they count from 0 or 1 (searched dfhp333, dfhp4_assign of 5.3, ASSIGN of CICS TX 11.1, HRRHCAPIAA08); before a map
    is placed they raise `INVREQ`, RESP2 2 (dfhp4_assign). What the pages say:
-   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"); `REQID` is
-     the same on all its commands, else `IGREQID`.
+   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"), which
+     matters for `SEND TEXT ACCUM`.
    - `SET` gives "a list of completed pages" with `RETPAGE`. Micro Focus describes the list (fake TIOA addresses for
      `DFHMFSET`, at most 127 entries, ending in X'FF000000') and the page buffer: 8 bytes, a length of 2, 2 more, then the
      data stream (HCOMCMDEVEUSET, HCOMCMDEVES019, ES020, ES023). That data stream is one of the 3270, whose orders and

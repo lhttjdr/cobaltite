@@ -1289,6 +1289,12 @@ fn send_map_accum_builds_pages() {
     // The commands of a logical message all have ACCUM, else INVREQ (APG 5.3, "BMS logical messages").
     check_page("CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND MAP('H') MAPSET('S') MAPONLY RESP(R)}. DISPLAY R.",
         "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM\n+00000016\n");
+    // REQID is that of the first command, `**` without it, else IGREQID (dfhp4_sendmap).
+    check_page("CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')}. CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')}.
+        CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')\nEXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')\n+00000039\n");
+    check_page("CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM}. CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('**')}. CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('X1') RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM\nEXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('**')\n+00000039\n");
 }
 
 #[test]

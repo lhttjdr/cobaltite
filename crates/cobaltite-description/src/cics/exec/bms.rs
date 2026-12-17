@@ -143,8 +143,13 @@ pub trait Maps: Executes {
         let is_intercepted = matches!(self.handling().now.conditions.get("OVERFLOW"), Some(Handle::Label(_))) || (has(c, "NOFLUSH") && c.handled);
         let trailer = mapset.maps.iter().filter(|m| m.is_trailer).filter_map(|m| m.size).map(|s| s.0).max().unwrap_or(0);
         let is_paging = has(c, "PAGING");
+        let reqid = self.name_in(c, "REQID")?.unwrap_or_else(|| "**".into());
         let state = self.state_mut();
-        let message = state.message.get_or_insert_with(|| Message::new(page_size, is_paging));
+        let message = state.message.get_or_insert_with(|| Message::new(page_size, is_paging, reqid.clone()));
+        // The prefix of REQID is that of the first command, `**` by default (dfhp4_sendmap).
+        if message.reqid != reqid {
+            return raised("IGREQID", 0);
+        }
         message.is_changed |= message.is_paging != is_paging;
         // Overflow processing lasts until a map which is neither header nor trailer (dfhp331).
         if !map.is_header && !map.is_trailer {
@@ -705,10 +710,12 @@ pub struct Message {
     pub is_changed: bool,
     /// The complete pages, with PAGING, and where the cursor goes on each.
     pub stored: Vec<(Page, usize)>,
+    /// The prefix of REQID of its commands (dfhp4_sendmap).
+    pub reqid: String,
 }
 
 impl Message {
-    pub fn new(size: (usize, usize), is_paging: bool) -> Message {
+    pub fn new(size: (usize, usize), is_paging: bool, reqid: String) -> Message {
         Message {
             size,
             page: Page::new(size.0, size.1),
@@ -721,6 +728,7 @@ impl Message {
             is_paging,
             is_changed: false,
             stored: Vec::new(),
+            reqid,
         }
     }
 }
