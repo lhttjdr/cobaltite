@@ -3020,7 +3020,8 @@ fn cursorcase_of_open_esql() {
 /// - PICXBINDING (GUID-B62C5427): only the spaces at the end of what a PIC X host variable sends, or an empty
 ///   text for one of only spaces with TRIMALL, which Oracle keeps as NULL as a database does; ALLOWNULLCHAR
 ///   goes only with DEFAULT.
-/// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds.
+/// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds; MSSQLSERVER is refused, as
+///   AUTOFETCH is then on, whose page (HRDBRHSQLO07) is not clear on what it does to an error of OPEN.
 /// - DECDEL (HRDBRHSQLO0I): the decimal point of the text of a number for ODBC.
 /// - USER-SQLDA (GUID-80529280): only whether the precompiler takes an SQLDA for a host variable.
 /// - ARRAYCHECK (GUID-3970CF2B): only whether the precompiler reports COBES0125 and COBES0112, which it may
@@ -3053,6 +3054,7 @@ fn options_of_open_esql_which_change_nothing_here() {
     for (directive, why) in [
         ("SQL(NIST)", "NIST interpretation of ANSI 92 entry level"),
         ("SQL(ODBCV3)", "may then differ, but not which"),
+        ("SQL(TARGETDB=MSSQLSERVER)", "once only on UNIX and once without that"),
         ("SQL(ALLOWNULLCHAR PICXBINDING=PAD)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
         ("SQL(PICXBINDING=VARIABLE ALLOWNULLCHAR)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
     ] {

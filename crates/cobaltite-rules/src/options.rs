@@ -1405,7 +1405,10 @@ fn open_esql(s: &Setting) -> Effect {
             ("PICXBINDING", Some("PAD" | "TRIM" | "TRIMALL" | "FIXED" | "VARIABLE")) => SqlOption::PicxBindingNotDefault(true),
             // TARGETDB only keeps or removes a FOR READ ONLY which OpenESQL itself adds, and is not in the
             // text which the answers are for (HRDBRHSQLO12).
-            ("TARGETDB", Some("MSSQLSERVER" | "ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL")) => SqlOption::None,
+            ("TARGETDB", Some("MSSQLSERVER")) => {
+                return Refused("with TARGETDB=MSSQLSERVER, as then AUTOFETCH is on with BEHAVIOR=OPTIMIZED, the default, and its page (HRDBRHSQLO07) tells that an error of OPEN is put off to the next FETCH once only on UNIX and once without that")
+            }
+            ("TARGETDB", Some("ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL")) => SqlOption::None,
             ("NOTARGETDB", None) => SqlOption::None,
             // The decimal point of the text which a number becomes for ODBC: the answers compare numbers by
             // their values (HRDBRHSQLO0I).

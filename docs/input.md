@@ -767,7 +767,9 @@ HRDBRHSQLE0L); a group then gets the indicators in order, as BKDBDBEDB2S011 has 
 `DBMAN=JDBC` is refused, as it is for JVM COBOL; `AUTOCOMMIT`, as its page does not tell whether the commit after
 each statement closes the cursors; `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92
 entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of
-Visual COBOL 2.3 to 5.0); `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while
+Visual COBOL 2.3 to 5.0); `TARGETDB=MSSQLSERVER`, as `AUTOFETCH` is on then
+with `BEHAVIOR=OPTIMIZED`, the default, and its page tells that an error of `OPEN` is put off to the next `FETCH`,
+once only on UNIX and once without that (HRDBRHSQLO07); `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while
 OpenESQL itself gives `02000`, `21000` and `24000`, and the page of `ANSI92ENTRY` has `ODBCV3` change one `24000`
 to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05); and the other options, as they are not done yet.
 Their answers are those of the table above:
