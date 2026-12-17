@@ -1,0 +1,15 @@
+id: lr315a
+page: 315 6.4.27 MERGE Statement, on pages 315-316
+versions: 11.0-12.2
+place: procedure
+template: {}.
+name: alhabet-name-1 | ALPHA1
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1
+# alhabet-name-1 is written for alphabet-name-1
+---
+MERGE file-name-1
+{ [ ON ] { ASCENDING | DESCENDING } [ KEY ] { data-name-1 } ... } ...
+[ [ COLLATING ] SEQUENCE [ IS ] alhabet-name-1 ]
+USING file-name-2 { file-name-3 } ...
+{ OUTPUT PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+| GIVING { file-name-4 } ... }

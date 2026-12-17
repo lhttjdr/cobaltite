@@ -1,0 +1,8 @@
+id: lr15a
+page: 15 1.2.3.5 Boolean Literal
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: boolean-character-1 | 1
+---
+B ~ quote ~ { boolean-character-1 } ... ~ quote

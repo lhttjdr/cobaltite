@@ -1,0 +1,7 @@
+id: lr320b
+page: 320 6.4.28 MOVE Statement, format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+MOVE { CORRESPONDING | CORR } identifier-1 TO identifier-2

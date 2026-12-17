@@ -1,0 +1,7 @@
+id: lr299b
+page: 299 6.4.20 EXIT PROGRAM Statement
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+EXIT PROGRAM

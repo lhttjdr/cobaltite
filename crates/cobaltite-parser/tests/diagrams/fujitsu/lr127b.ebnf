@@ -1,0 +1,7 @@
+id: lr127b
+page: 127 4.3.1.28 SELECT Clause (Sequential File, Relative File, Indexed File, and
+versions: 11.0-12.2
+place: file-control
+template: {} ASSIGN TO "F1".
+---
+SELECT [ OPTIONAL ] file-name-1

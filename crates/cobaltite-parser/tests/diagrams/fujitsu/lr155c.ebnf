@@ -1,0 +1,9 @@
+id: lr155c
+page: 155 5.4.3 CHARACTER TYPE Clause, format 2, on page 156
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN1 PIC N {}.
+also: special-names | GTB IS MN1.
+note: mnemonic-name-2 is of a function-name starting with GTA, GTB, TA, YA and the like (syntax rule of format 2, on page 156; its form on page 158)
+---
+CHARACTER TYPE [ IS ] mnemonic-name-2

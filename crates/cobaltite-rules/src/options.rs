@@ -296,8 +296,8 @@ enum Family {
 /// those which not all of them list: bit 0 the levels up to 12, by the books of the directives of Object COBOL 4.1
 /// and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir); bits 1 to 5 the levels 20 to 24, by the contents
 /// (`mf-toc.html`) of Visual COBOL and Enterprise Developer 5.0; 6.0 and 7.0; 8.0 and 9.0; 10.0; and 11.0, with the
-/// pages of its directives. A level has what one of its products has, and what the levels before and after it
-/// have. The names are without hyphens.
+/// pages of its directives. A level has what one of its products has. Levels 13 to 19 are in MF_LEVELS_16_TO_19.
+/// The names are without hyphens.
 const MF_LEVELS: &[(&str, u8)] = &[
     ("64KPARA", 0b000001), ("64KSECT", 0b000001), ("ACU", 0b111110), ("ACUCOMMENT", 0b111110), ("ACUOPT", 0b111110),
     ("ACUSYNC", 0b111110), ("ACUUNDERSCORE", 0b111110), ("ALPHALITCONT", 0b111000), ("ANALYZE", 0b000001),
@@ -353,13 +353,73 @@ const MF_LEVELS: &[(&str, u8)] = &[
     ("XMLGEN", 0b111110), ("XMLPARSE", 0b111110), ("XNIM", 0b000001),
 ];
 
-/// The directives of Micro Focus which came at a level between 13 and 19, whose lists of directives are not
-/// here, by the lists of changes: the name without hyphens, the first level, and why it is refused before.
-const MF_CAME_WITH: &[(&str, u32, &str)] = &[(
-    "NATIONAL",
-    18,
-    "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72)",
-)];
+/// Levels 16 to 19 of the directives of MF_LEVELS: bit 0 level 16 (Enterprise Developer 2.1
+/// and 2.2), bit 1 level 17 (2.2 Update 1), bit 2 level 18 (2.2 Update 2 and 2.3), bit 3 level 19 (Visual COBOL
+/// and Enterprise Developer 3.0 and 4.0). A level has a directive if the alphabetical list of the directives
+/// (HRCDRHCDIR0W) of one of its products on amc.rocketsoftware.co.jp has it, or if the page of the directive (its
+/// ID in Visual COBOL 11.0) is there for one of them (2026-12-17): the lists leave some out, as all the IL
+/// directives up to 2.2 Update 1 and DISPSIGN in 4.0. Levels 13 to 15, of which nothing is here, are taken to have
+/// what levels 12 and 16 both have.
+const MF_LEVELS_16_TO_19: &[(&str, u8)] = &[
+    ("64KPARA", 0b0000), ("64KSECT", 0b0000), ("ACU", 0b1111), ("ACUCOMMENT", 0b1111), ("ACUOPT", 0b1111),
+    ("ACUSYNC", 0b1111), ("ACUUNDERSCORE", 0b1111), ("ALPHALITCONT", 0b0000), ("ANALYZE", 0b0000), ("ARITH", 0b1000),
+    ("ASMLIST", 0b0000), ("ASSUME", 0b0000), ("BADSIGNS", 0b0000), ("BINLIT", 0b1111), ("BROWSE", 0b0000),
+    ("CALLADIS", 0b0000), ("CALLMAP", 0b0000), ("CALLMCS", 0b1111), ("CANCEL", 0b1111), ("CHECKREFMOD", 0b1111),
+    ("CHECKSTACK", 0b0000), ("CHIP", 0b0000), ("CICSCPY", 0b0000), ("CICSOPT", 0b0000), ("CICSOPTIMIZE", 0b0000),
+    ("COLLECTION", 0b1000), ("COMMANDLINELINKAGE", 0b1000), ("COMP1", 0b1111), ("COMP2", 0b1111), ("COMS85", 0b1111),
+    ("CONVERTPTR", 0b0000), ("COPYPATH", 0b1111), ("COPYSEARCH", 0b1111), ("DATA", 0b1111), ("DATALIT", 0b0000),
+    ("DECLARE", 0b0000), ("DEFFILE", 0b0000), ("DEFFILETYPE", 0b0000), ("DEFINE", 0b0000), ("DISPLAY", 0b1111),
+    ("DISPLAYAT", 0b0000), ("DISPLAYPICU", 0b0000), ("DISPSIGN", 0b1000), ("DLL", 0b1111), ("DOTNET", 0b1111),
+    ("DPCINDATA", 0b0000), ("DPCINSUBSCRIPT", 0b1111), ("EANIM", 0b0000), ("EARLYRELEASE", 0b0000),
+    ("EBCCOLSEQ", 0b1000), ("EDITOR", 0b0111), ("ENSUITE", 0b0111), ("EOF1A", 0b1100), ("ERRFORMAT", 0b1111),
+    ("EXECSQLFLAG", 0b0000), ("EXITPROGRAM", 0b1111), ("EXPANDDATA", 0b0000), ("EXTINDEX", 0b0000),
+    ("FASTINIT", 0b1111), ("FAULTFIND", 0b0001), ("FCDALIGN", 0b1111), ("FCDCAT", 0b1111), ("FIXING", 0b0000),
+    ("FLAGCD", 0b0001), ("FLAGCHIP", 0b0000), ("FLAGEUC", 0b1111), ("GANIM", 0b0000), ("GNTANLZ", 0b0001),
+    ("GNTLEVEL", 0b0000), ("GNTLITLINKSTD", 0b1000), ("HOSTCONTZERO", 0b1111), ("HOSTRW", 0b1111),
+    ("HOSTSIGNS", 0b0111), ("IDENTIFIERLEN", 0b1111), ("IDYSRCPATH", 0b1111), ("IGNOREEXEC", 0b1111),
+    ("ILARRAYPROPERTY", 0b1111), ("ILASSEMBLY", 0b1111), ("ILCLR", 0b1111), ("ILCOMPANY", 0b1111),
+    ("ILCONDITIONPARAM", 0b0000), ("ILCOPYRIGHT", 0b1111), ("ILCULTURE", 0b1111), ("ILCUTPREFIX", 0b1111),
+    ("ILDELAYSIGN", 0b1111), ("ILDESCRIPTION", 0b1111), ("ILDOC", 0b1111), ("ILDYNCALL", 0b1111),
+    ("ILEXPONENTIATION", 0b1111), ("ILEXPOSEALPHA", 0b0000), ("ILEXPOSEGROUP", 0b0000), ("ILFILEVERSION", 0b1111),
+    ("ILGEN", 0b1111), ("ILICON", 0b1111), ("ILINCREMENTALBUILD", 0b1100), ("ILKEYFILE", 0b1111), ("ILKEYNAME", 0b1111),
+    ("ILMAIN", 0b1111), ("ILMANIFEST", 0b1111), ("ILNAMESPACE", 0b1111), ("ILNATIVE", 0b1111),
+    ("ILNATIVERESOURCE", 0b1111), ("ILNORMALIZENAMES", 0b0000), ("ILOPTIMIZEDATA", 0b1100), ("ILOUTPUT", 0b1111),
+    ("ILPARAMS", 0b1110), ("ILPINVOKE", 0b1111), ("ILPRODUCT", 0b1111), ("ILPRODUCTVERSION", 0b1111), ("ILREF", 0b1111),
+    ("ILRESOURCE", 0b1111), ("ILSHOWPERFORMOVERLAP", 0b1111), ("ILSMARTLINKAGE", 0b1110), ("ILSMARTNEST", 0b1111),
+    ("ILSMARTRESTRICT", 0b1111), ("ILSMARTSERIAL", 0b1100), ("ILSMARTTRIM", 0b1000), ("ILSOURCE", 0b1111),
+    ("ILSTACKSIZE", 0b1111), ("ILSTATIC", 0b1111), ("ILSTRINGLOAD", 0b0000), ("ILTARGET", 0b1111), ("ILTITLE", 0b1111),
+    ("ILTRADEMARK", 0b1111), ("ILUSING", 0b1111), ("ILVERIFY", 0b1111), ("ILVERSION", 0b1111), ("INCFORMAT", 0b0000),
+    ("INCLUDEFILLER", 0b0000), ("INITBYTYPE", 0b1111), ("INITIAL", 0b0000), ("INITPTR", 0b1111), ("ISO2000", 0b0000),
+    ("JAVACALLABLE", 0b0000), ("JAVAGENPROGS", 0b0000), ("JAVAGENSTRG", 0b0000), ("JAVAOUTPUTPATH", 0b0000),
+    ("JAVAPACKAGENAME", 0b0000), ("JVMDECIMAL", 0b1100), ("JVMGEN", 0b1111), ("JVMSOURCEBASE", 0b1000),
+    ("JVMTARGET", 0b0000), ("KEEPINT", 0b0111), ("LANGLEVEL", 0b1111), ("LINKALIAS", 0b1111), ("LINKCOUNT", 0b0000),
+    ("LINKLIB", 0b0000), ("LOCALSOURCEFORMAT", 0b1111), ("LOGICOPT", 0b0000), ("MAINFRAMEFLOATINGPOINT", 0b1000),
+    ("MANAGEDFNCPARAMBY", 0b0000), ("MASM", 0b0000), ("METHODDEFAULT", 0b1111), ("MFOO", 0b0000), ("MFSCCS", 0b0000),
+    ("MFSYNC", 0b1111), ("MODEL", 0b0000), ("NATIONAL", 0b1000), ("NESTCALL", 0b0000), ("NESTLOCALSTORAGE", 0b0000),
+    ("NULLESCAPE", 0b1100), ("NUMPROC", 0b1000), ("OBJLITE", 0b0000), ("OLDFILEIO", 0b0000), ("OLDSTRSUB", 0b0000),
+    ("OPTSIZE", 0b0000), ("OPTSPEED", 0b0000), ("P", 0b1111), ("PANVALETINCLUDESINCOMMENTS", 0b0000), ("PARAS", 0b0000),
+    ("PCOMP", 0b1111), ("PPLITLINK", 0b1111), ("PRESERVECASE", 0b1111), ("PROGIDINTNAME", 0b1111), ("PROTMODE", 0b0000),
+    ("PUBLICENTRY", 0b0000), ("RDEFPTR", 0b0000), ("REALOVL", 0b0000), ("REGPARM", 0b0000), ("RESTRICTGOTO", 0b1111),
+    ("RMFILEERRORS", 0b0000), ("RNIM", 0b0000), ("RTNCODETYPE", 0b1000), ("RUNTIMEENCODING", 0b1111),
+    ("SCHEDULER", 0b1111), ("SEGCROSS", 0b0000), ("SEGSIZE", 0b0000), ("SETTINGS", 0b1111), ("SHAREOUTDD", 0b1111),
+    ("SHOWPERFORMOVERLAP", 0b0000), ("SHOWSHUFFLE", 0b0000), ("SIGNCOMPARE", 0b0000), ("SIGNDISCARD", 0b1111),
+    ("SMALLDD", 0b0000), ("SORTTYPE", 0b1111), ("SOURCEENCODING", 0b1111), ("SOURCEEXT", 0b0000),
+    ("SOURCETABSTOP", 0b1111), ("STRUCT", 0b0000), ("SYSIN", 0b0000), ("TABLESEGCROSS", 0b0000), ("TARGET", 0b0000),
+    ("TESTCOVER", 0b1111), ("TRICKLECHECK", 0b0000), ("TRUNCALLNAME", 0b0111), ("TRUNCCALLNAME", 0b1111),
+    ("TRUNCINC", 0b1111), ("WARNINGS", 0b1111), ("WRITETHRU", 0b1111), ("XMLGEN", 0b1100), ("XMLPARSE", 0b1111),
+    ("XNIM", 0b0000),
+];
+
+/// The directives of Micro Focus which came with a product of levels 13 to 19 after the one whose list of
+/// directives is here (see MF_LEVELS_16_TO_19), by the lists of changes: the name without hyphens, the first level,
+/// and why it is refused before.
+const MF_CAME_WITH: &[(&str, u32, &str)] = &[
+    ("NATIONAL", 18, CAME_WITH_2_3_UPDATE_2),
+    ("COMMANDLINELINKAGE", 18, CAME_WITH_2_3_UPDATE_2),
+    ("EBCCOLSEQ", 18, CAME_WITH_2_3_UPDATE_2),
+];
+
+const CAME_WITH_2_3_UPDATE_2: &str = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72)";
 
 /// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
@@ -369,6 +429,10 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
     let find = |n: &str| MF_LEVELS.iter().find(|(each, _)| *each == n).map(|(_, bits)| *bits);
     let bits = find(&name).or_else(|| name.strip_prefix("NO").and_then(find))?;
     let has = |bit: u8| bits & (1 << bit) != 0;
+    let at = |level: u32| {
+        let later = MF_LEVELS_16_TO_19.iter().find(|(each, _)| *each == name || name.strip_prefix("NO") == Some(*each));
+        later.is_some_and(|(_, bits)| bits & (1 << (level - 16)) != 0)
+    };
     let level = level_of_micro_focus(rules)?;
     let came = |n: &str| MF_CAME_WITH.iter().find(|(each, ..)| *each == n);
     if let Some((_, from, why)) = came(&name).or_else(|| name.strip_prefix("NO").and_then(came)) {
@@ -379,9 +443,13 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
             "which is no directive up to level 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir) do not have it",
         ),
         // Taken to be there if the levels before and after have it.
-        13..=19 if !(has(0) && has(1)) => Some(
-            "as the lists of the directives of levels 13 to 19 (Net Express 5.1 WS2 to Visual COBOL and Enterprise Developer 4.0) are not here; searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, which have no such list but for Server Express 4.0 SP2 (level 12), the contents of Visual COBOL and Enterprise Developer 3.0 and 4.0, which are not here, and the Wayback Machine",
+        13..=15 if !(has(0) && at(16)) => Some(
+            "as no list of the directives of levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) is here, and such a directive is taken to be there only if those of level 12 (cyadir of Server Express 4.0 SP2) and of level 16 (HRCDRHCDIR0W of Enterprise Developer 2.1 and 2.2) both have it; searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, and the Wayback Machine",
         ),
+        16 if !at(16) => Some("which is no directive of level 16: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.1 and 2.2 do not have it, nor are its pages there"),
+        17 if !at(17) => Some("which is no directive of level 17: the list of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 1 does not have it, nor is its page there"),
+        18 if !at(18) => Some("which is no directive of level 18: the lists of the directives (HRCDRHCDIR0W) of Enterprise Developer 2.2 Update 2 and 2.3 do not have it, nor are its pages there"),
+        19 if !at(19) => Some("which is no directive of level 19: the lists of the directives (HRCDRHCDIR0W) of Visual COBOL and Enterprise Developer 3.0 and 4.0 do not have it, nor are its pages there"),
         20 if !has(1) => Some("which is no directive of level 20: the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"),
         21 if !has(2) => Some("which is no directive of level 21: the contents of Visual COBOL and Enterprise Developer 6.0 and 7.0 do not have it"),
         22 if !has(3) => Some("which is no directive of level 22: the contents of Visual COBOL and Enterprise Developer 8.0 and 9.0 do not have it"),
@@ -2544,14 +2612,16 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(None),
         // FLAGCD and the others which are in the books of the directives up to level 12 only (cyadir of Object
         // COBOL 4.1 and Server Express 1.0 to 4.0 SP2), and not in the contents of Visual COBOL and Enterprise
-        // Developer 5.0 to 11.0 (see MF_LEVELS), at the last level; levels 13 to 23 are refused by
-        // missing_at_level, and COMS85 above by COBCH1895.
+        // Developer 5.0 to 11.0 (see MF_LEVELS), at the last level; levels 13 to 23 which do not have them are
+        // refused by missing_at_level, and COMS85 above by COBCH1895.
         (name, _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) && only_up_to_level_12(name) => {
             Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")
         }
         // The rest of those up to level 12, by their entries in cyadir: of Server Express 4.0 SP2 where it has
         // one (anchors as uers, 0027), else of 2.2 SP1, 2.0 or 1.0, else of Object COBOL 4.1 (0012 and on).
-        // Levels 13 to 23 do not come here (missing_at_level), nor the last (the arm before).
+        // Levels 13 to 23 come here only if they have the directive (missing_at_level: EDITOR, ENSUITE, HOSTSIGNS,
+        // KEEPINT and TRUNCALLNAME up to 18, FAULTFIND, FLAGCD and GNTANLZ up to 16), and then as up to 12; the last
+        // level does not (the arm before).
         // No effect: what they change is the listing, files for building and debugging, the code generated for
         // 16-bit machines (OC 0012, 0013, 0033, 0054, 0055, 0080, 0114, 0117, 0173, 0195, 0196, 0214, 0227, 0238,
         // 0239, 0248, 0277, 0283, and SIGNCOMPARE, 0247, as intermediate code compares as with it), where things
@@ -3203,8 +3273,8 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
         // Up to level 12 COMS85 adds to the communication module (atcomm of Server Express 4.0 SP2).
-        // Levels 13 to 19 refuse it as their lists of directives are not here; later ones by COBCH1895.
-        for (syntax, why) in [("MF:12", None), ("MF:1", None), ("MF:13", Some("levels 13 to 19")), ("MF", Some("from level 13 on (COBCH1895)"))] {
+        // Later levels refuse it by COBCH1895, though the lists of the directives of 2.1 to 4.0 have it.
+        for (syntax, why) in [("MF:12", None), ("MF:1", None), ("MF:13", Some("from level 13 on (COBCH1895)")), ("MF:19", Some("COBCH1895")), ("MF", Some("from level 13 on (COBCH1895)"))] {
             let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
             rules.syntax = Some(syntax.into());
             let all = Settings::new(rules.into()).apply(&Line::Set("COMS85 NOCOMS85".into()), Place::BeforeAll);
@@ -3375,18 +3445,43 @@ mod tests {
         assert!(at("MF:20", "DPC-IN-DATA\"ALL\"")[0].ends_with("the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"));
         assert_eq!(at("MF:21", "DPC-IN-DATA\"ALL\""), [""; 0]);
         assert_eq!(at("MF", "NODPC-IN-DATA"), [""; 0]);
-        // INITPTR is in the contents of 5.0, but in no book up to level 12, and so not known for 13 to 19.
+        // INITPTR is in the contents of 5.0 and in the list of the directives of Enterprise Developer 2.1
+        // (HRCDRHCDIR0W), but in no book up to level 12, and so not taken to be there for 13 to 15.
         assert!(at("MF:12", "NOINITPTR")[0].contains("no directive up to level 12"));
-        assert!(at("MF:16", "INITPTR")[0].contains("levels 13 to 19"));
-        assert_eq!(at("MF:20", "NOINITPTR"), [""; 0]);
-        // NATIONAL, which allows numbers and edited items with USAGE NATIONAL, came with 2.3 Update 2, of level 18
-        // (Cumulative Changes 12.0, p. 72): known there, although the lists of levels 13 to 19 are not here, and
-        // from there answered as at the last level (where national items are refused, whatever it says).
-        for level in ["MF:12", "MF:17"] {
-            assert!(at(level, "NATIONAL\"2\"")[0].contains("2.3 Update 2"), "{level}");
+        assert!(at("MF:15", "INITPTR")[0].contains("levels 13 to 15"));
+        for level in ["MF:16", "MF:19", "MF:20"] {
+            assert_eq!(at(level, "NOINITPTR"), [""; 0], "{level}");
         }
-        for level in ["MF:18", "MF:19", "MF:20"] {
-            assert_eq!(at(level, "NATIONAL\"2\""), at("MF", "NATIONAL\"2\""), "{level}");
+        // By the lists of the directives (HRCDRHCDIR0W) and the pages of the directives of each product of levels
+        // 16 to 19 on amc.rocketsoftware.co.jp (2026-12-17), each first at the level after the one refused:
+        // ILPARAMS from 2.2 Update 1 (17), EOF-1A from 2.3 (18), DISPSIGN and ILSMARTTRIM from 4.0 (19), as the
+        // lists of changes have them too (Cumulative Changes 12.0, pp. 85, 78 and 63); TRUNCALLNAME of the books up
+        // to level 12 is in the lists of 2.1 to 2.3, not in those of 3.0 and 4.0.
+        for (line, refused, from) in [
+            ("ILPARAMS\"X\"", "MF:16", "MF:17"),
+            ("EOF-1A", "MF:17", "MF:18"),
+            ("DISPSIGN\"ALL\"", "MF:18", "MF:19"),
+            ("ILSMARTTRIM", "MF:18", "MF:19"),
+        ] {
+            assert!(at(refused, line)[0].contains(&format!("no directive of level {}", &refused[3..])), "{line}: {:?}", at(refused, line));
+            assert_eq!(at(from, line), at("MF", line), "{line}");
+        }
+        // ACU is in no book up to level 12, and so not taken to be there for 13 to 15, though 2.1 has it.
+        assert!(at("MF:15", "ACU")[0].contains("levels 13 to 15"));
+        assert_eq!(at("MF:16", "ACU"), at("MF", "ACU"));
+        assert_eq!(at("MF:18", "TRUNCALLNAME\"6\""), [""; 0]);
+        assert!(at("MF:19", "TRUNCALLNAME\"6\"")[0].contains("of level 19: the lists of the directives (HRCDRHCDIR0W) of Visual COBOL"));
+        // NATIONAL, which allows numbers and edited items with USAGE NATIONAL, came with 2.3 Update 2, of level 18
+        // (Cumulative Changes 12.0, p. 72), with COMMAND-LINE-LINKAGE and EBC-COL-SEQ: known there, although the list
+        // of 2.3 does not have them, and from there answered as at the last level (where national items are refused,
+        // whatever it says).
+        for line in ["NATIONAL\"2\"", "COMMAND-LINE-LINKAGE", "EBC-COL-SEQ"] {
+            for level in ["MF:12", "MF:17"] {
+                assert!(at(level, line)[0].contains("2.3 Update 2"), "{line} {level}");
+            }
+            for level in ["MF:18", "MF:19", "MF:20"] {
+                assert_eq!(at(level, line), at("MF", line), "{line} {level}");
+            }
         }
         // NOTRUNC is in all of them; MF is an older name of LANGLEVEL, which HRCDRHCDIR4E still allows.
         for level in ["MF:10", "MF:15", "MF:22"] {
@@ -3527,8 +3622,13 @@ mod tests {
             assert_eq!(at("MF:10", line), [""; 0], "{line}");
         }
         assert_eq!(at("MF:12", r#"FLAGCD"X""#), ["not supported: the option FLAGCD\"X\""]);
-        for level in ["MF:13", "MF:19"] {
-            assert!(at(level, "FLAGCD")[0].contains("levels 13 to 19"), "{level}");
+        // The list of the directives of Enterprise Developer 2.1 and 2.2 (HRCDRHCDIR0W) has it, and those of 2.2
+        // Update 1 to 4.0 do not; 13 to 15 are taken to have it, as 12 and 16 have it.
+        for level in ["MF:13", "MF:16"] {
+            assert_eq!(at(level, "FLAGCD"), [""; 0], "{level}");
+        }
+        for level in ["MF:17", "MF:19"] {
+            assert!(at(level, "FLAGCD")[0].contains(&format!("no directive of level {}", &level[3..])), "{level}");
         }
         assert!(at("MF:22", "NOFLAGCD")[0].contains("no directive of level 22"));
         for level in ["MF", "MF:24"] {

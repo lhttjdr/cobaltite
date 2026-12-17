@@ -1,0 +1,25 @@
+id: lr528a
+page: 528 11.5.1.4 METHOD-ID Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS CLS1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END OBJECT.
+template: END CLASS C1.
+name: property-name-1 | P1
+# the first OF and the OF after FACTORY are drawn without underline
+# a method with OF class-name-1 is a separate method definition (syntax rule 6); it is written inside the class, as the other sentences
+---
+METHOD-ID "." { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name-1 }
+[ {| OVERRIDE | PROTOTYPE |} | OF class-name-1 | [ OF ] FACTORY [ OF ] class-name-1 ] "."

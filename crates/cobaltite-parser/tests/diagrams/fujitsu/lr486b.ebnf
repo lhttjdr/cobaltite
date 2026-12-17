@@ -1,0 +1,10 @@
+id: lr486b
+page: 486 10.3.2.1.2 CONTROL Clause, on page 487
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: 05 PIC X TO DN9 {}.
+also: working-storage | 01 DN9 PIC X. 01 DN1 PIC X(10).
+# general rule 1 lists, after the format, the phrases which data-name-1 can hold at run time ("[NO] {AUTO | BACKGROUND-COLOR IS integer-2 | ...}"); that list is the value of a data item, which no rule of the grammar parses, and has no row of its own
+---
+CONTROL [ IS ] data-name-1

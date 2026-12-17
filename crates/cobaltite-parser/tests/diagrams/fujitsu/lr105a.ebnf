@@ -1,0 +1,10 @@
+id: lr105a
+page: 105 4.3.1 File-Control Paragraph, FILE-CONTROL entry for a sort-merge file
+versions: 11.0-12.2
+place: file-control
+name: select-clause | SELECT SF1
+name: assign-clause | ASSIGN TO "S1"
+also: file-section | SD SF1. 01 SR1 PIC X.
+# the clauses are drawn by their names, as "SELECT clause" and "[ACCESS MODE clause]"; each is written as a name for the clause of its section (4.3.1.1 to 4.3.1.33)
+---
+select-clause assign-clause "."

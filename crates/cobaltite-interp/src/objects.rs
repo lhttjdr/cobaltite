@@ -608,8 +608,15 @@ impl<'a> Machine<'a> {
                 if self.objects[d].is_gone {
                     return wrong(format!("\"addDependent\" with {}, which refers to an object which \"finalize\" destroyed", dependent.place.name));
                 }
-                if self.objects[d].library.is_some() {
-                    return wrong(format!("not supported: \"addDependent\" with {}, an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent", dependent.place.name));
+                if let Some(library) = &self.objects[d].library {
+                    // Of the class library, the collections, CharacterArray, ByteArray, Callback
+                    // and entryCallback inherit "addAssociate" from Dependent.
+                    if !library.is_dependent() {
+                        let what = if self.objects[d].is_class { "the class object of" } else { "an object of" };
+                        return wrong(not_associate(what, library.class()));
+                    }
+                    self.dependents.add(object, d);
+                    return Ok(invoke.then);
                 }
                 let of = self.objects[d].class.expect("objects of Micro Focus have a class");
                 if self.objects[d].is_class || self.root_of(of)? != DEPENDENT {
@@ -625,9 +632,16 @@ impl<'a> Machine<'a> {
                     Err(text) => return wrong(text),
                 };
                 let Some(d) = to else { return Ok(invoke.then) };
-                let classes = self.hierarchy(self.objects[d].class.expect("objects of Micro Focus have a class"))?;
                 self.notifying.push(object);
-                let done = self.dispatch(d, classes, invoke, arguments, method, &[]);
+                // An object of the class library has no method of this name of its own: that of
+                // Dependent sends it on to its dependents.
+                let done = match self.objects[d].library.is_some() {
+                    true => self.of_dependent(method, d, invoke, arguments),
+                    false => {
+                        let classes = self.hierarchy(self.objects[d].class.expect("objects of Micro Focus have a class"))?;
+                        self.dispatch(d, classes, invoke, arguments, method, &[])
+                    }
+                };
                 self.notifying.pop();
                 done
             }
@@ -1132,6 +1146,13 @@ impl<'a> Machine<'a> {
             // strings" (clbase1n), and "raiseException", which "is implemented in the Base
             // class" (20.2.2 of "OO Programming with Object COBOL").
             "raiseException" | "raiseExceptionWithTextCollection" => return self.raise_exception(method, object, invoke, arguments),
+            // "Answer true if we are in a DBCS environment otherwise return false" (clbase14), by
+            // the rule run.dbcs-environment, see `dbcs_environment` of the class library.
+            "isDBCSEnvironment" => {
+                no_arguments(method)?;
+                let is = cobaltite_runtime::objects::dbcs_environment(self.rules().dbcs_environment, "Base").map_err(Problem::Text)?;
+                self.give_boolean(method, invoke, is, "PIC 99 COMP-5")?;
+            }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 return wrong(cobaltite_runtime::objects::not_executed(method, of));
@@ -1263,8 +1284,9 @@ impl<'a> Machine<'a> {
             (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
             (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
             (Some(Left::Finalize { elements, removed }), Some(o)) => self.finalize_elements(o, invoke, elements, removed),
-            (Some(Left::Sort { collection, elements }), Some(_)) => self.sort_into(collection, invoke, Vec::new(), elements),
+            (Some(Left::Sort { collection, elements }), _) => self.sort_into(collection, invoke, cobaltite_runtime::objects::Sorter::sorting(elements)),
             (Some(Left::Iterate(iteration)), Some(_)) => self.iterate(invoke, iteration),
+            (Some(Left::Dependent(method)), Some(o)) => self.of_dependent(method, o, invoke, arguments),
             (Some(Left::QuitIteration), Some(o)) => {
                 self.quit_iteration(o)?;
                 Ok(invoke.then)
@@ -1529,7 +1551,7 @@ impl<'a> Machine<'a> {
             self.objects[object].is_gone = true;
             self.give_object("finalize", invoke, None)?;
         } else {
-            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+            return wrong(callback_refused(which, name));
         }
         Ok(invoke.then)
     }
@@ -2049,6 +2071,9 @@ impl Make for Machine<'_> {
 
     fn finalize(&mut self, object: usize) {
         self.objects[object].is_gone = true;
+        // That of Dependent "Cleans up the dependency links before finalizing this object"
+        // (dependnt.cbl of Personal COBOL 1.1), which those of the collections and Callback send.
+        self.dependents.forget(object);
     }
 
     fn new_library(&mut self, library: Library, is_class: bool) -> usize {
@@ -2084,6 +2109,14 @@ impl Make for Call<'_, '_, '_> {
 impl Host for Call<'_, '_, '_> {
     fn is_little_endian(&self) -> bool {
         self.m.rules().is_little_endian
+    }
+
+    fn dbcs_environment(&self) -> Option<bool> {
+        self.m.rules().dbcs_environment
+    }
+
+    fn has_dependents(&self, object: usize) -> bool {
+        self.m.dependents.has_any(object)
     }
 
     fn returning(&self) -> Option<Given> {

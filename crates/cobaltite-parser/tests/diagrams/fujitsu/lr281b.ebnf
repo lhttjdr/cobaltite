@@ -1,0 +1,7 @@
+id: lr281b
+page: 281 6.4.8 CLOSE Statement, format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+CLOSE { file-name-1 [ [ WITH ] LOCK ] } ...

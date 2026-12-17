@@ -1,0 +1,21 @@
+id: lr592a
+page: 592 12.5.7 INTERFACE-ID Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: INTERFACE IF2 AS "System.IDisposable"
+template: CLASS CLS9 AS "System.ObsoleteAttribute".
+template: END INTERFACE IF1.
+name: CUSTOM-ATTRIBUTE-phrase | CUSTOM-ATTRIBUTE IS CA1
+# drawn "[CUSTOM-ATTRIBUTE phrase]", with a space
+---
+INTERFACE-ID "." interface-name-1 [ AS literal-1 ]
+[ INHERITS { interface-name-2 } ... ]
+[ CUSTOM-ATTRIBUTE-phrase ]
+[ [ IS ] PARTIAL ] "."

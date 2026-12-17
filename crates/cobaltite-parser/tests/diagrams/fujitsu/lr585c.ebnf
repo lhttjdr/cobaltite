@@ -1,0 +1,20 @@
+id: lr585c
+page: 585 12.5.1 PROGRAM-ID Paragraph, format 2
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9 USING "user32.dll".
+template: REPOSITORY.
+template: CLASS CLS9 AS "System.Runtime.InteropServices.DllImportAttribute".
+template: PROCEDURE DIVISION.
+template: END PROGRAM PROG2.
+name: CUSTOM-ATTRIBUTE-phrase | CUSTOM-ATTRIBUTE IS CA1
+# the custom attribute is DllImportAttribute (syntax rule for format 2); the prototype has only the PROCEDURE DIVISION header (general rule 4)
+---
+PROGRAM-ID "." program-name-2 [ AS literal-1 ]
+[ IS ] PROTOTYPE
+CUSTOM-ATTRIBUTE-phrase "."

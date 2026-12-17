@@ -1,0 +1,9 @@
+id: lr99b
+page: 99 4.2.3.10 POSITIONING UNIT Clause
+versions: 11.0-12.2
+place: special-names
+template: {}.
+name: positioning-unit-name-1 | PU1
+name: literal-1 | 1
+---
+POSITIONING UNIT positioning-unit-name-1 [ IS ] literal-1 [ CPI ]

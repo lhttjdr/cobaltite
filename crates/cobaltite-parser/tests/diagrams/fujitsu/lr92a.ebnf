@@ -1,0 +1,13 @@
+id: lr92a
+page: 92 4.2.3.2 Function-name-2 Clause
+versions: 11.0-12.2
+place: special-names
+template: {}.
+name: function-name-2 | SWITCH-1
+# mnemonic-name-2 is misprinted "mnemonic name-2"; the last line has one closing bracket more than it opens
+---
+function-name-2
+{ [ IS ] mnemonic-name-1 [ ON [ STATUS ] [ IS ] condition-name-1 [ OFF [ STATUS ] [ IS ] condition-name-2 ] ]
+| [ IS ] mnemonic-name-2 [ OFF [ STATUS ] [ IS ] condition-name-2 [ ON [ STATUS ] [ IS ] condition-name-1 ] ]
+| ON [ STATUS ] [ IS ] condition-name-1 [ OFF [ STATUS ] [ IS ] condition-name-2 ]
+| OFF [ STATUS ] [ IS ] condition-name-2 [ ON [ STATUS ] [ IS ] condition-name-1 ] }

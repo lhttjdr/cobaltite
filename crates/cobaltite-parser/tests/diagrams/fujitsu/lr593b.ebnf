@@ -1,0 +1,17 @@
+id: lr593b
+page: 593 12.5.9 CUSTOM-ATTRIBUTE Phrase, format 1
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 {}.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS9 AS "System.SerializableAttribute".
+template: END CLASS C1.
+name: custom-attribute-name-1 | CA1
+# in the CLASS-ID paragraph (syntax rule 1)
+---
+CUSTOM-ATTRIBUTE [ IS ] { custom-attribute-name-1 } ...

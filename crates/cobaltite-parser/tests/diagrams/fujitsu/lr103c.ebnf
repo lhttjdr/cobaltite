@@ -1,0 +1,16 @@
+id: lr103c
+page: 103 4.3.1 File-Control Paragraph, format 2
+versions: 11.0-12.2
+place: file-control
+name: select-clause | SELECT FN1
+name: access-mode-clause | ACCESS MODE IS SEQUENTIAL
+name: assign-clause | ASSIGN TO "F1"
+name: file-status-clause | FILE STATUS IS DN1
+name: lock-mode-clause | LOCK MODE IS EXCLUSIVE
+name: reserve-clause | RESERVE 2 AREAS
+name: organization-clause | ORGANIZATION IS RELATIVE
+also: working-storage | 01 DN1 PIC XX.
+# the clauses are drawn by their names, as "SELECT clause" and "[ACCESS MODE clause]"; each is written as a name for the clause of its section (4.3.1.1 to 4.3.1.33)
+---
+select-clause [ access-mode-clause ] assign-clause [ file-status-clause ] [ lock-mode-clause ]
+organization-clause [ reserve-clause ] "."

@@ -1,0 +1,11 @@
+id: lr351b
+page: 351 6.4.39 SEARCH Statement, format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+SEARCH ALL identifier-1 [ [ AT ] END imperative-statement-1 ]
+WHEN { data-name-1 { [ IS ] EQUAL [ TO ] | [ IS ] "=" } { identifier-3 | literal-1 | arithmetic-expression-1 } | condition-name-1 }
+[ AND { data-name-2 { [ IS ] EQUAL [ TO ] | [ IS ] "=" } { identifier-4 | literal-2 | arithmetic-expression-2 } | condition-name-2 } ] ...
+{ imperative-statement-2 | NEXT SENTENCE }
+[ END-SEARCH ]

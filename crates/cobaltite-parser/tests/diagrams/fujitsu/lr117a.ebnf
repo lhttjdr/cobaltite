@@ -1,0 +1,8 @@
+id: lr117a
+page: 117 4.3.1.8 FILE STATUS Clause (Sequential File, Relative File, Indexed File,
+versions: 11.0-12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" {}.
+also: working-storage | 01 DN1 PIC XX. 01 DN2 PIC X(4).
+---
+[ FILE ] STATUS [ IS ] data-name-1 [ data-name-2 ]

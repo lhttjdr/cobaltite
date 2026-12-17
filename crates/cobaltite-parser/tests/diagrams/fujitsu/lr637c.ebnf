@@ -1,0 +1,39 @@
+id: lr637c
+page: 637 12.8.3.3 CALL, format 3, on page 638
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. PROG1 IS PROTOTYPE CUSTOM-ATTRIBUTE IS CA1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9 USING "user32.dll".
+template: REPOSITORY.
+template: CLASS CLS9 AS "System.Runtime.InteropServices.DllImportAttribute".
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 L1 PIC X(10).
+template: PROCEDURE DIVISION USING L1.
+template: END PROGRAM PROG1.
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: PROGRAM PROG1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID2 PIC X(10).
+template: 01 ID3 PIC X(10).
+template: 01 ID4 PIC X(10).
+template: PROCEDURE DIVISION.
+template: {}.
+template: END PROGRAM P.
+# identifier-2 after BY REFERENCE is drawn in braces without an ellipsis, and the choices of BY CONTENT and BY VALUE without one; the program prototype PROG1 is defined before, in the same compilation group (rule 2 of the program-specifier, p. 601)
+---
+CALL { program-prototype-name-1 }
+[ USING { [ [ BY ] REFERENCE ] { identifier-2 } | [ BY ] CONTENT { identifier-2 | literal-2 } | [ BY ] VALUE { identifier-3 | literal-3 } } ... ]
+[ RETURNING identifier-4 ]
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-CALL ]

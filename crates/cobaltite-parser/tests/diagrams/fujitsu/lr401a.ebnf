@@ -1,0 +1,7 @@
+id: lr401a
+page: 401 6.6.1 ACOS Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION ACOS "(" argument-1 ")"

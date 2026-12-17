@@ -1,6 +1,7 @@
 id: lr140a
 page: 140 FILE-CONTROL paragraph, format 2: indexed-file-control-entry
-versions: 6.2-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 156) draws it with other line breaks and fragments and the same paths, and 5.2 has the text of 4.2; 6.1 (pdf p. 142) draws ALTERNATE as a fragment, with the same paths.
 place: file-control
 name: assignment-name-1 | DD1
 note: entry 1 is written in its place

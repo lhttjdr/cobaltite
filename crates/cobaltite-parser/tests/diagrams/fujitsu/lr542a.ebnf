@@ -1,0 +1,25 @@
+id: lr542a
+page: 542 11.8.1 Composition of the PROCEDURE DIVISION, format 1
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS CLS1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. M1.
+template: {}
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+name: declarative-sentence | DISPLAY "S1" .
+# "No declaratives are included": "declarative-sentence" here is a sentence of a procedure, as the brace is labelled "Procedures"; written as one
+note: the procedure division of a method
+---
+PROCEDURE DIVISION "."
+{ paragraph-name "." [ declarative-sentence ] ... } ...

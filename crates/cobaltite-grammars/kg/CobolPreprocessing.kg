@@ -36,8 +36,13 @@ private def copyStatementBody =
     COPY (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) textName | textName)
     [ %except(STDSTM2) (OF | IN) (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) libraryName | libraryName) ]
     [%except(ICONOSVS ICONVSC2 ICONMF) SUPPRESS [%except(MF) PRINTING]]
+    # [Fujitsu] The descriptor in another encoding, from V11.0 (COPY, format 3, p. 430 of V12.2; not
+    # in V10.2, p. 408).
+    [ %only(FUJITSU>=11) encoding : 'ENCODING' [IS] cobolWord [ ['OR'] cobolWord ] ]
     [ %except(STDSTM2) replacing
-    | %only(FUJITSU MF) joining                          # * Fujitsu
+    # [Fujitsu] The whole group repeats (format 2, p. 430 of V12.2; p. 408 of V10.2); JOINING alone
+    # (format 3) is once.
+    | %only(FUJITSU MF) joining (%only(FUJITSU) (%at 'DISJOINING') joining)*    # * Fujitsu
     | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
     ]
 
@@ -50,9 +55,10 @@ end
 # of data items.
 def joining =
     # [MF] One DISJOINING, and AS is optional (HRLHLHCOMP02, formats 3 and 4).
-    ['DISJOINING' disjoined (%except(MF) 'DISJOINING' disjoined)*]
+    ['DISJOINING' disjoined]
     'JOINING' joined
-    ('AS' | %only(MF) %at ('PREFIX' | 'SUFFIX')) (prefix | suffix)
+    # [Fujitsu] AS is not underlined (p. 430 of V12.2).
+    ('AS' | %only(MF FUJITSU) %at ('PREFIX' | 'SUFFIX')) (prefix | suffix)
 
   where def disjoined =  cobolWord  end
   where def joined    =  cobolWord  end
@@ -71,8 +77,10 @@ def replacementInstruction =
 
   where private def partsOfWords =  pseudoLiteral BY pseudoLiteral  end
 
-  where def leading  =  LEADING   end
-  where def trailing =  TRAILING  end
+  # [IBM] LEADING and TRAILING came with 5.2, in COPY and in REPLACE, with change bars (pp. 543
+  # and 556 of its Language Reference); 4.2 replaces operands and pseudo-text alone (pp. 557, 567).
+  where def leading  =  %except(IBM<5.2) LEADING   end
+  where def trailing =  %except(IBM<5.2) TRAILING  end
 end
 
 def replacementOperand = 

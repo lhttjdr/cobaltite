@@ -1,0 +1,15 @@
+id: lr521a
+page: 521 11.4.1.1 COBOL Compilation Group
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+template: END PROGRAM P.
+template: {}
+name: source-unit | IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1.
+# "source unit" is drawn with a space; its format (program, class or method definition) follows on pages 521-523 under its own heading, without a row of its own; written as a name, a program definition
+# the template has one source unit before the sentence, as a compilation group of none would be an empty source
+---
+[ { source-unit } ... ]

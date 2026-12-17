@@ -1,0 +1,20 @@
+id: lr458b
+page: 458 8.5.3 INSERT Statement
+versions: 11.0-12.2
+place: procedure
+template: EXEC SQL {} END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). 01 HV2 PIC X(10). 01 HV3 PIC S9(9) BINARY. 01 IND1 PIC S9(4) BINARY. 01 G1. 05 HV4 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: FOR-clause | FOR :HV3
+name: table-name | T1
+name: column-name | C1
+name: value-specification | 1
+name: dynamic-parameter-specification | ?
+name: query-specification | SELECT C1 FROM T2
+# chapter 8.3 on is written in BNF (p. 442): every word is required, <x> is a name, written x; a production that the format defines is written in its place, a production of another section by its name
+# the inserted column list, the insert value list and the insert value are written in place
+---
+[ FOR-clause ]
+INSERT INTO table-name [ "(" column-name [ { "," column-name } ... ] ")" ]
+{ VALUES "(" { value-specification | dynamic-parameter-specification | NULL }
+    [ { "," { value-specification | dynamic-parameter-specification | NULL } } ... ] ")"
+| query-specification }

@@ -1,0 +1,14 @@
+id: lr498c
+page: 498 10.5.1.1 READ Statement (Relative File and Indexed File), format 3
+versions: 11.0-12.2
+place: procedure
+template: {}.
+# KEY of "[KEY IS {data-name-1} ...]" is drawn without underline, but it is underlined in format 3 of 6.4.34 (p. 338), to which the syntax rules of this page refer; without it READ FN1 DN1 reads as nothing else, so it is taken as required
+---
+READ file-name-1 [ RECORD ]
+[ INTO identifier-1 ]
+[ [ WITH ] [ NO ] LOCK ]
+[ KEY [ IS ] { data-name-1 } ... ]
+[ INVALID [ KEY ] imperative-statement-3 ]
+[ NOT INVALID [ KEY ] imperative-statement-4 ]
+[ END-READ ]

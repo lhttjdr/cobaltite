@@ -127,7 +127,8 @@ def programPrototype = %except(IBM ILE TANDEM ACU RM ISO<2002)
 end
 
 def programPrototypeIdParagraph =
-    PROGRAM-ID [.] name [AS literal] [IS] PROTOTYPE [.]
+    # [Fujitsu] With the custom attribute DllImportAttribute (PROGRAM-ID, format 2, p. 585 of V12.2).
+    PROGRAM-ID [.] name [AS literal] [IS] PROTOTYPE [%only(FUJITSU) attributeClause] [.]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -208,14 +209,15 @@ def programDefinition =
         [dataDivision | omittedDataDivision]
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
         [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) programDefinition)*
+        # [Fujitsu] Nested programs without a procedure division (1.6, format 2, p. 39 of V12.2).
         | omittedProcedureDivision
-          # [IBM] Nested programs without the procedure division: p. 84 of the Enterprise COBOL 6.4
+          # [IBM, Fujitsu] Nested programs without the procedure division: p. 84 of the Enterprise COBOL 6.4
           # Language Reference draws all four divisions as optional before them; MF draws them in
           # the procedure division (HRLHLHPDF101). The whole header of the identification division,
           # which IBM requires, with its period, is looked for first, so that the nested program takes
           # it: without the period the header would be left, and a nested program of nothing tried again
           # at the same place, without end.
-          (sourceUnit : %only(IBM) (%at ((ID | IDENTIFICATION) DIVISION .)) programDefinition)*
+          (sourceUnit : %only(IBM FUJITSU) (%at ((ID | IDENTIFICATION) DIVISION .)) programDefinition)*
         ]
         )
     )
@@ -276,9 +278,12 @@ def programIdParagraph =
     # and Micro Focus (HRLHLHPDFX02 of Enterprise Developer 11.0).
     # [MF] A literal for the name: OSVS, VSC2 and MF (HRLHLHPDFX02).
     PROGRAM-ID [.] ( %except(ICONOSVS ICONVSC2 ICONMF) (%at alphanumericLiteral) programName | programName )
-      [commentEntryAfterProgramName]
+      # [Fujitsu] The custom attributes, before or after the attributes of the program (PROGRAM-ID,
+      # format 1, p. 585 of V12.2); before the comment entry of Micro Focus, which would take them.
+      [ %only(FUJITSU) (%at CUSTOM-ATTRIBUTE) attributeClause | commentEntryAfterProgramName ]
       [%except(IBM ILE TANDEM ACU RM ISO<2002 MF NOPROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS literal]
       [%except(MF NOPROGIDCOMMENT) [IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
+      [%only(FUJITSU) attributeClause]
       paragraphPeriod
       [commentEntryAfterProgramName]
 end
@@ -564,7 +569,7 @@ end
 
 def methodIdParagraph =
     METHOD-ID [.] 
-      ( (GET | SET) PROPERTY (name | name : anyWord) [%only(MF) AS literal]   # [MF] HRLHLHPDFX06
+      ( (GET | SET) PROPERTY (name | name : anyWord) [%only(MF FUJITSU) AS literal]   # [MF] HRLHLHPDFX06; [Fujitsu] METHOD-ID, p. 588 of V12.2
       | (name | %except(ICONMF) alphanumericLiteral | name : qualifiedWord) [AS literal]
       )
       [typeArguments]
@@ -599,6 +604,10 @@ def methodIdParagraph =
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
       # [MF managed COBOL] The signature is one more item of the list (GUID-E8D2C1D1).
       | %only(MF) (%at ('(' | RETURNING)) signature
+      # [Fujitsu] A prototype, and the separate method of a class, OF not underlined (METHOD-ID, 11.5.1.4,
+      # p. 528 of V12.2).
+      | %only(FUJITSU) 'PROTOTYPE'
+      | %only(FUJITSU) separateMethod : ( OF (%not FACTORY) className | [OF] FACTORY (OF | (%at className)) className )
       )*
       [.]
 end
@@ -732,6 +741,8 @@ def delegateDefinition = %only(MF>=12 FUJITSU)
         delegateIdParagraph
     )
     
+    # [Fujitsu] With an environment division (delegate definition format, pp. 580-581 of V12.2).
+    [%only(FUJITSU) environmentDivision]
     [dataDivision]
     [ procedureDivisionHeader : procedureDivision$header ]
     END DELEGATE [endName] .
@@ -755,13 +766,19 @@ def enumDefinition = %only(MF>=12 FUJITSU)
         enumIdParagraph
     )
     
+    # [Fujitsu] With an environment division (enumeration definition format, p. 581 of V12.2).
+    [%only(FUJITSU) environmentDivision]
     [ DATA DIVISION . ]
     [ WORKING-STORAGE SECTION . ]
     ( enumEntry )*
     END ENUM [endName] .
 
   where def enumEntry =
-      ( # The type of the values.
+      # [Fujitsu] The elements are level 01 with a value, which AUTO numbers (VALUE, format 1, and its
+      # syntax rule 2, p. 610 of V12.2): before the type, which would take the name.
+      ( %only(FUJITSU) ( levelNumber : (1 | 01) ) ( entryName : anyWord ) (%at VALUE)
+        VALUE [IS] (literal | 'AUTO') [ attributeClause ]
+      | # The type of the values.
         ( levelNumber : (1 | 01) ) usageClause
       | (%not (END ENUM)) [ levelNumber : 78 ] ( entryName : anyWord )
         [ %only(MF) (%not (VALUE | '.')) managedTypeName ]   # [MF] GUID-F371F594
@@ -774,6 +791,7 @@ end
 
 def enumIdParagraph =
     ENUM-ID [.] ( enumName : qualifiedWord ) [ AS literal ]
+    [%only(FUJITSU) INHERITS className]      # [Fujitsu] the type of the values (ENUM-ID, p. 593 of V12.2)
     ( [IS] modifier | attributeClause )*
     [.]
 end
@@ -1118,14 +1136,18 @@ end
 
 def constraintsParagraph = %only(MF FUJITSU)
     CONSTRAINTS.
-    # [MF] HRLHLHPDF210
+    # [MF] HRLHLHPDF210. The entries are optional before the closing period (HRLHLHPDF202IMG:
+    # [ constraint-entry ] ... "."), and each entry has its own period (GUID-C9A2889E and its
+    # example: constrain T implements type System.IComparable.).
     [ %only(MF)
-      ( 'CONSTRAIN' parameterName
-      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE' | END)) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
-      | INHERITS (className : typeSpecifier)
-      | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
+      ( ( 'CONSTRAIN' parameterName
+        | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE' | END)) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
+        | INHERITS (className : typeSpecifier)
+        | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
+        )+
+        [.]
+      | .
       )+
-      [.]
     ]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -1200,15 +1222,24 @@ def specialNameStatement =
     # What is a switch depends on the compiler, e.g. UPSI-0.
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
     # [MF] IS may be left out (HRLHLHPDF205), as in the standard of 1985. [IBM] So in Enterprise COBOL
-    # (SPECIAL-NAMES paragraph, p. 125 of SC27-8713-03; the same in 4.2 and 5.2). [RM] So in RM/COBOL
-    # (Mnemonic-Name Clause, p. 71 of its Language Reference Manual).
-    | %only(MF IBM RM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
+    # (SPECIAL-NAMES paragraph, p. 125 of SC27-8713-03; the same in 4.2 and 5.2). Fujitsu draws IS not
+    # underlined (V12.2 pp. 89-93, function-name-1 to 3). [RM] So in RM/COBOL (Mnemonic-Name Clause, p. 71 of its
+    # Language Reference Manual).
+    | %only(MF IBM FUJITSU RM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
     # Only the names of devices, as any two words would do otherwise.
-    | %only(MF IBM RM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    | %only(MF IBM FUJITSU RM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    # [IBM] UPSI-0 to UPSI-7 are the switches of environment-name-2, with IS or without (p. 125 of SC27-8713-03:
+    # "Valid specifications for environment-name-2 are UPSI-0 through UPSI-7"); [MF] so is a function-name UPSI-0 to
+    # UPSI-7 (HRLHLHPDF205). With IS any name is taken by cobolDevice above.
+    | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : upsiSwitch) mnemonicName (switchStatus)*)
     )
 
   where private def switchStatus =
       (ON | OFF) [STATUS] [IS] conditionName
+  end
+
+  where private def upsiSwitch =
+      ('UPSI-0' | 'UPSI-1' | 'UPSI-2' | 'UPSI-3' | 'UPSI-4' | 'UPSI-5' | 'UPSI-6' | 'UPSI-7')
   end
 end
 
@@ -1224,26 +1255,29 @@ def nonstopFileName = %only(TANDEM)
   where private def part =  ((@WORD _ | @NUMBER _ | '#') [++ ((@WORD _ | @NUMBER _ | '-')+)])  end
 end
 
-# [NetCOBOL for .NET]
+# [NetCOBOL for .NET] The CUSTOM-ATTRIBUTE clause (12.6.1.2, p. 596 of V12.2): after USING and IS a
+# literal, a field reference or an identifier, which is a field reference, a function identifier
+# or the TYPE OF operator (syntax rule 1).
 def customAttributeIs = %only(FUJITSU)
     'CUSTOM-ATTRIBUTE' justAName 'CLASS' className
-      [ USING (literal)+ ]
-      ( PROPERTY propertyName [IS] literal )*
+      [ USING (literal | identifier)+ ]
+      ( PROPERTY propertyName [IS] (literal | identifier) )*
 end
 
-# * Fujitsu
+# * Fujitsu: 4.2.3.10 (p. 99 of V12.2); CPI is drawn without underline, so it is optional.
 def positioningUnitIs = %only(FUJITSU)
-    'POSITIONING' 'UNIT' (positioningUnitName : justAName) [IS] numericLiteral 'CPI'
+    'POSITIONING' 'UNIT' (positioningUnitName : justAName) [IS] numericLiteral ['CPI']
 end
 
-# * Fujitsu
+# * Fujitsu: 4.2.3.11 (p. 100 of V12.2); POINT, CPI and DEGREES are drawn without underline,
+# optional as IN, AT, WITH and BY are.
 def printingModeIs = %only(FUJITSU)
     'PRINTING' 'MODE' printingModeName [IS]
     [ [FOR] ('MOCS' | 'SOCS' | ALL) ]
-    [ [IN] 'SIZE' numericLiteral 'POINT' ]
-    [ [AT] 'PITCH' numericLiteral 'CPI' ]
+    [ [IN] 'SIZE' numericLiteral ['POINT'] ]
+    [ [AT] 'PITCH' numericLiteral ['CPI'] ]
     [ [WITH] 'FONT' justAName ]
-    [ [AT] 'ANGLE' integerLiteral 'DEGREES' ]
+    [ [AT] 'ANGLE' integerLiteral ['DEGREES'] ]
     [ [BY] 'FORM' justAName ]
 end
 
@@ -1328,7 +1362,16 @@ end
 # CURSOR and CRT STATUS Micro Focus (HRLHLHPDF205 of Enterprise Developer 11.0). VS COBOL II 1.0 and 2.0
 # have neither SYMBOLIC CHARACTERS nor CLASS (HRCDRHCDIR76).
 def alphabetIs = %except(FLAGOSVS FLAGDOSVS ICONANS85)
-    ALPHABET identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
+    ALPHABET alphabetEntry
+    # [Fujitsu] One ALPHABET, more alphabet-names: "ALPHABET { alphabet-name-1 ... | alphabet-name-2
+    # ... } ..." (4.2.3.4, p. 93 of V12.2). Not where a device, a switch or a clause of the paragraph
+    # whose word is no reserved word starts, as SYSIN IS MN would be an alphabet too.
+    ( %only(FUJITSU) (%not (deviceWord | cobolSwitch | 'PRINTING' | 'POSITIONING' | 'CUSTOM-ATTRIBUTE')) alphabetEntry )*
+
+  where private def alphabetEntry =
+      # [Fujitsu] FOR is drawn without underline, ALPHANUMERIC too (p. 93 of V12.2).
+      identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL) | %only(FUJITSU) (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
+  end
 end
 
 def alphabetType =
@@ -1467,27 +1510,32 @@ def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGV
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF ICONENT) functionSpecifier
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) delegateSpecifier
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumSpecifier
+        | %only(FUJITSU) methodSpecifier
         | copyStatement
         | . (%at specifierStart)    # GNU Cobol accepts this after any of them.
         )+
       ( . | %at (typeBodyStart | paragraphStart | sectionStart | divisionStart) )
+    # [MF] The entries are optional before the closing period (HRLHLHPDF202IMG:
+    # [ repository-entry ] ... ".").
+    | %only(MF) .
     ]
 
   where private def specifierStart =
-      (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | COPY)
+      (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | COPY | %only(FUJITSU) METHOD)
   end
 end
 
 def classSpecifier =
-    CLASS className [AS literal | %only(IBM) [IS] literal] [EXPANDS className USING (className | interfaceName)]
+    # [Fujitsu] AS is not underlined in the class, program and delegate specifiers (REPOSITORY, p. 597 of V12.2).
+    CLASS className [AS literal | %only(IBM FUJITSU) ([%only(IBM) IS] literal)] [EXPANDS className usingTypes]
 end
 
 def interfaceSpecifier = %except(IBM GC ACU RM TANDEM ILE ISO<2002)
-    INTERFACE interfaceName [AS literal] [EXPANDS interfaceName USING (className | interfaceName)]
+    INTERFACE interfaceName [AS literal] [EXPANDS interfaceName usingTypes]
 end
 
 def programSpecifier = %except(IBM ILE TANDEM ISO<2002)
-    PROGRAM programName [AS literal]
+    PROGRAM programName [AS literal | %only(FUJITSU) literal]
 end
 
 def propertySpecifier = %except(IBM GC ACU RM TANDEM ILE ISO<2002)
@@ -1502,11 +1550,26 @@ def functionSpecifier =
 end
 
 def delegateSpecifier = %only(MF FUJITSU)
-    DELEGATE delegateName [AS literal]
+    DELEGATE delegateName [AS literal | %only(FUJITSU) literal]
+    [%only(FUJITSU) EXPANDS delegateName usingTypes]
 end
 
 def enumSpecifier = %only(MF FUJITSU)
     ENUM enumName [AS literal]
+end
+
+# [Fujitsu] The method specifier of the REPOSITORY paragraph (12.6.1.3, p. 597 of V12.2).
+def methodSpecifier = %only(FUJITSU)
+    METHOD (methodIdentifier : justAName) [AS literal]
+    [EXPANDS (methodIdentifier : justAName) usingTypes]
+end
+
+# The types of an expanded generic. [Fujitsu] More than one, and delegates and enums among them:
+# "USING { class-name-4 | interface-name-4 | delegate-name-3 | enum-name-2 } ..." (REPOSITORY,
+# p. 597 of V12.2); up to the next specifier, whose word may be no reserved word.
+private def usingTypes =
+    USING (className | interfaceName)
+    ( %only(FUJITSU) (%not (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | METHOD | COPY)) className )*
 end
 
 ## ###############################################################################
@@ -1569,8 +1632,8 @@ def selectStatement =
      # Reference Manual).
      | %only(RM) collationClause : (SEQUENCE [IS] alphabetName)
      # [RM] CODE-SET Clause in the file control entry, p. 80 of the RM/COBOL Language Reference Manual.
-     # [MF] With DIALECT"RM", a page without icons (GUID-B364669E).
-     | %only(MF RM) codeSetClause
+     # [MF] Only with DIALECT"RM" (GUID-B364669E), which is refused (GUID-FFB75D4D), so not taken for MF.
+     | %only(RM) codeSetClause
      | recordDelimiterClause
      | reserveClause
      # [MF] Before level 21 the RELATIVE KEY phrase is a part of ACCESS MODE (lrpdf208 of 3.0,
@@ -1593,6 +1656,30 @@ def selectStatement =
      | trackAreaClause
      | trackLimitClause
      | actualKeyClause
+     # [Fujitsu] The clauses of presentation files (4.3.1.6 to 4.3.1.33, pp. 116-130 of V12.2), each
+     # once; FORMAT and GROUP are of sequential files too (4.3.1.9, 4.3.1.10).
+     | %only(FUJITSU) ('DESTINATION-1' [IS] dataName)
+     | %only(FUJITSU) ('DESTINATION-2' [IS] dataName)
+     | %only(FUJITSU) ('DESTINATION-3' [IS] dataName)
+     | %only(FUJITSU) (END KEY [IS] dataName)
+     | %only(FUJITSU) ('FORMAT' [IS] dataName)
+     | %only(FUJITSU) ('GROUP' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'CLASS' dataName)
+     | %only(FUJITSU) ('MESSAGE' 'CODE' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'MODE' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'OWNER' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'SEQUENCE' [IS] dataName)
+     | %only(FUJITSU) ('PROCESSING' 'CONTROL' [IS] dataName)
+     | %only(FUJITSU) ('PROCESSING' 'TIME' dataName)
+     | %only(FUJITSU) ('PROCESSING' ['MODE'] [IS] dataName)
+     | %only(FUJITSU) (['SELECTED'] 'FUNCTION' [IS] dataName)
+     | %only(FUJITSU) ('SESSION' 'CONTROL' [IS] dataName)
+     | %only(FUJITSU) (['SYMBOLIC'] 'DESTINATION' [IS] (dataName | literal))
+     | %only(FUJITSU) ('UNIT' 'CONTROL' [IS] dataName)
+     # [MF] With DG, the DATA SIZE and INDEX SIZE clauses of Data General Interactive COBOL, taken as
+     # comments (HRLHLHDDGI01U905, HRLHLHDDGI01U906); only DATA and INDEX are underlined. Its chapter has
+     # no icons, so FLAG reports them for each dialect, as CALL PROGRAM.
+     | %only(DG FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (DATA | INDEX) ['SIZE'] [IS] integer
      ]
 #    [--> .]
     .
@@ -1621,6 +1708,13 @@ def assignToClause =
       | nonstopFileName
       | (%not ( multipleReel | checkValidityClause | documentTypeClause
               | processingModeClause | fileLimitClause | trackAreaClause | trackLimitClause
+              # [Fujitsu] The clauses of presentation files, which follow ASSIGN TO GS-name (4.3.1).
+              | 'DESTINATION-1' | 'DESTINATION-2' | 'DESTINATION-3' | END KEY | 'FORMAT' | 'GROUP'
+              | 'MESSAGE' | 'PROCESSING' | 'SELECTED' | 'FUNCTION' | 'SESSION' | 'SYMBOLIC'
+              | 'DESTINATION' | 'UNIT' 'CONTROL'
+              # CODE-SET is a reserved word, not a name (HRLHLHARES01): it starts the CODE-SET clause of
+              # RM/COBOL (GUID-B364669E), which is not taken here.
+              | 'CODE-SET'
               ))
         name
       )+
@@ -1630,13 +1724,15 @@ def assignToClause =
 
   where private def multipleReel =  [FOR] MULTIPLE (REEL | UNIT)  end
 
-  # [MF] XML syntax, HRLHLHXMLS01: what other forms do not take.
+  # [MF] XML syntax, HRLHLHXMLS01: what other forms do not take. ADVANCING and OF are not underlined
+  # there, so LINE goes without ADVANCING and ADDRESS without OF.
   where def xmlStream =
-      ( NOT LINE ADVANCING (address | pointerAndLength | literal | dataName)
-      | [LINE ADVANCING] (address | pointerAndLength)
+      ( NOT LINE [ADVANCING] (address | pointerAndLength | literal | dataName)
+      | [LINE [ADVANCING]] (address | pointerAndLength)
+      | LINE (literal | dataName)
       )
   end
-  where private def address = ADDRESS OF dataName end
+  where private def address = ADDRESS [OF] dataName end
   where private def pointerAndLength = dataName LENGTH [IS] dataName end
 end
 
@@ -1645,9 +1741,9 @@ def documentTypeClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'DOCUMENT-TYPE' [IS] ([EXTERNAL] (literal | dataName) | OMITTED)
 end
 
-# [MF] XML syntax, HRLHLHXMLS01.
+# [MF] XML syntax, HRLHLHXMLS01, where VALIDITY is not underlined.
 def checkValidityClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    'CHECK' 'VALIDITY' [ON] (INPUT | OUTPUT)
+    'CHECK' ['VALIDITY'] [ON] (INPUT | OUTPUT)
 end
 
 def diskClause =
@@ -1803,7 +1899,7 @@ private def relativeOrIndexed =
 end
 
 def recordKeyClause = %except(STDINX1)
-    RECORD [KEY] [IS] recordKeyDefinition
+    RECORD [KEY] [IS] recordKeyDefinition (%only(FUJITSU) moreKeyNames)*
         ![ passwordClause
          | %except(IBM ISO MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] [%only(GC ACU MF) NO] DUPLICATES   # [IBM ILE COBOL]; MF: 6.0 (GUID-7691A938)
          | %only(MF>=21) suppressClause                                    # [MF] HRLHLHPDF210; 6.0 (GUID-7691A938)
@@ -1813,11 +1909,19 @@ end
 def alternateRecordKeyClause = %except(STDINX2)
     # [MF] 3.0 to 5.0 box the brackets around RECORD OSVS, VSC2 and MF (lrpdf209, HRLHLHPDF209IMG of 4.0
     # and 5.0); 6.0 to 11.0 draw plain brackets.
-    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS] recordKeyDefinition
+    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS] recordKeyDefinition (%only(FUJITSU) moreKeyNames)*
         ![ passwordClause
          | suppressClause
          | [WITH] [%only(GC ACU MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NO] DUPLICATES   # NO: MF 6.0 (GUID-7691A938)
          ]
+end
+
+# [Fujitsu] A key of more than one item: "RECORD KEY IS {data-name-1} ..." (4.3.1.26, p. 126 of
+# V12.2), "ALTERNATE RECORD KEY IS {data-name-1} ..." (4.3.1.2, p. 112); up to the next clause.
+private def moreKeyNames =
+    (%not (WITH | DUPLICATES | ALTERNATE | RECORD | ACCESS | ASSIGN | FILE | STATUS | LOCK
+          | ORGANIZATION | RESERVE | PADDING | PASSWORD | SUPPRESS | SELECT | COPY))
+    qualifiedDataName
 end
 
 def recordKeyDefinition =
@@ -1866,6 +1970,10 @@ def ioControlParagraph =
     ( copyStatement
     # [MF] A period after each clause: OSVS and VSC2 (HRLHLHPDF20A).
     | (ioControlClause)+ [%except(ICONOSVS ICONVSC2) . (%at ioControlClause) | .]
+    # [MF] All the clauses are optional before the closing period (HRLHLHPDF211IMG); [RM] so in RM/COBOL
+    # (I-O-CONTROL Paragraph, pp. 74 and 88 of its Language Reference Manual 12) and Fujitsu (4.3.2, p. 130 of
+    # V12.2).
+    | %only(MF RM FUJITSU) .
     )*
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -1922,6 +2030,10 @@ def applyClause =
     | %only(HITACHI) ('FORMS-OVERLAY' | 'FORMS-NAME') [TO] dataName [ON] (fileName)+
     | %only(HITACHI) 'FILE-SHARE' [ON] (fileName)+
     | %only(HITACHI) 'WINDOW-CONTROL-1'
+    # [Fujitsu] Presentation files: APPLY MULTICONVERSATION-MODE (4.3.2.1, p. 131 of V12.2) and
+    # APPLY SAVED-AREA (4.3.2.2, p. 132), TO not underlined; up to the next clause.
+    | %only(FUJITSU) ('MULTICONVERSATION-MODE' | 'MULTICON')
+    | %only(FUJITSU) 'SAVED-AREA' [TO] ((%not (APPLY | RERUN | SAME | MULTIPLE | COPY)) dataName)+
     )
 end
 
@@ -2079,6 +2191,10 @@ def fdFileDescriptionEntry =
     | recordingMode
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause   # [MF] 3.0 and 4.0 too: lrpdf301 to lrpdf303 do not draw it, but the rule of HRLHLHPDF40O of 3.0 allows it in a file description
     | encodingClause         # * Fujitsu
+    # [Fujitsu] Sequential files: CONTROL RECORDS (5.2.3, p. 141 of V12.2); up to the next clause.
+    | %only(FUJITSU) controlRecords : ( 'CONTROL' (RECORD [IS] | RECORDS [ARE])
+        ( (%not (BLOCK | CODE-SET | DATA | 'ENCODING' | EXTERNAL | GLOBAL | LABEL | LINAGE | RECORD | VALUE | COPY))
+          dataName )+ )
     | valueOfFileId
     | valueOf
     | %only(MF) STATIC       # [MF] HRLHLHPDF301
@@ -2102,6 +2218,12 @@ def sdFileDescriptionEntry = %except(STDSRT1)
     | %except(ICONOSVS ICONVSC2) labelRecords
     | %except(MF) recordingMode   # Micro Focus: not in an SD (HRLHLHPDF304IMG)
     | valueOfFileId
+    | encodingClause         # * Fujitsu: the sort-merge file description entry (5.3, p. 150 of V12.2)
+    # [IBM] Format 4 of the file description entry draws VALUE OF, LINAGE and CODE-SET in an SD too (p. 183 of
+    # SC27-8713-03; the same in 4.2 and 5.2).
+    | %only(IBM) valueOf
+    | %only(IBM) linageClause
+    | %only(IBM) codeSetClause
     ]
     ( copyStatement          # SM205A.CBL
     | (--> .)                # TODO Handle skipped.
@@ -2571,7 +2693,8 @@ private def dataDescriptionEntry_format1 =
       | FILLER
       # [MF] Not a reserved word which starts a clause: with the name left out, SIGN IS left out
       # (GUID-BAE7479C) or the clause PROPERTY, PUBLIC, PRIVATE or PROTECTED can come first.
-      | (%not (('VOLATILE' .) | clauseStartReserved)) dataName
+      # [IBM] DATE FORMAT starts the clause of 4.2 (dateFormatClause), not an entry named DATE.
+      | (%not (('VOLATILE' .) | ('DATE' 'FORMAT') | clauseStartReserved)) dataName
       | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
@@ -2632,6 +2755,7 @@ private def dataDescriptionEntry_format1 =
     | likeClause                       # [IBM ILE COBOL]
     | indicatorClause                  # [IBM ILE COBOL]
     | formatDateClause                 # [IBM ILE COBOL]
+    | dateFormatClause                 # [IBM Enterprise COBOL for z/OS 4.2]
     # Micro Focus has these only in the screen section (HRLHLHPDF402 of Visual COBOL 8.0).
     | %except(IBM ILE TANDEM MF ISO<2002) dtLinePos
     | %except(IBM ILE TANDEM MF ISO<2002) columnClause
@@ -2655,7 +2779,10 @@ private def dataDescriptionEntry_format1 =
     | %except(IBM ILE TANDEM MF ISO) sizePhrase
     | %except(IBM ILE TANDEM MF ISO<2002) USING identifier
     | %except(IBM ILE TANDEM MF ISO<2002) FROM (identifier | literal) [TO identifier]
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (PUBLIC | PRIVATE | PROTECTED | INTERNAL | STATIC)
+    # [Fujitsu] The accessibility specifier, [IS] and AS literal-1 (12.7.5.11, p. 611 of V12.2).
+    | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (PUBLIC | PRIVATE | PROTECTED) [%only(FUJITSU) AS literal]
+    | %only(FUJITSU) IS (PUBLIC | PRIVATE | PROTECTED) [AS literal]
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (INTERNAL | STATIC)
     # [MF] CONSTANT on a field came with 2.2 Update 1 (level 17; Cumulative Changes 12.0, p. 88), on
     # native data items with 6.0 (p. 51).
     | %only(MF>=17 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] CONSTANT                # [MF managed COBOL]
@@ -2687,7 +2814,11 @@ end
 # managed clauses in Micro Focus (GUID-BAE7479C).
 private def clauseStartReserved =
     ( LEADING | TRAILING
-    | %only(MF) (PROPERTY | PUBLIC | PRIVATE | PROTECTED)
+    # [Fujitsu] PROPERTY and the accessibility specifier of NetCOBOL for .NET (data description entry, p. 603 of V12.2).
+    | %only(MF FUJITSU) (PROPERTY | PUBLIC | PRIVATE | PROTECTED)
+    # [Fujitsu] They start the clauses CHARACTER TYPE, ENCODING and PRINTING POSITION (data description
+    # entry, format 1, p. 152 of V12.2); MODE-1 to MODE-3 are reserved and start CHARACTER TYPE alone.
+    | %only(FUJITSU) (CHARACTER | 'ENCODING' | 'PRINTING' | 'POSITION' | 'MODE-1' | 'MODE-2' | 'MODE-3')
     )
 end
 
@@ -2784,6 +2915,11 @@ def byteLengthClause  = %only(IBM>=6.3 MF>=21)  'BYTE-LENGTH' [IS] integer      
 def likeClause        = %only(ILE GC)  LIKE dataName ['(' ['+' | '-'] integer ')']        end
 def indicatorClause   = %only(ILE)  ('INDICATOR' | 'INDICATORS' | 'INDIC') [IS | ARE] integer end
 
+# [IBM] DATE FORMAT, of the millennium language extensions: format 1 of the data description entry and
+# the DATE FORMAT clause, pp. 193 and 196 of the Language Reference of 4.2 (SC23-8528-01); the
+# date-pattern is a string such as YYXXXX. 5.2 draws no date-format-clause in format 1 (p. 187).
+def dateFormatClause = %only(IBM<5.2)  'DATE' 'FORMAT' [IS] (pattern: justAName)  end
+
 def formatDateClause = %only(ILE)
     FORMAT [OF] (DATE | TIME | TIMESTAMP) [[IS] (literal | dataName)]
     [SIZE [IS] integer]
@@ -2843,7 +2979,8 @@ def valueClause =
     
         | # data-item, condition-name, report-section, content-validation-entry
           (%not FALSE) literal
-
+        # [Fujitsu] AUTO, which numbers the elements of an enum (12.7.5.10, p. 610 of V12.2).
+        | %only(FUJITSU) 'AUTO'
         | # [RM] condition-name: a relational operator and a literal (VALUE Clause, Format 2, p. 146
           # of the RM/COBOL Language Reference Manual; Format 3 of the data description entry, p. 115).
           %only(RM) relationalValue : (relop literal)
@@ -2948,7 +3085,8 @@ end
 
 # * Fujitsu
 def printingPositionClause = %only(FUJITSU)
-    'PRINTING' 'POSITION' [IS] integerLiteral [ BY (positioningUnitName : justAName) ]
+    # PRINTING is not underlined (p. 176 of V12.2).
+    ['PRINTING'] 'POSITION' [IS] integerLiteral [ BY (positioningUnitName : justAName) ]
 end
 
 # * Fujitsu: names from the ALPHABET clause, for alphanumeric and national items.
@@ -3106,6 +3244,9 @@ def externalClause = %except(STDIPC2)
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) BY
       )
       literal
+    # [Fujitsu] For a C variable with or without extern (p. 161 of V12.2, of UNIX and Linux only);
+    # between COBOL programs it is the one external record, as without them.
+    | %only(FUJITSU) cExtern : ('REFERENCE' | 'REF' | 'DEFINITION' | 'DEF')
     ]
 end
 
@@ -3225,6 +3366,9 @@ def occursClause =
 
       | # fixed-table, occurs-depending-table, report-writer
         fixed : ( %except(STDNUC2) (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES]
+                # [Fujitsu] Integer-1 left out is 0 (format 2 and its syntax rule 1, pp. 163-164 of
+                # V12.2; pp. 150-151 of V10.2).
+                | %only(FUJITSU) (fromZero : TO) (max: integer) [TIMES] (%at DEPENDING)
                 | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
                 )
 
@@ -3313,9 +3457,9 @@ def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
 def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2 STDINX2 STDSRT1)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
-    # [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too);
+    # [Fujitsu] format 2 of the RECORD clause, p. 146 of V12.2; [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too);
     # [RM] RECORD Clause, p. 105 of the RM/COBOL Language Reference Manual.
-    | %only(MF IBM RM) TO integer [CHARACTERS]
+    | %only(MF IBM FUJITSU RM) TO integer [CHARACTERS]
     | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
     [DEPENDING [ON] fileName]
@@ -3450,8 +3594,9 @@ end
 
 def usageClause =
     [USAGE [IS]]
-    # [IBM] NATIVE after these usages (USAGE clause, format 1, p. 237 of SC27-8713-03; the same in 6.3).
-    ( (%at (nativeUsage NATIVE)) usageOperand (%only(IBM>=6.3) NATIVE)
+    # [IBM] NATIVE after these usages (USAGE clause, format 1, p. 237 of SC27-8713-03; the same in 6.3,
+    # 6.2, 6.1 and 4.2, p. 242 of SC23-8528-01, whose note 1 makes it a comment in all phrases that show it).
+    ( (%at (nativeUsage NATIVE)) usageOperand (%only(IBM) NATIVE)
     | usageOperand
     )
 
@@ -3554,9 +3699,14 @@ def usageOperand =
     | %only(TANDEM) NATIVE-4                              # HP NonStop
     | %only(TANDEM) NATIVE-8                              # HP NonStop
     | %except(ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) OBJECT REFERENCE                      # *.NET *ISO2002 *MF
-        [ [FACTORY OF] ACTIVE-CLASS
+        # [Fujitsu] SELF in a factory or object, OF not underlined (11.7.4.12.2, p. 541 of V12.2).
+        [ %only(FUJITSU) [(FACTORY | CLASS) [OF]] SELF
+        | %only(FUJITSU) FACTORY (%at className) className [ONLY]
+        | [FACTORY OF] ACTIVE-CLASS
         | [FACTORY OF] className [ONLY | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) EVENT]   # [MF] EVENT is NET (GUID-2A637728)
         ]
+    # [Fujitsu] OBJECT without REFERENCE, for a class, interface, delegate or enum (USAGE, p. 608 of V12.2).
+    | %only(FUJITSU) OBJECT (%not REFERENCE) className
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) OBJECT                                # *.NET *JVM
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) PACKED-DECIMAL                        # *ANSI85
     | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER              # *VSC2 *MF
@@ -4124,11 +4274,16 @@ def declareStatement = %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 # [MF] From level 12, as propertyDefinition.
-def tryStatement = %only(MF>=12 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+# [Fujitsu] NetCOBOL for .NET (TRY, 12.8.3.14, p. 656 of V12.2).
+def tryStatement = %only(MF>=12 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     'TRY'
       [nestedStatements]
-    ( catchPhrase   : 'CATCH' [dataName [AS typeName]] [nestedStatements] )*
-    [ finallyPhrase : 'FINALLY' [nestedStatements] ]
+    # [Fujitsu] At least one CATCH or FINALLY (syntax rule 2, p. 656 of V12.2).
+    ( ( catchPhrase : 'CATCH' [dataName [AS typeName]] [nestedStatements] )+
+      [ finallyPhrase : 'FINALLY' [nestedStatements] ]
+    | ( finallyPhrase : 'FINALLY' [nestedStatements] )
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at 'END-TRY')
+    )
     'END-TRY'
 end
 
@@ -4858,7 +5013,8 @@ def closeStatement =
     CLOSE
     ( %only(WINDOW1) closeWindow: 'WINDOW' identifier    # [MF] BKUIUIWNSYS003F002 of Visual COBOL 11.0
     | (fileName
-      [ %only(MF) ((REEL | UNIT) [WITH] LOCK)    # [MF] HRLHLHPDF807
+      [ %only(MF FUJITSU>=11.1) ((REEL | UNIT) [WITH] LOCK)    # [MF] HRLHLHPDF807; Fujitsu from V11.1 (V12.2 p. 281)
+      | %only(FUJITSU>=11.1) ((REEL | UNIT) [FOR] REMOVAL [WITH] LOCK)
       | %except(STDSEQ2 STDREL2 STDINX2) [WITH] (NO REWIND | LOCK)
       # [MF] OS/VS COBOL, with OSVS or VSC2, which reserve DISP.
       | [WITH] (%except(IBM ILE TANDEM RM GC ISO MF OSVS VSC2<3 FLAGVSC2 ICONOSVS) 'DISP')
@@ -4887,7 +5043,8 @@ end
 def computeStatement = %except(STDNUC2)
     COMPUTE
     ((qualifiedDataName (%not memberStart) [pointedAt] | managedExpression) [rounded])+
-    ('=' | %except(ICONOSVS ICONVSC2 ICONMF) EQUAL | %only(MF ICONOSVS ICONVSC2 ICONMF) EQUALS)
+    ('=' | %except(ICONOSVS ICONVSC2 ICONMF FUJITSU<11.1) EQUAL | %only(MF FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS)
+    # Fujitsu: "=" alone up to V11.0 (V10.2 p. 269, V11.0); EQUAL and EQUALS from V11.1 (V12.2 p. 284)
     ( arithmeticExpression (%not booleanOperator)
     | booleanExpression                # * Fujitsu, Hitachi
     )
@@ -5332,7 +5489,9 @@ def promptPhrase =
     # [MF] CHARACTER is needed before the value (HRLHLHPDF524IMG).
     PROMPT
     [ CHARACTER [IS] (identifier | literal)
-    | %except(MF) [IS] literal
+    # [Fujitsu] CHARACTER and IS are not underlined, and it takes an identifier too (PROMPT clause,
+    # p. 489 of V12.2; ACCEPT, format 2, p. 492).
+    | %except(MF) [IS] (literal | %only(FUJITSU) identifier)
     ]
 end
 
@@ -5459,7 +5618,7 @@ def entryStatement = %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF)    # [MF] t
   # (HRLHLHPDF902 of Enterprise Developer 11.0).
   where private def entryPoint =
         [(%not LENGTH) mnemonicName (%at @STRING)] literal
-        [linkagePhrase | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) mnemonicName]
+        [linkagePhrase | %only(FUJITSU) fujitsuLinkage | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) mnemonicName]
         [ USING
           ( [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) byReference
             | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) byValue
@@ -5473,6 +5632,10 @@ def entryStatement = %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF)    # [MF] t
         ]
         [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING) dataName ]
   end
+
+  # Fujitsu draws WITH and LINKAGE of ENTRY not underlined, unlike those of CALL (V12.2 p. 293,
+  # V11.1 p. 293, V10.5 p. 280, against p. 275).
+  where private def fujitsuLinkage =  [WITH] ('C' | 'PASCAL' | 'STDCALL') ['LINKAGE']  end
 
   where def byReference =  [BY] REFERENCE  end
   where def byValue     =  [BY] VALUE      end
@@ -5727,11 +5890,14 @@ def exitStatement =
     ( (endpoint : PROGRAM) [exitGiving]        # STD.BK
     | [ endpoint :
       ( %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) PARAGRAPH          # STD.BK
-      | %except(IBM<5.2 ILE FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) SECTION            # STD.BK
+      | %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) SECTION            # STD.BK; Fujitsu V10.2 p. 283, V12.2 p. 298
+      # Fujitsu: EXIT [TO TEST OF] PERFORM in every version (V10.2 p. 283, V12.2 p. 299).
+      | %only(FUJITSU) ([TO] TEST [OF] PERFORM)
       | %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) PERFORM [%except(FUJITSU) CYCLE]    # STD.BK
       | %except(GC ACU RM TANDEM ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) METHOD             # STD.BK
       | %except(IBM<6.4 ILE TANDEM FUJITSU ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002) FUNCTION           # STD.BK
       | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) ITERATOR           # *.NET
+      | %only(FUJITSU) 'TRY'            # [Fujitsu] NetCOBOL for .NET: EXIT, format 3 (p. 640 of V12.2)
       | %only(HITACHI) USE
      )]
       # Micro Focus: GIVING only after EXIT PROGRAM (HRLHLHPDF911IMG).
@@ -5857,7 +6023,9 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     # [MF] INVOKE ... AS, which sends a message to data (HRLHLHPDF922IMG, opfwin): the item
     # alone, as an identifier would take AS and the class as an object view. AS OBJECT, and the
     # object views which are no class, stay those of the identifier.
-    ( %only(MF) (%not creationStart) plainIdentifier AS (%not ('UNIVERSAL' | FACTORY)) identifier (%not 'ONLY') (literal | identifier)
+    # [Fujitsu] The same words are the object modifier after the object (11.3.3.3, p. 516 of V12.2),
+    # which is not sent so: the IR refuses it.
+    ( %only(MF FUJITSU) (%not creationStart) plainIdentifier AS (%not ('UNIVERSAL' | FACTORY)) identifier (%not 'ONLY') (literal | identifier)
     | identifier [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
     # [MF managed COBOL] An expression, which an object view alone is not.
     | %only(MF) (%not (plainIdentifier objectView)) identifier
@@ -5961,8 +6129,10 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
       [TO] VALUE
   end
 
+  # [IBM] 4.2 and 5.2 draw REPLACING alone, without FILLER, VALUE, THEN or DEFAULT (p. 368 of
+  # SC23-8528-01, p. 350 of 5.2); 6.1 brings them (p. 308).
   where def replacing =
-      [THEN] REPLACING
+      [%except(IBM<6.1) THEN] REPLACING
       ( entry: categoryName [DATA] BY (identifier | literal) )+
   end
 
@@ -6112,7 +6282,9 @@ def moveStatement =
     # [MF] More receivers of MOVE CORRESPONDING are OS/VS COBOL and Micro Focus (HRLHLHPDFA02
     # of Enterprise Developer 11.0).
     # [MF] Reference modification of either is not ANS85 (HRLHLHPDF60U).
-    ( (corresponding : %except(STDNUC2) (CORRESPONDING | CORR) [correspondingModified] identifier)
+    # Fujitsu: MOVE CONVERSION, with the conversion of the encoding, from V11.0 (V12.2 p. 320).
+    ( conversion : %only(FUJITSU>=11) ('CONVERSION' | 'CONV') identifier TO identifier
+    | (corresponding : %except(STDNUC2) (CORRESPONDING | CORR) [correspondingModified] identifier)
       TO [correspondingModified] identifier [%except(FLAGVSC2 ICONOSVS ICONMF) (identifier)+]
     | ( sending       : identifier
       | literal
@@ -6252,6 +6424,9 @@ def performStatement =
       # Developer 11.0).
       %except(FLAGOSVS FLAGDOSVS ICONANS85) (
         [ times
+        # Fujitsu: PERFORM WITH NO LIMIT, a loop which only EXIT PERFORM or a jump ends, in every
+        # version (V10.2 p. 310, V12.2 p. 330).
+        | %only(FUJITSU) until : ([WITH] NO LIMIT)
         | until
         | varyingThrough
         | varying
@@ -6287,7 +6462,8 @@ end
 
 # [MF managed COBOL] For all elements of a collection. AUTO and a literal only in 9.0: 10.0 and 11.0
 # do not have the diagram GUID-0A827FF0 (MF<23).
-def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+# [Fujitsu] NetCOBOL for .NET: PERFORM, format 6 (p. 645 of V12.2).
+def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
     # KEY and VALUE of a dictionary from level 16, as createStatement.
     ( %except(MF<16) KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
@@ -6430,7 +6606,7 @@ def readStatement =
     ilePhrases
 
     # [MF JVM COBOL] READ of a dictionary has a literal as the key (GUID-07B98262).
-    [%except(STDINX2) KEY [IS] (qualifiedDataName | %only(MF>=16) (alphanumericLiteral | numericLiteral))]   # [MF] from level 16, as createStatement
+    [%except(STDINX2) KEY [IS] (qualifiedDataName [%only(FUJITSU) (qualifiedDataName)+] | %only(MF>=16) (alphanumericLiteral | numericLiteral))]   # [MF] from level 16, as createStatement; Fujitsu: more data names (V10.2 p. 318, V12.2 p. 338)
 
     [timeLimit]           # HP NonStop
     ilePhrases
@@ -6844,7 +7020,9 @@ private def setOther =
   where private def setTarget =
       ( %except(ICONISO2002<22 ICONMF ICONVSC2>=22) (%at addressWithoutOf) addressOf   # [MF] as the value (HRLHLHPDFC55IMG)
       | %except(ICONVSC2 ICONMF ICONISO2002<22) addressOf
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
+      # [IBM] Format 8, SET LENGTH OF, came with the DYNAMIC LENGTH clause in 6.3 (p. 446 of
+      # SC27-8713-03); 6.1 and 6.2 have formats 1 to 7 alone.
+      | %except(IBM<6.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
@@ -6872,7 +7050,10 @@ def startStatement = %except(STDREL2 STDINX2)
 
     [noLock]              # [FJ COBOL2000]
     
-    [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI) [RECORD] KEY [IS] identifier]
+    # Fujitsu: FIRST [KEY IS {data-name-1} ...], KEY with more data names, and [WITH] REVERSED [ORDER],
+    # in every version (V10.2 pp. 341-342, V12.2 pp. 363-364). FIRST RECORD is of the Micro Focus native functions
+    # (START, format 3, pp. 503-504 of V12.2).
+    [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI FUJITSU) RECORD (%at KEY) | %only(FUJITSU) RECORD] [%only(HITACHI FUJITSU) (KEY [IS] identifier [%only(FUJITSU) ((%not (SIZE | WHILE)) identifier)+])]
     # [RM] KEY IS FIRST or LAST, then the key (START Statement, p. 416 of the RM/COBOL Language Reference Manual).
     | %only(RM) KEY [IS] (FIRST | LAST) identifier
     | KEY [IS] generic identifier [position]      # HP NonStop
@@ -6883,12 +7064,13 @@ def startStatement = %except(STDREL2 STDINX2)
         ((%at ([IS] (lessThanOp | lessOrEqualOp | NOT (greaterThanOp | greaterOrEqualOp | lessOrEqualOp) | GREATER THEN))) relop)
       | relop
       )
-      (literal | identifier)
+      (literal | identifier) [%only(FUJITSU) ((%not (SIZE | WHILE)) identifier)+]
       [%except(IBM ILE TANDEM MF ISO<2002) [WITH] LENGTH arithmeticExpression]
       [position]                                  # HP NonStop
     | # [MF] XML syntax, HRLHLHXMLS12.
       %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName [INDEX [IS] (identifier | literal)]
     ]
+    [%only(FUJITSU) [WITH] REVERSED [ORDER]]
     [timeLimit]                                   # HP NonStop
     ilePhrases
     
@@ -6982,6 +7164,11 @@ end
 
 def stringStatement = %except(STDNUC2)
     STRING
+    # Fujitsu: format 2, into CSV or TSV, in every version (V10.2, V12.2 p. 369); CSV-FORMAT and
+    # TSV-FORMAT are not reserved.
+    ( %only(FUJITSU) separatedValues : ((identifier | literal)+ INTO identifier BY ('CSV-FORMAT' | 'TSV-FORMAT')
+      [TYPE [IS] ('MODE-1' | 'MODE-2' | 'MODE-3' | 'MODE-4')])
+    | (
     # [MF] What comes last without DELIMITED is of the standard of 1985 (HRLHLHPDFC07 of
     # Enterprise Developer 11.0); 3.0 and 4.0 draw DELIMITED in every group (lrpdfc21), so
     # not before level 20.
@@ -6989,7 +7176,10 @@ def stringStatement = %except(STDNUC2)
     | ( identifier | literal ) [DELIMITED [BY] (SIZE | identifier | literal)]
     )+
     # [MF] The receiving item reference-modified is MF and OS390, not ANS85 (HRLHLHPDFC07).
-    INTO [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONOS390) %at referenceModified] identifier [[WITH] POINTER identifier]
+    INTO [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONOS390) %at referenceModified] identifier
+      )
+    )
+    [[WITH] POINTER identifier]
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85) `end : END-STRING       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
     | ![onOverflow | notOnOverflow] [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-STRING]
     )
@@ -7074,6 +7264,9 @@ end
 def unstringStatement = %except(STDNUC2)
     UNSTRING (identifier | %except(IBM ILE TANDEM MF ISO) literal)
     
+    # Fujitsu: format 2, from CSV or TSV, in every version (V10.2, V12.2 p. 378); BY is not underlined.
+    ( %only(FUJITSU) separatedValues : (INTO ((%not ('CSV-FORMAT' | 'TSV-FORMAT')) identifier)+ [BY] ('CSV-FORMAT' | 'TSV-FORMAT'))
+    | (
     [ DELIMITED [BY] [ALL] (identifier | literal)
       ( OR [ALL] (identifier | literal)
       | %only(MF>=20 FLAGVSC2 ICONOSVS) ([ALL] (identifier | literal))    # [MF] HRLHLHPDFC0B, box OSVS MF from 5.0 on (not in lrpdfc27 of 3.0 and 4.0)
@@ -7085,6 +7278,8 @@ def unstringStatement = %except(STDNUC2)
       [DELIMITER [IN] identifier]
       [COUNT [IN] identifier]
     )+
+    )
+    )
     
     [[WITH] POINTER identifier]
     [TALLYING [IN] identifier]
@@ -7105,6 +7300,7 @@ def useStatement =
     | labelDeclarative
     | conditionDeclarative
     | beforeReportingDeclarative
+    | %only(FUJITSU) deadLockDeclarative : (FOR DEAD-LOCK)    # Fujitsu: V10.2, V12.2 p. 389
     | windowDeclarative)
 end
 
@@ -7279,7 +7475,7 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
      | %except(MF<23 IBM<6.4) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (suppression)+
-     | %except(MF<22) CONVERTING converting (ALSO converting)*
+     | %except(MF<22 IBM<6.2) CONVERTING converting (ALSO converting)*
      ]
     ![onException | notOnException]
     [`end : END-JSON]
@@ -7290,12 +7486,13 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
 
   # [MF] OMITTED, the WHEN phrases of SUPPRESS and CONVERTING came with 8.0 (Cumulative Changes
   # 12.0, p. 41), whose page GUID-EA039140 is the first to draw when-phrase, generic-suppression-phrase
-  # and phrase-1.
+  # and phrase-1. [IBM] CONVERTING (PH28546) and the WHEN phrases of SUPPRESS (PH32356) are of 6.2
+  # (Summary of changes of its Language Reference); 6.1 draws neither (JSON GENERATE, p. 326).
   where def naming = identifier [IS] (literal | %except(MF<22) OMITTED) end
 
   where def suppression =
-      ( %except(MF<22) [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
-      | identifier [%except(MF<22) whenPhrase]
+      ( %except(MF<22 IBM<6.2) [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
+      | identifier [%except(MF<22 IBM<6.2) whenPhrase]
       )
   end
 
@@ -7441,7 +7638,8 @@ end
 # I'm choosing to just skip most of it instead
 def attributeClause = %only(MF FUJITSU)
     ( ATTRIBUTE ['TYPE'] (attributeName : qualifiedWord) [managedArguments]
-    | CUSTOM-ATTRIBUTE [IS] (className [managedArguments])+
+    # [Fujitsu] FOR METHOD, CLASS or PROPERTY (CUSTOM-ATTRIBUTE phrase, formats 2 and 3, p. 593 of V12.2).
+    | CUSTOM-ATTRIBUTE [%only(FUJITSU) FOR ('METHOD' | CLASS | PROPERTY)] [IS] (className [managedArguments])+
     )+
 end
 
@@ -7793,11 +7991,12 @@ private def methodGroup =
 end
 
 # [MF] An object view, format 5 of identifiers (HRLHLHCLANU045F010).
-def objectView = %only(MF)
+def objectView = %only(MF FUJITSU)
+    # [Fujitsu] The object modifier, OF after FACTORY not underlined (11.3.3.3, p. 516 of V12.2).
     # AS OBJECT is Micro Focus (HRLHLHPDF922IMG); the rest is also of the standard of 2002. [MF] AS IF,
     # whose failing cast gives null, came with 3.0 (Cumulative Changes 12.0, p. 68; the text of the
     # cast-expression of GUID-CF8F85BD, whose drawing does not have it).
-    AS (%not ('FIXED' LENGTH)) ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [%only(MF>=19) IF] [FACTORY OF] typeName ['ONLY'] )
+    AS (%not ('FIXED' LENGTH)) ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [%only(MF>=19) IF] [FACTORY (OF | %only(FUJITSU) (%at typeName))] typeName ['ONLY'] )
 end
 
 # Only there to find out quickly that something is not a managedExpression.
@@ -7814,6 +8013,7 @@ private def plainIdentifier =
     | qualifiedLinageCounter
     | qualifiedReportCounter
     | identifier_format6
+    | %only(FUJITSU) (%at (FUNCTION 'ADDR')) pointerExpression    # * Fujitsu: FUNCTION ADDR(Y)->X
     | identifier_format1
     | identifier_format2 (%not '(')
     | functionWithoutKeyword
@@ -7823,9 +8023,19 @@ private def plainIdentifier =
     )
 end
 
-# * Fujitsu: (P1->P2)->X
+# * Fujitsu: (P1->P2)->X, ((P1->P2)->P3)->X, (P(1))->X, FUNCTION ADDR(Y)->X: the pointer
+# qualifier of 1.4.4 and its syntax rule 3 (p. 31 of V12.2), each pointer before the second
+# and later "->" in parentheses; a subscripted one in parentheses too.
 private def pointerExpression = %only(FUJITSU)
-    '(' qualifiedDataName pointedAt ')' pointedAt [referenceModifier]
+    pointerQualifier pointedAt [referenceModifier]
+
+  where private def pointerQualifier =
+      ( '(' qualifiedDataName ')'
+      | '(' pointerQualifier '-' ++ '>' (qualifiedDataName | '(' qualifiedDataName ')') ')'
+      | (%at (FUNCTION 'ADDR')) function
+      | qualifiedDataName
+      )
+  end
 end
 
 # * Fujitsu: P1->X, i.e. the X at the address in P1.
@@ -7956,7 +8166,7 @@ def managedArgument =
     [ [ %only(MF>=16) ('PARAM' | 'PARAMETER') | %only(MF) ('PROP' | PROPERTY | 'NAME') ] parameterName '=' ]
     ( anonymousMethod
     | addressOf
-    | %only(MF) omitted: OMITTED          # [MF] HRLHLHCLAN33IMG
+    | %only(MF FUJITSU) omitted: OMITTED    # [MF] HRLHLHCLAN33IMG; [Fujitsu] in-line method invocation, p. 515 of V12.2
     | argument
     )
     [ AS typeName ]
@@ -8397,7 +8607,8 @@ def classType =
     | %except(MF<18 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DBCS
     | %except(MF<18 TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KANJI
     # Micro Focus, with DBCS and KANJI (HRLHLHDBCS0ZU903 of Enterprise Developer 11.0).
-    | %only(MF>=18 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'JAPANESE'
+    # [Fujitsu] Of the Micro Focus native functions (class condition, 10.4.1.1, p. 497 of V12.2).
+    | %only(MF>=18 FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'JAPANESE'
     # Micro Focus: HRLHLHPDF608IMG of Visual COBOL 8.0.
     | %except(ACU RM MF ISO<2002) BOOLEAN
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2014) INFINITY
@@ -8650,9 +8861,10 @@ private def verbPhrase =
     # [MF] The type and the value can both be left out (GUID-F772A985).
     | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
-    | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
+    | %only(MF FUJITSU) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
     | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC') | dataName (%at verb))   # ON and END-SYNC may both be left out (GUID-B920BABB); a statement after the name, unlike the clause SYNC or a name such as SYNC2-1
-    | %only(MF) ('END-TRY' | 'END-SYNC')
+    | %only(MF FUJITSU) 'END-TRY'
+    | %only(MF) 'END-SYNC'
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM
     | ('CONNECT' | 'DISCONNECT' | 'RECONNECT' | 'NULLIFY') 'CURRENT'
@@ -8678,7 +8890,9 @@ def qualifiedDataName =
     # index or another member, which are managed COBOL (memberAccess). At every level: the analysis
     # reports it before level 22, and takes a name before `::` which is an object or a pointer for
     # the access of a member or a dereferencing.
-    ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%at (dataName ':' ++ ':' dataName))
+    # [Fujitsu] The same words are its in-line method invocation (12.3.4.2, p. 572 of V12.2), which
+    # the analysis refuses where what is before :: is no object.
+    ( %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%at (dataName ':' ++ ':' dataName))
       (qualifier: (dataName ':' ++ ':')+) dataName (%not ('(' | '[' | ':' ++ ':'))
     | dataName
       ( qualifier ['(' qualifiedSubscript ([','] qualifiedSubscript)* ')']

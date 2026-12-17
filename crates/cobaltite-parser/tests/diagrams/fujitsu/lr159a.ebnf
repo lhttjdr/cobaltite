@@ -1,0 +1,11 @@
+id: lr159a
+page: 159 5.4.4 ENCODING Clause
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN1 PIC X {}.
+also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8 ALPHABET ENC2 FOR NATIONAL IS UTF16.
+name: alphabet-name-1 | ENC1
+name: alphabet-name-2 | ENC2
+# OR is drawn without an underline; the underline of the drawing runs under the closing bracket only.
+---
+ENCODING [ IS ] alphabet-name-1 [ [ OR ] alphabet-name-2 ]

@@ -438,6 +438,9 @@ const SELDOM_NEEDED: Run = Run {
     objects: Some(Objects::None),
     recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
+    // For rules which do not have it: the run refuses what depends on it when it gets there, as a
+    // message can be sent to any object.
+    dbcs_environment: Some(None),
     ..Run::NONE
 };
 
@@ -639,6 +642,16 @@ run_rules! {
     pointers: Pointers = "pointers", |v| choice(v, &[("ibm", Pointers::Ibm), ("gnucobol", Pointers::GnuCobol), ("micro-focus", Pointers::MicroFocus)]);
     /// See [`Objects`].
     objects: Objects = "objects", |v| choice(v, &[("none", Objects::None), ("java", Objects::Java), ("micro-focus", Objects::MicroFocus)]);
+    /// [MF] Whether the run is in a double-byte (DBCS) environment, which "isDBCSEnvironment" of
+    /// Base tells (clbase14) by the DBCS bit of CBL_GET_OS_INFO (base.cbl of Personal COBOL for
+    /// Windows 1.1), and in which alone instances of DBCSCharacterArray may be made (cldbar00).
+    /// The dialects have `"system"`, as it is the system's and not the compiler's: `None`, and then
+    /// both are refused, with the name of this rule.
+    dbcs_environment: Option<bool> = "dbcs-environment", |v| match (v.as_bool(), v.as_str()) {
+        (Some(is), _) => Ok(Some(is)),
+        (None, Some("system")) => Ok(None),
+        _ => Err("must be true, false or \"system\"".into()),
+    };
     /// See [`Recursion`].
     recursion: Recursion = "recursion", |v| {
         choice(v, &[
@@ -654,6 +667,9 @@ run_rules! {
     /// FUNCTION ORD and CHAR go by PROGRAM COLLATING SEQUENCE. Otherwise by
     /// the bytes of the characters.
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
+    /// The argument of FUNCTION NUMVAL-F and TEST-NUMVAL-F can have its sign after the number, also as CR
+    /// or DB, as that of NUMVAL, if it has no exponent. Otherwise the sign is only before it.
+    numval_f_signs_after: bool = "numval-f-sign", |v| choice(v, &[("before", false), ("before-or-after", true)]);
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
     /// PERFORM only counts the first time.

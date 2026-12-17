@@ -1,0 +1,7 @@
+id: lr417b
+page: 417 6.6.32 NUMVAL-C Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION NUMVAL-C "(" argument-1 [ argument-2 ] ")"

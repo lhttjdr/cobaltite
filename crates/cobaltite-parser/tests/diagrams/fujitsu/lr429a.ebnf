@@ -1,0 +1,20 @@
+id: lr429a
+page: 429 7.1 COPY Statement, format 1
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+name: text-name-literal-1 | "CB1"
+note: the drawing goes on to page 430; the statement ends with a period (syntax rule 4). The pseudo-text delimiters are written apart from the text.
+---
+COPY { text-name-1 [ { OF | IN } library-name-1 ] | text-name-literal-1 }
+[ REPLACING { { "==" pseudo-text-1 "==" | identifier-1 | literal-1 | word-1 } BY { "==" pseudo-text-2 "==" | identifier-2 | literal-2 | word-2 } } ... ]

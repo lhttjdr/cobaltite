@@ -1,0 +1,9 @@
+id: lr248a
+page: 248 6.3.3.4 Switch-status Condition
+versions: 11.0-12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: condition-name-1 | SW1ON
+also: special-names | SWITCH-1 IS MN1 ON STATUS IS SW1ON
+---
+condition-name-1

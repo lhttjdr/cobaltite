@@ -1,0 +1,11 @@
+id: lr322b
+page: 322 6.4.29 MULTIPLY Statement, format 2, on page 323
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+MULTIPLY { identifier-1 | literal-1 } BY { identifier-2 | literal-2 }
+GIVING { identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ]
+[ NOT [ ON ] SIZE ERROR imperative-statement-2 ]
+[ END-MULTIPLY ]

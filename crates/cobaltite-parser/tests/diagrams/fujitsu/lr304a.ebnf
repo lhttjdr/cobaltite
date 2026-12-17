@@ -1,0 +1,9 @@
+id: lr304a
+page: 304 6.4.24 INITIALIZE Statement, on pages 304-305
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+INITIALIZE { identifier-1 } ... [ [ WITH ] FILLER ]
+[ REPLACING { { ALPHABETIC | ALPHANUMERIC | NUMERIC | ALPHANUMERIC-EDITED | NUMERIC-EDITED | NATIONAL | NATIONAL-EDITED | BOOLEAN }
+[ DATA ] BY { identifier-2 | literal-1 } } ... ]

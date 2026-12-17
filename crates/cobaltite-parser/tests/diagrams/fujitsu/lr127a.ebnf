@@ -1,0 +1,7 @@
+id: lr127a
+page: 127 4.3.1.27 RESERVE Clause (Sequential File, Relative File, Indexed File, and
+versions: 11.0-12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" {}.
+---
+RESERVE integer-1 [ AREA | AREAS ]

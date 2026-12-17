@@ -1,0 +1,10 @@
+id: lr591a
+page: 591 12.5.6 DELEGATE-ID Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: END DELEGATE D1.
+---
+DELEGATE-ID "." delegate-name-1 [ AS literal-1 ] "."

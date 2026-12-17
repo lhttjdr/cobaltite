@@ -1,0 +1,26 @@
+id: lr388a
+page: 388 6.4.52 USE BEFORE REPORTING Statement
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: D1 SECTION.
+template: {}
+template: END DECLARATIVES.
+template: M1 SECTION.
+template: PN1.
+template: STOP RUN.
+---
+USE BEFORE REPORTING identifier-1 "."

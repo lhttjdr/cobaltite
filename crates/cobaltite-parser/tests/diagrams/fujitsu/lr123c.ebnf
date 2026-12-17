@@ -1,0 +1,8 @@
+id: lr123c
+page: 123 4.3.1.19 ORGANIZATION Clause (Indexed File)
+versions: 11.0-12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" {} RECORD KEY IS K1.
+also: file-section | 01 R2. 05 K1 PIC X.
+---
+[ ORGANIZATION [ IS ] ] INDEXED

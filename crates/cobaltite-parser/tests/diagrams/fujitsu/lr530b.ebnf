@@ -1,0 +1,9 @@
+id: lr530b
+page: 530 11.5.2.1 The END CLASS Header
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. CLS1.
+template: {}
+---
+END CLASS class-name-1 "."

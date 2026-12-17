@@ -1,0 +1,10 @@
+id: lr607a
+page: 607 12.7.5.8 REDEFINES Clause
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN2 PIC X(10).
+template: {} PIC X(10).
+name: level-number | 01
+# drawn "Level-Number"
+---
+level-number [ data-name-1 | FILLER ] REDEFINES data-name-2

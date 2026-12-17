@@ -1,0 +1,14 @@
+id: lr390a
+page: 390 6.4.54 WRITE Statement (Sequential File)
+versions: 11.0-12.2
+place: procedure
+template: {}.
+also: special-names | C01 IS MN1
+name: literal-1 | 2
+---
+WRITE record-name-1
+[ FROM identifier-1 ]
+[ { BEFORE | AFTER } [ ADVANCING ] { { identifier-2 | literal-1 } [ LINE | LINES ] | { mnemonic-name-1 | PAGE } } ]
+[ [ AT ] { END-OF-PAGE | EOP } imperative-statement-1 ]
+[ NOT [ AT ] { END-OF-PAGE | EOP } imperative-statement-2 ]
+[ END-WRITE ]

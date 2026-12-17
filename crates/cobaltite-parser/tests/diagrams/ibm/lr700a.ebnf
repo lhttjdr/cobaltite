@@ -1,6 +1,7 @@
 id: lr700a
 page: 700 REPLACE statement, format 1
-versions: 6.1-6.4
+versions: 5.2-6.4
+note: 5.2 (pdf p. 576) brings LEADING and TRAILING, with change bars; 6.1 to 6.3 have the box of 6.4.
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

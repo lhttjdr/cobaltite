@@ -1,0 +1,8 @@
+id: lr347a
+page: 347 6.4.38 REWRITE Statement, format 1
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+REWRITE record-name-1 [ FROM identifier-1 ]
+[ END-REWRITE ]

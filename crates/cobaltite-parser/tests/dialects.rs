@@ -97,6 +97,11 @@ fn fujitsu_and_hitachi() {
     assert_eq!(who("01 A PIC N POINT-9.", "CONTINUE."), but("HITACHI"));
     assert_eq!(who("CONSTANT SECTION.\n01 A PIC X VALUE 'A'.", "CONTINUE."), but("FUJITSU"));
     assert_eq!(who("BASED-STORAGE SECTION.\n01 A PIC X.", "CONTINUE."), but("FUJITSU"));
+    // [Fujitsu] A nested program without a procedure division (1.6, format 2, p. 39 of V12.2); a header
+    // without its period, as an edit leaves it, must not recurse without end.
+    let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nIDENTIFICATION DIVISION. PROGRAM-ID. Q.\nIDENTIFICATION DIVISION. PROGRAM-ID. R.\nEND PROGRAM R.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
+    assert!(parse(nested, "FUJITSU").errors.is_empty());
+    parse("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nIDENTIFICATION DIVISION\nPROGRAM-ID. N.\n", "FUJITSU");
 }
 
 /// Words with a number are several tokens.

@@ -1,0 +1,11 @@
+id: lr637a
+page: 637 12.8.3.3 CALL, format 1
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+CALL { identifier-1 | literal-1 }
+[ USING { [ [ BY ] REFERENCE ] { identifier-2 } ... | [ BY ] CONTENT { identifier-2 | literal-2 } ... | [ BY ] VALUE { identifier-3 | literal-3 } ... } ... ]
+[ RETURNING identifier-4 ]
+[ [ ON ] OVERFLOW imperative-statement-1 ]
+[ END-CALL ]

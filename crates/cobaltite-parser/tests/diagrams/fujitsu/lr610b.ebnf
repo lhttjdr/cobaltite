@@ -1,0 +1,9 @@
+id: lr610b
+page: 610 12.7.5.10 VALUE Clause, format 2
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN9 PIC X(10).
+template: 88 CN9 {}.
+# drawn "[ literal -2 [ ... ] ]...", in brackets, so that VALUE could stand alone; read as braces, as the VALUE clause of a condition-name in chapter 5
+---
+{ VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...

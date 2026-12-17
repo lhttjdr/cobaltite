@@ -1,0 +1,8 @@
+id: lr443a
+page: 443 SET statement, format 4: condition-names
+versions: 4.2-6.1
+# 4.2 pdf p. 468, 5.2 (the same words) and 6.1 pdf p. 400: TO TRUE only
+place: procedure
+template: {}.
+---
+SET { condition-name-1 } ... TO TRUE

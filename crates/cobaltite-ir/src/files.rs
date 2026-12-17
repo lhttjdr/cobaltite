@@ -677,6 +677,8 @@ impl Lowerer<'_> {
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" => file = Some(self.file(&n)?),
                     "identifier_format2" => into = Some((self.target(&n)?, n)),
+                    // Fujitsu: KEY with more data names, which is not done.
+                    "qualifiedDataName" if key.is_some() => return unsupported(s),
                     "qualifiedDataName" => key = Some(n),
                     "atEnd" | "notAtEnd" | "invalidKey" | "notInvalidKey" | "end" => {}
                     "retryPhrase" if self.rules.has_gnucobol_statuses => {}
@@ -866,6 +868,8 @@ impl Lowerer<'_> {
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" | "invalidKey" | "notInvalidKey" | "end" => {}
                     "relop" => by = relation(&n)?,
+                    // Fujitsu: KEY with more data names, which is not done.
+                    "identifier" if key.is_some() => return unsupported(s),
                     "identifier" => key = Some(n),
                     _ => return unsupported(s),
                 },

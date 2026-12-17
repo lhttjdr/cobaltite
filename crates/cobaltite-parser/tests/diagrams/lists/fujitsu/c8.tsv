@@ -4,10 +4,10 @@ lr438a	438	8.2.1 Embedded SQL Declare Section	syntax	12.2
 lr438b	438	8.2.2 Host Variable Definitions	syntax	12.2
 lr442a	442	8.2.6 SQLERRD, format 1	syntax	12.2
 lr442b	442	8.2.6 SQLERRD, format 2	syntax	12.2
-lr443a	443	8.3.2.1 Numeric Literal	syntax	12.2
+lr443a	443	8.3.2.1 Numeric Literal	no-rule	12.2	p. 443, the characters of an SQL numeric literal, one token: no rule inside a token
 lr444a	444	8.3.2.2 Character String Literal	syntax	12.2
 lr445a	445	8.3.2.3 National Character String Literal	syntax	12.2
-lr445b	445	8.3.3 Token	syntax	12.2
+lr445b	445	8.3.3 Token	no-rule	12.2	p. 445, the tokens and separators of SQL, the characters of one token: no rule inside a token
 lr447a	447	8.3.5 Value Specification and Target Specification	syntax	12.2
 lr449a	449	8.3.7 Set Function Specification, format 1	syntax	12.2
 lr449b	449	8.3.7 Set Function Specification, format 2	syntax	12.2

@@ -1,0 +1,11 @@
+id: lr238a
+page: 238 6.2 Procedure Division Header
+versions: 11.0-12.2
+place: procedure-division
+template: {}
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X.
+---
+PROCEDURE DIVISION
+[ WITH { C | PASCAL | STDCALL } [ LINKAGE ] ]
+[ USING { data-name-1 } ... ]
+[ RETURNING data-name-2 ] "."

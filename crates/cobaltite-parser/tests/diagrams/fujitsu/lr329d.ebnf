@@ -1,0 +1,18 @@
+id: lr329d
+page: 329 6.4.33 PERFORM Statement, format 4
+versions: 11.0-12.2
+place: procedure
+template: {}.
+# procedure-name-1 and imperative-statement-1 are both drawn optional; syntax rule 1 of the formats 1 to 4 (p. 330) asks for one of them, not both, so they are written as two branches
+# syntax rule 1 of format 4 (p. 330): no AFTER with imperative-statement-1
+---
+PERFORM { procedure-name-1 [ { THRU | THROUGH } procedure-name-2 ]
+[ [ WITH ] TEST { BEFORE | AFTER } ]
+VARYING { identifier-2 | index-name-1 }
+FROM { identifier-3 | index-name-2 | integer-1 } BY { identifier-4 | integer-2 } UNTIL condition-1
+[ AFTER { identifier-5 | index-name-3 }
+FROM { identifier-6 | index-name-4 | integer-3 } BY { identifier-7 | integer-4 } UNTIL condition-2 ] ...
+| [ [ WITH ] TEST { BEFORE | AFTER } ]
+VARYING { identifier-2 | index-name-1 }
+FROM { identifier-3 | index-name-2 | integer-1 } BY { identifier-4 | integer-2 } UNTIL condition-1
+imperative-statement-1 END-PERFORM }

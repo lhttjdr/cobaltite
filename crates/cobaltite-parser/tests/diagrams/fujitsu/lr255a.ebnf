@@ -1,0 +1,11 @@
+id: lr255a
+page: 255 6.3.3.7 Abbreviating a Combined Relation Condition
+versions: 11.0-12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: relation-condition | ID1 = 1
+name: relational-operator | >
+name: object | 2
+# "relation condition" and "relational operator" are drawn as two words
+---
+relation-condition { { AND | OR } [ NOT ] [ relational-operator ] object } ...

@@ -283,7 +283,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 59 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 61 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
 
 `CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](compatibility.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
 
@@ -294,7 +294,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) は `--dialect ISO:1985`、つまり COBOL 85 規格のためのものです。規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。関数の追補はその本文にはありません。これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../todo.md#the-cobol-85-test-suite)。
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、60 のうち 57 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 3 つはわかっておらず、ファイルにその理由があります。`display-numbers` も一部しかわかっていません。わかっているかどうかにかかわらず、どの規則もテストで固定されています：`crates/cobaltite-rules/probe` のプログラムをこれらの規則で実行し、その値を出すか、わかっていないものなら拒否されなければなりません。`crates/cobaltite-interp/tests/micro_focus_probes.rs` の `every_rule_of_micro_focus_is_tested` は、プローブもテストもない規則があると失敗し、それぞれに記載ページか調べた内容があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、61 のうち 58 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 3 つはわかっておらず、ファイルにその理由があります。`display-numbers` も一部しかわかっていません。わかっているかどうかにかかわらず、どの規則もテストで固定されています：`crates/cobaltite-rules/probe` のプログラムをこれらの規則で実行し、その値を出すか、わかっていないものなら拒否されなければなりません。`crates/cobaltite-interp/tests/micro_focus_probes.rs` の `every_rule_of_micro_focus_is_tested` は、プローブもテストもない規則があると失敗し、それぞれに記載ページか調べた内容があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
 
 ここにあるすべてのマニュアル（Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語の言語リファレンス、Net Express 3.0、3.1、4.0 と、文を含む 5.0、Server Express 1.0、Programmer's Guide・File Handling・Error Messages を含む 2.0、2.2 SP1、4.0 SP2 のすべて（言語リファレンス、Programmer's Guide、File Handling、Error Messages、指令）、5.0、Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20、HP MPE/iX の COBOL for UNIX 5.0、ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ。Mainframe Express はここにありません）を調べても、Micro Focus についてまだわからないもの：
 
@@ -335,6 +335,8 @@ display-comp-5 = "as-described"
 
 レベル 12 まで（`syntax = "MF:12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
 
+`dbcs-environment` は、実行が 2 バイト環境にあるかどうかを示します。これはコンパイラではなくシステムが決めます：Base の `isDBCSEnvironment` は "Answer true if we are in a DBCS environment otherwise return false" で（clbase14）、Personal COBOL for Windows 1.1 の base.cbl はそれを `CBL_GET_OS_INFO` に問い合わせます。UNIX ではロケールが `LANG` とそのコードページです（Server Express 4.0 SP2 の cyaenv）。すべての方言は `"system"` です：そのとき `isDBCSEnvironment` と `DBCSCharacterArray` は拒否され、メッセージはこの規則の名前を示します。`dbcs-environment = false` では、`isDBCSEnvironment` は false を返し、`DBCSCharacterArray` はやはり拒否されます："It is illegal to create instances of DBCSCharacterArray in a single-byte environment"（cldbar00）で、その後どうなるかはどのページも述べていません。`true` では true を返します。`DBCSCharacterArray` は同じく拒否されます。文字は 1 バイトか 2 バイトで（cldbar0l、cldbar0i）、それはロケールの文字集合、たとえば日本語の Shift-JIS や EUC（cyswit、lhedbc01）によりますが、クラスライブラリのページはそれを示しておらず、Personal COBOL 1.1 には `DBCSCharacterArray` のソースがないからです。Personal COBOL 1.1 のクラスライブラリが 2 バイト環境で別のことをするところ、たとえば cobolpicx の picx.cbl や `CharacterArray` の chararry.cbl が `dbcsEnvironmentStatus` によってするところは、`false` では 1 バイトのやり方を実行し、`true` では拒否し、`"system"` では読むバイトがどれも x"80" 未満のときだけ実行します。そのようなバイトはどの文字集合でも 1 バイトです。[cobolpicx](compatibility.md#micro-focus-のオブジェクト指向-cobol) を参照してください。
+
 `screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
 
 - プログラムが実行されるのは、それが依存するすべての規則がわかっている場合だけで、メッセージは欠けているものを挙げます。12 の規則については、プログラムがそれに依存するかどうかを調べます。`Run::for_programs` を参照してください。すべてのプログラムがそれ以外の規則に依存します。
@@ -355,7 +357,7 @@ display-comp-5 = "as-described"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](compatibility.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 59 の規則のうち 46 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`、および Micro Focus 用の三つ `comp-5`、`comp-5-moves`、`screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 60 の規則のうち 47 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`、および Micro Focus 用の三つ `comp-5`、`comp-5-moves`、`screens` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

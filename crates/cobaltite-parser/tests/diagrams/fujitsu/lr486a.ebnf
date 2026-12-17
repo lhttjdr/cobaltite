@@ -1,0 +1,9 @@
+id: lr486a
+page: 486 10.3.2.1.1 COLUMN NUMBER Clause
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: 05 {} PIC X TO DN9.
+also: working-storage | 01 DN9 PIC X.
+---
+COLUMN [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] { identifier-1 | integer-1 }

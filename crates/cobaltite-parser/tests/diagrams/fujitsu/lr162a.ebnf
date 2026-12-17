@@ -1,0 +1,7 @@
+id: lr162a
+page: 162 5.4.6 GLOBAL Clause
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN1 PIC X {}.
+---
+[ IS ] GLOBAL

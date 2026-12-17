@@ -1,0 +1,46 @@
+id: lr535a
+page: 535 11.7.4 Data Description Entries, format 1
+versions: 11.0-12.2
+place: working-storage
+template: 01 TN1 TYPEDEF PIC X. 01 DN3 USAGE POINTER. 01 G. 05 DN0 PIC X. {}
+also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8.
+name: redefines-clause | REDEFINES DN0
+name: typedef-clause | TYPEDEF
+name: based-on-clause | BASED ON DN3
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: character-type-clause | MODE-1
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: justified-clause | JUSTIFIED
+name: occurs-clause | OCCURS 2
+name: picture-clause | PIC X
+name: printing-position-clause | PRINTING POSITION IS 1
+name: property-clause | PROPERTY
+name: sign-clause | SIGN LEADING
+name: synchronized-clause | SYNCHRONIZED
+name: usage-clause | USAGE DISPLAY
+name: type-clause | TYPE TN1
+name: value-clause | VALUE "A"
+name: any-length-clause | ANY LENGTH
+note: "Defining data-names"; each clause is drawn by its name and has a page of its own (5.4, 11.7.4.1 to 11.7.4.13); here it is one form of it, the same as for format 1 of 5.4 (lr151a)
+# the PROPERTY clause belongs in the working-storage section of a factory or object definition (11.7.4.7, rule 1) and ANY LENGTH in the linkage section of a method (11.7.4.1, rule 1); every clause is written here in the working-storage section of a program
+---
+level-number [ data-name-1 | FILLER ]
+[ redefines-clause ]
+[ typedef-clause ]
+[ based-on-clause ]
+[ blank-when-zero-clause ]
+[ character-type-clause ]
+[ external-clause ]
+[ global-clause ]
+[ justified-clause ]
+[ occurs-clause ]
+[ picture-clause ]
+[ printing-position-clause ]
+[ property-clause ]
+[ sign-clause ]
+[ synchronized-clause ]
+[ usage-clause ]
+[ type-clause ]
+[ value-clause ]
+[ any-length-clause ] "."

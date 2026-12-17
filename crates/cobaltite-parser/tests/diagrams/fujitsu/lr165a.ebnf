@@ -1,0 +1,7 @@
+id: lr165a
+page: 165 5.4.9 PICTURE Clause, on page 166
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN1 {}.
+---
+{ PICTURE | PIC } [ IS ] character-string

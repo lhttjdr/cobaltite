@@ -1,0 +1,7 @@
+id: lr25b
+page: 25 1.4.1 Qualification, format 2
+versions: 11.0-12.2
+place: procedure
+template: PERFORM {}.
+---
+paragraph-name-1 { IN | OF } section-name-1

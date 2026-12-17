@@ -1,0 +1,30 @@
+id: lr526a
+page: 526 11.5.1 Organization of the IDENTIFICATION DIVISION, on pages 526-527
+versions: 11.0-12.2
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: CLASS-ID | post | END CLASS C1.
+when: FACTORY | pre | IDENTIFICATION DIVISION.\nCLASS-ID. C1.
+when: FACTORY | post | PROCEDURE DIVISION.\nEND FACTORY.\nEND CLASS C1.
+when: OBJECT | pre | IDENTIFICATION DIVISION.\nCLASS-ID. C1.
+when: OBJECT | post | PROCEDURE DIVISION.\nEND OBJECT.\nEND CLASS C1.
+when: METHOD-ID | pre | IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.
+when: METHOD-ID | post | PROCEDURE DIVISION.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C1.
+when: PROGRAM-ID | post | PROCEDURE DIVISION.\nSTOP RUN.
+name: AUTHOR-paragraph | AUTHOR . COMMENT1 .
+name: INSTALLATION-paragraph | INSTALLATION . COMMENT1 .
+name: DATE-WRITTEN-paragraph | DATE-WRITTEN . COMMENT1 .
+name: DATE-COMPILED-paragraph | DATE-COMPILED . COMMENT1 .
+name: SECURITY-paragraph | SECURITY . COMMENT1 .
+# the paragraphs are drawn by their names, as "PROGRAM-ID paragraph" and "[AUTHOR paragraph]"; the source around them depends on the paragraph, by `when`
+# AUTHOR to SECURITY can only be written in a program definition (11.5.1.5 to 11.5.1.9); the sentences with them have the PROGRAM-ID paragraph
+---
+[ IDENTIFICATION DIVISION "." ]
+{ program-id-paragraph | class-id-paragraph | factory-paragraph | object-paragraph | method-id-paragraph }
+[ AUTHOR-paragraph ]
+[ INSTALLATION-paragraph ]
+[ DATE-WRITTEN-paragraph ]
+[ DATE-COMPILED-paragraph ]
+[ SECURITY-paragraph ]

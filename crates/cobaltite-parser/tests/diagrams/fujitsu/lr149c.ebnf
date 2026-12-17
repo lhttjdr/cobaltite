@@ -1,0 +1,6 @@
+id: lr149c
+page: 149 5.2.12 RECORD Clause (Report Writer Module), format 1
+versions: 11.0-12.2
+place: file-description
+---
+RECORD [ CONTAINS ] integer-1 [ CHARACTERS ]

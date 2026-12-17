@@ -1,6 +1,7 @@
 id: lr479a
 page: 479 XML GENERATE statement
-versions: 6.1 6.3 6.4
+versions: 5.2-6.4
+note: 5.2 (pdf p. 488) draws it with the same paths. 6.2 (p. 430, pdf p. 456) draws CONVERTING phrase-1 between SUPPRESS and EXCEPTION, which is not taken: phrase-1 is defined only under JSON GENERATE (p. 333, BOOLEAN), the text of XML GENERATE in 6.2 has no CONVERTING, and 6.1, 6.3 and 6.4 do not draw it; the rest of the drawing of 6.2 is the one of 6.1.
 image: 6.4 | lr480a
 place: procedure
 template: {}.

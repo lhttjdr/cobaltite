@@ -1,0 +1,9 @@
+id: lr490a
+page: 490 10.3.2.1.9 SIZE Clause
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: 05 PIC X TO DN9 {}.
+also: working-storage | 01 DN9 PIC X.
+---
+SIZE [ IS ] { identifier-1 | integer-1 }

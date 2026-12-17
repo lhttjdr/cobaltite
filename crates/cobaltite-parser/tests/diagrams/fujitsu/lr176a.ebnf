@@ -1,0 +1,12 @@
+id: lr176a
+page: 176 5.4.10 PRINTING POSITION Clause
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN1 PIC X {}.
+also: special-names | POSITIONING UNIT PU1 IS 10 CPI.
+name: positioning-unit-name-1 | PU1
+note: positioning-unit-name-1 is of the POSITIONING UNIT clause (syntax rule 7)
+# PRINTING and BY are drawn without an underline, POSITION with one.
+---
+[ PRINTING ] POSITION [ IS ] integer-1
+[ [ BY ] positioning-unit-name-1 ]

@@ -1,0 +1,65 @@
+id: lr485a
+page: 485 10.3.2.1 Screen Data Description Entries, format 3
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: {}
+name: auto-clause | AUTO
+name: background-color-clause | BACKGROUND-COLOR IS 1
+name: bell-clause | BELL
+name: blank-line-clause | BLANK LINE
+name: blank-screen-clause | BLANK SCREEN
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: blink-clause | BLINK
+name: column-number-clause | COLUMN 1
+name: erase-clause | ERASE EOL
+name: foreground-color-clause | FOREGROUND-COLOR IS 1
+name: full-clause | FULL
+name: grid-clause | GRID
+name: highlight-clause | HIGHLIGHT
+name: lowlight-clause | LOWLIGHT
+name: justified-clause | JUSTIFIED
+name: leftline-clause | LEFTLINE
+name: line-number-clause | LINE 1
+name: occurs-clause | OCCURS 2
+name: overline-clause | OVERLINE
+name: picture-clause | PIC X USING ID1
+name: prompt-clause | PROMPT
+name: required-clause | REQUIRED
+name: reverse-video-clause | REVERSE-VIDEO
+name: secure-clause | SECURE
+name: sign-clause | SIGN LEADING
+name: size-clause | SIZE 2
+name: underline-clause | UNDERLINE
+name: usage-clause | USAGE DISPLAY
+name: zero-fill-clause | ZERO-FILL
+note: an input, output or update item; each clause is drawn by its name and has a page of its own (5.5, 10.3.2.1.1 to 10.3.2.1.10); here it is one form of it
+---
+level-number [ data-name-1 | FILLER ]
+[ auto-clause ]
+[ background-color-clause ]
+[ bell-clause ]
+[ blank-line-clause | blank-screen-clause ]
+[ blank-when-zero-clause ]
+[ blink-clause ]
+[ column-number-clause ]
+[ erase-clause ]
+[ foreground-color-clause ]
+[ full-clause ]
+[ grid-clause ]
+[ highlight-clause | lowlight-clause ]
+[ justified-clause ]
+[ leftline-clause ]
+[ line-number-clause ]
+[ occurs-clause ]
+[ overline-clause ]
+[ picture-clause ]
+[ prompt-clause ]
+[ required-clause ]
+[ reverse-video-clause ]
+[ secure-clause ]
+[ sign-clause ]
+[ size-clause ]
+[ underline-clause ]
+[ usage-clause ]
+[ zero-fill-clause ] "."

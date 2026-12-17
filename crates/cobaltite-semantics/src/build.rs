@@ -1291,8 +1291,9 @@ impl DataBuilder<'_> {
             };
             let variable = c.has_child("dependingOn") || c.has_child("dynamic") || c.has_child("any");
             let max = number("max");
-            // OCCURS n TIMES DEPENDING ON: from 1.
-            Occurs { min: if variable { number("min").or(max.map(|_| 1)) } else { max }, max, variable }
+            // OCCURS n TIMES DEPENDING ON: from 1; [Fujitsu] OCCURS TO n: from 0 (p. 164 of V12.2).
+            let least = if c.child_named("fixed").is_some_and(|f| f.has_child("fromZero")) { 0 } else { 1 };
+            Occurs { min: if variable { number("min").or(max.map(|_| least)) } else { max }, max, variable }
         });
         DataItem {
             level,

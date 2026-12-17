@@ -1,0 +1,13 @@
+id: lr527c
+page: 527 11.5.1.3 OBJECT Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: END OBJECT.
+template: END CLASS C1.
+---
+OBJECT "."

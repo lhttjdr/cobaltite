@@ -1,0 +1,7 @@
+id: lr299a
+page: 299 6.4.19 EXIT PERFORM Statement
+versions: 11.0-12.2
+place: procedure
+template: PERFORM UNTIL ID1 = 1 {} END-PERFORM.
+---
+EXIT [ [ TO ] TEST [ OF ] ] PERFORM

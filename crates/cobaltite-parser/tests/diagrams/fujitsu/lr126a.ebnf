@@ -1,0 +1,7 @@
+id: lr126a
+page: 126 4.3.1.25 RECORD DELIMITER Clause (Sequential File)
+versions: 11.0-12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" {}.
+---
+RECORD DELIMITER [ IS ] STANDARD-1

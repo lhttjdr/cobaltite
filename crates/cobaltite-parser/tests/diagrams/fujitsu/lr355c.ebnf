@@ -1,0 +1,8 @@
+id: lr355c
+page: 355 6.4.40 SET Statement, format 3
+versions: 11.0-12.2
+place: procedure
+template: {}.
+also: special-names | SWITCH-1 IS MN1
+---
+SET { { mnemonic-name-1 } ... TO { ON | OFF } } ...

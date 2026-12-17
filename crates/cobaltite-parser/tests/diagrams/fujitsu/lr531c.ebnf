@@ -1,0 +1,21 @@
+id: lr531c
+page: 531 11.6.1 The CONFIGURATION SECTION
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: SOURCE-COMPUTER-paragraph | SOURCE-COMPUTER . X .
+name: OBJECT-COMPUTER-paragraph | OBJECT-COMPUTER . X .
+name: SPECIAL-NAMES-paragraph | SPECIAL-NAMES . DECIMAL-POINT IS COMMA .
+name: REPOSITORY-paragraph | REPOSITORY . CLASS CLS1 .
+# the paragraphs are drawn by their names, as "[SOURCE-COMPUTER paragraph]"; here in a program definition, where all four can be written (syntax rules 1 to 3)
+---
+CONFIGURATION SECTION "."
+[ SOURCE-COMPUTER-paragraph ]
+[ OBJECT-COMPUTER-paragraph ]
+[ SPECIAL-NAMES-paragraph ]
+[ REPOSITORY-paragraph ]

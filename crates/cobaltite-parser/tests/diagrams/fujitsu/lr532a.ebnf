@@ -1,0 +1,15 @@
+id: lr532a
+page: 532 11.6.1.1 The REPOSITORY Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+# class-specifier and property-specifier have formats of their own under this heading, without rows of their own ("CLASS class-name-1 [AS literal-1]", "PROPERTY property-name-1 [AS literal-2]"); written as names
+---
+REPOSITORY "."
+[ { class-specifier | property-specifier } ... "." ]

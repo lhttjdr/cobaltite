@@ -1,0 +1,7 @@
+id: lr425b
+page: 425 6.6.45 SUM Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION SUM "(" { argument-1 } ... ")"

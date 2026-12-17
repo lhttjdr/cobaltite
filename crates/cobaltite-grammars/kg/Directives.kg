@@ -53,9 +53,9 @@ def iso =
       # [MF] These are boxed ISO2002, ENT and MF (GUID-2C559AC9, GUID-1A4F8633, GUID-6AF0F900 and
       # GUID-FA468BC8 of Enterprise Developer 11.0): FLAG reports them for the other dialects. They
       # came with 5.0 (Cumulative Changes 12.0, p. 57; GUID-2C559AC9 is not in 3.0 and 4.0).
-      ( else:        %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) ELSE
-      | endEvaluate: %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-EVALUATE
-      | endIf:       %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-IF
+      ( else:        %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) ELSE
+      | endEvaluate: %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-EVALUATE
+      | endIf:       %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-IF
 
       # Of these Micro Focus has DEFINE, EVALUATE, WHEN, IF, ELSE, END-IF and END-EVALUATE
       # (GUID-2C559AC9 of Visual COBOL 8.0; no other ">>" in any page of 3.0 to 8.0), and
@@ -63,13 +63,13 @@ def iso =
       # It has $DISPLAY and $SET, not >>DISPLAY and >>SET.
       | %except(MF) source
       | %except(MF) callConvention
-      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) define
-      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) evaluate
-      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) when
+      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) define
+      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) evaluate
+      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) when
       | %except(MF) flag02
       | %except(MF) flag85
       | %except(MF) flagNativeArithmetic
-      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) if
+      | %except(IBM<6.2 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) if
       | elseIf               # GnuCOBOL
       | %except(MF) leapSecond
       | %except(MF) listing
@@ -83,12 +83,15 @@ def iso =
       | %only(MF<19) repository
       | %except(MF) display      # GnuCOBOL
       | %except(MF) set          # GnuCOBOL
-      | %except(MF) callInterface        # [IBM Enterprise COBOL for z/OS 6.4]
-      | %except(MF) dataAddressing       # [IBM Enterprise COBOL for z/OS 6.4]
-      | %except(MF) inline               # [IBM Enterprise COBOL for z/OS 6.4]
+      # [IBM] The Summaries of changes: CALLINTERFACE is the one directive of 5.2 (p. 567), INLINE
+      # came with 6.1 (PI77981), DEFINE, EVALUATE and IF with 6.2 (New directives), DATA with 6.3
+      # (PH40311), JAVA-CALLABLE and JAVA-SHAREABLE with 6.4; 4.2 has no compiler directives.
+      | %except(IBM<5.2 MF) callInterface        # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(IBM<6.3 MF) dataAddressing       # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(IBM<6.1 MF) inline               # [IBM Enterprise COBOL for z/OS 6.4]
       # [MF] Boxed ENT and MF (GUID-A5EBE446 of 9.0).
-      | %except(MF<22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) javaCallable      # [IBM Enterprise COBOL for z/OS 6.4]
-      | %except(MF<22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) javaShareable     # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(IBM<6.4 MF<22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) javaCallable      # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(IBM<6.4 MF<22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) javaShareable     # [IBM Enterprise COBOL for z/OS 6.4]
 
       ) %upto { (eof | inlineCommentIndicator) }
       

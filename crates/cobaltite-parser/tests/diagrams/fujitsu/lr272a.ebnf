@@ -1,0 +1,11 @@
+id: lr272a
+page: 272 6.4.3 ACCEPT Statement (Command Line Arguments and Environmental Variables)
+versions: 11.0-12.2
+place: procedure
+template: {}.
+also: special-names | ARGUMENT-VALUE IS MN1
+---
+ACCEPT identifier-1 FROM mnemonic-name-1
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-ACCEPT ]

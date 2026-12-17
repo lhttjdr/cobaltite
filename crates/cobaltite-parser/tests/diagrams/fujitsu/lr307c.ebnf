@@ -1,0 +1,9 @@
+id: lr307c
+page: 307 6.4.26 INSPECT Statement, format 2, on pages 307-308
+versions: 11.0-12.2
+place: procedure
+template: {}.
+note: 11.0 and 11.1 end format 2 and the REPLACING phrase of format 3 with "... } ...", a brace which no brace opens; 12.2 (p. 308) has "...": the same paths.
+---
+INSPECT identifier-1 REPLACING { CHARACTERS BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ...
+| { ALL | LEADING | FIRST } { { identifier-3 | literal-1 } BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... } ... } ...

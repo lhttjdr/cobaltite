@@ -1,0 +1,45 @@
+id: lr484a
+page: 484 10.3.2.1 Screen Data Description Entries, format 2
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: {}
+name: background-color-clause | BACKGROUND-COLOR IS 1
+name: bell-clause | BELL
+name: blank-line-clause | BLANK LINE
+name: blank-screen-clause | BLANK SCREEN
+name: blink-clause | BLINK
+name: column-number-clause | COLUMN 1
+name: erase-clause | ERASE EOL
+name: foreground-color-clause | FOREGROUND-COLOR IS 1
+name: grid-clause | GRID
+name: highlight-clause | HIGHLIGHT
+name: lowlight-clause | LOWLIGHT
+name: leftline-clause | LEFTLINE
+name: line-number-clause | LINE 1
+name: occurs-clause | OCCURS 2
+name: overline-clause | OVERLINE
+name: reverse-video-clause | REVERSE-VIDEO
+name: size-clause | SIZE 2
+name: underline-clause | UNDERLINE
+name: value-clause | VALUE "A"
+note: a literal item; each clause is drawn by its name and has a page of its own (5.5, 10.3.2.1.1 to 10.3.2.1.10); here it is one form of it
+---
+level-number [ data-name-1 | FILLER ]
+[ background-color-clause ]
+[ bell-clause ]
+[ blank-line-clause | blank-screen-clause ]
+[ blink-clause ]
+[ column-number-clause ]
+[ erase-clause ]
+[ foreground-color-clause ]
+[ grid-clause ]
+[ highlight-clause | lowlight-clause ]
+[ leftline-clause ]
+[ line-number-clause ]
+[ occurs-clause ]
+[ overline-clause ]
+[ reverse-video-clause ]
+[ size-clause ]
+[ underline-clause ]
+value-clause "."

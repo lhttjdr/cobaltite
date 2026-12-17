@@ -1,0 +1,7 @@
+id: lr274b
+page: 274 6.4.5 ALTER Statement (Nucleus), on page 275
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+ALTER { procedure-name-1 TO [ PROCEED TO ] procedure-name-2 } ...

@@ -1,0 +1,20 @@
+id: lr430b
+page: 430 7.1 COPY Statement, format 3
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES. ALPHABET ALPHA1 IS UTF8.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: {}.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+note: the copy of a screen form descriptor (XMDLIB) or a file descriptor (XFDLIB), in the working-storage section; the statement ends with a period (syntax rule 4). The pseudo-text delimiters are written apart from the text.
+---
+COPY text-name-1 { OF | IN } { XMDLIB | XFDLIB }
+[ ENCODING [ IS ] alphabet-name-1 [ OR alphabet-name-2 ] ]
+[ JOINING word-4 [ AS ] { PREFIX | SUFFIX } ]
+[ REPLACING { { "==" pseudo-text-1 "==" | literal-1 | word-1 } BY { "==" pseudo-text-2 "==" | literal-2 | word-2 } } ... ]

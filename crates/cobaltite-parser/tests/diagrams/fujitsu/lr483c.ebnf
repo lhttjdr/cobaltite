@@ -1,0 +1,52 @@
+id: lr483c
+page: 483 10.3.2.1 Screen Data Description Entries, format 1, on pages 483-484
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: {}
+template: 10 VALUE "A" LINE 1.
+also: working-storage | 01 DN1 PIC X(10).
+name: auto-clause | AUTO
+name: background-color-clause | BACKGROUND-COLOR IS 1
+name: blank-screen-clause | BLANK SCREEN
+name: blink-clause | BLINK
+name: control-clause | CONTROL IS DN1
+name: foreground-color-clause | FOREGROUND-COLOR IS 1
+name: full-clause | FULL
+name: grid-clause | GRID
+name: highlight-clause | HIGHLIGHT
+name: lowlight-clause | LOWLIGHT
+name: leftline-clause | LEFTLINE
+name: occurs-clause | OCCURS 2
+name: overline-clause | OVERLINE
+name: prompt-clause | PROMPT
+name: required-clause | REQUIRED
+name: reverse-video-clause | REVERSE-VIDEO
+name: secure-clause | SECURE
+name: sign-clause | SIGN LEADING
+name: underline-clause | UNDERLINE
+name: usage-clause | USAGE DISPLAY
+name: zero-fill-clause | ZERO-FILL
+note: a group screen item; each clause is drawn by its name and has a page of its own (5.5, 10.3.2.1.1 to 10.3.2.1.10); here it is one form of it
+---
+level-number [ data-name-1 | FILLER ]
+[ auto-clause ]
+[ background-color-clause ]
+[ blank-screen-clause ]
+[ blink-clause ]
+[ control-clause ]
+[ foreground-color-clause ]
+[ full-clause ]
+[ grid-clause ]
+[ highlight-clause | lowlight-clause ]
+[ leftline-clause ]
+[ occurs-clause ]
+[ overline-clause ]
+[ prompt-clause ]
+[ required-clause ]
+[ reverse-video-clause ]
+[ secure-clause ]
+[ sign-clause ]
+[ underline-clause ]
+[ usage-clause ]
+[ zero-fill-clause ] "."

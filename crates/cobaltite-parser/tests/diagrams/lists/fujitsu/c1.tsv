@@ -1,6 +1,8 @@
 # Chapter 1. General Rules, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
 # id	page	title	kind	versions
-lr12a	12	1.2.3.2 Nonnumeric Literal	syntax	12.2
+lr11a	11	1.2.3.1 Numeric Literal, fixed-point literal	no-rule	12.2	p. 11, the characters of a fixed-point literal, one word: no rule inside a word
+lr12a	12	1.2.3.1 Numeric Literal, floating-point literal	no-rule	12.2	p. 12, the characters of a floating-point literal, one word: no rule inside a word
+lr12b	12	1.2.3.2 Nonnumeric Literal	syntax	12.2
 lr13a	13	1.2.3.3 Hexadecimal Nonnumeric Literal	syntax	12.2
 lr14a	14	1.2.3.4 National Nonnumeric Literal, format 1	syntax	12.2
 lr14b	14	1.2.3.4 National Nonnumeric Literal, format 2	syntax	12.2

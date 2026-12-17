@@ -1,0 +1,33 @@
+id: lr140b
+page: 140 5.2 File Description Entry, format 4
+versions: 11.0-12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+name: block-contains-clause | BLOCK CONTAINS 2 RECORDS
+name: code-set-clause | CODE-SET IS ALPHA1
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: label-records-clause | LABEL RECORDS ARE STANDARD
+name: record-clause | RECORD CONTAINS 1 CHARACTERS
+name: report-clause | REPORT IS RP1
+name: value-of-clause | VALUE OF DN1 IS "A"
+# FD is drawn without an underline; syntax rule 1 requires it, so it is written as a required word.
+note: syntax rule 2: a report file has no record description entry; each clause has a page of its own; here it is one form of it
+---
+FD file-name-1
+[ block-contains-clause ]
+[ code-set-clause ]
+[ external-clause ]
+[ global-clause ]
+[ label-records-clause ]
+[ record-clause ]
+[ report-clause ]
+[ value-of-clause ] "."

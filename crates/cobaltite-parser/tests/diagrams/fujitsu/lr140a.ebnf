@@ -1,0 +1,22 @@
+id: lr140a
+page: 140 5.2 File Description Entry, format 3
+versions: 11.0-12.2
+place: data-division
+select: SELECT FN1 ASSIGN TO GS-DSP1 SYMBOLIC DESTINATION IS "DSP".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: 01 R1 PIC X.
+also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8.
+name: encoding-clause | ENCODING IS ENC1
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: record-clause | RECORD CONTAINS 1 TO 2 CHARACTERS
+# FD is drawn without an underline; syntax rule 1 requires it, so it is written as a required word.
+note: a presentation file (SYMBOLIC DESTINATION, 4.3.1.32); each clause has a page of its own; here it is one form of it
+---
+FD file-name-1
+[ encoding-clause ]
+[ external-clause ]
+[ global-clause ]
+[ record-clause ] "."

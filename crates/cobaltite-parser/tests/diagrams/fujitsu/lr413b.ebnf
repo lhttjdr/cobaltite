@@ -1,0 +1,7 @@
+id: lr413b
+page: 413 6.6.24 MEAN Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION MEAN "(" { argument-1 } ... ")"

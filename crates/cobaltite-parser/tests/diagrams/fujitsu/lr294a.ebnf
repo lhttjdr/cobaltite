@@ -1,0 +1,22 @@
+id: lr294a
+page: 294 6.4.17 EVALUATE Statement, on pages 294-295
+versions: 11.0-12.2
+place: procedure
+template: {}.
+# imperative-expression-1 and -2 are written for imperative-statement-1 and -2
+name: imperative-expression-1 | DISPLAY "S1"
+name: imperative-expression-2 | DISPLAY "S2"
+---
+EVALUATE { identifier-1 | literal-1 | expression-1 | TRUE | FALSE }
+[ ALSO { identifier-2 | literal-2 | expression-2 | TRUE | FALSE } ] ...
+{ { WHEN
+{ ANY | condition-1 | TRUE | FALSE
+| [ NOT ] { identifier-3 | literal-3 | arithmetic-expression-1 }
+[ { THRU | THROUGH } { identifier-4 | literal-4 | arithmetic-expression-2 } ] }
+[ ALSO
+{ ANY | condition-2 | TRUE | FALSE
+| [ NOT ] { identifier-5 | literal-5 | arithmetic-expression-3 }
+[ { THRU | THROUGH } { identifier-6 | literal-6 | arithmetic-expression-4 } ] } ] ... } ...
+imperative-expression-1 } ...
+[ WHEN OTHER imperative-expression-2 ]
+[ END-EVALUATE ]

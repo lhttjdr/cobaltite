@@ -1,0 +1,10 @@
+id: lr114a
+page: 114 4.3.1.3 ASSIGN Clause (Sequential File, Relative File, and Indexed File), format 2
+versions: 11.0-12.2
+place: file-control
+template: SELECT FN1 {} ORGANIZATION IS RELATIVE.
+name: file-identifier-1 | F1
+name: file-identifier-literal-1 | "F1"
+also: working-storage | 01 DN1 PIC X(20).
+---
+ASSIGN [ TO ] { { file-identifier-1 | file-identifier-literal-1 | data-name-1 } ... | DISK }

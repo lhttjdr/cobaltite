@@ -372,7 +372,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 59 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 61 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -396,7 +396,7 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 57 of the 60, most from the manuals of Visual
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 58 of the 61, most from the manuals of Visual
 COBOL 8.0 and with its default directives. Each tells the page where it is. The other 3 are not known, and the file
 says why, as for `display-numbers`, which is known only in part. Each rule, known or not, is pinned by a test:
 the programs of `crates/cobaltite-rules/probe` are executed with these rules and have to give their values, or be
@@ -481,6 +481,21 @@ display-comp-5 = "as-described"
 
 Up to level 12 (`syntax = "MF:12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
+`dbcs-environment` tells whether the run is in a double-byte environment, which is the system's and not the
+compiler's: `isDBCSEnvironment` of Base "Answer true if we are in a DBCS environment otherwise return false"
+(clbase14), which base.cbl of Personal COBOL for Windows 1.1 asks `CBL_GET_OS_INFO`, and on UNIX the locale is
+`LANG`, with its codepage (cyaenv of Server Express 4.0 SP2). All dialects have `"system"`: then
+`isDBCSEnvironment` and `DBCSCharacterArray` are refused, and the message names the rule. With
+`dbcs-environment = false`, `isDBCSEnvironment` answers false, and `DBCSCharacterArray` is still refused: "It is
+illegal to create instances of DBCSCharacterArray in a single-byte environment" (cldbar00), and no page tells what
+follows. With `true`, it answers true; `DBCSCharacterArray` is refused all the same, as a character has one byte or
+two (cldbar0l, cldbar0i) by the code set of the locale, such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01),
+which no page of the class library names, and Personal COBOL 1.1 has no source of `DBCSCharacterArray`.
+Where the class library of Personal COBOL 1.1 does otherwise in a double-byte environment, as picx.cbl of
+cobolpicx and chararry.cbl of `CharacterArray` do by `dbcsEnvironmentStatus`, `false` executes the single-byte way,
+`true` refuses it, and `"system"` executes it only where the bytes it reads have none of x"80" or more, which are
+single-byte in every code set, see [cobolpicx](compatibility.md#object-oriented-cobol-of-micro-focus).
+
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
 [tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and
 `GC+MF` have `screens = "not-supported"`, as cobc shows other things with `-std=ibm` and `-std=mf` and these were not
@@ -517,7 +532,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 46 of the 59 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the three for Micro Focus, `comp-5`, `comp-5-moves` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 47 of the 60 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `files.line-sequential`, and the three for Micro Focus, `comp-5`, `comp-5-moves` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

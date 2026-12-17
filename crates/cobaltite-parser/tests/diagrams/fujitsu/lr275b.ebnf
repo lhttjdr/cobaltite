@@ -1,0 +1,12 @@
+id: lr275b
+page: 275 6.4.6 CALL Statement (Inter-program Communication), format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+CALL { identifier-1 | literal-1 } [ WITH { C | PASCAL | STDCALL } LINKAGE ]
+[ USING { [ [ BY ] REFERENCE ] { identifier-2 } ... | [ BY ] CONTENT { identifier-2 | literal-2 } ... | [ BY ] VALUE { identifier-3 } ... } ... ]
+[ RETURNING identifier-4 ]
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-CALL ]

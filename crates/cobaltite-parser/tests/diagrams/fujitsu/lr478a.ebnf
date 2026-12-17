@@ -1,0 +1,12 @@
+id: lr478a
+page: 478 9.3.1.1 Embedded DCSQL Declare Section
+versions: 11.0-12.2
+place: working-storage
+template: {}
+name: host-variable-definition | 01 HV1 PIC X.
+# the format is set as plain text with no underline anywhere (as every format of chapter 9); its capitals are taken as required, as general rule 2 says the begin and end declare cannot be left out
+# "host variable definition" (9.3.1.2) is written as a name
+---
+EXEC DCSQL BEGIN DECLARE SECTION END-EXEC "."
+[ { host-variable-definition } ... ]
+EXEC DCSQL END DECLARE SECTION END-EXEC "."

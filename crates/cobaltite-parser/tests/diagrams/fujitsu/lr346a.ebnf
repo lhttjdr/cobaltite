@@ -1,0 +1,7 @@
+id: lr346a
+page: 346 6.4.36 RELEASE Statement
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+RELEASE record-name-1 [ FROM identifier-1 ]

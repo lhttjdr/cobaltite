@@ -7,7 +7,7 @@
 //!
 //! The programs from PROBE13 on each try out how programs are executed, for one
 //! rule in `run`. PROBE32 reads a line of input, and those after it make files in the
-//! folder where they are executed. PROBE59 is for a rule in `storage`, and PROBE60 to PROBE62 again for ones in `run`; PROBE61 makes files too. Those with other names, such as MV0603, tell by
+//! folder where they are executed. PROBE59 is for a rule in `storage`, and PROBE60 to PROBE63 again for ones in `run`; PROBE61 makes files too. Those with other names, such as MV0603, tell by
 //! whether they can be compiled if the compiler accepts something.
 
 use std::collections::BTreeMap;
@@ -21,7 +21,7 @@ use crate::{Alignment, Comp1, ItemKind, Rules, Sizes, FORMAT};
 
 /// These display `RULE`, the key and its value; or else `other`, if it is neither of
 /// those which we know.
-const RUN_PROGRAMS: [(&str, &str); 50] = [
+const RUN_PROGRAMS: [(&str, &str); 51] = [
     ("PROBE13", include_str!("../probe/PROBE13.cbl")),
     ("PROBE14", include_str!("../probe/PROBE14.cbl")),
     ("PROBE15", include_str!("../probe/PROBE15.cbl")),
@@ -72,6 +72,7 @@ const RUN_PROGRAMS: [(&str, &str); 50] = [
     ("PROBE60", include_str!("../probe/PROBE60.cbl")),
     ("PROBE61", include_str!("../probe/PROBE61.cbl")),
     ("PROBE62", include_str!("../probe/PROBE62.cbl")),
+    ("PROBE63", include_str!("../probe/PROBE63.cbl")),
 ];
 
 /// What PROBE59 finds. It does not compile if nothing can follow such a table.
@@ -79,7 +80,7 @@ const AFTER_TABLE: &str = "storage.after-variable-table";
 
 /// The rules in `run` which these find, and what it means if a program says `started` and
 /// nothing after that, as it was ended by an error.
-const RUN_RULES: [(&str, Option<&str>); 47] = [
+const RUN_RULES: [(&str, Option<&str>); 48] = [
     ("arithmetic", None),
     ("division-by-zero", Some("error")),
     ("data-without-value", None),
@@ -127,6 +128,7 @@ const RUN_RULES: [(&str, Option<&str>); 47] = [
     ("byte-order", None),
     ("files.missing-for-update", None),
     ("invalid-zoned", Some("error")),
+    ("numval-f-sign", None),
 ];
 
 /// What a program is compiled for, to see whether that is accepted.

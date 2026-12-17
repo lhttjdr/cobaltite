@@ -1,0 +1,8 @@
+id: lr206a
+page: 206 5.5.19 SECURE Clause
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: 05 PIC X TO ID1 {}.
+---
+SECURE

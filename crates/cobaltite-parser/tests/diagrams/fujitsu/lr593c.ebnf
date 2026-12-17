@@ -1,0 +1,31 @@
+id: lr593c
+page: 593 12.5.9 CUSTOM-ATTRIBUTE Phrase, format 2
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9
+template: CUSTOM-ATTRIBUTE CA2 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS9 AS "System.ObsoleteAttribute".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. GET PROPERTY P1 {}.
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 DN2 PIC X(10).
+template: PROCEDURE DIVISION RETURNING DN2.
+template: END METHOD.
+template: END OBJECT.
+template: END CLASS C1.
+name: custom-attribute-name-1 | CA1
+name: custom-attribute-name-2 | CA2
+# the two phrases are drawn in braces between bars; in a METHOD-ID paragraph with GET PROPERTY (syntax rule 5)
+---
+{| CUSTOM-ATTRIBUTE [ FOR METHOD ] [ IS ] { custom-attribute-name-1 } ...
+ | CUSTOM-ATTRIBUTE FOR PROPERTY [ IS ] { custom-attribute-name-2 } ... |}

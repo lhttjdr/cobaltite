@@ -1,0 +1,41 @@
+id: lr575b
+page: 575 12.3.4.4.3 SELF and SUPER
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS CLS1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS1 AS "System.Object"
+template: CLASS CLS2 AS "System.Exception"
+template: INTERFACE IF1 AS "System.IDisposable"
+template: DELEGATE D1 AS "System.EventHandler"
+template: ENUM E1 AS "System.DayOfWeek"
+template: METHOD MI1 AS "ToString".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. M1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID2 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID3 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID4 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID5 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID6 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID7 USAGE OBJECT REFERENCE CLS1.
+template: 01 ID9 PIC X(10).
+template: 01 OB9 USAGE OBJECT REFERENCE CLS1.
+template: 01 DN1 USAGE OBJECT REFERENCE CLS2.
+template: PROCEDURE DIVISION RAISING CLS2.
+template: INVOKE {} "M2".
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+# in a method of a class, with the class, interface, delegate, enum and method identifier declared in the REPOSITORY paragraph
+# as the target of an INVOKE statement, where SUPER can be used (syntax rule 3)
+---
+{ SELF | SUPER }

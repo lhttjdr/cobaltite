@@ -1,0 +1,21 @@
+id: lr135a
+page: 135 5.1 Composition of the Data Division, on page 136
+versions: 11.0-12.2
+place: data-division
+also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
+name: screen-data-description-entry | 01 S1 VALUE "A"
+# The screen data description entry is drawn "[screen data description entry]." with a period after the bracket and no ellipsis; written as drawn, the period taken as the end of the entry (its name is written without one).
+# The sort-merge file description entry is drawn with an ellipsis of its own, inside the bracket of the file section; written as drawn.
+known: DATA DIVISION . SCREEN SECTION . . | FUJITSU:12 accepted | the drawing (p. 136) has "[screen data description entry]." with the period outside the bracket, which makes a lone period after the header; a period on its own is no entry, and the parser skips it
+known: DATA DIVISION . SCREEN SECTION . . | FUJITSU:11 accepted | the drawing (p. 136) has "[screen data description entry]." with the period outside the bracket, which makes a lone period after the header; a period on its own is no entry, and the parser skips it
+known: DATA DIVISION . SCREEN SECTION . . | FUJITSU:11.1 accepted | the drawing (p. 136) has "[screen data description entry]." with the period outside the bracket, which makes a lone period after the header; a period on its own is no entry, and the parser skips it
+---
+DATA DIVISION "."
+[ BASED-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ FILE SECTION "." [ file-description-entry [ record-description-entry ] | sort-merge-file-description-entry ... ] ... ]
+[ WORKING-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ LOCAL-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ CONSTANT SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ LINKAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ REPORT SECTION "." [ report-description-entry { report-group-description-entry } ... ] ... ]
+[ SCREEN SECTION "." [ screen-data-description-entry ] "." ]

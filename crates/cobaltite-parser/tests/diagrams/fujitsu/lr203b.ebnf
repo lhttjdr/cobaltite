@@ -1,0 +1,9 @@
+id: lr203b
+page: 203 5.5.16 PICTURE Clause, on page 204
+versions: 11.0-12.2
+place: screen
+template: 01 S1.
+template: 05 LINE 1 {}.
+---
+{ PICTURE | PIC } [ IS ] character-string-1
+{ USING identifier-1 | FROM { identifier-2 | literal-1 } [ TO identifier-3 ] }

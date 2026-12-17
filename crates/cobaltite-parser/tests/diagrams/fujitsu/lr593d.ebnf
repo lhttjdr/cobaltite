@@ -1,0 +1,21 @@
+id: lr593d
+page: 593 12.5.9 CUSTOM-ATTRIBUTE Phrase, format 3
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P {}.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9
+template: CUSTOM-ATTRIBUTE CA3 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS9 AS "System.STAThreadAttribute".
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: custom-attribute-name-1 | CA1
+name: custom-attribute-name-3 | CA3
+# the two phrases are drawn in braces between bars; in a PROGRAM-ID paragraph without PROTOTYPE (syntax rule 7)
+---
+{| CUSTOM-ATTRIBUTE [ FOR METHOD ] [ IS ] { custom-attribute-name-1 } ...
+ | CUSTOM-ATTRIBUTE FOR CLASS [ IS ] { custom-attribute-name-3 } ... |}

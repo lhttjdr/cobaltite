@@ -1,0 +1,16 @@
+id: lr318a
+page: 318 CALL statement
+versions: 4.2-6.2
+# 4.2 pdf p. 350, 5.2 (the same words), 6.1 pdf p. 304 and 6.2: no AS FIXED LENGTH
+place: procedure
+template: {}.
+name: function-pointer-1 | FP1
+note: the fragments fixed-phrase, exception-phrases and not-exception-phrase are written in their places
+---
+CALL { identifier-1 | literal-1 | procedure-pointer-1 | function-pointer-1 }
+[ USING { [ [ BY ] REFERENCE ] { [ ADDRESS OF ] identifier-2 | file-name-1 | OMITTED } ...
+        | [ BY ] CONTENT { [ ADDRESS OF | LENGTH OF ] identifier-3 | literal-2 | OMITTED } ...
+        | [ BY ] VALUE { [ ADDRESS OF | LENGTH OF ] identifier-4 | literal-3 } ... } ... ]
+[ RETURNING identifier-5 ]
+[ [ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] | [ ON ] OVERFLOW imperative-statement-3 ]
+[ END-CALL ]

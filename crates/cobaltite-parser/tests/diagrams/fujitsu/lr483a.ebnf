@@ -1,0 +1,17 @@
+id: lr483a
+page: 483 10.3.1.1 Special-names Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: CONSOLE-IS-CRT-clause | CONSOLE IS CRT .
+# the clause is drawn by its name, "[CONSOLE IS CRT clause]", with no period after it; the period which ends the last clause of the paragraph (4.2.3) is written in the name
+---
+SPECIAL-NAMES "."
+[ CONSOLE-IS-CRT-clause ]

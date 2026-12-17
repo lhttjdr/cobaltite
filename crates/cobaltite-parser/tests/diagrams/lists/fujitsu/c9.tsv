@@ -1,8 +1,8 @@
 # Chapter 9. Communication Database, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
 # id	page	title	kind	versions
-lr475a	475	9.1.7.1 Character String Literal	syntax	12.2
-lr476a	476	9.1.7.2 National Character String Literal	syntax	12.2
-lr476b	476	9.1.7.3 Exact Numeric Literal	syntax	12.2
-lr476c	476	9.1.7.4 Approximate Literal	syntax	12.2
+lr475a	475	9.1.7.1 Character String Literal	no-rule	12.2	p. 475, the characters of a DCSQL character string literal, one token: no rule inside a token
+lr476a	476	9.1.7.2 National Character String Literal	no-rule	12.2	p. 476, the characters of a DCSQL national character string literal, one token: no rule inside a token
+lr476b	476	9.1.7.3 Exact Numeric Literal	no-rule	12.2	p. 476, the characters of a DCSQL exact numeric literal, one token: no rule inside a token
+lr476c	476	9.1.7.4 Approximate Literal	no-rule	12.2	p. 476, the characters of a DCSQL approximate literal, one token: no rule inside a token
 lr478a	478	9.3.1.1 Embedded DCSQL Declare Section	syntax	12.2
 lr478b	478	9.3.1.2 Host Variable Definitions	syntax	12.2

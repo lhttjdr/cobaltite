@@ -1,0 +1,7 @@
+id: lr269b
+page: 269 6.4.1 ACCEPT Statement (Nucleus), format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+ACCEPT identifier-2 FROM { DATE | DAY | DAY-OF-WEEK | TIME }

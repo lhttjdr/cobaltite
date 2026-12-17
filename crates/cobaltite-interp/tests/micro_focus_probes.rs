@@ -158,6 +158,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE60", "run.byte-order", Shown("RULE run.byte-order little-endian\n"), "assumed: Windows on Intel (HRLHLHCLANU943, HRLHLHCLANU944)"),
     ("PROBE61", "run.files.missing-for-update", Shown("RULE run.files.missing-for-update started\nRULE run.files.missing-for-update created\n"), "OPTIONAL-FILE (HRCDRHCDIR4W, HRLHLHPDFA07)"),
     ("PROBE62", "run.invalid-zoned", Fails("(error 163, COBRT163"), "HRRTRHRTSW0E, COBRT163"),
+    ("PROBE63", "run.numval-f-sign", Shown("RULE run.numval-f-sign before\n"), "the sign only before the number (GUID-5166B535 NUMVAL-F, GUID-65449310 TEST-NUMVAL-F)"),
 ];
 
 /// The rules which no probe is for, with the test in `tests/` which pins each and its page.
@@ -168,6 +169,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.screens", "screens", "what_is_shown", "HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501"),
     ("run.environment", "outside", "variables_of_micro_focus", "HRLHLHPDF801, HRLHLHPDF80D, HRRTRHRTCF0P"),
     ("run.by-value", "micro_focus", "by_value_and_giving", "HRLHLHPDF804, HRLHLHPDF907, HRLHLHPDF908"),
+    ("run.dbcs-environment", "objects", "micro_focus_dbcs_environment", "clbase14, cldbar00, base.cbl of Personal COBOL 1.1, cyaenv"),
     ("run.pointers", "micro_focus", "pointers", "assumed in part: HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B"),
     ("run.recursion", "micro_focus", "recursion_by_local_storage", "HRLHLHPDFX02, HRLHLHPDF306"),
     ("run.objects", "objects", "micro_focus_class_initialization", "HRLHLHOOXT01 to 08"),

@@ -1,0 +1,8 @@
+id: lr14b
+page: 14 1.2.3.4 National Nonnumeric Literal, format 2
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: national-character-1 | ア
+---
+N ~ quote ~ { national-character-1 } ... ~ quote

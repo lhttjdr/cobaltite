@@ -1,0 +1,11 @@
+id: lr33a
+page: 33 1.4.6 Condition-name Uniqueness of Reference
+versions: 11.0-12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: pointer-qualifier | DN9 ->
+also: working-storage | 01 DN1. 05 DN2 PIC 9 OCCURS 3. 88 CN1 VALUE 1. 01 DN9 POINTER.
+# "pointer qualifier" is drawn with a space; written pointer-qualifier
+---
+[ pointer-qualifier ] condition-name-1 [ { IN | OF } data-name-1 ] ... [ { IN | OF } file-name-1 ]
+[ "(" { subscript } ... ")" ]

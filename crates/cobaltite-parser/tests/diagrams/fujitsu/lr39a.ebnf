@@ -1,0 +1,12 @@
+id: lr39a
+page: 39 1.6 Program Configuration, format 1
+versions: 11.0-12.2
+place: source
+template: {}
+name: identification-division | IDENTIFICATION DIVISION. PROGRAM-ID. P1.
+name: nested-program | IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1.
+name: end-program-header | END PROGRAM P1.
+# the divisions are drawn in capitals, not underlined (IDENTIFICATION DIVISION, [ENVIRONMENT DIVISION] ...); each stands for a whole division, so they are written as names
+# PROCEDURE DIVISION is drawn "PROCEDURE DIVISION]" with no opening bracket; written required
+---
+identification-division [ environment-division ] [ data-division ] procedure-division [ nested-program ] ... [ end-program-header ]

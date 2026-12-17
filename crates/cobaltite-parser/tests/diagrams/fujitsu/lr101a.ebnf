@@ -1,0 +1,7 @@
+id: lr101a
+page: 101 4.2.3.12 SYMBOLIC CHARACTERS Clause
+versions: 11.0-12.2
+place: special-names
+template: {}.
+---
+SYMBOLIC [ CHARACTERS ] { { symbolic-character-1 } ... { IS | ARE } { integer-1 } ... } ... [ IN alphabet-name-1 ]

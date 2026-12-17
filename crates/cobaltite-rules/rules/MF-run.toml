@@ -189,6 +189,12 @@ recursion = "micro-focus"
 # as "OO Programming with Object COBOL" and the class library reference of Server Express 2.0
 # tell them; the help of Visual COBOL on the class library, nxrclr.chm, is not here.
 objects = "micro-focus"
+# Whether the run is in a double-byte environment is the system's, not the compiler's:
+# "isDBCSEnvironment" (clbase14) of base.cbl of Personal COBOL for Windows 1.1 asks
+# CBL_GET_OS_INFO, and on UNIX the locale is LANG, with its codepage (cyaenv of Server Express 4.0
+# SP2). "system": "isDBCSEnvironment" and DBCSCharacterArray are refused, with the name of the
+# rule; set true or false in rules of your own for the system the programs run on.
+dbcs-environment = "system"
 # COMP-5 has the bytes in the order of the operating system (HRLHLHCLANU943), and pointers as
 # well, as they are those of other languages (HRLHLHCLANU944), which is the order of the machine
 # (pracmp and prwrit of Server Express 4.0 SP2); POINTER redefined as COMP is treated
@@ -206,6 +212,8 @@ external-records = "same-length"
 collating-sequence = "inherited"
 # (HRLHLHPDF712, HRLHLHPDF706)
 ord-and-char = "by-sequence"
+# The argument of NUMVAL-F has its sign only before the number (GUID-5166B535, GUID-65449310).
+numval-f-sign = "before"
 # (HRLHLHDEBU0A)
 debug-item = "cause"
 debug-subjects = "all"
@@ -317,12 +325,14 @@ tables = "by-sequence"
 "run.pointers" = "assumed"
 "run.recursion" = "manual"
 "run.objects" = "manual"
+"run.dbcs-environment" = "manual"
 "run.byte-order" = "assumed"
 "run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
+"run.numval-f-sign" = "manual"
 "run.debug-item" = "manual"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"

@@ -1,0 +1,13 @@
+id: lr84a
+page: 84 3.2 End Program Header
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. PROG1.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+template: {}
+name: program-name-literal | "PROG1"
+# "program-name literal" is drawn with a space; written program-name-literal, as syntax rule 1 names it
+---
+END PROGRAM { program-name | program-name-literal } "."

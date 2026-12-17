@@ -1,0 +1,8 @@
+id: lr398a
+page: 398 6.4.56 WRITE Statement (Presentation File)
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+WRITE record-name-1 [ FROM identifier-1 ]
+[ END-WRITE ]

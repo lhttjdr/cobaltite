@@ -1,0 +1,7 @@
+id: lr661a
+page: 661 12.9.7 UNICODE-OF Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION UNICODE-OF "(" argument-1 ")"

@@ -1,0 +1,21 @@
+id: lr103b
+page: 103 4.3.1 File-Control Paragraph, format 1
+versions: 11.0-12.2
+place: file-control
+name: select-clause | SELECT FN1
+name: access-mode-clause | ACCESS MODE IS SEQUENTIAL
+name: assign-clause | ASSIGN TO "F1"
+name: file-status-clause | FILE STATUS IS DN1
+name: lock-mode-clause | LOCK MODE IS EXCLUSIVE
+name: reserve-clause | RESERVE 2 AREAS
+name: format-clause | FORMAT IS DN2
+name: group-clause | GROUP IS DN2
+name: organization-clause | ORGANIZATION IS SEQUENTIAL
+name: padding-character-clause | PADDING CHARACTER IS "*"
+name: record-delimiter-clause | RECORD DELIMITER IS STANDARD-1
+also: working-storage | 01 DN1 PIC XX. 01 DN2 PIC X(8).
+# the clauses are drawn by their names, as "SELECT clause" and "[ACCESS MODE clause]"; each is written as a name for the clause of its section (4.3.1.1 to 4.3.1.33)
+---
+select-clause [ access-mode-clause ] assign-clause [ file-status-clause ]
+[ format-clause ] [ group-clause ] [ lock-mode-clause ] [ organization-clause ]
+[ padding-character-clause ] [ record-delimiter-clause ] [ reserve-clause ] "."

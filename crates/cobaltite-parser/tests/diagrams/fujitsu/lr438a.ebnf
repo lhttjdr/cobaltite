@@ -1,0 +1,11 @@
+id: lr438a
+page: 438 8.2.1 Embedded SQL Declare Section
+versions: 11.0-12.2
+place: working-storage
+template: {}
+name: host-variable-definition | 01 HVD1 PIC X(10).
+# the words are not underlined; general rule 2 says neither EXEC SQL BEGIN DECLARE nor EXEC SQL END DECLARE can be omitted, so all are written as required
+---
+EXEC SQL BEGIN DECLARE SECTION END-EXEC "."
+[ { host-variable-definition } ... ]
+EXEC SQL END DECLARE SECTION END-EXEC "."

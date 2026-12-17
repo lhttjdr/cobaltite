@@ -1,0 +1,7 @@
+id: lr660b
+page: 660 12.9.6 NATIONAL-OF Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION NATIONAL-OF "(" argument-1 [ argument-2 ] ")"

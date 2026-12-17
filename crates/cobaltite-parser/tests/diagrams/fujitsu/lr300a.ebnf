@@ -1,0 +1,7 @@
+id: lr300a
+page: 300 6.4.21 GENERATE Statement
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+GENERATE { data-name-1 | report-name-1 }

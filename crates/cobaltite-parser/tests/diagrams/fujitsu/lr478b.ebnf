@@ -1,0 +1,16 @@
+id: lr478b
+page: 478 9.3.1.2 Host Variable Definitions
+versions: 11.0-12.2
+place: working-storage
+template: {}
+name: level-number | 01
+name: variable-name | HV1
+# "level-numbervariable-name" is misprinted without a space
+---
+level-number variable-name
+[ [ IS ] EXTERNAL ]
+[ [ IS ] GLOBAL ]
+[ { PICTURE | PIC } [ IS ] character-string ]
+[ [ USAGE [ IS ] ] { BINARY | COMPUTATIONAL | COMP | COMP-1 | COMP-2 | DISPLAY | PACKED-DECIMAL } ]
+[ [ SIGN [ IS ] ] LEADING SEPARATE [ CHARACTER ] ]
+[ VALUE [ IS ] literal-1 ] "."

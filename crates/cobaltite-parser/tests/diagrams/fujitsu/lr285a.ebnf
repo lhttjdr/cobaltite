@@ -1,0 +1,7 @@
+id: lr285a
+page: 285 6.4.10 CONTINUE Statement
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+CONTINUE

@@ -1,0 +1,10 @@
+id: lr146b
+page: 146 5.2.10 RECORD Clause (Sequential File, Relative File, and Indexed File), format 2
+versions: 11.0-12.2
+place: file-description
+also: working-storage | 01 DN1 PIC 9(4).
+# FROM is drawn without an underline, TO with one.
+---
+RECORD [ IS ] VARYING [ IN ] [ SIZE ]
+[ [ [ FROM ] integer-2 ] [ TO integer-3 ] [ CHARACTERS ] ]
+[ DEPENDING [ ON ] data-name-1 ]

@@ -1,0 +1,10 @@
+id: lr141b
+page: 141 5.2.3 CONTROL RECORDS Clause (Sequential File)
+versions: 11.0-12.2
+place: file-description
+select: SELECT FN1 ASSIGN TO "F1" FORMAT IS FMT1.
+also: working-storage | 01 FMT1 PIC X(8).
+name: data-name-1 | R1
+note: data-name-1 is a record of the file (syntax rule 1); the file is a print file with the FORMAT clause (syntax rule 4)
+---
+CONTROL { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-1 } ...

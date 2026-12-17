@@ -1,0 +1,7 @@
+id: lr179a
+page: 179 5.4.13 SIGN Clause
+versions: 11.0-12.2
+place: working-storage
+template: 01 DN1 PIC S9 {}.
+---
+[ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]

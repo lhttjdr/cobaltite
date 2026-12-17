@@ -1,0 +1,7 @@
+id: lr422b
+page: 422 6.6.41 SIN Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION SIN "(" argument-1 ")"

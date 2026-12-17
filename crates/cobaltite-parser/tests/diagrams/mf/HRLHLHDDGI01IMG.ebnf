@@ -20,5 +20,6 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
 note: a clause of the SELECT entry, taken as a comment (HRLHLHDDGI01U905). The page has no line of icons; the chapter (HRLHLHDDGI01) is the syntax of Data General Interactive COBOL, with the DG directive. Only DATA is underlined in the drawing, so SIZE and IS are written optional.
+note: the box of MF stands for the chapter, which has no line of icons: its syntax is of Data General Interactive COBOL, with the DG directive (HRCDRHCDIR2O), which no dialect of FLAG has; it is drawn inside the brackets, so the entry without the clause is not flagged.
 ---
-[ DATA [ SIZE ] [ IS ] integer ]
+[ <MF: DATA [ SIZE ] [ IS ] integer> ]

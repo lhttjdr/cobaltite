@@ -1,6 +1,7 @@
 id: lr434a
 page: 434 SEARCH statement, format 1: serial search
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 458) draws it with the same paths, but writes NEXT-SENTENCE with a hyphen, which its format 2 and the text write NEXT SENTENCE; 5.2 has the text of 4.2; 6.1 to 6.3 have the box of 6.4.
 place: procedure
 template: {}.
 ---

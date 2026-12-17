@@ -1,0 +1,14 @@
+id: lr378a
+page: 378 6.4.50 UNSTRING Statement, format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+# BY is not underlined here, though it is in format 2 of STRING (p. 369)
+---
+UNSTRING identifier-9 INTO identifier-10 ...
+[ BY ] { CSV-FORMAT | TSV-FORMAT }
+[ [ WITH ] POINTER identifier-11 ]
+[ TALLYING [ IN ] identifier-12 ]
+[ [ ON ] OVERFLOW imperative-statement-3 ]
+[ NOT [ ON ] OVERFLOW imperative-statement-4 ]
+[ END-UNSTRING ]

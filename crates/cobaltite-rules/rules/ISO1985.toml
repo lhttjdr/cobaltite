@@ -39,6 +39,7 @@ accept = "characters"
 screens = "none"
 # COBOL 85 has neither classes nor RECURSIVE.
 objects = "none"
+dbcs-environment = "system"
 recursion = "none"
 environment = "none"
 # (X-23)
@@ -46,6 +47,8 @@ external-records = "same-length"
 # (VI-11)
 collating-sequence = "inherited"
 ord-and-char = "by-sequence"
+# The standard has no NUMVAL-F; as the manual of IBM (p. 609), the sign only before the number.
+numval-f-sign = "before"
 # (XIV)
 communication = "standard"
 # (XV-8 to XV-10)
@@ -115,6 +118,7 @@ run = "open"
 "run.accept" = "manual"
 "run.screens" = "manual"
 "run.objects" = "manual"
+"run.dbcs-environment" = "open"
 "run.recursion" = "manual"
 "run.environment" = "manual"
 "run.communication" = "manual"
@@ -128,6 +132,7 @@ run = "open"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
+"run.numval-f-sign" = "manual"
 "run.debug-item" = "manual"
 "run.files.write-without-advancing" = "manual"
 "run.files.missing-for-update" = "manual"

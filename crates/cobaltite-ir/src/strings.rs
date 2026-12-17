@@ -439,6 +439,10 @@ impl Lowerer<'_> {
     // -- STRING and UNSTRING -------------------------------------------------
 
     pub fn string(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // Fujitsu: BY CSV-FORMAT or TSV-FORMAT, which is not done.
+        if s.has_child("separatedValues") {
+            return unsupported(s);
+        }
         // Those which are still without their delimiter.
         let (mut items, mut waiting) = (Vec::new(), Vec::new());
         let (mut into, mut pointer) = (None, None);
@@ -478,6 +482,10 @@ impl Lowerer<'_> {
     }
 
     pub fn unstring(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // Fujitsu: BY CSV-FORMAT or TSV-FORMAT, which is not done.
+        if s.has_child("separatedValues") {
+            return unsupported(s);
+        }
         let (mut from, mut delimiters, mut into) = (None, Vec::new(), Vec::<Field>::new());
         let (mut pointer, mut tally, mut all) = (None, None, false);
         let mut phrase = String::new();

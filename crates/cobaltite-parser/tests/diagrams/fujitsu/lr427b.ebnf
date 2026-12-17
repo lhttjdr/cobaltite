@@ -1,0 +1,7 @@
+id: lr427b
+page: 427 6.6.51 WHEN-COMPILED Function (the heading writes WHEN-COMPLIED)
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION WHEN-COMPILED

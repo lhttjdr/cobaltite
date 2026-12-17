@@ -1,0 +1,22 @@
+id: lr586a
+page: 586 12.5.2 CLASS-ID Paragraph, on page 587
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS2 AS "System.Exception"
+template: CLASS CLS9 AS "System.SerializableAttribute".
+template: END CLASS C1.
+name: class-name-1 | C1
+name: class-name-2 | CLS2
+name: CUSTOM-ATTRIBUTE-phrase | CUSTOM-ATTRIBUTE IS CA1
+---
+CLASS-ID "." class-name-1 [ AS literal-1 ]
+[ [ IS ] PARTIAL ]
+[ INHERITS class-name-2 ]
+[ CUSTOM-ATTRIBUTE-phrase ] "."

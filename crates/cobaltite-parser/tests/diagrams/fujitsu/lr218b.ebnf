@@ -1,0 +1,23 @@
+id: lr218b
+page: 218 5.7.7 SUM Clause, on page 219
+versions: 11.0-12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 CONTROLS ARE FINAL DN2 DN3 PAGE 60.
+template: 01 ID9 TYPE DETAIL LINE 1.
+template: 05 COLUMN 1 PIC 9 SOURCE ID1.
+template: 01 TYPE CF FINAL LINE PLUS 1.
+template: 05 COLUMN 1 PIC 99 {}.
+name: data-name-1 | ID9
+note: data-name-1 is a detail report group of the report (syntax rule 2), data-name-2 a name of the CONTROL clause (syntax rule 4)
+---
+{ SUM { identifier-1 } ... [ UPON { data-name-1 } ... ] } ...
+[ RESET [ ON ] { data-name-2 | FINAL } ]

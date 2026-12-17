@@ -107,7 +107,7 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 286 of 300 (95.3%, 2026-12-17), all nine parts and the appendixes; the 14 left are `no-rule`. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 290 of 300 (96.7%, 2026-12-18), all nine parts and the appendixes; the 10 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F` are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are
@@ -754,6 +754,8 @@ more as there are `P`.
 Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
+
+Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 
 For GnuCOBOL a power with an integer exponent has all its digits, others have 96, and
 `2 ** 3 ** 2` is 2 ** 9. For IBM it is 8 ** 2, and an exponent with decimals makes the whole
@@ -1406,9 +1408,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   IdentitySet, which no page tells; without their parameter, which the dependents then get as
   null; a message which comes back to an object which sent it on; `getDependents`, "a list of
   dependents" (cldepn05) of a class which no page names, which dependnt.cbl does not have;
-  `copy` of an object which has dependents or is one; and the dependents of the collections,
-  CharacterArray and ByteArray among them, and the callbacks, which also inherit from Dependent
-  (clcoll00, clarry00, clentr00). The pages are the same in Server Express 2.0 and 4.0 SP2, and
+  `copy` of an object which has dependents or is one. Objects of the class library which inherit
+  from Dependent have the same methods: the collections, CharacterArray and ByteArray among them
+  (clcoll00, clarry00), and Callback and entryCallback (clentr00); a Filename, whose superclass is
+  Base (clflnm00), is no dependent. Refused for them: a message whose method in the class-library
+  source of Personal COBOL 1.1 copies the object while it has dependents or is one (`copy` and
+  `basicCopy`, base.cbl; `do`, `select`, `collect`, `detect`, `reject` and the other methods
+  which iterate over a copy, sequence.cbl, bag.cbl, valueset.cbl and dictinry.cbl; the
+  conversions such as `asArray` (clcoll03), which send `withAll`, collectn.cbl; `copyWith` and
+  `display` of an OrderedCollection or SortedCollection, dynarray.cbl), and one which copies an
+  argument which has them (`addAll` (clcoll02), `removeAll`, `withAll`, `addAllFirst` and
+  `removeAllAssociations`, which send it `do` or the like, and `resetValue`, which sends it
+  `copy`); and `deepCopy` (clcoll0g) of a collection with such an element. A shallow copy
+  (clbase03) has the same lists of dependents and associates as the object, which the
+  `finalize` of the copy empties and destroys (dependnt.cbl), which no page tells of (tests
+  `micro_focus_dependent`, and `oo-dependent-library-mf` compiled and in Java). The pages are the same in Server Express 2.0 and 4.0 SP2, and
   no other manual here tells of dependents.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
@@ -1437,8 +1451,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
   at x"0A" (clchar09); `asPicX`, an instance of a clone of cobolpicx for its length (clchar08), and
   `asCOMP5Object`, what `asCOMP5` gives in an instance of COBOLComp5 (clchar03); `asHEX` of one to eight hexadecimal
-  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); and `finalize` and
-  `isClass` of Base. Where the pages are silent, chararry.cbl of Personal COBOL for Windows 1.1
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `copy` of a CharacterArray, a new one with
+  its characters, as chararry.cbl invokes `basicCopy` of Base (clbase0d, clbase03), and that
+  `basicCopy`; and `finalize` and `isClass` of Base. Where the pages are silent, chararry.cbl of Personal COBOL for Windows 1.1
   (1996), the source of CharacterArray, tells it: `compareTo` (-1, 0 or 1), `lessThan`,
   `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual`, `GreaterThanbyLengthValue` and
   `lessThanbyLengthValue` (clchar0e, clchar0z, clchar0s, clchar10, clchar0t, clchar0v, clchar11),
@@ -1459,6 +1474,23 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
+  By the rule `run.dbcs-environment` (see DBCSCharacterArray below), where chararry.cbl does
+  otherwise "if not isSBCSEnv": `withValue`, `withSpaceTerminator` and
+  `withSpaceOrNullTerminator` give the whole work to DBCSCharacterArray (lines 130, 157, 185);
+  `withByteLengthValue` asks it "isDBCSStringByteLengthValue" (line 85), `atPut`
+  "charLengthInBytes" of the character (line 773), and `setValue` "isDBCSStringLengthValue"
+  (line 487), which `withLengthValue` sends (line 64), and so `concat`, `asLowercase`,
+  `asUppercase`, `asSeparateLines`, `trimBlanks`, `description` and
+  `equalsIgnoreCasebyLengthValue` by it (lines 574, 658, 746, 694 and 714, 849, 1077, 438). With
+  `false`, the single-byte way is executed; with `true`, these are refused, as
+  DBCSCharacterArray is; with `"system"`, those which give the whole work to DBCSCharacterArray
+  are refused, as no page tells what it gives, and the others are executed only where the bytes
+  which that reads have none of x"80" or more, else refused with the name of the rule.
+  `moveValue` and `concat` also ask the argument "containsDBCSCharacters" (lines 1014, 548),
+  which of a CharacterArray or of cobolpicx is that of Base, false (base.cbl), as in a
+  single-byte environment: `moveValue` is executed with each value, as are `fromBuffer`,
+  `withAll` and `copy`, which do not branch. ByteArray, of which there is no source, does not
+  branch. Interpreter, compiled programs and Java alike.
 - Of Filename, `Filename is class "filename"` (clflnm00 of the copy of Server Express 4.0 SP2), "an
   operating system filename": to make one, `withValue`, from a string which ends with a null
   (clflnm13), `withName`, from a CharacterArray (clflnm12), `withLengthValue`, from as many bytes of
@@ -1620,8 +1652,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   twice the size of the collection for `copyReplaceAll`; with fewer elements from fromSource
   than between the indices `replaceSubCollection` raises exception 4, "Size of the replacement
   collection does not match size indicated by indices" (sequence.cbl, oocobol.err), and of a
-  SortedCollection the exception of `atPut` (clsrtd05). Refused: `copyWith` of a
-  SortedCollection, which dynarray.cbl adds to a copy by its sort method, overlapping occurrences
+  SortedCollection the exception of `atPut` (clsrtd05); `copyWith` of a SortedCollection sends
+  `copy`, which keeps the sort method, and `add` to the copy (dynarray.cbl), so the copy is a
+  SortedCollection with the element where `add` puts it (srtdclln.cbl), which may ask the sort
+  method written in COBOL (tests `micro_focus_copies_of_sequenced_collections`,
+  `micro_focus_sorted_collection`, and `oo-sorted-mf` compiled and in Java). Refused: overlapping occurrences
   for `copyReplaceAll` of an OrderedCollection, which dynarray.cbl looks for from the position
   after the last one, an empty collection to replace, indices out of the bounds or in the other
   order, and a collection which has no order as the argument.
@@ -1723,29 +1758,37 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
-  "lessThanOrEqual" to its elements of objects, a method written in COBOL, as "There is no default
-  method for this in Base" (opfwcl); `setSortMethod` names a method of an object written in COBOL
-  which gets two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5
-  (clsrtd0c, opfwcl, rhclex05). Each such method is entered from the INVOKE, which goes on when it
-  comes back, as after the initialization of a class. Elements "ofValues" of COBOLComp5 and
-  cobolcompx are compared as binary numbers without a sign ("lessThanOrEqualByLengthValue",
-  clintr0g). `atPut` and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of
-  OrderedCollection which keep the order are as above. Refused: an element which the sort method
-  puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
-  page tells where it goes; which elements are compared, and how often, no page tells either, and
-  Cobaltite looks for each place by halves, and compares the element with those next to the place
-  found; elements of cobolpicx, CharacterArrays and ByteArrays, which the collection does not yet
-  compare as their `lessThanOrEqual` does (see CharacterArray above); `setSortMethod` of a collection with elements (whether it sorts them again
-  the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
-  page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
-  "the default sort method" and the method it gets; other methods after `addNoSort` before
-  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts. Where
-  equal elements go was searched for on 2026-12-17 in the local manuals and on the web ("SortedCollection"
-  "lessThanOrEqual" equal elements order; "SortedCollection" "setSortMethod"): opfwcl of Object COBOL 4.1,
-  Server Express 2.0 and REUZE 6.0d says only "duplicates allowed".
+  "lessThanOrEqual" to its elements of objects: a method written in COBOL, as "There is no default
+  method for this in Base" (opfwcl), or that of a CharacterArray or ByteArray (clchar10, clbyar0z);
+  `setSortMethod` names a method of an object written in COBOL which gets two elements and gives
+  back 1 if the first comes first, 0 if not, in PIC X COMP-5 (clsrtd0c, opfwcl, rhclex05). Each
+  such method is entered from the INVOKE, which goes on when it comes back, as after the
+  initialization of a class. Elements "ofValues" are compared by "lessThanOrEqualByLengthValue" of
+  the template: of COBOLComp5 and cobolcompx as binary numbers without a sign (clintr0g), of
+  SignedCobolComp5 with one (clscm506), of cobolpicx as COBOL compares characters (picx.cbl).
+  Which elements are compared, in which order, and where equal elements go, the pages do not
+  tell (searched for on 2026-12-17 in the local manuals and on the web: opfwcl of Object COBOL
+  4.1, Server Express 2.0 and REUZE 6.0d says only "duplicates allowed"); srtdclln.cbl of
+  Personal COBOL for Windows 1.1 (1996) settles it: `add` looks for the place by halves and puts
+  the element after those which the sort method puts before it ("indexForInserting"), so after
+  equal ones by "lessThanOrEqual"; `addAll` adds the elements at the end, and `reSort` and
+  `setSortMethod` leave them as they are, then each sorts them all by its quicksort ("sort"), so
+  `setSortMethod` also sorts the elements which are there; `withAllandSortMethod` (clsrtd0e)
+  makes one with the template and the size of aCollection, then sends `setSortMethod` and
+  `addAll`. `withAll` of SortedCollection, OrderedCollection, Array, Bag, ValueSet and
+  IdentitySet, "Creates a new instance of a collection with the same members as aCollection"
+  (clcoll14, clarrd03), makes one with the template and the size of aCollection and adds its
+  elements as `addAll` does (collectn.cbl), to an Array one after the other (arrayed.cbl) (test
+  `micro_focus_sorted_collection_by_its_source`, and `oo-sorted-mf` compiled and in Java). `atPut`
+  and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of OrderedCollection
+  which keep the order are as above. Refused: `setSortMethod` and `withAllandSortMethod` of a
+  collection "ofValues" (the method gets object references); `withAll` of an Array or
+  OrderedCollection with a Bag, ValueSet or IdentitySet, whose order no page tells; `setSortEntry`,
+  whose page tells of a parameter which it does not have; other methods after `addNoSort` before
+  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts.
 - Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
   an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
-  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template
+  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). `privatenew` of ValueSet, "PRIVATE. Method to create a ValueSet of any type" (clvalu0e), makes what `ofValues` and `ofReferences` make, which send it with the length of the data of the template or of an object reference (valueset.cbl); with another length it is refused (test `micro_focus_collection_pages`). A template
   is an intrinsic class of the library, COBOLComp5 (`COBOLComp5 is class "comp5"`, clcmp500),
   cobolcompx (`cobolcompx is class "compx"`, clcmpx00) or cobolpicx (`cobolpicx is class "picx"`,
   clpicx00), which "can store data" four, four and one byte long, or a clone which `newClass`
@@ -1811,7 +1854,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `asLowercase`, `asPicX` and `trimBlanks` (clpicx05, clpicx02, clpicx03, clpicx0o), of which
   "a static will be returned" with `INVOKE ... AS`, data of the length of the item, the trimmed
   characters followed by spaces. To the classes: `size` and `sizeInBytes`, `maximumSize` of the
-  numbers, 8 (clintr01, clcmp50c, clcmpx0b, comp5.cbl, compx.cbl), `storingObjects`, false, `isComp5` of
+  numbers, 8 (clintr01, clcmp50c, clcmpx0b, comp5.cbl, compx.cbl), and of cobolpicx that of
+  intrinsic, h"0FFFFFFF" (clintr0h; maxnumberbytes of intrnsic.cbl, "Limit is 256Meg" in
+  base.cbl), `storingObjects`, false, `isComp5` of
   COBOLComp5 (clcmp507), `containsCharacters` of cobolpicx (clpicx09) and `baseClass`.
   PicXToObject (`PicXToObject is class "picxtoob"`) is the class which "newClass" of
   Association gives "with CobolPicX32 as key and a null object reference as data" (clpixt00).
@@ -1835,10 +1880,29 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   past whose end it would read; `getValue` of other lengths, as the page gives four bytes and
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
-  length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; `getAddress` (clintr05); an argument which is not an instance of an
+  length; `asHEX` (clcmp504), whose form neither the pages nor the source tell;
+  `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
+  By the rule `run.dbcs-environment` (see DBCSCharacterArray below): picx.cbl does otherwise
+  "if not isSBCSEnv", where it asks DBCSCharacterArray "StringLengthInBytes" of the value of
+  the "...byLengthValue" comparisons (clpicx0h, clpicx0k, clpicx0l; lines 123, 192, 268, 304),
+  which `equal`, `lessThan` and the others of intrnsic.cbl send; "charLengthInBytes" of the
+  character of `atPut` (clpicx07; line 451); and "isDBCSStringLengthValue" of the value of
+  `setValue` (line 859), which `withValue` and `withLengthValue` send (intrnsic.cbl; picx.cbl, line 67),
+  as do the methods which make new cobolpicx data of an instance (`concat`, `asUppercase`,
+  `asLowercase`, `trimBlanks`, `asSeparateLines`, `equalsIgnoreCasebyLengthValue`; lines 165,
+  353, 544, 712, 755, 811, 829), `asPicX` of numbers and of a CharacterArray (comp5.cbl, line
+  326; compx.cbl, line 279; chararry.cbl, line 816); `asCharacterArray` and `description` make
+  a CharacterArray by "withLengthValue", whose "setValue" asks the same (chararry.cbl, lines 64
+  and 487). A Dictionary compares keys and data of a template by "equalbyLengthValue" of the
+  template (dictinry.cbl, line 954), and a collection "ofValues" other data as they are
+  (collectn.cbl, line 269; valueset.cbl, dynarray.cbl). With `false`, the single-byte way is
+  executed; with `true`, these are refused, as DBCSCharacterArray is; with `"system"`, they are
+  executed only where the bytes which that reads have none of x"80" or more, as those are
+  single-byte characters in every code set (cyswit, lhedbc01, gsfeat), else refused with the
+  name of the rule. Interpreter, compiled programs and Java alike; Java takes no data of x"80"
+  or more in any case.
 - SignedCobolComp5 (`SignedCobolComp5 is class "scomp5"`), which "stores a signed COBOL pic x(n)
   comp-5" (clscm500), a subclass of COBOLComp5, of data four bytes long, as a template, with
   `INVOKE ... AS` and in instances: the methods of COBOLComp5 above, but `lessThanbyLengthValue`
@@ -1872,9 +1936,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `getParameter` outside the stored parameters; `equal` of an entryCallback with a Callback or
   with a name which differs only by case; `finalize` of an entryCallback whose program is
   executing, as the page tells only that it destroys one "if it is not on the stack";
-  `description`, whose value the pages do not tell, the methods for dependents and
-  `prepareToBeSaved`. These pages are the same in Server Express 2.0 and 4.0 SP2, and no other
-  manual here has the class library reference. ThreadedCallback (`ThreadedCallback is class
+  `description` of entryCallback, which gives back "a description for this instance" in PIC
+  X(81) (clentr03) and no page tells what it is; and
+  `prepareToBeSaved` of Callback, "Reset the cache. Not valid on a second run" (clcalb07), as no
+  page tells which cache, nor what a second run is. The methods for dependents are those of Dependent, as for the
+  collections. Personal COBOL for Windows 1.1 has no
+  entryCallback, and its callback.cbl no `prepareToBeSaved`. These pages are the same in Server
+  Express 2.0 and 4.0 SP2 (clentr03 and clcalb07 also in 5.0 and 5.1), and no other manual here
+  has the class library reference. ThreadedCallback (`ThreadedCallback is class
   "mcallbck"`, clmclb00) is refused when a message is sent to it, as "The ThreadedCallback
   instance starts a new thread for each "invoke" message you send it" (clmclb02) and threads are
   not executed.
@@ -2054,8 +2123,8 @@ These are refused:
   `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `copyContents`
   (clbase0e), `deepCopy`, `deepfinalize`,
   `deepfinalizeWithDepth` and `reallydeepfinalize` (clbase0g, clbase0h, clbase0q, clbase1q),
-  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14; the
-  source of Base asks CBL_GET_OS_INFO, which is not executed), `registerBaseMessageFile`
+  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` without the rule
+  `run.dbcs-environment` (clbase14; the source of Base asks CBL_GET_OS_INFO, see below), `registerBaseMessageFile`
   (clbase1u), `allClasses`, `allInstances`,
   `allmethods` and `immediatesubclasses` (clbeha01, clbeha02, clbeha03, clbeha0g), `getFileName`
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
@@ -2077,8 +2146,9 @@ These are refused:
   `description` (clbyar0i), of the class of the receiver by chararry.cbl but a CharacterArray by
   picx.cbl; `equalsIgnoreCase` and `equalsIgnoreCasebyLengthValue` of strings of other lengths
   which differ only by spaces at their end, true by chararry.cbl but false by picx.cbl;
-  `withSpaceTerminator`, whose name and page (clbyar1i) disagree; `ofValues` (clbyar15); and
-  `isCompatible` with another class. A class which inherits from CharacterArray. Of the methods
+  `withSpaceTerminator`, whose name and page (clbyar1i) disagree; `ofValues` (clbyar15);
+  `isCompatible` with another class; and `copy` and `basicCopy`, as no source of ByteArray tells
+  whether it has a `copy` of its own. A class which inherits from CharacterArray. Of the methods
   which only the copy of Server Express 4.0 SP2 has, which chararry.cbl does not have:
   `getDBCSClass` and `getSBCSClass`, "the class used for dbcs environments" (clchar1k to clchar1n),
   and `asDBKatakana`, `asDoubleByte`, `asHiragana`, `asSBKatakana` and `asSingleByte` (clchar1o to
@@ -2111,14 +2181,33 @@ These are refused:
   gives false for `containsDBCSCharacters` (base.cbl), which does not tell what that of Filename,
   which has a page of its own, gives. The class library is not in the books of Visual COBOL and
   Enterprise Developer here, and no book here uses Filename.
-- DBCSCharacterArray: "It is illegal to create instances of DBCSCharacterArray in a single-byte
-  environment" (cldbar00), and what makes a run a double-byte environment neither the class library
-  reference (`isDBCSEnvironment`, clbase14) nor the chapters of DBCS of the Language Reference tell
-  (lhdbcs01, lhedbc01, of the directives of the compiler), and the pages are the same in Server
-  Express 2.2, 5.0 and 5.1. The source of Base in Personal COBOL for Windows 1.1 takes it as bit 0 of
-  the DBCS support which CBL_GET_OS_INFO gives (base.cbl), which a run here has no value for, as it
-  keeps no code page of the system; chararry.cbl and picx.cbl read an EXTERNAL item,
-  dbcsEnvironmentStatus, which none of the sources of 1996 sets.
+- DBCSCharacterArray, by the rule `run.dbcs-environment`, which tells whether the run is in a
+  double-byte environment: neither the class library reference (`isDBCSEnvironment`, clbase14) nor
+  the chapters of DBCS of the Language Reference (lhdbcs01, lhedbc01, of the directives of the
+  compiler) tell what makes a run one. The source of Base in Personal COBOL for Windows 1.1 takes it
+  as bit 0 of the DBCS support which CBL_GET_OS_INFO gives (base.cbl), and on UNIX the locale is
+  LANG with its codepage (cyaenv); chararry.cbl and picx.cbl of 1996 read an EXTERNAL item,
+  dbcsEnvironmentStatus, which none of those sources sets. The dialects have `"system"`: then
+  `isDBCSEnvironment` and DBCSCharacterArray are refused, with the name of the rule. With `false`,
+  `isDBCSEnvironment` answers 0, and DBCSCharacterArray is refused: "It is illegal to create
+  instances of DBCSCharacterArray in a single-byte environment" (cldbar00), and no page tells what
+  follows. With `true`, it answers 1, and DBCSCharacterArray is refused as well, as the pages leave
+  open what it does:
+  - which bytes make a character of one byte or two (`charLengthInBytes`, cldbar0l;
+    `atAndByteLength`, cldbar0i) depends on the code set of the locale, such as Shift-JIS or EUC in
+    Japanese (cyswit, lhedbc01) or the code sets of Chinese and Korean (gsfeat), which no page of the
+    class library names;
+  - `at` and `atAndByteLength` give a character in a GROUP (cldbar0g, cldbar0i), and no page tells
+    its size nor where a character of one byte is in it;
+  - EUC has characters of three bytes, which "one byte or two" (cldbar0l) leaves out;
+  - `asUppercase` and `asLowercase` (cldbar0e, cldbar09) do not tell whether letters of two bytes
+    change.
+
+  Personal COBOL 1.1 has no source of DBCSCharacterArray (its class library has base.cbl and
+  guibase.cbl about the environment, and chararry.cbl and picx.cbl which call DBCSCharacterArray),
+  and the pages are the same in Server Express 2.2, 5.0 and 5.1 (SE22, SE50, SE51 on the site of
+  amc); the books of Net Express here have no pages of the class library, and those of amc start at
+  Server Express. Interpreter, compiled programs and Java alike.
 - Of Dictionary: the methods which depend on the order of the entries, that of a table of the
   hashes of the keys (dictinry.cbl), which the reference does not tell: `display`, the iterators
   (see above) and `data` and `associations` of more than one entry, `keyAtData` of data which it holds
@@ -2170,9 +2259,9 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. What is left out is reported at the word before it, as a missing period, or at the first word of the source. What is checked is the source with its copybooks in it, so a header left out before a `COPY` is reported unless the copybook has it; only when the copybook is not found is that not known, and then the missing copybook is reported instead. `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"` with `FLAGAS"S"` or `"E"` report by the icons on the boxes (HRLHLHNOTN): ANS85 has what has the icon `ANS85`; COBOL370 has that, `VSC2` and `COB370`, OS390 also `OS390`, ENTCOBOL also `ENT`; ISO2002 has `ANS85` and `ISO2002`; MF has all, as "developing solely for your COBOL environment you can use any feature" (lrfrnt of Net Express 4.0), so it reports nothing of the boxes. `FLAG"ANS74"` reports all that is boxed, as what has no box is of the standard of 1974. `FLAG"BS2000"`, `"MVS"` and `"SAA"`, which the page of FLAG names too (HRCDRHCDIR39 of Visual COBOL 8.0 and 11.0, the same in both), report nothing: no icon stands for them, and the manual does not say what they flag. So `UNEQUAL` is reported for all but MF, `BY VALUE` of `CALL` for ANS85 and ISO2002, and `SET ... TO FALSE` for ANS85, COBOL370 and OS390. Each mark of the grammar has the icons of its box, or of the line of icons over its page; some were found in other versions (inline `PERFORM` boxed in Object COBOL 4.1, `END-UNSTRING` in the diagram of HRLHLHPDFC0B). Four marks have none, so what they mark is not reported for these: `VOLATILE` of a data description entry and `INITIALIZE ONLY`, which no version boxes, and `END-DELETE` (two marks), of which only a rule has the icon `ANS85`; Enterprise Developer and Visual COBOL 3.0 to 11.0, Net Express 3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1 were searched. Boxes which had no part of the grammar of their own have one now, with their icons: the literal which names a copybook or a library in `COPY` (`OSVS`, `VSC2`, `XOPEN`, `MF`) and `SUPPRESS` (`OSVS`, `VSC2`, `MF`); `ZEROS` and `ZEROES` of `BLANK WHEN` (GUID-BAE7479C, HRLHLHPDF404); `OCCURS` with `DEPENDING` and without a lower bound, and `INDEXED BY` more than once; `COMP-5` and `COMPUTATIONAL-5` (GUID-2A637728); `GOBACK` (HRLHLHPDF912IMG, the same image in 14 versions; `GIVING` has `MF` alone); sentences before the first paragraph of the procedure division or of a section (`ISO2002` too); the header `ID` of every unit (HRLHLHPDFX01); and a function name in place of a mnemonic name after `ACCEPT ... FROM` or `DISPLAY ... UPON`, that is a name which `SPECIAL-NAMES` does not define, told from the rest of the program as the grammar takes both as one name (`OSVS`, `VSC2`, `MF`). All of these have `OSVS`, `VSC2` and `MF`, so they are reported for ANS85 and ISO2002, and the sentences before the first paragraph for ANS85 alone. `COMP` and `COMPUTATIONAL` have the same box as `COMP-5`, but the standards of 1974 and 1985 have them, so the box is taken as a mistake and they have no mark. `RETURNING` in the header of the procedure division has no mark either: the icons of its box (GUID-429DB6B2, the same image in all 18 versions with it) read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS`, which are not the icons of the legend. Leaving out the configuration section, `SOURCE-COMPUTER` or `OBJECT-COMPUTER`, or the entry of either, is boxed `ANS85` and `OSVS` (GUID-D063F048, HRLHLHPDF203IMG, HRLHLHDEBU01IMG), and `THEN` after the condition of `IF` `OSVS` and `ANS85` (GUID-49AC93D0); all of these dialects have `ANS85`, so only `FLAG"ANS74"` reports them. It reports `GO TO` without a procedure name, which waits for an `ALTER`, too: its box has `ANS85`, `OSVS`, `VSC2`, `COB370` and `ENT` (HRLHLHPDF913IMG). The standard of 1974 has that form too, but FLAG follows the boxes, and the notation puts in a box all that is not of that standard. Of the 953 rows of `reference/micro-focus/boxes/boxes.all.tsv`, the 586 of `marked.tsv` are all the boxes; the other 367 are 13 images which are not syntax and 354 rows of 353 images without a box, all looked at again on 2026-12-17. Of the 48 boxes there without a mark, these three have one now; the rest got theirs before or are those named in this section as needing none. After `DECLARATIVES`, sentences and paragraphs outside a section have `ISO2002`, `OSVS`, `VSC2` and `MF` (HRLHLHPDF601), so they are reported for ANS85, at the period of `END DECLARATIVES`. A declarative section without its header has `OSVS` and `VSC2` (HRLHLHRWRI23); Micro Focus takes it, as it can use any feature, and it is reported for ANS85 and ISO2002 at the period before `USE`. What the rest of the program tells, below, is reported for these too, by the icons of each box: an arithmetic expression as a subscript (`ISO2002`, `MF`; without the `REPOSITORY` paragraph, which has `ISO2002` alone, a name with parentheses is a table), a data name after an index name (`MF`), a split key in `READ` (`ISO2002`, `MF`) and in `START` (`MF`), a procedure pointer in `CALL` (`MF`, `COB370`), `NOT INVALID KEY` and `END-WRITE` of a sequential file (`MF`), a line sequential file (`MF`, `XOPEN`), `RECORDING MODE` of a relative or indexed file (`MF`), `EXTERNAL`, `DYNAMIC` and `FILE STATUS` of a sort file (`MF`), and `RECORDING MODE`, `DATA RECORDS` and data names in `LABEL` of a report file (`OSVS`; `OSVS` and `MF`; `OSVS`). What syntax reported already holds is not reported again. A relative subscript of a data name has `ANS85` (GUID-651DDF89), which all of them have. `ID` for `IDENTIFICATION`, in a program or in another unit, is reported for ANS85 and ISO2002 alone: its box has `OSVS`, `VSC2` and `MF` (HRLHLHPDZ113IMG, GUID-B2F1DD02, HRLHLHPDFX01). `COMMAND-LINE`, `ARGUMENT-NUMBER` and `ARGUMENT-VALUE` after `ACCEPT ... FROM` are reported for OSVS, DOSVS and VSC2 and have `MF` and `XOPEN`: the box of a function name there has `OSVS`, `VSC2` and `MF`, but these names are not in the table of the function names of OS/VS COBOL and VS COBOL II (HRLHLHPDF205), and their rules have `MF` and `XOPEN` (HRLHLHPDF801). So are `ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` after `DISPLAY ... UPON`, whose rules have `MF`, or `MF` and `XOPEN` (HRLHLHPDF80D). `THREAD-LOCAL` of a file description has `MF`, as its own page (HRLHLHPDF40O), format 3 and its rules have, though the diagram of format 1 shows `ANS85` (the same image in all versions). `PASSWORD` is taken by Micro Focus with `OSVS`, `DOSVS` or `VSC2` also where its box, after a record key, does not put it, as it is a comment there (HRLHLHPDF209). As `FLAG"SAA"`, `"MVS"` and `"BS2000"` have no icon and no manual has `FLAG"XOPEN"`, these with `FLAGAS"S"` or `"E"` are refused. `FLAGSTD`, which flags what is not of the given levels and optional modules of the standard of 1985 and, with `O`, its obsolete elements (HRCDRHCDIR3E), changes nothing as long as its flags are not errors, as with `DIALECT"ANS85"`, which sets it with `NOFLAGAS`. With `FLAGAS"S"` or `"E"` and the high subset, `FLAGSTD"H"`, it reports by marks taken from the standard itself (ANSI X3.23-1985: the tables of the elements of each module and the list of obsolete elements in Appendix C): the Report Writer without `R`; the Debug module without `D1`, and `USE FOR DEBUGGING ON ALL REFERENCES OF`, its level 2, without `D2`; segment numbers without `S1`, and `SEGMENT-LIMIT` without `S2`; with `O` the obsolete elements (the paragraphs `AUTHOR` to `SECURITY`, `MEMORY SIZE`, `RERUN`, `MULTIPLE FILE TAPE`, `LABEL RECORDS`, `VALUE OF`, `DATA RECORDS`, `ALTER`, `ENTER`, `GO TO` without a procedure name, `REVERSED`, `STOP` with a literal, and the Segmentation and Debug modules); and what is no part of the standard, which the manual boxes without the icon of ANS85, as statements before the first paragraph or a second program in the source. Micro Focus has the Communication module up to level 12 (see [communication.md](communication.md)); its elements are reported without `C1`, and those of level 2, as `ENABLE`, `DISABLE`, `PURGE` and `RECEIVE SEGMENT`, without `C2`, and the `KEY` phrase of `ENABLE` and `DISABLE` with `O`. Obsolete elements which are no syntax of the grammars are not reported: the substitution of double characters, `ALL` literals with numeric items, debugging lines and `DEBUG-ITEM`. With the intermediate subset, `FLAGSTD"I"`, it reports the level 2 elements of the required modules too: arithmetic expressions, `AND`, `OR` and `NOT` between conditions, sign conditions, qualification, reference modification, `ALL` before figurative constants and literals, entries of level 66 and 88, `OCCURS` with `DEPENDING` or `KEY`, `ACCEPT FROM`, `COMPUTE`, `CORRESPONDING`, `DISPLAY UPON` and `WITH NO ADVANCING`, `DIVIDE REMAINDER`, `EVALUATE`, `INITIALIZE`, `INSPECT CONVERTING`, `PERFORM VARYING` and `WITH TEST`, `SEARCH`, `SET` to `TRUE`, `STRING`, `UNSTRING`; nested programs, `END PROGRAM`, `COMMON`, `INITIAL`, `EXTERNAL`, `GLOBAL`, `CALL` of an identifier, `BY REFERENCE`, `BY CONTENT`, `ON OVERFLOW`, `ON EXCEPTION`, `CANCEL`; `OPTIONAL`, `RESERVE`, `PADDING`, `RECORD DELIMITER`, dynamic access, alternate keys, `SAME RECORD AREA`, `LINAGE` and `LINAGE-COUNTER`, `BLOCK` and `RECORD VARYING` with a range, `CLOSE` and `OPEN` with `NO REWIND`, `LOCK` or `REMOVAL`, `OPEN EXTEND`, `READ NEXT`, `READ KEY`, `START`, `USE` on more than one file or on `EXTEND`, `WRITE` with a mnemonic name or `END-OF-PAGE`; and `COPY` with a library or `REPLACING`, and `REPLACE`. An element of more than one module, as `RECORD VARYING`, which is of level 2 in Sequential, Relative and Indexed I-O and of level 1 in Sort-Merge, is reported only if the string has none of them, as the grammars do not know the organization of the file. Rules of level 1 which only limit counts or meanings are not reported: three levels of subscripts, one operand in the phrases of `INSPECT`, one transfer of `ACCEPT` and `DISPLAY`, the de-editing of `MOVE`, nested `REDEFINES`, only imperative statements in `IF`, and the continuation of words. With the minimum subset, `FLAGSTD"M"`, it reports what is only in the modules which that subset lacks, besides the level 2 elements: `ORGANIZATION RELATIVE` and `INDEXED`, `RELATIVE KEY`, `RECORD KEY`, random access, `DELETE` and `INVALID KEY` of Relative and Indexed I-O; sort-merge file descriptions, `SAME SORT AREA`, `SORT`, `MERGE`, `RELEASE` and `RETURN` of Sort-Merge; and `COPY` of Source Text Manipulation; a string which is not one of `M`, `I` and `H`, with at most one level of each optional module and `O`, is refused. `FLAGMIG` gives warnings only (HRCDRHCDIR8Q). `FLAGCD`, which flags settings of directives that conflict with the dialect of `FLAG`, is in the books of directives of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2, of levels up to 12, but not in those of Reuze 6.0d or in the contents of Enterprise Developer and Visual COBOL 5.0 to 11.0; how it is taken at each level is told below. Formats 2 to 4 of `COPY`, the syntax of Hitachi and of Fujitsu, which Enterprise Developer and Visual COBOL have from 5.0 on (HRLHLHCOMP02), have no box and no icon in any version, so no dialect of `FLAG` reports them; 3.0 and 4.0, Net Express 3.0 to 4.0, Server Express 2.0 to 4.0 and Object COBOL 4.1 have format 1 alone. Searched besides the manuals here (2026-12-17): the web, for "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" and "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"; the pages of microfocus.com which it found are filled in by scripts and show nothing when downloaded, and the Wayback Machine was offline.
 
-Which directives a level of Micro Focus has is taken from its books. `LANGLEVEL` (HRCDRHCDIR4E of Visual COBOL 11.0) names the products of each level: 12 is Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1, 13 to 18 Net Express 5.1 WS2 to Visual COBOL and Enterprise Developer 2.2 Update 2, 19 their 3.0 and 4.0, 20 5.0, 21 6.0 and 7.0, 22 8.0 and 9.0, 23 10.0 and 24 11.0. Up to level 12 the books are those of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir, by the heading of each directive, 317 names); for levels 20 to 24 the contents (`mf-toc.html`) of Visual COBOL and Enterprise Developer of these versions, and for 24 also the pages of its directives. A level has what one of its products has, and what the levels before and after it have. With `--dialect MF:n` below 24, a directive which is given, in `$SET` or from outside the source, and which the books of that level do not have is refused, and the reason names the books. 212 directives are not in all of them (`MF_LEVELS` in `crates/cobaltite-rules/src/options.rs`), as `DPC-IN-DATA`, from 6.0 (level 21) on, or `INITPTR`, `ACU` and `RTNCODE-TYPE`, which are in no book up to level 12. Of levels 13 to 19 no list of the directives is here: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here have none, but for Server Express 4.0 SP2 of level 12; Visual COBOL and Enterprise Developer 3.0 and 4.0 here have no contents; in the Wayback Machine (its CDX, 2026-12-17) `sx50` and `sx40sp2` have pages `cy…` but no `cyadir.htm`, `sx40` and `sx60` only the contents (`cytocc.htm`, and `cypubb.htm` of `sx40`), `nx31`, `nx40`, `nx51`, `nx60` and `sx40sp1` none, and for `nx50` and `sx51` of supportline.microfocus.com it answered "Temporarily Offline". So there a directive is taken to be there if the books up to level 12 and those of level 20 have it, and is refused otherwise. What `DIALECT` and the like set is not checked so, as their lists are those of the pages of 11.0. At level 24 and without a level the directives are those of these pages, which tell themselves what is not supported. `MF` and `MFLEVEL` are older names of `LANGLEVEL`, which it still allows.
+Which directives a level of Micro Focus has is taken from its books. `LANGLEVEL` (HRCDRHCDIR4E of Visual COBOL 11.0) names the products of each level: 12 is Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1, 13 to 18 Net Express 5.1 WS2 to Visual COBOL and Enterprise Developer 2.2 Update 2, 19 their 3.0 and 4.0, 20 5.0, 21 6.0 and 7.0, 22 8.0 and 9.0, 23 10.0 and 24 11.0. Up to level 12 the books are those of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir, by the heading of each directive, 317 names); for levels 20 to 24 the contents (`mf-toc.html`) of Visual COBOL and Enterprise Developer of these versions, and for 24 also the pages of its directives. A level has what one of its products has. With `--dialect MF:n` below 24, a directive which is given, in `$SET` or from outside the source, and which the books of that level do not have is refused, and the reason names the books. 212 directives are not in all of them (`MF_LEVELS` in `crates/cobaltite-rules/src/options.rs`), as `DPC-IN-DATA`, from 6.0 (level 21) on, or `INITPTR`, `ACU` and `RTNCODE-TYPE`, which are in no book up to level 12. For levels 16 to 19 the lists of the directives (HRCDRHCDIR0W) on amc.rocketsoftware.co.jp are used: of Enterprise Developer 2.1 and 2.2 for 16, of 2.2 Update 1 for 17, of 2.2 Update 2 and 2.3 for 18, and of Visual COBOL and Enterprise Developer 3.0 and 4.0 for 19 (`MF_LEVELS_16_TO_19`, 2026-12-17). These lists leave some directives out, as all the IL directives up to 2.2 Update 1 and `DISPSIGN` in 4.0, so a directive whose own page (its ID in Visual COBOL 11.0) is on the site of one of these products counts for its level as well; 101 directives with such an ID were looked up so. A directive which the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0) name as new in a product later than the one whose list is there counts from that product: `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` from 2.3 Update 2 (p. 72), of level 18. So `ILPARAMS` is refused at 16 and not at 17, `EOF-1A` at 17 and not at 18, `DISPSIGN` at 18 and not at 19, and `TRUNCALLNAME`, of the books up to level 12, is in the lists of 2.1 to 2.3 but not in those of 3.0 and 4.0. Of levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) no list of the directives is here: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here have none, but for Server Express 4.0 SP2 of level 12; in the Wayback Machine (its CDX, 2026-12-17) `sx50` and `sx40sp2` have pages `cy…` but no `cyadir.htm`, `sx40` and `sx60` only the contents (`cytocc.htm`, and `cypubb.htm` of `sx40`), `nx31`, `nx40`, `nx51`, `nx60` and `sx40sp1` none, and for `nx50` and `sx51` of supportline.microfocus.com it answered "Temporarily Offline". So for these three levels the directives are inferred from the two ends: a directive is taken to be there if the books up to level 12 and the lists of level 16 both have it, and is refused otherwise, with a reason which says that it is so inferred. What `DIALECT` and the like set is not checked so, as their lists are those of the pages of 11.0. At level 24 and without a level the directives are those of these pages, which tell themselves what is not supported. `MF` and `MFLEVEL` are older names of `LANGLEVEL`, which it still allows.
 
-`FLAGCD`, which with `FLAG` flags the directives in conflict with that dialect, is such a directive of levels up to 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have it, and so does that of Server Express 4.0 SP2 (cyadir of its Japanese manual on the mirror of Rocket). There it changes nothing, unless it makes errors of these flags with `FLAG`: the severity `S` or `E`, or none with `FLAGAS"S"` or `"E"`. That is refused, as the page does not list which settings conflict. The contents of Visual COBOL and Enterprise Developer 5.0 to 11.0 and the 430 pages of the directives of 11.0 (HRCDRHCDIR01) do not have it, so it is refused from level 20 on and without a level, and so for 13 to 19 too, as level 20 does not have it.
+`FLAGCD`, which with `FLAG` flags the directives in conflict with that dialect, is such a directive of levels up to 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have it, and so does that of Server Express 4.0 SP2 (cyadir of its Japanese manual on the mirror of Rocket). There it changes nothing, unless it makes errors of these flags with `FLAG`: the severity `S` or `E`, or none with `FLAGAS"S"` or `"E"`. That is refused, as the page does not list which settings conflict. The contents of Visual COBOL and Enterprise Developer 5.0 to 11.0 and the 430 pages of the directives of 11.0 (HRCDRHCDIR01) do not have it, so it is refused from level 20 on and without a level. The list of the directives of Enterprise Developer 2.1 and 2.2 (HRCDRHCDIR0W) has it, those of 2.2 Update 1 to 4.0 do not: so at level 16, and at 13 to 15, which are taken to have what 12 and 16 both have, it is taken as at level 12, and at 17 to 19 it is refused.
 
 Directives which find sources and copybooks, which give warnings, or which are for precompilers and files not done here (the pages of Visual COBOL 11.0): `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` and `OSEXT` have no effect, as copybooks are found by the paths of the project and sources are named whole; so have `INC-FORMAT` and `PANVALET-INCLUDES-IN-COMMENTS`, as `-INC` and `++INCLUDE` are not read (they need `LIBRARIAN` and `PANVALET`), and `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664. `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
 
@@ -2609,8 +2698,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
 - The 72 directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to
   4.0 SP2; see `MF_LEVELS` in options.rs), each from its entry there (2026-12-17; the test
-  `micro_focus_directives_up_to_level_12` in options.rs pins each). From level 13 on all of them are refused as the
-  lists of that level do not have them: for levels 13 to 19, whose lists are not here, and 20 to 23 by the contents of
+  `micro_focus_directives_up_to_level_12` in options.rs pins each). From level 13 on they are refused where the
+  lists of that level do not have them: at 16 to 19 by the lists of the directives of their products, which have
+  `EDITOR`, `ENSUITE`, `HOSTSIGNS`, `KEEPINT` and `TRUNCALLNAME` up to 18 and `FAULTFIND`, `FLAGCD` and `GNTANLZ`
+  at 16 (taken there as up to 12), at 13 to 15 where 16 does not have them, at 20 to 23 by the contents of
   their products, and at the last level as none of the 430 pages of the directives of Visual COBOL 11.0
   (HRCDRHCDIR01) has them; `COMS85` by COBCH1895 (see [communication.md](communication.md)). Up to level 12:
   - Done: with `EXTINDEX` (0107 of Object COBOL 4.1) the index names of the tables of an `EXTERNAL` record are

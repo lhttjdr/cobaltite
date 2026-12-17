@@ -367,6 +367,10 @@ impl Lowerer<'_> {
     fn move_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut all = nodes(s).into_iter();
         let Some(from) = all.next() else { return unsupported(s) };
+        // MOVE CONVERSION of Fujitsu converts the encoding, which is not done.
+        if from.is_node_named("conversion") {
+            return unsupported(s);
+        }
         if from.is_node_named("corresponding") {
             for to in all {
                 for (a, b) in self.corresponding(&only(&from)?, &to, s)? {
@@ -1341,7 +1345,7 @@ impl Lowerer<'_> {
     fn until(&self, node: &Rc<Tree>) -> Result<Condition> {
         match node.child_named("condition") {
             Some(c) => self.condition(&c),
-            None if upper(node).ends_with("UNTIL EXIT") => Ok(Condition::Always(false)),
+            None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Condition::Always(false)),
             None => unsupported(node),
         }
     }

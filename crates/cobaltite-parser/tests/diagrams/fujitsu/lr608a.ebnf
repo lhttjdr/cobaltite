@@ -1,0 +1,33 @@
+id: lr608a
+page: 608 12.7.5.9 USAGE Clause
+versions: 11.1-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS1 AS "System.Object"
+template: INTERFACE IF1 AS "System.IDisposable"
+template: DELEGATE D1 AS "System.EventHandler"
+template: ENUM E1 AS "System.DayOfWeek"
+template: CLASS CLS9 AS "System.ObsoleteAttribute".
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN9 {}.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+# REFERENCE after OBJECT is not underlined, SIGNED after BINARY-SHORT, BINARY-LONG and BINARY-DOUBLE is in brackets; the underline of COMPUTATIONAL-2, COMP-2, COMPUTATIONAL-3 and COMP-3 stops before the digit, read as the whole word
+# drawn "delegate name-1"
+note: 11.0 also draws COMPUTATIONAL-4 and COMP-4 here, which 11.1 and 12.2 (p. 608) do not; they stay in the USAGE clause of chapter 5 in every version, so no version of this file is kept for 11.0.
+---
+[ USAGE [ IS ] ]
+{ BINARY | BIT | COMPUTATIONAL | COMP | COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-2 | COMP-2
+| COMPUTATIONAL-3 | COMP-3 | COMPUTATIONAL-5 | COMP-5 | DISPLAY | INDEX | PACKED-DECIMAL | POINTER
+| OBJECT [ REFERENCE ] { class-name-1 | interface-name-1 | delegate-name-1 | enum-name-1 }
+| BINARY-CHAR UNSIGNED
+| BINARY-SHORT [ SIGNED ]
+| BINARY-LONG [ SIGNED ]
+| BINARY-DOUBLE [ SIGNED ] }

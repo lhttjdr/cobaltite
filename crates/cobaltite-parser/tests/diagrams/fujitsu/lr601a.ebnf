@@ -1,0 +1,21 @@
+id: lr601a
+page: 601 12.6.2 INPUT-OUTPUT Section
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1 PIC X.
+template: FD FN2. 01 R2 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: File-control-paragraph | FILE-CONTROL . SELECT FN1 ASSIGN TO "F1" . SELECT FN2 ASSIGN TO "F2" .
+name: I-O-control-paragraph | I-O-CONTROL . SAME AREA FOR FN1 FN2 .
+# the paragraphs are drawn by their names, as "[File-control paragraph ]" and "[I/O control paragraph ]"
+---
+INPUT-OUTPUT SECTION "."
+[ File-control-paragraph ]
+[ I-O-control-paragraph ]

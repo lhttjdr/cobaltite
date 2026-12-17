@@ -1,0 +1,11 @@
+id: lr288a
+page: 288 6.4.13 DISPLAY Statement (Screen Handling), on pages 288-289
+versions: 11.0-12.2
+place: procedure
+template: {}.
+name: data-name-1 | SN1
+also: screen | 01 SN1 VALUE "A".
+---
+DISPLAY data-name-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-1 | integer-1 } | COLUMN [ NUMBER ] { identifier-2 | integer-2 } |} ]
+[ END-DISPLAY ]

@@ -742,7 +742,7 @@ impl Builder<'_> {
         // Without an end, or with one by EXIT PERFORM only.
         let forever = phrase.as_ref().is_some_and(|p| {
             let until = if p.is_node_named("until") { Some(p.clone()) } else { p.child_named("until") };
-            until.is_some_and(|u| u.child_named("condition").is_none() && (says(&u, "EXIT") || says(&u, "FOREVER")))
+            until.is_some_and(|u| u.child_named("condition").is_none() && (says(&u, "EXIT") || says(&u, "FOREVER") || says(&u, "LIMIT")))
         });
         let Some(body) = s.child_named("nestedStatements") else { return self.link(step, after) };
         let again = match phrase {
@@ -771,6 +771,8 @@ impl Builder<'_> {
             "SECTION" | "USE" => end(section),
             "PERFORM" => context.inline.map(|x| x.0),
             "PERFORM CYCLE" => context.inline.map(|x| x.1),
+            // Fujitsu: EXIT [TO] TEST [OF] PERFORM goes to the test of the PERFORM (V12.2 p. 299).
+            w if w.contains("TEST") && w.ends_with("PERFORM") => context.inline.map(|x| x.1),
             "METHOD" | "FUNCTION" | "ITERATOR" => return,
             // Does nothing in a program which was not called.
             "PROGRAM" if self.p.parent.is_some() => return,

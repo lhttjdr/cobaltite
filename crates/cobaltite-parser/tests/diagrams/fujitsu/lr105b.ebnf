@@ -1,0 +1,33 @@
+id: lr105b
+page: 105 4.3.1 File-Control Paragraph, FILE-CONTROL entry for a presentation file
+versions: 11.0-12.2
+place: file-control
+name: select-clause | SELECT FN1
+name: access-mode-clause | ACCESS MODE IS SEQUENTIAL
+name: assign-clause | ASSIGN TO GS-DSP1
+name: destination-clause | DESTINATION-1 IS DN1
+name: end-key-clause | END KEY IS DN1
+name: file-status-clause | FILE STATUS IS DN1
+name: format-clause | FORMAT IS DN1
+name: group-clause | GROUP IS DN1
+name: message-class-clause | MESSAGE CLASS DN1
+name: message-code-clause | MESSAGE CODE IS DN1
+name: message-mode-clause | MESSAGE MODE IS DN1
+name: message-owner-clause | MESSAGE OWNER IS DN1
+name: message-sequence-clause | MESSAGE SEQUENCE IS DN1
+name: organization-clause | ORGANIZATION IS SEQUENTIAL
+name: processing-control-clause | PROCESSING CONTROL IS DN1
+name: processing-mode-clause | PROCESSING MODE IS DN1
+name: processing-time-clause | PROCESSING TIME DN1
+name: selected-function-clause | SELECTED FUNCTION IS DN1
+name: session-control-clause | SESSION CONTROL IS DN1
+name: symbolic-destination-clause | SYMBOLIC DESTINATION IS "DSP"
+name: unit-control-clause | UNIT CONTROL IS DN1
+also: working-storage | 01 DN1 PIC X(8).
+# the clauses are drawn by their names, as "SELECT clause" and "[ACCESS MODE clause]"; each is written as a name for the clause of its section (4.3.1.1 to 4.3.1.33)
+---
+select-clause [ access-mode-clause ] assign-clause [ destination-clause ] [ end-key-clause ]
+[ file-status-clause ] [ format-clause ] [ group-clause ] [ message-class-clause ] [ message-code-clause ]
+[ message-mode-clause ] [ message-owner-clause ] [ message-sequence-clause ] [ organization-clause ]
+[ processing-control-clause ] [ processing-mode-clause ] [ processing-time-clause ] [ selected-function-clause ]
+[ session-control-clause ] [ symbolic-destination-clause ] [ unit-control-clause ] "."

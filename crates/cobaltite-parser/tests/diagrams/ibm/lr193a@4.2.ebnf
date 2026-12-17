@@ -1,0 +1,25 @@
+id: lr193a
+page: 193 Data description entry, format 1
+versions: 4.2
+place: working-storage
+template: 01 G. 05 DN0 PIC X. {}.
+name: redefines-clause | REDEFINES DN0
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: date-format-clause | DATE FORMAT IS YYYY
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: group-usage-clause | GROUP-USAGE NATIONAL
+name: justified-clause | JUSTIFIED
+name: occurs-clause | OCCURS 2
+name: picture-clause | PIC X
+name: sign-clause | SIGN LEADING
+name: synchronized-clause | SYNCHRONIZED
+name: usage-clause | USAGE DISPLAY
+name: value-clause | VALUE "A"
+note: each clause has a page of its own; here it is one form of it
+# 4.2 pdf p. 215: date-format-clause where 6.4 has dynamic-length-clause; no volatile-clause
+---
+level-number [ data-name-1 | FILLER ] [ redefines-clause ] [ blank-when-zero-clause ]
+[ external-clause ] [ global-clause ] [ group-usage-clause ] [ justified-clause ]
+[ occurs-clause ] [ picture-clause ] [ sign-clause ] [ synchronized-clause ]
+[ usage-clause ] [ value-clause ] [ date-format-clause ]

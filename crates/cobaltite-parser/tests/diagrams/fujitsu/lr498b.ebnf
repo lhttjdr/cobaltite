@@ -1,0 +1,12 @@
+id: lr498b
+page: 498 10.5.1.1 READ Statement (Relative File and Indexed File), format 2
+versions: 11.0-12.2
+place: procedure
+template: {}.
+---
+READ file-name-1 [ RECORD ]
+[ INTO identifier-1 ]
+[ [ WITH ] [ NO ] LOCK ]
+[ INVALID [ KEY ] imperative-statement-3 ]
+[ NOT INVALID [ KEY ] imperative-statement-4 ]
+[ END-READ ]

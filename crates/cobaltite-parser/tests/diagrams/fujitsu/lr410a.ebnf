@@ -1,0 +1,7 @@
+id: lr410a
+page: 410 6.6.18 LENG Function
+versions: 11.0-12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION LENG "(" argument-1 ")"

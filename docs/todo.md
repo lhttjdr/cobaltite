@@ -98,18 +98,7 @@ Open:
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
-7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ⁴ to ⁶,
-   audited 2026-12-17):
-   - Strict mode: syntax by the level it came with, from the lists of changes of each version
-     (Cumulative Changes 12.0 goes back to Server Express). Open: the language items of 2010 R4 to
-     2.3 Update 2 (pp. 72 to 104), and of 3.0, 5.0 and 6.0 those which compatibility-notes.md does not
-     list yet.
-   - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
-     the tables of the products of levels 13 to 15 (Net Express 6.0 to 6.0 SP1, 5.1 WrapPack 5, Visual
-     COBOL R1; they take that of Net Express 5.0 with the words added at 14 and 15), and of
-     Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
-     neither amc nor the Wayback Machine has a table. The sites searched are in note ⁵ of compatibility.md.
-8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
+7. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
    count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
@@ -507,6 +496,20 @@ Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed i
 columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
+Recovery which hides syntax errors: the file and sort description entries end with `(--> .)  # TODO Handle skipped.`
+(`fileDescriptionEntry`, `sdFileDescriptionEntry` in Cobol.kg), and the paragraphs of the ENVIRONMENT DIVISION end with
+a `-->` to the next paragraph, section or division (`specialNamesParagraph`, `constraintsParagraph`,
+`classAttributesParagraph`, `assemblyAttributesParagraph`, `ioControlParagraph`, the bodies of the INPUT-OUTPUT SECTION and of the CONFIGURATION SECTION
+after `repositoryParagraph`). The tokens they skip are tagged as water and reported nowhere: any clause the grammar does
+not know in an `FD` or `SD`, any entry of `SPECIAL-NAMES` or `REPOSITORY` it does not know, and a lone period, are taken
+without an error or a warning. This masked `UPSI-0 MN2` without `IS` (IBM, lr125a), `VALUE OF`, `LINAGE` and `CODE-SET`
+in an `SD` (IBM, lr183a), the XML forms of `SELECT` and the empty `CONSTRAINTS`, `REPOSITORY` and `I-O-CONTROL` of
+Micro Focus, and 158 sentences of Fujitsu, until the diagrams test counted the water as a failure. The recovery is
+not marked with dialects, so every dialect is affected: Micro Focus, IBM, Fujitsu, Hitachi, GnuCOBOL and the standards.
+Before turning it into an error (or a warning that strict mode makes an error), run the COBOL 85 test suite and the
+golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
+which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
@@ -575,7 +578,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md), and a SortedCollection with "lessThanOrEqual" or `setSortMethod` (see compatibility.md); of it wait: elements of CharacterArrays, ByteArrays and cobolpicx, which the collection does not yet compare as their `lessThanOrEqual` does (see compatibility.md), elements which the sort method puts neither before nor after each other, `setSortEntry` and `withAllandSortMethod`, whose pages contradict themselves; `withAll` (clcoll14, clarrd03), and `deepCopy` of elements written in COBOL or of the classes of the class library whose `copy` is not executed (the iterator methods, `do` to `removeAllSuchThat` and `quitIteration`, the methods of Collection which the collections inherit, `asBag` to `AsSeparatedString`, the methods which make a new collection of their species, `copyFromTo` to `replaceSubCollection`, `removeFirstandFinalize` and `removeLastandFinalize` are executed as dynarray.cbl of Personal COBOL 1.1 has them, and the methods which look for elements, `atAllPut`, `replaceAll`, `addAllFirst`, `addAllLast` and `addSubCollectionFirst` and `addSubCollectionLast`, `asSortedCollection`, `asDefaultSortedCollection` and `asSortedCollectionWithSort`, `deepCopy` of CharacterArrays, Bags, sets and Filenames and `deepFinalizeWithDepth` are executed, and `displayKeysAndData` is refused, see compatibility.md). Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes and `equal`/`hash` of the elements. Also waiting: the dependents of collections, which inherit from Dependent (clcoll00), as only objects written in COBOL keep them so far (see compatibility.md). |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). Waiting: `deepCopy` of elements written in COBOL, which needs `copy` sent from the library to methods written in COBOL. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl); `setkey` and `setValue` of an association which a dictionary holds; keys with an `equal` or `hash` of their own, which need methods written in COBOL to be invoked from the library; `deepCopy` of Association, whose page has the text of another method; the methods of SymbolTable other than `new`, `atPut` and `atOrNil`, whose pages do not tell what they do with its keys. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the

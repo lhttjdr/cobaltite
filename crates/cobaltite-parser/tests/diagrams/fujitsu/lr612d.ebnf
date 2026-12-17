@@ -1,0 +1,14 @@
+id: lr612d
+page: 612 12.8.1 PROCEDURE DIVISION Header, format 4
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: {}
+template: END OBJECT.
+template: END CLASS C1.
+# in an object definition (syntax rule for format 4)
+---
+PROCEDURE DIVISION "." [ { method-definition } ... ]

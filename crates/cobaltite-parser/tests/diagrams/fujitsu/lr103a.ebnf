@@ -1,0 +1,16 @@
+id: lr103a
+page: 103 4.3.1 File-Control Paragraph
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+---
+FILE-CONTROL "." { file-control-entry } ...

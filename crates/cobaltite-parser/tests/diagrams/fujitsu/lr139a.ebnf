@@ -1,0 +1,37 @@
+id: lr139a
+page: 139 5.2 File Description Entry, format 1
+versions: 11.0-12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1 ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8.
+name: block-contains-clause | BLOCK CONTAINS 2 RECORDS
+name: code-set-clause | CODE-SET IS ALPHA1
+name: control-records-clause | CONTROL RECORD IS R1
+name: data-records-clause | DATA RECORD IS R1
+name: encoding-clause | ENCODING IS ENC1
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: label-records-clause | LABEL RECORDS ARE STANDARD
+name: linage-clause | LINAGE IS 60 LINES
+name: record-clause | RECORD CONTAINS 1 CHARACTERS
+name: value-of-clause | VALUE OF DN1 IS "A"
+# FD is drawn without an underline; syntax rule 1 requires it, so it is written as a required word.
+note: each clause has a page of its own; here it is one form of it
+---
+FD file-name-1
+[ block-contains-clause ]
+[ code-set-clause ]
+[ control-records-clause ]
+[ data-records-clause ]
+[ encoding-clause ]
+[ external-clause ]
+[ global-clause ]
+[ label-records-clause ]
+[ linage-clause ]
+[ record-clause ]
+[ value-of-clause ] "."

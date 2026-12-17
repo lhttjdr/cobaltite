@@ -1,0 +1,21 @@
+id: lr585b
+page: 585 12.5.1 PROGRAM-ID Paragraph, format 1
+versions: 11.0-12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS9 AS "System.STAThreadAttribute".
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-name-literal | "PROG1"
+name: CUSTOM-ATTRIBUTE-phrase | CUSTOM-ATTRIBUTE IS CA1
+# COMMON and INITIAL are drawn between bars, with RECURSIVE below them inside the braces, as in 3.1.1 (lr82b)
+---
+PROGRAM-ID "." { program-name-1 [ AS literal-1 ] | program-name-literal }
+[ [ IS ] { {| COMMON | INITIAL |} | RECURSIVE } PROGRAM ]
+[ CUSTOM-ATTRIBUTE-phrase ] "."

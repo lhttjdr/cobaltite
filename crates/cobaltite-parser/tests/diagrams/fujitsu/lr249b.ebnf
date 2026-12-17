@@ -1,0 +1,8 @@
+id: lr249b
+page: 249 6.3.3.6 Complex Condition, combined condition
+versions: 11.0-12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: condition-2 | ID2 = 2
+---
+condition-1 { { AND | OR } condition-2 } ...
