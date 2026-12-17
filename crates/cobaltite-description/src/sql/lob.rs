@@ -216,6 +216,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let value = match cell {
             Cell::Null => None,
             Cell::Value(v) => Some(v),
+            Cell::Datetime(_) => unreachable!("answers with dates are refused without OpenESQL"),
         };
         if kind == HandleKind::Rowid {
             let rowid = match value {

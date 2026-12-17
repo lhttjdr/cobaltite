@@ -57,6 +57,7 @@ reported, as it can be a mistake.
 | `communication` | a program with a `CD` needs `--mcs` | see below |
 | `sql` | executing SQL is an error | see below |
 | `other-sql` | SQL without an answer in `sql` is an error | see below |
+| `error-maps` | `ERRORMAP` of OpenESQL is an error | the error maps, see "OpenESQL" below |
 | `bfiles` | opening or reading a BFILE of Pro\*COBOL is an error | the files of BFILEs, see "LOBs of Pro\*COBOL" below |
 | `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
@@ -803,6 +804,35 @@ A stored procedure can give several result sets (GUID-B5756FC8, BKDBDBESQLS017):
 `result-sets = [[["C"]], []]` those after it, each a list of rows. After the last row of one, `FETCH` gives 100
 until `GET NEXT RESULT SET` makes the next one available, with 0; when there is none it gives 100 and `02000`.
 `AT` before it is refused, as the page tells only that without it the statement is at the database of the cursor.
+
+A date, a time or a timestamp of the database is `{ date = "2026-12-07" }`, `{ time = "13:05:09" }` or
+`{ timestamp = "2026-12-07 13:05:09.123456" }`, as ISO 8601 has it, in rows and in `with`; it is only for OpenESQL, and
+only a `PIC X` host variable gets one. By default it gets it as written; `DATE` (`USA` mm/dd/yyyy, `EUR` dd.mm.yyyy) and
+`DATEDELIM` change a date, `TIME` (`ISO` and `EUR` hh.mm.ss, `USA` hh:mm AM or PM) and `TIMEDELIM` a time, and
+`TSTAMPSEP` the character between the date and the time of a timestamp, which with `TSTAMPSEP='-'` is
+yyyy-mm-dd-hh.mm.ss; the fraction is as the cell has it, as how many digits there are depends on the platform
+(GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC, GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4). `TIME=USA` refuses a
+time before 1 AM, as its page has 00:00 AM as a special case but does not tell whether such a time is put as 12 or
+as 00. With `DETECTDATE` (`CLIENT` or `PICX`) a `PIC X` host variable which is sent with a date, a time or a timestamp
+in those forms sends it as ISO 8601 has it, which is what `with` is for; with `TIME=USA` the minutes may be left out,
+and AM and PM are of either case after a space (HRDBRHSQLO0J). `DETECTDATE=SQLTYPE` is only for `SQLTYPE` host
+variables, which no longer depend on it; `DETECTDATE=SERVER` is refused, as it asks the database which host variables
+are for columns of dates and times.
+
+With `ERRORMAP=NAME` a statement which ends with another SQLCODE than 0 or another SQLSTATE than `00000` gets
+its SQLCODE, SQLSTATE and message from the error map `NAME` in `error-maps`, its name as written (GUID-E6B632EE,
+GUID-7736738D). The records are those of the .emap file, each a text: the SQLCODE, the SQLSTATE, what the
+message has to have, the new SQLCODE, the new SQLSTATE and, if there is one, the new message. 0 and `00000` are for
+any SQLCODE and SQLSTATE, and an empty part of the message for any message; what it has to have is looked for in its
+case, and a value in single or double quotes may have commas and keeps its spaces. The first record which is for the
+statement is taken; `~` as the new message leaves the message as spaces with an `SQLERRML` of 0, and without one it
+is kept. `WHENEVER` looks at the new SQLCODE. `~` as what the message has to have is refused, as the page tells `~`
+only as what the message becomes; so is `SET ERRORMAP`.
+
+```toml
+[error-maps]
+PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique constraint violation"]
+```
 
 The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
 which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:
