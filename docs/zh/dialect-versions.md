@@ -80,18 +80,18 @@
 - `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。V12.0 和 V12.2 的列表相同。
 - V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项，`INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
 
-`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`）：
+`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`，Visual COBOL 11.0 的 HRCDRHCDIR4E），11 和 12 还按 Net Express 5.0、5.1 和 Server Express 4.0 SP2 的保留字表（`lhares01.htm`）：
 
 | 级别 | 产品 | 级别 | 产品 |
 | --- | --- | --- | --- |
-| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
-| 11 | Net Express 3.0 | 19 | 3.0 |
-| 12 | Net Express 4.0 到 5.1 | 20 | 5.0 |
-| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0 |
-| 14 | Net Express 6.0 | 22 | 8.0 |
+| 10 | COBOL 3.2 | 18 | Visual COBOL 和 Enterprise Developer 2.2 Update 2 |
+| 11 | Net Express 3.0、Visual Object COBOL 1.0 | 19 | 3.0、4.0 |
+| 12 | Net Express 4.0 到 5.1、Server Express 4.0 到 5.1、Mainframe Express 3.0 和 3.1 | 20 | 5.0 |
+| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0、7.0 |
+| 14 | Net Express 6.0 | 22 | 8.0、9.0 |
 | 15 | 带 service pack 1 的 6.0，带 WrapPack 5 的 5.1，Visual COBOL R1 | 23 | 10.0 |
-| 16 | Visual COBOL R3 | 24 | 11.0 |
-| 17 | Visual COBOL 2.2 Update 1 | | |
+| 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
+| 17 | Visual COBOL 和 Enterprise Developer 2.2 Update 1 | | |
 
 23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。因此这些级别保留的词与 22 相同：没有增加任何词，9.0 至 11.0 的发行说明也没有提到新的保留字。较旧的手册（Object COBOL 4.1、Net Express 3.0 至 4.0、Server Express 1.0、2.0 和 5.0）早于这些级别。
 

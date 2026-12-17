@@ -80,18 +80,18 @@ NetCOBOL について分かっていること：
 - `COMP-6` は V11.1 では .NET 用だけで、V12.0 でほかのものにも入りました。語の一覧は V11.1 からそれと `COL` を持っています。V12.0 と V12.2 の一覧は同じです。
 - V13.0 は次のものを追加しました：`COPY` と `REPLACE` での語の一部、`ADD` と `SUBTRACT CORRESPONDING` での数字でないデータ項目を持つ集団項目、`INSPECT` の `TRAILING` 指定、`MOVE` の送り出し側としての整数関数と数値関数、整数が書けるところならどこでも `LENGTH`、`ACCEPT` と `DISPLAY` の `COMMAND-LINE`、そしてほかのコンパイラと同じような利用者語とゾーン 10 進数です。リリースノートは予約語について何も述べておらず、オプション `RSV` は V12 にも V13 にもセットを挙げていませんが、それは何の証明にもなりません：V11.1 の語についてもセットを持っていないからです。
 
-`MFLEVEL` のレベル。その指令についてのページによります（11.0 からは `LANGLEVEL` と呼ばれます）：
+`MFLEVEL` のレベル。その指令についてのページ（11.0 からは `LANGLEVEL` と呼ばれます。Visual COBOL 11.0 の HRCDRHCDIR4E）により、11 と 12 は Net Express 5.0、5.1 と Server Express 4.0 SP2 の予約語の表（`lhares01.htm`）にもよります：
 
 | レベル | 製品 | レベル | 製品 |
 | --- | --- | --- | --- |
-| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
-| 11 | Net Express 3.0 | 19 | 3.0 |
-| 12 | Net Express 4.0 から 5.1 | 20 | 5.0 |
-| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0 |
-| 14 | Net Express 6.0 | 22 | 8.0 |
+| 10 | COBOL 3.2 | 18 | Visual COBOL と Enterprise Developer 2.2 Update 2 |
+| 11 | Net Express 3.0、Visual Object COBOL 1.0 | 19 | 3.0、4.0 |
+| 12 | Net Express 4.0 から 5.1、Server Express 4.0 から 5.1、Mainframe Express 3.0 と 3.1 | 20 | 5.0 |
+| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0、7.0 |
+| 14 | Net Express 6.0 | 22 | 8.0、9.0 |
 | 15 | 6.0 with service pack 1、5.1 with WrapPack 5、Visual COBOL R1 | 23 | 10.0 |
-| 16 | Visual COBOL R3 | 24 | 11.0 |
-| 17 | Visual COBOL 2.2 Update 1 | | |
+| 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
+| 17 | Visual COBOL と Enterprise Developer 2.2 Update 1 | | |
 
 23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。したがってこれらのレベルは 22 と同じ語を予約します：語は増えておらず、9.0 から 11.0 のリリースノートも新しい予約語を挙げていません。古いマニュアル（Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0、2.0、5.0）はこれらのレベルより前のものです。
 

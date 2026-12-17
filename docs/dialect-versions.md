@@ -156,18 +156,18 @@ Known of NetCOBOL:
   and the option `RSV` names no set for V12 or V13, which proves nothing: it has none for
   the words of V11.1 either.
 
-Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 11.0):
+Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 11.0, HRCDRHCDIR4E of Visual COBOL 11.0), and for 11 and 12 by the tables of reserved words of Net Express 5.0 and 5.1 and Server Express 4.0 SP2 (`lhares01.htm`):
 
 | Level | Product | Level | Product |
 | --- | --- | --- | --- |
-| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
-| 11 | Net Express 3.0 | 19 | 3.0 |
-| 12 | Net Express 4.0 to 5.1 | 20 | 5.0 |
-| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0 |
-| 14 | Net Express 6.0 | 22 | 8.0 |
+| 10 | COBOL 3.2 | 18 | Visual COBOL and Enterprise Developer 2.2 Update 2 |
+| 11 | Net Express 3.0, Visual Object COBOL 1.0 | 19 | 3.0, 4.0 |
+| 12 | Net Express 4.0 to 5.1, Server Express 4.0 to 5.1, Mainframe Express 3.0 and 3.1 | 20 | 5.0 |
+| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0, 7.0 |
+| 14 | Net Express 6.0 | 22 | 8.0, 9.0 |
 | 15 | 6.0 with service pack 1, 5.1 with WrapPack 5, Visual COBOL R1 | 23 | 10.0 |
-| 16 | Visual COBOL R3 | 24 | 11.0 |
-| 17 | Visual COBOL 2.2 Update 1 | | |
+| 16 | Visual COBOL R3, Enterprise Developer 2.0 | 24 | 11.0 |
+| 17 | Visual COBOL and Enterprise Developer 2.2 Update 1 | | |
 
 There is no version for 23 and 24: the Japanese manuals of 10.0 and 11.0 name these levels, but no
 word in their tables has them. These tables (HRLHLHARES01U005, HRLHLHARES04) are the same as
