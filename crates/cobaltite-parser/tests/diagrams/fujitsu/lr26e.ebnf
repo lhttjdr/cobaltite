@@ -1,0 +1,7 @@
+id: lr26e
+page: 26 1.4.1 Qualification, format 7
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID2.
+---
+{ EDIT-MODE | EDIT-OPTION | EDIT-OPTION2 | EDIT-OPTION3 | EDIT-COLOR | EDIT-STATUS | EDIT-CURSOR } { IN | OF } identifier-1

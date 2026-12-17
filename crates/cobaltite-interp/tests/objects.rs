@@ -12,6 +12,12 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
 
 /// The same at a version of the dialect, as `MF:11`.
 fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, String> {
+    let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
+    lowered_by(sources, dialect, rules)
+}
+
+/// The same with these rules.
+fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) -> Result<Vec<cobaltite_ir::Program>, String> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -20,7 +26,6 @@ fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Resul
     for source in sources {
         let results = PARSER.with(|p| p.parse_string(source));
         assert!(results.valid, "{:?}\n{source}", results.errors);
-        let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
         let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
         let tree = results.tree.unwrap();
         cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
@@ -51,10 +56,25 @@ fn outcome_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Strin
 /// As `outcome_at`, with what is typed.
 #[track_caller]
 fn outcome_typed(sources: &[&str], dialect: Dialect, syntax: Option<&str>, input: &str) -> String {
-    let mut out = Vec::new();
     let programs = lowered_at(sources, dialect, syntax).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    outcome_of(&programs, input)
+}
+
+/// What these display of Micro Focus with the rules of MF and those of the TOML `run`.
+#[track_caller]
+fn outcome_with_run(sources: &[&str], run: &str) -> String {
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-{}-{:?}.toml", std::process::id(), std::thread::current().id()));
+    std::fs::write(&file, format!("format = 1\nname = 'with-run'\nextends = ['MF']\n[run]\n{run}\n")).unwrap();
+    let rules = Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap();
+    let programs = lowered_by(sources, Dialect::MicroFocus, rules.into()).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    outcome_of(&programs, "")
+}
+
+#[track_caller]
+fn outcome_of(programs: &[cobaltite_ir::Program], input: &str) -> String {
+    let mut out = Vec::new();
     let world = World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
-    let result = run_in(&programs, world);
+    let result = run_in(programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
         Err(Failure::Program { text: wrong, .. }) => text += &wrong,
@@ -550,7 +570,7 @@ fn micro_focus_methods_of_base_from_its_source() {
     );
     mf_check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"isDBCSEnvironment\" RETURNING Same",
-        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules",
     );
 }
 
@@ -1038,12 +1058,136 @@ fn micro_focus_message_file_handler() {
 #[test]
 fn micro_focus_dbcs_character_array() {
     // "It is illegal to create instances of DBCSCharacterArray in a single-byte environment"
-    // (cldbar00 of the copy of Server Express 4.0 SP2); "isDBCSEnvironment": "Answer true if we
-    // are in a DBCS environment" (clbase14). What makes a run one, neither the class library
-    // reference nor the chapters of DBCS of the Language Reference tell (lhdbcs01, lhedbc01).
+    // (cldbar00 of the copy of Server Express 4.0 SP2). Whether the run is in a double-byte
+    // environment is the system's: "isDBCSEnvironment" of base.cbl of Personal COBOL 1.1 asks
+    // CBL_GET_OS_INFO; MF-run sets no run.dbcs-environment.
     assert_eq!(
         mf_characters("INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S"),
-        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
+        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and whether the run is in a double-byte environment is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+    );
+}
+
+/// [MF] A program with an object O of a class written in COBOL, and DBCSCharacterArray.
+fn dbcs_environment(statements: &str) -> [String; 2] {
+    let all = [("Doer", "doer"), ("Base", "base")];
+    let doer = mf_class_of("Doer INHERITS FROM Base", "Doer", &all, "", "");
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n01 I PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+         PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\n{statements}\n    STOP RUN.\n"
+    );
+    [client, doer]
+}
+
+/// [MF] The rule run.dbcs-environment: "isDBCSEnvironment" of Base "Answer true if we are in a DBCS
+/// environment otherwise return false" (clbase14), which base.cbl of Personal COBOL 1.1 asks
+/// CBL_GET_OS_INFO; "It is illegal to create instances of DBCSCharacterArray in a single-byte
+/// environment" (cldbar00), and in a double-byte one a character has one byte or two (cldbar0l,
+/// cldbar0i) by the code set of the locale, the codepage of LANG (cyaenv): Shift-JIS or EUC in
+/// Japanese (cyswit, lhedbc01), which no page of the class library names.
+#[test]
+fn micro_focus_dbcs_environment() {
+    let asked = "INVOKE O \"isDBCSEnvironment\" RETURNING R\nDISPLAY R\nINVOKE Doer \"isDBCSEnvironment\" RETURNING R\nDISPLAY R";
+    let made = "INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S";
+    let [client, doer] = dbcs_environment(asked);
+    assert_eq!(outcome_with_run(&[&client, &doer], "dbcs-environment = true"), "001\n001\n");
+    assert_eq!(outcome_with_run(&[&client, &doer], "dbcs-environment = false"), "000\n000\n");
+    assert_eq!(
+        outcome_in(&[&client, &doer], Dialect::MicroFocus),
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules"
+    );
+    let [client, doer] = dbcs_environment(made);
+    assert_eq!(
+        outcome_with_run(&[&client, &doer], "dbcs-environment = false"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray in a single-byte environment, as run.dbcs-environment is false: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what it does then"
+    );
+    assert_eq!(
+        outcome_with_run(&[&client, &doer], "dbcs-environment = true"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale, the codepage of LANG (cyaenv), such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page of the class library names, and the class library of Personal COBOL for Windows 1.1 has no source of DBCSCharacterArray"
+    );
+}
+
+/// [MF] A program of cobolpicx data and collections of them, for the rule run.dbcs-environment.
+fn picx_dbcs_client(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    cobolpicx IS CLASS \"picx\"\n    COBOLComp5 IS CLASS \"comp5\"\n    \
+         Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    OrderedCollection IS CLASS \"ordrdcll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+         01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 J PIC X(6) VALUE X\"82A0616E616E\".\n01 E PIC X VALUE X\"82\".\n\
+         01 H PIC X(3) VALUE \"key\".\n01 H8 PIC X(3) VALUE X\"82A061\".\n01 V PIC X(4) COMP-5 VALUE 7.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n\
+         01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 I PIC S9(9) COMP-5 VALUE 8.\n01 R PIC 99 COMP-5.\n01 B PIC 99 COMP-X.\n01 D3 PIC 999.\n\
+         PROCEDURE DIVISION.\nINVOKE cobolpicx \"newClass\" USING N6 RETURNING C\n{statements}\n    STOP RUN.\n"
+    )
+}
+
+/// [MF] The rule run.dbcs-environment and cobolpicx: picx.cbl of Personal COBOL for Windows 1.1
+/// does otherwise "if not isSBCSEnv", where it asks DBCSCharacterArray: "StringLengthInBytes" of
+/// the value of "equalbyLengthValue", "lessThanByLengthValue", "greaterThanByLengthValue" and
+/// "greaterThanOrEqualByLengthValue" (clpicx0h, clpicx0l, clpicx0k; picx.cbl, lines 123, 192, 268
+/// and 304), which "lessThan" and the others of intrnsic.cbl send (clintr0c); "charLengthInBytes"
+/// of the character of "atPut" (clpicx07; line 451); and "isDBCSStringLengthValue" of the value of
+/// "setValue" (line 859), which "withValue" sends (clintr0q, intrnsic.cbl), as the methods which make
+/// new data do (clpicx02, clpicx05, clpicx0b; lines 353, 544, 712, 755), and "asPicX" of numbers
+/// (clcmp505; comp5.cbl, line 326). "asCharacterArray" makes a CharacterArray by "withLengthValue"
+/// (clcmp501; comp5.cbl, line 368), whose "setValue" asks the same (chararry.cbl, line 487). A
+/// Dictionary compares keys of a template by its "equalbyLengthValue" (cldict0r; dictinry.cbl,
+/// line 954), and a collection "ofValues" other data as they are (collectn.cbl, line 269). With
+/// false, the single-byte way; with true, refused; without the rule, executed where the bytes read
+/// have none of x"80" or more, as those are single-byte in every code set (cyswit, lhedbc01, gsfeat).
+#[test]
+fn micro_focus_cobolpicx_by_the_dbcs_environment() {
+    let picx = "picx.cbl";
+    let set = "\"setValue\" of picx.cbl";
+    let refused_true = |what: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: {what} in a double-byte environment, as run.dbcs-environment is true: there {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"
+        )
+    };
+    let refused_unset = |what: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: {what} with a byte of x\"80\" or more, as in a double-byte environment {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, by which such a byte may begin a double-byte character, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        )
+    };
+    let compared = "INVOKE P AS C \"equalbyLengthValue\" USING N6 Q RETURNING B\nMOVE B TO D3\nDISPLAY D3";
+    let compared8 = "INVOKE P AS C \"equalbyLengthValue\" USING N6 J RETURNING B\nMOVE B TO D3\nDISPLAY D3";
+    let by_object = "INVOKE C \"new\" RETURNING O\nINVOKE P AS C \"lessThan\" USING O RETURNING R\nDISPLAY R";
+    let made8 = "INVOKE C \"withValue\" USING J RETURNING O\nDISPLAY \"done\"";
+    let put = "INVOKE P AS C \"atPut\" USING N3 \"N\"\nDISPLAY P";
+    let put8 = "INVOKE P AS C \"atPut\" USING N3 E\nDISPLAY \"done\"";
+    let set8 = "INVOKE P AS C \"setValue\" USING J\nDISPLAY \"done\"";
+    let upper = "INVOKE C \"new\" RETURNING O\nINVOKE O \"asUppercase\" RETURNING A\nDISPLAY \"done\"";
+    let number = "INVOKE V AS COBOLComp5 \"asPicX\" RETURNING O\nINVOKE O \"display\"\nINVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"";
+    let keys = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nSET A TO NULL\nINVOKE Association \"newClass\" USING T A RETURNING U\n\
+                MOVE 8 TO I\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\nINVOKE C \"new\" RETURNING O\nINVOKE D \"atPut\" USING H O\n\
+                INVOKE D \"includesKey\" USING H8 RETURNING R\nDISPLAY R";
+    let values = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nMOVE 8 TO I\nINVOKE OrderedCollection \"ofValues\" USING T I RETURNING D\n\
+                  INVOKE D \"add\" USING H8\nINVOKE D \"includes\" USING H8 RETURNING R\nDISPLAY R";
+    let dictionary = "\"includesKey\" of a collection, which compares cobolpicx data by \"equalbyLengthValue\",";
+    // (statements, with false, without the rule, with true)
+    let cases: Vec<(&str, String, String, String)> = vec![
+        (compared, "000\n".into(), "000\n".into(), refused_true("\"equalbyLengthValue\" of cobolpicx", picx, "StringLengthInBytes")),
+        (compared8, "000\n".into(), refused_unset("\"equalbyLengthValue\" of cobolpicx", picx, "StringLengthInBytes"), refused_true("\"equalbyLengthValue\" of cobolpicx", picx, "StringLengthInBytes")),
+        (by_object, "000\n".into(), "000\n".into(), refused_true("\"lessThan\" of cobolpicx", picx, "StringLengthInBytes")),
+        (made8, "done\n".into(), refused_unset("\"withValue\" of cobolpicx", set, "isDBCSStringLengthValue"), refused_true("\"withValue\" of cobolpicx", set, "isDBCSStringLengthValue")),
+        (put, "baNana\n".into(), "baNana\n".into(), refused_true("\"atPut\" of cobolpicx", picx, "charLengthInBytes")),
+        (put8, "done\n".into(), refused_unset("\"atPut\" of cobolpicx", picx, "charLengthInBytes"), refused_true("\"atPut\" of cobolpicx", picx, "charLengthInBytes")),
+        (set8, "done\n".into(), refused_unset("\"setValue\" of cobolpicx", set, "isDBCSStringLengthValue"), refused_true("\"setValue\" of cobolpicx", set, "isDBCSStringLengthValue")),
+        (upper, "done\n".into(), "done\n".into(), refused_true("\"asUppercase\" of cobolpicx", set, "isDBCSStringLengthValue")),
+        (number, "77.\n".into(), "77.\n".into(), refused_true("\"asPicX\" of COBOLComp5", set, "isDBCSStringLengthValue")),
+        (keys, "000\n".into(), refused_unset(dictionary, picx, "StringLengthInBytes"), refused_true(dictionary, picx, "StringLengthInBytes")),
+        (values, "001\n".into(), "001\n".into(), "001\n".into()),
+    ];
+    for (statements, single, unset, double) in cases {
+        let client = picx_dbcs_client(statements);
+        assert_eq!(outcome_with_run(&[&client], "dbcs-environment = false"), single, "false: {statements}");
+        assert_eq!(outcome_in(&[&client], Dialect::MicroFocus), unset, "unset: {statements}");
+        assert_eq!(outcome_with_run(&[&client], "dbcs-environment = true"), double, "true: {statements}");
+    }
+    // "asCharacterArray" of a number with true, after "asPicX" with false.
+    let client = picx_dbcs_client("INVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"");
+    assert_eq!(
+        outcome_with_run(&[&client], "dbcs-environment = true"),
+        refused_true("\"asCharacterArray\" of COBOLComp5", "\"setValue\" of chararry.cbl", "isDBCSStringLengthValue")
     );
 }
 

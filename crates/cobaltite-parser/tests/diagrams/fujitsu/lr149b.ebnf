@@ -1,0 +1,7 @@
+id: lr149b
+page: 149 5.2.11 RECORD Clause (Presentation File), format 2
+versions: 12.2
+place: file-description
+select: SELECT FN1 ASSIGN TO GS-DSP1 SYMBOLIC DESTINATION IS "DSP".
+---
+RECORD [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ]

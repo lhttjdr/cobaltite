@@ -1,0 +1,12 @@
+id: lr588a
+page: 588 12.5.3 STATIC Paragraph
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: {}
+template: END STATIC.
+template: END CLASS C1.
+---
+STATIC "."

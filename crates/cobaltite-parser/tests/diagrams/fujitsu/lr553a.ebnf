@@ -1,0 +1,9 @@
+id: lr553a
+page: 553 11.8.6.5 The EXIT Statement (Object-oriented Programming), format 1
+versions: 12.2
+place: procedure
+template: {}.
+note: "(For Programs)"
+---
+EXIT PROGRAM
+[ RAISING identifier-1 ]

@@ -1,0 +1,9 @@
+id: lr129a
+page: 129 4.3.1.32 SYMBOLIC DESTINATION Clause (Presentation File)
+versions: 12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO GS-DSP1 {}.
+name: literal-1 | "DSP"
+also: working-storage | 01 DN1 PIC X(3).
+---
+[ SYMBOLIC ] DESTINATION [ IS ] { data-name-1 | literal-1 }

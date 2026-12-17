@@ -1,0 +1,34 @@
+id: lr130b
+page: 130 4.3.2 I-O-Control Paragraph (I-O-CONTROL)
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: SELECT FN2 ASSIGN TO "F2".
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1 PIC X.
+template: FD FN2. 01 R2 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: APPLY-MULTICONVERSATION-MODE-clause | APPLY MULTICONVERSATION-MODE
+name: APPLY-MULTICON-clause | APPLY MULTICON
+name: APPLY-SAVED-AREA-clause | APPLY SAVED-AREA TO DN1
+name: MULTIPLE-FILE-TAPE-clause | MULTIPLE FILE TAPE CONTAINS FN1
+name: RERUN-clause | RERUN ON F9 EVERY 10 RECORDS OF FN1
+name: SAME-clause | SAME AREA FOR FN1 FN2
+# the clauses are drawn by their names; "[APPLY {MULTICONVERSATION-MODE | MULTICON} clause]" is written as a choice of the two names of the clause of 4.3.2.1
+---
+I-O-CONTROL "."
+[ [ { APPLY-MULTICONVERSATION-MODE-clause | APPLY-MULTICON-clause } ]
+  [ APPLY-SAVED-AREA-clause ]
+  [ { MULTIPLE-FILE-TAPE-clause } ... ]
+  [ { RERUN-clause } ... ]
+  [ { SAME-clause } ... ] "." ]

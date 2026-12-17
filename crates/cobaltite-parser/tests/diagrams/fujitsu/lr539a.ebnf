@@ -1,0 +1,9 @@
+id: lr539a
+page: 539 11.7.4.8 The REDEFINES Clause
+versions: 12.2
+place: working-storage
+template: 01 DN2 PIC X. {} PIC X.
+name: level-number | 01
+# "Level-Number" is drawn with capitals
+---
+level-number [ data-name-1 | FILLER ] REDEFINES data-name-2

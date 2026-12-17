@@ -87,16 +87,36 @@ fn parsed(source: &str) -> std::rc::Rc<cobaltite_core::trees::Tree> {
     results.tree.unwrap()
 }
 
+thread_local! {
+    /// Rules which the programs of this thread are compiled and interpreted with, in place of those
+    /// of the dialect, see [`with_rules`].
+    static RULES: std::cell::RefCell<Option<std::sync::Arc<cobaltite_semantics::Rules>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What `f` gives, with these rules for the programs which it checks, in Java and in the
+/// interpreter alike.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn with_rules<T>(rules: cobaltite_semantics::Rules, f: impl FnOnce() -> T) -> T {
+    RULES.with(|r| *r.borrow_mut() = Some(rules.into()));
+    let made = f();
+    RULES.with(|r| *r.borrow_mut() = None);
+    made
+}
+
 /// The models of sources compiled one after the other, into whose classes which inherit or
 /// extend WITH DATA the data of the other class is copied, from a source before them.
 pub fn models_together(sources: &[String], dialect: Dialect) -> Result<Vec<cobaltite_semantics::Model>, Vec<String>> {
     let mut trees = Vec::new();
     let mut models = Vec::new();
+    let options = || match RULES.with(|r| r.borrow().clone()) {
+        Some(rules) => cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(dialect) },
+        None => cobaltite_semantics::Options::of(dialect),
+    };
     for source in sources {
         let tree = parsed(source);
         cobaltite_semantics::inherited::inherit_data(&trees, &tree).map_err(|e| vec![e])?;
         trees.push(tree.clone());
-        models.push(cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options::of(dialect)));
+        models.push(cobaltite_semantics::analyze(&tree, options()));
     }
     Ok(models)
 }

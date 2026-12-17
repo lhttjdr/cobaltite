@@ -1,0 +1,7 @@
+id: lr409a
+page: 409 6.6.16 INTEGER-OF-DAY Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION INTEGER-OF-DAY "(" argument-1 ")"

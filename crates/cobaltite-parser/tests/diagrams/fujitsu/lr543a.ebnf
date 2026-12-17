@@ -1,0 +1,15 @@
+id: lr543a
+page: 543 11.8.1 Composition of the PROCEDURE DIVISION, format 3
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: {}
+template: END OBJECT.
+template: END CLASS C1.
+note: the procedure division of an object definition
+---
+PROCEDURE DIVISION "."
+[ { method-definition } ... ]

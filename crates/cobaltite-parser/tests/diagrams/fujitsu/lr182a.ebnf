@@ -1,0 +1,7 @@
+id: lr182a
+page: 182 5.4.15 TYPE Clause
+versions: 12.2
+place: working-storage
+template: 01 TN1 TYPEDEF PIC X. 01 DN1 {}.
+---
+TYPE type-name-1

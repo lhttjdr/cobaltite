@@ -1,0 +1,17 @@
+id: lr537a
+page: 537 11.7.4.7 The PROPERTY Clause
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X {}.
+template: PROCEDURE DIVISION.
+template: END OBJECT.
+template: END CLASS C1.
+note: in the working-storage section of an object definition (syntax rule 1)
+---
+PROPERTY [ [ WITH ] NO { GET | SET } ]

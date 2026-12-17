@@ -1,0 +1,15 @@
+id: lr86b
+page: 86 4.2.1 SOURCE-COMPUTER Paragraph
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: computer-name | X
+name: WITH-DEBUGGING-MODE-clause | WITH DEBUGGING MODE
+---
+SOURCE-COMPUTER "." [ computer-name [ WITH-DEBUGGING-MODE-clause ] "." ]

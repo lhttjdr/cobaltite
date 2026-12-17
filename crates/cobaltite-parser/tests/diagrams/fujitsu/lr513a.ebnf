@@ -1,0 +1,7 @@
+id: lr513a
+page: 513 11.3.3.1 Identifier, format 1
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+function-identifier-1

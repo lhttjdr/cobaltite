@@ -283,7 +283,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 59 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 61 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](compatibility.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
 
@@ -294,7 +294,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 60 条中的 57 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 3 条未知，文件中说明了原因，`display-numbers` 也只部分已知。每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 61 条中的 58 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 3 条未知，文件中说明了原因，`display-numbers` 也只部分已知。每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
 
 查遍这里的所有手册（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；Net Express 3.0、3.1 和 4.0，以及 5.0 及其语句；Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、4.0 SP2 的全部（Language Reference、Programmer's Guide、File Handling、Error Messages 和指令），以及 5.0；Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；HP MPE/iX 上的 COBOL for UNIX 5.0；这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面。Mainframe Express 不在这里）之后，Micro Focus 仍然未知的是：
 
@@ -334,6 +334,8 @@ display-comp-5 = "as-described"
 ```
 
 到 12 级为止（`syntax = "MF:12"`）不加它也有通信模块；对需要通信模块的更高级别的程序，添加 `communication = "standard"`。
+
+`dbcs-environment` 说明运行是否处于双字节环境，这由系统决定，而不是由编译器决定：Base 的 `isDBCSEnvironment` "Answer true if we are in a DBCS environment otherwise return false"（clbase14），Personal COBOL for Windows 1.1 的 base.cbl 通过 `CBL_GET_OS_INFO` 询问它，在 UNIX 上则是 `LANG` 的区域设置及其代码页（Server Express 4.0 SP2 的 cyaenv）。所有方言都取 `"system"`：这时 `isDBCSEnvironment` 和 `DBCSCharacterArray` 被拒绝，消息中给出这条规则的名字。`dbcs-environment = false` 时，`isDBCSEnvironment` 返回 false，`DBCSCharacterArray` 仍被拒绝："It is illegal to create instances of DBCSCharacterArray in a single-byte environment"（cldbar00），而没有页面说明之后怎样。`true` 时它返回 true；`DBCSCharacterArray` 同样被拒绝，因为一个字符占 1 或 2 字节（cldbar0l、cldbar0i），取决于区域设置的字符集，例如日语的 Shift-JIS 或 EUC（cyswit、lhedbc01），类库的页面没有指明是哪一个，Personal COBOL 1.1 也没有 `DBCSCharacterArray` 的源代码。Personal COBOL 1.1 的类库在双字节环境中另有做法之处，例如 cobolpicx 的 picx.cbl 和 `CharacterArray` 的 chararry.cbl 按 `dbcsEnvironmentStatus` 所做的，取 `false` 时执行单字节的做法，取 `true` 时拒绝，取 `"system"` 时只有在读取的字节都小于 x"80" 时才执行，这样的字节在任何字符集中都是单字节，见 [cobolpicx](compatibility.md#micro-focus-的面向对象-cobol)。
 
 `screens = "gnucobol"` 在 GC-run 中：屏幕按 cobc 3.2 所显示的那样，用 [tools/screens](../../tools/screens/README.md) 在终端中测得，参见[对它所知的内容](compatibility.md#gnucobol-的屏幕)。`GC+IBM` 和 `GC+MF` 为 `screens = "not-supported"`，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同，而这些没有研究过。
 

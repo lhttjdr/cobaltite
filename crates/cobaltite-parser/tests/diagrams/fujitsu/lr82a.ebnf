@@ -1,0 +1,18 @@
+id: lr82a
+page: 82 3.1 Composition of the Identification Division
+versions: 12.2
+place: source
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-identification-entry | P1.
+# "program identification-entry" is drawn with a space; it is the entry of the PROGRAM-ID paragraph (3.1.1), which ends with its period
+# each of AUTHOR to SECURITY is drawn "[AUTHOR. [comment entry]...]." with the period after the closing bracket; it is read as the end of the comment entry, so the bracket holds the whole paragraph
+---
+[ IDENTIFICATION DIVISION "." ]
+PROGRAM-ID "." program-identification-entry
+[ AUTHOR "." [ comment-entry ] ... ]
+[ INSTALLATION "." [ comment-entry ] ... ]
+[ DATE-WRITTEN "." [ comment-entry ] ... ]
+[ DATE-COMPILED "." [ comment-entry ] ... ]
+[ SECURITY "." [ comment-entry ] ... ]
