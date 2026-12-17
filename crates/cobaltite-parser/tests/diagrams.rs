@@ -431,6 +431,9 @@ fn name_for(name: &str, spec: &str) -> String {
         "value-type-name" => format!("V{n}"),
         "iterator-name" => format!("IT{n}"),
         "operator-name" => "+".into(),
+        "text-data" => "HELLO".into(),
+        "version-number" => "1".into(),
+        "directive-setting" => "OSVS".into(),
         // The ID paragraphs, with spaces, so that `when` sees their words.
         "program-id-paragraph" => "PROGRAM-ID . PROG1 .".into(),
         "class-id-paragraph" => "CLASS-ID . C1 .".into(),
