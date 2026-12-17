@@ -572,7 +572,7 @@ impl Translator<'_> {
             _ => {
                 let width = match n.repr {
                     Repr::Binary | Repr::Integer { .. } => n.digits,
-                    Repr::Native { .. } | Repr::Wrapped { .. } | Repr::WholeBinary => n.digits + 1,
+                    Repr::Native { .. } | Repr::Wrapped { .. } | Repr::WholeBinary => n.digits_shown(p.size) + 1,
                     _ => n.digits,
                 };
                 let scale = n.scale as u32;

@@ -1968,3 +1968,33 @@ fn rm_file_errors() {
     let errors = lowered_source(&source("$SET RM-FILE-ERRORS\n", "", "STOP RUN.")).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("RM-FILE-ERRORS, as its page does not tell what it does without a number")), "{errors:?}");
 }
+
+/// The window syntax of ACUCOBOL-GT, with PREPROCESS"window1" (BKUIUIWNSYS002 of Visual COBOL
+/// 11.0), is parsed, but its statements are not executed yet.
+#[test]
+fn window_syntax_is_refused() {
+    let cases = [
+        ("DISPLAY WINDOW LINE 2 COL 3 SIZE 10 ERASE POP-UP S", "not supported: DISPLAY WINDOW"),
+        ("DISPLAY BOX AT LINE 1 AT COL 1 SIZE 5 LINES 3", "not supported: DISPLAY BOX"),
+        ("DISPLAY LINE AT LINE 1 AT COL 1 SIZE 5", "not supported: DISPLAY LINE"),
+        ("CLOSE WINDOW S", "not supported: CLOSE WINDOW"),
+        ("ACCEPT A AT 0101 BEFORE TIME 500", "BEFORE TIME"),
+    ];
+    for (statement, expected) in cases {
+        let source = fixed("PREPROCESS\"window1\" ENDP", "01 S PIC X(10).\n01 A PIC X.", &format!("    {statement}."));
+        let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    }
+}
+
+/// PIC X(n) COMP-X and COMP-5 hold all that their bytes hold, as a PIC X COMP-X item gets the
+/// statuses 254 and 255 (pracon of Server Express 2.0); DISPLAY shows them with the digits of the
+/// integer item which the USAGE clause makes them the same as (HRLHLHPDF40Q), and one more.
+#[test]
+fn alphanumeric_binaries_hold_their_bytes() {
+    check(
+        "01 X1 PIC X COMP-X VALUE 250.\n01 X2 PIC X(2) COMP-5 VALUE 65535.\n01 N PIC 9(5).",
+        "MOVE X1 TO N\nDISPLAY N\nADD 5 TO X1\nMOVE X1 TO N\nDISPLAY N\nDISPLAY X2\nSTOP RUN.",
+        "00250\n00255\n65535\n",
+    );
+}

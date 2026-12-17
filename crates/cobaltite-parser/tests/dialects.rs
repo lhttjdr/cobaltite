@@ -820,6 +820,34 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     }
 }
 
+/// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
+/// (BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
+#[test]
+fn micro_focus_has_the_window_syntax_with_window1() {
+    let with = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8). 01 S PIC X(10). 01 N PIC 99.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        );
+        objections(&source, "MF")
+    };
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    for statements in [
+        "DISPLAY WINDOW AT LINE NUMBER 3 AT COLUMN NUMBER 5 SIZE 20 LINES 4 ERASE POP-UP AREA IS S.",
+        "DISPLAY WINDOW LINE 3 COL 5 BOXED SHADOW REVERSED BOTTOM LEFT TITLE IS 'T' WITH NO SCROLL WITH NO WRAP.",
+        "DISPLAY WINDOW FOREGROUND-COLOR IS 7 BACKGROUND-COLOUR 1 HIGHLIGHT.",
+        "DISPLAY LINE AT LINE 2 AT COL 1 SIZE 10 CENTERED TITLE IS A.",
+        "DISPLAY BOX AT LINE N AT COLUMN N SIZE 10 LINES 5 TOP RIGHT TITLE IS 'B'.",
+        "CLOSE WINDOW S.",
+        "ACCEPT A AT 0101 BEFORE TIME 500.",
+    ] {
+        assert_eq!(with(window1, statements), [""; 0], "{statements}");
+        assert_ne!(with("", statements), [""; 0], "{statements}");
+    }
+    // WITH COLOR needs COLOR given to the preprocessor (BKUIUIWNSYS003F003).
+    assert_eq!(with("$SET PREPROCESS(window1) COLOR ENDP\n", "DISPLAY WINDOW WITH COLOR 1031."), [""; 0]);
+}
+
 fn count(tree: &Rc<Tree>, name: &str) -> usize {
     usize::from(tree.name() == Some(name)) + tree.children().iter().map(|c| count(c, name)).sum::<usize>()
 }
@@ -1289,6 +1317,50 @@ fn flags_of_micro_focus_for_the_standard_of_1974() {
     for flag in ["BS2000", "MVS", "bs2000"] {
         assert_eq!(with(flag, "IF A UNEQUAL B STOP RUN."), [""; 0], "{flag}");
     }
+}
+
+/// FLAGSTD of Micro Focus with FLAGAS"S" (HRCDRHCDIR3E): the optional modules of the standard of
+/// 1985 which the string does not name, their level 2 elements under level 1, its obsolete
+/// elements with O, and what is no part of it (Appendix C of ANSI X3.23-1985, and the element
+/// tables of its modules).
+#[test]
+fn flags_of_micro_focus_by_the_standard_of_1985() {
+    let with = |levels: &str, computer: &str, procedure: &str| {
+        let source = format!(
+            "$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SOURCE-COMPUTER. X{computer}.\nOBJECT-COMPUTER. X.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\n{procedure}\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("H", "", "START-0. IF A EQUAL TO B THEN MOVE A TO B ELSE GO TO MAIN."), [""; 0]);
+    // Statements before the first paragraph are Micro Focus.
+    assert_eq!(with("H", "", "MOVE A TO B."), ["MOVE"]);
+    // Obsolete elements only with O.
+    let alter = "START-1. GO TO MAIN. START-2. ALTER START-1 TO PROCEED TO MAIN.";
+    assert_eq!(with("H", "", alter), [""; 0]);
+    assert_eq!(with("H O", "", alter), ["ALTER"]);
+    assert_eq!(with("H O", "", "START-1. GO TO."), ["TO"]);
+    // Debug: WITH DEBUGGING MODE and USE FOR DEBUGGING on procedures are level 1, on identifiers 2.
+    let debugging = |on: &str| format!("DECLARATIVES. D SECTION. USE FOR DEBUGGING ON {on}. D-1. EXIT. END DECLARATIVES. M SECTION.");
+    assert_eq!(with("H", " WITH DEBUGGING MODE", ""), ["WITH"]);
+    assert_eq!(with("H D1", " WITH DEBUGGING MODE", &debugging("ALL PROCEDURES")), [""; 0]);
+    assert_eq!(with("H", "", &debugging("ALL PROCEDURES")), ["FOR"]);
+    assert_eq!(with("H D1", "", &debugging("ALL REFERENCES OF A")), ["ALL"]);
+    assert_eq!(with("H D2", "", &debugging("ALL REFERENCES OF A")), [""; 0]);
+    assert_eq!(with("H D2 O", "", &debugging("ALL PROCEDURES")), ["FOR"]);
+    // Segmentation: segment numbers are level 1, SEGMENT-LIMIT level 2.
+    let segment = "M SECTION 60.";
+    assert_eq!(with("H", "", segment), ["60"]);
+    assert_eq!(with("H S1", "", segment), [""; 0]);
+    // Report Writer.
+    assert_eq!(with("H", "", "START-0. INITIATE R."), ["INITIATE"]);
+    assert_eq!(with("H R", "", "START-0. INITIATE R."), [""; 0]);
+    // Not of the standard: a second program in the source (HRLHLHPDF101).
+    let two = "$SET FLAGSTD\"H\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN. STOP RUN.\nEND PROGRAM P.\n\
+               IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN. STOP RUN.\nEND PROGRAM Q.\n";
+    assert_eq!(objections(two, "MF"), ["IDENTIFICATION"]);
+    assert_eq!(objections(&two.replace("FLAGAS\"S\"", "FLAGAS\"W\""), "MF"), [""; 0]);
 }
 
 /// The dialects of FLAG which do not have what a rule in the text of the Language Reference of

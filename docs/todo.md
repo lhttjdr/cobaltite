@@ -388,10 +388,10 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAGSTD` with `FLAGAS"S"` or `"E"` is refused, as the grammars do not mark what the standard of 1985 puts in
-  each level of its modules, its optional modules and its obsolete elements. With marks taken from the standard
-  itself (the levels 1 and 2 of each module, the optional modules, the list of obsolete elements) it could flag
-  as the levels and modules of its string ask (HRCDRHCDIR3E). To be given out later.
+- `FLAGSTD"M"` and `"I"` with `FLAGAS"S"` or `"E"` are refused, as the grammars do not mark the level 2 elements
+  of the required modules nor the modules which the minimum subset lacks (Relative and Indexed I-O, Sort-Merge,
+  Source Text Manipulation), which the tables of elements of ANSI X3.23-1985 give (HRCDRHCDIR3E). `FLAGSTD"H"`
+  works already. Being done (mf-syntax2).
 - (mf-rules) `FLAGCD` is a directive of Object COBOL 4.1 and Server Express 1.0 to 2.2 (cyadir), that is of `MF:1` to
   `MF:12`, but it is refused as an unknown option in every version: the options of Micro Focus
   (`crates/cobaltite-rules/src/options.rs`) do not know the level given by `--dialect MF:n`. There it would have no
@@ -433,6 +433,20 @@ Next, decided on 2026-12-16: fetch these, and then search them for the rules of 
 programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol)), the way `DISPLAY` shows
 `COMP-3` with a sign and `COMP-X` first. Each rule which is found goes into
 [MF-run](../crates/cobaltite-rules/rules/MF-run.toml) with the manual and the page it is from.
+
+The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is parsed, and its
+statements are refused when run. Next: execute `DISPLAY WINDOW` with its place, `SIZE`, `LINES`, `ERASE`, `REVERSED`
+and `POP-UP`, `CLOSE WINDOW`, the positions of `ACCEPT` and `DISPLAY` from the corner of the current window, and
+`BEFORE TIME` (hundredths of a second, until typing starts), on the screen of Micro Focus. What the pages leave open
+stays refused: `BOXED`, `SHADOW`, titles, `DISPLAY LINE` and `DISPLAY BOX` (which characters draw them), text past
+the edge of a window, `HIGHLIGHT`, `LOWLIGHT` and the colours of a window (whether they count for the statements in
+it), `WITH COLOR`, and AUTOCLOSE. Also to check when the source is read: the statements and `EXIT PROGRAM` each alone
+on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85 (BKUIUIWNSYS004).
+
+The XML syntax of Micro Focus needs `PREPROCESS(PREXML)` (BKDIDIXMLOS002, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
+`EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004): to check, with a mark as `WINDOW1` has. XML
+Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
+manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
 ## Execute more of COBOL
 
@@ -513,6 +527,12 @@ refused, as the API reference does not say clearly when it starts then, and so a
 `START CHANNEL`, for which it does not say what they give. Such a task cannot use `SEND` and `RECEIVE` without `TERMID`, nor
 `EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
+Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
+refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
+`TOKEN`, `SET`, `DELAY TIME` and `UNTIL`, `HANDLE ABEND PROGRAM`, `SEND MAP ACCUM` and `PAGING`, the conversion of
+containers, `ADDRESS CWA`, `TCTUA` and `TWA`, `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
+does with it from the API reference, and what it needs from the description. The labels of its pages are in
+`reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 
 Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and
 JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive
@@ -531,12 +551,12 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md); SortedCollection waits, and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md); SortedCollection is to be done next, after the three books of Micro Focus: by default it sends "lessThanOrEqual" (ofReferences) or "lessThanOrEqualByLengthValue" (ofValues) to the elements, and the method of `setSortMethod` is called with two elements and gives back 1 if the first comes first, 0 if not, PIC X COMP-5 (opfwcl, rhclex05 of Server Express 4.0 SP2); only a SortedCollection of CharacterArrays or ByteArrays stays refused, as no page tells how characters or bytes are ordered; and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary and an IdentityDictionary "ofValues" with Association or a clone of it as the template are executed (see compatibility.md); `includes` and `occurrencesOf` of an IdentityDictionary wait for a page which tells how it compares the data. "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | COBOLComp5, cobolcompx and cobolpicx and their clones by `newClass` are executed as the templates of collections "ofValues" (see compatibility.md). Waiting: `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2), and with it the methods of the intrinsic classes; `new` of an intrinsic class; SignedCobolComp5, CobolPicX32, dbcspicx and PicXToObject, which are not read. |
-| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, `withValue`, `new`, `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are missing in the copies of Server Express 2.0 and 1.0, the comparisons by order, as no page tells how characters are ordered (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
+| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, the comparisons by order, as no page tells how characters or bytes are ordered (the pages of `compareTo`, `greaterThan` and `lessThan` of ByteArray in Server Express 4.0 SP2 do not either) (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
 | ThreadedCallback | Callback and entryCallback are executed (see compatibility.md); ThreadedCallback needs threads. Waiting: `invoke` of an entryCallback with four to nine parameters, which its page both forbids and lists (clentr08), and `description`, whose value no page tells. |
-| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait; the pages of `cancel`, `errorMessage` and `getSystemHandler` which are not in the copies of Server Express 2.0; MessageFileHandler needs National Language files. |
+| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine was offline on 2026-12-17; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
 | nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |

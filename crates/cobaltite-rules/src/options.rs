@@ -97,9 +97,10 @@ pub struct Settings {
     /// are refused, as what fails to compile is not known.
     pub flag: Option<String>,
     pub flag_as: Option<char>,
-    /// FLAGSTD of Micro Focus, or NOFLAGSTD: what is not of the given levels and optional modules
-    /// of the standard of 1985 is flagged (HRCDRHCDIR3E).
-    pub flag_std: bool,
+    /// FLAGSTD of Micro Focus with the subset of the standard of 1985 it names, `M`, `I` or `H`, or
+    /// NOFLAGSTD: what is not of that subset and the optional modules it names is flagged
+    /// (HRCDRHCDIR3E).
+    pub flag_std: Option<char>,
     /// ZEROLENGTHFALSE of Micro Focus: two groups of length 0, or one and a figurative
     /// constant, are not equal (HRCDRHCDIR7G). Otherwise they are.
     pub zero_length_false: bool,
@@ -257,8 +258,8 @@ enum Effect {
     Flag(Option<String>),
     /// FLAGAS with its severity, or NOFLAGAS.
     FlagAs(Option<char>),
-    /// FLAGSTD with its levels, or NOFLAGSTD.
-    FlagStd(bool),
+    /// FLAGSTD with its subset, or NOFLAGSTD.
+    FlagStd(Option<char>),
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
@@ -372,7 +373,7 @@ impl Settings {
             accept_refresh: false,
             flag: None,
             flag_as: None,
-            flag_std: false,
+            flag_std: None,
             zero_length_false: false,
             rounds_after_floating: false,
             call_names_cut: None,
@@ -487,6 +488,16 @@ impl Settings {
                 if rest.next().is_some_and(|name| name.arguments.is_empty()) {
                     rest.next();
                 }
+            } else if family == Family::MicroFocus && matches!(s.name.as_str(), "PREPROCESS" | "P") {
+                // The directives up to ENDP are for the preprocessor (HRCDRHCDIR56).
+                let mut given = Vec::new();
+                for p in rest.by_ref() {
+                    if p.name == "ENDP" {
+                        break;
+                    }
+                    given.push(p);
+                }
+                out.extend(preprocessor(s, &given, place));
             } else if is_for_file(family, s) {
                 // Taken by apply_to_file; here only why it is refused.
                 if let Refused(why) = by(s, &self.rules) {
@@ -523,9 +534,12 @@ impl Settings {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
             }
-            None if as_errors && self.flag_std => {
+            // The grammars mark the optional modules, the obsolete elements and what is no part of
+            // the standard, but not yet the level 2 elements of the required modules, nor the
+            // modules which the minimum subset lacks.
+            None if as_errors && matches!(self.flag_std, Some('M' | 'I')) => {
                 let what = format!("the option {} with FLAGSTD and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
-                Err(refused(&what, "as the levels, the optional modules and the obsolete elements of the standard of 1985 have no marks in the grammars"))
+                Err(refused(&what, "as the grammars do not mark the elements of the standard of 1985 which the minimum and intermediate subsets lack"))
             }
             None => Ok(()),
         }
@@ -576,8 +590,8 @@ impl Settings {
                 self.flag_as = severity;
                 self.flags_known(s)?;
             }
-            Effect::FlagStd(on) => {
-                self.flag_std = on;
+            Effect::FlagStd(subset) => {
+                self.flag_std = subset;
                 self.flags_known(s)?;
             }
             Effect::Currency(sign) => self.currency = sign,
@@ -747,6 +761,30 @@ fn is_for_file(family: Family, s: &Setting) -> bool {
 
 fn refused(what: &str, why: &str) -> String {
     format!("not supported: {what}{}{why}", if why.is_empty() { "" } else { ", " })
+}
+
+/// PREPROCESS of Micro Focus with the directives for the preprocessor: only "window1", the
+/// window syntax of ACUCOBOL-GT, whose statements the grammar has (WordDirectives in
+/// cobaltite-grammars). In `$SET` it is only allowed on the first line (HRCDRHCDIR56). Of its own
+/// directives COLOR adds `WITH COLOR`, and NOERRQ only stops the compiler from asking whether to
+/// go on after an error (BKUIUIWNSYS002, 003F003). AUTOCLOSE makes `EXIT PROGRAM` end the window
+/// syntax, after which the screen is shown again (BKUIUIWNSYS004), which is not done here.
+fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
+    let what = format!("the option {}", s.text);
+    if s.argument() != Some("WINDOW1") {
+        return vec![refused(&what, "as only the preprocessor \"window1\" is known")];
+    }
+    if place != Place::BeforeAll {
+        return vec![refused(&what, "which is only allowed before the program (HRCDRHCDIR56)")];
+    }
+    given
+        .iter()
+        .filter(|p| !(p.arguments.is_empty() && matches!(p.name.as_str(), "COLOR" | "NOERRQ" | "ERRQ")))
+        .map(|p| match p.name.as_str() {
+            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as what ending the window syntax shows is not told"),
+            _ => refused(&format!("the option {} of \"window1\"", p.text), "as its pages name only COLOR, NOERRQ and AUTOCLOSE"),
+        })
+        .collect()
 }
 
 /// The options of a line, or what does not look like one.
@@ -1419,6 +1457,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // only says "truncate according to the rules of OS/VS COBOL"; the Migration Guide of Enterprise COBOL 6.4
         // tells only that ON SIZE ERROR of MULTIPLY and DIVIDE counted for intermediate results too.
         ("ARITHMETIC", Some("OSVS")) => Refused("as the rules of OS/VS COBOL for intermediate results, which differ from those of VS COBOL II, are not in the manuals here"),
+        // The default (HRCDRHCDIR56); PREPROCESS itself is taken in Settings::apply.
+        ("NOPREPROCESS" | "NOP", _) if is_plain => Effect::None,
         // All segment numbers count as 0 (HRCDRHCDIR5V), so that no segment is independent.
         ("NOSEG", _) if is_plain => rule("run.independent-segments", "\"as-left\""),
         ("SEG", _) if is_plain => rule("run.independent-segments", "\"initial\""),
@@ -1607,8 +1647,18 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
         ("FLAGAS", Some(severity)) => Effect::FlagAs(severity.chars().next().map(|c| c.to_ascii_uppercase())),
         ("NOFLAGAS", _) if is_plain => Effect::FlagAs(None),
-        ("FLAGSTD", Some(_)) => Effect::FlagStd(true),
-        ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(false),
+        // One of M, I and H, a level of each optional module at most, and O (HRCDRHCDIR3E).
+        ("FLAGSTD", Some(levels)) => {
+            let parts: Vec<String> = levels.split_whitespace().map(str::to_ascii_uppercase).collect();
+            let subsets: Vec<char> = parts.iter().filter(|p| matches!(p.as_str(), "M" | "I" | "H")).filter_map(|p| p.chars().next()).collect();
+            let known = parts.iter().all(|p| matches!(p.as_str(), "M" | "I" | "H" | "C1" | "C2" | "D1" | "D2" | "S1" | "S2" | "R" | "O"));
+            let once = ["C", "D", "S", "R", "O"].iter().all(|m| parts.iter().filter(|p| p.starts_with(m)).count() <= 1);
+            match subsets.as_slice() {
+                [subset] if known && once => Effect::FlagStd(Some(*subset)),
+                _ => Refused("as its string is not one subset, M, I or H, with at most one level of each optional module and O"),
+            }
+        }
+        ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(None),
         ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
         ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
         // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, or S9(9) COMP. "8" is for 64 bits on UNIX.
@@ -1938,6 +1988,14 @@ mod tests {
         assert!(!set("NOACU").acu);
         let refused = refusals(Dialect::MicroFocus, Line::Set("ACU NOACU".into()), Place::BeforeAll);
         assert!(refused.iter().any(|e| e.contains("after ACU")), "{refused:?}");
+        // PREPROCESS"window1" with its own directives up to ENDP (HRCDRHCDIR56, BKUIUIWNSYS002).
+        let window1 = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert_eq!(window1("PREPROCESS\"window1\" COLOR NOERRQ ENDP NOSEG", Place::BeforeAll), [""; 0]);
+        assert_eq!(window1("P(WINDOW1) ENDP NOPREPROCESS", Place::BeforeAll), [""; 0]);
+        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll).len(), 1);
+        assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
+        assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll).len(), 1);
+        assert_eq!(window1("PREPROCESS\"window1\"", Place::InProgram).len(), 1);
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));
@@ -2109,11 +2167,15 @@ mod tests {
         }
         // FLAGSTD flags what is not of levels and modules of the standard of 1985 (HRCDRHCDIR3E),
         // which the grammars do not mark; as warnings it changes nothing.
-        for line in [r#"FLAGSTD"H C2 D2 S2 R" FLAGAS"S""#, r#"FLAGAS"E" FLAGSTD"M""#] {
+        for line in [r#"FLAGSTD"I C2 D2 S2 R" FLAGAS"S""#, r#"FLAGAS"E" FLAGSTD"M""#] {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
-            assert!(all.len() == 1 && all[0].ends_with("have no marks in the grammars"), "{line}: {all:?}");
+            assert!(all.len() == 1 && all[0].ends_with("the minimum and intermediate subsets lack"), "{line}: {all:?}");
         }
-        for line in [r#"FLAGSTD"H""#, r#"FLAGSTD"H" FLAGAS"W""#, r#"FLAGSTD"H" NOFLAGSTD FLAGAS"S""#, r#"DIALECT"ANS85""#] {
+        for line in [r#"FLAGSTD"H X""#, r#"FLAGSTD"H M""#, r#"FLAGSTD"R""#, r#"FLAGSTD"H D1 D2""#] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].contains("as its string is not one subset"), "{line}: {all:?}");
+        }
+        for line in [r#"FLAGSTD"H""#, r#"FLAGSTD"H C2 D2 S2 R O" FLAGAS"S""#, r#"FLAGSTD"I" FLAGAS"W""#, r#"FLAGSTD"M" NOFLAGSTD FLAGAS"S""#, r#"DIALECT"ANS85""#] {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }
