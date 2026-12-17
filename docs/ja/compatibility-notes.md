@@ -120,6 +120,16 @@ RM/COBOL Language Reference Manual バージョン 12 第 2 版（`reference/rm-
 
 各バージョンにあるものはマニュアルによって異なります：8.0.5 にはカーソル変数がありますが、LOB、`SQL-CONTEXT`、`SQL-ROWID`、ANSI 動的 SQL はありません。8.1.5 にはそれらと実行時コンテキストがありますが、「Multithreaded applications are not supported in Pro\*COBOL」と述べています。8.1.6 で `ENABLE THREADS` と THREADS=YES が加わりました。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を受け付けません。ここではその既定値 `NO` で扱いますが、`--precompiler-option COMMON_PARSER=YES` を与えると拒否します。DBMS=V7 または V8 では、標識変数のないホスト表に長すぎるテキストが来ると拒否します。8.0.5 のガイドがこれを ORA-01406 としているためです（10-6）。
 
+`--sql oracle:V` を指定すると、厳格モードは次のものを、それが加わる前のバージョンで報告します（各版のガイドの埋込み SQL 文の付録と「What's New」による）：
+
+- 1.8（Precompilers 1.8、付録 F）と 8.0.5（表 F-1、F-2 と F-3）の 23 の文は同じです。カーソル変数の `ALLOCATE` は 1.7 からです（Pro\*COBOL 1.8 Supplement）。
+- 8.1.5：`CALL`、`CONTEXT ALLOCATE`・`FREE`・`USE`、ANSI 動的 SQL の記述子（`ALLOCATE`、`DEALLOCATE`、`GET` と `SET DESCRIPTOR`、およびリテラル、ホスト変数、`SQL` の後で名前を付けた記述子）、`FREE` と LOB の文（8.1.5 のガイドの付録 F、F-1 から F-4）。独自のガイドがない 8.1.3 で加わった LOB の疑似型、`SQL-ROWID`、`RETURNING`、`IN SYSDBA MODE`（9.2 のガイド、xl、xli ページ）。`WHENEVER ... DO CALL`（xxxix ページ）。`SQL-CONTEXT`（8.1.5 のガイド 4-35）。Oracle の記述子、つまり `USING DESCRIPTOR BIND-DSC` のような COBOL のデータ項目は 8.0.5 にもあります（そのガイド 11-29）。
+- 8.1.6：`ENABLE THREADS`（9.2 のガイド、xxxviii ページ）。
+- 11.1：スクロール可能カーソル、つまり `SCROLL` と `FETCH` の方向（11.2 のガイド 5-14）、および Db2 の配列構文、つまり `INSERT` の `FOR :n ROWS` と `FETCH` の `ROWSET`（表 7-3、7-19）。
+- 26（23.26.1）：`SQL-VECTOR`（26 のガイド 4.1.4 と 4.1.4.11）。
+
+9.0 から 23 までの文はそれ以前と同じです（各版のガイドの付録 E）。
+
 <a id="note-19"></a>
 
 ## 注 19：OpenESQL

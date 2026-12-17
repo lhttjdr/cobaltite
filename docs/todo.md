@@ -70,9 +70,6 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-35. Strict mode (✘, note ¹⁵): no version is chosen, so what came later (the LOB statements of 8.1.5,
-    `ENABLE THREADS` of 8.1.6, and the others the manuals of each version name) is not reported for an older
-    one. Each version needs its statements from its own manual (`reference/oracle`), with tests naming the page.
 36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
     programs use some of them as host variables. Find out from all versions of the manual which words are
     reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make

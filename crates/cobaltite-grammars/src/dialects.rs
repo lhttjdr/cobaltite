@@ -81,6 +81,9 @@ pub struct Dialect {
     /// taken, and where the files which `DIRECTIVES` and `USE` in `$SET` name are found; see
     /// [`Dialect::with_outside`].
     pub outside: Option<&'static Directives>,
+    /// The version of Pro*COBOL whose SQL strict mode checks (`--sql oracle:8.0.5`), one of
+    /// [`crate::pro_cobol::VERSIONS`]; `None` if it is not checked. See [`Dialect::with_pro_cobol`].
+    pub pro_cobol: Option<&'static str>,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -509,11 +512,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -1009,6 +1012,16 @@ impl Dialect {
             }
         }
         Ok(self.changed(words))
+    }
+
+    /// With the version of Pro*COBOL whose SQL strict mode checks, as `--sql oracle:8.0.5` gives it.
+    /// Gives what is wrong if it is not one of [`crate::pro_cobol::VERSIONS`].
+    pub fn with_pro_cobol(self, version: Option<&str>) -> Result<Dialect, String> {
+        let Some(v) = version else { return Ok(Dialect { pro_cobol: None, ..self }) };
+        match crate::pro_cobol::version(v) {
+            Some(v) => Ok(Dialect { pro_cobol: Some(v), ..self }),
+            None => Err(format!("Unknown version of Pro*COBOL: {v} (use one of {}).", crate::pro_cobol::VERSIONS.join(", "))),
+        }
     }
 
     /// Micro Focus with the directives from outside the source, which come before those of
@@ -1529,7 +1542,9 @@ impl Dialect {
             let say = format!("{}: {} with FLAGSTD\"{std}\" and FLAGAS\"{severity}\" does not take this {what}, as it is no part of the standard of 1985.", word.text(), self.title);
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).collect()
+        // Pro*COBOL: what came after the version of it (see crate::pro_cobol).
+        let pro_cobol = tree.zip(self.pro_cobol).map(|(t, v)| crate::pro_cobol::objections(t, v)).unwrap_or_default().into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).collect()
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token

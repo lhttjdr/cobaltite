@@ -154,22 +154,23 @@ syntax which the standard does not have and strict mode does not report.
 
 ### Precompilers
 
-Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`). No option chooses its version, so
+Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` chooses a version for
+strict mode (note ¹⁵), and otherwise the SQL of all versions is taken, so
 each row tells how far that version's programs are understood. The columns are those above, and
 **Running**: how far `--input` executes its SQL, with answers from a [description](input.md#sql).
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -177,9 +178,15 @@ each row tells how far that version's programs are understood. The columns are t
 `COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
 points.
 
-¹⁵ No version of Pro\*COBOL is chosen: the statements of all versions are taken in any, so those which
-came later, such as the statements of LOBs in 8.1.5 and `ENABLE THREADS` in 8.1.6, are not reported for
-an older one. SQL which the grammar does not know is skipped and reported, as for other precompilers.
+¹⁵ With `--strict` and `--sql oracle:V`, what came after version V is reported: the statements, clauses
+and pseudotypes which the appendix of embedded SQL statements of each guide and its lists of new features
+name, with the page (the test `versions_of_pro_cobol` of the parser). Without a version the SQL of all
+versions is taken. ◐: not reported are what the lists of new features name without syntax of its own
+(the datetime types of 9.0, BOOLEAN of 23, JSON of 26), the "SQL99 syntax" of 11.1, which the guide does
+not spell out, and the length of names (30 bytes before 12.2); `REQUEST BEGIN` and `REQUEST END` of 26
+are not parsed yet. The version is chosen on the command line only. SQL which the grammar does not know
+is skipped and reported, as for other precompilers. What came with which version:
+[compatibility-notes.md](compatibility-notes.md#note-18).
 
 ¹⁶ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own
 programs use some of them as host variables. See todo.md.

@@ -205,6 +205,24 @@ taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refus
 a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
 for it (10-6).
 
+What strict mode reports with `--sql oracle:V` for a version before the one which brought it (each guide's
+appendix of embedded SQL statements, and its "What's New"):
+
+- 1.8 (Precompilers 1.8, appendix F) and 8.0.5 (Table F-1, F-2 and F-3) have the same 23 statements;
+  `ALLOCATE` of a cursor variable came with 1.7 (Pro\*COBOL 1.8 Supplement).
+- 8.1.5: `CALL`, `CONTEXT ALLOCATE`, `FREE` and `USE`, the descriptors of ANSI dynamic SQL (`ALLOCATE`,
+  `DEALLOCATE`, `GET` and `SET DESCRIPTOR`, and a descriptor named by a literal, a host variable or after
+  `SQL`), `FREE` and the LOB statements (appendix F of the 8.1.5 guide, F-1 to F-4); with 8.1.3, which has no
+  guide of its own, the LOB pseudotypes, `SQL-ROWID`, `RETURNING` and `IN SYSDBA MODE` (9.2 guide,
+  pp. xl and xli); `WHENEVER ... DO CALL` (p. xxxix); `SQL-CONTEXT` (4-35 of the 8.1.5 guide). An Oracle
+  descriptor, a COBOL item as in `USING DESCRIPTOR BIND-DSC`, is in 8.0.5 too (11-29 of its guide).
+- 8.1.6: `ENABLE THREADS` (9.2 guide, p. xxxviii).
+- 11.1: scrollable cursors, `SCROLL` and the orientations of `FETCH` (5-14 of the 11.2 guide), and the
+  array syntax of Db2, `FOR :n ROWS` of `INSERT` and `ROWSET` of `FETCH` (Table 7-3, 7-19).
+- 26 (23.26.1): `SQL-VECTOR` (4.1.4 and 4.1.4.11 of the 26 guide).
+
+The statements of 9.0 to 23 are the same as those before (appendix E of each guide).
+
 <a id="note-19"></a>
 
 ## Note 19: OpenESQL
