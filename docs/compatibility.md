@@ -1823,8 +1823,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   (HRCDRHCDIR8L, 97). Whether or not their `DIALECT` is refused, the words follow its page (HRCDRHCDIRB0 to BC):
   `DIALECT"MF"` leaves `MVS`, `ISO2002` and `BS2000` as they are, as its page does not have them. `XOPEN` has the
   levels 3 and 4 (HRCDRHCDIR7E) and the column `XO` the levels 1 and 2, but each word of the column has both, and the
-  column of Net Express 4.0 (lrares) has no levels, so the level does not change the words. `MS` and `DG` reserve
-  the columns `MS` and `DG`. `MS` has the levels 1 and 2, as has its column, where 33 words are of level 2 alone;
+  column of Net Express 4.0 (lrares) has no levels, so the level does not change the words. `MS` reserves
+  the column `MS`. `MS` has the levels 1 and 2, as has its column, where 33 words are of level 2 alone;
   `MS` without a level is `MS"2"`, and `IBM-MS` and `PC1` are `MS"1"` (HRCDRHCDIR4H of Visual COBOL 8.0, the only
   manual here with the page; 3L and 52 of 11.0). `DG` has no levels (HRCDRHCDIR2O). These columns are the same in Visual
   COBOL and Enterprise Developer 6.0 to 11.0; 3.0 to 5.0 have the names of SQL types and some words of the screen
@@ -1832,9 +1832,13 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   without `DG`. The pages of `DIALECT` all have `NOMS`, `NOIBM-MS`, `NOPC1` and `NODG`.
   `XOPEN`, in strict mode or not, also sets `RTNCODE-SIZE"4"` at once (HRCDRHCDIR7E); other levels than 3 and 4 are
   refused. `DG` is refused when a program is executed, as what it changes for Data General Interactive COBOL 1.3,
-  such as the switches A to Z and the locks of files, is not done here (HRLHLHDDGI01). That chapter tells, in all
-  versions here, that `DG` does not change the reserved words at all, which the column `DG` of the table of reserved
-  words does not agree with; the words follow the table.
+  such as the switches A to Z and the locks of files, is not done here (HRLHLHDDGI01). Nor does `DG` reserve words, in strict mode
+  or not: that chapter tells so in all versions here (HRLHLHDDGI01 of Visual COBOL and Enterprise Developer 3.0 to
+  11.0, lhddgi01 of Server Express 4.0 SP2). The table of reserved words has a column `DG` from Visual COBOL 3.0 on,
+  but its key, which names the directive of each other code, has no `DG` in any version here (HRLHLHARES01U005 of
+  Visual COBOL and Enterprise Developer 3.0 to 11.0), and the tables of Enterprise Developer 2.1 to 2.3, Net Express
+  3.0 to 5.0, Server Express 2.0 to 4.0 SP2 and Object COBOL 4.1 have no such column; so the column tells the words of Data General
+  Interactive COBOL, not what the directive does, and the two pages do not disagree.
 - `MS`, `MS"2"`, `IBM-MS` and `PC1` set `DEFAULTBYTE"0"` and `ACCEPTREFRESH` (HRCDRHCDIR4H of Visual COBOL 8.0, cyadir of
   Object COBOL 4.1). What else they change is in the chapter of Microsoft COBOL of the language reference
   (HRLHLHDMSO01, the same in Visual COBOL and Enterprise Developer 5.0 to 11.0, and lhdmso01 of Net Express 5.0), and
@@ -2197,8 +2201,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   the books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 call it no
   more than "ANSI-conforming RECORD SEQUENTIAL", and neither the books of file handling here nor the web (searched
   for that phrase and for `SEQUENTIAL"ANSI"`, 2026-12-17) tell more.
-- `PROGID-COMMENT` of Micro Focus (HRCDRHCDIR94) changes nothing here, as a comment entry after the program name is
-  taken with it and without it; only `FLAG` reports one. `ASSIGN-PRINTER` (HRCDRHCDIR1E) and `FILETYPE` other than
+- `PROGID-COMMENT` of Micro Focus (HRCDRHCDIR94) makes `PROGRAM-ID` of its format 1, with a comment entry after the
+  program name, in place of format 2, with `AS` and the attributes (HRLHLHPDFX02 of Enterprise Developer 11.0). So
+  in strict mode a comment entry is reported without it, the default, and `AS` and the attributes with it; `FLAG`
+  reports a comment entry in any case. `ASSIGN-PRINTER` (HRCDRHCDIR1E) and `FILETYPE` other than
   `"0"` (HRCDRHCDIR37) are refused, as where `ASSIGN TO PRINTER` without a file name writes, and files in other
   formats, are not done here.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also

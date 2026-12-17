@@ -1047,8 +1047,10 @@ fn micro_focus_with_the_words_of_other_dialects() {
     assert_eq!(name("$SET NOMF XOPEN", "CRT"), ["CRT"]);
     assert_eq!(name("$SET XOPEN DIALECT\"ANS85\"", "CRT"), [""; 0]);
     // MS without a level is MS"2", and IBM-MS and PC1 are MS"1": ZERO-FILL is of level 2 alone,
-    // PROMPT of both. DG reserves XML beyond the words of the standards; it has no levels (HRCDRHCDIR2O). The pages of DIALECT
-    // have NOMS and NODG.
+    // PROMPT of both. DG, which has no levels (HRCDRHCDIR2O), reserves no words, as the chapter on Data
+    // General Interactive COBOL tells (HRLHLHDDGI01 of all versions here, lhddgi01 of Server
+    // Express 4.0 SP2), and the key of the table names no directive for
+    // its column DG (HRLHLHARES01U005). The pages of DIALECT have NOMS and NODG.
     for word in ["ZERO-FILL", "PROMPT", "XML"] {
         assert_eq!(name("$SET NOMF", word), [""; 0], "{word}");
     }
@@ -1059,8 +1061,9 @@ fn micro_focus_with_the_words_of_other_dialects() {
         assert_eq!(name(&format!("$SET NOMF {set}"), "PROMPT"), ["PROMPT"], "{set}");
     }
     assert_eq!(name("$SET NOMF MS NOPC1", "PROMPT"), [""; 0]);
-    assert_eq!(name("$SET NOMF DG", "XML"), ["XML"]);
-    assert_eq!(name("$SET NOMF DG NODG", "XML"), [""; 0]);
+    for set in ["$SET NOMF DG", "$SET NOMF DG NODG"] {
+        assert_eq!(name(set, "XML"), [""; 0], "{set}");
+    }
     assert_eq!(name("$SET MS DG DIALECT\"ANS85\"", "ZERO-FILL"), [""; 0]);
     let r = parse(
         &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
@@ -2042,7 +2045,8 @@ fn headers_left_out_before_copy() {
 }
 
 /// FLAG on a comment entry after the program name (HRLHLHPDFX05IMG of Enterprise Developer
-/// 11.0), which is taken without FLAG, with or without PROGID-COMMENT (HRCDRHCDIR94).
+/// 11.0), which is only of format 1, which PROGID-COMMENT makes PROGRAM-ID of in place of format 2,
+/// that with AS and the attributes (HRCDRHCDIR94).
 #[test]
 fn flags_of_micro_focus_on_comment_after_program_name() {
     let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
@@ -2056,9 +2060,18 @@ fn flags_of_micro_focus_on_comment_after_program_name() {
         );
         objections(&source, "MF")
     };
-    assert_eq!(with("", "PROGRAM-ID. P THIS IS A COMMENT."), [""; 0]);
-    assert_eq!(with("", "PROGRAM-ID. P. THIS IS A COMMENT."), [""; 0]);
+    let comment = "$SET PROGID-COMMENT\n";
+    assert_eq!(with("", "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"]);
+    assert_eq!(with("", "PROGRAM-ID. P. THIS IS A COMMENT."), ["THIS"]);
+    assert_eq!(with("$SET PROGID-COMMENT NOPROGID-COMMENT\n", "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"]);
+    assert_eq!(with(comment, "PROGRAM-ID. P THIS IS A COMMENT."), [""; 0]);
+    assert_eq!(with(comment, "PROGRAM-ID. P. THIS IS A COMMENT."), [""; 0]);
     assert_eq!(with("", "PROGRAM-ID. P IS INITIAL."), [""; 0]);
+    assert_eq!(with("", "PROGRAM-ID. P AS \"Q\"."), [""; 0]);
+    // With PROGID-COMMENT, AS and the attributes are of format 2 only.
+    assert_eq!(with(comment, "PROGRAM-ID. P IS INITIAL."), ["IS"]);
+    assert_eq!(with(comment, "PROGRAM-ID. P AS \"Q\"."), ["AS"]);
+    assert_eq!(with(comment, "PROGRAM-ID. P."), [""; 0]);
     for set in [osvs, dosvs, vsc2] {
         assert_eq!(with(set, "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"], "{set}");
         assert_eq!(with(set, "PROGRAM-ID. P. THIS IS A COMMENT."), ["THIS"], "{set}");

@@ -22,20 +22,8 @@ use std::ops::Range;
 use cobaltite_ir::{Area, Argument, BlockId, Invoke, Invoked, Place, Returning};
 use cobaltite_runtime::{Decimal, Kind};
 
-use super::{raised, wrong, Intrinsic, Library, Template, Text};
+use super::{raised, wrong, Intrinsic, Library, Sorted, Template};
 use crate::{Machine, Result1};
-
-/// [MF] The file of SortedCollection of the class library (clsrtd00).
-pub(crate) const SORTED: &str = "srtdclln";
-
-/// [MF] How a SortedCollection sorts its elements.
-#[derive(Clone, Default)]
-pub(crate) struct Sorted {
-    /// The method of "setSortMethod": the object which gets it, and its name.
-    method: Option<(usize, String)>,
-    /// "addNoSort" added elements, which "reSort" did not sort yet.
-    is_unsorted: bool,
-}
 
 /// [MF] The sorts which wait for methods written in COBOL, and storage to use again.
 #[derive(Default)]
@@ -420,12 +408,3 @@ impl<'a> Machine<'a> {
     }
 }
 
-impl Text {
-    /// The name of the class, for many of its objects.
-    fn name_plural(self) -> &'static str {
-        match self {
-            Text::CharacterArray => "CharacterArrays",
-            Text::ByteArray => "ByteArrays",
-        }
-    }
-}
