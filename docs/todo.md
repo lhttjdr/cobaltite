@@ -454,19 +454,18 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused | mf-rules |
-   | `BS2000` | BS2000 | refused | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
-   | `DPCINDATA"XML"` | ENTCOBOL | refused | mf-rules |
-   | `HOSTFD` | the 12 of IBM | refused | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `BS2000` | BS2000 | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
+   | `HOSTFD` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RTNCODETYPE"COMP5"` | BS2000 | refused | mf-rules |
-   | `SWITCHTYPE"3"` | BS2000 | refused | mf-rules |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `SWITCHTYPE"3"` | BS2000 | refused, searched on the web (compatibility.md) | mf-rules |
 
+3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ACUOPT`, `ALPHA-LIT-CONT`, `BINLIT`, `CHECKREFMOD`, `COMMAND-LINE-LINKAGE`, `COPYSEARCH`, `DB2`, `DECLARE`, `DISPLAY-AT`, `DISPLAY-PICU`, `EBC-COL-SEQ`, `EOF-1A`, `EXECSQL-FLAG`, `EXITPROGRAM`, `FCDALIGN`, `FCDCAT`, `FILESHARE`, `GNTLITLINKSTD`, `HOSTRW`, `IGNOREEXEC`, `INC-FORMAT`, `INIT-BY-TYPE`, `MAINFRAME-FLOATING-POINT`, `METHODDEFAULT`, `NULL-ESCAPE`, `OSEXT`, `P64`, `PANVALET-INCLUDES-IN-COMMENTS`, `PCOMP`, `PROTOTYPE`, `RESTRICT-GOTO`, `RM-FILE-ERRORS`, `RUNTIME-ENCODING`, `SHOWPERFORMOVERLAP`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `XMLGEN` are refused as unknown, unless their default form is accepted without effect. Those for .NET and JVM code are left out, as Cobaltite does not produce it. Values of directives which are handled, refused as no rule here does them, which a rule could do: `CHECKDIV"ACOS"`, `DEFAULTBYTE` with another value than `32` or `0`, `RECMODE"V"` and `"RMCOBOL"`, `SEQUENTIAL"ADVANCING"` and `"ANSI"` (whose page tells no more than their names), `FOLDCALLNAME"LOWER"`.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and

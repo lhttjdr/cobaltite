@@ -502,7 +502,10 @@ impl Dialect {
 
     /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
     pub fn with_formats(self, directives: CompilerDirectives) -> CompilerDirectives {
+        // And DEFINE of Micro Focus, in `$SET` and from outside the source (GUID-57C303C9).
+        let outside = self.outside.map(|o| o.outside.iter().flat_map(|t| defines_of(t)).collect::<Vec<_>>()).unwrap_or_default();
         directives
+            .with_parameters(self.name == "MF", &outside)
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
     }
@@ -1295,6 +1298,36 @@ fn has_unspaced_equals(text: &str) -> bool {
         }
     }
     false
+}
+
+/// `DEFINE name (value)` and `DEFINE name "value"` among directives of Micro Focus: the names and
+/// the values of the parameters, in the case in which they are written (GUID-57C303C9).
+fn defines_of(text: &str) -> Vec<(String, String)> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut words: Vec<(String, Option<char>)> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '"' || c == '\'' || c == '(' {
+            let close = if c == '(' { ')' } else { c };
+            let end = (i + 1..chars.len()).find(|&j| chars[j] == close).unwrap_or(chars.len());
+            words.push((chars[i + 1..end].iter().collect::<String>().trim().to_string(), Some(c)));
+            i = end + 1;
+        } else if c.is_alphanumeric() {
+            let start = i;
+            while i < chars.len() && (chars[i].is_alphanumeric() || matches!(chars[i], '-' | '_')) {
+                i += 1;
+            }
+            words.push((chars[start..i].iter().collect(), None));
+        } else {
+            i += 1;
+        }
+    }
+    words
+        .windows(3)
+        .filter(|w| w[0].1.is_none() && w[0].0.eq_ignore_ascii_case("DEFINE") && w[1].1.is_none() && w[2].1.is_some())
+        .map(|w| (w[1].0.to_uppercase(), cobaltite_cobol::sources::conditional_compilation::parameter(&w[2].0, w[2].1 == Some('('))))
+        .collect()
 }
 
 fn set_parts(text: &str) -> Vec<SetPart> {

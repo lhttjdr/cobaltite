@@ -430,7 +430,8 @@ def mf =
       ( sourceformat: SOURCEFORMAT parameter
       | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
       # ADDSYN "word" = "word", ADDRSV "word" "word", OVERRIDE "word" = "word" "word" = "word"
-      | setting: name (parameter ['=' parameter])*
+      # Micro Focus lets a slash come before each (HRCDRHCDIR0X of Visual COBOL 11.0).
+      | setting: (%only(MF) ('/' ++ name) | name) (parameter ['=' parameter])*
       )+
     
     where def parameter =
@@ -472,8 +473,9 @@ def mf =
   # COBOL source line followed by one of the key words IF, DISPLAY, ELSE, END."
   # Not sure if this also applies to "$SET".
   where def indicator =
-      # GnuCOBOL accepts them further to the right as well.
-      ((@FREE <1..1> | @FIXED <7.._> | @VARIABLE <7.._>) '$')
+      # Micro Focus: "the $ must be in column 7" (HHBUCHCOMP08 of Visual COBOL 11.0). GnuCOBOL
+      # accepts them further to the right as well.
+      ((@FREE <1..1> | @FIXED <7..7> | @VARIABLE <7..7> | %except(MF) (@FIXED <8.._> | @VARIABLE <8.._>)) '$')
   end
 end
 

@@ -99,7 +99,6 @@ impl Entries {
             has_declaration: f.has_declaration,
             namespace: f.namespace.as_ref().map(|o| self.text(o)),
             prefix: f.prefix.as_ref().map(|o| self.text(o)),
-            point: f.point,
             suppresses: f.suppresses,
         }
     }
@@ -111,6 +110,7 @@ impl Entries {
             count: g.count.as_ref().map(|c| self.item(c)),
             code: self.item(&g.code),
             from: self.shape(&g.from),
+            point: g.point,
             micro_focus: g.micro_focus,
         }
     }
