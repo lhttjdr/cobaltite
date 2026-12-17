@@ -4212,3 +4212,48 @@ fn reserved_words_of_pro_cobol() {
     let old = at("8.0.5", x, "UPDATE T SET MODE = 1");
     assert!(old.len() == 1 && old[0].contains("(with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5"), "{old:?}");
 }
+
+/// OpenESQL: its keywords "cannot be used in the program for other purposes" (BKDBDBESQLS010 of
+/// Visual COBOL 11.0); the list is that of HRDBRHESQL14, the words OpenESQL recognizes (130) and
+/// those which the ODBC specification reserves (239), the same in 6.0, 10.0 and 11.0. With
+/// `--strict` and `--sql openesql` they are reported as names in SQL, not as host variables, which
+/// the pages themselves give such names (HRDBRHESQL0M, HRDBRHESQL0C, HRDBRHESQL27), nor in double
+/// quotes. Other SQL goes to the ODBC driver (HRDBRHESQL0K, HRDBRHESQL11) and is not checked.
+#[test]
+fn reserved_words_of_open_esql() {
+    use cobaltite_grammars::open_esql::{ODBC, OPENESQL};
+    assert_eq!((OPENESQL.len(), ODBC.len()), (130, 239), "the two lists of HRDBRHESQL14");
+    let at = |open_esql: bool, data: &str, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let x = "01 X PIC X(10).";
+    let pages = "(HRDBRHESQL14 and BKDBDBESQLS010 of Visual COBOL 11.0).";
+    let keyword = |sql: &str, word: &str| {
+        let expected = format!("{word}: a keyword of OpenESQL, which it does not take as a name in SQL {pages}");
+        assert_eq!(at(true, x, sql), [expected], "{sql}");
+    };
+    let odbc = |sql: &str, word: &str| {
+        let expected = format!("{word}: reserved for ODBC function calls by the ODBC specification, so OpenESQL does not take it as a name in SQL {pages}");
+        assert_eq!(at(true, x, sql), [expected], "{sql}");
+    };
+    let none = |data: &str, sql: &str| assert_eq!(at(true, data, sql), Vec::<String>::new(), "{sql}");
+    // A cursor, a statement, a table and a column.
+    keyword("DECLARE CURSORTYPE CURSOR FOR SELECT A FROM T", "CURSORTYPE");
+    keyword("PREPARE QUERY FROM :X", "QUERY");
+    keyword("EXECUTE QUERY", "QUERY");
+    keyword("SELECT A INTO :X FROM FETCHBUFFER", "FETCHBUFFER");
+    odbc("SELECT A INTO :X FROM DOMAIN", "DOMAIN");
+    odbc("UPDATE T SET ASSERTION = 1", "ASSERTION");
+    odbc("INSERT INTO T (ASSERTION) VALUES (:X)", "ASSERTION");
+    // In double quotes, and as host variables, as the pages have them.
+    none(x, "SELECT A INTO :X FROM \"DOMAIN\"");
+    none("01 STATEMENT PIC X(80).", "PREPARE stmt1 FROM :statement");
+    none("01 HENV PIC S9(9) COMP-5.", "GET HENV INTO :HENV");
+    // Without OpenESQL, nothing.
+    assert_eq!(at(false, x, "SELECT A INTO :X FROM DOMAIN"), Vec::<String>::new());
+}

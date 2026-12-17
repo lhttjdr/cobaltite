@@ -155,6 +155,8 @@ fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::
         v => v,
     });
     let dialect = dialect.with_pro_cobol(pro_cobol).map_err(ApiError::new)?;
+    // OpenESQL: its keywords as names in SQL.
+    let dialect = dialect.with_open_esql(settings.sql == SqlPrecompiler::OpenEsql);
     Ok(dialect)
 }
 

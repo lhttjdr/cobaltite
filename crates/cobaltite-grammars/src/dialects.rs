@@ -85,6 +85,9 @@ pub struct Dialect {
     /// [`crate::pro_cobol::VERSIONS`], [`crate::pro_cobol::LATEST`] for `--sql oracle`; `None` if the
     /// precompiler is not that of Oracle, when its pseudotypes are reported. See [`Dialect::with_pro_cobol`].
     pub pro_cobol: Option<&'static str>,
+    /// Whether the precompiler is OpenESQL (`--sql openesql`), whose keywords strict mode reports as
+    /// names in SQL; see [`crate::open_esql`] and [`Dialect::with_open_esql`].
+    pub open_esql: bool,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -513,11 +516,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -1029,6 +1032,11 @@ impl Dialect {
             Some(v) => Ok(Dialect { pro_cobol: Some(v), ..self }),
             None => Err(format!("Unknown version of Pro*COBOL: {v} (use one of {}).", crate::pro_cobol::VERSIONS.join(", "))),
         }
+    }
+
+    /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
+    pub fn with_open_esql(self, open_esql: bool) -> Dialect {
+        Dialect { open_esql, ..self }
     }
 
     /// Micro Focus with the directives from outside the source, which come before those of
@@ -1556,7 +1564,10 @@ impl Dialect {
             None => crate::pro_cobol::pseudotypes(t),
         });
         let pro_cobol = pro_cobol.unwrap_or_default().into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).collect()
+        // OpenESQL: its keywords as names in SQL (see crate::open_esql).
+        let open_esql = tree.filter(|_| self.open_esql).map(crate::open_esql::objections).unwrap_or_default();
+        let open_esql = open_esql.into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).collect()
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token

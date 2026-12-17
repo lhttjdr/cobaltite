@@ -548,6 +548,27 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   which is the table that 10.0 and 11.0 shipped with (an older English edition, the release notes or the help of the
   product), and take it (compatibility-notes.md#note-5).
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
+- Syntax diagrams of 12.0, which `MF` is now: its English Language Reference (`reference/micro-focus/visual-cobol-12.0-en`)
+  has 571 diagram images, embedded with their file names and a `data-hash`. About 41 have names which 11.0 does not have,
+  some of them new syntax: SET formats 24 and 25, the control literal, concat-expression-2, ENTRY format 2, method
+  definition format 2, qualification format 6, group usage, phrases of JSON PARSE. The Japanese images of 11.0 differ in
+  bytes from all of them, so the English Language Reference of 11.0 of the same site (docs.rocketsoftware.com, map
+  `OVpiPhSQG8bK1nXYQiBpzg`, 939 topics, 2026-12-18) is in `reference/micro-focus/visual-cobol-11.0-en`, with
+  `toc-language-reference.tsv`; README and SHA256SUMS are still to be updated. Compare the `data-hash` of each image
+  of 12.0 with that of 11.0; then put 12.0 in the versions of the book, write the specs of the new and changed
+  diagrams, make the counts of the test say so, and give 12.0 its Strict cell (note ⁴, which still says that 12.0
+  has release notes only).
+- OpenESQL (Visual COBOL 11.0, the table of precompilers of compatibility.md): Strict mode and Reserved words are ✘.
+  Done: with `--strict` and `--sql openesql` its keywords (HRDBRHESQL14: 130 of OpenESQL, 239 of ODBC; BKDBDBESQLS010)
+  are reported as names of cursors, of statements of PREPARE and EXECUTE, and of database objects, not as host
+  variables (`crates/cobaltite-grammars/src/open_esql.rs`, test `reserved_words_of_open_esql`). Open:
+  - The name of DESCRIBE s INTO, a token of `describeStatement` (the private rule cobolWord), is not reported yet.
+  - Strict mode: report what the grammar takes in the statements which OpenESQL processes itself beyond the formats
+    of their pages (COBES0105), as FETCH with SENSITIVE, ABSOLUTE, RELATIVE, ROWSET or FROM, and DECLARE CURSOR with
+    ASENSITIVE, NO SCROLL or WITH RETURN (HRDBRHESQL0I, HRDBRHESQL08); the syntax of each page is to be compared with
+    SQL.kg, statement by statement. Other SQL is not checked: it goes to the ODBC driver (HRDBRHESQL0K,
+    HRDBRHESQL11), and only SQL(CHECK) sends it to the database when compiling (HRDBRHSQLO09; NOCHECK is the default).
+  - Then the docs (compatibility.md, note ¹⁹, en, zh, ja) and the two cells.
 
 ## Execute more of COBOL
 
