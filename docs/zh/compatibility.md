@@ -459,6 +459,8 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
 
+ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，拒绝 AUTOCLOSE。程序运行时这些语句被拒绝。页面说明了窗口的位置、之后带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算、`ERASE`、`REVERSED` 以及 `POP-UP` 与 `CLOSE WINDOW` 的作用，以及 `BEFORE TIME` 以百分之一秒计时直到开始输入。页面没有说明用哪些字符画线、框和阴影（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"），超出窗口边缘的文本如何处理，以及窗口语法开始和结束时重新显示什么。尚未检查：这些语句和 `EXIT PROGRAM` 各自单独占一行、固定格式、没有 `COPY REPLACING` 或 `REPLACE`（BKUIUIWNSYS004）。
+
 ### GnuCOBOL 的屏幕
 
 在 `--dialect GC` 下，用于屏幕的 `ACCEPT` 和 `DISPLAY` 以及 `SCREEN SECTION` 按 cobc 3.2 在 curses 和默认配置下的做法执行。这些都不是来自手册：用 cobc 编译了 360 个小程序，在 25 行 80 列的终端中执行，并向其中键入按键。[tools/screens](../../tools/screens/README.md) 中有这些程序、驱动程序以及观察到的结果：每组按键之后屏幕上的内容及其颜色、光标和响铃，以及之后的数据项、`CRT STATUS` 和 `CURSOR`。一个不用终端的测试执行同样的程序并进行比较，每个程序要么行为相同，要么被拒绝：243 个相同，108 个被拒绝，9 个依赖于环境设置，例如 `COB_SCREEN_ESC`，这些设置不会被读取。使用 `GC+IBM` 和 `GC+MF` 时会被拒绝，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同。编译后的程序也执行这些内容。

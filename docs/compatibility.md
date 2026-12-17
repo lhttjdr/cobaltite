@@ -871,6 +871,19 @@ And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
 
+The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREPROCESS"window1"` (the book
+"ACUCOBOL-GT window syntax" of Visual COBOL 11.0, BKUIUIWNSY), is parsed: `DISPLAY WINDOW`, `DISPLAY LINE` and
+`DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME` in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG,
+BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED, POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and
+COLOR with COLOR given to the preprocessor before `ENDP` (BKUIUIWNSYS002, 004); of the directives for the
+preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused. The statements are refused when the program runs.
+The pages tell where a window is, that the later `ACCEPT` and `DISPLAY` with a position count from its corner, what
+`ERASE`, `REVERSED` and `POP-UP` with `CLOSE WINDOW` do, and that `BEFORE TIME` counts hundredths of a second until
+typing starts. They do not tell which characters draw lines, boxes and shadows ("the line-drawing set of the
+terminal", or "equivalent ASCII characters"), what becomes of text which goes past the edge of a window, or what is
+shown again when the window syntax starts and ends. Not checked yet: that the statements and `EXIT PROGRAM` are each
+alone on a line, the fixed format, and that there is no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
+
 ### The screen of GnuCOBOL
 
 With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with

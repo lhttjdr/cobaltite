@@ -820,6 +820,34 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     }
 }
 
+/// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
+/// (BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
+#[test]
+fn micro_focus_has_the_window_syntax_with_window1() {
+    let with = |set: &str, statements: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC X(8). 01 S PIC X(10). 01 N PIC 99.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        );
+        objections(&source, "MF")
+    };
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    for statements in [
+        "DISPLAY WINDOW AT LINE NUMBER 3 AT COLUMN NUMBER 5 SIZE 20 LINES 4 ERASE POP-UP AREA IS S.",
+        "DISPLAY WINDOW LINE 3 COL 5 BOXED SHADOW REVERSED BOTTOM LEFT TITLE IS 'T' WITH NO SCROLL WITH NO WRAP.",
+        "DISPLAY WINDOW FOREGROUND-COLOR IS 7 BACKGROUND-COLOUR 1 HIGHLIGHT.",
+        "DISPLAY LINE AT LINE 2 AT COL 1 SIZE 10 CENTERED TITLE IS A.",
+        "DISPLAY BOX AT LINE N AT COLUMN N SIZE 10 LINES 5 TOP RIGHT TITLE IS 'B'.",
+        "CLOSE WINDOW S.",
+        "ACCEPT A AT 0101 BEFORE TIME 500.",
+    ] {
+        assert_eq!(with(window1, statements), [""; 0], "{statements}");
+        assert_ne!(with("", statements), [""; 0], "{statements}");
+    }
+    // WITH COLOR needs COLOR given to the preprocessor (BKUIUIWNSYS003F003).
+    assert_eq!(with("$SET PREPROCESS(window1) COLOR ENDP\n", "DISPLAY WINDOW WITH COLOR 1031."), [""; 0]);
+}
+
 fn count(tree: &Rc<Tree>, name: &str) -> usize {
     usize::from(tree.name() == Some(name)) + tree.children().iter().map(|c| count(c, name)).sum::<usize>()
 }
