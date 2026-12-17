@@ -93,7 +93,8 @@ Open:
    migration guide are not in `reference/` (listed there as not found).
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
    has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
-   extend 9.0 to 10.2 themselves; RM/COBOL manuals before 12; the Japanese text of the Hitachi
+   extend 9.0 to 10.2 themselves; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
+   `reference/` has since 2026-12-18; the Japanese text of the Hitachi
    change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
