@@ -1,6 +1,6 @@
 id: lr141a
 page: 141 5.2.2 CODE-SET Clause (Sequential File and Report Writer Module)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-description
 also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
 name: code-name-1 | ALPHA1

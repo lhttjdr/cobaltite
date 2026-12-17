@@ -519,7 +519,7 @@ For Micro Focus, from its Language Reference:
   decimal point: in `COMP-X` if it is not negative, in `COMP` if it is. The parameter has to have the same
   description. So it is with addresses of 8 bytes as well: Visual COBOL and Enterprise Developer 4.0 to 11.0 have the sentence in HRLHLHPDF804 without a condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart. Visual COBOL and Enterprise Developer 3.0, Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 have no numeric literals there at all.
 - NetCOBOL has no numeric literal among the arguments of `CALL` (6.4.6 of its Language Reference, syntax
-  rule 8). COBOL2002 has constants only in `BY VALUE`, where a numeric one is 4 bytes in binary (16.3.2 of
+  rule 8, in V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2, p. 262, and V10.5, p. 264). COBOL2002 has constants only in `BY VALUE`, where a numeric one is 4 bytes in binary (16.3.2 of
   the 拡張仕様編, 17.1.3 of the ユーザーズガイド). Both are refused elsewhere.
 - `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
   system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays

@@ -1,6 +1,6 @@
 id: lr294a
 page: 294 6.4.17 EVALUATE Statement, on pages 294-295
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 # imperative-expression-1 and -2 are written for imperative-statement-1 and -2

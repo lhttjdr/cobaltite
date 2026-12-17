@@ -1,6 +1,6 @@
 id: lr559a
 page: 559 11.8.6.15 The USE Statement (Object-oriented Programming)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

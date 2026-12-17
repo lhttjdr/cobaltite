@@ -1,6 +1,6 @@
 id: lr269a
 page: 269 6.4.1 ACCEPT Statement (Nucleus), format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 also: special-names | CONSOLE IS MN1

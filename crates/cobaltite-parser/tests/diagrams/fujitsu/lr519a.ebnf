@@ -1,6 +1,6 @@
 id: lr519a
 page: 519 11.3.3.6 Class-Name
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

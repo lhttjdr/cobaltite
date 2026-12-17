@@ -1,6 +1,6 @@
 id: lr502a
 page: 502 10.5.1.2 START Statement (Relative File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 # the first operator, IS EQUAL TO, is drawn above the top of the brace and the last, IS <=, below its bottom; they are taken as alternatives of it

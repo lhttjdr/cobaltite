@@ -1,6 +1,6 @@
 id: lr92a
 page: 92 4.2.3.2 Function-name-2 Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: special-names
 template: {}.
 name: function-name-2 | SWITCH-1

@@ -1,6 +1,6 @@
 id: lr32a
 page: 32 1.4.5 Identifier
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 name: pointer-qualifier | DN9 ->

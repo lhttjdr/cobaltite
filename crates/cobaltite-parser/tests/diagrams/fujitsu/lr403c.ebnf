@@ -1,6 +1,6 @@
 id: lr403c
 page: 403 6.6.6 CAST-ALPHANUMERIC Function
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

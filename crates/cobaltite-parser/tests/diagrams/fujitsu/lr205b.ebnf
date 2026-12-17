@@ -1,6 +1,6 @@
 id: lr205b
 page: 205 5.5.18 REVERSE-VIDEO Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

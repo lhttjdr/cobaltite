@@ -1,6 +1,6 @@
 id: lr144b
 page: 144 5.2.9 LINAGE Clause (Sequential File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-description
 also: working-storage | 01 DN1 PIC 99. 01 DN2 PIC 99. 01 DN3 PIC 99. 01 DN4 PIC 99.
 note: the data names are unsigned integer items (syntax rule 1)

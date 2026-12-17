@@ -1,6 +1,6 @@
 id: lr553b
 page: 553 11.8.6.5 The EXIT Statement (Object-oriented Programming), format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

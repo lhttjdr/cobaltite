@@ -1,6 +1,6 @@
 id: lr287a
 page: 287 6.4.12 DISPLAY Statement (Nucleus)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 also: special-names | CONSOLE IS MN1

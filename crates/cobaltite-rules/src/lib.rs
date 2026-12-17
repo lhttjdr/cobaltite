@@ -336,7 +336,8 @@ pub enum NumericArguments {
     /// (16.3.2 of the 拡張仕様編, 17.1.3 of the ユーザーズガイド).
     Hitachi,
     /// NetCOBOL has no numeric literal among the arguments of CALL (6.4.6 of the Language
-    /// Reference, syntax rule 8).
+    /// Reference, syntax rule 8, of V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2,
+    /// p. 262, and V10.5, p. 264).
     Fujitsu,
 }
 

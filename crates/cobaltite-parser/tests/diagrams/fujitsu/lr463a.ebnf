@@ -1,6 +1,6 @@
 id: lr463a
 page: 463 8.6.5 DELETE Statement (Positioned)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: EXEC SQL DECLARE CUR1 CURSOR FOR SELECT C1 FROM T1 FOR UPDATE END-EXEC.
 template: EXEC SQL {} END-EXEC.

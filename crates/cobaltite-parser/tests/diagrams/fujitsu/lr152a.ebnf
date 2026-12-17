@@ -1,6 +1,6 @@
 id: lr152a
 page: 152 5.4 Data Description Entry, format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 G. 05 DN2 PIC X. 05 DN3 PIC X. {}
 name: renames-clause | RENAMES DN2

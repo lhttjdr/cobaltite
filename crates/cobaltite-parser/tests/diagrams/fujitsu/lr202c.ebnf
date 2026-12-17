@@ -1,6 +1,6 @@
 id: lr202c
 page: 202 5.5.14 LINE NUMBER Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

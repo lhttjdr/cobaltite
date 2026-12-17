@@ -1,6 +1,6 @@
 id: lr513a
 page: 513 11.3.3.1 Identifier, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

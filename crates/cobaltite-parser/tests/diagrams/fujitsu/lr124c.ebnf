@@ -1,6 +1,6 @@
 id: lr124c
 page: 124 4.3.1.22 PROCESSING CONTROL Clause (Presentation File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO GS-DSP1 {}.
 also: working-storage | 01 DN1 PIC X(8).

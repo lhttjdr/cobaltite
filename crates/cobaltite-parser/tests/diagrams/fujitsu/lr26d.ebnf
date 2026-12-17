@@ -1,6 +1,6 @@
 id: lr26d
 page: 26 1.4.1 Qualification, format 6
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN4. 05 DN3 PIC X.

@@ -1,6 +1,6 @@
 id: lr346b
 page: 346 6.4.37 RETURN Statement
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

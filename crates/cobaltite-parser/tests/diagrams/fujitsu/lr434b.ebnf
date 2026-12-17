@@ -1,6 +1,6 @@
 id: lr434b
 page: 434 7.2 REPLACE Statement, format 2, on page 435
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

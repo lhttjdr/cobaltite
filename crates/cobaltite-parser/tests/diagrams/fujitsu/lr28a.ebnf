@@ -1,6 +1,6 @@
 id: lr28a
 page: 28 1.4.2 Subscripting
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 G1. 05 DN1 PIC 9 OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE 1.

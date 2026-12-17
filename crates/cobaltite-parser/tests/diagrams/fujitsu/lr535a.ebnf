@@ -1,9 +1,8 @@
 id: lr535a
 page: 535 11.7.4 Data Description Entries, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 TN1 TYPEDEF PIC X. 01 DN3 USAGE POINTER. 01 G. 05 DN0 PIC X. {}
-also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8.
 name: redefines-clause | REDEFINES DN0
 name: typedef-clause | TYPEDEF
 name: based-on-clause | BASED ON DN3

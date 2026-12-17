@@ -1,6 +1,6 @@
 id: lr224b
 page: 224 5.7.10 VALUE Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

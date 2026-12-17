@@ -1,0 +1,30 @@
+id: lr139b
+page: 134 5.2 File Description Entry, format 2, of V10.2 (V10.5 p. 135)
+versions: 10.2-10.5
+place: data-division
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+name: block-contains-clause | BLOCK CONTAINS 2 RECORDS
+name: data-records-clause | DATA RECORD IS R1
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: label-records-clause | LABEL RECORDS ARE STANDARD
+name: record-clause | RECORD CONTAINS 1 CHARACTERS
+name: value-of-clause | VALUE OF DN1 IS "A"
+# FD is drawn without an underline; syntax rule 1 requires it, so it is written as a required word.
+note: each clause has a page of its own; here it is one form of it
+# no ENCODING clause: it came with V11.0 (5.2.5)
+---
+FD file-name-1
+[ block-contains-clause ]
+[ data-records-clause ]
+[ external-clause ]
+[ global-clause ]
+[ label-records-clause ]
+[ record-clause ]
+[ value-of-clause ] "."

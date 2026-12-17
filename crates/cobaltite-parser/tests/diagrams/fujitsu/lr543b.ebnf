@@ -1,6 +1,6 @@
 id: lr543b
 page: 543 11.8.2 PROCEDURE DIVISION Header, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

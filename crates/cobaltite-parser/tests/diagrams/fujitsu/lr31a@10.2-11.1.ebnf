@@ -1,6 +1,6 @@
 id: lr31a
-page: 31 1.4.4 Pointer, of V11.0 and V11.1
-versions: 11.0-11.1
+page: 31 1.4.4 Pointer, of V11.0 and V11.1 (V10.2 and V10.5 p. 30)
+versions: 10.2-11.1
 place: procedure
 template: MOVE {} TO ID1.
 name: ADDR-function | FUNCTION ADDR(ID1)

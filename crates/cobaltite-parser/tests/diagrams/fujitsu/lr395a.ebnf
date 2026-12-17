@@ -1,6 +1,6 @@
 id: lr395a
 page: 395 6.4.55 WRITE Statement (Relative and Indexed Files)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

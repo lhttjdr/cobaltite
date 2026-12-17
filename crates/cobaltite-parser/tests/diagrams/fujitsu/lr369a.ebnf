@@ -1,6 +1,6 @@
 id: lr369a
 page: 369 6.4.45 STRING Statement, format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

@@ -166,6 +166,17 @@ Known of NetCOBOL:
   `IS <>`, and the parentheses around a subscripted pointer before `->`, which V11.0 and V11.1
   draw without (1.4.4). The tests are the variants `@11.0` and `@11.0-11.1` of the Fujitsu
   diagrams in `crates/cobaltite-parser/tests/diagrams/fujitsu`.
+- The COBOL文法書 of V10.2 and V10.5, compared with the Language Reference V11.0 section by
+  section, are the same but for what V11.0 brought: `FOR ALPHANUMERIC`, `FOR NATIONAL`, more
+  than one alphabet-name, `SJIS`, `UTF8` and the UTF names in `ALPHABET` (p. 89 of both), the
+  `ENCODING` clause, `WITH FILLER` of `INITIALIZE`, format 4 of `READ` in 6.4.34 (which V10.2
+  has in 10.5.1.1, of the functions of Micro Focus, p. 474), `MOVE CONVERSION`, `ENCODING` of `COPY`, the `CONTROL` phrase of `ACCEPT` and `DISPLAY` of
+  chapter 10, the `CONTROL` clause of chapter 10 (which the screen entry of V10.2 names but no
+  section draws), and `FIRST` and `LAST` of `FETCH` (V10.5 has them for .NET only; the grammar
+  of embedded SQL has no version marks, so they are not reported); `RECURSIVE` and
+  `LOCAL-STORAGE` came with V10.4. Chapter 12, of .NET, is not in either. V10.5 differs from
+  V10.2 only in that `FETCH`. The tests are the variants `@10.2-10.5`, `@10.2-11.0` and
+  `@10.2-11.1`, and `before: flagged` in the specs of `ENCODING`.
 - V13.0 added parts of words in `COPY` and `REPLACE`, groups with items which are not
   numeric in `ADD` and `SUBTRACT CORRESPONDING`, a `TRAILING` phrase of `INSPECT`,
   integer and numeric functions as the source of `MOVE`, `LENGTH` wherever there can be an

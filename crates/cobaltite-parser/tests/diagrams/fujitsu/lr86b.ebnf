@@ -1,6 +1,6 @@
 id: lr86b
 page: 86 4.2.1 SOURCE-COMPUTER Paragraph
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

@@ -1,6 +1,6 @@
 id: lr288a
 page: 288 6.4.13 DISPLAY Statement (Screen Handling), on pages 288-289
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 name: data-name-1 | SN1

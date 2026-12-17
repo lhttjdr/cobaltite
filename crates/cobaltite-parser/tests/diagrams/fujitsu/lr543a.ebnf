@@ -1,6 +1,6 @@
 id: lr543a
 page: 543 11.8.1 Composition of the PROCEDURE DIVISION, format 3
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1.

@@ -1,0 +1,41 @@
+id: lr151a
+page: 145 5.4 data description entry, format 1, of V10.2 (V10.5 p. 146)
+versions: 10.2-10.5
+place: working-storage
+template: 01 TN1 TYPEDEF PIC X. 01 DN3 USAGE POINTER. 01 G. 05 DN0 PIC X. {}
+name: based-on-clause | BASED ON DN3
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: character-type-clause | MODE-1
+name: external-clause | EXTERNAL
+name: global-clause | GLOBAL
+name: justified-clause | JUSTIFIED
+name: occurs-clause | OCCURS 2
+name: picture-clause | PIC X
+name: printing-position-clause | PRINTING POSITION IS 1
+name: redefines-clause | REDEFINES DN0
+name: sign-clause | SIGN LEADING
+name: synchronized-clause | SYNCHRONIZED
+name: type-clause | TYPE TN1
+name: typedef-clause | TYPEDEF
+name: usage-clause | USAGE DISPLAY
+name: value-clause | VALUE "A"
+note: each clause has a page of its own; here it is one form of it; the order of the clauses is free but for REDEFINES and TYPEDEF (syntax rule 2)
+# no ENCODING clause: it came with V11.0 (5.4.4)
+---
+level-number [ data-name-1 | FILLER ]
+[ based-on-clause ]
+[ blank-when-zero-clause ]
+[ character-type-clause ]
+[ external-clause ]
+[ global-clause ]
+[ justified-clause ]
+[ occurs-clause ]
+[ picture-clause ]
+[ printing-position-clause ]
+[ redefines-clause ]
+[ sign-clause ]
+[ synchronized-clause ]
+[ type-clause ]
+[ typedef-clause ]
+[ usage-clause ]
+[ value-clause ] "."

@@ -1,6 +1,6 @@
 id: lr289a
 page: 289 6.4.14 DISPLAY Statement (Command Line Arguments and Environmental Variables), on pages 289-290
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 also: special-names | ENVIRONMENT-VALUE IS MN1

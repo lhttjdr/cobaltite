@@ -1,6 +1,6 @@
 id: lr105b
 page: 105 4.3.1 File-Control Paragraph, FILE-CONTROL entry for a presentation file
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-control
 name: select-clause | SELECT FN1
 name: access-mode-clause | ACCESS MODE IS SEQUENTIAL

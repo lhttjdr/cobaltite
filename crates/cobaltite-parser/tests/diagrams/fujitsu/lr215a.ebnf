@@ -1,6 +1,6 @@
 id: lr215a
 page: 215 5.7.1 COLUMN NUMBER Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

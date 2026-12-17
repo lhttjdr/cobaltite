@@ -1,6 +1,6 @@
 id: lr98a
 page: 98 4.2.3.7 CURRENCY SIGN Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: special-names
 template: {}.
 name: literal-1 | "$"

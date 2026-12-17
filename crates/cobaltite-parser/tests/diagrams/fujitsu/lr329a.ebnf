@@ -1,6 +1,6 @@
 id: lr329a
 page: 329 6.4.33 PERFORM Statement, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 # procedure-name-1 and imperative-statement-1 are both drawn optional; syntax rule 1 of the formats 1 to 4 (p. 330) asks for one of them, not both, so they are written as two branches

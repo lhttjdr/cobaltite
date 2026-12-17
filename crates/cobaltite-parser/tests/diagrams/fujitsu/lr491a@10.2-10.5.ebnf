@@ -1,0 +1,41 @@
+id: lr491a
+page: 469 10.3.3.1 ACCEPT Statement (Screen Operation), format 2, of V10.2 (V10.5 p. 471)
+versions: 10.2-10.5
+place: procedure
+template: {}.
+also: working-storage | 01 DN1 PIC X(10).
+# the second AT is drawn with identifier-4 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, pp. 470-471 of V10.2), so it is written as a choice
+# no COL, ESCAPE, AUTO-SKIP, BEEP, LENGTH-CHECK, EMPTY-CHECK, NO-ECHO, FOREGROUND-COLOUR, BACKGROUND-COLOUR: they came with V11.1
+# no CONTROL phrase: it came with V11.0 (10.3.3 of V11.0)
+---
+ACCEPT identifier-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | COLUMN [ NUMBER ] { identifier-3 | integer-2 } |}
+| AT { identifier-4 | integer-3 } ]
+[ FROM CRT ]
+[ MODE [ IS ] BLOCK ]
+[ WITH
+  { AUTO
+  | BELL
+  | BLINK
+  | FULL
+  | GRID
+  | { HIGHLIGHT | LOWLIGHT }
+  | LEFTLINE
+  | OVERLINE
+  | PROMPT [ [ CHARACTER ] [ IS ] { identifier-5 | literal-1 } ]
+  | REQUIRED
+  | REVERSE-VIDEO
+  | SECURE
+  | SIZE [ IS ] { identifier-6 | integer-4 }
+  | UNDERLINE
+  | FOREGROUND-COLOR [ IS ] integer-5
+  | BACKGROUND-COLOR [ IS ] integer-6
+  | LEFT-JUSTIFY
+  | RIGHT-JUSTIFY
+  | SPACE-FILL
+  | TRAILING-SIGN
+  | UPDATE
+  | ZERO-FILL } ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-ACCEPT ]

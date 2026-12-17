@@ -1,6 +1,6 @@
 id: lr273a
 page: 273 6.4.4 ADD Statement, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

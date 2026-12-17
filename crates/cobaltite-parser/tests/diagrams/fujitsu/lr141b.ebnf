@@ -1,6 +1,6 @@
 id: lr141b
 page: 141 5.2.3 CONTROL RECORDS Clause (Sequential File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-description
 select: SELECT FN1 ASSIGN TO "F1" FORMAT IS FMT1.
 also: working-storage | 01 FMT1 PIC X(8).

@@ -1,6 +1,6 @@
 id: lr555a
 page: 555 11.8.6.8 The INVOKE Statement (Object-oriented Programming)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

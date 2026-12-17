@@ -1,6 +1,6 @@
 id: lr357a
 page: 357 6.4.41 SORT Statement, on pages 357-358
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 also: special-names | ALPHABET ALPHA1 IS STANDARD-1

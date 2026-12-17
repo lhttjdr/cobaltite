@@ -1,6 +1,6 @@
 id: lr114a
 page: 114 4.3.1.3 ASSIGN Clause (Sequential File, Relative File, and Indexed File), format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-control
 template: SELECT FN1 {} ORGANIZATION IS RELATIVE.
 name: file-identifier-1 | F1

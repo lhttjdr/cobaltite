@@ -1,6 +1,6 @@
 id: lr132b
 page: 132 4.3.2.3 MULTIPLE FILE TAPE Clause (Sequential File and Report Writer)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

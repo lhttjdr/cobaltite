@@ -1,0 +1,32 @@
+id: lr494b
+page: 472 10.3.3.2 DISPLAY Statement (Screen Operation), format 2, of V10.2 (V10.5 p. 474)
+versions: 10.2-10.5
+place: procedure
+template: {}.
+also: working-storage | 01 DN1 PIC X(10).
+# UPON is drawn without underline (p. 472), the second AT and BLANK with it; without UPON the sentence is no other, so it is taken as required, IS as optional
+# the second AT is drawn with identifier-4 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, pp. 470-471 of V10.2), so it is written as a choice
+# the brace after DISPLAY closes with "}..." after the bracket of WITH (p. 472)
+# no COL, BEEP, FOREGROUND-COLOUR or BACKGROUND-COLOUR: they came with V11.1
+# no CONTROL phrase: it came with V11.0 (10.3.3 of V11.0)
+---
+DISPLAY
+{ { identifier-1 | literal-1 }
+  [ [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | COLUMN [ NUMBER ] { identifier-3 | integer-2 } |}
+  | AT { identifier-4 | integer-3 } ]
+  [ UPON { CRT | CRT-UNDER } ]
+  [ MODE [ IS ] BLOCK ]
+  [ WITH
+    { BELL
+    | BLINK
+    | GRID
+    | { HIGHLIGHT | LOWLIGHT }
+    | LEFTLINE
+    | OVERLINE
+    | REVERSE-VIDEO
+    | SIZE [ IS ] { identifier-5 | integer-4 }
+    | UNDERLINE
+    | FOREGROUND-COLOR [ IS ] integer-5
+    | BACKGROUND-COLOR [ IS ] integer-6
+    | BLANK { SCREEN | LINE } } ... ] } ...
+[ END-DISPLAY ]

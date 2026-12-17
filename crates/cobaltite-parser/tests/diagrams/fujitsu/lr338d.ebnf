@@ -1,8 +1,9 @@
 id: lr338d
 page: 338 6.4.34 READ Statement, format 4
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
+# V10.2 and V10.5 draw formats 1 to 3 alone in 6.4.34 (p. 318 of V10.2, p. 320 of V10.5), but this format in 10.5.1.1, READ of the functions of Micro Focus (p. 474 of V10.2)
 ---
 READ file-name-1 [ { NEXT | PREVIOUS } [ RECORD ] ]
 [ INTO identifier-1 ]

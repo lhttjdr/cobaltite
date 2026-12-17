@@ -1,6 +1,6 @@
 id: lr100a
 page: 100 4.2.3.11 PRINTING MODE Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: special-names
 template: {}.
 name: printing-mode-name-1 | PM1

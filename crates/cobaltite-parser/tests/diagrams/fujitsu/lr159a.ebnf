@@ -1,6 +1,7 @@
 id: lr159a
 page: 159 5.4.4 ENCODING Clause
 versions: 11.0-12.2
+before: flagged | V10.2 and V10.5 have no ENCODING clause: it is not in the data description entry (5.4, p. 145 of V10.2, p. 146 of V10.5) nor in 5.4.1 to 5.4.17
 place: working-storage
 template: 01 DN1 PIC X {}.
 also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8 ALPHABET ENC2 FOR NATIONAL IS UTF16.

@@ -1,0 +1,12 @@
+id: lr93b
+page: 89 4.2.3.4 ALPHABET Clause, of V10.2 and V10.5
+versions: 10.2-10.5
+place: special-names
+template: {}.
+name: function-name-1 | CODE-1
+# one alphabet-name, without FOR ALPHANUMERIC, FOR NATIONAL, SJIS, UTF8 or the UTF names of NATIONAL, which came with V11.0 (p. 96 of V11.0); no ASCII, which came with V11.1
+# IS is drawn without underline
+---
+ALPHABET alphabet-name-1 [ IS ]
+{ STANDARD-1 | STANDARD-2 | NATIVE | EBCDIC | function-name-1
+| { literal-1 [ { THROUGH | THRU } literal-2 | { ALSO literal-3 } ... ] } ... }

@@ -1,6 +1,6 @@
 id: lr191b
 page: 191 5.4.18 VALUE Clause, format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 DN1 PIC X. 88 CN1 {}.
 ---

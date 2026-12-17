@@ -1,6 +1,6 @@
 id: lr557a
 page: 557 11.8.6.11 The RAISE Statement (Object-oriented Programming)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

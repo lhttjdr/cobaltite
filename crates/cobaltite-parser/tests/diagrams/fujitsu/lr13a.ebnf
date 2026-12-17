@@ -1,6 +1,6 @@
 id: lr13a
 page: 13 1.2.3.3 Hexadecimal Nonnumeric Literal
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 name: hexadecimal-character-1 | 41

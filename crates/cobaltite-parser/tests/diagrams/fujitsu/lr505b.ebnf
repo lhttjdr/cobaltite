@@ -1,6 +1,6 @@
 id: lr505b
 page: 505 10.6.1.1 CALL Statement (Inter-program Communication), format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 # LINKAGE is drawn without underline (unlike format 1 of 6.4.6, page 275), so it is written as an optional word

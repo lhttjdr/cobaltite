@@ -1,6 +1,6 @@
 id: lr483b
 page: 483 10.3.1.1.1 CONSOLE IS CRT Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: special-names
 template: {}.
 ---

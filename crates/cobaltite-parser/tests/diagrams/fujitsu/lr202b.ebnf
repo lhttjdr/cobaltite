@@ -1,6 +1,6 @@
 id: lr202b
 page: 202 5.5.13 JUSTIFIED Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: screen
 template: 01 S1.
 template: 05 PIC X(2) USING ID1 {}.

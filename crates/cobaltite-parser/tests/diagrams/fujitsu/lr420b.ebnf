@@ -1,6 +1,6 @@
 id: lr420b
 page: 420 6.6.37 RANDOM Function
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---
