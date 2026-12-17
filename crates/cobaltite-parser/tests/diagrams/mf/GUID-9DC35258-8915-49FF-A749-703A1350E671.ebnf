@@ -1,0 +1,9 @@
+id: GUID-9DC35258-8915-49FF-A749-703A1350E671
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, cast-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+note: AS is not underlined, as no word of this reference is unless it is drawn so; nothing can stand for it, so it is taken as required. The text tells of an IF which makes a failing cast give null, and the drawing does not have it.
+---
+primary-expression AS type-specifier

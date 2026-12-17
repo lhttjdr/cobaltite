@@ -1,0 +1,8 @@
+id: GUID-BC58F069-A6EB-4CE5-9CCE-78228FE26CD8
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, await-expression-invoke
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+note: the box is marked NET: .NET COBOL only; an await expression of type void is written with INVOKE (the text).
+---
+INVOKE AWAIT my-expression

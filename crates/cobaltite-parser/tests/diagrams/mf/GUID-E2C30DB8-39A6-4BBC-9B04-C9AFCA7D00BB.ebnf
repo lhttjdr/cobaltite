@@ -1,0 +1,8 @@
+id: GUID-E2C30DB8-39A6-4BBC-9B04-C9AFCA7D00BB
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, Parenthesized-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+---
+"(" expression ")"

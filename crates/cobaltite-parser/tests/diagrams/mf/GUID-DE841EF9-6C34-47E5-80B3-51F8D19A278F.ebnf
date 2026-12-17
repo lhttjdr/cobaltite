@@ -1,0 +1,12 @@
+id: GUID-DE841EF9-6C34-47E5-80B3-51F8D19A278F
+page: GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF インデクサー, indexer-header
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: PROCEDURE DIVISION USING BY VALUE IX1 AS BINARY-LONG.
+template: END INDEXER.
+template: END CLASS C1.
+---
+INDEXER-ID type-specifier [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

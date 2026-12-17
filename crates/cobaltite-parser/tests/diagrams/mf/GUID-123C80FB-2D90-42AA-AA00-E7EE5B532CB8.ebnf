@@ -1,0 +1,11 @@
+id: GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8
+page: GUID-A70711D9-32FD-4C3E-A7FC-84676903700E コンストラクター, constructor-specification
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+---
+constructor-header [ local-data-item ... ] [ procedure-division-header ] [ chained-constructor ]
+[ statement-block ] END METHOD "."

@@ -1,0 +1,10 @@
+id: GUID-A29D74AC-6851-4133-ACCA-12DE6DE42414
+page: GUID-58D3B8D2-4415-4D18-A916-8D617296820B TRY 文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+TRY statement-block
+  [ CATCH { identifier | local-declaration } statement-block ] ...
+  [ FINALLY statement-block ]
+END-TRY

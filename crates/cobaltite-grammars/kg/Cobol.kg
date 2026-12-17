@@ -522,8 +522,8 @@ end
 private def methodBody =
     [environmentDivision]
     [ dataDivision
-    # [MF managed COBOL] Programs written for it leave out the header of the section,
-    # which the manual does not tell.
+    # [MF managed COBOL] The data items come right after the header, without the header of
+    # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764).
     | %only(MF) dataDivision : ( (localStorageSection : (recordDescriptionEntry)+) [linkageSection] )
     ]
     [ procedureDivision
@@ -597,7 +597,11 @@ def propertyDefinition = %only(MF FUJITSU)
         [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         propertyIdParagraph
     )
-    [dataDivision]
+    [ dataDivision
+    # [MF managed COBOL] Local data items without a header, as in a method (GUID-CECE5B23,
+    # GUID-C995F192).
+    | %only(MF) dataDivision : (localStorageSection : (recordDescriptionEntry)+)
+    ]
     # [MF] An indexer has the header of a procedure division, with the parameters of its accessors
     # (GUID-3148BD21); a property can have the words PROCEDURE DIVISION, not underlined, before
     # them (GUID-DC9A6B61).
@@ -615,8 +619,11 @@ def propertyDefinition = %only(MF FUJITSU)
 end
 
 def propertyIdParagraph =
-    ( 'PROPERTY-ID' | 'INDEXER-ID' ) [.]
-      [ (name | name : anyWord) (%not ('.' | '[')) ] [AS] typeName
+    ( 'PROPERTY-ID' [.] [ (name | name : anyWord) (%not ('.' | '[')) ]
+    # An indexer has no name: its type comes first (GUID-DE841EF9).
+    | 'INDEXER-ID' [.]
+    )
+      [AS] typeName
       signature
       ( [IS] modifier
       | attributeClause
@@ -1059,19 +1066,16 @@ def constraintsParagraph = %only(MF FUJITSU)
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
-# TODO: CLASS-ATTRIBUTES.
-
 def classAttributesParagraph = %only(MF FUJITSU)
     CLASS-ATTRIBUTES.
-    [attributeClause [.]]
+    # [MF] Clauses, as many as wanted, and a period after them (GUID-D063F048, GUID-7F66976D).
+    (attributeClause)* [.]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
-# TODO: ASSEMBLY-ATTRIBUTES.
-
 def assemblyAttributesParagraph = %only(MF FUJITSU)
     ASSEMBLY-ATTRIBUTES.
-    [attributeClause [.]]
+    (attributeClause)* [.]                 # The same as CLASS-ATTRIBUTES.
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
@@ -2444,7 +2448,8 @@ private def constantEntry_level78 =
     ( ( entryName   : justAName ) 
       # [MF managed COBOL] A constant field: a type, the value left out, STATIC, an access modifier
       # and attributes (GUID-AD6B1202).
-      [ %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.')) managedTypeName ]
+      [ %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL
+                         | 'ATTRIBUTE')) managedTypeName ]
       [%except(MF) globalClause]   # Micro Focus: HRLHLHPDF310IMG of Visual COBOL 8.0
       ( constantValueClause | %only(MF) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
       [ %only(MF) 'STATIC' ]
@@ -4485,7 +4490,9 @@ def addStatement =
       (identifier | literal)+
       # Micro Focus without TO too: "... TO" is boxed ANS85 OSVS in lrpdf807 of 3.0 and 4.0,
       # so it is of the standard of 1974; the rules of all versions sum the operands before GIVING.
-      ( to     : TO (identifier | literal) | %at GIVING )
+      # [MF] More than one operand after TO is JVM COBOL (GUID-44434CA3 of Visual COBOL 8.0 to 11.0);
+      # the Language Reference has one (HRLHLHPDF807IMG).
+      ( to     : TO (identifier | literal) [%except(ICONJVM) (%not GIVING) (identifier | literal)+] | %at GIVING )
       ( giving : GIVING (identifier [rounded])+ )
   end
 
@@ -7573,7 +7580,9 @@ end
 #    (x as type Customer)::Orders[1]
 def managedExpression =
     ( creation (memberAccess | index)*
-    | sizeOf: 'SIZE' OF identifier
+    # OF may be left out (GUID-59636E7F), but not before ERROR, which is [ON] SIZE ERROR where ERROR
+    # is not reserved. DISPLAY takes its SIZE phrase first.
+    | sizeOf: 'SIZE' (OF | (%not ERROR)) (identifier | literal)
     # [MF] NAME OF, AWAIT (NET), RUN of a delegate and METHOD of a method group (GUID-CF8F85BD).
     # NAME OF a member alone is a qualified data name.
     | nameOf: %only(MF) 'NAME' OF ( 'TYPE' managedTypeName [':' ++ ':' anyWord] | qualifiedWord ':' ++ ':' anyWord )
@@ -7585,8 +7594,12 @@ def managedExpression =
 end
 
 private def managedOperand =
-    ( managedBase (memberAccess | index)*
+    ( managedBase (memberAccess | index)+
+    # [MF] The arguments of a delegate, which may be named (GUID-23BEDA32): not a subscript.
+    # A bare word is not taken first as a managed base, which would leave the arguments behind.
+    | qualifiedDataName managedArguments
     | plainIdentifier [managedArguments]
+    | managedBase
     )
 end
 
@@ -7612,6 +7625,8 @@ private def creationStart =
     ( %only(MF) 'NEW' ( 'TYPE' anyWord | qualifiedWord ('(' | '[') | cobolWord ++ '.' ++ anyWord )
     | 'TYPE' ['OF'] qualifiedWord [typeArguments] ':' ++ ':'
     | 'TYPE' 'OF' cobolWord typeNameGoesOn
+    # [MF] AWAIT and RUN before an operand (GUID-CF8F85BD): not a name, which AWAIT may be.
+    | %only(MF) ('AWAIT' | 'RUN') (%not verb) anyWord
     )
 end
 
@@ -7909,7 +7924,10 @@ hiding def base =
     | neg  : %except(STDNUC2) '-'
     | %except(IBM ILE TANDEM ISO<2002) bNOT : B-NOT
     ]
-    atom
+    # [MF] unary-expression is recursive in the JVM COBOL reference: - - ID1 (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+    ( %only(MF>=22) %at ('+' | '-' | B-NOT) base
+    | atom
+    )
 end
 
 # TODO: Check sources for use of ZERO in this case.
@@ -8044,7 +8062,9 @@ end
 # relation operator. 
 # [MF managed COBOL]
 def instanceCondition =
-    identifier [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+    ( identifier %at ([IS] [NOT] 'INSTANCE')
+    | %only(MF>=22) arithmeticExpression   # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+    ) [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).

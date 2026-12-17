@@ -1,0 +1,17 @@
+id: GUID-EF801D78-D8FA-43CB-8B1E-D9B2DFE5D5EA
+page: GUID-C9A2889E-8B67-43C7-8B24-161FDE589F9A 制約段落, constraints-paragraph
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: METHOD-ID. M1 USING PAR1 STATIC.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+note: the drawing has no periods; the example of the page has one after CONSTRAINTS and one after each CONSTRAIN (constraints. constrain T implements type System.IComparable.), as HRLHLHPDF212IMG draws. The sentences put the paragraph in a generic method, as the example does.
+---
+CONSTRAINTS "."
+{ CONSTRAIN parameter-name
+    { IMPLEMENTS type-specifier | INHERITS type-specifier | NEWABLE | VALUETYPE | VALUE TYPE
+    | REFERENCE TYPE [ NEWABLE ] } ... "." } ...

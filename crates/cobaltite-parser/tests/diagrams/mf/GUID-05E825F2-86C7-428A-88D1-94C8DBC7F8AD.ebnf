@@ -1,0 +1,9 @@
+id: GUID-05E825F2-86C7-428A-88D1-94C8DBC7F8AD
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, non-parameterized-member-access
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+note: the slash is drawn for one of the two.
+---
+{ primary-expression | type-specifier } "::" member-name

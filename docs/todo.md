@@ -554,8 +554,7 @@ specifications in the output of the tests; until then those cells stay ◐. By t
 1. The procedure division, the statements from `ALTER` to `XML` (108).
 2. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-3. The 84 diagrams of the JVM COBOL reference.
-4. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+3. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL

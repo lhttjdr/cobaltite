@@ -1,0 +1,13 @@
+id: GUID-C995F192-7A7E-4364-A7FF-0F6CD635CD22
+page: GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF インデクサー, indexer-specification
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+---
+indexer-header [ local-data-item ... ] procedure-division-header
+[ GETTER [ access-modifier ] "." statement-block ]
+[ SETTER [ access-modifier ] "." statement-block ]
+END INDEXER "."
