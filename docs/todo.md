@@ -197,7 +197,12 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
 - Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
   paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
   `AT END`, `INVALID KEY`, `ON SIZE ERROR`, `ON EXCEPTION`, the conditions of `PERFORM UNTIL` and `VARYING`,
-  `GO TO DEPENDING ON`). Lines from copybooks count for the copybook, and for the program which copied
+  `GO TO DEPENDING ON`): C0 (statements) and C1 (branches), and C2 (conditions): each simple condition of a
+  combined one, `AND`, `OR`, `NOT`, abbreviated combined relations such as `A = 1 OR 2`, condition-names (one
+  condition, and with several values or `THRU` each value too), and each subject and object of `EVALUATE` with
+  `ALSO`, counted as true, false and not evaluated, as the order in which a dialect evaluates them decides which
+  are evaluated at all; MC/DC (whether each simple condition was shown to change the outcome alone) on top of C2.
+  JaCoCo itself counts only instructions and branches of the bytecode, so C2 and MC/DC go further. Lines from copybooks count for the copybook, and for the program which copied
   them. The counts of several runs and of several programs which call each other are added up. Reports: HTML
   with the source marked line by line, as JaCoCo has, an XML file which CI tools read (the format of
   JaCoCo, and Cobertura), and LCOV, which the VS Code extension shows in the editor. Not executed code
