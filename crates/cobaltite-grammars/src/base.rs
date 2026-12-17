@@ -453,29 +453,23 @@ pub fn define_cobol_base(b: &mut GrammarsBuilder, g: Gid) {
             }
         }),
     );
-    // Where a procedure division without its header can start; takes nothing. It follows another
-    // part of the program, so statements alone, as in a copybook, are not a program. In fixed and
-    // variable format it starts in area A, with the name of a paragraph or section or with
-    // DECLARATIVES, as the body has no header before its sentences there; so what a division
-    // before it could not take, in area B, is not tried as one.
+    // Where a procedure division without its header can be (HRLHLHPDF601): only if no division
+    // comes before it, so at the start of the source or after END PROGRAM of the program before
+    // it; takes nothing. A copybook is no program: its statements are copybookHoldingBehaviour.
     b.simple_rule(
         g,
         "procedureWithoutHeader",
         native("procedureWithoutHeader", |parse, _g| {
-            if !parse.accepted_program_text() {
+            if parse.is_matching(&["copybook"]) {
                 return false;
             }
-            loop {
-                let Some(d) = parse.peek() else { return false };
-                let Data::Token(token) = &d else {
-                    parse.skip();
-                    continue;
-                };
-                if !token.has_tag(Tag::PROGRAM_TEXT_AREA) || token.has_tag(Tag::COMMENT) || token.text().trim().is_empty() {
-                    parse.skip();
-                    continue;
-                }
-                return token.has_tag(Tag::FREE) || token.start().column() <= 11;
+            let words = parse.last_program_words();
+            let is = |w: &Rc<str>, text: &str| w.eq_ignore_ascii_case(text);
+            match words.as_slice() {
+                [] => true,
+                [.., end, program, period] if is(end, "END") && is(program, "PROGRAM") && is(period, ".") => true,
+                [.., end, program, _, period] => is(end, "END") && is(program, "PROGRAM") && is(period, "."),
+                _ => false,
             }
         }),
     );

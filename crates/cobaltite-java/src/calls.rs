@@ -68,6 +68,11 @@ pub(crate) struct World<'a> {
     /// Some program uses the special register.
     pub uses_return_code: bool,
     pub sharing: Sharing,
+    /// [MF] Some program uses Callback, entryCallback, the ExceptionManager or SortedCollection of
+    /// the class library, which call methods and programs: they can be entered from the runtime.
+    pub calls_back: bool,
+    /// [MF] Some program uses SortedCollection.
+    pub sorts: bool,
 }
 
 /// A parameter of a program.
@@ -79,10 +84,10 @@ pub(crate) struct Parameter {
     /// It is a `Cobol.Area`.
     pub is_area: bool,
     /// It is at the place of what the program is called with.
-    is_shared: bool,
-    size: usize,
+    pub is_shared: bool,
+    pub size: usize,
     /// The program can change it.
-    changes: bool,
+    pub changes: bool,
 }
 
 /// How to call a program.
@@ -119,6 +124,23 @@ impl<'a> World<'a> {
             // For GnuCOBOL RETURNING of a CALL can get the RETURN-CODE of the program.
             let gets_code = |b: &ir::Block| matches!(b.end, End::Call { returning: Some(Returning::Item(_)), .. });
             out.uses_return_code |= lowered.rules.passes_integers() && lowered.blocks.iter().any(gets_code);
+            for b in &lowered.blocks {
+                let set = b.operations.iter().filter_map(|(o, _)| match o {
+                    ir::Operation::SetClass { class, .. } => Some(class.as_str()),
+                    _ => None,
+                });
+                let sent = match &b.end {
+                    End::Invoke(i) => match &i.target {
+                        ir::Invoked::Class(c) => Some(c.as_str()),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                for class in set.chain(sent) {
+                    out.calls_back |= crate::objects::CALLING_BACK.contains(&class);
+                    out.sorts |= class == cobaltite_runtime::objects::SORTED;
+                }
+            }
         }
         out.all = all;
         let calls = |i: usize| -> BTreeSet<usize> {
@@ -236,6 +258,12 @@ impl<'a> Translator<'a> {
             || matches!(self.ir.unit, ir::Unit::Class { .. })
     }
 
+    /// Whether the class of a program which is not in another has the object which others call:
+    /// [MF] also for an entryCallback, with which the class library calls it (clentr08).
+    pub fn has_program_object(&self) -> bool {
+        self.program.parent.is_none() && matches!(self.ir.unit, ir::Unit::Program) && (self.is_called() || self.world.calls_back)
+    }
+
     pub fn calls_others(&self) -> bool {
         !self.world.reached[self.id].is_empty() || self.invokes()
     }
@@ -267,6 +295,18 @@ impl<'a> Translator<'a> {
         let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), false, true));
         let declaratives = self.declaratives.clone();
         Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect(), declaratives }
+    }
+
+    /// [MF] The programs which an entryCallback can call from this program, by their names in an
+    /// item, as a CALL finds them: a function of the name, for `Cobol.Objects.entries`.
+    pub(crate) fn entries(&self) -> String {
+        let named = match self.ir.rules.program_names.has_case() {
+            true => "name.trim()",
+            false => "Cobol.upperCase(name.trim())",
+        };
+        let programs: Vec<usize> = self.world.seen_from(self.id).into_iter().filter(|&i| matches!(self.world.all[i].1.unit, ir::Unit::Program)).collect();
+        let cases: String = programs.iter().map(|&i| format!("case {} -> {}; ", crate::texts::quoted(self.world.names[i].as_bytes()), self.object_of(i))).collect();
+        format!("name -> switch ({named}) {{ {cases}default -> null; }}")
     }
 
     /// The object of a program, as this one finds it.
@@ -693,7 +733,7 @@ impl<'a> Translator<'a> {
                 Some(Operand::Item(from)) => self.pass(id, p, from, &object)?,
                 Some(from) => {
                     let text = self.text(from, 1)?;
-                    self.give(id, p, a, text, &object)?
+                    self.give(id, p, &a.name, text, &object)?
                 }
                 None => match self.shared_storage(p, a)? {
                     // One whose address is used also knows the piece of storage, for that.
@@ -715,7 +755,15 @@ impl<'a> Translator<'a> {
                 copies.push(format!("Cobol.rootOf({object}.{})", p.name.as_ref().expect("a parameter which is used")));
             }
         }
+        // [MF] For "active" of a Callback or entryCallback.
+        let is_entered = self.world.calls_back && matches!(to.ir.unit, ir::Unit::Method(_) | ir::Unit::Program);
+        if is_entered {
+            self.method.line(format!("Cobol.Objects.running({object}, {object}.receiver());"));
+        }
         self.method.line(format!("{object}.run();"));
+        if is_entered {
+            self.method.line("Cobol.Objects.ranOut();");
+        }
         for c in copies {
             self.method.line(format!("{c}.forget();"));
         }
@@ -981,7 +1029,7 @@ impl<'a> Translator<'a> {
             return Ok(assigned(&format!("{object}.{name}"), &self.path(a)?));
         }
         let text = self.bytes_of(a)?;
-        self.give(id, p, a, text, object)
+        self.give(id, p, &a.name, text, object)
     }
 
     /// Gives the parameter what is BY VALUE. Its copy in `a` is of no use here.
@@ -994,11 +1042,11 @@ impl<'a> Translator<'a> {
             }
             Passing::Value(Operand::Item(from)) if there.is_none() && p.size == 1 && a.size == 1 => {
                 let text = self.bytes_of(from)?;
-                self.give(id, p, a, text, object)
+                self.give(id, p, &a.name, text, object)
             }
             Passing::Value(from @ (Operand::Text(_) | Operand::Figurative(_))) if there.is_none() && p.size == 1 => {
                 let text = self.text(from, 1)?;
-                self.give(id, p, a, text, object)
+                self.give(id, p, &a.name, text, object)
             }
             _ => self.no(format!("CALL with {} BY VALUE, which is not described as the parameter", a.name)),
         }
@@ -1030,14 +1078,14 @@ impl<'a> Translator<'a> {
     }
 
     /// Gives the parameter these characters.
-    fn give(&mut self, id: usize, p: &Parameter, a: &Place, text: Text, object: &str) -> Result<String> {
+    pub(crate) fn give(&mut self, id: usize, p: &Parameter, a: &str, text: Text, object: &str) -> Result<String> {
         let interfaces = self.interfaces.clone();
         let there = interfaces[id].program;
         let i = &there.items[p.item];
         let size = p.size;
         let cobol = i.name.as_deref().unwrap_or_default();
         if size > text.size {
-            return self.no(format!("CALL with {}, which is shorter than {cobol}", a.name));
+            return self.no(format!("CALL with {a}, which is shorter than {cobol}"));
         }
         let code = if size < text.size { format!("Cobol.part({}, {}, 1, {size})", text.code, text.size) } else { text.code };
         let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));

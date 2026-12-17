@@ -537,8 +537,8 @@ impl<'a> Translator<'a> {
         let header = match &self.ir.unit {
             // [MF] What other classes use.
             ir::Unit::Factory | ir::Unit::Object => self.part_header(),
-            ir::Unit::Method(_) => vec![format!("final class {} {{", self.class)],
-            _ => vec![format!("private class {} {{", self.class)],
+            ir::Unit::Method(_) => vec![format!("final class {}{} {{", self.class, self.entered())],
+            _ => vec![format!("private class {}{} {{", self.class, self.entered())],
         };
         lines.extend(header);
         lines.extend(without_gaps(body));
@@ -565,7 +565,7 @@ impl<'a> Translator<'a> {
         }
         let (uses_floats, uses_functions) = (uses("HexFloat"), uses("Functions."));
         comments::javadoc(about, "", &mut lines);
-        lines.push(format!("public class {} {{", self.class));
+        lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
         lines.push("}\n".into());
         notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));

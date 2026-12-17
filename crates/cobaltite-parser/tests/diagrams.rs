@@ -474,7 +474,10 @@ fn name_for(name: &str, spec: &str) -> String {
         "inline-declaration" => format!("IL{n}"),
         "type-specifier" => format!("TS{n}"),
         "value-expression" => "1".into(),
-        "procedure-pointer" => format!("PP{n}"),
+        "procedure-pointer" | "procedure-pointer-name" => format!("PP{n}"),
+        "monitor-pointer" => format!("MP{n}"),
+        "mutex-pointer" => format!("MX{n}"),
+        "semaphore-pointer" => format!("SP{n}"),
         // Managed code: the names of the examples of GUID-C8E7DF38.
         "delegate-instance" => format!("DEL{n}"),
         "method-group" => format!("METHOD SELF::MG{n}"),
@@ -541,6 +544,8 @@ fn name_for(name: &str, spec: &str) -> String {
         // Commands of the processors which format 1 of EXEC hands its text to (HRLHLHPDF905).
         // A category of INITIALIZE (HRLHLHPDF90B), and a class of INVOKE (HRLHLHPDF90D).
         "category-list" => "ALPHANUMERIC".into(),
+        // The SHARING phrase of OPEN (HRLHLHPDFA07).
+        "sharing-phrase" => "SHARING WITH NO OTHER".into(),
         "template" => format!("TPL{n}"),
         "cics-command" => "RETURN".into(),
         "dli-command" => "TERM".into(),
