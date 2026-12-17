@@ -2075,7 +2075,8 @@ fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, 
 /// elements as it is, of those of OrderedCollection.
 pub const ORDER_KEPT: &[&str] = &[
     "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
-    "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection",
+    "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize",
+    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection",
 ];
 
 /// [MF] The methods of a SequencedCollection which look for an element or a subcollection in
@@ -2149,6 +2150,249 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
         return Ok(false);
     }
     Ok(true)
+}
+
+/// [MF] What a SequencedCollection is, for the methods which make a new one of its species: an
+/// Array, or an OrderedCollection of that capacity, which is also the species of a
+/// SortedCollection: "Return OrderedCollection as the species of SortedCollections" (clsrtd0d).
+#[derive(Clone, Copy)]
+enum Species {
+    Array,
+    Ordered { capacity: usize, is_sorted: bool },
+}
+
+/// [MF] The names of the methods of a SequencedCollection which make a new collection of its
+/// species, and "replaceSubCollection", which `copies` executes.
+pub const COPYING: &[&str] = &[
+    "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "insertAllAfter",
+    "replaceSubCollection",
+];
+
+/// [MF] Makes a collection of this species with these elements, and gives it back.
+fn give_copy<H: Host>(h: &mut H, name: &str, species: Species, elements: Vec<Option<usize>>, capacity: usize, values: Option<Template>) -> Result<(), H::Error> {
+    let library = match species {
+        Species::Array => Library::Array { elements, values },
+        Species::Ordered { .. } => Library::Ordered { elements: elements.into_iter().map(|e| e.expect("an element of an OrderedCollection")).collect(), capacity, values, sorted: None },
+    };
+    let made = h.new_library(library, false);
+    h.give_object(name, Some(made))
+}
+
+/// [MF] The methods of Array, OrderedCollection and SortedCollection which make a new collection
+/// of the species of this one (clcoll0e, clcoll0f, clseqn04 to clseqn09, clseqn0l, clseqn0x,
+/// cldyar0c to cldyar0g, cldyar0q, clordc0c), and "replaceSubCollection" (clseqn0z), which
+/// changes this one: `elements` are those of this one, `None` where "atPut" did not store one
+/// of an Array. Where the pages are silent, they do what the class library of Personal COBOL
+/// for Windows 1.1 does: sequence.cbl for an Array, dynarray.cbl and ordrdcll.cbl for the
+/// others, and collectn.cbl. Gives back the new elements of this one, of "replaceSubCollection".
+fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the: &str, elements: &[Option<usize>], species: Species, values: Option<Template>) -> Result<Option<Vec<Option<usize>>>, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let len = elements.len();
+    let stored = || -> Result<Vec<usize>, H::Error> {
+        Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
+            format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+        })?)
+    };
+    let sequence = |h: &H, c: &H::Arg| -> Result<Vec<usize>, H::Error> {
+        match sequence_in(h, name, which, c, values)? {
+            Some(all) => Ok(all),
+            None => wrong(format!(
+                "not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come",
+                h.name_of(c)
+            )),
+        }
+    };
+    let is_ordered = matches!(species, Species::Ordered { .. });
+    if let Species::Ordered { is_sorted: true, .. } = species {
+        if is("copyWith") {
+            // "copyWith" of DynamicArrayedCollection makes a copy, which is a SortedCollection,
+            // and adds the element to it (dynarray.cbl of Personal COBOL 1.1).
+            return wrong(format!("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it"));
+        }
+        if is("replaceSubCollection") {
+            // That of SequencedCollection stores the elements with "atPut" (sequence.cbl of
+            // Personal COBOL 1.1): "Raise an exception as SortedCollections should not implement
+            // this method" (clsrtd05).
+            return raised("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends".into());
+        }
+    }
+    // What "copyEmptyWithSize" makes: an Array of that size, or an OrderedCollection of that
+    // capacity (collectn.cbl of Personal COBOL 1.1 sends "ofValues" to the species).
+    let empty = |n: usize| if is_ordered { Vec::new() } else { vec![None; n] };
+    if is("copyEmpty") || is("copyEmptyWithSize") {
+        // "Returns a new collection of the same species and size, and ready to store the same
+        // kind of elements as this collection" (clcoll0e); "However create it with a
+        // different size" (clcoll0f).
+        let n = match arguments {
+            [] if is("copyEmpty") => len,
+            [n] if is("copyEmptyWithSize") => h.size_in(name, n)?,
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("copyEmpty") { "no" } else { "one" })),
+        };
+        give_copy(h, name, species, empty(n), n, values)?;
+    } else if is("copyFromTo") {
+        // "Returns a new Sequenced collection which is a subset of this SequencedCollection
+        // determined by the indices fromIndex and toIndex" (clseqn05); "of the same species"
+        // (cldyar0c).
+        let [from, to] = arguments else { return wrong("the method \"copyFromTo\" has two parameters".into()) };
+        let range = range_in(h, name, the, from, to, len)?;
+        let all = stored()?;
+        let n = range.len();
+        give_copy(h, name, species, all[range].iter().map(|&e| Some(e)).collect(), n, values)?;
+    } else if is("copyReplace") {
+        // "Return a copy of the receiver with the elements between fromIndex and toIndex
+        // replaced by the contents of a collection" (clseqn06, cldyar0d).
+        let [from, to, c] = arguments else { return wrong("the method \"copyReplace\" has three parameters".into()) };
+        let range = range_in(h, name, the, from, to, len)?;
+        let all = stored()?;
+        let other = sequence(h, c)?;
+        let mut made: Vec<usize> = all[..range.start].to_vec();
+        made.extend(other);
+        made.extend(&all[range.end..]);
+        let n = made.len();
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("copyReplaceAll") {
+        // "Replaces all the occurrences of aCollection within this SequencedCollection with
+        // aCollection2 returning aNewCollection" (clseqn07, cldyar0e). That of
+        // SequencedCollection looks for the next occurrence after the last one; that of
+        // DynamicArrayedCollection from the position after where the last one begins, and
+        // then adds what is between them (sequence.cbl and dynarray.cbl of Personal COBOL 1.1).
+        let [c, c2] = arguments else { return wrong("the method \"copyReplaceAll\" has two parameters".into()) };
+        let all = stored()?;
+        let sub = sequence(h, c)?;
+        let by = sequence(h, c2)?;
+        if sub.is_empty() {
+            return wrong(format!("not supported: \"copyReplaceAll\" of {which} with {}, which is empty, as its page does not tell what it replaces then", h.name_of(c)));
+        }
+        let mut found = Vec::new();
+        let mut k = 0;
+        'at: while k + sub.len() <= all.len() {
+            for (n, &s) in sub.iter().enumerate() {
+                if !are_equal(h, name, Some(all[k + n]), Some(s))? {
+                    k += 1;
+                    continue 'at;
+                }
+            }
+            found.push(k);
+            k += if is_ordered { 1 } else { sub.len() };
+        }
+        if found.windows(2).any(|w| w[1] < w[0] + sub.len()) {
+            return wrong(format!(
+                "not supported: \"copyReplaceAll\" of {which} in which occurrences of {} overlap, as its page does not tell which it replaces (cldyar0e)",
+                h.name_of(c)
+            ));
+        }
+        let mut made = Vec::new();
+        let mut at = 0;
+        for &f in &found {
+            made.extend(&all[at..f]);
+            made.extend(&by);
+            at = f + sub.len();
+        }
+        made.extend(&all[at..]);
+        // dynarray.cbl makes it with twice the size of this one.
+        let n = if is_ordered { 2 * len } else { made.len() };
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("copyWith") {
+        // "Return a new collection which is a copy of this sequenced collection with the
+        // additional element anElement" (clseqn08, cldyar0f): of an OrderedCollection, a copy,
+        // of its capacity, to which it is added (dynarray.cbl of Personal COBOL 1.1).
+        let [e] = arguments else { return wrong("the method \"copyWith\" has one parameter".into()) };
+        let mut made = stored()?;
+        made.push(element_in(h, name, which, e, values)?);
+        let n = match species {
+            Species::Ordered { capacity, .. } => capacity,
+            Species::Array => made.len(),
+        };
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("copyWithOut") {
+        // "Return a new collection which is a copy of this sequenced collection without the
+        // elements that are equal to anElement" (clseqn09, cldyar0g); an OrderedCollection of
+        // the size of this one, by "copyEmpty" (dynarray.cbl of Personal COBOL 1.1).
+        let [e] = arguments else { return wrong("the method \"copyWithOut\" has one parameter".into()) };
+        let all = stored()?;
+        let o = element_in(h, name, which, e, values)?;
+        let mut made = Vec::new();
+        for &k in &all {
+            if !are_equal(h, name, Some(k), Some(o))? {
+                made.push(Some(k));
+            }
+        }
+        h.forget(o);
+        let n = if is_ordered { len } else { made.len() };
+        give_copy(h, name, species, made, n, values)?;
+    } else if is("reverse") {
+        // "Return a new collection which is of the same species as this sequenced collection,
+        // and with the same contents, but in reverse order" (clseqn0x, cldyar0q).
+        if !arguments.is_empty() {
+            return wrong("the method \"reverse\" has no parameters, but INVOKE has USING".into());
+        }
+        let mut made = stored()?;
+        made.reverse();
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), len, values)?;
+    } else if is("insertAllAfter") {
+        // "Return a new collection with the elements of aCollection inserted after the index
+        // position anIndex. If anIndex = zero then the elements are inserted at the beginning
+        // of the collection" (clseqn0l, clordc0c).
+        let [index, c] = arguments else { return wrong("the method \"insertAllAfter\" has two parameters".into()) };
+        let i = h.index_in(name, index)?;
+        let Some(at) = usize::try_from(i).ok().filter(|&k| k <= len) else {
+            return wrong(format!("not supported: \"insertAllAfter\" after {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+        };
+        let all = stored()?;
+        let other = sequence(h, c)?;
+        let mut made: Vec<usize> = all[..at].to_vec();
+        made.extend(other);
+        made.extend(&all[at..]);
+        let n = made.len();
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("concat") {
+        // "Return a new collection containing the elements of this collection concatenated
+        // with the elements of aCollection" (clseqn04): of the species of aCollection, to
+        // which it sends "insertAllAfter" with zero and this one (sequence.cbl of Personal
+        // COBOL 1.1), which a SortedCollection "should not implement" (clsrtd08).
+        let [c] = arguments else { return wrong("the method \"concat\" has one parameter".into()) };
+        let all = stored()?;
+        let kind = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
+            Some(Library::Array { .. }) => Some(Species::Array),
+            Some(Library::Ordered { sorted: None, capacity, .. }) => Some(Species::Ordered { capacity: *capacity, is_sorted: false }),
+            Some(Library::Ordered { sorted: Some(_), .. }) => None,
+            _ => return wrong(format!("not supported: \"concat\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c))),
+        };
+        let Some(kind) = kind else {
+            return raised("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given".into());
+        };
+        let mut made = all;
+        made.extend(sequence(h, c)?);
+        let n = made.len();
+        give_copy(h, name, kind, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("replaceSubCollection") {
+        // "Replace the contents of this collection between the indices toIndex and fromIndex
+        // with the contents of aCollection starting at fromSource" (clseqn0z). With fewer
+        // elements from fromSource than between the indices, sequence.cbl of Personal COBOL
+        // 1.1 raises exception 4, "Size of the replacement collection does not match size
+        // indicated by indices" (oocobol.err).
+        let [from, to, c, source] = arguments else { return wrong("the method \"replaceSubCollection\" has four parameters".into()) };
+        if let Some(Given { name: to, .. }) = &h.returning() {
+            return wrong(format!("the method \"replaceSubCollection\" gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        let range = range_in(h, name, the, from, to, len)?;
+        let other = sequence(h, c)?;
+        let s = h.index_in(name, source)?;
+        let Some(start) = usize::try_from(s).ok().filter(|&k| k >= 1) else {
+            return wrong(format!("not supported: \"replaceSubCollection\" from {}, which is {s}, as its page does not tell what it does then", h.name_of(source)));
+        };
+        if other.len() + 1 < start + range.len() {
+            return raised(format!("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of {} elements from {} of {}, which has {}", range.len(), start, h.name_of(c), other.len()));
+        }
+        let mut made = elements.to_vec();
+        for (n, k) in range.enumerate() {
+            made[k] = Some(other[start - 1 + n]);
+        }
+        return Ok(Some(made));
+    } else {
+        unreachable!("one of COPYING")
+    }
+    Ok(None)
 }
 
 /// [MF] "Replace all the occurrences of anElement between the indices fromIndex and toIndex with
@@ -2273,6 +2517,10 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
     } else if ["firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isatIdentity", "indexOfSubCollection"].iter().any(|m| is(m)) {
         let all = stored(name, &elements)?;
         look_up(h, name, arguments, "an Array", "the Array", &all, values)?;
+    } else if COPYING.iter().any(|m| is(m)) {
+        if let Some(made) = copies(h, name, arguments, "an Array", "the Array", &elements, Species::Array, values)? {
+            elements = made;
+        }
     } else if is("add") {
         // "Raise an exception as elements cannot be added to instances of
         // ArrayedCollection" (clarrd01).
@@ -2509,6 +2757,12 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         match is("addSubCollectionFirst") {
             true => drop(elements.splice(0..0, part)),
             false => elements.extend(part),
+        }
+    } else if COPYING.iter().any(|m| is(m)) {
+        let all: Vec<Option<usize>> = elements.iter().map(|&e| Some(e)).collect();
+        let species = Species::Ordered { capacity, is_sorted: sorted.is_some() };
+        if let Some(made) = copies(h, name, arguments, which, the, &all, species, values)? {
+            elements = made.into_iter().map(|e| e.expect("an element of an OrderedCollection")).collect();
         }
     } else if look_up(h, name, arguments, which, the, &elements, values)? {
         // Looked for an element or a subcollection.

@@ -1714,6 +1714,116 @@ fn micro_focus_remove_and_finalize() {
     }
 }
 
+/// [MF] Statements which make `var` an Array "ofValues" of COBOLComp5 with these elements.
+fn array_of(var: &str, keys: &[i32]) -> String {
+    let puts: String = keys.iter().enumerate().map(|(i, k)| format!("MOVE {} TO K\nMOVE {k} TO E\nINVOKE {var} \"atPut\" USING K E\n", i + 1)).collect();
+    format!("MOVE {} TO F\nINVOKE Array \"ofValues\" USING COBOLComp5 F RETURNING {var}\n{puts}", keys.len())
+}
+
+/// What `shown` displays of these elements.
+fn displayed(keys: &[i32]) -> String {
+    keys.iter().map(|k| format!("{k:+011}\n")).collect()
+}
+
+#[test]
+fn micro_focus_copies_of_sequenced_collections() {
+    let raises = ", so it raises an exception, which ends the run as no exception handler is registered";
+    // "Returns a new Sequenced collection which is a subset of this SequencedCollection determined
+    // by the indices fromIndex and toIndex" (clseqn05, cldyar0c); "with the elements between
+    // fromIndex and toIndex replaced by the contents of a collection" (clseqn06, cldyar0d);
+    // "Replaces all the occurrences of aCollection ... with aCollection2" (clseqn07, cldyar0e);
+    // "with the additional element anElement" (clseqn08, cldyar0f); "without the elements that
+    // are equal to anElement" (clseqn09, cldyar0g); "in reverse order" (clseqn0x, cldyar0q);
+    // "with the elements of aCollection inserted after the index position anIndex" (clseqn0l,
+    // clordc0c); "the elements of this collection concatenated with the elements of aCollection"
+    // (clseqn04).
+    let ordered = values_of("D", "OrderedCollection", &[5, 7, 5, 9, 5]);
+    let cases = [
+        ("MOVE 2 TO F\nMOVE 4 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S".to_string(), vec![7, 5, 9]),
+        (format!("{}MOVE 2 TO F\nMOVE 3 TO G\nINVOKE D \"copyReplace\" USING F G B RETURNING S", values_of("B", "OrderedCollection", &[1, 2])), vec![5, 1, 2, 9, 5]),
+        (format!("{}{}INVOKE D \"copyReplaceAll\" USING B T RETURNING S", values_of("B", "OrderedCollection", &[5, 9]), array_of("T", &[8])), vec![5, 7, 8, 5]),
+        ("MOVE 4 TO E\nINVOKE D \"copyWith\" USING E RETURNING S".to_string(), vec![5, 7, 5, 9, 5, 4]),
+        ("MOVE 5 TO E\nINVOKE D \"copyWithOut\" USING E RETURNING S".to_string(), vec![7, 9]),
+        ("INVOKE D \"reverse\" RETURNING S".to_string(), vec![5, 9, 5, 7, 5]),
+        (format!("{}MOVE 1 TO F\nINVOKE D \"insertAllAfter\" USING F B RETURNING S", array_of("B", &[1, 2])), vec![5, 1, 2, 7, 5, 9, 5]),
+        (format!("{}INVOKE D \"concat\" USING B RETURNING S", values_of("B", "OrderedCollection", &[1])), vec![5, 7, 5, 9, 5, 1]),
+        // "Replace the contents of this collection between the indices toIndex and fromIndex with
+        // the contents of aCollection starting at fromSource" (clseqn0z).
+        (format!("{}MOVE 1 TO F\nMOVE 2 TO G\nMOVE 2 TO K\nINVOKE D \"replaceSubCollection\" USING F G B K\nSET S TO D", array_of("B", &[1, 2, 3])), vec![2, 3, 5, 9, 5]),
+    ];
+    for (statements, keys) in cases {
+        let all = format!("{ordered}{statements}\n{}", shown("S"));
+        assert_eq!(mf_sequences(&all), displayed(&keys), "{statements}");
+    }
+    // The new collection is an OrderedCollection: "add" puts an element at its end; of the same
+    // capacity as the size of this one, "Returns a new collection of the same species and size"
+    // (clcoll0e); "However create it with a different size" (clcoll0f).
+    let grown = format!("{ordered}INVOKE D \"reverse\" RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", shown("S"));
+    assert_eq!(mf_sequences(&grown), displayed(&[5, 9, 5, 7, 5, 1]));
+    let empty = format!("{ordered}INVOKE D \"copyEmpty\" RETURNING S\nINVOKE S \"capacity\" RETURNING K\nDISPLAY K\nINVOKE S \"size\" RETURNING K\nDISPLAY K\nMOVE 3 TO F\nINVOKE D \"copyEmptyWithSize\" USING F RETURNING S\nINVOKE S \"capacity\" RETURNING K\nDISPLAY K");
+    assert_eq!(mf_sequences(&empty), displayed(&[5, 0, 3]));
+    // Of an Array, an Array, whose occurrences are looked for after the last one (sequence.cbl of
+    // Personal COBOL 1.1).
+    let array = array_of("D", &[5, 5, 5, 7]);
+    let cases = [
+        (format!("{}{}INVOKE D \"copyReplaceAll\" USING B T RETURNING S", array_of("B", &[5, 5]), array_of("T", &[1])), vec![1, 5, 7]),
+        ("MOVE 3 TO E\nINVOKE D \"copyWith\" USING E RETURNING S".to_string(), vec![5, 5, 5, 7, 3]),
+        ("INVOKE D \"reverse\" RETURNING S".to_string(), vec![7, 5, 5, 5]),
+        ("MOVE 2 TO F\nINVOKE D \"copyEmptyWithSize\" USING F RETURNING S\nMOVE 1 TO F\nMOVE 2 TO G\nMOVE 3 TO K\nINVOKE S \"replaceSubCollection\" USING F G D K".to_string(), vec![5, 7]),
+        // That of the species of aCollection, to which it sends "insertAllAfter" (sequence.cbl).
+        (format!("{}INVOKE D \"concat\" USING B RETURNING S\nMOVE 2 TO E\nINVOKE S \"add\" USING E", values_of("B", "OrderedCollection", &[1])), vec![5, 5, 5, 7, 1, 2]),
+    ];
+    for (statements, keys) in cases {
+        let all = format!("{array}{statements}\n{}", shown("S"));
+        assert_eq!(mf_sequences(&all), displayed(&keys), "{statements}");
+    }
+    // Of a SortedCollection, an OrderedCollection: "Return OrderedCollection as the species of
+    // SortedCollections" (clsrtd0d).
+    let sorted = format!("{}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
+    assert_eq!(mf_sequences(&sorted), displayed(&[5, 7, 1]));
+    let refusals = [
+        (
+            format!("{}INVOKE D \"copyWith\" USING E RETURNING S", values_of("D", "SortedCollection", &[5])),
+            "not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it".to_string(),
+        ),
+        (
+            format!("{}{}MOVE 1 TO F\nINVOKE D \"replaceSubCollection\" USING F F B F", values_of("D", "SortedCollection", &[5]), array_of("B", &[1])),
+            format!("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends{raises}"),
+        ),
+        (
+            format!("{}{}INVOKE D \"concat\" USING B RETURNING S", array_of("D", &[5]), values_of("B", "SortedCollection", &[1])),
+            format!("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given{raises}"),
+        ),
+        (
+            format!("{}MOVE 1 TO F\nMOVE 3 TO G\nMOVE 3 TO K\nINVOKE D \"replaceSubCollection\" USING F G D K", array_of("D", &[5, 7, 9, 4])),
+            format!("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of 3 elements from 3 of D, which has 4{raises}"),
+        ),
+        (
+            format!("{}{}INVOKE D \"copyReplaceAll\" USING B B RETURNING S", values_of("D", "OrderedCollection", &[5, 5, 5]), values_of("B", "OrderedCollection", &[5, 5])),
+            "not supported: \"copyReplaceAll\" of an OrderedCollection in which occurrences of B overlap, as its page does not tell which it replaces (cldyar0e)".to_string(),
+        ),
+        (
+            format!("{}INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"copyReplaceAll\" USING B B RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "not supported: \"copyReplaceAll\" of an OrderedCollection with B, which is empty, as its page does not tell what it replaces then".to_string(),
+        ),
+        (
+            format!("{}MOVE 3 TO F\nINVOKE D \"insertAllAfter\" USING F D RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "not supported: \"insertAllAfter\" after F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then".to_string(),
+        ),
+        (
+            format!("{}INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"concat\" USING B RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "not supported: \"concat\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come".to_string(),
+        ),
+        (
+            "MOVE 2 TO F\nINVOKE Array \"ofValues\" USING COBOLComp5 F RETURNING D\nINVOKE D \"reverse\" RETURNING S".to_string(),
+            "not supported: \"reverse\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string(),
+        ),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_sequences(&statements), expected, "{statements}");
+    }
+}
+
 #[test]
 fn micro_focus_hexadecimal_contents() {
     let run = |class: &str, text: &str, statements: &str| {

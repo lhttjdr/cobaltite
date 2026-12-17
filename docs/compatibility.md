@@ -1513,6 +1513,26 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   page tells what it does then, and a message to the collection while its elements get
   "finalize", as here they are all removed at first, while dynarray.cbl removes each after its
   "finalize".
+- The methods of an Array, an OrderedCollection and a SortedCollection which make a new
+  collection of their species, an Array or an OrderedCollection, as "Return OrderedCollection as
+  the species of SortedCollections" (clsrtd0d): `copyFromTo` (clseqn05, cldyar0c), `copyReplace`
+  (clseqn06, cldyar0d), `copyReplaceAll` (clseqn07, cldyar0e), `copyWith` (clseqn08, cldyar0f),
+  `copyWithOut` (clseqn09, cldyar0g), `reverse` (clseqn0x, cldyar0q), `insertAllAfter` of an
+  Array and an OrderedCollection (clseqn0l, clordc0c), `concat` (clseqn04), `copyEmpty` and
+  `copyEmptyWithSize` (clcoll0e, clcoll0f), and `replaceSubCollection` (clseqn0z), which changes
+  the collection. Where the pages are silent they do what the class library of Personal COBOL
+  for Windows 1.1 (1996) does: `concat` makes a collection of the species of its argument, to
+  which it sends `insertAllAfter` (sequence.cbl), so with a SortedCollection it raises the
+  exception of clsrtd08; `copyReplaceAll` of an Array looks for the next occurrence after the
+  last one (sequence.cbl); a new OrderedCollection has the capacity which dynarray.cbl gives it,
+  twice the size of the collection for `copyReplaceAll`; with fewer elements from fromSource
+  than between the indices `replaceSubCollection` raises exception 4, "Size of the replacement
+  collection does not match size indicated by indices" (sequence.cbl, oocobol.err), and of a
+  SortedCollection the exception of `atPut` (clsrtd05). Refused: `copyWith` of a
+  SortedCollection, which dynarray.cbl adds to a copy by its sort method, overlapping occurrences
+  for `copyReplaceAll` of an OrderedCollection, which dynarray.cbl looks for from the position
+  after the last one, an empty collection to replace, indices out of the bounds or in the other
+  order, and a collection which has no order as the argument.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
