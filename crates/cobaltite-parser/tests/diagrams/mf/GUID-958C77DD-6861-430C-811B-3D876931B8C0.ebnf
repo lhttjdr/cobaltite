@@ -1,0 +1,21 @@
+id: GUID-958C77DD-6861-430C-811B-3D876931B8C0
+page: HRLHLHPDF206 リポジトリ段落, the paragraph
+versions: 8.0-11.0
+note: the versions before 8.0 have other images on this page, not transcribed yet.
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF206
+---
+REPOSITORY "."
+  [ { class-specifier | interface-specifier | program-specifier | property-specifier
+    | <ISO2002 MF ENT: function-specifier> | <NET: delegate-specifier> | <NET: enum-specifier> } ... ]

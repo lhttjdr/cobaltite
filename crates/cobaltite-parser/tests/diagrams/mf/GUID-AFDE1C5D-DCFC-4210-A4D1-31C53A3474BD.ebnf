@@ -1,0 +1,20 @@
+id: GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD
+page: HRLHLHPDFX06 メソッド名段落
+versions: 5.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}.
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+icons: ISO2002 MF | the line of icons of HRLHLHPDFX06
+note: the drawing has no period; the paragraph ends with one. The box of the access modifiers is drawn inside the brackets, around the braces and the ellipsis.
+---
+METHOD-ID { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name [ AS literal-2 ] }
+  [ <NET JVM: SYNC> ]
+  [ [ IS ] { STATIC | <NET JVM: [ STATIC ] EXTENSION> } ]
+  [ [ IS ] <NET JVM: { PUBLIC | PRIVATE | PROTECTED | INTERNAL | INTERNAL PROTECTED | PROTECTED INTERNAL } ...> ]
+  [ { OVERRIDE | <NET JVM: REDEFINE> } ] [ [ IS ] { FINAL | <NET JVM: ABSTRACT> } ]
+  [ <NET JVM: FOR interface-name-1> ]
+  [ <NET JVM: attribute-clause> ]
+  [ <NET JVM: USING { parameter-name-1 } ...> ]

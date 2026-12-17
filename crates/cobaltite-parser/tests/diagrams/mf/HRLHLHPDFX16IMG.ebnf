@@ -1,0 +1,10 @@
+id: HRLHLHPDFX16IMG
+page: HRLHLHPDFX08 関数名段落, format 1
+versions: 5.0-11.0
+place: source
+template: {}
+template: PROCEDURE DIVISION.
+template: END FUNCTION F1.
+icons: ISO2002 | the line of icons of HRLHLHPDFX08
+---
+FUNCTION-ID "." user-function-name-1 [ AS literal-1 ] "."

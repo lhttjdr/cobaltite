@@ -2984,3 +2984,11 @@ fn object_computer_sequence_alone() {
         assert_eq!(objections(&source(clause), "MF"), [""; 0], "{clause}");
     }
 }
+
+/// The header of the identification division before FUNCTION-ID is that of the function, not
+/// a program of its own without PROGRAM-ID (HRLHLHPDZ118IMG).
+#[test]
+fn identification_header_of_a_function() {
+    let source = "$SET FLAG\"ISO2002\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. FUNCTION-ID. F1. END FUNCTION F1.\n";
+    assert_eq!(objections(source, "MF"), [""; 0]);
+}

@@ -1,0 +1,16 @@
+id: HRLHLHPDZ115IMG
+page: HRLHLHPDF101 翻訳群, interface-definition
+versions: 5.0-11.0
+place: source
+template: {}
+icons: ISO2002 MF | at the box of the whole format
+known: INTERFACE-ID . IF1 USING PAR1 . END INTERFACE IF1 . | FLAG"ISO2002" not flagged | USING is boxed NET and JVM in INTERFACEID2010IMG, and the grammar follows that page; this drawing has only the box of the whole format
+known: INTERFACE-ID . IF1 USING PAR1 PAR1 . END INTERFACE IF1 . | FLAG"ISO2002" not flagged | USING is boxed NET and JVM in INTERFACEID2010IMG, and the grammar follows that page; this drawing has only the box of the whole format
+---
+[ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+INTERFACE-ID "." interface-name-1 [ AS literal-1 ]
+  [ INHERITS [ FROM ] interface-name-2 ]
+  [ USING { parameter-name-1 } ... ] "."
+[ environment-division ]
+[ procedure-division ]
+END INTERFACE interface-name-1 "."
