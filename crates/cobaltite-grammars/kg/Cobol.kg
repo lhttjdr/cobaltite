@@ -239,9 +239,10 @@ private def typeStart =
     )
 end
 
-# [MF] A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0).
+# [MF] A comment entry after the program name, with PROGID-COMMENT, which makes PROGRAM-ID of its format 1 and
+# so takes away AS and the attributes of format 2 (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0).
 def commentEntryAfterProgramName =
-    %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) programIdComment
+    %only(PROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) programIdComment
 end
 
 def programIdParagraph =
@@ -250,8 +251,8 @@ def programIdParagraph =
     # [MF] A literal for the name: OSVS, VSC2 and MF (HRLHLHPDFX02).
     PROGRAM-ID [.] ( %except(ICONOSVS ICONVSC2 ICONMF) (%at alphanumericLiteral) programName | programName )
       [commentEntryAfterProgramName]
-      [%except(IBM ILE TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS literal]
-      [[IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
+      [%except(IBM ILE TANDEM ACU RM ISO<2002 MF NOPROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS literal]
+      [%except(MF NOPROGIDCOMMENT) [IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
       paragraphPeriod
       [commentEntryAfterProgramName]
 end

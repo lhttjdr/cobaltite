@@ -2039,8 +2039,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // their byte order changes nothing (HRCDRHCDIR8B).
         ("UNICODE", Some("PORTABLE")) => Effect::None,
         ("SPZERO", _) if is_plain => Refused("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"),
-        // The grammar takes a comment entry after the program name in any case (HRCDRHCDIR94; FLAG reports
-        // it, see `flags_of_micro_focus_on_comment_after_program_name` in the tests of cobaltite-parser).
+        // The grammar takes a comment entry after the program name with it, and AS and the attributes without
+        // it (HRCDRHCDIR94, HRLHLHPDFX02), see `WordDirectives` in cobaltite-grammars.
         ("PROGIDCOMMENT", _) if is_plain => Effect::None,
         ("ASSIGNPRINTER", _) => Refused("as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)"),
         ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
@@ -2686,7 +2686,7 @@ mod tests {
         refused("UNICODE\"UTF8\"", "");
         // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
         assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
-        // HRCDRHCDIR94: PROGID-COMMENT, a comment entry after the program name, which the grammar takes.
+        // HRCDRHCDIR94: PROGID-COMMENT, a comment entry after the program name, which the grammar does.
         assert_eq!(mf("PROGID-COMMENT NOPROGID-COMMENT"), [""; 0]);
         refused("PROGID-COMMENT\"1\"", "");
     }

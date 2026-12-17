@@ -2224,8 +2224,8 @@ fn sequential_advancing() {
 
 /// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): spaces in a
 /// numeric item end the program as other wrong characters do, and SPZERO itself is refused.
-/// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it and
-/// without it. XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
+/// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it (the
+/// parser reports it without, see `flags_of_micro_focus_on_comment_after_program_name`). XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
 /// (HRCDRHCDIR2O) is refused, as what it changes (HRLHLHDDGI01) is not done here.
 #[test]
 fn directive_pages() {
@@ -2239,8 +2239,8 @@ fn directive_pages() {
         let source = fixed(set, "01 A PIC X VALUE \"A\".", "    DISPLAY A").replace("PROGRAM-ID. T.", "PROGRAM-ID. T. THIS IS A COMMENT.");
         lowered_as(&source, SourceFormat::FIXED, None)
     };
-    for set in ["", "PROGID-COMMENT", "XOPEN", "XOPEN\"3\"", "UNICODE\"PORTABLE\""] {
-        assert_eq!(shown(commented(set)), "A\n", "{set}");
+    for set in ["", " XOPEN", " XOPEN\"3\"", " UNICODE\"PORTABLE\""] {
+        assert_eq!(shown(commented(&format!("PROGID-COMMENT{set}"))), "A\n", "{set}");
     }
-    assert!(commented("DG").unwrap_err()[0].contains("(HRLHLHDDGI01), is not done here"));
+    assert!(commented("PROGID-COMMENT DG").unwrap_err()[0].contains("(HRLHLHDDGI01), is not done here"));
 }

@@ -14,6 +14,7 @@
 //! `OSVS`, `DOSVS` and `VSC2` in a mark are Micro Focus with that directive set, and
 //! `VSC2<3` with `VSC2"1"` or `VSC2"2"`. They say that it has the syntax, in `%except`
 //! too: `%except(IBM MF OSVS)` is all but IBM and Micro Focus, which has it with OSVS.
+//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it.
 //! The words which such syntax needs are only reserved with these directives, and
 //! syntax which needs a word is only there where it is reserved: the notation of the
 //! Language Reference of Visual COBOL 8.0 (HRLHLHNOTN) says so.
@@ -73,9 +74,11 @@ pub struct Dialect {
 /// dialect (HRCDRHCDIR4E); ANS85 those of the standard of 1985 (HRCDRHCDIR18); both are on by
 /// default. OSVS, DOSVS and VSC2 reserve the words of OS/VS COBOL, DOS/VS COBOL and VS COBOL
 /// II, and are off by default (HRCDRHCDIR4Y, 8N, 76); so are COBOL370, ENTCOBOL, MVS, OS390,
-/// SAA, ISO2002, BS2000, XOPEN, MS and DG, with the columns C370, ENT, MVS, OS390, SAA, I2, BS, XO, MS and DG of
-/// the table (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K, 7E, 2O; 4H of Visual COBOL 8.0). The words of the standard of 1974 need
-/// no directive, as the table says. The level of MF only changes the words of Micro Focus itself
+/// SAA, ISO2002, BS2000, XOPEN and MS, with the columns C370, ENT, MVS, OS390, SAA, I2, BS, XO and MS of
+/// the table (HRCDRHCDIR8L, 9D, 8Y, 91, 97, 3V, 1K, 7E; 4H of Visual COBOL 8.0). DG reserves no words, as the
+/// chapter on Data General Interactive COBOL tells (HRLHLHDDGI01); the key of the table names no directive for
+/// its column DG. The words of the standard of 1974 need no
+/// directive, as the table says. The level of MF only changes the words of Micro Focus itself
 /// (HRCDRHCDIR4E), so those of the standards count at every level: at levels before 7 the table
 /// gives some words of the standard of 1985, such as BINARY, to ANS85 alone, and ANS85 is on by
 /// default and with DIALECT"MF" (HRCDRHCDIR18, B7). At the last level MF has them all anyway.
@@ -101,7 +104,6 @@ pub struct WordDirectives {
     pub xopen: bool,
     /// The level of MS, 1 or 2; IBM-MS and PC1 are MS"1" (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52).
     pub ms: Option<u8>,
-    pub dg: bool,
     /// PREPROCESS"window1", the window syntax of ACUCOBOL-GT (BKUIUIWNSYS002 of Visual COBOL 11.0).
     pub window1: bool,
     /// COLOR given to that preprocessor, before ENDP, which adds `WITH COLOR` and reserves COLOR
@@ -110,6 +112,10 @@ pub struct WordDirectives {
     /// PREPROCESS(PREXML), the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16 of Visual
     /// COBOL 11.0).
     pub prexml: bool,
+    /// PROGID-COMMENT, by which PROGRAM-ID is of its format 1, a comment entry after the program name, and not
+    /// of format 2, with the attributes (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0). The pages of
+    /// DIALECT all have NOPROGID-COMMENT.
+    pub progid_comment: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -273,10 +279,10 @@ impl WordDirectives {
         bs2000: false,
         xopen: false,
         ms: None,
-        dg: false,
         window1: false,
         window1_color: false,
         prexml: false,
+        progid_comment: false,
         mf_level: None,
         flag: None,
         flag_as: None,
@@ -349,6 +355,8 @@ impl WordDirectives {
                 ("VSC2", None) => self.vsc2 = Some(4),
                 ("VSC2", Some(level)) => self.vsc2 = level.parse().ok().filter(|l| (1..=4).contains(l)).or(self.vsc2),
                 ("NOVSC2", _) => self.vsc2 = None,
+                ("PROGID-COMMENT" | "PROGIDCOMMENT", _) => self.progid_comment = true,
+                ("NOPROGID-COMMENT" | "NOPROGIDCOMMENT", _) => self.progid_comment = false,
                 // Without a level COBOL370 is COBOL370"2", SAA SAA"2" (HRCDRHCDIR8L, 97).
                 ("COBOL370", None) => (self.cobol370, self.no_ans85) = (Some(2), false),
                 ("COBOL370", Some(level)) => {
@@ -384,8 +392,6 @@ impl WordDirectives {
                 ("MS", Some(level)) => self.ms = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.ms),
                 ("IBM-MS" | "PC1", _) => self.ms = Some(1),
                 ("NOMS" | "NOIBM-MS" | "NOPC1", _) => self.ms = None,
-                ("DG", _) => self.dg = true,
-                ("NODG", _) => self.dg = false,
                 ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
@@ -433,7 +439,7 @@ impl WordDirectives {
     }
 
     /// Whether the directives of other dialects reserve the word: OSVS, DOSVS, VSC2, COBOL370,
-    /// ENTCOBOL, MVS, OS390, SAA, ISO2002, BS2000, XOPEN, MS or DG. A line of their lists is the word, then the
+    /// ENTCOBOL, MVS, OS390, SAA, ISO2002, BS2000, XOPEN or MS. A line of their lists is the word, then the
     /// levels which reserve it, if the directive has levels.
     fn reserves_for_ibm(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
@@ -455,7 +461,6 @@ impl WordDirectives {
             || (self.bs2000 && listed(include_str!("../words/MF-BS2000.txt")))
             || (self.xopen && listed(include_str!("../words/MF-XOPEN.txt")))
             || self.ms.is_some_and(|level| at_level(include_str!("../words/MF-MS.txt"), level))
-            || (self.dg && listed(include_str!("../words/MF-DG.txt")))
             || (self.window1 && listed(include_str!("../words/MF-WINDOW1.txt")))
             || (self.window1_color && word.eq_ignore_ascii_case("COLOR"))
     }
@@ -1648,7 +1653,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1705,6 +1710,8 @@ impl Term {
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
+                "PROGIDCOMMENT" => d.word_directives.progid_comment.then_some(0),
+                "NOPROGIDCOMMENT" => (!d.word_directives.progid_comment).then_some(0),
                 _ => d.word_directives.vsc2,
             };
             let number = |v: &str| v.parse::<u8>().unwrap_or(0);
@@ -1745,6 +1752,12 @@ impl Term {
         }
         if *name == "PREXML" {
             return "PREPROCESS(PREXML)".to_string();
+        }
+        if *name == "PROGIDCOMMENT" {
+            return "PROGID-COMMENT".to_string();
+        }
+        if *name == "NOPROGIDCOMMENT" {
+            return "NOPROGID-COMMENT".to_string();
         }
         if levels.is_empty() {
             return name.to_string();
@@ -1796,14 +1809,14 @@ impl std::fmt::Display for WordDirectives {
         if let Some(l) = self.ms {
             set.push(format!("MS\"{l}\""));
         }
-        if self.dg {
-            set.push("DG".to_string());
-        }
         if self.window1 {
             set.push(format!("PREPROCESS\"window1\"{} ENDP", if self.window1_color { " COLOR" } else { "" }));
         }
         if self.prexml {
             set.push("PREPROCESS(PREXML) ENDP".to_string());
+        }
+        if self.progid_comment {
+            set.push("PROGID-COMMENT".to_string());
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
