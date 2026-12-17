@@ -142,6 +142,7 @@ declare void @cbl_set_object(ptr, ptr, i64, i32, ptr, i64, i32, i32)
 declare void @cbl_set_class(ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
 declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr, i64, ptr, i64, i32, i32)
+declare i64 @cbl_left_arguments(ptr, ptr, ptr)
 declare void @cbl_self(ptr, ptr, i64, ptr, i64)
 declare void @cbl_method_back(ptr)
 declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
@@ -3119,7 +3120,12 @@ impl<'a> Gen<'a> {
                 (cobaltite_native::objects::TO_OBJECT, a.ptr, a.len, self.text(&p.name))
             }
             Invoked::Class(c) => (cobaltite_native::objects::TO_CLASS, "null".to_string(), "0".to_string(), self.text(c)),
-            Invoked::Super => (cobaltite_native::objects::TO_SUPER, "null".to_string(), "0".to_string(), 0),
+            // With SELF, which "raiseException" passes to the exception handler.
+            Invoked::Super => {
+                let Unit::Method(cobaltite_ir::Method { myself: Some(myself), .. }) = &programs[self.program].unit else { unreachable!("SUPER is in a method, which has SELF") };
+                let a = self.place(myself);
+                (cobaltite_native::objects::TO_SUPER, a.ptr, a.len, self.text(&myself.name))
+            }
         };
         let (name, name_len, is_national, known) = match method {
             Operand::Text(bytes) => (self.bytes_global(bytes), bytes.len().to_string(), false, Some(String::from_utf8_lossy(bytes).to_string())),
@@ -3136,7 +3142,7 @@ impl<'a> Gen<'a> {
         let known = known.map(|k| k.trim_end_matches(' ').to_string());
         // What the methods of the class library get.
         let count = arguments.len();
-        let all = self.alloca(&format!("[{} x {{ ptr, i64, i32, i32 }}]", count.max(1)));
+        let all = self.alloca(&format!("[{} x {{ ptr, i64, i32, i32, i32 }}]", count.max(1)));
         for (i, a) in arguments.iter().enumerate() {
             let (ptr, len) = match a.passing {
                 Passing::Omitted => ("null".to_string(), "0".to_string()),
@@ -3147,9 +3153,15 @@ impl<'a> Gen<'a> {
             };
             let name = self.text(&a.place.name);
             let shape = cobaltite_runtime::objects::shape_of(&a.place.kind);
-            for (field, value) in [("ptr", ptr), ("i64", len), ("i32", name.to_string()), ("i32", shape.to_string())].into_iter().enumerate() {
+            let passing = match a.passing {
+                Passing::Omitted => cobaltite_native::objects::OMITTED,
+                Passing::Value(_) => cobaltite_native::objects::BY_VALUE,
+                Passing::Reference if a.is_copy => cobaltite_native::objects::BY_CONTENT,
+                Passing::Reference => cobaltite_native::objects::BY_REFERENCE,
+            };
+            for (field, value) in [("ptr", ptr), ("i64", len), ("i32", name.to_string()), ("i32", shape.to_string()), ("i32", passing.to_string())].into_iter().enumerate() {
                 let at = self.value();
-                self.line(format!("{at} = getelementptr [{} x {{ ptr, i64, i32, i32 }}], ptr {all}, i64 0, i64 {i}, i32 {field}", count.max(1)));
+                self.line(format!("{at} = getelementptr [{} x {{ ptr, i64, i32, i32, i32 }}], ptr {all}, i64 0, i64 {i}, i32 {field}", count.max(1)));
                 self.line(format!("store {} {}, ptr {at}", value.0, value.1));
             }
         }
@@ -3188,15 +3200,39 @@ impl<'a> Gen<'a> {
         }
         // The classes with a PROCEDURE DIVISION of their own.
         let classes: Vec<usize> = (0..programs.len()).filter(|&k| matches!(programs[k].unit, Unit::Class { initializes: true, .. })).collect();
+        // The methods and programs which "invoke" of a Callback or entryCallback, or an exception
+        // handler, calls with the addresses which the runtime gives.
+        let is_left = |k: &str| ["invoke", "raiseException", "raiseExceptionWithTextCollection"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        let lefts: Vec<usize> = match known.as_deref().is_none_or(is_left) {
+            true => (0..programs.len())
+                .filter(|&id| match &programs[id].unit {
+                    Unit::Method(_) => programs[id].rules.objects == Objects::MicroFocus,
+                    Unit::Program => true,
+                    _ => false,
+                })
+                .collect(),
+            false => Vec::new(),
+        };
         let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
         let initializing: Vec<String> = classes.iter().map(|_| self.label()).collect();
+        let calling: Vec<String> = lefts.iter().map(|_| self.label()).collect();
         let done = self.label();
         let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
+        arms.extend(lefts.iter().zip(&calling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::LEFT_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for (&id, label) in lefts.iter().zip(&calling) {
+            self.start(label);
+            let is_program = matches!(programs[id].unit, Unit::Program);
+            if is_program && programs[id].cics.is_some() {
+                self.fail(&format!("not supported in a compiled program yet: \"invoke\" of an entryCallback for {}, a program for CICS", programs[id].name));
+                continue;
+            }
+            self.call_found_to(id, is_program, is_program, CallArguments::Left, Some(&invoke.returning), &format!("b{}", invoke.then));
+        }
         for (&k, label) in classes.iter().zip(&initializing) {
             self.start(label);
-            self.call_found_to(k, false, false, &[], Some(&Returning::Nothing), &again);
+            self.call_found_to(k, false, false, CallArguments::Arguments(&[]), Some(&Returning::Nothing), &again);
         }
         for ((_, id, with_arguments), label) in cases.iter().zip(&labels) {
             self.start(label);
@@ -3209,11 +3245,12 @@ impl<'a> Gen<'a> {
     }
 
     fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
-        self.call_found_to(id, is_dynamic, by_name, arguments, returning, &format!("b{then}"));
+        self.call_found_to(id, is_dynamic, by_name, CallArguments::Arguments(arguments), returning, &format!("b{then}"));
     }
 
-    /// The same, going on at the label `then`.
-    fn call_found_to(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: &str) {
+    /// The same, going on at the label `then`, with the arguments of the program, or with the
+    /// addresses which the runtime gives.
+    fn call_found_to(&mut self, id: usize, is_dynamic: bool, by_name: bool, given: CallArguments, returning: Option<&Returning>, then: &str) {
         let programs = self.programs;
         let program = self.program;
         let callee = &programs[id];
@@ -3222,9 +3259,20 @@ impl<'a> Gen<'a> {
         if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) {
             return self.fail(&text);
         }
-        let arguments = self.cics_called(id, arguments);
-        let count = arguments.len();
-        let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+        let (arguments, count, ptrs, lens) = match given {
+            CallArguments::Arguments(arguments) => {
+                let arguments = self.cics_called(id, arguments);
+                let count = arguments.len();
+                let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+                (arguments, count.to_string(), ptrs, lens)
+            }
+            CallArguments::Left => {
+                let n = cobaltite_native::objects::LEFT_ARGUMENTS;
+                let (ptrs, lens) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")));
+                let count = self.call("i64", "cbl_left_arguments", &format!("ptr %ctx, ptr {ptrs}, ptr {lens}"));
+                (&[][..], count, ptrs, lens)
+            }
+        };
         for (i, a) in arguments.iter().enumerate() {
             let (ptr, mut len) = match &a.passing {
                 Passing::Omitted => ("null".to_string(), "0".to_string()),
@@ -3241,9 +3289,9 @@ impl<'a> Gen<'a> {
                 Err(text) => return self.fail(&text),
             }
             let (ps, ls) = (self.value(), self.value());
-            self.line(format!("{ps} = getelementptr [{} x ptr], ptr {ptrs}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {i}"));
             self.line(format!("store ptr {ptr}, ptr {ps}"));
-            self.line(format!("{ls} = getelementptr [{} x i64], ptr {lens}, i64 0, i64 {i}", count.max(1)));
+            self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
         }
         self.enter_program(id);
@@ -3606,10 +3654,18 @@ fn unit_meta(p: &Program) -> UnitMeta {
 }
 
 
+/// What a program which is called gets: the arguments of the CALL or INVOKE, or the addresses
+/// which the runtime gives, for the method of a Callback, the program of an entryCallback and
+/// an exception handler, see `cobaltite_native::objects::LEFT_CALL`.
+#[derive(Clone, Copy)]
+enum CallArguments<'x> {
+    Arguments(&'x [cobaltite_ir::Argument]),
+    Left,
+}
+
 /// [MF] Whether a compiled program executes the methods of this class of the class library: all
-/// but those which execute methods written in COBOL, Callback, entryCallback and SortedCollection,
-/// and the ExceptionManager, whose handlers are such methods.
+/// but SortedCollection, which sorts with methods written in COBOL.
 fn is_compiled_library(class: &str) -> bool {
-    use cobaltite_runtime::objects::{library_class, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
-    library_class(class).is_some() && ![CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED].contains(&class)
+    use cobaltite_runtime::objects::{library_class, SORTED};
+    library_class(class).is_some() && class != SORTED
 }
