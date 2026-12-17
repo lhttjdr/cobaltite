@@ -29,7 +29,7 @@ pub use loc_count::LOCCount;
 pub use program_area::ProgramArea;
 pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
 pub use replacing::{splits_word, Replacing};
-pub use source_characters::{Characters, SourceCharacters};
+pub use source_characters::{Characters, SourceCharacters, Tabs};
 pub use sql_comments::SqlComments;
 pub use source_format::SourceFormat;
 

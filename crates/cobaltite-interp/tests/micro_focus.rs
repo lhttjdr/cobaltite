@@ -2305,3 +2305,28 @@ fn declare_directive() {
     assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
     assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
 }
+
+/// SOURCETABSTOP (HRCDRHCDIRCE): a tab goes to the next stop, every 8 columns by default (that of
+/// the command line), which decides the areas in fixed format, and it is padded with spaces, also
+/// in a literal. NO-SOURCETABSTOP keeps it, x"09", which the page has it for.
+#[test]
+fn tab_stops() {
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = |set: &str, line: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
+    };
+    // Five spaces and a tab: with stops every 2 columns the star is in column 7, a comment line.
+    let star = "     \t* NOT A STATEMENT\n           DISPLAY \"A\"";
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", star), config(), None)), "A\n");
+    let parser = CobolParser::new(config()).unwrap();
+    assert!(!parser.parse_string(&source("", star)).valid);
+    assert!(!parser.parse_string(&source("SOURCETABSTOP\"8\"", star)).valid);
+    // In a literal: the tab is in column 22, the next stop of 8 is 24, of 2 it is 22.
+    let literal = "           DISPLAY \"A\tB\"";
+    assert_eq!(shown(lowered_with(&source("", literal), config(), None)), "A   B\n");
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", literal), config(), None)), "A B\n");
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", literal), config(), None)), "A\tB\n");
+    // With NO-SOURCETABSTOP a tab is one column: the star after five spaces and a tab is in column 7.
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
+}

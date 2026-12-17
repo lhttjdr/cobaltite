@@ -218,6 +218,12 @@ pub struct Settings {
     /// Whether the encoding of the source is not known, as it is not known whether the file began
     /// with a byte order mark.
     pub source_unknown: bool,
+    /// SOURCETABSTOP of Micro Focus: `Some(Some(n))` with stops every n columns, `Some(None)`
+    /// with NO-SOURCETABSTOP, `None` without either, which is "8". A tab is padded with spaces to
+    /// its stop, also in a literal, but with NO-SOURCETABSTOP, where it stays x"09" (HRCDRHCDIRCE).
+    /// The parser does that, see `Dialect::characters` in cobaltite-grammars; this only tells
+    /// whether `$SET` with it changes something.
+    pub tab_stop: Option<Option<u32>>,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
     /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
@@ -429,6 +435,7 @@ enum Effect {
     IgnoreExec(bool),
     SourceEncoding(Encoding),
     RuntimeEncoding(Encoding),
+    TabStop(Option<u32>),
     ReportLine(usize),
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
@@ -570,6 +577,7 @@ impl Settings {
             source_encoding: Encoding::Ansi,
             runtime_encoding: None,
             source_unknown: false,
+            tab_stop: None,
             report_line: 256,
             rm: None,
             sign_before_rm: None,
@@ -843,6 +851,7 @@ impl Settings {
             }
             Effect::SourceEncoding(encoding) => self.source_encoding = encoding,
             Effect::RuntimeEncoding(encoding) => self.runtime_encoding = Some(encoding),
+            Effect::TabStop(stop) => self.tab_stop = Some(stop),
             Effect::ReportLine(length) => self.report_line = length,
             Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
@@ -1787,6 +1796,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("RUNTIMEENCODING", Some("ANSI")) => Effect::RuntimeEncoding(Encoding::Ansi),
         ("RUNTIMEENCODING", Some("OEM")) => Effect::RuntimeEncoding(Encoding::Oem),
         ("RUNTIMEENCODING", Some("UTF8")) => Effect::RuntimeEncoding(Encoding::Utf),
+        // A number from 1 to 255 (HRCDRHCDIRCE).
+        ("SOURCETABSTOP", Some(n)) if n.parse::<u32>().is_ok_and(|n| (1..=255).contains(&n)) => Effect::TabStop(n.parse().ok()),
+        ("NOSOURCETABSTOP", _) if is_plain => Effect::TabStop(None),
         ("NOIGNOREEXEC", _) if is_plain => Effect::IgnoreExec(false),
         ("REPORTLINE", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::ReportLine(length.parse().unwrap_or(256)),
         // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
@@ -2744,6 +2756,13 @@ mod tests {
         assert!(refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF8\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF16\"".into()), Place::Outside), [""; 0]);
         assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF8\"".into()), Place::BeforeAll)[0].contains("can only be given outside it"));
+        // SOURCETABSTOP from 1 to 255, on the first line (HRCDRHCDIRCE).
+        assert_eq!(with(Dialect::MicroFocus, Line::Set("NO-SOURCETABSTOP".into())).tab_stop, Some(None));
+        assert_eq!(with(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"255\"".into())).tab_stop, Some(Some(255)));
+        for line in ["SOURCETABSTOP\"0\"", "SOURCETABSTOP\"256\""] {
+            assert!(!refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll).is_empty(), "{line}");
+        }
+        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"4\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,

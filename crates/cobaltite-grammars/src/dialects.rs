@@ -35,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -634,18 +634,20 @@ impl Dialect {
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
-    /// (GUID-4B78F3D5), and NOEOF-1A, the default on UNIX (GUID-F58A04C3), as the directives from outside
-    /// the source change them. Other dialects read the characters as they are.
+    /// (GUID-4B78F3D5), NOEOF-1A, the default on UNIX (GUID-F58A04C3), and SOURCETABSTOP"8", the default of
+    /// the command line (HRCDRHCDIRCE), as the directives from outside the source change them. Other
+    /// dialects read the characters as they are.
     pub fn characters(&self) -> Characters {
         if self.name != "MF" {
             return Characters::default();
         }
-        let first = Characters { ends_at_1a: false, null_escapes: true };
+        let first = Characters { ends_at_1a: false, null_escapes: true, tabs: Tabs::Stops(8) };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
-    /// which can be anywhere, or with NO before them.
+    /// which can be anywhere, or with NO before them, and with SOURCETABSTOP, which the options allow
+    /// only on the first line.
     pub fn characters_after(&self, directive: &Rc<Tree>, before: Characters) -> Characters {
         if self.name != "MF" {
             return before;
@@ -691,6 +693,8 @@ impl Dialect {
             .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
             .with_pipe_comments(self.has_pipe_comments())
             .with_pipe_directives(move |directive, before| self.pipe_comments_after(directive, before))
+            // Tabs are padded before, see [`Dialect::characters`].
+            .with_tabs_in_one_column(self.name == "MF")
     }
 
     /// Whether a line with `*` in the first column is a comment line after this directive,
@@ -1494,6 +1498,13 @@ fn characters_by(text: &str, before: Characters) -> Characters {
             ("NOEOF1A", _) => c.ends_at_1a = false,
             ("NULLESCAPE", _) => c.null_escapes = true,
             ("NONULLESCAPE", _) => c.null_escapes = false,
+            // From 1 to 255; others are refused by the options.
+            ("SOURCETABSTOP", Some(SetPart::Text(n) | SetPart::Parenthesized(n))) => {
+                if let Some(n) = n.trim().parse().ok().filter(|n| (1..=255).contains(n)) {
+                    c.tabs = Tabs::Stops(n);
+                }
+            }
+            ("NOSOURCETABSTOP", _) => c.tabs = Tabs::OneColumn,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
                     c = characters_by(directives, c);
