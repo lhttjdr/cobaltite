@@ -4,7 +4,7 @@
 
 `--dialect GC` または `--dialect ISO:1985` を指定した `cobaltite run` は、COBOL 85 の通信モジュールを実行します：`CD` 記述項、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT ... MESSAGE COUNT` です。それより後の規格にはありません。cobc 3.2 はこれらの文をコンパイルしますが、そこでは何もしないので、その動作には従いません。IBM のコンパイラにはなく、`--dialect IBM` では拒否します（エラーにします）。これは規則 `run.communication` です。
 
-Micro Focus は、デフォルトではない指令 `COMS85` を指定した場合だけこのモジュールを持ち、Visual COBOL 8.0 にはもうありません。`communication = "standard"` を持つ規則ファイルは、これを必要とするプログラムのためのものです。
+Micro Focus はレベル 12 まで（`--dialect MF:12` 以下、または規則の `syntax = "MF:12"`）このモジュールを持ちます。1974 年の規格の通信機能単位はつねにあり、指令 `COMS85` を付けると、1985 年の規格がそれに加えたもの、すなわち『言語リファレンス - 追加トピック』の通信機能単位の章が ANS85 と印したもの（Server Express 4.0 SP2 の atcomm、日本語；cyadir）も使えます：`I-O` の `CD`、`ENABLE` と `DISABLE` の `I-O TERMINAL`、`RECEIVE` の `WITH DATA` と `END-RECEIVE`、`SEND` の `REPLACING LINE`、`PURGE` です。この章は規格と同じことを述べているので、同じように実行します。Object COBOL 4.1 と Net Express 3.0 は通信をサポートすると述べています（lrpdf1）。それ以降のバージョンの序章はこれを省いていますが、レベル 12 の Server Express 4.0 SP2 にはまだこの章と `COMS85` があります。この章は、実行時にモジュールがどう働くかを『COBOL システムリファレンス』に任せていますが、その写しはここにありません。www.amc.rocketsoftware.co.jp の Server Express 4.0 SP2 のマニュアル（`srpubb.htm`、`srindx.htm`、`sxpubb.htm`：実行時の構成）にも、各バージョンのローカルのマニュアル（COMS85、"message control system"、通信管理システム で検索）にも、それ以上はありません。そこで標準と同じく、Cobaltite の通信管理システムがその代わりをします。 レベル 13 からは、コンパイラがこのモジュールをサポートしないので `COMS85` を拒否します（COBCH1895）。Visual COBOL 8.0 にはこの指令がもうありません。`communication = "standard"` を持つ規則ファイルは、これを必要とするほかのプログラムのためのものです。
 
 `CD` を持つプログラムには、メッセージを持つキューを管理するメッセージ制御システム（MCS）が必要です。ここではそれは Cobaltite の一部であり、クレート `cobaltite-mcs` です。
 

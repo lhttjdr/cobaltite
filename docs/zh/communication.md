@@ -4,7 +4,7 @@
 
 带 `--dialect GC` 或 `--dialect ISO:1985` 的 `cobaltite run` 执行 COBOL 85 的通信模块：`CD` 条目、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE` 和 `ACCEPT ... MESSAGE COUNT`。后来的标准没有它。cobc 3.2 能编译这些语句，但它们在那里什么也不做，所以这一点不予遵循。IBM 的编译器没有它们，对 `--dialect IBM` 它们被拒绝（报错）。这是规则 `run.communication`。
 
-Micro Focus 只有在使用指令 `COMS85` 时才有该模块，而该指令不是默认的，Visual COBOL 8.0 则不再有它。带 `communication = "standard"` 的规则文件用于需要它的程序。
+Micro Focus 到 12 级为止有该模块（`--dialect MF:12` 及更低，或规则中的 `syntax = "MF:12"`）：1974 年标准的通信模块总是有；加上指令 `COMS85` 时，还有 1985 年标准对它的补充，即《语言参考 - 附加主题》中该模块一章标为 ANS85 的部分（Server Express 4.0 SP2 的 atcomm，日文；cyadir）：`I-O` 的 `CD`、`ENABLE` 和 `DISABLE` 的 `I-O TERMINAL`、`RECEIVE` 的 `WITH DATA` 和 `END-RECEIVE`、`SEND` 的 `REPLACING LINE`，以及 `PURGE`。该章所述与标准相同，因此以同样方式执行。Object COBOL 4.1 和 Net Express 3.0 说明支持通信（lrpdf1）；之后版本的简介不再提它，但 12 级的 Server Express 4.0 SP2 仍有该章和 `COMS85`。该章把模块在运行时如何工作交给《COBOL 系统参考》，这里没有它的副本；www.amc.rocketsoftware.co.jp 上的 Server Express 4.0 SP2 手册（`srpubb.htm`、`srindx.htm`、`sxpubb.htm`：运行时配置）和本地各版本的手册（搜索了 COMS85、"message control system"、通信管理システム）都没有更多内容。因此由 Cobaltite 的消息控制系统代替它，与标准相同。 从 13 级起，`COMS85` 会被拒绝，因为编译器不支持该模块（COBCH1895），Visual COBOL 8.0 也不再有该指令。带 `communication = "standard"` 的规则文件用于需要它的其他程序。
 
 带 `CD` 的程序需要一个消息控制系统（MCS），它拥有存放消息的队列。这里它是 Cobaltite 的一部分，即 crate `cobaltite-mcs`。
 

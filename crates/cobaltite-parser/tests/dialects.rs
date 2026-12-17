@@ -2772,3 +2772,47 @@ fn micro_focus_by_the_other_diagrams() {
     assert_eq!(xml(&format!("{prexml}$SET NOPREPROCESS\n")), ["ORGANIZATION", "XD", "COUNT"]);
     assert!(xml(&format!("{prexml}$SET FLAG\"OSVS\" FLAGAS\"S\"\n")).contains(&"ORGANIZATION".to_string()));
 }
+
+/// The communication module of Micro Focus up to level 12, the syntax of the standard of 1974, and
+/// with COMS85 what the standard of 1985 added, which the chapter marks ANS85 (atcomm of Server
+/// Express 4.0 SP2). Later levels do not support it (COBCH1895).
+#[test]
+fn communication_of_micro_focus() {
+    let with = |dialect: &str, directives: &str, cds: &str, procedure: &str| {
+        let source = format!(
+            "{directives}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(8).\n\
+             COMMUNICATION SECTION.\n{cds}\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    let cds = "CD I FOR INPUT SYMBOLIC QUEUE IS IQ STATUS KEY IS ISTAT MESSAGE COUNT IS ICNT.\nCD O FOR OUTPUT STATUS KEY IS OSTAT.";
+    let of_1974 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE.\n\
+                   SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE. ENABLE INPUT I WITH KEY 'K'. DISABLE OUTPUT O KEY 'K'.";
+    for level in ["MF:12", "MF:10"] {
+        assert_eq!(with(level, "", cds, of_1974), [""; 0], "{level}");
+    }
+    for level in ["MF:13", "MF"] {
+        assert_eq!(with(level, "", cds, "CONTINUE."), ["COMMUNICATION"], "{level}");
+    }
+    let both = "CD B FOR I-O STATUS KEY IS BSTAT.";
+    for (cds, procedure, objected) in [
+        (both, "CONTINUE.", vec!["CD"]),
+        (cds, "PURGE O.", vec!["PURGE"]),
+        (cds, "RECEIVE I SEGMENT INTO X WITH DATA CONTINUE END-RECEIVE.", vec!["WITH", "END-RECEIVE"]),
+        (cds, "SEND O FROM X WITH EMI REPLACING LINE.", vec!["REPLACING"]),
+        (cds, "ENABLE I-O TERMINAL I KEY 'K'.", vec!["I-O"]),
+    ] {
+        assert_eq!(with("MF:12", "", cds, procedure), objected, "{procedure}");
+        assert_eq!(with("MF:12", "$SET COMS85\n", cds, procedure), [""; 0], "{procedure}");
+        assert_eq!(with("ISO:1985", "", cds, procedure), [""; 0], "{procedure}");
+    }
+    // FLAGSTD (HRCDRHCDIR3E) by the table of the Communication module of the standard of 1985.
+    let std = |levels: &str, procedure: &str| with("MF:12", &format!("$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\n"), cds, procedure);
+    let level1 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE. SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE.";
+    assert_eq!(std("H", "CONTINUE."), ["COMMUNICATION"]);
+    assert_eq!(std("H C1", level1), [""; 0]);
+    assert_eq!(std("H C1", "RECEIVE I SEGMENT INTO X."), ["SEGMENT"]);
+    assert_eq!(std("H C1", "ENABLE INPUT I WITH KEY 'K'."), ["ENABLE"]);
+    assert_eq!(std("H C2", "ENABLE INPUT I WITH KEY 'K'."), [""; 0]);
+    assert_eq!(std("H C2 O", "ENABLE INPUT I WITH KEY 'K'."), ["WITH"]);
+}

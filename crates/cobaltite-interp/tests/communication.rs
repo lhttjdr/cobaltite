@@ -27,13 +27,24 @@ const BOTH: &str = "CD B FOR I-O MESSAGE DATE IS BDATE MESSAGE TIME IS BTIME SYM
     END KEY IS BEND STATUS KEY IS BSTAT.\n";
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_with(source, cobaltite_semantics::Options::of(dialect))
+}
+
+/// With the rules of Micro Focus of the level in `syntax`, `MF:12`.
+fn micro_focus(syntax: &str, source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.syntax = Some(syntax.to_string());
+    lowered_with(source, cobaltite_semantics::Options { rules: rules.into(), ..Default::default() })
+}
+
+fn lowered_with(source: &str, options: cobaltite_semantics::Options) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(dialect));
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -48,11 +59,15 @@ fn program(cds: &str, procedure: &str) -> String {
 /// What it displays, and then why it ended early, if it did.
 fn outcome(source: &str, mcs: Option<&mut Local>, described: Option<&mut Described>) -> String {
     let programs = lowered(source, Dialect::GnuCobol).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    outcome_of(&programs, mcs, described)
+}
+
+fn outcome_of(programs: &[cobaltite_ir::Program], mcs: Option<&mut Local>, described: Option<&mut Described>) -> String {
     let mut out = Vec::new();
     let now = || cobaltite_runtime::functions::Now { hour: 7, ..cobaltite_interp::now() };
     let mcs = mcs.map(|m| m as &mut dyn Control);
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: true, mcs, described, terminal: None };
-    let result = run_in(&programs, world);
+    let result = run_in(programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
         Ok(_) => {}
@@ -155,6 +170,22 @@ fn what_the_area_is() {
     let text = program(cds, "DISPLAY IQ IR1 IQ1. MOVE 'hello' TO X. SEND O FROM X WITH EMI. DISPLAY C E. MOVE 'B' TO IQ1. RECEIVE I MESSAGE INTO X. DISPLAY X ISTAT.");
     let mut started = local(Some(Started::Queue(Names::from(["Q", "A", "", ""].map(String::from)))));
     assert_eq!(outcome(&text, Some(&mut started), None), "Q           Q           A           \n000\nhello   00\n");
+}
+
+/// Micro Focus up to level 12 has the module, with what the standard tells (atcomm of Server Express
+/// 4.0 SP2); later levels do not support it (COBCH1895).
+#[test]
+fn micro_focus_up_to_level_12() {
+    let text = program(IN, "MOVE 'Q' TO IQ. MOVE SPACES TO IQ1. RECEIVE I MESSAGE INTO X. DISPLAY X ISTAT.");
+    let mut mcs = local(None);
+    mcs.put(queue("A"), "T", vec![b"first".to_vec()], false).unwrap();
+    let programs = micro_focus("MF:12", &text).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(outcome_of(&programs, Some(&mut mcs), None), "first   00\n");
+    let no = "this compiler does not have the communication module of COBOL 85, by the rule run.communication";
+    for syntax in ["MF:13", "MF"] {
+        let errors = micro_focus(syntax, &text).map(|_| ()).unwrap_err();
+        assert!(!errors.is_empty() && errors.iter().all(|e| e == no), "{syntax}: {errors:?}");
+    }
 }
 
 #[test]
