@@ -353,6 +353,14 @@ const MF_LEVELS: &[(&str, u8)] = &[
     ("XMLGEN", 0b111110), ("XMLPARSE", 0b111110), ("XNIM", 0b000001),
 ];
 
+/// The directives of Micro Focus which came at a level between 13 and 19, whose lists of directives are not
+/// here, by the lists of changes: the name without hyphens, the first level, and why it is refused before.
+const MF_CAME_WITH: &[(&str, u32, &str)] = &[(
+    "NATIONAL",
+    18,
+    "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72)",
+)];
+
 /// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
 /// those of the pages of Visual COBOL 11.0, of level 24, which tell themselves what they do not support.
@@ -361,7 +369,12 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
     let find = |n: &str| MF_LEVELS.iter().find(|(each, _)| *each == n).map(|(_, bits)| *bits);
     let bits = find(&name).or_else(|| name.strip_prefix("NO").and_then(find))?;
     let has = |bit: u8| bits & (1 << bit) != 0;
-    match level_of_micro_focus(rules)? {
+    let level = level_of_micro_focus(rules)?;
+    let came = |n: &str| MF_CAME_WITH.iter().find(|(each, ..)| *each == n);
+    if let Some((_, from, why)) = came(&name).or_else(|| name.strip_prefix("NO").and_then(came)) {
+        return (level < *from).then_some(*why);
+    }
+    match level {
         0..=12 if !has(0) => Some(
             "which is no directive up to level 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir) do not have it",
         ),
@@ -3366,6 +3379,15 @@ mod tests {
         assert!(at("MF:12", "NOINITPTR")[0].contains("no directive up to level 12"));
         assert!(at("MF:16", "INITPTR")[0].contains("levels 13 to 19"));
         assert_eq!(at("MF:20", "NOINITPTR"), [""; 0]);
+        // NATIONAL, which allows numbers and edited items with USAGE NATIONAL, came with 2.3 Update 2, of level 18
+        // (Cumulative Changes 12.0, p. 72): known there, although the lists of levels 13 to 19 are not here, and
+        // from there answered as at the last level (where national items are refused, whatever it says).
+        for level in ["MF:12", "MF:17"] {
+            assert!(at(level, "NATIONAL\"2\"")[0].contains("2.3 Update 2"), "{level}");
+        }
+        for level in ["MF:18", "MF:19", "MF:20"] {
+            assert_eq!(at(level, "NATIONAL\"2\""), at("MF", "NATIONAL\"2\""), "{level}");
+        }
         // NOTRUNC is in all of them; MF is an older name of LANGLEVEL, which HRCDRHCDIR4E still allows.
         for level in ["MF:10", "MF:15", "MF:22"] {
             assert_eq!(at(level, "NOTRUNC"), [""; 0], "{level}");
