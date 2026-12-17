@@ -1,0 +1,20 @@
+id: GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942
+page: HRLHLHPDFC03 SET 文, 書き方 21 (データ設定)
+versions: 4.0-11.0
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons before format 21
+known: SET ID18 TO ID19 | FLAG"ANS74" flagged | which format of SET the sentence is of only the usages of its names tell (a pointer, procedure pointer, object reference, event, monitor, mutex or semaphore pointer, mnemonic name or .NET data item), and the same words are of another format of HRLHLHPDFC03 too; FLAG does not check the usages (todo.md)
+known: SET ID18 TO ID19 | FLAG"ANS85" flagged | the same
+known: SET ID18 TO ID19 | FLAG"COBOL370" flagged | the same
+known: SET ID18 TO ID19 | FLAG"OS390" flagged | the same
+known: SET ID18 TO ID19 | FLAG"ENTCOBOL" flagged | the same
+known: SET ID18 TO ID19 | FLAG"ISO2002" flagged | the same
+known: SET ID18 ID18 TO ID19 | FLAG"ANS74" flagged | the same
+known: SET ID18 ID18 TO ID19 | FLAG"ANS85" flagged | the same
+known: SET ID18 ID18 TO ID19 | FLAG"COBOL370" flagged | the same
+known: SET ID18 ID18 TO ID19 | FLAG"OS390" flagged | the same
+known: SET ID18 ID18 TO ID19 | FLAG"ENTCOBOL" flagged | the same
+known: SET ID18 ID18 TO ID19 | FLAG"ISO2002" flagged | the same
+---
+SET { identifier-18 } ... { TO | "=" } { identifier-19 | literal-3 | arithmetic-expression-3 }

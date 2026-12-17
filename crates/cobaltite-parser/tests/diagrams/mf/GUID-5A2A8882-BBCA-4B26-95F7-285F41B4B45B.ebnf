@@ -1,0 +1,9 @@
+id: GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B
+page: HRLHLHPDFC03 SET 文, 書き方 2 (条件設定)
+versions: 6.0-11.0
+place: procedure
+template: {}.
+icons: ANS85 | the line of icons before format 2
+---
+SET { condition-name-1 } ... TO { TRUE | <MF ENT ISO2002: FALSE> }
+  <MF JVM NET: [ { { condition-name-2 } ... TO { TRUE | FALSE } } ... ]>

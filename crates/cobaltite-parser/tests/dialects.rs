@@ -2384,6 +2384,17 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN K = 1 CONTINUE END-SEARCH."), [""; 0], "{f}");
         assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN 1 = K CONTINUE END-SEARCH."), each(f, &["MF"], &["1"]), "{f}");
         assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN A = K CONTINUE END-SEARCH."), each(f, &["MF"], &["A"]), "{f}");
+        // SET (HRLHLHPDFC03): the words which one format alone has carry its icons. ADDRESS OF,
+        // format 3, VSC2 (HRLHLHPDFC10IMG); ENTRY, format 8, MF (HRLHLHPDFC14IMG); LENGTH OF in
+        // parentheses after BY, format 5, ISO2002 MF (HRLHLHPDFC11IMG); =, SIZE and literals, formats
+        // 18 and 21, NET JVM (GUID-C49355E8, GUID-CAD90412).
+        let ws = "WORKING-STORAGE SECTION. 01 A PIC X.";
+        assert_eq!(program(f, "", ws, "SET P TO ADDRESS OF A."), each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["ADDRESS"]), "{f}");
+        assert_eq!(program(f, "", ws, "SET PP TO ENTRY \"X\"."), each(f, &["MF"], &["ENTRY"]), "{f}");
+        assert_eq!(program(f, "", ws, "SET P UP BY (LENGTH OF A)."), each(f, &["ISO2002", "MF"], &["("]), "{f}");
+        assert_eq!(program(f, "", ws, "SET A = B."), each(f, &["MF"], &["="]), "{f}");
+        assert_eq!(program(f, "", ws, "SET SIZE A TO 3."), each(f, &["MF"], &["SIZE"]), "{f}");
+        assert_eq!(program(f, "", ws, "SET A TO \"X\"."), each(f, &["MF"], &["\"X\""]), "{f}");
         // A procedure pointer: its usage and CALL are MF and COB370.
         let pointers = each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["PROCEDURE-POINTER", "PP"]);
         assert_eq!(program(f, "", pointer, "CALL PP."), pointers, "{f}");

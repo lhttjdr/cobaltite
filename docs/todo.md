@@ -498,6 +498,9 @@ no longer reserved is reported. Left out:
       `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`, `HRLHLHPDFC03IMG`).
     - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
       (lrpdfb10; `HRLHLHPDFB10IMG`).
+    - `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
+      (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
+      `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
     - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
       refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
       level 20 and later (`ENDMARKERID2010IMG`).
@@ -505,6 +508,15 @@ no longer reserved is reported. Left out:
     header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
     without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
     (`HRLHLHPDF330IMG@5.0-7.0`).
+- `FLAG` does not tell the formats of `SET` apart which only the usages of the names tell (HRLHLHPDFC03): a pointer
+  (formats 3 and 5, VSC2 and ISO2002 MF), a procedure pointer (8, MF), an object reference (9, ISO2002 MF), the pointers of
+  events, monitors, mutexes and semaphores (10 to 17, MF), a mnemonic name (1, ANS85) and .NET data (20, 21, NET JVM)
+  have the words of the formats of indexes and conditions (2, 6, 7), which have other icons. The marks of the grammar
+  only give the icons of the words which one format alone has (`ADDRESS OF`, `ENTRY`, `NULL`, the monitor
+  values, `=`, `SIZE`, `CONTENT`, literals and expressions). Like the split keys (`split_key_uses` in
+  `crates/cobaltite-grammars/src/dialects.rs`), the usages would come from the data division. Pinned by known lines
+  in `HRLHLHPDFC11IMG`, `HRLHLHPDFC14IMG`, `HRLHLHPDFC35IMG` (and their `@3.0` files), `HRLHLHPDFC36IMG`,
+  `HRLHLHPDFC37IMG`, `HRLHLHPDFC39IMG`, `HRLHLHPDFC41IMG` to `HRLHLHPDFC44IMG`, `GUID-7E83ECBD` and `GUID-CAD90412`.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a

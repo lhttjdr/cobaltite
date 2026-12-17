@@ -1,0 +1,41 @@
+id: GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A
+page: HRLHLHPDFC03 SET 文, 書き方 20 (CONDITION-VALUE 設定)
+versions: 3.0
+image: 3.0 | lrpdfc52
+# without =; the names are numbered identifier-15/16, condition-name-2/3 there, here as in 11.0; the whole format in a box of NET
+place: procedure
+template: {}.
+icons: NET | the box of NET around the format
+known: SET ID16 TO ID17 | FLAG"ANS74" flagged | which format of SET the sentence is of only the usages of its names tell (a pointer, procedure pointer, object reference, event, monitor, mutex or semaphore pointer, mnemonic name or .NET data item), and the same words are of another format of HRLHLHPDFC03 too; FLAG does not check the usages (todo.md)
+known: SET ID16 TO ID17 | FLAG"ANS85" flagged | the same
+known: SET ID16 TO ID17 | FLAG"COBOL370" flagged | the same
+known: SET ID16 TO ID17 | FLAG"OS390" flagged | the same
+known: SET ID16 TO ID17 | FLAG"ENTCOBOL" flagged | the same
+known: SET ID16 TO ID17 | FLAG"ISO2002" flagged | the same
+known: SET CN3 TO ID17 | FLAG"ANS74" flagged | the same
+known: SET CN3 TO ID17 | FLAG"ANS85" flagged | the same
+known: SET CN3 TO ID17 | FLAG"COBOL370" flagged | the same
+known: SET CN3 TO ID17 | FLAG"OS390" flagged | the same
+known: SET CN3 TO ID17 | FLAG"ENTCOBOL" flagged | the same
+known: SET CN3 TO ID17 | FLAG"ISO2002" flagged | the same
+known: SET ID16 CN3 TO ID17 | FLAG"ANS74" flagged | the same
+known: SET ID16 CN3 TO ID17 | FLAG"ANS85" flagged | the same
+known: SET ID16 CN3 TO ID17 | FLAG"COBOL370" flagged | the same
+known: SET ID16 CN3 TO ID17 | FLAG"OS390" flagged | the same
+known: SET ID16 CN3 TO ID17 | FLAG"ENTCOBOL" flagged | the same
+known: SET ID16 CN3 TO ID17 | FLAG"ISO2002" flagged | the same
+known: SET ID16 TO CN4 | FLAG"ANS74" flagged | the same
+known: SET ID16 TO CN4 | FLAG"ANS85" flagged | the same
+known: SET ID16 TO CN4 | FLAG"COBOL370" flagged | the same
+known: SET ID16 TO CN4 | FLAG"OS390" flagged | the same
+known: SET ID16 TO CN4 | FLAG"ENTCOBOL" flagged | the same
+known: SET ID16 TO CN4 | FLAG"ISO2002" flagged | the same
+known: SET ID16 TO TRUE | FLAG"ANS85" flagged | the same
+known: SET ID16 TO TRUE | FLAG"COBOL370" flagged | the same
+known: SET ID16 TO TRUE | FLAG"OS390" flagged | the same
+known: SET ID16 TO TRUE | FLAG"ENTCOBOL" flagged | the same
+known: SET ID16 TO TRUE | FLAG"ISO2002" flagged | the same
+known: SET ID16 TO FALSE | FLAG"ENTCOBOL" flagged | the same
+known: SET ID16 TO FALSE | FLAG"ISO2002" flagged | the same
+---
+SET { identifier-16 | condition-name-3 } ... TO { identifier-17 | condition-name-4 | TRUE | FALSE }

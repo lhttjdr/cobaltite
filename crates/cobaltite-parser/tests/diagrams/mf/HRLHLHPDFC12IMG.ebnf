@@ -1,0 +1,8 @@
+id: HRLHLHPDFC12IMG
+page: HRLHLHPDFC03 SET 文, 書き方 6 (指標割り当て)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc12
+place: procedure
+template: {}.
+---
+SET { index-name-1 | identifier-5 } ... TO { index-name-2 | identifier-6 | integer-2 }

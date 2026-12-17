@@ -1,0 +1,8 @@
+id: GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493
+page: HRLHLHPDFC03 SET 文, 書き方 22 (動的長)
+versions: 7.0-11.0
+place: procedure
+template: {}.
+icons: ENT MF NET JVM | the line of icons before format 22
+---
+<MF ENT: SET LENGTH OF identifier-21 TO { identifier-22 | integer-6 }>

@@ -1,0 +1,8 @@
+id: HRLHLHPDFC13IMG
+page: HRLHLHPDFC03 SET 文, 書き方 7 (指標算術)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc13
+place: procedure
+template: {}.
+---
+SET { index-name-3 } ... { UP | DOWN } BY { identifier-7 | integer-3 }

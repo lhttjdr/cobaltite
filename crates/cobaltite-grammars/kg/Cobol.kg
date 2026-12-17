@@ -6475,40 +6475,43 @@ end
 private def contentList = '(' (contentList | argument)+ ')' end
 
 # [MF managed COBOL] SET SIZE OF with a value for each dimension (GUID-C49355E8).
-def setSizes = %only(MF)
-    (sizeOf: ('SIZE' OF identifier)) (to: (TO | '=')) (sizeValue)+
+def setSizes = %only(MF ICONNET ICONJVM)
+    (sizeOf: ('SIZE' [OF] identifier)) (to: (TO | '=')) (sizeValue)+
   where private def sizeValue = (%not somethingFollowingAStatement) (identifier | integer) end
 end
 
 private def setOther =
     # There may be more than one group when setting switches and conditions.
     # [MF] More conditions, FALSE and LENGTH OF are Micro Focus (HRLHLHPDFC03 of Enterprise
-    # Developer 11.0).
+    # Developer 11.0). The icons of the boxes and lines of its formats are in the marks; which
+    # format a sentence is of when only the usage of its names tells (pointers, procedure pointers,
+    # object references, the pointers of events, monitors, mutexes and semaphores, mnemonic names,
+    # .NET data) is not known, see todo.md.
     ( (setTarget)+ (to: TO (on: ON | off: OFF | true: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM STDNUC2) TRUE | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) FALSE))
       (%at ((setTarget)+ TO))
     )*
 
-    ( %only(MF) (%at ('SIZE' OF identifier (TO | '=') (identifier | integer) (%not somethingFollowingAStatement) (identifier | integer))) setSizes
+    ( %only(MF) (%at ('SIZE' [OF] identifier (TO | '=') (identifier | integer) (%not somethingFollowingAStatement) (identifier | integer))) setSizes
     | (setTarget)+
-      ( to: (TO | %only(MF) '=') (
-          on:  ON                              # STD Format 3 (switch setting)
-        | off: OFF                             # STD Format 3 (switch setting)
+      ( to: (TO | %only(MF ICONNET ICONJVM) '=') (
+          on:  %except(ICONANS85) ON                           # STD Format 3 (switch setting)
+        | off: %except(ICONANS85) OFF                          # STD Format 3 (switch setting)
 
-        | true:  %except(STDNUC2) TRUE                          # STD Format 4 (condition setting)
+        | true:  %except(STDNUC2 ICONANS85) TRUE                          # STD Format 4 (condition setting)
         | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) FALSE                         # STD Format 4 (condition setting)
 
         # Was from "setFormatDataPointerAssignment"
-        | addressOf
+        | %except(ICONVSC2 ICONMF) addressOf    # [MF] Format 3 VSC2, format 4 ISO2002 MF (HRLHLHPDFC10IMG, C55IMG)
 
         # Was from "setFormatMonitorValue"
-        | %only(MF) formatMonitor:
+        | %only(MF ICONMF) formatMonitor:
             [NOT] (BROWSING | READING | WRITING)
             [CONVERTING FROM (BROWSING | WRITING)]
 
         # Was from "setFormatProcedurePointerAssignment"
-        | entry: %except(TANDEM RM ISO) ENTRY (identifier | literal)
-        | null: %except(ISO<2002) NULL
-        | null: %except(ISO) NULLS
+        | entry: %except(TANDEM RM ISO ICONMF) ENTRY (identifier | literal)
+        | null: %except(ISO<2002 ICONVSC2 ICONMF) NULL
+        | null: %except(ISO ICONVSC2 ICONMF) NULLS
 
         | figurativeConstant
         | creation (%not memberStart)          # [MF managed COBOL]
@@ -6520,9 +6523,9 @@ private def setOther =
         | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart | %only(MF) '&'))   # Otherwise it has to be an identifier.
         | identifier (%not moreArithmeticOp)
         | integer (%not (moreArithmeticOp | %only(MF) '&'))
-        | arithmeticExpression (%not (%only(MF) '&'))   # STD Format 1
-        | literal                              # [MF managed COBOL]
-        | %only(MF) content: ('(' (contentList | argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
+        | %except(ICONNET ICONJVM) arithmeticExpression (%not (%only(MF) '&'))   # [MF] Format 21: NET JVM (GUID-CAD90412)
+        | %except(ICONNET ICONJVM) literal                            # [MF managed COBOL]
+        | %only(MF ICONNET ICONJVM) content: ('(' (contentList | argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
         [objectView]                                     # [MF managed COBOL]
       )
@@ -6534,15 +6537,15 @@ private def setOther =
       # Was from "setFormatSemaphoreValue"
       # Issue #57: prefer to categorize identifiers as identifiers, rather than
       # catching them as integer constants.
-      ( up:   UP    BY (identifier | integer)
-      | down: DOWN  BY (identifier | integer)
+      ( up:   UP    BY (identifier | integer | %only(MF ICONISO2002 ICONMF) '(' lengthOf ')')
+      | down: DOWN  BY (identifier | integer | %only(MF ICONISO2002 ICONMF) '(' lengthOf ')')
       )
     )
 
   where private def setTarget =
-      ( addressOf
+      ( %except(ICONVSC2 ICONMF) addressOf
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
-      | %only(MF) ('CONTENT' | 'SIZE') OF identifier   # [MF managed COBOL]
+      | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
       )
