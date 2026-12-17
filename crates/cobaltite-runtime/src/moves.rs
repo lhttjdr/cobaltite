@@ -323,7 +323,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
             // Those which are not cut to their picture have one digit more, whatever fits.
             Style::MicroFocus if is_binary => {
                 let is_cut = matches!(n.repr, Repr::Binary | Repr::Integer { .. });
-                let width = n.digits as usize + !is_cut as usize;
+                let width = n.digits_shown(bytes.len()) as usize + !is_cut as usize;
                 let digits = format!("{value:0width$}");
                 digits[digits.len() - width..].into()
             }
