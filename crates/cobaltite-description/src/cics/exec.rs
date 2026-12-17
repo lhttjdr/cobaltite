@@ -54,6 +54,7 @@ pub struct State {
     /// The fields of the EIB which are not known.
     pub unknown: Vec<&'static str>,
     pub starts: Starts,
+    pub areas: storage::Areas,
 }
 
 impl State {
@@ -145,7 +146,7 @@ pub type Item<E> = <<E as Executes>::Parts as Parts>::Target;
 pub trait Executes {
     type Parts: Parts;
     /// Where bytes start in the storage of the run.
-    type At: Copy + Ord + Add<usize, Output = Self::At>;
+    type At: Copy + Ord + Add<usize, Output = Self::At> + From<usize> + Into<usize>;
 
     // -- what it has to give ---------------------------------------------------
 

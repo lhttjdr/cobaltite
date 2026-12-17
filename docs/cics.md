@@ -49,7 +49,9 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
 | `retrieve` | what each `RETRIEVE` of the first task gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
 | `transactions` | the program of each transaction which `START` starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
-| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"` |
+| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
+| `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
+| `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -87,15 +89,17 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA`, `SET` or `TOKEN` |
-| `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ |
+| `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
-| `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task is executed after this one if `transactions` has its program and it is among the sources |
+| `START`, `RETRIEVE` | ✔ also `START CHANNEL` and `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
+| `CANCEL` | ✔ `REQID` of `START`, not `SYSID` |
+| `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
-| `ADDRESS` | ✔ `COMMAREA` and `EIB`, not `ACEE`, `CWA`, `TCTUA` and `TWA` |
+| `ADDRESS` | ✔ not `ACEE` |
 | `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: not `FROMCCSID`, `FROMCODEPAGE`, `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `CCSID` and `PREPEND` |
-| `CANCEL`, `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
+| `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
 refuses `EXEC CICS`.
@@ -127,6 +131,21 @@ refuses `EXEC CICS`.
   With `TERMID` its `RECEIVE` gets the next `input`; without it `SEND` and `RECEIVE` are refused. `SYNCPOINT ROLLBACK`
   drops what `START PROTECT` started before it. The end of a task is a sync point. An abend which is not handled ends
   the run, and with it the tasks which were still to come.
+- `CANCEL REQID` drops a task which `START` started, as if there was no `START`; one which was only written is cancelled
+  by writing `CANCEL` too. `NOTFND` if no `START` has the `REQID` any more. It is refused without `REQID`, which is for
+  `POST`; for a `START PROTECT` which is not committed yet, as the API reference only says that `CANCEL` cancels it once
+  it is; and if more than one `START` has the `REQID`, which the API reference says should be unique.
+- `LOAD` gives a copy of what `load` of the description has for the program, and the next `LOAD` of it in the task
+  the same copy. Without `HOLD` it is released when the task ends, and with `HOLD` the next task gets it as it was
+  then. `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5. `LOAD` of a program
+  among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose first bit depends
+  on the `AMODE` of what is loaded.
+- `SET` of `READQ TS`, `READQ TD` and `RETRIEVE` gives storage of CICS with the data. That of `READQ TS` is gone at
+  the next `READQ TS` ("valid until the next READQ TS command"), and that of `READQ TD` at the next command for a
+  transient data queue ("retained until another transient data command is executed"), so that a program which uses it
+  then fails; that of `RETRIEVE` stays until the task ends, as the API reference does not say until when. `LENGTH`
+  gets the length; it is needed with `READQ TS` and `RETRIEVE`, and refused with `READQ TD`, for which the API
+  reference only tells what `LENGTH` is with `INTO`. `SET` of the commands for files is not done yet.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
@@ -136,6 +155,12 @@ refuses `EXEC CICS`.
   rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
   for which there might not be room is refused, as the limits of the storage of CICS are not known, and so is
   `FREEMAIN` of storage which was given back already.
+- `ADDRESS CWA` gives `CWALENG` bytes of `assign`, which are zeros at first ("initially set to binary zeros", `WRKAREA` of
+  the system initialization parameters) and are kept from one task to the next, as the CWA is there as long as CICS is.
+  `ADDRESS TWA` gives `TWALENG` bytes, which are zeros for each task ("initialized to binary zeroes", "Transaction work
+  area (TWA)"). `ADDRESS TCTUA` gives `tctua` of the description, as no page of CICS says what the TCTUA has at first; a
+  task which `START` started without `TERMID` has none, and with `TERMID` it is refused, as the description only has
+  that of the first task. A length of 0 gives "the null value, X'FF000000'" of the API reference.
 - `RESP2` is what the API reference has for the condition.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
@@ -166,10 +191,10 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-  `TOKEN`, `SET`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
-  conversion of containers, `ADDRESS ACEE`, `CWA`, `TCTUA` and `TWA`, and the options of `ASSIGN` for the screen; and
-  commands such as `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 48 forms are executed here. [todo.md](todo.md) has this.
+  `TOKEN`, `SET` of the commands for files, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
+  commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 

@@ -3,7 +3,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::{Decimal, Kind};
 
-use super::{has, option, raised, wrong, Control, Done, Executes, Store, Tasks};
+use super::{has, option, raised, wrong, Control, Done, Executes, Storage, Store, Tasks};
 use crate::cics::{Entered, Input};
 use crate::executing::Problem;
 use crate::{given, ItemName, Value as Given};
@@ -119,11 +119,15 @@ pub trait Terminal: Executes {
             }
         };
         let texts = [("RTRANSID", &r.transaction, 4), ("RTERMID", &r.terminal, 4), ("QUEUE", &r.queue, 8)];
-        if texts.iter().any(|(name, text, _)| has(c, name) && text.is_none()) || (has(c, "INTO") && r.data.is_none()) {
+        if texts.iter().any(|(name, text, _)| has(c, name) && text.is_none()) || ((has(c, "INTO") || has(c, "SET")) && r.data.is_none()) {
             return raised("ENVDEFERR", 0);
         }
         for (name, text, size) in texts {
             self.puts_text(c, name, text.as_deref().unwrap_or_default().as_bytes(), size)?;
+        }
+        if let Some(data) = r.data.as_ref().filter(|_| has(c, "SET")) {
+            // The API reference does not say until when.
+            return self.gives_set(c, data, None);
         }
         match r.data.filter(|_| has(c, "INTO")) {
             Some(data) if self.puts(c, &data, &["LENGTH"])? => raised("LENGERR", 0),
