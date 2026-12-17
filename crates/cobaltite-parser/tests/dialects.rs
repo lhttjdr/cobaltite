@@ -582,6 +582,36 @@ fn micro_focus_key_after_invalid() {
     assert_eq!(who(d, "WRITE R INVALID CONTINUE."), ["MF"]);
 }
 
+/// STRING: the last group without DELIMITED from 5.0 on, level 20 (HRLHLHPDFC07, GUID-BEC9A678),
+/// as lrpdfc21 of 3.0 and 4.0 draws DELIMITED in every group. SORT of a table: IN and ORDER after
+/// DUPLICATES each optional (HRLHLHPDFC16IMG; HRLHLHDSNI01U962 the same). SET ... UP BY: LENGTH OF
+/// without parentheses (HRLHLHPDFC11IMG, lrpdfc11).
+#[test]
+fn micro_focus_string_sort_and_set_up_by() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let before_20: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 20).map(|d| d.version.unwrap().to_string()).collect();
+    assert!(!before_20.is_empty());
+    let none: Vec<String> = Vec::new();
+    let d = "01 A PIC X. 01 B PIC X(9).";
+    for (statement, objecting) in [
+        ("STRING A DELIMITED SIZE INTO B.", &none),
+        ("STRING A INTO B.", &before_20),
+        ("STRING A DELIMITED SIZE A INTO B.", &before_20),
+    ] {
+        assert_eq!(&versions("MF", d, statement), objecting, "{statement}");
+    }
+    let t = "01 T. 05 E OCCURS 3 ASCENDING KEY IS K. 10 K PIC 9.";
+    for statement in ["SORT E DUPLICATES.", "SORT E DUPLICATES IN.", "SORT E DUPLICATES ORDER.", "SORT E WITH DUPLICATES IN ORDER."] {
+        assert_eq!(versions("MF", t, statement), none, "{statement}");
+    }
+    // SET ... UP BY: LENGTH OF without parentheses. HRLHLHPDFC11IMG of 4.0 to 11.0 draws them, but
+    // neither the rule of the same page nor lrpdfc11 of 3.0, Net Express 3.1 and Object COBOL 4.1.
+    // With them it is refused, which the known lines of HRLHLHPDFC11IMG in the diagram specs pin.
+    let p = "01 P POINTER. 01 A PIC X.";
+    assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
+}
+
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
 /// (`reference/micro-focus/visual-cobol-8.0-ja`), and which was taken for that of others.
 #[test]
@@ -2472,16 +2502,19 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN 1 = K CONTINUE END-SEARCH."), each(f, &["MF"], &["1"]), "{f}");
         assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN A = K CONTINUE END-SEARCH."), each(f, &["MF"], &["A"]), "{f}");
         // SET (HRLHLHPDFC03): the words which one format alone has carry its icons. ADDRESS OF,
-        // format 3, VSC2 (HRLHLHPDFC10IMG); ENTRY, format 8, MF (HRLHLHPDFC14IMG); LENGTH OF in
-        // parentheses after BY, format 5, ISO2002 MF (HRLHLHPDFC11IMG); =, SIZE and literals, formats
-        // 18 and 21, NET JVM (GUID-C49355E8, GUID-CAD90412).
+        // format 3, VSC2 (HRLHLHPDFC10IMG); ENTRY, format 8, MF (HRLHLHPDFC14IMG); =, SIZE and literals,
+        // formats 18 and 21, NET JVM (GUID-C49355E8, GUID-CAD90412).
         let ws = "WORKING-STORAGE SECTION. 01 A PIC X.";
         assert_eq!(program(f, "", ws, "SET P TO ADDRESS OF A."), each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["ADDRESS"]), "{f}");
         assert_eq!(program(f, "", ws, "SET PP TO ENTRY \"X\"."), each(f, &["MF"], &["ENTRY"]), "{f}");
-        assert_eq!(program(f, "", ws, "SET P UP BY (LENGTH OF A)."), each(f, &["ISO2002", "MF"], &["("]), "{f}");
         assert_eq!(program(f, "", ws, "SET A = B."), each(f, &["MF"], &["="]), "{f}");
         assert_eq!(program(f, "", ws, "SET SIZE A TO 3."), each(f, &["MF"], &["SIZE"]), "{f}");
         assert_eq!(program(f, "", ws, "SET A TO \"X\"."), each(f, &["MF"], &["\"X\""]), "{f}");
+        // STOP: GIVING and RETURNING are format 2, MF (HRLHLHPDFC20IMG); ITERATOR format 3, NET JVM
+        // (GUID-BA83AAC3).
+        assert_eq!(program(f, "", ws, "STOP RUN GIVING 1."), each(f, &["MF"], &["GIVING"]), "{f}");
+        assert_eq!(program(f, "", ws, "STOP RUN RETURNING A."), each(f, &["MF"], &["RETURNING"]), "{f}");
+        assert_eq!(program(f, "", ws, "STOP ITERATOR."), each(f, &["MF"], &["ITERATOR"]), "{f}");
         // A procedure pointer: its usage and CALL are MF and COB370.
         let pointers = each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["PROCEDURE-POINTER", "PP"]);
         assert_eq!(program(f, "", pointer, "CALL PP."), pointers, "{f}");

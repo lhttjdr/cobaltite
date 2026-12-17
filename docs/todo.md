@@ -531,6 +531,8 @@ no longer reserved is reported. Left out:
   `crates/cobaltite-grammars/src/dialects.rs`), the usages would come from the data division. Pinned by known lines
   in `HRLHLHPDFC11IMG`, `HRLHLHPDFC14IMG`, `HRLHLHPDFC35IMG` (and their `@3.0` files), `HRLHLHPDFC36IMG`,
   `HRLHLHPDFC37IMG`, `HRLHLHPDFC39IMG`, `HRLHLHPDFC41IMG` to `HRLHLHPDFC44IMG`, `GUID-7E83ECBD` and `GUID-CAD90412`.
+  `START` is the same: with one name it is taken as the `START` of a file (HRLHLHPDFC17IMG), while for a thread
+  pointer or a procedure pointer it is format 3, whose icons are MF (HRLHLHPDFC45IMG, known lines there).
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a

@@ -302,12 +302,12 @@ lrpdfc18	HRLHLHPDFC05	START 文	syntax	3.0 4.0
 lrpdfc45	HRLHLHPDFC05	START 文	syntax	3.0 4.0
 lrpdfc19	HRLHLHPDFC06	STOP 文	syntax	3.0 4.0
 lrpdfc20	HRLHLHPDFC06	STOP 文	syntax	3.0 4.0
-lrpdfc21	HRLHLHPDFC07	STRING 文	syntax	3.0
+lrpdfc21	HRLHLHPDFC07	STRING 文	syntax	3.0 4.0
 lrpdfc22	HRLHLHPDFC08	SUBTRACT 文	syntax	3.0 4.0
 lrpdfc23	HRLHLHPDFC08	SUBTRACT 文	syntax	3.0 4.0
 lrpdfc24	HRLHLHPDFC08	SUBTRACT 文	syntax	3.0 4.0
-lrpdfc26	HRLHLHPDFC0A	UNLOCK 文	syntax	3.0
-lrpdfc27	HRLHLHPDFC0B	UNSTRING 文	syntax	3.0
+lrpdfc26	HRLHLHPDFC0A	UNLOCK 文	syntax	3.0 4.0
+lrpdfc27	HRLHLHPDFC0B	UNSTRING 文	syntax	3.0 4.0
 lrpdfc28	HRLHLHPDFC0C	USE 文	syntax	3.0 4.0
 lrpdfc29	HRLHLHPDFC0C	USE 文	syntax	3.0 4.0
 lrpdfc30	HRLHLHPDFC0C	USE 文	syntax	3.0 4.0
@@ -315,7 +315,7 @@ lrpdfc31	HRLHLHPDFC0E	WRITE 文	syntax	3.0 4.0 5.0
 lrpdfc32	HRLHLHPDFC0E	WRITE 文	syntax	3.0 4.0 5.0
 lrpdfc33	HRLHLHPDFC0E	WRITE 文	syntax	3.0 4.0 5.0
 lrpdfc34	HRLHLHPDFC0E	WRITE 文	syntax	3.0 4.0 5.0
-lrpdfc48	HRLHLHPDFC0F	XML PARSE 文	syntax	3.0
+lrpdfc48	HRLHLHPDFC0F	XML PARSE 文	syntax	3.0 4.0
 lrpdf104	HRLHLHPDFX01	見出し部 - 一般説明	syntax	3.0 4.0
 lrpdf105	HRLHLHPDFX02	プログラム名段落	syntax	3.0 4.0
 lrpdf106	HRLHLHPDFX02	プログラム名段落	syntax	3.0 4.0

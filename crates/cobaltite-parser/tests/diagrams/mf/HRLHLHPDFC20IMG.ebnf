@@ -1,0 +1,17 @@
+id: HRLHLHPDFC20IMG
+page: HRLHLHPDFC06 STOP 文, 書き方 2
+versions: 3.0-11.0
+image: 3.0 | lrpdfc20
+image: 4.0 | lrpdfc20
+# the bytes of Visual COBOL 3.0 and 4.0; Enterprise Developer 3.0 and 4.0 draw it in lrpdfc20, in a box of MF
+place: procedure
+template: {}.
+icons: MF | the line of icons before format 2
+known: STOP RUN | FLAG"ANS74" flagged | STOP RUN alone is also format 1 (HRLHLHPDFC19IMG), which has no box
+known: STOP RUN | FLAG"ANS85" flagged | the same
+known: STOP RUN | FLAG"COBOL370" flagged | the same
+known: STOP RUN | FLAG"OS390" flagged | the same
+known: STOP RUN | FLAG"ENTCOBOL" flagged | the same
+known: STOP RUN | FLAG"ISO2002" flagged | the same
+---
+STOP RUN [ { GIVING | RETURNING } { [ ADDRESS OF ] identifier-1 | integer-1 [ SIZE [ IS ] integer-2 ] } ]

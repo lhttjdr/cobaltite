@@ -6420,7 +6420,7 @@ def sortStatement = %except(STDSRT1)
           )+
         )+
 
-        [ duplicates : %except(FLAGOSVS FLAGDOSVS ICONANS85) [WITH] DUPLICATES [IN ORDER] ]
+        [ duplicates : %except(FLAGOSVS FLAGDOSVS ICONANS85) [WITH] DUPLICATES [IN] [ORDER] ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
         
         ( input: 
@@ -6445,7 +6445,7 @@ def sortStatement = %except(STDSRT1)
           )+
         )*
 
-        [ duplicates : [WITH] DUPLICATES [IN ORDER] ]
+        [ duplicates : [WITH] DUPLICATES [IN] [ORDER] ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
     )
 end
@@ -6582,8 +6582,8 @@ private def setOther =
       # Was from "setFormatSemaphoreValue"
       # Issue #57: prefer to categorize identifiers as identifiers, rather than
       # catching them as integer constants.
-      ( up:   UP    BY (identifier | integer | %only(MF ICONISO2002 ICONMF) '(' lengthOf ')')
-      | down: DOWN  BY (identifier | integer | %only(MF ICONISO2002 ICONMF) '(' lengthOf ')')
+      ( up:   UP    BY (identifier | integer)
+      | down: DOWN  BY (identifier | integer)
       )
     )
 
@@ -6684,7 +6684,7 @@ def stopStatement =
 
     ( ( endpoint : RUN )
       [ # MF
-        %except(IBM ILE TANDEM ISO) ( GIVING | RETURNING )
+        %except(IBM ILE TANDEM ISO ICONMF) ( GIVING | RETURNING )
         ( addressOf
         | identifier
         | integer [SIZE [IS] integer]
@@ -6700,8 +6700,8 @@ def stopStatement =
       # [MF] Statements after STOP RUN in the same sequence: OSVS, VSC2 and MF (HRLHLHPDFC06).
       [%except(ICONOSVS ICONVSC2 ICONMF) %at ([statementConnector] statement)]
 
-    | # MF .NET/JVM
-      %only(MF) endpoint : ITERATOR
+    | # [MF] Format 3: NET JVM (GUID-BA83AAC3).
+      %only(MF ICONNET ICONJVM) endpoint : ITERATOR
 
     | # GNU Cobol
       %only(GC) ERROR
@@ -6725,8 +6725,9 @@ end
 def stringStatement = %except(STDNUC2)
     STRING
     # [MF] What comes last without DELIMITED is of the standard of 1985 (HRLHLHPDFC07 of
-    # Enterprise Developer 11.0).
-    ( %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONISO2002 ICONMF) ( identifier | literal ) (%at INTO)
+    # Enterprise Developer 11.0); 3.0 and 4.0 draw DELIMITED in every group (lrpdfc21), so
+    # not before level 20.
+    ( %except(MF<20 FLAGOSVS FLAGDOSVS ICONANS85 ICONISO2002 ICONMF) ( identifier | literal ) (%at INTO)
     | ( identifier | literal ) [DELIMITED [BY] (SIZE | identifier | literal)]
     )+
     # [MF] The receiving item reference-modified is MF and OS390, not ANS85 (HRLHLHPDFC07).

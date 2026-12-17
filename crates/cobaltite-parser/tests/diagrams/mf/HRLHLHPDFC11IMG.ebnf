@@ -9,6 +9,16 @@ known: SET PTR3 UP BY ID3 | FLAG"ANS85" flagged | the same
 known: SET PTR3 UP BY ID3 | FLAG"COBOL370" flagged | the same
 known: SET PTR3 UP BY ID3 | FLAG"OS390" flagged | the same
 known: SET PTR3 UP BY ID3 | FLAG"ENTCOBOL" flagged | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:19 accepted | the grammar takes LENGTH OF without parentheses: the rule of the same page and the diagrams of 3.0 (lrpdfc11), Net Express 3.1 and Object COBOL 4.1 have none
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:20 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:21 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:22 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:19 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:20 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:21 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:22 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF accepted | the same
 ---
 SET { <MF: ADDRESS [ OF ] identifier-2> | pointer-name-3 } ... { UP | DOWN }
   BY { identifier-3 | integer-1 | "(" LENGTH [ OF ] identifier-4 ")" }
