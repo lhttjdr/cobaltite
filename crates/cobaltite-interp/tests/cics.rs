@@ -489,6 +489,23 @@ fn tokens() {
     refused("CICS{DELETE FILE('CUST') RIDFLD(K) TOKEN(R)}.", "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD");
 }
 
+/// SYSID which names the local system, which ASSIGN SYSID gives, is for this system: "the resource
+/// to be accessed is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID
+/// option names the local system" (function shipping, dfht124), "CICS ignores the name" (LINK,
+/// dfhp4_link). Another system is refused, but the description can have SYSIDERR for a command.
+/// Enterprise Developer 11.0 fully supports SYSID of the commands for files, queues, LINK, START
+/// and CANCEL (HRRHCAPIAR01, AW13, AL01, AS2C, AC01 and the others in cics-support.tsv).
+#[test]
+fn the_local_system() {
+    let toml = format!("{FILE}[cics.assign]\nSYSID = 'CICA'\n");
+    check(&toml, "CICS{ASSIGN SYSID(A)}. MOVE '01' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) SYSID(A)}. DISPLAY A REC.", "CICA01aaa\n");
+    fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB')}.",
+        "not supported: SYSID('CICB'), which is not the local system, SYSID in `cics.assign`, as nothing describes another one");
+    fails(FILE, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICA')}.", "the description of the input needs the name of the local system");
+    let other = format!("{toml}[[cics.conditions]]\ncommand = \"READ FILE('CUST') ... SYSID('CICB') ...\"\ncondition = 'SYSIDERR'\nresp2 = 130\n");
+    check(&other, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000130\n");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
@@ -633,7 +650,7 @@ fn cancel() {
     fails("CICS{START TRANSID('CU12') REQID('R1') PROTECT}. CICS{CANCEL REQID('R1')}.", "as its START has PROTECT and is not committed yet");
     fails("CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('NONE') REQID('R1')}. CICS{CANCEL REQID('R1')}.", "as more than one START has this REQID");
     refused("CICS{CANCEL}.", "not supported: EXEC CICS CANCEL without REQID");
-    refused("CICS{CANCEL REQID('R1') SYSID('B')}.", "not supported: the option SYSID of EXEC CICS CANCEL");
+    fails("CICS{CANCEL REQID('R1') SYSID('B')}.", "the description of the input needs the name of the local system");
 }
 
 /// TIME and UNTIL of DELAY, and TIME and AT of START, as "Expiration times" of the

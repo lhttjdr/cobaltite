@@ -93,7 +93,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
-| `CANCEL` | ✔ `REQID` of `START`, not `SYSID` |
+| `CANCEL` | ✔ `REQID` of `START` |
 | `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
@@ -210,9 +210,14 @@ What this means for the commands of Cobaltite:
   which the task has read for update already, `TOKEN` of a record of another file, and `DELETE` with both `TOKEN` and `RIDFLD`,
   of which the pages say nothing, and which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F); and `UPDATE` and
   `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in RLS mode only.
+- `SYSID` of the commands for files, queues, `LINK`, `START` and `CANCEL` has to name the local system, which `SYSID` in
+  `cics.assign` gives, as `ASSIGN SYSID` does. Then the command is for this system: "in which case the resource to be accessed
+  is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function
+  shipping, dfht124), and of `LINK`, "CICS ignores the name" (dfhp4_link). Another system is refused, as nothing describes it;
+  `cics.conditions` can have `SYSIDERR` for such a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
-- Enterprise Developer supports many options which are refused here, such as `SYSID`, `RBA`, `XRBA`,
+- Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `RBA`, `XRBA`,
   `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands

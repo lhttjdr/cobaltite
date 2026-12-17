@@ -507,7 +507,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
-refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `RBA`, `XRBA`,
+refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `RBA`, `XRBA`,
 `TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING`, the conversion of
 containers, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
