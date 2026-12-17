@@ -474,17 +474,6 @@ no longer reserved is reported. Left out:
 
 - Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
   scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
-- `FLAG` does not report the compiler-directing statements `EJECT`, `SKIP1` to `SKIP3`, `TITLE`, `$DISPLAY`, `$IF`,
-  `$ELSE`, `$END`, `$REGION`, `>>DEFINE` and `>>IF`, nor `REPLACE` under `FLAG"ANS74"`, which are read before
-  the parser. Their pages have only the icons of OSVS, VSC2 and MF, of ISO2002, ENT and MF, or of ANS85
-  (HRLHLHCOMP03, HRLHLHCOMP0K to HRLHLHCOMP0R, GUID-1A4F8633, GUID-FA468BC8, GUID-9D3EA245), and `FLAG` flags all syntax which the dialect does not have (HRCDRHCDIR39 of Visual COBOL 11.0).
-  The syntax diagrams pin what is done now with known lines (HRLHLHCOMP04IMG to 24IMG and five GUID images in
-  `crates/cobaltite-parser/tests/diagrams/mf`). Also to check: `>>IF CV1 IS DEFINED DISPLAY "T1" >>END-IF` on one
-  line is taken without a report (GUID-0663983E); whether the text may share the line of the directive is to be
-  read in the rules of GUID-FA468BC8.
-- An empty compilation group is what ISO2002 and MF have (the box at the outer brackets of GUID-2E962680, page
-  HRLHLHPDF101), but `FLAG` does not report it, as there is no word to put the mark on. A program of nothing but
-  `END PROGRAM name.`, which HRLHLHPDZ113IMG also allows, is refused. Both are pinned by known lines.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
@@ -523,23 +512,21 @@ manual which tells what its statements do as syntax; see compatibility.md for wh
 Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
 (compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
 into a machine-readable specification and generate the tests from it; the format and the test harness are set in
-`crates/cobaltite-parser/tests/diagrams/` (branch `mf-diagrams`, not yet on main), and each item below follows
+`crates/cobaltite-parser/tests/diagrams/`, and each item below follows
 them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The identification and environment divisions, the compilation group and the compiler-directing statements
-   (72 diagrams).
-2. The data division, the screen section included (77).
-3. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
+1. The data division, the screen section included (77).
+2. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
    statements (108).
-4. The procedure division, the statements from `ALTER` to `XML` (108).
-5. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+3. The procedure division, the statements from `ALTER` to `XML` (108).
+4. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
    segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
-6. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+5. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-7. The 84 diagrams of the JVM COBOL reference.
-8. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+6. The 84 diagrams of the JVM COBOL reference.
+7. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
