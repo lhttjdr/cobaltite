@@ -4579,7 +4579,9 @@ end
 ## -----------------------------------------------------------------------------
 
 def closeStatement =
-    CLOSE (fileName
+    CLOSE
+    ( %only(WINDOW1) closeWindow: 'WINDOW' identifier    # [MF] BKUIUIWNSYS003F002 of Visual COBOL 11.0
+    | (fileName
       [ %only(MF) ((REEL | UNIT) [WITH] LOCK)    # [MF] HRLHLHPDF807
       | [WITH] (NO REWIND | LOCK)
       # [MF] OS/VS COBOL, with OSVS or VSC2, which reserve DISP.
@@ -4588,6 +4590,7 @@ def closeStatement =
       | [FOR] REMOVAL
       ]
     )+
+    )
 end
 
 ## #############################################################################
@@ -4715,7 +4718,8 @@ end
 
 def displayStatement =
     DISPLAY
-    ( displayMessageBox
+    ( displayWindow
+    | displayMessageBox
     | displayObject
     # Never matches: for cobc 3.2 TITLE and SECURE are keywords anywhere in DISPLAY
     # (tests/gnucobol_words.rs of cobaltite-parser).
@@ -4769,6 +4773,55 @@ end
 
 # [ACUCOBOL-GT] Graphical objects. Those which are not listed here look just
 # like identifiers with options to the rule for DISPLAY.
+
+# [MF] The window syntax of ACUCOBOL-GT, with PREPROCESS"window1" (BKUIUIWNSY01IMG, 02IMG and 03IMG
+# and BKUIUIWNSYS003F003 of Visual COBOL 11.0): DISPLAY WINDOW, DISPLAY LINE and DISPLAY BOX, each
+# with its phrases in any order. TOP or BOTTOM and CENTERED, LEFT or RIGHT can be left out, as the
+# general rules tell what is then used. WITH COLOR needs COLOR given to the preprocessor.
+def displayWindow = %only(WINDOW1)
+    ( kind: 'WINDOW'
+      ( windowPlace
+      | windowSize
+      | windowColour
+      | windowErase  : ERASE [SCREEN]
+      | windowBoxed  : 'BOXED'
+      | windowShadow : 'SHADOW'
+      | windowTitle  : ['TOP' | 'BOTTOM'] ['CENTERED' | 'LEFT' | 'RIGHT'] TITLE IS (identifier | literal)
+      | windowScroll : [WITH] NO 'SCROLL'
+      | windowWrap   : [WITH] NO 'WRAP'
+      | windowPopUp  : 'POP-UP' ['AREA'] [IS] identifier
+      )*
+    | kind: (LINE | 'BOX')
+      ( windowPlace
+      | windowSize
+      | windowColour
+      | windowTitle  : ['TOP' | 'BOTTOM'] ['CENTERED' | 'LEFT' | 'RIGHT'] TITLE IS (identifier | literal)
+      )*
+    )
+    # Where it ends, so that DISPLAY BOX LINE 5 POSITION 5 of other dialects, with BOX a name, is no window.
+    %at (. | verb | COPY | ELSE | WHEN | [NOT] [ON] EXCEPTION | endOfStatementMarker)
+
+  where private def windowPlace =
+      ( windowLine   : [AT] LINE ['NUMBER'] (identifier | literal)
+      | windowColumn : [AT] (COLUMN | COL) ['NUMBER'] (identifier | literal)
+      )
+  end
+
+  where private def windowSize =
+      ( windowWidth  : SIZE (identifier | literal)
+      | windowHeight : LINES (identifier | literal)
+      )
+  end
+
+  where private def windowColour =
+      ( windowReverse    : (REVERSE-VIDEO | 'REVERSE' | 'REVERSED')
+      | windowLight      : (HIGHLIGHT | 'LOWLIGHT')
+      | windowColorNumber : [WITH] 'COLOR' (identifier | integer)
+      | windowForeground : (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (identifier | integer)
+      | windowBackground : (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (identifier | integer)
+      )
+  end
+end
 def displayObject = %only(ACU GC MF)
     ( STANDARD [GRAPHICAL] WINDOW
     | LINE SIZE [IS]
@@ -4884,7 +4937,7 @@ private def displayedPhrase = %except(IBM TANDEM ISO)
     | backgroundPhrase
     | trailingSignPhrase
     | %except(MF) tabPhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
-    | %except(MF) timePhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916)
+    | %except(MF WINDOW1) timePhrase  # DIALECT"RM" (HRLHLHDRMF01U915, U916); PREPROCESS"window1" (BKUIUIWNSYS003F001)
     | placeholder [identifier | literal]
     | ( placeholder : (':' ++ cobolWord (%not (++ ':'))) ) [identifier | literal]
     )

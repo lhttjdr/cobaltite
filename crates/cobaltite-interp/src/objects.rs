@@ -774,6 +774,21 @@ impl<'a> Machine<'a> {
                 let responds = self.method_by_name(&classes, true, &asked)?.is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
                 self.give_boolean(method, invoke, responds, "PIC 99 COMP-5")?;
             }
+            // "Return an instance of the receiver" (clbeha05 of the copy of Server Express 4.0
+            // SP2), as "new" of Behavior.
+            "basicnew" => {
+                no_arguments(method)?;
+                let made = self.new_object(Some(class))?;
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "Return the name of this class" (clbeha0i of the copy of Server Express 4.0 SP2), as
+            // a CharacterArray, as "className" of Base.
+            "Name" => {
+                no_arguments(method)?;
+                let name = self.name_for_people(method, class)?;
+                let made = self.new_characters(name.into_bytes());
+                self.give_object(method, invoke, Some(made))?;
+            }
             // "Return the classname of this instance" (clbase06), as a CharacterArray.
             "className" if !is_class => {
                 no_arguments(method)?;
@@ -808,7 +823,6 @@ impl<'a> Machine<'a> {
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 let why = match method {
-                    "basicnew" | "Name" => ", whose page is not in the copies of the class library reference which are left",
                     "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
                     "description" => ", as the class library reference does not tell what it gives for a class object",
                     "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
@@ -853,9 +867,8 @@ impl<'a> Machine<'a> {
 }
 
 /// [MF] The methods of the NilObject (clnill02 of the class library reference of Server Express
-/// 2.0), of which only `equal` and `shallowCopy` have pages which tell what they do. The class
-/// library references of Net Express 3.0, 3.1 and 4.0, Server Express 4.0 and 5.1 and Object
-/// COBOL 4.1 are not in the Wayback Machine.
+/// 2.0 and 4.0 SP2), whose pages are in the copy of 4.0 SP2 of Rocket Software
+/// (amc.rocketsoftware.co.jp/manuals/SE40SP2).
 const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
 
 impl<'a> Machine<'a> {
@@ -863,6 +876,10 @@ impl<'a> Machine<'a> {
     /// NilObject" (10.6.1 of "OO Programming with Object COBOL").
     fn to_nil(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
         match method {
             // "Return true if anObject is equal to NULL" (clnill06).
             Some("equal") => {
@@ -873,17 +890,48 @@ impl<'a> Machine<'a> {
                 let is_null = self.object_in(&other.place)?.is_none();
                 self.give_boolean("equal", invoke, is_null, "PIC 99 COMP-5")?;
             }
-            // "Return NULL" (clnill0a).
-            Some("shallowCopy") => {
-                if !arguments.is_empty() {
-                    return wrong("the method \"shallowCopy\" has no parameters, but INVOKE has USING".into());
-                }
-                self.give_object("shallowCopy", invoke, None)?;
+            // "Return NULL" (clnill03, clnill04, clnill0a); "Cannot finalize this class. Return
+            // Null" (clnill07).
+            Some(m @ ("shallowCopy" | "copy" | "deepCopy" | "finalize")) => {
+                no_arguments(m)?;
+                self.give_object(m, invoke, None)?;
             }
+            // "Return NULL" in PIC 9(9) COMP-5 (clnill01).
+            Some("asParameter") => {
+                no_arguments("asParameter")?;
+                match &invoke.returning {
+                    Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some()) => {
+                        let range = self.range(to)?;
+                        self.memory[range].fill(0);
+                    }
+                    Returning::Item(to) => return wrong(format!("the method \"asParameter\" gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
+                    Returning::Nothing => return wrong("the method \"asParameter\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING".into()),
+                }
+            }
+            // "Return NULL" in a POINTER (clnill08).
+            Some("getAddress") => {
+                no_arguments("getAddress")?;
+                match &invoke.returning {
+                    Returning::Item(to) if matches!(&*to.kind, Kind::Pointer(_)) => self.put_address(to, 0)?,
+                    Returning::Item(to) => return wrong(format!("the method \"getAddress\" gives back a POINTER, but {} is not one", to.name)),
+                    Returning::Nothing => return wrong("the method \"getAddress\" gives back a POINTER, but INVOKE has no RETURNING".into()),
+                }
+            }
+            // "Display "nil" on the screen" (clnill05), without ending the line, as "display" of
+            // Base does.
+            Some("display") => {
+                no_arguments("display")?;
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method \"display\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                self.write_out(b"nil")?;
+            }
+            // "Raise an exception as there can be no instances of NULL" (clnill09).
+            Some("new") => return raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)".into()),
             Some("storingObjects") => {
                 return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
             }
-            Some(m) => return wrong(format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
+            Some(_) => unreachable!("all methods of the NilObject are above"),
             // What the NilObject has of Behavior and Base, the reference does not tell.
             None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
                 return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
@@ -990,23 +1038,22 @@ fn index_of(text: &[u8], search: &[u8], start: usize) -> usize {
 impl<'a> Machine<'a> {
     /// [MF] A message to the class CharacterArray or ByteArray: only those which make one with
     /// characters which the program gives are executed; "new" and "withLength" make one whose
-    /// "contents are undefined" (clchar14, clchar1e, clbyar1d). Of ByteArray, the pages of
-    /// "new", "withValue", "fromBuffer" and "withSpaceOrNullTerminator" are not there, in the
-    /// copies of Server Express 2.0 and 1.0.
+    /// "contents are undefined" (clchar14, clchar1e, clbyar1d, and clbyar13 of the copy of
+    /// Server Express 4.0 SP2, which has the pages of ByteArray which those of 2.0 and 1.0 lack).
     fn to_texts(&mut self, text: Text, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
-        let is_character_array = text == Text::CharacterArray;
-        let characters = if is("withValue") && is_character_array {
+        let characters = if is("withValue") {
             // "Returns an instance of CharacterArray with the value of null-terminated string
-            // lnkString" (clchar1g).
+            // lnkString" (clchar1g; clbyar1f of Server Express 4.0 SP2 says the same of ByteArray).
             let [value] = arguments else { return wrong("the method \"withValue\" has one parameter".into()) };
             let bytes = self.item_bytes(&value.place)?;
             let Some(end) = bytes.iter().position(|&b| b == 0) else {
                 return wrong(format!("the method \"withValue\" takes a string which ends with a null, but {} has none", value.place.name));
             };
             bytes[..end].to_vec()
-        } else if is("withSpaceOrNullTerminator") && is_character_array {
-            // "with the value of null or space-terminated string lnkString" (clchar1i).
+        } else if is("withSpaceOrNullTerminator") {
+            // "with the value of null or space-terminated string lnkString" (clchar1i; clbyar1h of
+            // Server Express 4.0 SP2).
             let [value] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
             let bytes = self.item_bytes(&value.place)?;
             let Some(end) = bytes.iter().position(|&b| b == 0 || b == b' ') else {
@@ -1025,10 +1072,10 @@ impl<'a> Machine<'a> {
                 return wrong(format!("not supported: {name:?} with {size} bytes of {}, which has {}: what is after it is not read", value.place.name, bytes.len()));
             }
             bytes[..size].to_vec()
-        } else if is("fromBuffer") && is_character_array {
+        } else if is("fromBuffer") {
             // "The length of the data is calculated by searching backwards from the end of the
             // buffer and finding the last non-space and non-null character. Specify the buffer
-            // size in bytes in lnkSize" (clchar0n).
+            // size in bytes in lnkSize" (clchar0n; clbyar0m of Server Express 4.0 SP2).
             let [size, value] = arguments else { return wrong("the method \"fromBuffer\" has two parameters".into()) };
             let size = self.size_in("fromBuffer", &size.place)?;
             let bytes = self.item_bytes(&value.place)?;
@@ -2920,10 +2967,11 @@ impl<'a> Machine<'a> {
     /// (clexpt00). "register" and "cancel" are executed. The offsets of message files and the
     /// numbers of messages depend on the message files registered before, that of the class
     /// library among them, which no page tells, so "registermessagefile", "querymessagefile"
-    /// and "registermessagestring" are not executed, nor "errorMessage", which gives a message of
-    /// a message file, nor "setSystemHandler", whose handler gets the exceptions of the class
-    /// library too, whose numbers no page gives; the pages of "cancel", "errorMessage" and
-    /// "getSystemHandler" are not in the copies left.
+    /// and "registermessagestring" are not executed, nor "errorMessage", which "looks in the file
+    /// OOCOBOL.LNG" for the exceptions of Micro Focus and in other files for the others (clexpt03
+    /// of the copy of Server Express 4.0 SP2), nor "setSystemHandler", whose handler gets the
+    /// exceptions of the class library too, whose numbers no page gives, nor "getSystemHandler",
+    /// which "Return[s] the system handler" (clexpt04), whose object no page tells.
     fn to_exception_manager(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         if is("register") {
@@ -2951,7 +2999,10 @@ impl<'a> Machine<'a> {
             }
             self.handlers.push((object, callback));
         } else if is("cancel") {
-            // "To cancel the registration of an object with the ExceptionHandler, send it the
+            // "Remove the ExceptionManager that is registered with anObject. Returns true if an
+            // exception handler was cancelled, false otherwise", in PIC 99 COMP-5 (clexpt01 of the
+            // copy of Server Express 4.0 SP2); "To cancel the registration of an object with the
+            // ExceptionHandler, send it the
             // "cancel" message ... aBool is a PIC X COMP-5. It contains the value 1 if the
             // deregistration is successful" (20.2.4 of "OO Programming with Object COBOL").
             let [anobject] = arguments else { return wrong("the method \"cancel\" has one parameter".into()) };
@@ -2960,15 +3011,15 @@ impl<'a> Machine<'a> {
             if let Some(i) = found {
                 self.handlers.remove(i);
             }
-            self.give_boolean("cancel", invoke, found.is_some(), "PIC X COMP-5")?;
+            self.give_boolean("cancel", invoke, found.is_some(), "PIC 99 COMP-5")?;
         } else {
             let why = match name.to_ascii_lowercase().as_str() {
                 "registermessagefile" | "querymessagefile" | "registermessagestring" => {
                     ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
                 }
-                "errormessage" => ", whose page is not in the copies of the class library reference which are left, and whose messages are in message files which are not available",
+                "errormessage" => ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)",
                 "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
-                "getsystemhandler" => ", whose page is not in the copies of the class library reference which are left",
+                "getsystemhandler" => ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)",
                 _ => "",
             };
             return wrong(format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}"));
