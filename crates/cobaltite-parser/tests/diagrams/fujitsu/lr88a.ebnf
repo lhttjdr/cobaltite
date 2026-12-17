@@ -1,6 +1,6 @@
 id: lr88a
 page: 88 4.2.2.1 MEMORY SIZE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

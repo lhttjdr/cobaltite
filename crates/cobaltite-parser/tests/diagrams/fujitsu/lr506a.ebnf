@@ -3,5 +3,6 @@ page: 506 10.7.1.1 USAGE clause
 versions: 12.2
 place: working-storage
 template: 01 DN1 PIC 9 {}.
+note: 11.1 has this section for .NET only ("COMPUTATIONAL-6 and COMP-6 are specific to [.NET]", p. 505 of 11.1), 11.0 not at all; the release notes of V12.0 (J2UL-2319-01ENZ0, table 1.2) list "COMP-6 support" as new in V12.0.0, and the grammar refuses COMP-6 before 12 (dialects.rs).
 ---
 [ USAGE [ IS ] ] { COMPUTATIONAL-6 | COMP-6 }

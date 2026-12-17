@@ -1,6 +1,6 @@
 id: lr603a
 page: 603 12.7.5 Data Description Entry
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

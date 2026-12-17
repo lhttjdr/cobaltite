@@ -1,6 +1,6 @@
 id: lr498b
 page: 498 10.5.1.1 READ Statement (Relative File and Indexed File), format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

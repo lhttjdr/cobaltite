@@ -1,6 +1,6 @@
 id: lr180a
 page: 180 5.4.14 SYNCHRONIZED Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 G. 05 DN1 PIC S9(4) BINARY {}.
 ---

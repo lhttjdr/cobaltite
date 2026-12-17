@@ -1,6 +1,6 @@
 id: lr575b
 page: 575 12.3.4.4.3 SELF and SUPER
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

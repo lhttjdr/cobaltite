@@ -1,6 +1,6 @@
 id: lr532a
 page: 532 11.6.1.1 The REPOSITORY Paragraph
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

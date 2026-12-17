@@ -1,6 +1,6 @@
 id: lr404b
 page: 404 6.6.8 COS Function
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

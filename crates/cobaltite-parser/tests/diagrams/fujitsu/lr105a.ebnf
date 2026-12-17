@@ -1,6 +1,6 @@
 id: lr105a
 page: 105 4.3.1 File-Control Paragraph, FILE-CONTROL entry for a sort-merge file
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 name: select-clause | SELECT SF1
 name: assign-clause | ASSIGN TO "S1"

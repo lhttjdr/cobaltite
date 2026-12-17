@@ -1,6 +1,6 @@
 id: lr218a
 page: 218 5.7.6 SOURCE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

@@ -1,6 +1,6 @@
 id: lr570b
 page: 570 12.3.4.1 Identifier, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN2. 05 DN1 PIC X OCCURS 3.

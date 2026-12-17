@@ -1,6 +1,6 @@
 id: lr123b
 page: 123 4.3.1.18 ORGANIZATION Clause (Relative File)
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO "F1" {}.
 ---

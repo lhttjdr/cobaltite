@@ -1,6 +1,6 @@
 id: lr438b
 page: 438 8.2.2 Host Variable Definitions
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: EXEC SQL BEGIN DECLARE SECTION END-EXEC.
 template: 01 HV0 PIC X(10).

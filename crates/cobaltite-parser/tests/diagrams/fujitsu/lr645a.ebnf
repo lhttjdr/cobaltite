@@ -1,6 +1,6 @@
 id: lr645a
 page: 645 12.8.3.9 PERFORM, format 6
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

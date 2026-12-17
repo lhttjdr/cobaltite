@@ -1,6 +1,6 @@
 id: lr177a
 page: 177 5.4.11 REDEFINES Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 G. 05 DN2 PIC X. {} PIC X.
 note: the note of the page: level-number, data-name-1 and FILLER are not part of the clause, drawn for clarity

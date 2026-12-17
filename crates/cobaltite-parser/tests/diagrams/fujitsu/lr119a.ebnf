@@ -1,6 +1,6 @@
 id: lr119a
 page: 119 4.3.1.11 LOCK MODE Clause (Sequential File, Relative File, and Indexed File), format 1
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO "F1" {}.
 ---

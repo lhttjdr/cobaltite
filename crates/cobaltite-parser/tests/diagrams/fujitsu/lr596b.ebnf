@@ -1,6 +1,6 @@
 id: lr596b
 page: 596 12.6.1.2 CUSTOM-ATTRIBUTE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

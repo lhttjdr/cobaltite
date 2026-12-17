@@ -1,6 +1,6 @@
 id: lr517a
 page: 517 11.3.3.4.1 EXCEPTION-OBJECT
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

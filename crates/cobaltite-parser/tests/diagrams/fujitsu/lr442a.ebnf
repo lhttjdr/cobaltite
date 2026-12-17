@@ -1,6 +1,6 @@
 id: lr442a
 page: 442 8.2.6 SQLERRD, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: {}
 # the entries are drawn as text: only COMP, COMP-5 and BINARY are underlined, so the other words are written as required; TIMES is in brackets

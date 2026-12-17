@@ -1,6 +1,6 @@
 id: lr220a
 page: 220 5.7.8 TYPE Clause, on page 221
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

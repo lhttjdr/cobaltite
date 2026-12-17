@@ -1,6 +1,6 @@
 id: lr596a
 page: 596 12.6.1.1 SPECIAL-NAMES Paragraph
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
