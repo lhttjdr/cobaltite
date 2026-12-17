@@ -2494,13 +2494,128 @@ fn micro_focus_sorted_and_private_collections() {
         mf_collections(&replaced),
         "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it"
     );
-    let client = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    RecursiveSet IS CLASS \"recurset\".\n\
-                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n\
-                  DISPLAY \"before\"\n    INVOKE RecursiveSet \"includes\" USING O RETURNING R\n    STOP RUN.\n";
-    assert_eq!(
-        outcome_in(&[client], Dialect::MicroFocus),
-        "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)"
-    );
+    // Every method page of RecursiveSet, each method on two pages (clrcrs00).
+    let pages = [
+        ("clrcrs01", "add", "USING O"), ("clrcrs02", "add", "USING O"), ("clrcrs04", "getSet", "RETURNING O"), ("clrcrs05", "getSet", "RETURNING O"),
+        ("clrcrs06", "includes", "USING O RETURNING R"), ("clrcrs07", "includes", "USING O RETURNING R"), ("clrcrs08", "remove", "USING O"), ("clrcrs09", "remove", "USING O"),
+    ];
+    for (page, method, rest) in pages {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    RecursiveSet IS CLASS \"recurset\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n\
+             DISPLAY \"before\"\n    INVOKE RecursiveSet \"{method}\" {rest}\n    STOP RUN.\n"
+        );
+        assert_eq!(
+            outcome_in(&[&client], Dialect::MicroFocus),
+            "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)",
+            "{page}"
+        );
+    }
+}
+
+/// [MF] The methods of ByteArray page by page which no other test names, by the pages of the copy
+/// of Server Express 4.0 SP2, as for CharacterArray: there is no source of ByteArray.
+#[test]
+fn micro_focus_byte_array_page_by_page() {
+    let b = |to: &str, text: &str| made(to, "ByteArray", text);
+    let zero = |text: &str| format!("MOVE \"{text}\" TO X\nMOVE LOW-VALUE TO X({}:1)\n", text.len() + 1);
+    let cases: Vec<(&str, String, String)> = vec![
+        // "Return a copy of this object" (clbyar01).
+        ("clbyar01", format!("{}INVOKE S \"asByteArray\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\nINVOKE T \"equal\" USING S RETURNING R\nDISPLAY R\nIF T NOT = S DISPLAY \"copy\" END-IF", b("S", "ab")), "ab|\n001\ncopy\n".into()),
+        // "returns the value as a PIC S9(9) COMP-5, in an instance of COBOLComp5" (clbyar03).
+        ("clbyar03", format!("{}INVOKE S \"asCOMP5Object\" RETURNING V\nINVOKE V \"getValue\" RETURNING K\nDISPLAY K", b("S", "42")), "0000000042\n".into()),
+        // "stripping any enclosing quotes from the value" (clbyar05).
+        ("clbyar05", "MOVE '\"a.b\"' TO X\nMOVE 5 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asInternalFilename\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"".into(), "a.b|\n".into()),
+        // "folded to lower-case" (clbyar06).
+        ("clbyar06", format!("{}INVOKE S \"asLowercase\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"", b("S", "AbC")), "abc|\n".into()),
+        // "as a null-terminated string" (clbyar07, clbyar0q).
+        ("clbyar07", format!("{}INVOKE S \"asParameter\" RETURNING G\nDISPLAY G(1:2)\nIF G(3:1) = LOW-VALUE DISPLAY \"null\" END-IF", b("S", "ab")), "ab\nnull\n".into()),
+        ("clbyar0q", format!("{}INVOKE S \"getValueZ\" RETURNING G\nDISPLAY G(1:2)\nIF G(3:1) = LOW-VALUE DISPLAY \"null\" END-IF", b("S", "ab")), "ab\nnull\n".into()),
+        // "an instance of COBOLPicx which has the same value" (clbyar08).
+        ("clbyar08", format!("{}INVOKE S \"asPicX\" RETURNING U\nINVOKE U \"size\" RETURNING L\nDISPLAY L\nINVOKE U \"display\"\nDISPLAY \".\"", b("S", "kiwi")), "+0000000004\nkiwi.\n".into()),
+        // "with the null-terminated string in lnkString concatenated" (clbyar0f).
+        ("clbyar0f", format!("{}{}INVOKE S \"concatZ\" USING X RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"", b("S", "ab"), zero("cd")), "abcd|\n".into()),
+        // "true if this type of collection contains characters" (clbyar0g).
+        ("clbyar0g", format!("{}INVOKE S \"containsCharacters\" RETURNING R\nDISPLAY R", b("S", "ab")), "001\n".into()),
+        // "equal" (clbyar0k) and "equalsIgnoreCase" (clbyar0l).
+        ("clbyar0k", format!("{}{}INVOKE S \"equal\" USING T RETURNING R\nDISPLAY R", b("S", "ab"), b("T", "ac")), "000\n".into()),
+        ("clbyar0l", format!("{}{}INVOKE S \"equalsIgnoreCase\" USING T RETURNING R\nDISPLAY R", b("S", "ab"), b("T", "AB")), "001\n".into()),
+        (
+            "clbyar0n",
+            format!("{}INVOKE S \"getAddress\" RETURNING P", b("S", "ab")),
+            "not supported: \"getAddress\" of a ByteArray, which gives \"the address of the value in this instance\" (clbyar0n), as the characters of objects of the class library are not in storage of the run which a pointer addresses".into(),
+        ),
+        // "the first lnksize bytes of this instance" (clbyar0p).
+        ("clbyar0p", format!("{}MOVE 2 TO K\nMOVE \"***\" TO G\nINVOKE S \"getValueWithSize\" USING K RETURNING G\nDISPLAY G", b("S", "abc")), "ab*\n".into()),
+        // The comparisons (clbyar0r, clbyar0s, clbyar0z), and with "the first compareLength bytes
+        // of compareValue" (clbyar0u, clbyar10, clbyar16).
+        (
+            "clbyar0r, clbyar0s, clbyar0z",
+            format!(
+                "{}{}INVOKE T \"greaterThan\" USING S RETURNING R\nDISPLAY R\nINVOKE S \"greaterThanOrEqual\" USING S RETURNING R\nDISPLAY R\n\
+                 INVOKE T \"lessThanOrEqual\" USING S RETURNING R\nDISPLAY R",
+                b("S", "ab"),
+                b("T", "abd")
+            ),
+            "001\n001\n000\n".into(),
+        ),
+        (
+            "clbyar0u, clbyar10, clbyar16",
+            format!(
+                "{}MOVE \"abc\" TO X\nMOVE 2 TO K\nINVOKE S \"GreaterThanbyLengthValue\" USING K X RETURNING R\nDISPLAY R\n\
+                 INVOKE S \"lessThanbyLengthValue\" USING K X RETURNING R\nDISPLAY R\n{}MOVE \"abc\" TO X\n\
+                 INVOKE T \"equalsIgnoreCasebyLengthValue\" USING K X RETURNING R\nDISPLAY R",
+                b("S", "b"),
+                b("T", "AB")
+            ),
+            "001\n000\n001\n".into(),
+        ),
+        // "If it is shorter, then the remaining space in this instance is space filled" (clbyar11);
+        // "This method also resets the size of this instance" (clbyar17).
+        (
+            "clbyar11, clbyar17",
+            format!(
+                "{}{}INVOKE T \"moveValue\" USING S\nINVOKE T \"display\"\nDISPLAY \"|\"\n{}INVOKE U \"moveValue\" USING S\nINVOKE U \"display\"\nDISPLAY \"|\"\n\
+                 INVOKE T \"resetValue\" USING S\nINVOKE T \"sizeInBytes\" RETURNING L\nDISPLAY L",
+                b("S", "banana"),
+                b("T", "APPLE"),
+                b("U", "PEARTREE")
+            ),
+            "banan|\nbanana  |\n+0000000006\n".into(),
+        ),
+        // "reads the same number of bytes from lnkstring as the current size" (clbyar18).
+        ("clbyar18", format!("{}MOVE \"xyzw\" TO X\nINVOKE S \"setValue\" USING X\nINVOKE S \"display\"\nDISPLAY \"|\"", b("S", "abc")), "xyz|\n".into()),
+        // "the number of bytes required for this instance" (clbyar19).
+        ("clbyar19", format!("{}INVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L", b("S", "abc")), "+0000000003\n".into()),
+        // "larger or smaller according to the requiredSize parameter" (clbyar0t).
+        (
+            "clbyar0t",
+            format!("{}MOVE 4 TO N\nINVOKE S \"growTo\" USING N\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\nMOVE 1 TO N\nINVOKE S \"growTo\" USING N\nINVOKE S \"display\"\nDISPLAY \"|\"", b("S", "ab")),
+            "+0000000004\na|\n".into(),
+        ),
+        // "the same size and value as ByteArray instance lnkObject" (clbyar1c).
+        ("clbyar1c", format!("{}INVOKE ByteArray \"withAll\" USING S RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"", b("S", "ab ")), "ab |\n".into()),
+        // "of length lnkSize and value lnkValue" (clbyar1e, clbyar1g); "the value of
+        // null-terminated string lnkString" (clbyar1f).
+        (
+            "clbyar1e, clbyar1g, clbyar1f",
+            format!(
+                "MOVE \"abcdef\" TO X\nMOVE 3 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                 INVOKE ByteArray \"withByteLengthValue\" USING N X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n{}\
+                 INVOKE ByteArray \"withValue\" USING X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"",
+                zero("pear")
+            ),
+            "abc|\nabc|\npear|\n".into(),
+        ),
+    ];
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(pages, statements, expected)| {
+            let got = mf_strings(statements);
+            (&got != expected).then(|| format!("{pages}: {got:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
@@ -2616,7 +2731,7 @@ fn micro_focus_character_array_by_its_source() {
     );
     assert_eq!(mf_strings(&objects), "+0000000004\nkiwi.\nkiwikiwi.\n+0000000000\n0000000042\n");
     // ByteArray, of which there is no source, where picx.cbl, of cobolpicx, which "provides the
-    // same functionality as ByteArray" (clbyar00), does the same: the comparisons (clbyar0d) and
+    // same functionality as ByteArray" (clbyar00), does the same: the comparisons (clbyar0d, clbyar0y) and
     // "hash" (clbyar0w).
     let bytes = format!(
         "{}{}{}INVOKE S \"compareTo\" USING T RETURNING L\nDISPLAY L\nINVOKE S \"hash\" RETURNING H\nDISPLAY H\n\
