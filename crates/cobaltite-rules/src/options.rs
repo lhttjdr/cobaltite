@@ -477,6 +477,16 @@ impl Settings {
                 if rest.next().is_some_and(|name| name.arguments.is_empty()) {
                     rest.next();
                 }
+            } else if family == Family::MicroFocus && matches!(s.name.as_str(), "PREPROCESS" | "P") {
+                // The directives up to ENDP are for the preprocessor (HRCDRHCDIR56).
+                let mut given = Vec::new();
+                for p in rest.by_ref() {
+                    if p.name == "ENDP" {
+                        break;
+                    }
+                    given.push(p);
+                }
+                out.extend(preprocessor(s, &given, place));
             } else if is_for_file(family, s) {
                 // Taken by apply_to_file; here only why it is refused.
                 if let Refused(why) = by(s, &self.rules) {
@@ -748,6 +758,30 @@ fn is_for_file(family: Family, s: &Setting) -> bool {
 
 fn refused(what: &str, why: &str) -> String {
     format!("not supported: {what}{}{why}", if why.is_empty() { "" } else { ", " })
+}
+
+/// PREPROCESS of Micro Focus with the directives for the preprocessor: only "window1", the
+/// window syntax of ACUCOBOL-GT, whose statements the grammar has (WordDirectives in
+/// cobaltite-grammars). In `$SET` it is only allowed on the first line (HRCDRHCDIR56). Of its own
+/// directives COLOR adds `WITH COLOR`, and NOERRQ only stops the compiler from asking whether to
+/// go on after an error (BKUIUIWNSYS002, 003F003). AUTOCLOSE makes `EXIT PROGRAM` end the window
+/// syntax, after which the screen is shown again (BKUIUIWNSYS004), which is not done here.
+fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
+    let what = format!("the option {}", s.text);
+    if s.argument() != Some("WINDOW1") {
+        return vec![refused(&what, "as only the preprocessor \"window1\" is known")];
+    }
+    if place != Place::BeforeAll {
+        return vec![refused(&what, "which is only allowed before the program (HRCDRHCDIR56)")];
+    }
+    given
+        .iter()
+        .filter(|p| !(p.arguments.is_empty() && matches!(p.name.as_str(), "COLOR" | "NOERRQ" | "ERRQ")))
+        .map(|p| match p.name.as_str() {
+            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as what ending the window syntax shows is not told"),
+            _ => refused(&format!("the option {} of \"window1\"", p.text), "as its pages name only COLOR, NOERRQ and AUTOCLOSE"),
+        })
+        .collect()
 }
 
 /// The options of a line, or what does not look like one.
@@ -1420,6 +1454,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // only says "truncate according to the rules of OS/VS COBOL"; the Migration Guide of Enterprise COBOL 6.4
         // tells only that ON SIZE ERROR of MULTIPLY and DIVIDE counted for intermediate results too.
         ("ARITHMETIC", Some("OSVS")) => Refused("as the rules of OS/VS COBOL for intermediate results, which differ from those of VS COBOL II, are not in the manuals here"),
+        // The default (HRCDRHCDIR56); PREPROCESS itself is taken in Settings::apply.
+        ("NOPREPROCESS" | "NOP", _) if is_plain => Effect::None,
         // All segment numbers count as 0 (HRCDRHCDIR5V), so that no segment is independent.
         ("NOSEG", _) if is_plain => rule("run.independent-segments", "\"as-left\""),
         ("SEG", _) if is_plain => rule("run.independent-segments", "\"initial\""),
@@ -1894,6 +1930,14 @@ mod tests {
         assert!(!set("NOACU").acu);
         let refused = refusals(Dialect::MicroFocus, Line::Set("ACU NOACU".into()), Place::BeforeAll);
         assert!(refused.iter().any(|e| e.contains("after ACU")), "{refused:?}");
+        // PREPROCESS"window1" with its own directives up to ENDP (HRCDRHCDIR56, BKUIUIWNSYS002).
+        let window1 = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
+        assert_eq!(window1("PREPROCESS\"window1\" COLOR NOERRQ ENDP NOSEG", Place::BeforeAll), [""; 0]);
+        assert_eq!(window1("P(WINDOW1) ENDP NOPREPROCESS", Place::BeforeAll), [""; 0]);
+        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll).len(), 1);
+        assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
+        assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll).len(), 1);
+        assert_eq!(window1("PREPROCESS\"window1\"", Place::InProgram).len(), 1);
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));

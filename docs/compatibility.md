@@ -898,6 +898,19 @@ And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `
 `SECURE` with `USING` or `FROM`; a number with a sign, unless it is `SEPARATE`; options after a screen item in a
 statement; screens of the program around a nested one.
 
+The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREPROCESS"window1"` (the book
+"ACUCOBOL-GT window syntax" of Visual COBOL 11.0, BKUIUIWNSY), is parsed: `DISPLAY WINDOW`, `DISPLAY LINE` and
+`DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME` in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG,
+BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED, POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and
+COLOR with COLOR given to the preprocessor before `ENDP` (BKUIUIWNSYS002, 004); of the directives for the
+preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused. The statements are refused when the program runs.
+The pages tell where a window is, that the later `ACCEPT` and `DISPLAY` with a position count from its corner, what
+`ERASE`, `REVERSED` and `POP-UP` with `CLOSE WINDOW` do, and that `BEFORE TIME` counts hundredths of a second until
+typing starts. They do not tell which characters draw lines, boxes and shadows ("the line-drawing set of the
+terminal", or "equivalent ASCII characters"), what becomes of text which goes past the edge of a window, or what is
+shown again when the window syntax starts and ends. Not checked yet: that the statements and `EXIT PROGRAM` are each
+alone on a line, the fixed format, and that there is no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
+
 ### The screen of GnuCOBOL
 
 With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with
@@ -986,15 +999,29 @@ These are refused, as it is not known what the compiler does:
   not declared. These are given to the processing procedure.
 - The XML syntax of Micro Focus: `ORGANIZATION IS XML`, `XD`, `IDENTIFIED BY`, `IS ATTRIBUTE`, `COUNT IN`,
   `NAMESPACE`, `PROCESSING-INSTRUCTION`, and `OPEN`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE`
-  of such files. It is parsed, but its programs are refused. Its pages (HRLHLHXMLS01 to HRLHLHXMLS17 and the
-  guide of the XML syntax extensions, in Visual COBOL and Enterprise Developer 3.0 to 11.0) give the syntax,
-  the status codes and two examples which read. They do not tell how a value becomes the text of an element or
-  attribute: spaces, numbers, signs, characters such as `<` and `&`. Nor do they tell what `READ` leaves in items
-  without an element, what is cut off, which declaration and new lines are written (`LINE ADVANCING`), or the
-  encoding. The status of a `WRITE` is the size of what is written, so all of that would have to be exact.
-  `CHECK VALIDITY` needs schemas, and the streams can be URLs, pipes and CGI. The pages on accessing the
-  records and on the preprocessor `PREXML` are not among those we have. Net Express, Server Express and Object
-  COBOL 4.1 do not have the syntax.
+  of such files. It is parsed, but its programs are refused. Its pages (HRLHLHXMLS01 to HRLHLHXMLS17, the
+  guide of the XML syntax extensions with BKDIDIXMLOS002 and BKDIDIXMLES002 to 009, in Visual COBOL and
+  Enterprise Developer 3.0 to 11.0) give the syntax, the status codes and examples. It needs the preprocessor:
+  `$SET PREPROCESS(PREXML) ENDP` (BKDIDIXMLOS002, BKDIDIXMLEIDBC, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
+  `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004); neither is checked yet. The examples show
+  `"Alpha value"` of a PIC X(80) item written without its trailing spaces, 1235 of PIC 9(18) without its leading
+  zeros (BKDIDIXMLOS002) and `<my_tag>data<?somepi?>data</my_tag>` (BKDIDIXMLES006). They do not tell signs,
+  decimal points, characters such as `<` and `&`, what `READ` leaves in items without an element, what is cut
+  off, which declaration and new lines are written (`LINE ADVANCING`), or the encoding. The status of a `WRITE`
+  is the size of what is written, so all of that would have to be exact. `CHECK VALIDITY` needs schemas, and
+  the streams can be URLs, pipes and CGI. Net Express, Server Express and Object COBOL 4.1 do not have the
+  syntax.
+- XML Extensions (the book "XML Extensions" of Visual COBOL 11.0, GUID-94C902E2, the same as in RM/COBOL and
+  ACUCOBOL-GT): `XML INITIALIZE`, `XML EXPORT FILE`, `XML IMPORT TEXT`, `XML TRANSFORM FILE` and the other
+  statements are no syntax of the compiler. The copybook `lixmlall.cpy`, copied into the WORKING-STORAGE, turns
+  them by `REPLACE` into calls of the library xmlif (GUID-A1EA9089, GUID-5C5BE432; "source text replacement" in
+  the RM/COBOL XML Extensions User's Guide 12.20, `reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`).
+  Neither book gives the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or the entry points of xmlif,
+  and the documents they read and write follow model files which the directive XMLGEN makes in a form which is
+  not told (GUID-8813ACAB, GUID-F39B1215). So a program with them stops at the copybook, which is not found.
+  Searched on 2026-12-17: the local manuals, the web ("lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL; PREXML
+  numeric data trailing spaces), the page "COPY Files Simplify Coding" of extend ACUCOBOL-GT 9.2.5 (refused to
+  programs) and the RM/COBOL guide.
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
@@ -1150,15 +1177,15 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
-  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0.
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and
   `withByteLengthValue`, from as many bytes of an item (clchar1f, clchar1h, clbyar1e, clbyar1g);
-  `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and of
-  CharacterArray `withValue`, from a string which ends with a null (clchar1g),
-  `withSpaceOrNullTerminator` (clchar1i) and `fromBuffer`, to the last character which is not a
-  space or a null (clchar0n). `ofReferences` raises an exception (clchar15, clbyar14). Of an
+  `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and
+  `withValue`, from a string which ends with a null (clchar1g, clbyar1f),
+  `withSpaceOrNullTerminator` (clchar1i, clbyar1h) and `fromBuffer`, to the last character which is not a
+  space or a null (clchar0n, clbyar0m), whose pages of ByteArray are in the copy of Server Express 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2), not in those of 2.0 and 1.0. `ofReferences` raises an exception (clchar15, clbyar14). Of an
   instance: `display`, its characters (clchar0k); `getValue`, into an item at least as long
   (clchar0p); `getValueZ` and `asParameter`, with a null after them (clchar0r, clchar07);
   `getValueWithSize`, of at most its size (clchar0q); `setValue`, "the same number of bytes ... as
@@ -1269,7 +1296,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - The ExceptionManager (`Exceptionmanager is class "exptnmgr"`, clexpt00): `register` stores a
   Callback as the exception handler of an object or a class object of a class written in COBOL
   (clexpt06, 20.2.3), and `cancel` removes it, giving back 1, or 0 if none was registered
-  (20.2.4). `raiseException` (20.2.2), which the page of Base does not list, and
+  (20.2.4), as a PIC 99 COMP-5 item (clexpt01). `raiseException` (20.2.2), which the page of
+  Base does not list, and
   `raiseExceptionWithTextCollection` of Base (clbase1n) call the handler registered for the
   object, or else for its class (20.2.2), with the object, the PIC X(4) COMP-5 exception
   number and, for the second, null or an OrderedCollection of CharacterArrays, which "is
@@ -1282,11 +1310,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   second `register` for one object; an entryCallback as the handler; handlers for objects of the
   class library, whose exceptions are still not handled. Texts which are missing, so these are
   refused too: the message files, that of the class library with its "approximately ninety
-  exception conditions" (8.1) and their numbers among them, which `errorMessage`,
-  `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
+  exception conditions" (8.1) and their numbers among them, which `errorMessage` (it looks in
+  OOCOBOL.LNG, clexpt03), `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
   offsets depend on the files registered before; `setSystemHandler`, as the system handler also
-  gets those exceptions; the pages of `cancel`, `errorMessage` and `getSystemHandler`
-  which are not in the copies of Server Express 2.0; and
+  gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
+  handler, not what object that is (clexpt04); and
   MessageFileHandler (clmsgf00), which reads National Language files.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
@@ -1300,8 +1328,15 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   needs OOCTRL(+W), and that of a method OOCTRL(-W).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
-  `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
-  which gives back `NULL` (clnill0a). For a name which it does not have, the run ends with
+  `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06); `shallowCopy`,
+  `copy`, `deepCopy` and `finalize` ("Cannot finalize this class. Return Null"), which give back
+  `NULL` (clnill0a, clnill03, clnill04, clnill07); `asParameter`, "Return NULL" in PIC 9(9)
+  COMP-5, which is 0 (clnill01); `getAddress`, `NULL` in a POINTER (clnill08); `display`, which
+  displays "nil" without ending the line, as `display` of Base (clnill05); and `new`, which
+  raises an exception "as there can be no instances of NULL" (clnill09). The pages of all but
+  `equal` and `shallowCopy` are in the copy of the class library reference of Server Express 4.0
+  SP2 of Rocket Software (amc.rocketsoftware.co.jp/manuals/SE40SP2), not in those of Server
+  Express 2.0 on the Wayback Machine. For a name which it does not have, the run ends with
   "doesNotUnderstand" (10.6.1).
 - Class extensions, `CLASS-ID. extension-name-1 EXTEND class-name-1` (17.3 of lrooxt of Object
   COBOL 4.1 and Server Express 2.0, HRLHLHOOXT03): "a COBOL call statement to extension-name-1",
@@ -1355,27 +1390,23 @@ These are refused:
   and in Net Express 3.0, 3.1 and 4.0 (lrpdf9, lrooxt) tells of no exception or overflow. The
   images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not
   be had.
-- The other methods of the NilObject (clnill02): `asParameter`, `copy`, `deepCopy`, `display`,
-  `finalize`, `getAddress` and `new`, whose pages are not in the copies of the class library
-  reference of Server Express 2.0 which are left; the references of Net Express 3.0, 3.1 and 4.0,
-  Server Express 4.0 and 5.1 and Object COBOL 4.1, which were looked for, are not archived, and
-  the later books have no class nilobject; `storingObjects`, whose page (clnill0b) does not tell
-  what it gives back for the NilObject; and the methods of Base and Behavior, of which the
-  reference does not tell what the NilObject does with them.
+- Of the NilObject (clnill02): `storingObjects`, whose page (clnill0b) does not tell what it gives
+  back for the NilObject, and the methods of Base and Behavior, of which the reference does not
+  tell what the NilObject does with them.
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
   `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
   without Base has no method for.
-- The other methods of Base and Behavior: `basicnew` and `Name`, whose pages are not in the copies
-  of the reference which are left; `className`, `description` and `display` for a class object,
+- The other methods of Base and Behavior:
+  `className`, `description` and `display` for a class object,
   and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
   gives it, as the manual does not tell which of the two names the class at run time (11.2);
   `implements`, as the reference does not tell whether the methods which an instance inherits
   count; and all others.
 - The other methods of CharacterArray and ByteArray: among them `new` and `withLength`, whose
-  "contents are undefined" (clchar14, clchar1e); `withSpaceTerminator`, whose name tells of a space
-  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i); `withValue`, `new`,
-  `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are in neither the copy of
-  Server Express 2.0 nor that of 1.0; `compareTo`, `greaterThan`, `lessThan` and the other
+  "contents are undefined" (clchar14, clchar1e, and clbyar13 of the copy of Server Express 4.0 SP2);
+  `withSpaceTerminator`, whose name tells of a space
+  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i);
+  `compareTo`, `greaterThan`, `lessThan` and the other
   comparisons by order, as no page tells how characters are ordered; `hash`, "calculated from its
   contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
   not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset

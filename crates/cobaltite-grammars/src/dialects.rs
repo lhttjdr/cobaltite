@@ -102,6 +102,11 @@ pub struct WordDirectives {
     /// The level of MS, 1 or 2; IBM-MS and PC1 are MS"1" (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52).
     pub ms: Option<u8>,
     pub dg: bool,
+    /// PREPROCESS"window1", the window syntax of ACUCOBOL-GT (BKUIUIWNSYS002 of Visual COBOL 11.0).
+    pub window1: bool,
+    /// COLOR given to that preprocessor, before ENDP, which adds `WITH COLOR` and reserves COLOR
+    /// (BKUIUIWNSYS003F003, BKUIUIWNSYS004).
+    pub window1_color: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -266,6 +271,8 @@ impl WordDirectives {
         xopen: false,
         ms: None,
         dg: false,
+        window1: false,
+        window1_color: false,
         mf_level: None,
         flag: None,
         flag_as: None,
@@ -287,10 +294,20 @@ impl WordDirectives {
     /// are the words of the levels of MF after 22.
     fn set(mut self, text: &str) -> WordDirectives {
         let parts = set_parts(text);
+        // Between PREPROCESS and ENDP the directives are for the preprocessor (HRCDRHCDIR56).
+        let mut in_preprocessor = false;
         for (i, part) in parts.iter().enumerate() {
             let SetPart::Name(name) = part else { continue };
             // The name of a constant (HRCDRHCDIR24), not a directive.
             if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+                continue;
+            }
+            if in_preprocessor {
+                match name.as_str() {
+                    "ENDP" => in_preprocessor = false,
+                    "COLOR" if self.window1 => self.window1_color = true,
+                    _ => {}
+                }
                 continue;
             }
             // A parameter can be in parentheses in place of quotes (HRCDRHCDIR0X).
@@ -300,6 +317,13 @@ impl WordDirectives {
                 _ => None,
             };
             match (name.as_str(), text) {
+                ("PREPROCESS" | "P", Some(preprocessor)) => {
+                    in_preprocessor = true;
+                    if preprocessor.eq_ignore_ascii_case("window1") {
+                        self.window1 = true;
+                    }
+                }
+                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color) = (false, false),
                 // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
                 // (HRCDRHCDIR4E).
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
@@ -425,6 +449,8 @@ impl WordDirectives {
             || (self.xopen && listed(include_str!("../words/MF-XOPEN.txt")))
             || self.ms.is_some_and(|level| at_level(include_str!("../words/MF-MS.txt"), level))
             || (self.dg && listed(include_str!("../words/MF-DG.txt")))
+            || (self.window1 && listed(include_str!("../words/MF-WINDOW1.txt")))
+            || (self.window1_color && word.eq_ignore_ascii_case("COLOR"))
     }
 
     /// Whether some words of Micro Focus are no longer reserved.
@@ -1568,7 +1594,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1623,6 +1649,7 @@ impl Term {
                 _ if self.flag => w.flags_errors().filter(|f| *f == directive).map(|f| if f == "VSC2" { w.vsc2.unwrap_or(4) } else { 0 }),
                 "OSVS" => d.word_directives.osvs.then_some(0),
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
+                "WINDOW1" => d.word_directives.window1.then_some(0),
                 _ => d.word_directives.vsc2,
             };
             let number = |v: &str| v.parse::<u8>().unwrap_or(0);
@@ -1658,10 +1685,13 @@ impl Term {
         let Some((name, levels)) = DIRECTIVES.iter().find(|(n, _)| Some(*n) == self.directive) else {
             return String::new();
         };
+        if *name == "WINDOW1" {
+            return "PREPROCESS\"window1\"".to_string();
+        }
         if levels.is_empty() {
             return name.to_string();
         }
-        let at = |v: &str| levels.iter().position(|l| *l == v).unwrap_or(0);
+        let at =|v: &str| levels.iter().position(|l| *l == v).unwrap_or(0);
         let chosen = match self.range {
             Range::All => &levels[..],
             Range::Before(v) => &levels[..at(v)],
@@ -1710,6 +1740,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.dg {
             set.push("DG".to_string());
+        }
+        if self.window1 {
+            set.push(format!("PREPROCESS\"window1\"{} ENDP", if self.window1_color { " COLOR" } else { "" }));
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
