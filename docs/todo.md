@@ -187,6 +187,73 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
 
+## Coverage and debugging
+
+Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
+what the other back ends execute and the same tests already compare them; native code and Java come later.
+First find out whether the IR keeps the place in the source (file, line, column, copybook) of every
+statement and paragraph. Both need it; where it is lost, it has to be kept from the tree.
+
+- Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
+  paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
+  `AT END`, `INVALID KEY`, `ON SIZE ERROR`, `ON EXCEPTION`, the conditions of `PERFORM UNTIL` and `VARYING`,
+  `GO TO DEPENDING ON`): C0 (statements) and C1 (branches), and C2 (conditions): each simple condition of a
+  combined one, `AND`, `OR`, `NOT`, abbreviated combined relations such as `A = 1 OR 2`, condition-names (one
+  condition, and with several values or `THRU` each value too), and each subject and object of `EVALUATE` with
+  `ALSO`, counted as true, false and not evaluated, as the order in which a dialect evaluates them decides which
+  are evaluated at all; MC/DC (whether each simple condition was shown to change the outcome alone) on top of C2.
+  JaCoCo itself counts only instructions and branches of the bytecode, so C2 and MC/DC go further. Lines from copybooks count for the copybook, and for the program which copied
+  them. The counts of several runs and of several programs which call each other are added up. Reports: HTML
+  with the source marked line by line, as JaCoCo has, an XML file which CI tools read (the format of
+  JaCoCo, and Cobertura), and LCOV, which the VS Code extension shows in the editor. Not executed code
+  which no path can reach (after `STOP RUN`, paragraphs no one performs) is shown as such. Tests: a
+  program for each kind of branch with the counts it must give, so that the counting does not change
+  unnoticed. Then the same for compiled programs (counters put into the code) and for Java (where JaCoCo
+  itself counts the Java lines, which have to be mapped back to COBOL lines).
+- How coverage is switched on, after the manner of the JaCoCo agent: COBOL has no JVM, but programs which
+  `cobaltite run` executes run in our own runtime, so that is where the agent goes. An environment
+  variable, `COBALTITE_COVERAGE=destfile=…,append=true` (as `-javaagent:jacocoagent.jar=destfile=…`), turns
+  counting on for every program the runtime executes, without changing how tests are started or what they
+  call, and children inherit it, so that a test script sets it once for all the processes it starts; `cobaltite run --coverage[=destfile]`
+  is the same for one run. At the end of the run unit the counts go to that file, and `cobaltite coverage report` merges such
+  files and writes the reports. Compiled programs carry the counters (a flag of `cobaltite compile`, as
+  `--coverage` of gcc), and the same variable makes the runtime library write them. Translated Java is
+  counted by JaCoCo itself; the Java has to carry the COBOL lines (an SMAP of JSR-45, or a table of our own)
+  for the report to show COBOL.
+- Coverage of integration tests, where many programs run in many processes, some for a long time:
+  - Every process writes its own file (the destination may hold the process id and a time), and
+    `cobaltite coverage merge` adds them up, as JaCoCo merges its exec files.
+  - The counts of a program carry who it is: its name and a hash of its source after `COPY` and
+    `REPLACE`, as JaCoCo keeps the id of a class. Counts of another version of the source are not added
+    to it, but reported as stale.
+  - Programs which run long, as a CICS region of `cobaltite` or the MCS service, give their counts while
+    they run: `cobaltite coverage dump --reset` asks them over a local socket (JaCoCo: `output=tcpserver` and
+    `jacococli dump`), so that each step of a test can be measured alone.
+  - Sessions: a name given with the variable or with `dump` (as `sessionid` of JaCoCo) tells which test
+    counted what, so the report can show which tests reach a line.
+  - One format for `run`, compiled programs and Java, so that a test where an interpreted program calls a
+    compiled one, or Java calls COBOL, comes out as one report.
+  - Programs which are reached but whose source is not given (only a load module or a stub) are listed as
+    such, not left out.
+  Tests: a job of several programs over two processes and one long-running service, with the counts
+  which merging must give, stale counts, and a dump with reset in the middle.
+- Unit tests: `cobaltite test`, a runner for the Micro Focus Unit Testing Framework (MFUnit), so that tests
+  written for Visual COBOL and Enterprise Developer run here as they are: test cases as entry points
+  (`MFU-TC-…`), set-up and tear-down, the assertions and messages, and the results as JUnit XML, which CI
+  tools read. Its pages are in the books of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Micro Focus 単体テスト
+  フレームワーク, GUID-10D3F8CE of 11.0, and the books CBVCEL00_1100_NAUT and _01_JVUT); they are on amc but
+  not fetched yet. Coverage is counted while the tests run. Later the frameworks of other dialects, as zUnit
+  of IBM, as far as their manuals tell.
+- A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
+  `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
+  copybooks, and on paragraphs; conditional breakpoints (a COBOL condition) and breakpoints on data which
+  changes; step over, into (`PERFORM`, `CALL` of a program which is here) and out; the call stack of
+  `PERFORM` and `CALL`; the data of the program as it is described: groups, `OCCURS` with their
+  subscripts, `REDEFINES`, the value as `DISPLAY` would show it and the bytes in hexadecimal, files with
+  their status and record; changing a value while stopped. Screens and `ACCEPT` go to the terminal of
+  the debugged program. Tests: scripted DAP sessions (requests and the answers which must come back), so
+  that each feature is pinned. The desktop application can use the same server later.
+
 ## Speed of parsing
 
 - Embedded SQL with nested subqueries still takes longer for each line the deeper they are
