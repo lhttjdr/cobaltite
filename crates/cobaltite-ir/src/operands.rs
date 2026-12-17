@@ -441,6 +441,21 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
+        // [MF] "a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end
+        // of the lietral) by expressing it as: Z"string"" (lhclan of Server Express 5.1, Net
+        // Express 5.0 WS3 and 6.0), which `strlen` of C measures without the null (prenvi of
+        // Server Express 2.0 and 4.0 SP2). The grammar takes it from level 11 on.
+        let is_micro_focus = self.program.settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
+        if let Some(quoted) = upper.strip_prefix('Z').filter(|_| is_micro_focus).and_then(|_| unquoted(&text[1..])) {
+            return match quoted {
+                Some(t) if !t.is_empty() => {
+                    let mut bytes = self.alphanumeric_bytes_of(&t, node)?;
+                    bytes.push(0);
+                    Ok(Operand::Text(bytes))
+                }
+                _ => error(node, format!("not supported: the literal {text}")),
+            };
+        }
         // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
         let hex = upper.strip_prefix('X').or_else(|| upper.strip_prefix('H').filter(|_| self.program.settings.acu));
         if let Some(hex) = hex.and_then(unquoted).flatten() {

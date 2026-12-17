@@ -40,14 +40,20 @@ fn outcome(sources: &[&str]) -> String {
 
 #[track_caller]
 fn outcome_in(sources: &[&str], dialect: Dialect) -> String {
-    outcome_at(sources, dialect, None)
+    outcome_typed(sources, dialect, None, "")
 }
 
 #[track_caller]
 fn outcome_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> String {
+    outcome_typed(sources, dialect, syntax, "")
+}
+
+/// As `outcome_at`, with what is typed.
+#[track_caller]
+fn outcome_typed(sources: &[&str], dialect: Dialect, syntax: Option<&str>, input: &str) -> String {
     let mut out = Vec::new();
     let programs = lowered_at(sources, dialect, syntax).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let world = World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
@@ -469,7 +475,7 @@ fn micro_focus_base_and_behavior() {
     );
     // "basicnew" and "Name" of Behavior (clbeha05, clbeha0i of the copy of Server Express 4.0 SP2).
     mf_check("INVOKE Account \"basicNew\" RETURNING A\nINVOKE A \"deposit\" USING N\nINVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\nINVOKE Account \"Name\" RETURNING B\nINVOKE B \"display\"", " 0000010.00\naccount");
-    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
+    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells");
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
     mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
     mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
@@ -512,6 +518,42 @@ fn free_fixture(name: &str) -> String {
     fixed.lines().map(|l| l.get(6..).unwrap_or("")).filter(|l| !l.starts_with('*')).map(|l| format!("{l}\n")).collect()
 }
 
+/// [MF] The methods of Base and Behavior which the source of the class library in Personal COBOL
+/// for Windows 1.1 ("Copyright (c) Micro Focus Ltd 1991, 1996") settles where the pages of Server
+/// Express 4.0 SP2 fall short (oo-base-source-mf, which native code and Java run too), and what
+/// stays refused.
+#[test]
+fn micro_focus_methods_of_base_from_its_source() {
+    // "size" moves `78 objectReferenceSize value 4` (clbase20), "sizeInBytes" invokes "size"
+    // (clbase21); "containsCharacters" and "containsDBCSCharacters" answer false (clbase0c,
+    // clbase08); "displayRecursion" displays "...recursive reference to ", the description and
+    // "..." (clbase0n); "Description" of Behavior is "the class " and the name; "implements" looks
+    // in the method dictionary of the class itself without case (clbeha0b); "malloc" asks
+    // CBL_ALLOC_MEM for one byte for zero (clbase1m), "dealloc" frees (clbase0f);
+    // "CompatibilityError" raises the exception 10 (clbase09).
+    let expected = "size 0000000004\nsizeInBytes of the class 0000000004\ncontainsCharacters 000\ncontainsDBCSCharacters 000\n\
+                    ...recursive reference to an instance of the class dog...|\nthe class dog|\nthe class dog|\n\
+                    a dog implements bark 001\nand BARK 001\na dog implements eat 000\nan animal implements eat 001\n\
+                    a dog implements make 000\nallotted\none byte for none\nerror 0000000010\nreturned\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-base-source-mf")], Dialect::MicroFocus), expected);
+    // "This memory must have been allocated using malloc method" (clbase0f).
+    let data = format!("{MF_DATA}\n01 P POINTER.");
+    assert_eq!(
+        mf_run(&data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"dealloc\" USING P", &mf_account()),
+        "\"dealloc\" with P, which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)"
+    );
+    // Without an exception handler, as "raiseException": the system exception handler of the class
+    // library (exptnmgr.cbl of Personal COBOL for Windows 1.1) with the text of error 10.
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"CompatibilityError\" RETURNING B",
+        " \nException: 10 not trapped by an instance of the class account.\nDescription: \"Collections are incompatible\" \nHit enter to terminate program.\nthere is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"",
+    );
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"isDBCSEnvironment\" RETURNING Same",
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
+    );
+}
+
 /// [MF] The component framework of Base (chapter 21 of "OO Programming with Object COBOL",
 /// opfwcm; oo-components-mf, which native code and Java run too), and what of it is refused.
 #[test]
@@ -519,8 +561,8 @@ fn micro_focus_components() {
     let expected = "flipped is an output signal 001\nA recognizes data 000\nB recognizes data 001\n\
                     flipping\nlamp B is on\nlamp A is on\nflipped\nlamp B got lamp A\ndone\n";
     assert_eq!(outcome_in(&[&free_fixture("oo-components-mf")], Dialect::MicroFocus), expected);
-    // Null-terminated names in the items X and Y.
-    let data = format!("{MF_DATA}\n01 X.\n05 PIC X VALUE \"x\".\n05 PIC X VALUE X\"00\".\n01 Y.\n05 PIC X VALUE \"y\".\n05 PIC X VALUE X\"00\".");
+    // Null-terminated names in the items X and Y, Z literals (lhclan of Server Express 5.1).
+    let data = format!("{MF_DATA}\n01 X PIC X(2) VALUE z\"x\".\n01 Y PIC X(2) VALUE z\"y\".");
     let check = |statements: &str, expected: &str| assert_eq!(mf_run(&data, statements, &mf_account()), expected, "{statements}");
     // "Before you can define output signals for an object, you must make it into a component"
     // (21.2.1).
@@ -659,7 +701,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    MessageFileHandler IS CLASS \"msgfh\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -678,7 +720,10 @@ fn micro_focus_character_array() {
     // "withLengthValue" (clchar1f), "withValue" of a string which ends with a null (clchar1g),
     // "display" without ending the line (clchar0k, 17.4.1), "getValue", "sizeInBytes", "equal",
     // "setValue"; "className", "description" and "display" of Base (17.4.1); "respondsTo" of
-    // Behavior (clbeha0m).
+    // Behavior (clbeha0m): "deposit", a method only of the instances, gives 0, as the page has
+    // "this class responds", though the source of Behavior in Personal COBOL for Windows 1.1 sends
+    // "implements", which asks about the instances; "new" of the class object and "isClass" of Base
+    // give 1.
     let statements = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
                       INVOKE S \"getValue\" RETURNING G\nDISPLAY G\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
                       INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
@@ -980,6 +1025,18 @@ fn micro_focus_event() {
 }
 
 #[test]
+fn micro_focus_message_file_handler() {
+    // MessageFileHandler (clmsgf00 of the copy of Server Express 4.0 SP2), whose "getMessage" reads
+    // National Language files (clmsgf04), whose format .lng no page describes (opfwex), and whose
+    // other methods only hold names, given back in objects of a class no page tells (clmsgf03,
+    // clmsgf05).
+    assert_eq!(
+        mf_characters("INVOKE MessageFileHandler \"registerMessageFileZ\" USING Z Z RETURNING S"),
+        "not supported: \"registerMessageFileZ\" of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
+    );
+}
+
+#[test]
 fn micro_focus_dbcs_character_array() {
     // "It is illegal to create instances of DBCSCharacterArray in a single-byte environment"
     // (cldbar00 of the copy of Server Express 4.0 SP2); "isDBCSEnvironment": "Answer true if we
@@ -1172,6 +1229,139 @@ fn micro_focus_invoke_as() {
     assert_eq!(
         run("INVOKE cobolpicx \"newClass\" USING N RETURNING C\nINVOKE P AS C \"setValue\" USING X"),
         "\"setValue\" reads 6 bytes, the size of the intrinsic, but X has 2, so it would read past its end"
+    );
+}
+
+/// [MF] Instances of the intrinsic classes, which "new" and "withValue" make (clintr0i, clintr0q),
+/// and "withLength" and "withLengthValue" of cobolpicx (clpicx0p, clpicx0q), and the methods which
+/// take or give back one, by the pages of Server Express 4.0 SP2 and, where they are silent, the
+/// source of the class library of Personal COBOL for Windows 1.1 (1996: intrnsic.cbl, comp5.cbl,
+/// compx.cbl, picx.cbl).
+#[test]
+fn micro_focus_intrinsic_instances() {
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    \
+             cobolpicx IS CLASS \"picx\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n\
+             01 B2 OBJECT REFERENCE.\n01 C2 OBJECT REFERENCE.\n01 E2 OBJECT REFERENCE.\n01 S2 OBJECT REFERENCE.\n01 V PIC X(4) COMP-5 VALUE 7.\n\
+             01 M PIC X(4) COMP-5 VALUE 9.\n01 G PIC X(4) COMP-5.\n01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 Y PIC X(6) VALUE \"BANANA\".\n\
+             01 T PIC X(6) VALUE \" ab   \".\n01 NA PIC X(2) VALUE \"na\".\n01 U8 PIC X(8).\n01 E PIC X.\n\
+             01 LN.\n    03 PIC XX VALUE \"ab\".\n    03 PIC X VALUE X\"0A\".\n    03 PIC XXX VALUE \"cde\".\n    03 PIC XX VALUE X\"0A0A\".\n    03 PIC X VALUE \"f\".\n\
+             01 N0 PIC S9(9) COMP-5 VALUE 0.\n01 N2 PIC S9(9) COMP-5 VALUE 2.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n01 N4 PIC S9(9) COMP-5 VALUE 4.\n\
+             01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 N7 PIC S9(9) COMP-5 VALUE 7.\n01 N9 PIC S9(9) COMP-5 VALUE 9.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n\
+             01 R PIC 99 COMP-5.\n01 B PIC 99 COMP-X.\n01 D PIC 999.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // Numbers: the comparisons with another instance (clintr0c, clintr03, clintr08), "getValue"
+    // and "setValue" (clintr06, clintr0k), "hash" (clcmp509), "asCompX", a new instance of the same
+    // value (clcmp503), "asCOMP5", the instance itself, or with INVOKE ... AS a new one (clcmp502),
+    // and "asPicX" (clcmp505); "finalize" of Base (clbase0u).
+    let numbers = "INVOKE COBOLComp5 \"withValue\" USING V RETURNING O\nINVOKE COBOLComp5 \"withValue\" USING M RETURNING A\n\
+                   INVOKE O \"lessThan\" USING A RETURNING R\nDISPLAY R\nINVOKE O \"equal\" USING A RETURNING R\nDISPLAY R\n\
+                   INVOKE A \"greaterThanOrEqual\" USING O RETURNING R\nDISPLAY R\nINVOKE O \"getValue\" RETURNING G\nDISPLAY G\n\
+                   INVOKE O \"setValue\" USING M\nINVOKE O \"equal\" USING A RETURNING R\nDISPLAY R\nINVOKE O \"hash\" RETURNING L\nDISPLAY L\n\
+                   INVOKE O \"asCompX\" RETURNING C2\nINVOKE C2 \"isCompX\" RETURNING R\nDISPLAY R\nINVOKE C2 \"asCharacterArray\" RETURNING E2\n\
+                   INVOKE E2 \"display\"\nINVOKE O \"asCOMP5\" RETURNING E2\nIF E2 = O DISPLAY \"self\" END-IF\nINVOKE O \"asPicX\" RETURNING S2\n\
+                   INVOKE S2 \"display\"\nDISPLAY \".\"\nINVOKE V AS COBOLComp5 \"asCOMP5\" RETURNING E2\nIF E2 NOT = O INVOKE E2 \"getValue\" RETURNING G END-IF\n\
+                   DISPLAY G\nINVOKE O \"finalize\" RETURNING O\nIF O = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(run(numbers), "001\n000\n001\n0000000007\n001\n+0000000009\n001\n9self\n9.\n0000000007\ngone\n");
+    // Characters: "compareTo" (clpicx0a), "equalsIgnoreCase" (clpicx0g), "indexOfString"
+    // (clpicx0j), "concat", which with INVOKE ... AS gives back data (clpicx0b), "asUppercase" and
+    // "trimBlanks" of an instance, which give back instances (clpicx05, clpicx0o), "withLength" of
+    // low-values (clpicx0p), "new" (clintr0i), "atPut" (clpicx07), and "asSeparateLines"
+    // (clpicx04).
+    let characters = "INVOKE cobolpicx \"withLengthValue\" USING N6 P RETURNING O\nINVOKE cobolpicx \"withLengthValue\" USING N6 Q RETURNING A\n\
+                      INVOKE O \"compareTo\" USING A RETURNING L\nDISPLAY L\nINVOKE A \"compareTo\" USING O RETURNING L\nDISPLAY L\n\
+                      INVOKE cobolpicx \"withLengthValue\" USING N6 Y RETURNING B2\nINVOKE O \"equalsIgnoreCase\" USING B2 RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                      INVOKE cobolpicx \"withLengthValue\" USING N2 NA RETURNING S2\nINVOKE O \"indexOfString\" USING S2 N3 RETURNING W\nDISPLAY W\n\
+                      INVOKE O \"indexOfString\" USING S2 N4 RETURNING W\nDISPLAY W\nINVOKE O \"indexOfString\" USING S2 N6 RETURNING W\nDISPLAY W\n\
+                      INVOKE O \"concat\" USING S2 RETURNING C2\nINVOKE C2 \"size\" RETURNING L\nDISPLAY L\nINVOKE C2 \"display\"\nDISPLAY \".\"\n\
+                      INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"concat\" USING S2 RETURNING U8\nDISPLAY U8\n\
+                      INVOKE O \"asUppercase\" RETURNING C2\nINVOKE C2 \"display\"\nDISPLAY \".\"\nINVOKE cobolpicx \"withLengthValue\" USING N6 T RETURNING C2\n\
+                      INVOKE C2 \"trimBlanks\" RETURNING E2\nINVOKE E2 \"size\" RETURNING L\nDISPLAY L\nINVOKE E2 \"display\"\nDISPLAY \".\"\n\
+                      INVOKE cobolpicx \"withLength\" USING N3 RETURNING C2\nINVOKE C2 \"at\" USING N2 RETURNING E\nIF E = LOW-VALUE DISPLAY \"low\" END-IF\n\
+                      INVOKE cobolpicx \"new\" RETURNING C2\nINVOKE C2 \"size\" RETURNING L\nDISPLAY L\nINVOKE O \"atPut\" USING N3 \"N\"\nINVOKE O \"display\"\n\
+                      DISPLAY \".\"\nINVOKE cobolpicx \"withLengthValue\" USING N9 LN RETURNING C2\nINVOKE C2 \"asSeparateLines\" RETURNING A\n\
+                      INVOKE A \"size\" RETURNING L\nDISPLAY L\nINVOKE A \"at\" USING N2 RETURNING E2\nINVOKE E2 \"display\"\nDISPLAY \".\"";
+    assert_eq!(
+        run(characters),
+        "-0000000001\n+0000000001\n001\n0000000003\n0000000005\n0000000000\n+0000000008\nbananana.\nbananana\nBANANA.\n+0000000002\nab.\nlow\n+0000000001\nbaNana.\n+0000000003\ncde.\n"
+    );
+    // What neither the pages nor the source tell.
+    let picx = "INVOKE cobolpicx \"withLengthValue\" USING N6 P RETURNING O\n";
+    assert_eq!(
+        run(&format!("{picx}INVOKE O \"description\" RETURNING A")),
+        "not supported: \"description\" of cobolpicx, which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells"
+    );
+    assert_eq!(
+        run("INVOKE COBOLComp5 \"new\" RETURNING O\nINVOKE O \"asHEX\" RETURNING A"),
+        "not supported: the method \"asHEX\" of an instance of COBOLComp5 of the class library"
+    );
+    assert_eq!(
+        run(&format!("{picx}INVOKE O \"lessThan\" USING C RETURNING R")),
+        "not supported: \"lessThan\" with C, which does not refer to an instance of an intrinsic class, as only the size and the value of one are known to it"
+    );
+    assert_eq!(
+        run(&format!("{picx}INVOKE O \"indexOfString\" USING O N7 RETURNING W")),
+        "N7 is 7, which is outside the bounds of the cobolpicx data, 1 to 6, for \"indexOfString\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    assert_eq!(
+        run("INVOKE cobolpicx \"withLength\" USING N0 RETURNING O"),
+        "not supported: \"withLength\" of cobolpicx for data of 0 bytes, as \"newClass\", which it sends, makes a clone for 1 byte or more"
+    );
+    assert!(run(&format!("{picx}INVOKE O \"getAddress\" RETURNING A")).starts_with("not supported: \"getAddress\" of cobolpicx (clintr05)"));
+}
+
+/// [MF] SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5" (clscm500), a subclass of
+/// COBOLComp5 with "lessThanbyLengthValue" and "GreaterThanbyLengthValue" of its own (clscm506,
+/// clscm505), and dbcspicx, which is refused.
+#[test]
+fn micro_focus_signed_comp5() {
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    SignedCobolComp5 IS CLASS \"scomp5\"\n    \
+             SortedCollection IS CLASS \"srtdclln\"\n    dbcspicx IS CLASS \"dbcspicx\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n\
+             01 A OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 NEG PIC S9(9) COMP-5 VALUE -2.\n01 POS PIC S9(9) COMP-5 VALUE 3.\n01 M1 PIC S9(4) COMP-5 VALUE -1.\n\
+             01 N2 PIC S9(9) COMP-5 VALUE 2.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n01 N4 PIC S9(9) COMP-5 VALUE 4.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n\
+             01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // With a sign, where COBOLComp5 has none (comp5.cbl); "equalbyLengthValue" of COBOLComp5
+    // (clscm5zz), for data of one length; "asCharacterArray" (clscm501) and "hash" (clcmp509);
+    // "asCOMP5" gives an instance of SignedCobolComp5 (clcmp502); the class methods "maximumSize"
+    // and "isComp5" (clscm504); instances and their comparisons (clintr0q, clintr0c); and a
+    // SortedCollection of values in order with the sign.
+    let signed = "INVOKE NEG AS SignedCobolComp5 \"lessThanbyLengthValue\" USING N4 POS RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS SignedCobolComp5 \"GreaterThanbyLengthValue\" USING N4 POS RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS COBOLComp5 \"lessThanbyLengthValue\" USING N4 POS RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS SignedCobolComp5 \"lessThanbyLengthValue\" USING N2 M1 RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS SignedCobolComp5 \"equalbyLengthValue\" USING N4 NEG RETURNING R\nDISPLAY R\n\
+                  INVOKE POS AS SignedCobolComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"\n\
+                  INVOKE POS AS SignedCobolComp5 \"hash\" RETURNING L\nDISPLAY L\nINVOKE POS AS SignedCobolComp5 \"asCOMP5\" RETURNING O\n\
+                  INVOKE O \"GreaterThanbyLengthValue\" USING N4 NEG RETURNING R\nDISPLAY R\nINVOKE SignedCobolComp5 \"maximumSize\" RETURNING W\nDISPLAY W\n\
+                  INVOKE SignedCobolComp5 \"isComp5\" RETURNING R\nDISPLAY R\nINVOKE SignedCobolComp5 \"withValue\" USING NEG RETURNING O\n\
+                  INVOKE SignedCobolComp5 \"withValue\" USING POS RETURNING A\nINVOKE O \"lessThan\" USING A RETURNING R\nDISPLAY R\n\
+                  INVOKE SortedCollection \"ofValues\" USING SignedCobolComp5 N3 RETURNING D\nINVOKE D \"add\" USING POS\nINVOKE D \"add\" USING NEG\n\
+                  INVOKE D \"first\" RETURNING L\nDISPLAY L";
+    assert_eq!(run(signed), "001\n000\n000\n001\n001\n3.\n+0000000003\n001\n0000000008\n001\n001\n-0000000002\n");
+    // What the pages do not tell.
+    assert_eq!(
+        run("INVOKE NEG AS SignedCobolComp5 \"equalbyLengthValue\" USING N2 M1 RETURNING R"),
+        "not supported: \"equalbyLengthValue\" of SignedCobolComp5 data of 4 bytes with 2 bytes where one is negative, as the class compares for \"less than\" with a sign (clscm506) and for \"equal\" by the method of COBOLComp5, without one (clscm5zz, comp5.cbl)"
+    );
+    assert_eq!(
+        run("INVOKE NEG AS SignedCobolComp5 \"asCharacterArray\" RETURNING O"),
+        "not supported: \"asCharacterArray\" of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\" (clscm501, clscm502) but not how the sign shows"
+    );
+    assert_eq!(
+        run("INVOKE NEG AS SignedCobolComp5 \"asCompX\" RETURNING O"),
+        "not supported: \"asCompX\" of negative SignedCobolComp5 data, as cobolcompx holds numbers without a sign, and no page tells what \"the same value\" (clcmp503) is then"
+    );
+    assert_eq!(
+        run("INVOKE dbcspicx \"new\" RETURNING O"),
+        "not supported: dbcspicx, whose \"size\" is \"the length in characters\" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)"
     );
 }
 
@@ -1642,10 +1832,6 @@ fn micro_focus_sequenced_collections() {
             "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nMOVE 1 TO F\nINVOKE D \"indexOfSubCollection\" USING B F RETURNING K".to_string(),
             "not supported: \"indexOfSubCollection\" of an OrderedCollection with B, which is empty, as its page does not tell what it gives back then",
         ),
-        (
-            "MOVE 1 TO F\nINVOKE D \"removeFirstandFinalize\" USING F".to_string(),
-            "not supported: \"removeFirstandFinalize\" of an OrderedCollection, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does",
-        ),
     ];
     for (statements, expected) in refusals {
         assert_eq!(mf_sequences(&format!("{}{statements}", values_of("D", "OrderedCollection", &[5, 7]))), expected, "{statements}");
@@ -1654,6 +1840,50 @@ fn micro_focus_sequenced_collections() {
     assert_eq!(mf_sequences(&sorted), "not supported: the method \"atAllPut\" of a SortedCollection of the class library");
     let array = "MOVE 1 TO F\nINVOKE Array \"ofReferences\" USING F RETURNING D\nINVOKE D \"isat\" USING S F RETURNING R";
     assert_eq!(mf_sequences(array), "not supported: the method \"isat\" of an Array of the class library");
+}
+
+/// [MF] "removeFirstandFinalize" and "removeLastandFinalize" of DynamicArrayedCollection: "Remove
+/// and destroy the first aNumber of elements. Raise an exception if there are fewer than aNumber of
+/// elements" (cldyar0r), "the last" (cldyar0s), which the pages do not tell more of. As
+/// dynarray.cbl of Personal COBOL for Windows 1.1 (1996) does, each element of a collection of
+/// objects gets "finalize", from the first or from the last, a method written in COBOL or that of
+/// Base (oo-finalize-mf, which native code and Java run too), and those of a collection "ofValues"
+/// none.
+#[test]
+fn micro_focus_remove_and_finalize() {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-finalize-mf.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(path).unwrap();
+    let free: String = fixed.lines().map(|l| l.get(6..).unwrap_or("")).filter(|l| !l.starts_with('*')).map(|l| format!("{l}\n")).collect();
+    let refused = "not supported: \"add\" of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\"";
+    let before = "finalize alpha\nfinalize beta \n+0000000003\nfinalize delta\nfinalize gamma\n+0000000001\nfinalize omega\n";
+    assert_eq!(outcome_in(&[&free], Dialect::MicroFocus), format!("{before}{refused}"));
+    // Thing, which has no method "finalize" of its own, gets that of Base, which destroys it.
+    let omega = free.find("\"omega\"").unwrap();
+    let tail = free[..free[..omega].rfind("INVOKE Item").unwrap()].rfind('\n').unwrap() + 1;
+    let gone = format!("{}MOVE 1 TO K\nINVOKE D \"removeFirstandFinalize\" USING K\nINVOKE D \"size\" RETURNING S\nDISPLAY S\nINVOKE T \"show\"\nSTOP RUN.\n{}", &free[..tail], &free[free.find("END PROGRAM").unwrap()..]);
+    assert_eq!(outcome_in(&[&gone], Dialect::MicroFocus), "finalize alpha\nfinalize beta \n+0000000003\nfinalize delta\nfinalize gamma\n+0000000001\n+0000000000\na method is invoked on T, which refers to an object which \"finalize\" destroyed");
+    // "ofValues": no element is an object, and none gets "finalize".
+    let values = format!("{}MOVE 2 TO F\nINVOKE D \"removeFirstandFinalize\" USING F\n{}", values_of("D", "OrderedCollection", &[5, 7, 9]), shown("D"));
+    assert_eq!(mf_sequences(&values), "+0000000009\n");
+    let values = format!("{}MOVE 2 TO F\nINVOKE D \"removeLastandFinalize\" USING F\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("D"));
+    assert_eq!(mf_sequences(&values), "+0000000005\n");
+    let refusals = [
+        (
+            format!("{}MOVE 3 TO F\nINVOKE D \"removeFirstandFinalize\" USING F", values_of("D", "OrderedCollection", &[5, 7])),
+            "\"removeFirstandFinalize\" of 3 elements of an OrderedCollection which has 2, so it raises an exception, which ends the run as no exception handler is registered",
+        ),
+        (
+            format!("{}INVOKE D \"addNoSort\" USING E\nMOVE 1 TO F\nINVOKE D \"removeLastandFinalize\" USING F", values_of("D", "SortedCollection", &[5])),
+            "\"removeLastandFinalize\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)",
+        ),
+        (
+            format!("{}MOVE 1 TO F\nINVOKE D \"removeFirstandFinalize\" USING F RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "the method \"removeFirstandFinalize\" gives nothing back, but INVOKE has S after RETURNING",
+        ),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_sequences(&statements), expected, "{statements}");
+    }
 }
 
 #[test]
@@ -1983,17 +2213,19 @@ fn micro_focus_exception_manager() {
         ),
     ];
     let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
-    let run = |statements: &str| {
+    let typed = |statements: &str, input: &str| {
         let client = format!(
             "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
              Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\"\n    CharacterArray IS CLASS \"chararry\"\n    \
              ExceptionManager IS CLASS \"exptnmgr\".\n\
              DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
              01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n\
+             01 L PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5.\n\
              PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
         );
-        outcome_in(&[&client, &greeter], Dialect::MicroFocus)
+        outcome_typed(&[&client, &greeter], Dialect::MicroFocus, None, input)
     };
+    let run = |statements: &str| typed(statements, "");
     let statements = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Greeter \"new\" RETURNING P\n\
                       INVOKE Callback \"new\" USING G \"onError\" RETURNING C\nINVOKE ExceptionManager \"register\" USING G C\n\
                       INVOKE G \"fail\" RETURNING R\nIF R = G DISPLAY \"returned\" END-IF\n\
@@ -2001,19 +2233,137 @@ fn micro_focus_exception_manager() {
                       SET R TO G\nINVOKE P \"failText\" USING T RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
                       INVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\nINVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\n\
                       INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
+    // Without a handler, the system exception handler of the class library (see
+    // `micro_focus_system_handler`).
     assert_eq!(
-        run(statements),
-        "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n\
-         not supported: the exception 7 of an object of greeter, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available"
+        typed(statements, "\n"),
+        "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n \n\
+         Exception: 7 not trapped by an instance of the class greeter.\nDescription: \"This message should be implemented by my subclass\" \n\
+         Hit enter to terminate program.\n"
     );
     let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
                  INVOKE ExceptionManager \"register\" USING G C\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(twice), "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it");
     let library = "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(library), "not supported: an exception handler for G, an object of the class library, whose exceptions have numbers in its message file, which no page gives");
+    // "errorMessage": the messages of the class library, word for word those of oocobol.err of
+    // Personal COBOL for Windows 1.1, as "If the number is less than 10,000 then this is a Micro
+    // Focus predefined exception, so it looks in the file OOCOBOL.LNG" (clexpt03); one which the
+    // file does not have gives no characters, as its exptnmgr.cbl does. "queryMessageFile": "If the
+    // file has not been registered, zero is returned" (clexpt05), and "registermessagefile" is not
+    // executed.
+    let messages = "MOVE 18 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                    MOVE 8 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                    MOVE 93 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"size\" RETURNING L\nDISPLAY L\n\
+                    INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING L\nDISPLAY L";
     assert_eq!(
-        run("INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING F"),
-        "not supported: the method \"queryMessageFile\" of the ExceptionManager of the class library, as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
+        run(messages),
+        "Cannot create instances of NIL|\nExpecting a Callback as parameter to \"register\" in ExceptionHandler|\n+0000000000\n+0000000000\n"
+    );
+    assert_eq!(
+        run("MOVE 10000 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T"),
+        "not supported: \"errorMessage\" of the exception 10000, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
+    );
+    assert_eq!(
+        run("INVOKE ExceptionManager \"registerMessageString\" USING T RETURNING L"),
+        "not supported: the method \"registerMessageString\" of the ExceptionManager of the class library, as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it"
+    );
+}
+
+#[test]
+fn micro_focus_system_handler() {
+    // "getSystemHandler": "Return the system handler" (clexpt04); "setSystemHandler": "Overrides
+    // the system handler and returns the previous system handler" (clexpt09). Until a program
+    // sets another, it is a Callback of "DefaultHandler" of the ExceptionManager, which the
+    // ExceptionManager also calls when the system handler is null or "active" (exptnmgr.cbl of
+    // the class library of Personal COBOL for Windows 1.1, older than Server Express 4.0 SP2).
+    // That "displays the error number and message, then terminates the application" (20.2.2):
+    // what it displays, that it waits for a line, and that it ends with STOP RUN, are as
+    // "defaultHandler" of base.cbl of Personal COBOL for Windows 1.1 has them.
+    let all = [("Greeter", "greeter"), ("Base", "base")];
+    let number = "LOCAL-STORAGE SECTION.\n01 Num PIC X(4) COMP-5.\nLINKAGE SECTION.\n01 R OBJECT REFERENCE.";
+    let handler = "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.";
+    let object = [
+        mf_method("fail", number, " RETURNING R", "MOVE 7 TO Num\nINVOKE SELF \"raiseException\" USING Num RETURNING R"),
+        mf_method("failWith", "LINKAGE SECTION.\n01 Num PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.", " USING Num RETURNING R", "INVOKE SELF \"raiseException\" USING Num RETURNING R"),
+        mf_method("onError", handler, " USING O N RETURNING R", "DISPLAY \"error \" N\nSET R TO O"),
+        mf_method("onAgain", handler, " USING O N RETURNING R", "DISPLAY \"again \" N\nINVOKE O \"fail\" RETURNING R"),
+    ];
+    let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
+    let tellers = [("Teller", "teller"), ("Base", "base")];
+    let own = [
+        mf_method("fail", number, " RETURNING R", "MOVE 7 TO Num\nINVOKE SELF \"raiseException\" USING Num RETURNING R"),
+        mf_method("description", "LINKAGE SECTION.\n01 R OBJECT REFERENCE.", " RETURNING R", "SET R TO NULL"),
+    ];
+    let teller = mf_class_of("Teller INHERITS FROM Base", "Teller", &tellers, "", &own.concat());
+    let run = |statements: &str, input: &str| {
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    Teller IS CLASS \"teller\"\n    \
+             Callback IS CLASS \"callback\"\n    ExceptionManager IS CLASS \"exptnmgr\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+             01 O OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n01 M PIC X(81).\n01 N PIC X(4) COMP-5.\n\
+             PROCEDURE DIVISION.\nINVOKE Greeter \"new\" RETURNING G\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_typed(&[&client, &greeter, &teller], Dialect::MicroFocus, None, input)
+    };
+    let shown = |number: u32, message: &str| {
+        let description = if message.is_empty() { String::new() } else { format!("Description: \"{message}\"") };
+        format!(" \nException: {number} not trapped by an instance of the class greeter.\n{description} \nHit enter to terminate program.\n")
+    };
+    let statements = "INVOKE ExceptionManager \"getSystemHandler\" RETURNING D\nINVOKE D \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:15) \"]\"\n\
+                      INVOKE D \"active\" RETURNING F\nDISPLAY F\n\
+                      INVOKE ExceptionManager \"getSystemHandler\" RETURNING O\nIF O = D DISPLAY \"same\" END-IF\n\
+                      INVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
+                      INVOKE ExceptionManager \"setSystemHandler\" USING C RETURNING O\nIF O = D DISPLAY \"old\" END-IF\n\
+                      INVOKE G \"fail\" RETURNING R\nIF R = G DISPLAY \"returned\" END-IF\n\
+                      INVOKE ExceptionManager \"setSystemHandler\" USING D RETURNING O\nIF O = C DISPLAY \"mine\" END-IF\n\
+                      MOVE 23 TO N\nINVOKE G \"failWith\" USING N RETURNING R\nDISPLAY \"not here\"";
+    assert_eq!(
+        run(statements, "\n"),
+        "[DefaultHandler ]\n000\nsame\nold\nerror 0000000007\nreturned\nmine\n \nException: 23 not trapped instance not created \nHit enter to terminate program.\n"
+    );
+    // Null: the backup system handler, of the class library.
+    let null = "SET O TO NULL\nINVOKE ExceptionManager \"setSystemHandler\" USING O RETURNING R\nINVOKE G \"fail\" RETURNING R";
+    assert_eq!(run(null, "y\n"), shown(7, "This message should be implemented by my subclass"));
+    // "active": the handler raises an exception again.
+    let again = "INVOKE Callback \"new\" USING G \"onAgain\" RETURNING C\nINVOKE ExceptionManager \"setSystemHandler\" USING C RETURNING R\nINVOKE G \"fail\" RETURNING R";
+    assert_eq!(run(again, "\n"), format!("again 0000000007\n{}", shown(7, "This message should be implemented by my subclass")));
+    // "invoke" of its Callback, and a number whose message is empty.
+    let invoked = "INVOKE ExceptionManager \"getSystemHandler\" RETURNING D\nMOVE 3 TO N\nINVOKE D \"invoke\" USING G N";
+    assert_eq!(run(invoked, "\n"), shown(3, "Subscript out of range"));
+    let empty = "MOVE 93 TO N\nINVOKE G \"failWith\" USING N RETURNING R";
+    assert_eq!(run(empty, "\n"), shown(93, ""));
+    assert_eq!(
+        run("INVOKE G \"fail\" RETURNING R", ""),
+        format!("{}there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"", shown(7, "This message should be implemented by my subclass"))
+    );
+    // What is not executed.
+    assert_eq!(
+        run("MOVE 24 TO N\nINVOKE G \"failWith\" USING N RETURNING R", "\n"),
+        "not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe"
+    );
+    assert_eq!(
+        run("MOVE 10000 TO N\nINVOKE G \"failWith\" USING N RETURNING R", "\n"),
+        "not supported: the exception 10000 for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)"
+    );
+    assert_eq!(
+        run("INVOKE Teller \"new\" RETURNING O\nINVOKE O \"fail\" RETURNING R", "\n"),
+        "not supported: the exception 7 of an object of teller for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), which has a method of its own for it, which is not executed from there"
+    );
+    assert_eq!(
+        run("INVOKE ExceptionManager \"getSystemHandler\" RETURNING D\nSET O TO Greeter\nMOVE 3 TO N\nINVOKE D \"invoke\" USING O N", "\n"),
+        "not supported: the exception 3 of the class object of greeter for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), whose \"description\" no page tells"
+    );
+    assert_eq!(
+        run("SET O TO Greeter\nINVOKE ExceptionManager \"setSystemHandler\" USING O RETURNING R\nINVOKE G \"fail\" RETURNING R", "\n"),
+        "not supported: the exception 7 of an object of greeter, whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\""
+    );
+    // An exception of the class library goes to the system handler which the program set.
+    let library = "INVOKE Callback \"new\" USING G \"onError\" RETURNING C\nINVOKE ExceptionManager \"setSystemHandler\" USING C RETURNING R\n\
+                   INVOKE C \"invoke\" USING G G G G G G G G G G";
+    assert_eq!(
+        run(library, "\n"),
+        "not supported: \"invoke\" of Callback gets 10 parameters, more than nine, so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives"
     );
 }
 

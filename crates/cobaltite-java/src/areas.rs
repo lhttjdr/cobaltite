@@ -243,16 +243,18 @@ impl Translator<'_> {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // [MF] What INVOKE passes, and the item after its RETURNING, which a method of the class
-        // library reads, or puts characters into (`objects.rs`).
+        // library reads, or puts characters into (`objects.rs`): also of the programs in it, as
+        // methods, which use the data of the object or class object which has it, and get its
+        // areas.
         let mut invoked: Vec<ItemId> = Vec::new();
-        for b in &self.ir.blocks {
+        for b in self.lowered_below().flat_map(|l| &l.blocks) {
             let End::Invoke(i) = &b.end else { continue };
             let returning = match &i.returning {
                 cobaltite_ir::Returning::Item(to) => Some(to),
                 _ => None,
             };
             let places = i.cobol.iter().flatten().map(|a| &a.place).chain(returning);
-            invoked.extend(places.filter(|p| !matches!(&*p.kind, cobaltite_runtime::Kind::Object)).filter_map(|p| p.item));
+            invoked.extend(places.filter(|p| !matches!(&*p.kind, cobaltite_runtime::Kind::Object)).filter_map(|p| p.item).filter(|&i| p.has(i)));
         }
         invoked.sort_unstable();
         invoked.dedup();

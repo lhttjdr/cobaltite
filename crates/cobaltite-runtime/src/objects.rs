@@ -113,6 +113,11 @@ pub const IDENTITY_SET: &str = "iset";
 pub const COMP5: &str = "comp5";
 /// [MF] The file of cobolcompx: "cobolcompx is class "compx"" (clcmpx00).
 pub const COMPX: &str = "compx";
+/// [MF] The file of SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5", a subclass
+/// of COBOLComp5: "SignedCobolComp5 is class "scomp5"" (clscm500).
+pub const SCOMP5: &str = "scomp5";
+/// [MF] The file of dbcspicx: "dbcspicx is class "dbcspicx"" (cldbpi00).
+pub const DBCS_PICX: &str = "dbcspicx";
 /// [MF] The file of cobolpicx: "cobolpicx is class "picx"" (clpicx00).
 pub const PICX: &str = "picx";
 /// [MF] The file of CobolPicX32, "the CobolPicX class initialized for storage of 32 character
@@ -133,9 +138,15 @@ pub const THREADED_CALLBACK: &str = "mcallbck";
 /// ThreadedCallback instance starts a new thread for each "invoke" message you send it"
 /// (clmclb02), and threads are not executed.
 pub fn refused_class(file: &str) -> Option<String> {
-    (file == THREADED_CALLBACK).then(|| {
-        r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#.to_string()
-    })
+    let why = match file {
+        THREADED_CALLBACK => r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#,
+        // dbcspicx counts "the length in characters" (cldbpi0c) and indexes characters
+        // (cldbpi02), which depend on which bytes are double-byte characters: picx.cbl of Personal
+        // COBOL for Windows 1.1 turns data with them into dbcspicx only in a DBCS environment.
+        DBCS_PICX => r#"not supported: dbcspicx, whose "size" is "the length in characters" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)"#,
+        _ => return None,
+    };
+    Some(why.to_string())
 }
 /// [MF] The file of Dependent: "Dependent is class "dependnt"" (cldepn00), "an abstract class",
 /// whose superclass is Base: "To use the dependency mechanism, subclass Dependent". A class
@@ -261,12 +272,14 @@ pub fn not_associate(what: &str, class_name: &str) -> String {
 pub const EXCEPTION_MANAGER: &str = "exptnmgr";
 
 /// [MF] An intrinsic class of the library: "The three COBOL data types supported by the Class
-/// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1).
+/// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1); and SignedCobolComp5, for
+/// "a signed COBOL pic x(n) comp-5" (clscm500).
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Intrinsic {
     PicX,
     Comp5,
     CompX,
+    SComp5,
 }
 
 impl Intrinsic {
@@ -275,6 +288,7 @@ impl Intrinsic {
             Intrinsic::PicX => "cobolpicx",
             Intrinsic::Comp5 => "COBOLComp5",
             Intrinsic::CompX => "cobolcompx",
+            Intrinsic::SComp5 => "SignedCobolComp5",
         }
     }
 
@@ -283,7 +297,14 @@ impl Intrinsic {
             Intrinsic::PicX => PICX,
             Intrinsic::Comp5 => COMP5,
             Intrinsic::CompX => COMPX,
+            Intrinsic::SComp5 => SCOMP5,
         }
+    }
+
+    /// Whether its data are COMP-5, in the order of the bytes of the machine: COBOLComp5 and
+    /// its subclass SignedCobolComp5.
+    pub fn is_comp5(self) -> bool {
+        matches!(self, Intrinsic::Comp5 | Intrinsic::SComp5)
     }
 }
 
@@ -355,7 +376,7 @@ pub enum Library {
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
+pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -366,6 +387,8 @@ pub fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
+        // "See class COBOLComp5" (clscm500), whose data are four bytes long (18.2.1).
+        SCOMP5 => intrinsic(Intrinsic::SComp5, 4),
         // "equivalent to sending the "newClass" message to CobolPicX and specifying a 32 character
         // length" (clpi3200), and to the class which "newClass" of Association gives "with
         // CobolPicX32 as key and a null object reference as data" (clpixt00).
@@ -479,8 +502,12 @@ pub fn wrong<T, E: From<String>>(text: String) -> Result<T, E> {
 }
 
 /// [MF] What a collection raises, which ends the run, as no exception handler is registered
-/// (20.2.6).
+/// (20.2.6). If the program set a system exception handler of its own, the exception goes to it,
+/// with a number of the class library which no page gives.
 pub fn raised<T, E: From<String>>(text: String) -> Result<T, E> {
+    if OWN_SYSTEM_HANDLER.with(|c| c.get()) {
+        return wrong(format!("not supported: {text}, so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives"));
+    }
     wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
 }
 
@@ -558,6 +585,12 @@ pub trait Objects {
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, Self::Error>;
     /// The text of an error, for a comparison which ends a method of the class library.
     fn error_text(error: Self::Error) -> String;
+    /// [MF] Whether it is an OrderedCollection or SortedCollection which sends "finalize" to the
+    /// elements which "removeFirstandFinalize" or "removeLastandFinalize" removed, see
+    /// [`Left::Finalize`].
+    fn is_finalizing(&self, _object: usize) -> bool {
+        false
+    }
 
     fn is_object(&self, argument: &Self::Arg) -> bool {
         self.shape(argument) & SHAPE_OBJECT != 0
@@ -613,8 +646,8 @@ pub trait Host: Make {
     fn returning(&self) -> Option<Given>;
     /// Puts bytes at the start of the data item after RETURNING, which has room for them.
     fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
-    /// Puts the null address into the POINTER after RETURNING.
-    fn put_null_address(&mut self) -> Result<(), Self::Error>;
+    /// Puts an address, 0 for null, into the POINTER after RETURNING.
+    fn put_address(&mut self, address: u64) -> Result<(), Self::Error>;
     /// [MF] Puts bytes at the start of an argument passed by reference, as long as it is.
     fn put_argument(&mut self, argument: &Self::Arg, bytes: &[u8]) -> Result<(), Self::Error>;
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
@@ -690,8 +723,13 @@ pub trait Host: Make {
 
     /// [MF] The null address in the POINTER after RETURNING.
     fn give_null_address(&mut self, method: &str) -> Result<(), Self::Error> {
+        self.give_address(method, 0)
+    }
+
+    /// [MF] An address, 0 for null, in the POINTER after RETURNING.
+    fn give_address(&mut self, method: &str, address: u64) -> Result<(), Self::Error> {
         match self.returning() {
-            Some(to) if to.shape & SHAPE_POINTER != 0 => self.put_null_address(),
+            Some(to) if to.shape & SHAPE_POINTER != 0 => self.put_address(address),
             Some(to) => wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name)),
             None => wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")),
         }
@@ -719,34 +757,87 @@ pub const OF_BASE: &[&str] = &[
 /// submenus, windows and DBCSCharacterArrays (clbase11, clbase15, clbase16, clbase18, clbase19,
 /// clbase1a, clbase1e, clbase1f, clbase1g, clbase1h, clbase1i, clbase1k, clbase1w), and "Return 0
 /// inidcating this is not a COBOL Comp-5 object", and so of Comp-X (clbase12, clbase13), all in
-/// PIC 99 COMP-5.
+/// PIC 99 COMP-5; and "Return true if this type of collection contains characters", and so of DBCS
+/// characters (clbase0c, clbase08), which the class library source of Personal COBOL for Windows
+/// 1.1 ("Copyright (c) Micro Focus Ltd 1991, 1996") answers false in Base, which the
+/// collections override.
 pub const ANSWERING_FALSE: &[&str] = &[
     "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu", "isMenubar", "isMenuParent",
-    "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow",
+    "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow", "containsCharacters", "containsDBCSCharacters",
 ];
+
+/// [MF] What "size" and "sizeInBytes" of Base give in PIC X(4) COMP-5: "the length of the object
+/// handle for any instance" (clbase20, clbase21), which the source of Base in Personal COBOL for
+/// Windows 1.1 has as `78 objectReferenceSize value 4`, and which "sizeInBytes" gets from "size";
+/// an object reference of Micro Focus has 4 bytes, also with addresses of 8 (HRLHLHPDF40Q).
+pub const OBJECT_HANDLE_SIZE: u32 = 4;
+
+/// [MF] The exception which "CompatibilityError" of Base raises, "indicating two collections are
+/// incompatible" (clbase09): the source of Base in Personal COBOL for Windows 1.1 moves 10 to a
+/// PIC X(4) COMP-5 item and sends it "raiseException", giving back what that gives back.
+pub const INCOMPATIBLE: u32 = 10;
+
+/// [MF] The exception which "malloc" of Base raises when CBL_ALLOC_MEM gives no memory: 89, in the
+/// source of Base in Personal COBOL for Windows 1.1, which gives back what "raiseException" gives
+/// back in the POINTER.
+pub const NO_MEMORY: u32 = 89;
+
+/// [MF] How many bytes "malloc" of Base asks CBL_ALLOC_MEM for: "a newly allocated piece of memory
+/// which is lnkSize bytes large" (clbase1m), and one byte for zero, as the source of Base in
+/// Personal COBOL for Windows 1.1 has it. CBL_ALLOC_MEM does not initialize it (prcblr); here the
+/// memory has zeros, which a program cannot count on.
+pub fn malloc_size(asked: u32) -> u32 {
+    asked.max(1)
+}
+
+/// [MF] "implements" of Behavior for a class which a registered class extension extends: the
+/// source of Behavior in Personal COBOL for Windows 1.1 looks only in the method dictionary of the
+/// class, and no page tells whether that has the methods of its class extensions.
+pub fn implements_refused(name: &str) -> String {
+    format!("not supported: \"implements\" of {name}, which a class extension extends, as the source of Behavior in Personal COBOL for Windows 1.1 looks in the method dictionary of the class and no page tells whether that has the methods of its class extensions")
+}
+
+/// [MF] "dealloc" of Base with an address which is not that of memory which "malloc" gave: "This
+/// memory must have been allocated using malloc method" (clbase0f).
+pub fn dealloc_refused(name: &str) -> String {
+    format!("\"dealloc\" with {name}, which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)")
+}
+
+/// [MF] The description of an object (clbase0j): "an instance of the class checkaccount" for an
+/// object of CheckAccount (17.4.1), and for a class object "Description" of Behavior, which overrides
+/// "description" of Base, as names of methods have no case: "the class " and the name of the class
+/// (the source of Behavior in Personal COBOL for Windows 1.1), which is also what the description of
+/// an object has after "an instance of".
+pub fn description_of(name: &str, is_class: bool) -> String {
+    match is_class {
+        true => format!("the class {name}"),
+        false => format!("an instance of the class {name}"),
+    }
+}
+
+/// [MF] What "displayRecursion" of Base displays, without ending the line, for "the recursive
+/// message for a recursive message" (clbase0n): "...recursive reference to ", the description of
+/// the object and "...", each with NO ADVANCING (the source of Base in Personal COBOL for Windows
+/// 1.1).
+pub fn recursion_of(description: &str) -> String {
+    format!("...recursive reference to {description}...")
+}
 
 /// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
 pub fn not_executed(method: &str, of: &str) -> String {
     let why = match method {
-        "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
-        "description" => ", as the class library reference does not tell what it gives for a class object",
-        "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
+        "className" => ", for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells",
         "addSpy" | "addSpyCallback" | "removeSpy" | "removeSpyCallback" => ", as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
         "getSignalHandlers" => ", as the page does not tell which objects the handlers are which it gives back (clbase0v)",
         "disconnectSignal" => ", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)",
         "removeSignalDependant" => ", as the page does not tell what the signal dependency list is (clbase1v)",
         "duplicatesNotOK" => ", as the page does not tell which exception it raises (clbase0r)",
         "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
-        "CompatibilityError" => ", as the page does not tell which error it raises (clbase09)",
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
-        "containsCharacters" | "containsDBCSCharacters" => ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)",
         "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
-        "malloc" | "dealloc" => ", as the page does not tell what the memory has in it at first (clbase1m, clbase0f)",
-        "displayRecursion" => ", as the page does not tell what \"the recursive message\" is (clbase0n)",
         "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
-        "isDBCSEnvironment" => ", as the page does not tell how the run-time system knows a DBCS environment (clbase14)",
+        "isDBCSEnvironment" => ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
         "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
-        "size" | "sizeInBytes" => ", as the page does not tell how long an object handle is (clbase20, clbase21)",
         "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
         "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
         "GetNumberOfObjects" => ", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)",
@@ -931,6 +1022,50 @@ pub enum Left {
     Sorted,
     /// A message to a Callback or entryCallback.
     Callback,
+    /// "removeFirstandFinalize" or "removeLastandFinalize" removed these objects, which get
+    /// "finalize" in this order, as a class written in COBOL can have a method of it.
+    Finalize(Vec<usize>),
+}
+
+/// [MF] Why "finalize" is not sent to a class object which "removeFirstandFinalize" or
+/// "removeLastandFinalize" removed (`what` names it).
+pub fn finalize_class_refused(what: &str) -> String {
+    format!("not supported: a collection which sends \"finalize\" to {what}, a class object which it removed (dynarray.cbl of Personal COBOL 1.1), as no page tells what \"finalize\" does to a class object")
+}
+
+/// [MF] "Remove and destroy the first aNumber of elements. Raise an exception if there are fewer
+/// than aNumber of elements" (cldyar0r), "the last" (cldyar0s), the same in Server Express 2.0
+/// and 4.0 SP2, of an OrderedCollection or a SortedCollection, whose superclass is
+/// dynamicArrayedCollection (clordc00, clsrtd00). How they destroy them the pages do not tell;
+/// dynarray.cbl of Personal COBOL for Windows 1.1 (1996) sends "finalize" to each element of a
+/// collection of objects, from the first or from the last, before it removes it, and none to
+/// those of a collection "ofValues". Here the elements are removed at first, and the collection
+/// gets no messages until all of them have had "finalize".
+fn remove_and_finalize<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    let Some(Library::Ordered { mut elements, capacity, values, sorted }) = h.library(object).cloned() else { unreachable!("it is an OrderedCollection") };
+    let which = if sorted.is_some() { "a SortedCollection" } else { "an OrderedCollection" };
+    // (clsrtd03)
+    if sorted.as_ref().is_some_and(|s| s.is_unsorted) {
+        return wrong(format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"));
+    }
+    let [n] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+    if let Some(Given { name: to, .. }) = h.returning() {
+        return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+    }
+    let n = h.size_in(name, n)?;
+    let len = elements.len();
+    if n > len {
+        return raised(format!("{name:?} of {n} elements of {which} which has {len}"));
+    }
+    let removed: Vec<usize> = match name.eq_ignore_ascii_case("removeFirstandFinalize") {
+        true => elements.drain(..n).collect(),
+        false => elements.drain(len - n..).rev().collect(),
+    };
+    h.set_library(object, Library::Ordered { elements, capacity, values, sorted });
+    Ok(match values {
+        Some(_) => None,
+        None => Some(Left::Finalize(removed)),
+    })
 }
 
 /// [MF] The class object of a class of the class library: CharacterArray, ByteArray, Dictionary,
@@ -961,6 +1096,11 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
         FILENAME => to_filenames(h, arguments, name)?,
         EVENT => to_events(h, arguments, name)?,
+        MESSAGE_FILE_HANDLER => {
+            return wrong(format!(
+                "not supported: {name:?} of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
+            ));
+        }
         DBCS_ARRAY => {
             return wrong(format!(
                 "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
@@ -993,7 +1133,12 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     if let Some(why) = of_dependent_library(name).filter(|_| library.is_dependent()) {
         return wrong(why);
     }
+    if h.is_finalizing(object) {
+        return wrong(format!("not supported: {name:?} of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\""));
+    }
+    let is_finalize = ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(name));
     match h.library(object).expect("it is one of the class library") {
+        Library::Ordered { .. } if is_finalize => return remove_and_finalize(h, object, arguments, name),
         Library::Characters(..) => to_character_array(h, object, arguments, name)?,
         Library::Undefined(..) => to_undefined(h, object, arguments, name)?,
         Library::Filename(_) => to_filename(h, object, arguments, name)?,
@@ -1011,7 +1156,12 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             to_associations(h, Some(templates), arguments, name)?
         }
         Library::Pair { .. } => to_association(h, object, arguments, name)?,
-        Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
+        // An instance of an intrinsic class: the elements of collections of values are given back
+        // as data, and so are not sent messages.
+        Library::Value(t, bytes) => {
+            let (t, bytes) = (*t, bytes.clone());
+            to_intrinsic_data(h, t, &bytes, Holder::Object(object), arguments, name)?
+        }
         Library::Dictionary { .. } => to_dictionary(h, object, arguments, name)?,
         Library::Associations { .. } => to_association_dictionary(h, object, arguments, name)?,
         Library::Set { .. } => to_set(h, object, arguments, name)?,
@@ -2446,12 +2596,6 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             true => drop(elements.splice(0..0, part)),
             false => elements.extend(part),
         }
-    } else if is("removeFirstandFinalize") || is("removeLastandFinalize") {
-        // "Remove and destroy the first aNumber of elements" (cldyar0r), "the last" (cldyar0s),
-        // the same in Server Express 2.0 and 4.0 SP2.
-        return wrong(format!(
-            "not supported: {name:?} of {which}, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does"
-        ));
     } else if look_up(h, name, arguments, which, the, &elements, values)? {
         // Looked for an element or a subcollection.
     } else {
@@ -2675,7 +2819,7 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
         // "Return a boolean indicating whether this static structure contains objects or not" (clintr0p).
         no_arguments(name)?;
         return h.give_boolean(name, false, "PIC 99 COMP-5");
-    } else if (is("isComp5") && template.intrinsic == Intrinsic::Comp5) || (is("containsCharacters") && !is_number) {
+    } else if (is("isComp5") && template.intrinsic.is_comp5()) || (is("containsCharacters") && !is_number) {
         // clcmp50a, clpicx0c.
         no_arguments(name)?;
         return h.give_boolean(name, true, "PIC 99 COMP-5");
@@ -2685,6 +2829,40 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
         no_arguments(name)?;
         let base = class_object(h, template.intrinsic.file())?;
         return h.give_object(name, Some(base));
+    } else if is("new") {
+        // "Return an instance of an Intrinsic with an undefined value" (clintr0i): of low-values,
+        // as "withLength", which sends "new" to the clone, sets it "to low-values" (clpicx0p,
+        // picx.cbl).
+        no_arguments("new")?;
+        let made = h.new_library(Library::Value(template, vec![0; template.size]), false);
+        return h.give_object("new", Some(made));
+    } else if is("withValue") || ((is("withLength") || is("withLengthValue")) && !is_number) {
+        // "Return an instance of an Intrinsic with a value of aValue" (clintr0q), of which
+        // "setValue" reads the size of the class (intrnsic.cbl); "an instance of a picx with the
+        // length lnkLength. The value is set to low-values", "and value lnkValue" (clpicx0p,
+        // clpicx0q), by "newClass" with the length (picx.cbl).
+        let m = ["withValue", "withLength", "withLengthValue"].into_iter().find(|m| is(m)).expect("it is one");
+        let (size, value) = match (m, arguments) {
+            ("withValue", [value]) => (template.size, Some(value)),
+            ("withLength", [length]) => (h.size_in(m, length)?, None),
+            ("withLengthValue", [length, value]) => (h.size_in(m, length)?, Some(value)),
+            _ => return wrong(format!("the method {m:?} has {} parameter{}", if m == "withLengthValue" { "two" } else { "one" }, if m == "withLengthValue" { "s" } else { "" })),
+        };
+        if size == 0 {
+            return wrong(format!("not supported: {m:?} of {class} for data of 0 bytes, as \"newClass\", which it sends, makes a clone for 1 byte or more"));
+        }
+        let bytes = match value {
+            None => vec![0; size],
+            Some(value) => {
+                let from = h.bytes_of(value)?;
+                if from.len() < size {
+                    return wrong(format!("{m:?} reads {size} bytes, but {} has {}, so it would read past its end", h.name_of(value), from.len()));
+                }
+                from[..size].to_vec()
+            }
+        };
+        let made = h.new_library(Library::Value(Template { intrinsic: template.intrinsic, size }, bytes), false);
+        return h.give_object(m, Some(made));
     } else if !is("newClass") {
         return wrong(format!("not supported: the method {name:?} of the intrinsic class {class} of the class library"));
     }
@@ -2852,7 +3030,7 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
             bytes.len()
         ));
     }
-    to_intrinsic_data(h, t, &bytes, item, arguments, name)
+    to_intrinsic_data(h, t, &bytes, Holder::Item(item), arguments, name)
 }
 
 /// [MF] The number which data of COBOLComp5 or cobolcompx hold, "a COBOL pic x(n) comp-5" or
@@ -2860,10 +3038,32 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
 /// or big-endian.
 pub fn number_in(intrinsic: Intrinsic, bytes: &[u8], is_little: bool) -> u128 {
     let mut ordered = bytes.to_vec();
-    if intrinsic == Intrinsic::Comp5 && is_little {
+    if intrinsic.is_comp5() && is_little {
         ordered.reverse();
     }
     ordered.iter().fold(0u128, |n, &b| n << 8 | b as u128)
+}
+
+/// [MF] The number which data of SignedCobolComp5 of 1 to 8 bytes hold, "a signed COBOL pic x(n)
+/// comp-5" (clscm500): in the order of the bytes of the machine, its first bit the sign of two's
+/// complement, as of COMP-5 with a sign.
+pub fn signed_in(bytes: &[u8], is_little: bool) -> i128 {
+    let n = number_in(Intrinsic::SComp5, bytes, is_little) as i128;
+    let bits = 8 * bytes.len() as u32;
+    match bits > 0 && n >> (bits - 1) & 1 == 1 {
+        true => n - (1i128 << bits),
+        false => n,
+    }
+}
+
+/// [MF] The number by which "lessThanOrEqualByLengthValue" orders data of COBOLComp5 or
+/// cobolcompx, without a sign, or of SignedCobolComp5, with one (clscm506), for a SortedCollection
+/// of values, whose data have 1 to 8 bytes.
+pub fn value_order(intrinsic: Intrinsic, bytes: &[u8], is_little: bool) -> i128 {
+    match intrinsic {
+        Intrinsic::SComp5 => signed_in(bytes, is_little),
+        _ => number_in(intrinsic, bytes, is_little) as i128,
+    }
 }
 
 /// [MF] How cobolpicx compares its data with other characters: as COBOL compares them, the
@@ -2886,7 +3086,8 @@ pub fn digits_of(number: u128) -> Vec<u8> {
 
 /// [MF] The hash of data of an intrinsic class (clcmp509, clcmpx08, clpicx0i, which do not tell
 /// it): by comp5.cbl, compx.cbl and picx.cbl of Personal COBOL for Windows 1.1, the number of
-/// COBOLComp5 or cobolcompx moved to a PIC S9(9) COMP-5; for cobolpicx, from its last character
+/// COBOLComp5 or cobolcompx moved to a PIC S9(9) COMP-5, and so of SignedCobolComp5, which has the
+/// "hash" of COBOLComp5 (clscm5zz); for cobolpicx, from its last character
 /// which is not a space back to the first, 47 times what it has so far and the character; either
 /// way without its sign. `None` where a number has more than nine digits, which that item does not
 /// hold: the move keeps what the directives the library was compiled with say, and the COMPUTE
@@ -2894,7 +3095,7 @@ pub fn digits_of(number: u128) -> Vec<u8> {
 pub fn hash_of(t: Template, bytes: &[u8], is_little: bool) -> Option<i32> {
     const MOST: u128 = 999_999_999;
     let value = match t.intrinsic {
-        Intrinsic::Comp5 | Intrinsic::CompX => Some(number_in(t.intrinsic, bytes, is_little)).filter(|&n| n <= MOST)?,
+        Intrinsic::Comp5 | Intrinsic::CompX | Intrinsic::SComp5 => Some(number_in(t.intrinsic, bytes, is_little)).filter(|&n| n <= MOST)?,
         Intrinsic::PicX => {
             let end = bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1);
             bytes[..end].iter().rev().try_fold(0u128, |n, &b| Some(n * 47 + b as u128).filter(|&n| n <= MOST))?
@@ -2903,15 +3104,60 @@ pub fn hash_of(t: Template, bytes: &[u8], is_little: bool) -> Option<i32> {
     Some(value as i32)
 }
 
+/// [MF] Where the data of an instance of an intrinsic class are: in an item, which INVOKE ... AS
+/// "uses ... as an instance of the cloned class" (opfwin), or in an object of the class library,
+/// which "new", "withValue" or a method which gives back an instance made.
+#[derive(Clone, Copy)]
+pub enum Holder<'a, A> {
+    Item(&'a A),
+    Object(usize),
+}
+
+/// [MF] Sets the data of an instance of an intrinsic class.
+fn put_held<H: Host>(h: &mut H, holder: Holder<'_, H::Arg>, t: Template, bytes: &[u8]) -> Result<(), H::Error> {
+    match holder {
+        Holder::Item(item) => h.put_argument(item, bytes),
+        Holder::Object(o) => {
+            h.set_library(o, Library::Value(t, bytes.to_vec()));
+            Ok(())
+        }
+    }
+}
+
+/// [MF] The bytes of a number of COBOLComp5 or cobolcompx of `size` bytes: in the order of the
+/// bytes of the machine, or big-endian.
+pub fn number_bytes(intrinsic: Intrinsic, number: u128, size: usize, is_little: bool) -> Vec<u8> {
+    let mut bytes = number.to_be_bytes()[16 - size..].to_vec();
+    if intrinsic.is_comp5() && is_little {
+        bytes.reverse();
+    }
+    bytes
+}
+
+/// [MF] The template and the data of the instance of an intrinsic class which an argument refers
+/// to, whose size and value a method of the class library reads by "sizeInBytes" and "getValue"
+/// (intrnsic.cbl and picx.cbl of Personal COBOL for Windows 1.1).
+pub fn instance_in<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<(Template, Vec<u8>), O::Error> {
+    if h.is_object(argument) {
+        if let Some(Library::Value(t, bytes)) = h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
+            return Ok((*t, bytes.clone()));
+        }
+    }
+    wrong(format!(
+        "not supported: {method:?} with {}, which does not refer to an instance of an intrinsic class, as only the size and the value of one are known to it",
+        h.name_of(argument)
+    ))
+}
+
 /// [MF] A message to intrinsic data as an instance of an intrinsic class of template `t`, whose
-/// bytes `bytes` are those of `item` (see [`to_data`]). The methods of the intrinsic classes and of
+/// bytes `bytes` are those of `holder` (see [`to_data`]). The methods of the intrinsic classes and of
 /// Base which the pages of Server Express 4.0 SP2 list for instances (clintrzz, clcmp5zz,
 /// clcmpxzz, clpicxzz), as they and the source of the class library of Personal COBOL for Windows
 /// 1.1 (1996), intrnsic.cbl, comp5.cbl, compx.cbl and picx.cbl, tell them where the pages are
 /// silent. That source runs them with "self" null, "if this method was invoked with an INVOKE
 /// AS", and then gives back data where it would give back an object (clpicx02). A run in a DBCS
 /// environment, where picx.cbl does otherwise, is not supported in any case.
-pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H::Arg, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: Holder<'_, H::Arg>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let class = t.intrinsic.name();
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| match arguments.is_empty() {
@@ -2928,6 +3174,12 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
     // "comparevalue", of 1 to 8 bytes for numbers ("occurs 0 to maxsize", maxsize 8, of comp5.cbl
     // and compx.cbl, whose moves need at least one), and at least 1 for characters ("occurs 1 to
     // maxnumberbytes").
+    let fits = |m: &str, n: usize| -> Result<(), H::Error> {
+        match n == 0 || (!is_picx && n > 8) {
+            true => wrong(format!("not supported: {m:?} of {class} with the length {n}, as the data it compares with has 1 to {} bytes", if is_picx { "any number of" } else { "8" })),
+            false => Ok(()),
+        }
+    };
     let other = |h: &H, m: &str| -> Result<Vec<u8>, H::Error> {
         let [length, value] = arguments else { return wrong(format!("the method {m:?} has two parameters")) };
         let n = h.size_in(m, length)?;
@@ -2935,19 +3187,44 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
         if given.len() < n {
             return wrong(format!("{m:?} reads {n} bytes of {}, which has {}, so it would read past its end", h.name_of(value), given.len()));
         }
-        if n == 0 || (!is_picx && n > 8) {
-            return wrong(format!("not supported: {m:?} of {class} with the length {n}, as the data it compares with has 1 to {} bytes", if is_picx { "any number of" } else { "8" }));
-        }
+        fits(m, n)?;
         Ok(given[..n].to_vec())
     };
-    let order = |o: &[u8]| match is_picx {
-        true => compare_characters(bytes, o),
-        false => number_in(t.intrinsic, bytes, is_little).cmp(&number_in(t.intrinsic, o, is_little)),
+    let is_signed = t.intrinsic == Intrinsic::SComp5;
+    let order = |o: &[u8]| match (is_picx, is_signed) {
+        (true, _) => compare_characters(bytes, o),
+        (false, true) => signed_in(bytes, is_little).cmp(&signed_in(o, is_little)),
+        (false, false) => number_in(t.intrinsic, bytes, is_little).cmp(&number_in(t.intrinsic, o, is_little)),
     };
-    // The truth values of COBOLComp5 are PIC 99 COMP-5, those of cobolcompx and cobolpicx PIC 99
-    // COMP-X (clcmp508, clcmpx07, clpicx0h), each one byte, as its source has PIC X COMP-5 or COMP-X.
-    let truth = if t.intrinsic == Intrinsic::Comp5 { "PIC 99 COMP-5" } else { "PIC 99 COMP-X" };
     use std::cmp::Ordering::{Equal, Greater, Less};
+    // Whether the data compare as `wanted` asks. SignedCobolComp5 has "lessThanbyLengthValue" and
+    // "GreaterThanbyLengthValue" of its own, which compare with a sign (clscm506, clscm505), but
+    // the "equalbyLengthValue" of COBOLComp5 (clscm5zz), which compares without one (comp5.cbl),
+    // and which "or equal" asks after "less than" (intrnsic.cbl): the two agree but for data of
+    // other lengths where one is negative.
+    let holds = |m: &str, o: &[u8], wanted: &[std::cmp::Ordering]| -> Result<bool, H::Error> {
+        let r = order(o);
+        let asks_equal = wanted.contains(&Equal) && !(r != Equal && wanted.contains(&r));
+        if is_signed && asks_equal && o.len() != bytes.len() && (signed_in(bytes, is_little) < 0 || signed_in(o, is_little) < 0) {
+            return wrong(format!(
+                "not supported: {m:?} of SignedCobolComp5 data of {} bytes with {} bytes where one is negative, as the class compares for \"less than\" with a sign (clscm506) and for \"equal\" by the method of COBOLComp5, without one (clscm5zz, comp5.cbl)",
+                bytes.len(),
+                o.len()
+            ));
+        }
+        Ok(wanted.contains(&r))
+    };
+    // The digits of a number "with no leading zeroes" (clcmp501, clcmpx01, clscm501, clscm502),
+    // which do not tell how the sign of SignedCobolComp5 shows.
+    let digits = |m: &str| -> Result<Vec<u8>, H::Error> {
+        if is_signed && signed_in(bytes, is_little) < 0 {
+            return wrong(format!("not supported: {m:?} of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\" (clscm501, clscm502) but not how the sign shows"));
+        }
+        Ok(digits_of(number_in(t.intrinsic, bytes, is_little)))
+    };
+    // The truth values of COBOLComp5 and SignedCobolComp5 are PIC 99 COMP-5, those of cobolcompx and cobolpicx PIC 99
+    // COMP-X (clcmp508, clscm505, clcmpx07, clpicx0h), each one byte, as its source has PIC X COMP-5 or COMP-X.
+    let truth = if t.intrinsic.is_comp5() { "PIC 99 COMP-5" } else { "PIC 99 COMP-X" };
     let compared = [
         ("lessThanbyLengthValue", &[Less][..]),
         ("greaterThanbyLengthValue", &[Greater]),
@@ -2955,16 +3232,127 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
         ("lessThanOrEqualByLengthValue", &[Less, Equal]),
         ("greaterThanOrEqualByLengthValue", &[Greater, Equal]),
     ];
+    let by_object = [
+        ("lessThan", &[Less][..]),
+        ("greaterThan", &[Greater]),
+        ("equal", &[Equal]),
+        ("lessThanOrEqual", &[Less, Equal]),
+        ("greaterThanOrEqual", &[Greater, Equal]),
+    ];
+    let one = |m: &str| match arguments {
+        [o] => Ok(o),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    };
+    // What a method which gives back characters or an instance gives back: with INVOKE ... AS "a
+    // static will be returned, otherwise an object reference" (clpicx0b), an instance of `t` of
+    // these bytes.
+    let give_held = |h: &mut H, m: &str, bytes: Vec<u8>, t: Template| match holder {
+        Holder::Item(_) => h.give_bytes(m, &bytes),
+        Holder::Object(_) => {
+            let made = h.new_library(Library::Value(t, bytes), false);
+            h.give_object(m, Some(made))
+        }
+    };
     if is("size") || is("sizeInBytes") {
         // "Return the length of this intrinsic" (clintr0l, clintr0n).
         no_arguments(name)?;
         h.give_integer(name, t.size as i32)
     } else if let Some((m, wanted)) = compared.iter().find(|(m, _)| is(m)) {
-        // clintr0f, clintr0g, clcmp508, clcmp50b, clcmpx07, clcmpx0a, clpicx0h, clpicx0k, clpicx0l;
-        // "equalbyLengthValue" only by the source, as the pages of the subclasses leave it out; "or
-        // equal" by "lessThan..." and then "Equal..." (intrnsic.cbl).
+        // clintr04, clintr0e, clintr09, clintr0g, clintr0f, clcmp508, clcmp50b, clcmpx07, clcmpx0a,
+        // clpicx0h, clpicx0k, clpicx0l; "or equal" by "lessThan..." and then "Equal..."
+        // (intrnsic.cbl).
         let o = other(h, m)?;
-        h.give_boolean(m, wanted.contains(&order(&o)), truth)
+        let holds = holds(m, &o, wanted)?;
+        h.give_boolean(m, holds, truth)
+    } else if let Some((m, wanted)) = by_object.iter().find(|(m, _)| is(m)) {
+        // "Return True if this intrinsic is less than the instance anobject" (clintr0c, clintr07,
+        // clintr03, clintr0d, clintr08), in PIC 99 COMP-5: intrnsic.cbl sends the
+        // "...byLengthValue" method with the size and the value of the other instance.
+        let (_, o) = instance_in(h, m, one(m)?)?;
+        fits(m, o.len())?;
+        let holds = holds(m, &o, wanted)?;
+        h.give_boolean(m, holds, "PIC 99 COMP-5")
+    } else if is("equalsIgnoreCase") && is_picx {
+        // "The comparison is not case sensitive" (clpicx0g), in PIC 99 COMP-X: false if the sizes
+        // differ, else the two in upper case (picx.cbl).
+        let (_, o) = instance_in(h, "equalsIgnoreCase", one("equalsIgnoreCase")?)?;
+        let up = |s: &[u8]| folded(s, true, "equalsIgnoreCase", class);
+        let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
+        h.give_boolean("equalsIgnoreCase", same, "PIC 99 COMP-X")
+    } else if is("compareTo") && is_picx {
+        // "Return 1 if this cobolpicx is greater than anArray", -1 if less, 0 if equal (clpicx0a),
+        // as COBOL compares them (picx.cbl).
+        let (_, o) = instance_in(h, "compareTo", one("compareTo")?)?;
+        let n = match compare_characters(bytes, &o) {
+            Less => -1,
+            Equal => 0,
+            Greater => 1,
+        };
+        h.give_integer("compareTo", n)
+    } else if is("indexOfString") && is_picx {
+        // "the index position of the first occurrence of anObject (starting the search at anIndex)
+        // in the receiver. If no such element is found, answer zero" (clpicx0j); an index outside
+        // the data raises exception 3 (picx.cbl).
+        let [o, index] = arguments else { return wrong("the method \"indexOfString\" has two parameters".into()) };
+        let i = h.index_in("indexOfString", index)?;
+        let start = match usize::try_from(i) {
+            Ok(i) if (1..=bytes.len()).contains(&i) => i,
+            _ => return raised(format!("{} is {i}, which is outside the bounds of the {class} data, 1 to {}, for \"indexOfString\"", h.name_of(index), bytes.len())),
+        };
+        let (_, o) = instance_in(h, "indexOfString", o)?;
+        let found = (start..).take_while(|&i| bytes.len() + 1 >= i + o.len()).find(|&i| bytes[i - 1..i - 1 + o.len()] == o[..]).unwrap_or(0);
+        h.give_word("indexOfString", found as u32)
+    } else if is("concat") && is_picx {
+        // "concatenating this picx with anObject. If this method was invoked with an INVOKE AS a
+        // static will be returned, otherwise an object reference" (clpicx0b): the two, as long as
+        // they are (picx.cbl).
+        let (_, o) = instance_in(h, "concat", one("concat")?)?;
+        let made = [bytes, &o[..]].concat();
+        let size = made.len();
+        give_held(h, "concat", made, Template { intrinsic: Intrinsic::PicX, size })
+    } else if is("asSeparateLines") && is_picx {
+        // "an ordered collection of cobolpicx's which represents each separate line" (clpicx04):
+        // by picx.cbl, "ofReferences" of 5, with an instance for each part between line feeds which
+        // is not empty, with INVOKE ... AS too.
+        no_arguments("asSeparateLines")?;
+        let elements = bytes
+            .split(|&b| b == b'\n')
+            .filter(|line| !line.is_empty())
+            .map(|line| h.new_library(Library::Value(Template { intrinsic: Intrinsic::PicX, size: line.len() }, line.to_vec()), false))
+            .collect();
+        let made = h.new_library(Library::Ordered { elements, capacity: 5, values: None, sorted: None }, false);
+        h.give_object("asSeparateLines", Some(made))
+    } else if (is("asCOMP5") || is("asCompX")) && !is_picx {
+        // "Return self or a new object if this was an intrinsic invoke" (clcmp502, clcmpx03);
+        // "Return an instance of a COMPX with the same value as this COMP5" and the other way
+        // (clcmp503, clcmpx02), of the same size. SignedCobolComp5 has them of COBOLComp5
+        // (clscm5zz), whose "asCOMP5" gives an instance of its own class ("selfclass", comp5.cbl),
+        // and whose "asCompX" has no number without a sign for a negative one.
+        no_arguments(name)?;
+        let to = match (is("asCOMP5"), is_signed) {
+            (true, true) => Intrinsic::SComp5,
+            (true, false) => Intrinsic::Comp5,
+            (false, _) => Intrinsic::CompX,
+        };
+        if is_signed && to == Intrinsic::CompX && signed_in(bytes, is_little) < 0 {
+            return wrong("not supported: \"asCompX\" of negative SignedCobolComp5 data, as cobolcompx holds numbers without a sign, and no page tells what \"the same value\" (clcmp503) is then".into());
+        }
+        let made = match holder {
+            Holder::Object(o) if to == t.intrinsic => o,
+            _ => {
+                let value = number_bytes(to, number_in(t.intrinsic, bytes, is_little), t.size, is_little);
+                h.new_library(Library::Value(Template { intrinsic: to, size: t.size }, value), false)
+            }
+        };
+        h.give_object(name, Some(made))
+    } else if is("asPicX") && !is_picx {
+        // "Convert this comp-5 to a picx representation with no leading zeroes" (clcmp505,
+        // clcmpx04): an instance with INVOKE ... AS too (comp5.cbl, compx.cbl).
+        no_arguments("asPicX")?;
+        let digits = digits("asPicX")?;
+        let size = digits.len();
+        let made = h.new_library(Library::Value(Template { intrinsic: Intrinsic::PicX, size }, digits), false);
+        h.give_object("asPicX", Some(made))
     } else if is("equalsIgnoreCasebyLengthValue") && is_picx {
         // "the comparison ignores the case of the characters" (clpicx0m): picx.cbl makes data of
         // the length from the value and gives false if the lengths differ; else it compares them in
@@ -2973,7 +3361,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
         let up = |s: &[u8]| folded(s, true, "equalsIgnoreCasebyLengthValue", class);
         let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
         h.give_boolean("equalsIgnoreCasebyLengthValue", same, truth)
-    } else if (is("isComp5") && t.intrinsic == Intrinsic::Comp5) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
+    } else if (is("isComp5") && t.intrinsic.is_comp5()) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
         // "Return 1 indicating this is a COBOLComp-5 object" (clcmp50a, clcmpx09).
         no_arguments(name)?;
         h.give_boolean(name, true, "PIC 99 COMP-5")
@@ -3006,7 +3394,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
         if from.len() < t.size {
             return wrong(format!("\"setValue\" reads {} bytes, the size of the intrinsic, but {} has {}, so it would read past its end", t.size, h.name_of(value), from.len()));
         }
-        h.put_argument(item, &from[..t.size])
+        put_held(h, holder, t, &from[..t.size])
     } else if is("hash") {
         no_arguments("hash")?;
         match hash_of(t, bytes, is_little) {
@@ -3046,29 +3434,34 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
                 let [c] = character[..] else { return wrong(format!("the method \"atPut\" takes a character in PIC X, but {} has {} bytes", h.name_of(value), character.len())) };
                 let mut changed = bytes.to_vec();
                 changed[i] = c;
-                h.put_argument(item, &changed)
+                put_held(h, holder, t, &changed)
             }
         }
     } else if (is("asUppercase") || is("asLowercase") || is("asPicX") || is("trimBlanks")) && is_picx {
         // With INVOKE ... AS "a static will be returned" (clpicx02, clpicx05, clpicx0o, clpicx03):
         // in picx.cbl as many bytes as the data has, folded by CBL_TOUPPER or CBL_TOLOWER, as they
         // are, or for "trimBlanks" those "stripped of all leading and trailing spaces" moved there,
-        // with spaces after them. Data of spaces only, it would take a part of no length of.
+        // with spaces after them. Data of spaces only, it would take a part of no length of. Of an
+        // object, a new instance: of the class for the cases, a copy ("basicCopy"), and of the
+        // length of the characters which are left for "trimBlanks" (picx.cbl).
         no_arguments(name)?;
-        let made = if is("asPicX") {
-            bytes.to_vec()
+        let (made, t) = if is("asPicX") {
+            (bytes.to_vec(), t)
         } else if is("trimBlanks") {
             let Some(first) = bytes.iter().position(|&b| b != b' ') else {
                 return wrong(format!("not supported: \"trimBlanks\" of {class} data of spaces only, of which the source of the class library would take a part of no length"));
             };
             let last = bytes.iter().rposition(|&b| b != b' ').expect("there is one");
             let mut made = bytes[first..=last].to_vec();
-            made.resize(bytes.len(), b' ');
-            made
+            let size = made.len();
+            if let Holder::Item(_) = holder {
+                made.resize(bytes.len(), b' ');
+            }
+            (made, Template { intrinsic: Intrinsic::PicX, size })
         } else {
-            folded(bytes, is("asUppercase"), name, class)?
+            (folded(bytes, is("asUppercase"), name, class)?, t)
         };
-        h.give_bytes(name, &made)
+        give_held(h, name, made, t)
     } else if is("asCharacterArray") || (is("description") && !is_picx) {
         // "Return an instance of a character array which has the same value as this cobolpicx"
         // (clpicx01); the digits of a number "with no leading zeroes" (clcmp501, clcmpx01); and of
@@ -3076,9 +3469,31 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H
         // (clintr02). That of cobolpicx is the "description" of that CharacterArray (picx.cbl),
         // which no page tells.
         no_arguments(name)?;
-        let characters = if is_picx { bytes.to_vec() } else { digits_of(number_in(t.intrinsic, bytes, is_little)) };
+        let characters = if is_picx { bytes.to_vec() } else { digits(name)? };
         let made = h.new_library(Library::Characters(characters, Text::CharacterArray), false);
         h.give_object(name, Some(made))
+    } else if is("description") {
+        wrong(format!(
+            "not supported: \"description\" of {class}, which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells"
+        ))
+    } else if is("getAddress") {
+        wrong(format!(
+            "not supported: \"getAddress\" of {class} (clintr05), as the page does not tell how long the address stays good, nor whether with INVOKE ... AS it is that of the item, and the source of 1996 does not have the method"
+        ))
+    } else if let Holder::Object(o) = holder {
+        if is("finalize") {
+            // Of Base: "Destroys the object to which this message is sent. The result is always
+            // set to null" (clbase0u).
+            no_arguments("finalize")?;
+            h.finalize(o);
+            h.give_object("finalize", None)
+        } else if is("isClass") {
+            // Of Base (clbase10).
+            no_arguments("isClass")?;
+            h.give_boolean("isClass", false, "PIC 99 COMP-5")
+        } else {
+            wrong(format!("not supported: the method {name:?} of an instance of {class} of the class library"))
+        }
     } else {
         wrong(format!("not supported: the method {name:?} of intrinsic data, which INVOKE ... AS sends a message to, of {class}"))
     }
@@ -3180,6 +3595,10 @@ pub fn to_undefined<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], nam
     }
     done
 }
+
+/// [MF] The file of MessageFileHandler: "MessageFileHandler is class "msgfh"" (clmsgf00 of the
+/// copy of Server Express 4.0 SP2). It is not in the class library of Personal COBOL for Windows 1.1.
+pub const MESSAGE_FILE_HANDLER: &str = "msgfh";
 
 /// [MF] The file of DBCSCharacterArray: "DBCScharacterarray is class "dbcsarry"" (cldbar00 of
 /// the copy of Server Express 4.0 SP2).
@@ -3515,4 +3934,222 @@ pub fn to_event<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         return wrong(format!("not supported: the method {name:?} of an event of the class library"));
     }
     Ok(())
+}
+
+/// [MF] The messages of the exceptions of the class library, by number from 1, word for word: the
+/// "approximately ninety exception conditions" (opexcu 8.1 of Server Express 4.0 SP2) of set 1 of
+/// oocobol.err of Personal COBOL for Windows 1.1 (1996, "Last modified on 94/10/14"), whose class
+/// library is older than that of Server Express 4.0 SP2, which looks in OOCOBOL.LNG (clexpt03).
+pub const OOCOBOL_MESSAGES: [&str; 92] = [
+    "Elements cannot be added to an ArrayedCollection",
+    "Size requested for Collection is too large",
+    "Subscript out of range",
+    "Size of the replacement collection does not match size indicated by indices",
+    "Cannot remove elements from a SequenceableCollection",
+    "Collections are of differing sizes",
+    "This message should be implemented by my subclass",
+    "Expecting a Callback as parameter to \"register\" in ExceptionHandler",
+    "Received the message \"new\" with an unexpected parameter",
+    "Collections are incompatible",
+    "Cannot search for an empty collection",
+    "The element searched for does not exist",
+    "There is no element after the element searched for",
+    "There is no element before the element searched for",
+    "Required an instance of the class SequencedCollection as a parameter",
+    "Class should not implement this method",
+    "Parameters index out of range",
+    "Cannot create instances of NIL",
+    "Too many externals  Current limit is 100",
+    "Too many additional parameters specified for a Callback (max = 6)",
+    "Too many actual parameters specified for a Callback Invocation (max = 3)",
+    "Receiver is not indexed",
+    "Did not create instance",
+    "Object does not understand message",
+    "Instances should not be created for this class",
+    "Method not yet implemented",
+    "Cannot invoke this method using the CALL-STATIC syntax",
+    "No description for this exception (Incorrect exception number)",
+    "No description for this exception (Message at exception number blank)",
+    "Size specified for new class is too large",
+    "Persistence store error (filename, file status code) :",
+    "Collection cannot grow any larger, already at maximum size",
+    "Invalid parameter",
+    "Error occurred while trying to load PANELS2",
+    "PANELS2 ERROR: WINDOW DOES NOT EXIST",
+    "PANELS2 ERROR: BAD HANDLE",
+    "PANELS2 ERROR: BAD PARAMETER",
+    "PANELS2 ERROR: BAD FUNCTION",
+    "PANELS2 ERROR: CANNOT INITIALIZE",
+    "PANELS2 ERROR: NO MORE MEMORY",
+    "PANELS2 ERROR: BAD ANCESTOR",
+    "PANELS2 ERROR: BAD DESCENDANT",
+    "PANELS2 ERROR: CANNOT START MANAGER",
+    "PANELS2 ERROR: BROKEN PIPE TO MANAGER",
+    "PANELS2 ERROR: NOT YET INITIALIZED",
+    "PANELS2 ERROR: PROCESS LIMIT REACHED",
+    "PANELS2 ERROR: DUPLICATE INITIALIZATION",
+    "PANELS2 ERROR: SESSION LOCKED",
+    "PANELS2 ERROR: INVALID OP ON OBJECT",
+    "PANELS2 ERROR: RESOURCE LOAD FAILURE",
+    "PANELS2 ERROR: NO MORE WINDOWS",
+    "PANELS2 ERROR: PANEL TOO LARGE",
+    "PANELS2 ERROR: ILLEGAL OPERATION",
+    "PANELS2 ERROR: BAD SCROLL DIRECTION",
+    "PANELS2 ERROR: BAD SCROLL COUNT",
+    "PANELS2 ERROR: WINDOW UNAVAILABLE",
+    "PANELS2 ERROR: NO MENU EXISTS",
+    "PANELS2 ERROR: BAD MENU ITEM ID",
+    "PANELS2 ERROR: BAD TYPE",
+    "PANELS2 ERROR: BAD STATE",
+    "PANELS2 ERROR: BAD RANGE",
+    "PANELS2 ERROR: BAD SLIDER POSITION",
+    "PANELS2 ERROR: NO VALPROC NAME",
+    "PANELS2 ERROR: INVALID LIST INDEX",
+    "PANELS2 ERROR: CB LOCKED",
+    "PANELS2 ERROR: CB REQUESTED FMT UNAVAIL",
+    "PANELS2 ERROR: CB BAD FORMAT",
+    "PANELS2 ERROR: CB EMPTY",
+    "PANELS2 ERROR: NO CURSOR DEFINED",
+    "PANELS2 ERROR: NO TABLE DEFINED",
+    "PANELS2 ERROR: HOTKEY NOT DEFINED",
+    "PANELS2 ERROR: INVALID HOTKEY",
+    "PANELS2 ERROR: BAD FONT",
+    "PANELS2 ERROR: INVALID BAND FLAGS",
+    "PANELS2 ERROR: NAMED COLOR NOT FOUND",
+    "PANELS2 ERROR: NO EXACT MATCH",
+    "PANELS2 ERROR: NO VIRTUAL COLORMAPS",
+    "PANELS2 ERROR: VIRTUAL COLORMAP FAILED",
+    "PANELS2 ERROR: COLORMAP INDEX RANGE",
+    "PANELS2 ERROR: TUTORIAL UNAVAILABLE",
+    "Error can not complete this operation as the Event Manager is not initialized",
+    "This message should have been sent before initializing the Event Manager",
+    "Cannot process request after object has been created",
+    "Cannot finalize Nil",
+    "Cannot change the size of a virtual window after it is created",
+    "Method did not compile and class was not extended",
+    "Cannot call extension file",
+    "Cannot use becomes on classes",
+    "There are no fonts matching search criteria",
+    "Could not backup the persistence file",
+    "Invalid double byte character string",
+    "PANELS2 ERROR: INVALID ATTRIBUTE INDEX",
+];
+
+/// [MF] "errorMessage" of the ExceptionManager: "Returns the description of the error for
+/// anExceptionNumber. If the number is less than 10,000 then this is a Micro Focus predefined
+/// exception, so it looks in the file OOCOBOL.LNG", in a CharacterArray (clexpt03). For a number
+/// which the file does not have, the ExceptionManager of Personal COBOL for Windows 1.1 gives
+/// back a CharacterArray of no characters (exptnmgr.cbl). Those from 10,000 on are in
+/// USERDF.LBR\USER.LNG or in files which "registermessagefile" registered, or were registered by
+/// "registermessagestring", which are not executed; a number below zero the pages do not tell.
+pub fn error_message<H: Host>(h: &mut H, arguments: &[H::Arg]) -> Result<(), H::Error> {
+    let [number] = arguments else { return wrong("the method \"errorMessage\" has one parameter".into()) };
+    let Some(n) = h.word_in(number)? else {
+        return wrong(format!("the method \"errorMessage\" takes the exception number in PIC S9(9) COMP-5, but {} is not described so", h.name_of(number)));
+    };
+    let text = match n {
+        0..=9999 => usize::try_from(n - 1).ok().and_then(|i| OOCOBOL_MESSAGES.get(i)).map_or(&b""[..], |m| m.as_bytes()),
+        _ => {
+            return wrong(format!(
+                "not supported: \"errorMessage\" of the exception {n}, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
+            ));
+        }
+    };
+    let made = h.new_library(Library::Characters(text.to_vec(), Text::CharacterArray), false);
+    h.give_object("errorMessage", Some(made))
+}
+
+/// [MF] "querymessagefile" of the ExceptionManager: "Returns the offset to which error numbers
+/// from a file which has previously been registered by invoking "registermessagefile" should be
+/// added ... If the file has not been registered, zero is returned", in PIC S9(9) COMP-5, of a
+/// library name in PIC X(6) and a file name in PIC X(8) (clexpt05). "registermessagefile" is not
+/// executed, so no file has been registered.
+pub fn query_message_file<H: Host>(h: &mut H, arguments: &[H::Arg]) -> Result<(), H::Error> {
+    let [library, file] = arguments else { return wrong("the method \"querymessagefile\" has two parameters".into()) };
+    for (argument, size) in [(library, 6), (file, 8)] {
+        if h.is_object(argument) || h.bytes_of(argument)?.len() != size {
+            return wrong(format!("the method \"querymessagefile\" takes a library name in PIC X(6) and a file name in PIC X(8), but {} is not described so", h.name_of(argument)));
+        }
+    }
+    h.give_integer("querymessagefile", 0)
+}
+
+/// [MF] The error for a method of the ExceptionManager which is not executed.
+pub fn exception_manager_refusal(name: &str) -> String {
+    let why = match name.to_ascii_lowercase().as_str() {
+        "registermessagefile" => ", as no page tells how a message file is read, nor which offset it gives back (clexpt07), and the class library of Personal COBOL for Windows 1.1 does not have it",
+        "registermessagestring" => ", as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it",
+        _ => "",
+    };
+    format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}")
+}
+
+/// [MF] The message of the Callback which is the system exception handler until a program sets
+/// another one: the ExceptionManager does `invoke callback "new" using self messageselector
+/// returning systemhandler` with "DefaultHandler" in messageselector, and the same for
+/// backupsystemhandler, which it calls when the system handler is null or "active" (exptnmgr.cbl
+/// of the class library of Personal COBOL for Windows 1.1, 1996, older than Server Express 4.0
+/// SP2, whose pages tell only "Return the system handler" (clexpt04) and "Overrides the system
+/// handler and returns the previous system handler" (clexpt09)).
+pub const DEFAULT_HANDLER: &str = "DefaultHandler";
+
+/// [MF] A new Callback for the system exception handler of the class library: [`DEFAULT_HANDLER`]
+/// of the class object of the ExceptionManager.
+pub fn default_handler<H: Make>(h: &mut H) -> Result<usize, H::Error> {
+    let receiver = class_object(h, EXCEPTION_MANAGER)?;
+    Ok(h.new_library(Library::Callback { receiver, message: DEFAULT_HANDLER.to_string(), parameters: Vec::new() }, false))
+}
+
+/// [MF] Whether an object is a Callback for the system exception handler of the class library.
+pub fn is_default_handler<H: Objects>(h: &H, object: usize) -> bool {
+    match h.library(object) {
+        Some(Library::Callback { receiver, message, .. }) => message.eq_ignore_ascii_case(DEFAULT_HANDLER) && matches!(h.library(*receiver), Some(Library::Class(EXCEPTION_MANAGER))),
+        _ => false,
+    }
+}
+
+thread_local! {
+    /// Whether the program set a system exception handler of its own, see [`raised`].
+    static OWN_SYSTEM_HANDLER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// [MF] "setSystemHandler" set a system exception handler of the program's own (`true`), or one
+/// of the class library or null (`false`, as also at the start of a run), see [`raised`].
+pub fn set_own_system_handler(is_own: bool) {
+    OWN_SYSTEM_HANDLER.with(|c| c.set(is_own));
+}
+
+/// [MF] What the system exception handler of the class library displays for an exception, before
+/// it reads a line and ends the run as STOP RUN does, as "defaultHandler" of Base does it (base.cbl
+/// of the class library of Personal COBOL for Windows 1.1, 1996, older than Server Express 4.0
+/// SP2, whose pages tell only that it "displays the error number and message, then terminates
+/// the application" (20.2.2 of "OO Programming with Object COBOL")): `display spaces`, then
+/// "Exception: ", the number, " not trapped by ", the "description" of the object and ".", then
+/// `Description: "` with the message which "errorMessage" gives, without blanks at its ends, and
+/// `"` if there is one, then `display space` and "Hit enter to terminate program.". Of the
+/// exception 23 it displays "23 not trapped instance not created" in place of the number and
+/// what follows. `description` is the "description" of the object, or why it is not known.
+pub fn default_handler_text(id: i128, description: Result<String, String>) -> Result<String, String> {
+    let mut text = String::from(" \nException: ");
+    match id {
+        23 => text += "23 not trapped instance not created",
+        // `display adisplaymessage` and `display anerrormessage`, which are not in base.cbl.
+        24 => {
+            return Err("not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe".into());
+        }
+        0..=9999 => {
+            text += &format!("{id} not trapped by {}.\n", description?);
+            let message = usize::try_from(id - 1).ok().and_then(|i| OOCOBOL_MESSAGES.get(i)).map_or("", |m| m.trim_matches(' '));
+            if !message.is_empty() {
+                text += &format!("Description: \"{message}\"");
+            }
+        }
+        _ => {
+            return Err(format!(
+                "not supported: the exception {id} for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)"
+            ));
+        }
+    }
+    text += " \nHit enter to terminate program.\n";
+    Ok(text)
 }

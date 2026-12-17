@@ -8,6 +8,7 @@
 //! and Base of the class library ("OO Programming with Object COBOL" of Server Express 2.0,
 //! 11.3.1, 11.4.1); and "finalize" of Base destroys an object.
 
+use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
@@ -235,6 +236,10 @@ impl<'a> Machine<'a> {
     pub(crate) fn invoke(&mut self, invoke: &'a Invoke) -> Result1<BlockId> {
         // [MF] A method which a SortedCollection asked came back.
         if let Some(then) = self.sort_again(invoke)? {
+            return Ok(then);
+        }
+        // [MF] A method "finalize" of an element which a collection removed came back.
+        if let Some(then) = self.finalize_again(invoke)? {
             return Ok(then);
         }
         let name = match &invoke.method {
@@ -921,7 +926,9 @@ impl<'a> Machine<'a> {
             // "Return true if this class responds to the message lnkMessage" (clbeha0m), whose
             // name a CharacterArray has: a method of the class object, of its class or one it
             // inherits from, or of Behavior, which "is a subclass of Base" (11.3.1). The name
-            // has no case and no spaces at its end, as that of INVOKE.
+            // has no case and no spaces at its end, as that of INVOKE. The source of Behavior in
+            // Personal COBOL for Windows 1.1 sends "implements" to the class and the classes it
+            // inherits from, which asks about their instances instead; the page is followed.
             "respondsTo" if is_class => {
                 let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
                 let characters = self.characters_of(method, message)?;
@@ -953,25 +960,88 @@ impl<'a> Machine<'a> {
                 let made = self.new_characters(name.into_bytes());
                 self.give_object(method, invoke, Some(made))?;
             }
-            // "Return a string which contains the description of this object" (clbase0j), which
-            // is "an instance of the class checkaccount" for an object of CheckAccount (17.4.1).
-            "description" if !is_class => {
+            // "Return a string which contains the description of this object" (clbase0j), see
+            // `description_of` of the class library in cobaltite-runtime.
+            "description" => {
                 no_arguments(method)?;
                 let name = self.name_for_people(method, class)?;
-                let made = self.new_characters(format!("an instance of the class {name}").into_bytes());
+                let made = self.new_characters(description_of(&name, is_class).into_bytes());
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default "display" method in Base displays a description of the object"
             // (17.4.1), without ending the line, as "display" of a collection displays all its
             // elements "between parentheses" by sending each one "display", and the tutorial of
-            // collections has `display " "` after "display" of a CharacterArray (7.1).
-            "display" if !is_class => {
+            // collections has `display " "` after "display" of a CharacterArray (7.1); and so
+            // "displayRecursion", see `recursion_of` of the class library in cobaltite-runtime.
+            "display" | "displayRecursion" => {
                 no_arguments(method)?;
                 if let Returning::Item(to) = &invoke.returning {
                     return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
                 }
                 let name = self.name_for_people(method, class)?;
-                self.write_out(format!("an instance of the class {name}").as_bytes())?;
+                let description = description_of(&name, is_class);
+                let text = if method == "display" { description } else { recursion_of(&description) };
+                self.write_out(text.as_bytes())?;
+            }
+            // See `OBJECT_HANDLE_SIZE` of the class library in cobaltite-runtime.
+            "size" | "sizeInBytes" => {
+                no_arguments(method)?;
+                Call { m: self, invoke }.give_word(method, OBJECT_HANDLE_SIZE)?;
+            }
+            // "Return true if an instance of this class implements lsMessage. Otherwise false will
+            // be returned" (clbeha0b), whose name a CharacterArray has: the source of Behavior in
+            // Personal COBOL for Windows 1.1 looks only in the method dictionary of the class
+            // itself, not in those of the classes it inherits from, and compares the names without
+            // case. The name has no spaces at its end, as that of INVOKE and in "respondsTo".
+            "implements" if is_class => {
+                let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                let characters = self.characters_of(method, message)?;
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                if self.extensions.iter().any(|&e| self.extended(e) == Some(class)) {
+                    return wrong(implements_refused(&self.class_name(class)));
+                }
+                let implements = self.method_by_name(&[class], false, &asked)?.is_some();
+                self.give_boolean(method, invoke, implements, "PIC 99 COMP-5")?;
+            }
+            // See `INCOMPATIBLE` of the class library in cobaltite-runtime.
+            "CompatibilityError" => {
+                no_arguments(method)?;
+                return self.raise_number(method, object, invoke, INCOMPATIBLE);
+            }
+            // "Allocate a new piece of memory which is lnkSize byes large, and return a pointer to it in lnkPtr"
+            // (clbase1m), see `malloc_size` of the class library in cobaltite-runtime.
+            "malloc" => {
+                let [size] = arguments else { return wrong(format!("the method {method:?} takes the size in PIC 9(9) COMP-5")) };
+                let is_size = size.place.size == 4 && matches!(&*size.place.kind, Kind::Number(n) if n.scale == 0 && !n.signed && is_little(n).is_some());
+                if !is_size {
+                    return wrong(format!("the method {method:?} takes the size in PIC 9(9) COMP-5, but {} is not described so", size.place.name));
+                }
+                let Returning::Item(to) = &invoke.returning else { return wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")) };
+                if !matches!(&*to.kind, Kind::Pointer(_)) {
+                    return wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name));
+                }
+                let asked = self.integer(&size.place)? as u32;
+                match self.new_storage(cobaltite_runtime::Decimal::new(malloc_size(asked) as i128, 0)) {
+                    Some((_, address)) => self.put_address(to, address)?,
+                    None => return self.raise_number(method, object, invoke, NO_MEMORY),
+                }
+            }
+            // "Deallocate memory pointed to by lnkPtr. This memory must have been allocated using
+            // malloc method" (clbase0f), which the source of Base in Personal COBOL for Windows 1.1 frees
+            // with CBL_FREE_MEM.
+            "dealloc" => {
+                let [pointer] = arguments else { return wrong(format!("the method {method:?} takes a POINTER")) };
+                if !matches!(&*pointer.place.kind, Kind::Pointer(_)) {
+                    return wrong(format!("the method {method:?} takes a POINTER, but {} is not one", pointer.place.name));
+                }
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                let Kind::Pointer(p) = &*pointer.place.kind else { unreachable!("it is a POINTER") };
+                let address = p.get(&self.memory[self.range(&pointer.place)?]);
+                if self.give_back(address).is_none() {
+                    return wrong(dealloc_refused(&pointer.place.name));
+                }
             }
             // The message for which Base sent "doesNotUnderstand" to a method which still runs, see
             // `not_understood` of the class library in cobaltite-runtime.
@@ -1187,6 +1257,7 @@ impl<'a> Machine<'a> {
             (Some(Left::ExceptionManager), _) => self.to_exception_manager(invoke, arguments, name),
             (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
             (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
+            (Some(Left::Finalize(elements)), Some(o)) => self.finalize_elements(o, invoke, elements),
             (Some(_), None) => unreachable!("a class of the class library leaves only \"new\" of Callback and the ExceptionManager"),
         }
     }
@@ -1197,6 +1268,71 @@ impl<'a> Machine<'a> {
 
 
 
+
+    /// [MF] Sends "finalize" to the elements which "removeFirstandFinalize" or
+    /// "removeLastandFinalize" of `collection` removed, as dynarray.cbl of Personal COBOL 1.1
+    /// does: see `Left::Finalize` of the class library in cobaltite-runtime. A method "finalize"
+    /// written in COBOL is entered as the INVOKE of the collection would enter its own, and the
+    /// INVOKE is executed again when it comes back, as after the initialization of a class
+    /// (11.4.2); then the next element gets it.
+    fn finalize_elements(&mut self, collection: usize, invoke: &'a Invoke, elements: Vec<usize>) -> Result1<BlockId> {
+        self.finalizings.push(Finalizing { invoke, depth: self.callers.len(), collection, waiting: elements.into() });
+        self.go_on_finalizing()
+    }
+
+    /// [MF] Where the INVOKE goes on, if it is that of a collection which sends "finalize" to its
+    /// elements, after the method of one came back.
+    fn finalize_again(&mut self, invoke: &'a Invoke) -> Result1<Option<BlockId>> {
+        match self.finalizings.last() {
+            Some(f) if std::ptr::eq(f.invoke, invoke) && f.depth == self.callers.len() => self.go_on_finalizing().map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// [MF] "finalize" to the elements which wait for it, until one has a method of it written in
+    /// COBOL or none is left.
+    fn go_on_finalizing(&mut self) -> Result1<BlockId> {
+        loop {
+            let f = self.finalizings.last_mut().expect("elements wait for \"finalize\"");
+            let invoke = f.invoke;
+            let Some(e) = f.waiting.pop_front() else {
+                self.finalizings.pop();
+                return Ok(invoke.then);
+            };
+            let what = self.object_for_people(e);
+            if self.objects[e].is_gone {
+                return wrong(format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"));
+            }
+            if self.objects[e].is_class {
+                return wrong(finalize_class_refused(&what));
+            }
+            if self.objects[e].library.is_some() {
+                // Each object of the class library is destroyed, as by "finalize" of Base, with
+                // a collection "but not the objects stored within the collection" (clbase0u,
+                // clcoll0n); what it gives back dynarray.cbl does not look at.
+                Make::finalize(self, e);
+                continue;
+            }
+            let class = self.objects[e].class.expect("objects of Micro Focus have a class");
+            let classes = self.hierarchy(class)?;
+            let Some(method) = self.method_by_name(&classes, false, "finalize")? else {
+                if !self.has_base(class)? {
+                    self.dispatch(e, classes, invoke, &[], "finalize", &[])?;
+                    unreachable!("an object which does not inherit from Base does not understand \"finalize\"");
+                }
+                // That of Base, as `of_library` has it.
+                self.objects[e].is_gone = true;
+                self.dependents.forget(e);
+                continue;
+            };
+            if !self.programs[method].parameters.is_empty() {
+                return wrong(format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"));
+            }
+            let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new())?;
+            self.current.again = Some(invoke);
+            return Ok(entry);
+        }
+    }
 
     /// [MF] A message to an OrderedCollection, see `to_ordered` of the class library in cobaltite-runtime.
     fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
@@ -1390,6 +1526,8 @@ impl<'a> Machine<'a> {
     /// is executing.
     fn is_callback_active(&self, receiver: Option<usize>, message: &str) -> Result1<bool> {
         match receiver {
+            // The system exception handler of the class library ends the run.
+            Some(r) if self.objects[r].library.is_some() => Ok(false),
             Some(r) => {
                 let class = self.objects[r].class.expect("objects of Micro Focus have a class");
                 let Some(method) = self.method_by_name(&self.hierarchy(class)?, self.objects[r].is_class, message)? else { return Ok(false) };
@@ -1415,6 +1553,24 @@ impl<'a> Machine<'a> {
         }
         if receiver.is_none() && arguments.len() > 3 {
             return wrong(format!("not supported: \"invoke\" of an entryCallback with {} parameters, as its page says that more than three raise an exception, but lists nine (clentr08)", arguments.len()));
+        }
+        if receiver.is_some_and(|r| self.objects[r].library.is_some()) {
+            // The Callback of the system exception handler of the class library, whose method has
+            // "procedure division using anobject errnumber", with "01 errnumber pic x(4) comp-5"
+            // (base.cbl of Personal COBOL for Windows 1.1).
+            let [anobject, number] = arguments else {
+                return wrong("\"invoke\" of the Callback of the system exception handler of the class library takes the object and the exception number".into());
+            };
+            if !matches!(&*anobject.place.kind, Kind::Object) {
+                return wrong(format!("the system exception handler of the class library takes the object in an object reference, but {} is not one", anobject.place.name));
+            }
+            let is_number = number.place.size == 4 && matches!(&*number.place.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some());
+            if !is_number {
+                return wrong(format!("the system exception handler of the class library takes the exception number in PIC X(4) COMP-5, but {} is not described so", number.place.name));
+            }
+            let object = self.object_in(&anobject.place)?;
+            let id = self.integer(&number.place)?;
+            return self.default_handler(object, id, invoke);
         }
         let mut parameters: Vec<Option<Range<usize>>> = stored.into_iter().map(Some).collect();
         for a in arguments {
@@ -1471,14 +1627,9 @@ impl<'a> Machine<'a> {
 
 impl<'a> Machine<'a> {
     /// [MF] A message to the ExceptionManager, which "stores and manages exception handlers"
-    /// (clexpt00). "register" and "cancel" are executed. The offsets of message files and the
-    /// numbers of messages depend on the message files registered before, that of the class
-    /// library among them, which no page tells, so "registermessagefile", "querymessagefile"
-    /// and "registermessagestring" are not executed, nor "errorMessage", which "looks in the file
-    /// OOCOBOL.LNG" for the exceptions of Micro Focus and in other files for the others (clexpt03
-    /// of the copy of Server Express 4.0 SP2), nor "setSystemHandler", whose handler gets the
-    /// exceptions of the class library too, whose numbers no page gives, nor "getSystemHandler",
-    /// which "Return[s] the system handler" (clexpt04), whose object no page tells.
+    /// (clexpt00). "register", "cancel", "getSystemHandler" and "setSystemHandler" are executed,
+    /// and "errorMessage" and "querymessagefile" (see `error_message` and `query_message_file` of
+    /// cobaltite-runtime); the others are not (`exception_manager_refusal`).
     fn to_exception_manager(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         if is("register") {
@@ -1519,19 +1670,84 @@ impl<'a> Machine<'a> {
                 self.handlers.remove(i);
             }
             self.give_boolean("cancel", invoke, found.is_some(), "PIC 99 COMP-5")?;
-        } else {
-            let why = match name.to_ascii_lowercase().as_str() {
-                "registermessagefile" | "querymessagefile" | "registermessagestring" => {
-                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
-                }
-                "errormessage" => ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)",
-                "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
-                "getsystemhandler" => ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)",
-                _ => "",
+        } else if is("errorMessage") {
+            error_message(&mut Call { m: self, invoke }, arguments)?;
+        } else if is("querymessagefile") {
+            query_message_file(&mut Call { m: self, invoke }, arguments)?;
+        } else if is("getSystemHandler") {
+            // "Return the system handler" (clexpt04).
+            if !arguments.is_empty() {
+                return wrong("the method \"getSystemHandler\" has no parameters, but INVOKE has USING".into());
+            }
+            let handler = self.system_handler_now()?;
+            self.give_object("getSystemHandler", invoke, handler)?;
+        } else if is("setSystemHandler") {
+            // "Overrides the system handler and returns the previous system handler" (clexpt09):
+            // any object or null, which the ExceptionManager keeps as it is (exptnmgr.cbl of
+            // Personal COBOL for Windows 1.1), and which `raise_exception` checks.
+            let [new] = arguments else { return wrong("the method \"setSystemHandler\" has one parameter".into()) };
+            if !matches!(&*new.place.kind, Kind::Object) {
+                return wrong(format!("the method \"setSystemHandler\" takes an object reference, but {} is not one", new.place.name));
+            }
+            let handler = match self.object_in(&new.place)? {
+                Some(o) if self.objects[o].is_gone => return wrong(format!("{} refers to an object which \"finalize\" destroyed", new.place.name)),
+                o => o,
             };
-            return wrong(format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}"));
+            let old = self.system_handler_now()?;
+            self.system_handler = Some(handler);
+            set_own_system_handler(handler.is_some_and(|h| !is_default_handler(self, h)));
+            self.give_object("setSystemHandler", invoke, old)?;
+        } else {
+            return wrong(exception_manager_refusal(name));
         }
         Ok(invoke.then)
+    }
+
+    /// [MF] The system exception handler: the Callback of the class library until
+    /// "setSystemHandler" sets another (`default_handler` of cobaltite-runtime).
+    fn system_handler_now(&mut self) -> Result1<Option<usize>> {
+        if let Some(handler) = self.system_handler {
+            return Ok(handler);
+        }
+        let handler = default_handler(self)?;
+        self.system_handler = Some(Some(handler));
+        Ok(Some(handler))
+    }
+
+    /// [MF] The system exception handler of the class library: it displays what
+    /// `default_handler_text` of cobaltite-runtime tells for an exception of an object, reads a
+    /// line as `accept achar` does, and ends the run as `stop run` does ("defaultHandler" of
+    /// base.cbl of Personal COBOL for Windows 1.1).
+    fn default_handler(&mut self, object: Option<usize>, id: i128, invoke: &'a Invoke) -> Result1<BlockId> {
+        let description = self.handler_description(object, id)?;
+        let text = default_handler_text(id, description).map_err(Problem::Text)?;
+        self.write_out(text.as_bytes())?;
+        self.out.flush()?;
+        if self.input.read_until(b'\n', &mut Vec::new())? == 0 {
+            return wrong("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into());
+        }
+        self.is_stopping = true;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The "description" of the object which the system exception handler of the class
+    /// library displays, or why it is not known: Base gives "an instance of the class" and the
+    /// name for an object of a class written in COBOL (17.4.1), and a method of its own for it is
+    /// not executed from there.
+    fn handler_description(&self, object: Option<usize>, id: i128) -> Result1<Result<String, String>> {
+        let refused = |what: String, why: &str| Ok(Err(format!("not supported: the exception {id} of {what} for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), {why}")));
+        let Some(o) = object else { return refused("null".into(), "which is the NilObject") };
+        if self.objects[o].library.is_some() {
+            return refused("an object of the class library".into(), "whose \"description\" no page tells");
+        }
+        let class = self.objects[o].class.expect("objects of Micro Focus have a class");
+        if self.objects[o].is_class {
+            return refused(self.object_for_people(o), "whose \"description\" no page tells");
+        }
+        if self.method_by_name(&self.hierarchy(class)?, false, "description")?.is_some() {
+            return refused(self.object_for_people(o), "which has a method of its own for it, which is not executed from there");
+        }
+        Ok(Ok(format!("an instance of the class {}", self.name_for_people("description", class)?)))
     }
 
     /// [MF] An object which an exception handler is registered for: one of a class written in
@@ -1591,8 +1807,7 @@ impl<'a> Machine<'a> {
     /// "execution returns to the statement following the "raiseException" after your exception
     /// handler has been invoked", which gets back what the handler gives back (20.2.2, 8.3).
     /// Without a handler, "the system exception handler displays the error number and
-    /// message, then terminates the application" (20.2.2), whose message is in a message file
-    /// which is not available.
+    /// message, then terminates the application" (20.2.2), see `default_handler`.
     fn raise_exception(&mut self, method: &str, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
         let with_text = method == "raiseExceptionWithTextCollection";
         let (number, text) = match (with_text, arguments) {
@@ -1622,16 +1837,46 @@ impl<'a> Machine<'a> {
             addresses.push(self.passed_address(method, t)?);
         }
         let id = self.integer(&number.place)?;
-        let Some(handler) = self.handler_for(object)? else {
-            return wrong(format!(
-                "not supported: the exception {id} of {}, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available",
-                self.object_for_people(object)
-            ));
+        self.to_handler(method, object, invoke, id, addresses, arguments)
+    }
+
+    /// [MF] An exception which a method of Base raises itself, as the source of Base in Personal
+    /// COBOL for Windows 1.1 does with "raiseException" and a PIC X(4) COMP-5 item of its
+    /// LOCAL-STORAGE: here the item is storage of its own, which stays.
+    fn raise_number(&mut self, method: &str, object: usize, invoke: &'a Invoke, id: u32) -> Result1<BlockId> {
+        let Some((block, _)) = self.new_storage(cobaltite_runtime::Decimal::new(4, 0)) else {
+            return wrong(format!("there is no room for the exception number of {method:?}"));
         };
-        if self.objects[handler].is_gone {
+        let is_little = self.programs[self.current.program].rules.is_little_endian;
+        self.memory[block.clone()].copy_from_slice(&if is_little { id.to_le_bytes() } else { id.to_be_bytes() });
+        self.to_handler(method, object, invoke, id as i128, vec![block], &[])
+    }
+
+    /// [MF] The exception handler of the object gets the exception `id`, whose number and
+    /// collection are at `addresses`, see `raise_exception`.
+    fn to_handler(&mut self, method: &str, object: usize, invoke: &'a Invoke, id: i128, addresses: Vec<Range<usize>>, arguments: &'a [Argument]) -> Result1<BlockId> {
+        // The handler registered for the object or its class, else the system handler, and if
+        // that is null or "active", the system handler of the class library (exptnmgr.cbl of
+        // Personal COBOL for Windows 1.1).
+        let handler = match self.handler_for(object)? {
+            Some(c) => Some(c),
+            None => self.system_handler.flatten(),
+        };
+        if handler.is_some_and(|h| self.objects[h].is_gone) {
             return wrong(format!("the exception handler of {} is a Callback which \"finalize\" destroyed", self.object_for_people(object)));
         }
-        let Some(Library::Callback { receiver, message, parameters }) = self.objects[handler].library.clone() else { unreachable!("\"register\" takes only a Callback") };
+        let handler = match handler.map(|h| (h, self.objects[h].library.clone())) {
+            Some((h, _)) if is_default_handler(self, h) => None,
+            Some((_, Some(Library::Callback { receiver, message, .. }))) if self.is_callback_active(Some(receiver), &message)? => None,
+            Some((h, Some(Library::Callback { .. }))) => Some(h),
+            Some((_, Some(Library::EntryCallback { .. }))) => {
+                return wrong("not supported: an entryCallback as the system exception handler, as an exception handler is \"a CallBack pointing to a method\" (clexpt06)".into());
+            }
+            Some(_) => return wrong(format!("not supported: the exception {id} of {}, whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"", self.object_for_people(object))),
+            None => None,
+        };
+        let Some(handler) = handler else { return self.default_handler(Some(object), id, invoke) };
+        let Some(Library::Callback { receiver, message, parameters }) = self.objects[handler].library.clone() else { unreachable!("it is a Callback") };
         let raising = match &invoke.target {
             Invoked::Object(p) => self.range(p)?,
             Invoked::Super => {
@@ -1711,6 +1956,21 @@ impl<'a> Objects for Machine<'a> {
             other => format!("{other:?}"),
         }
     }
+
+    fn is_finalizing(&self, object: usize) -> bool {
+        self.finalizings.iter().any(|f| f.collection == object)
+    }
+}
+
+/// [MF] A collection which sends "finalize" to the elements which "removeFirstandFinalize" or
+/// "removeLastandFinalize" removed, and the INVOKE of it, which is executed again after a
+/// method "finalize" written in COBOL.
+pub(crate) struct Finalizing<'a> {
+    invoke: &'a Invoke,
+    /// How many callers the INVOKE had.
+    depth: usize,
+    collection: usize,
+    waiting: VecDeque<usize>,
 }
 
 /// [MF] An INVOKE of a method of the class library in cobaltite-runtime.
@@ -1761,6 +2021,10 @@ impl Objects for Call<'_, '_, '_> {
 
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
+    }
+
+    fn is_finalizing(&self, object: usize) -> bool {
+        Objects::is_finalizing(&*self.m, object)
     }
 }
 
@@ -1828,9 +2092,9 @@ impl Host for Call<'_, '_, '_> {
         Ok(())
     }
 
-    fn put_null_address(&mut self) -> Result1<()> {
+    fn put_address(&mut self, address: u64) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        self.m.put_address(to, 0)
+        self.m.put_address(to, address)
     }
 
     fn write_out(&mut self, characters: &[u8]) -> Result1<()> {

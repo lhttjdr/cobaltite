@@ -261,6 +261,17 @@ They are compared with the parameter only where it is known how they are passed:
 | COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
 | the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
 
+### Null-terminated literals of Micro Focus
+
+`Z"…"` is an alphanumeric literal with a null byte `X"00"` after its characters, which `LENGTH OF` counts:
+"a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by
+expressing it as: Z"string"" (lhclan of Server Express 5.1, Net Express 5.0 WS3 and 6.0; HRLHLHCLANU014F001).
+The older Language References do not have that sentence, but the books of Server Express 2.0 and 4.0 SP2
+use such literals (prenvi, where `strlen` of C measures `z"Hello world"` without the null, and opfwcm), so
+they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below 11 strict mode reports
+them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
+and in Java). For the other dialects they are refused.
+
 ### Parameterized sections of Micro Focus
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
@@ -1342,7 +1353,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
-  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2. The predicates `isBitmap`, `isColor`, `isDesktop`, `isIcon`, `isMenu`, `isMenubar`, `isMenuParent`, `isPopUp`, `isPrinter`, `isProcessItem`, `isSequenced`, `isSubMenu`, `isWindow` and `isDBCSCharacterArray` ("Answer true if the receiver is a bitmap, else answer false", clbase0z, and the like) give 0 for an object of a class written in COBOL and for its class object, and `isComp5` and `isCompX` "Return 0" (clbase12, clbase13); `isMetaClass` gives 0 of Base and 1 of Behavior (clbase1b, clbeha0e); `doIdleProcessing` does nothing and gives 1 (clbase0p); `prepareToBeSaved`, `readyForApplicationStart` and `initializeClassExtension` do nothing (clbase1o, clbase1p, clbeha0l); `species` is `class` (clbase22); `baseClass` is the class itself, which is no clone (clbeha04); `superclass` is the class object of the class it inherits from, and is refused for one which inherits from Base (clbeha0o); `isTypeOf`, `isSubclass` and `isimmediatesubclass` take the class object of a class written in COBOL (clbase1j, clbeha0f, clbeha0n) (test `micro_focus_other_methods_of_base_and_behavior`, and `oo-base-methods-mf` compiled and in Java). The component framework, "an alternative mechanism for objects to communicate" (chapter 21 of "OO Programming with Object COBOL", opfwcm): `makeComponent` makes an object a component (clbase1l), `defineOutSignal` defines a signal which it sends, `defineInSocket` (clbase0i; `declareSocket` in the chapter) an input socket, and `defineInSignal` maps a signal of a socket to a method; `connect` with the input component and the socket (21.2.3), or with the output component too (clbase0a), and `connectTo` (clbase0b) connect them; `signal` with the name and, if it has one, an object invokes the methods of the sockets which recognize the signal "in the order that the components were connected together", passing the object, and a socket which does not recognize it ignores it (21.2.4); `isOutputSignal` and `isInputSignal` give 1 or 0 (clbase1d, clbase17), and after `duplicatesOK` a signal defined again is ignored (clbase0s). The names are null-terminated, "up to 32 characters long" (21.2.1, 21.2.2). `defineOutSignal`, `defineInSignal`, `declareSocket` and `signal` are not on the page of Base (clbase00), but the chapter and the pages of `connect` send them to components; the class library source of Personal COBOL for Windows 1.1 (1996), which was checked too, has no component framework yet (test `micro_focus_components`, and `oo-components-mf` compiled and in Java).
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. The page says "Return true if this class responds to the message lnkMessage" (clbeha0m of Server Express 2.0 and 4.0 SP2), while the source of Behavior in Personal COBOL for Windows 1.1 sends `implements` to the class and each class it inherits from, which asks about the methods of their instances; as the two disagree, the page is followed, so a method only of the instances gives 0 (test `micro_focus_character_array`). `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2. The predicates `isBitmap`, `isColor`, `isDesktop`, `isIcon`, `isMenu`, `isMenubar`, `isMenuParent`, `isPopUp`, `isPrinter`, `isProcessItem`, `isSequenced`, `isSubMenu`, `isWindow` and `isDBCSCharacterArray` ("Answer true if the receiver is a bitmap, else answer false", clbase0z, and the like) give 0 for an object of a class written in COBOL and for its class object, and `isComp5` and `isCompX` "Return 0" (clbase12, clbase13); `isMetaClass` gives 0 of Base and 1 of Behavior (clbase1b, clbeha0e); `doIdleProcessing` does nothing and gives 1 (clbase0p); `prepareToBeSaved`, `readyForApplicationStart` and `initializeClassExtension` do nothing (clbase1o, clbase1p, clbeha0l); `species` is `class` (clbase22); `baseClass` is the class itself, which is no clone (clbeha04); `superclass` is the class object of the class it inherits from, and is refused for one which inherits from Base (clbeha0o); `isTypeOf`, `isSubclass` and `isimmediatesubclass` take the class object of a class written in COBOL (clbase1j, clbeha0f, clbeha0n) (test `micro_focus_other_methods_of_base_and_behavior`, and `oo-base-methods-mf` compiled and in Java). Where those pages fall short, the class library source of Personal COBOL for Windows 1.1 ("Copyright (c) Micro Focus Ltd 1991, 1996") settles these: `size` and `sizeInBytes` give 4, its `objectReferenceSize`, in PIC 9(9) COMP-5 (clbase20, clbase21); `containsCharacters` and `containsDBCSCharacters` give 0 (clbase0c, clbase08); `description` and `display` of a class object are "the class " and the name, from `Description` of Behavior; `displayRecursion` displays "...recursive reference to ", the description and "...", without ending the line (clbase0n); `implements` gives 1 if the class itself has an instance method of the name, in any case, not one it inherits (clbeha0b); `malloc` gives the address of new memory of the size, of one byte for 0 (clbase1m), whose contents CBL_ALLOC_MEM does not initialize (prcblr) and a program cannot count on, and raises the exception 89 if there is none; `dealloc` frees it (clbase0f); `CompatibilityError` raises the exception 10 and gives back what the exception handler gives back (clbase09) (test `micro_focus_methods_of_base_from_its_source`, and `oo-base-source-mf` compiled and in Java). The component framework, "an alternative mechanism for objects to communicate" (chapter 21 of "OO Programming with Object COBOL", opfwcm): `makeComponent` makes an object a component (clbase1l), `defineOutSignal` defines a signal which it sends, `defineInSocket` (clbase0i; `declareSocket` in the chapter) an input socket, and `defineInSignal` maps a signal of a socket to a method; `connect` with the input component and the socket (21.2.3), or with the output component too (clbase0a), and `connectTo` (clbase0b) connect them; `signal` with the name and, if it has one, an object invokes the methods of the sockets which recognize the signal "in the order that the components were connected together", passing the object, and a socket which does not recognize it ignores it (21.2.4); `isOutputSignal` and `isInputSignal` give 1 or 0 (clbase1d, clbase17), and after `duplicatesOK` a signal defined again is ignored (clbase0s). The names are null-terminated, "up to 32 characters long" (21.2.1, 21.2.2). `defineOutSignal`, `defineInSignal`, `declareSocket` and `signal` are not on the page of Base (clbase00), but the chapter and the pages of `connect` send them to components; the class library source of Personal COBOL for Windows 1.1 (1996), which was checked too, has no component framework yet (test `micro_focus_components`, and `oo-components-mf` compiled and in Java).
 - `setDelegate` of Base, "Specify an object (aDelegate) that acts as the delegate for this object
   if the message is not understood" (clbase1x), and `removeDelegate`, "Remove any delegate for this
   object" (clbase1r): a message which neither the classes of the object nor Behavior and Base have
@@ -1506,10 +1517,18 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `addSubCollectionLast` of a part of one, which raise an exception with another object
   (clordc0a, clordc0b). Refused, as the pages do not tell: indices out of the bounds or in the
   other order, an empty subcollection, the elements of a collection which has no order, the
-  comparison by identity of elements "ofValues", and `removeFirstandFinalize` and
-  `removeLastandFinalize`, whose pages do not tell whether they send "finalize" to the elements,
-  which a class written in COBOL can have a method of, or destroy them as "finalize" of Base does
-  (cldyar0r, cldyar0s; the same in Server Express 2.0 and 4.0 SP2).
+  comparison by identity of elements "ofValues".
+- `removeFirstandFinalize` and `removeLastandFinalize` of an OrderedCollection and a
+  SortedCollection, "Remove and destroy the first aNumber of elements. Raise an exception if
+  there are fewer than aNumber of elements" (cldyar0r), "the last" (cldyar0s; the same in Server
+  Express 2.0 and 4.0 SP2). How they destroy them the pages do not tell; as dynarray.cbl of
+  Personal COBOL for Windows 1.1 (1996) does, each element of a collection "ofReferences" gets
+  "finalize", from the first or from the last: its own method written in COBOL, which gets no
+  arguments, or that of Base, which destroys it, as it does an object of the class library. The
+  elements of a collection "ofValues" get none. Refused: "finalize" to a class object, as no
+  page tells what it does then, and a message to the collection while its elements get
+  "finalize", as here they are all removed at first, while dynarray.cbl removes each after its
+  "finalize".
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
@@ -1556,14 +1575,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes but those
-  below; `new` of an intrinsic class;
+  below;
   an IdentitySet "ofValues", and an IdentityDictionary with intrinsic keys, which have no object
   references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
   as no page tells what it puts into the data then; and objects and data in one collection, as
   "You can't mix objects and intrinsics inside a single collection" (7.2).
 - `INVOKE item AS class`: "You can send a message to COBOL intrinsic data by using INVOKE...AS",
   which "uses the data item as an instance of the cloned class" (opfwin, 18.2.2). The class is
-  COBOLComp5, cobolcompx, cobolpicx, CobolPicX32 (`CobolPicX32 is class "picx32"`), which is
+  COBOLComp5, SignedCobolComp5 (below), cobolcompx, cobolpicx, CobolPicX32 (`CobolPicX32 is class "picx32"`), which is
   "equivalent to sending the "newClass" message to CobolPicX and specifying a 32 character
   length" (clpi3200), or a clone of one in an object reference. Where the pages of Server
   Express 4.0 SP2 are silent, the class-library source of Personal COBOL for Windows 1.1 (1996:
@@ -1594,14 +1613,44 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   COBOLComp5 (clcmp507), `containsCharacters` of cobolpicx (clpicx09) and `baseClass`.
   PicXToObject (`PicXToObject is class "picxtoob"`) is the class which "newClass" of
   Association gives "with CobolPicX32 as key and a null object reference as data" (clpixt00).
+  Instances: `new`, of which the page tells only "an undefined value" (clintr0i): low-values,
+  by picx.cbl of Personal COBOL for Windows 1.1 (1996), where `withLength`, whose page tells
+  "low-values" (clpicx0p), is "newClass" and then `new`; `withValue` (clintr0q); and
+  `withLength` and `withLengthValue` of cobolpicx (clpicx0p, clpicx0q). They answer the methods
+  above, `setValue` and `atPut` changing the instance, and those which give back characters
+  giving back a new instance. Also executed, for an instance and with `INVOKE ... AS`: the
+  comparisons with another instance `equal`, `lessThan`, `greaterThan`, `lessThanOrEqual` and
+  `greaterThanOrEqual` (clintr03, clintr0c, clintr07, clintr0d, clintr08), by its size and
+  value, in PIC 99 COMP-5; `asCOMP5` and `asCompX`, an instance of its own class itself, else a
+  new instance of the same value and size (clcmp502, clcmp503, clcmpx02, clcmpx03); `asPicX` of
+  numbers, an instance of the digits (clcmp505, clcmpx04); of cobolpicx `compareTo`, -1, 0 or 1
+  (clpicx0a), `equalsIgnoreCase` (clpicx0g), `indexOfString`, an index outside the data raising
+  an exception (clpicx0j), `concat` (clpicx0b) and `asSeparateLines`, an OrderedCollection of an
+  instance for each part between line feeds which is not empty (clpicx04); and `finalize` and
+  `isClass` of Base (clbase0u, clbase10).
   Refused, as no page tells: an item whose length is not that of the class, as the manual does
   not tell which bytes the instance has then; a parameter of `setValue` shorter than that size,
   past whose end it would read; `getValue` of other lengths, as the page gives four bytes and
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
   length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
+  of cobolpicx; `description` of cobolpicx, the `description` of a CharacterArray, whose value
+  no page tells (clpicx0e); `getAddress` (clintr05); an argument which is not an instance of an
+  intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
+- SignedCobolComp5 (`SignedCobolComp5 is class "scomp5"`), which "stores a signed COBOL pic x(n)
+  comp-5" (clscm500), a subclass of COBOLComp5, of data four bytes long, as a template, with
+  `INVOKE ... AS` and in instances: the methods of COBOLComp5 above, but `lessThanbyLengthValue`
+  and `GreaterThanbyLengthValue` of its own, with a sign (clscm506, clscm505), and so `lessThan`,
+  `greaterThan`, the "or equal" comparisons and the order of a SortedCollection of values;
+  `asCOMP5` gives an instance of SignedCobolComp5 (comp5.cbl); `maximumSize`, 8, and `isComp5`
+  (clscm504). Refused: an "equal" of data of other lengths where one is negative, as its
+  `equalbyLengthValue` is that of COBOLComp5 (clscm5zz), which compares without a sign
+  (comp5.cbl); `asCharacterArray`, `description` and `asPicX` of a negative number, as the pages
+  tell "no leading zeroes" but not how the sign shows (clscm501, clscm502); and `asCompX` of a
+  negative number (clcmp503). dbcspicx (`dbcspicx is class "dbcspicx"`, cldbpi00) is refused:
+  its `size` is "the length in characters" (cldbpi0c), which depends on a double-byte
+  environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01).
 - Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
   "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up
   to six object references, whose "addresses ... are stored" (clcalb06); that of entryCallback
@@ -1639,18 +1688,41 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   optional" (clexpt06); the INVOKE then gets what the handler gives back and the program goes
   on after it (20.2.2, 8.3). The handler gets these parameters in the order of the class page.
   The tutorial gives the number first (8.3), and the framework chapter and the class page give
-  the object first (20.2.5, clexpt06). Refused: an exception with no handler, as the system
-  exception handler "displays the error number and message", and the message is in a message
-  file; a handler registered only for a class which the class of the object inherits from; a
+  the object first (20.2.5, clexpt06). Without a registered handler the system handler gets the
+  exception. `getSystemHandler` gives it back (clexpt04), and `setSystemHandler` sets another and
+  gives back the one before (clexpt09); until then it is a Callback for "DefaultHandler" of the
+  ExceptionManager, which is also called when the system handler is null, or when the handler
+  which would be called is "active", as exptnmgr.cbl of Personal COBOL for Windows 1.1 has it. That handler "displays the error number
+  and message, then terminates the application" (20.2.2), as "defaultHandler" of base.cbl of that
+  version does: a line with a space, "Exception: 18 not trapped by an instance of the class
+  guard." with the "description" of the object, `Description: "Cannot create instances of NIL" `
+  with the message of `errorMessage` if there is one, and "Hit enter to terminate program."; it
+  then reads a line and ends the run as STOP RUN does. For exception 23 it displays "23 not
+  trapped instance not created". Refused: from it, exception 24, for which it displays items
+  which base.cbl does not describe, numbers which `errorMessage` refuses, and exceptions of class
+  objects and of objects whose class has a "description" of its own; a system handler which is no
+  Callback, or is an entryCallback; once a program set a system handler of its own, an exception
+  of the class library, whose number no page gives; a handler registered only for a class which
+  the class of the object inherits from; a
   second `register` for one object; an entryCallback as the handler; handlers for objects of the
-  class library, whose exceptions are still not handled. Texts which are missing, so these are
-  refused too: the message files, that of the class library with its "approximately ninety
-  exception conditions" (8.1) and their numbers among them, which `errorMessage` (it looks in
-  OOCOBOL.LNG, clexpt03), `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
-  offsets depend on the files registered before; `setSystemHandler`, as the system handler also
-  gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
-  handler, not what object that is (clexpt04); and
-  MessageFileHandler (clmsgf00), which reads National Language files.
+  class library, whose exceptions are still not handled. `errorMessage` gives back the message of
+  an exception of the class library in a CharacterArray, as for a number below 10,000 "it looks in
+  the file OOCOBOL.LNG" (clexpt03): the messages are word for word those of set 1 of oocobol.err
+  of Personal COBOL for Windows 1.1 (1996), whose class library is older than that of Server
+  Express 4.0 SP2, numbers 1 to 92, the "approximately ninety exception conditions" (8.1), such as
+  18, "Cannot create instances of NIL"; for another number below 10,000 no characters, as
+  exptnmgr.cbl of that version gives back. `querymessagefile` gives back 0, as "If the file has not
+  been registered, zero is returned" (clexpt05), and none is. Refused: `errorMessage` of numbers
+  from 10,000 on, which are in USERDF.LBR\USER.LNG or in files which were registered, and of
+  numbers below zero, which the pages do not tell of; `registermessagefile` and
+  `registermessagestring`, as no page tells how a message file is read, nor which offset or number
+  they give back (clexpt07, clexpt08), and the class library of Personal COBOL for Windows 1.1
+  does not have them; and
+  MessageFileHandler (`MessageFileHandler is class "msgfh"`, clmsgf00), all ten methods: `getMessage`
+  reads National Language files (clmsgf04), files .lng which mfmsg makes of a file .err (opfwex),
+  whose format no page describes; without it a MessageFileHandler only holds names, which
+  `getLanguageLibrary` and `getLanguageFilename` give back in objects of a class which no page tells
+  (clmsgf03, clmsgf05). The class library of Personal COBOL for Windows 1.1 does not have it.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G, the defaults which all pages give; A, L and Q change nothing here. +P makes the types of parameters known to the run-time system for COM, which changes nothing here, but "the number of parameters in any method called or declared is limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2), so a method declared or invoked with more is refused (test `micro_focus_parameter_types`). W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -1761,11 +1833,15 @@ These are refused:
   "whatdidntIUnderstand", clbase25); and a message which an object of a class
   without Base has no method for.
 - The other methods of Base and Behavior:
-  `className`, `description` and `display` for a class object,
-  and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
-  gives it, as the manual does not tell which of the two names the class at run time (11.2);
-  `implements`, as the reference does not tell whether the methods which an instance inherits
-  count; of the component framework, a name defined again (a signal without `duplicatesOK`, a
+  `className` for a class object, as Base gives the name of the class of the receiver (the source
+  of Base in Personal COBOL for Windows 1.1), which for a class object no page tells;
+  `className`, `description`, `display` and `displayRecursion` for an object of a class whose
+  CLASS-ID in lower case is not the file which CLASS-CONTROL gives it, as the manual does not tell
+  which of the two names the class at run time (11.2); `implements` of a class which a registered
+  class extension extends, as the source of Behavior looks in the method dictionary of the class
+  and no page tells whether that has the methods of its class extensions; `dealloc` of an address
+  which `malloc` did not give, as "This memory must have been allocated using malloc method"
+  (clbase0f); of the component framework, a name defined again (a signal without `duplicatesOK`, a
   socket, the method of a signal on a socket), a signal which the component did not define, a
   component connected twice to one socket, a method without a parameter for a signal with an
   object or the other way round, or with RETURNING, and a component which `finalize` destroyed,
@@ -1774,13 +1850,12 @@ These are refused:
   of the others with the page which does not tell enough, which its error names: the spies
   (`addSpy`, `addSpyCallback`, `removeSpy`, `removeSpyCallback`: clbase01, clbase02, clbase1s,
   clbase1t), `getSignalHandlers` (clbase0v), `disconnectSignal` (clbase0k),
-  `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `becomes`
-  (clbase04), `CompatibilityError` (clbase09), `copyContents` (clbase0e), `containsCharacters` and
-  `containsDBCSCharacters` (clbase0c, clbase08), `deepCopy`, `deepfinalize`,
+  `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `copyContents`
+  (clbase0e), `deepCopy`, `deepfinalize`,
   `deepfinalizeWithDepth` and `reallydeepfinalize` (clbase0g, clbase0h, clbase0q, clbase1q),
-  `malloc` and `dealloc` (clbase1m, clbase0f), `displayRecursion` (clbase0n), `getTraceLevel` and
-  `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14), `registerBaseMessageFile`
-  (clbase1u), `size` and `sizeInBytes` (clbase20, clbase21), `allClasses`, `allInstances`,
+  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14; the
+  source of Base asks CBL_GET_OS_INFO, which is not executed), `registerBaseMessageFile`
+  (clbase1u), `allClasses`, `allInstances`,
   `allmethods` and `immediatesubclasses` (clbeha01, clbeha02, clbeha03, clbeha0g), `getFileName`
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
   `handlefromfilenameAndClassName` (clbeha0a, clbeha0h), and `newIndexedInstance` (clbeha0k).
@@ -2765,7 +2840,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -2797,7 +2872,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
-| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
+| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |

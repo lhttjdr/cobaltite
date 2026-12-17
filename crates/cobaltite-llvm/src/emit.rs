@@ -490,6 +490,11 @@ impl<'a> Gen<'a> {
             let cds = p.communications.iter().map(|c| CdMeta { name: c.name.clone(), direction: c.direction, position: self.t.position(&c.position, &self.sources[i]) }).collect();
             let data = if described[i] { self.data(i) } else { Vec::new() };
             let cics = self.program_cics(i);
+            // [MF] For the system exception handler of the class library, which ends the run.
+            let return_code = match p.rules.objects == Objects::MicroFocus {
+                true => self.fixed(i, &p.return_code).map(|(of, at)| (of as u32, at as u64, p.return_code.size as u64, self.t.kind(&p.return_code.kind))),
+                false => None,
+            };
             self.t.meta.programs.push(ProgramMeta {
                 cds,
                 parameters: p.parameters.clone(),
@@ -514,6 +519,7 @@ impl<'a> Gen<'a> {
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 cics,
+                return_code,
                 alters: self.alters[i].len() as u32,
                 unit: unit_meta(p),
             });
@@ -3207,8 +3213,9 @@ impl<'a> Gen<'a> {
         // The classes with a PROCEDURE DIVISION of their own.
         let classes: Vec<usize> = (0..programs.len()).filter(|&k| matches!(programs[k].unit, Unit::Class { initializes: true, .. })).collect();
         // The methods and programs which "invoke" of a Callback or entryCallback, or an exception
-        // handler, calls with the addresses which the runtime gives.
-        let is_left = |k: &str| ["invoke", "raiseException", "raiseExceptionWithTextCollection"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        // handler, calls with the addresses which the runtime gives, also for the exceptions which
+        // "CompatibilityError" and "malloc" of Base raise.
+        let is_left = |k: &str| ["invoke", "raiseException", "raiseExceptionWithTextCollection", "CompatibilityError", "malloc"].iter().any(|m| m.eq_ignore_ascii_case(k));
         let lefts: Vec<usize> = match known.as_deref().is_none_or(is_left) {
             true => (0..programs.len())
                 .filter(|&id| match &programs[id].unit {
@@ -3229,6 +3236,14 @@ impl<'a> Gen<'a> {
             false => Vec::new(),
         };
         let sorting: Vec<String> = sorters.iter().map(|_| self.label()).collect();
+        // The methods "finalize" which a collection sends to the elements which
+        // "removeFirstandFinalize" or "removeLastandFinalize" removed.
+        let is_finalizing = |k: &str| ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        let finalizers: Vec<usize> = match known.as_deref().is_none_or(is_finalizing) {
+            true => (0..programs.len()).filter(|&id| is_method(&programs[id], "finalize")).collect(),
+            false => Vec::new(),
+        };
+        let finalizing: Vec<String> = finalizers.iter().map(|_| self.label()).collect();
         // The methods which "signal" of a component invokes, see `cobaltite_native::objects::SIGNAL_CALL`.
         let signallers: Vec<usize> = match known.as_deref().is_none_or(|k| k.eq_ignore_ascii_case("signal")) {
             true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
@@ -3240,8 +3255,13 @@ impl<'a> Gen<'a> {
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
         arms.extend(lefts.iter().zip(&calling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::LEFT_CALL * programs.len() + id)));
         arms.extend(sorters.iter().zip(&sorting).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SORT_CALL * programs.len() + id)));
+        arms.extend(finalizers.iter().zip(&finalizing).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::FINALIZE_CALL * programs.len() + id)));
         arms.extend(signallers.iter().zip(&signalling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SIGNAL_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for (&id, label) in finalizers.iter().zip(&finalizing) {
+            self.start(label);
+            self.call_found_to(id, false, false, CallArguments::Arguments(&[]), Some(&Returning::Nothing), &again);
+        }
         for (&id, label) in signallers.iter().zip(&signalling) {
             self.start(label);
             self.call_found_to(id, false, false, CallArguments::Left, Some(&Returning::Nothing), &again);

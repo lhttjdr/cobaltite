@@ -15,7 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
-use cobaltite_runtime::objects::{library_class, CALLBACK, DEPENDENT, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
+use cobaltite_runtime::objects::{library_class, CALLBACK, DEPENDENT, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::Section;
 
@@ -90,8 +90,10 @@ fn is_java_library(class: &str) -> bool {
 }
 
 /// [MF] The classes of the class library whose methods call methods and programs written in COBOL:
-/// those implement `Cobol.Objects.Entered` then.
-pub(crate) const CALLING_BACK: [&str; 4] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED];
+/// those implement `Cobol.Objects.Entered` then. An OrderedCollection or a SortedCollection
+/// sends "finalize" to the elements which "removeFirstandFinalize" or "removeLastandFinalize"
+/// removed.
+pub(crate) const CALLING_BACK: [&str; 5] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED];
 
 /// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
 fn shape(to: &Place) -> &'static str {
@@ -131,20 +133,15 @@ impl<'a> Translator<'a> {
 
     /// The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)): a static
     /// field of its class, as each invocation is an object of it. The same for that of an object
-    /// or class object with -W, which all its objects share (`ir::Program::shared`).
+    /// or class object with -W, which all its objects share (`ir::Program::shared`). A group, or
+    /// an item in a `Cobol.Area`, as when the class library puts bytes into it, is a static field
+    /// too, with static accessors.
     pub(crate) fn is_shared_by_invocations(&mut self, item: cobaltite_semantics::ItemId) -> bool {
         let i = &self.program.items[item];
         let is_object_data = self.is_shared_by_objects(item);
         // With OOCTRL(+W) that of a method is its Local-Storage Section (cyadir), of each invocation.
         let is_method = matches!(self.ir.unit, ir::Unit::Method(_)) && !self.program.has_local_working_storage;
-        let is_shared = (is_method || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
-        if is_shared && (i.is_group() || self.fields.areas.at(item).is_some()) {
-            let name = i.name.clone().unwrap_or_else(|| "FILLER".into());
-            let whose = if is_object_data { "an object or class object, which all its objects" } else { "a method, which all its invocations" };
-            let text = format!("not supported in Java: {name}, a group in the WORKING-STORAGE of {whose} share");
-            self.fail(Error { position: crate::syntax::position(&i.node), text });
-        }
-        is_shared
+        (is_method || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage
     }
 
     /// [MF] The WORKING-STORAGE of an object or class object with OOCTRL(-W), which all its objects
@@ -385,13 +382,17 @@ impl<'a> Translator<'a> {
             });
         }
         // [MF] The programs which an entryCallback can call, and the byte order of COMP-5 for a
-        // SortedCollection and for the data INVOKE ... AS sends a message to.
+        // SortedCollection, for the data INVOKE ... AS sends a message to, for instances of COBOLComp5
+        // and cobolcompx, and of the exception number and the POINTER of "CompatibilityError",
+        // "malloc" and "dealloc" of Base.
         let is_left = |k: &str| ["invoke", "add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
         if calls_back && known.as_deref().is_none_or(is_left) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
         }
-        if (self.world.sorts && known.as_deref().is_none_or(is_left)) || matches!(invoke.target, Invoked::Data) {
+        let to_instance = self.world.numbers && matches!(invoke.target, Invoked::Object(_));
+        let is_base = |k: &str| ["CompatibilityError", "malloc", "dealloc"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        if (self.world.sorts && known.as_deref().is_none_or(is_left)) || known.as_deref().is_none_or(is_base) || matches!(invoke.target, Invoked::Data) || to_instance {
             self.method.line(format!("Cobol.Objects.isLittle = {};", self.ir.rules.is_little_endian));
         }
         let sent = sent.join(", ");

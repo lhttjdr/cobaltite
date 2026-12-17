@@ -9,7 +9,8 @@
       * ExceptionManager stores a Callback for an object or a class
       * object, which is then the exception handler of
       * "raiseException" (clexpt06, 20.2.2, 20.2.3); without one the
-      * run ends.
+      * system exception handler of the class library displays the
+      * exception, waits for a line and ends the run.
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.
