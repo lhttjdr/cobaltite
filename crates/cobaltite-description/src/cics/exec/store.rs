@@ -143,8 +143,9 @@ pub trait Store: Executes {
                 Value::Number(_) => self.count(c, option)?.unwrap_or_default().to_string(),
                 Value::Area(_) if *option == "RIDFLD" => {
                     let key = self.key_in(c)?;
-                    match <[u8; 4]>::try_from(&key[..]) {
-                        Ok(n) if has(c, "RRN") => u32::from_be_bytes(n).to_string(),
+                    match (<[u8; 4]>::try_from(&key[..]), <[u8; 8]>::try_from(&key[..])) {
+                        (Ok(n), _) if has(c, "RRN") || has(c, "RBA") => u32::from_be_bytes(n).to_string(),
+                        (_, Ok(n)) if has(c, "XRBA") => u64::from_be_bytes(n).to_string(),
                         _ => quoted(&key),
                     }
                 }
@@ -168,11 +169,16 @@ pub trait Store: Executes {
     /// What a command looks for, after KEYLENGTH and GENERIC were checked.
     fn wanted_key(&self, c: &Command<Self::Parts>, file: usize) -> Done<Vec<u8>> {
         let f = &self.state().stores.now.files[file];
-        match (f.is_relative, has(c, "RRN")) {
-            (true, false) => return wrong(format!("{} has relative records, so RIDFLD needs RRN: {}", f.name, c.text)),
-            (false, true) => return wrong(format!("not supported: RRN for {}, which is key-sequenced: {}", f.name, c.text)),
-            (false, false) => {}
-            (true, true) => return self.wanted_number(c),
+        match (numbered_by(f), number_option(c)) {
+            (Some(by), Some(given)) if by == given => return self.wanted_number(c, given),
+            // "XRBA was specified, but the data set is not an extended ESDS."
+            (_, Some("XRBA")) => return raised("INVREQ", 59),
+            (Some("RRN"), None) => return wrong(format!("{} has relative records, so RIDFLD needs RRN: {}", f.name, c.text)),
+            // "All file control commands that refer to an ESDS base, and specify the RIDFLD option,
+            // must also specify the RBA option" (dfhp3a8)
+            (Some(by), None) => return wrong(format!("{} is entry-sequenced, so RIDFLD needs {by}: {}", f.name, c.text)),
+            (_, Some(given)) => return wrong(format!("not supported: {given} for {}, which {}: {}", f.name, kind_of(f), c.text)),
+            (None, None) => {}
         }
         let full = f.key.len() as i128;
         match (self.count(c, "KEYLENGTH")?, has(c, "GENERIC")) {
@@ -275,6 +281,9 @@ pub trait Store: Executes {
                 self.gives_record(c, file, &key)
             }
             CicsCommand::Write => {
+                if self.state().stores.now.files[file].address.is_some() {
+                    return wrong(format!("not supported: WRITE to {name}, which is entry-sequenced, as no page tells which RBA CICS gives the new record: {}", c.text));
+                }
                 let wanted = self.wanted_key(c, file)?;
                 let (record, wrong_length) = self.new_record(c, file)?;
                 let f = &mut self.state_mut().stores.now.files[file];
@@ -296,8 +305,12 @@ pub trait Store: Executes {
                 let (record, wrong_length) = self.new_record(c, file)?;
                 let key = self.state().stores.held[i].1.clone();
                 let f = &mut self.state_mut().stores.now.files[file];
-                if !f.is_relative && record[f.key.clone()] != key[..] {
+                if !f.key.is_empty() && record[f.key.clone()] != key[..] {
                     return wrong(format!("the record must not have another key than before: {}", c.text));
+                }
+                if f.address.is_some() && f.records[&key].len() != record.len() {
+                    // "You cannot delete records or alter their lengths." (dfhp3mk)
+                    return wrong(format!("not supported: REWRITE with another length of a record of an entry-sequenced file, which cannot be altered, as the API reference does not say what then: {}", c.text));
                 }
                 f.records.insert(key, record);
                 self.state_mut().stores.held.remove(i);
@@ -306,6 +319,10 @@ pub trait Store: Executes {
                 wrong_length.map_or(Ok(()), |resp2| raised("LENGERR", resp2))
             }
             CicsCommand::Delete => {
+                // "A DELETE command is issued for a file referring to a VSAM ESDS."
+                if self.state().stores.now.files[file].address.is_some() {
+                    return raised("INVREQ", 21);
+                }
                 let keys: Vec<Vec<u8>> = if has(c, "RIDFLD") {
                     let wanted = self.wanted_key(c, file)?;
                     let records = &self.state().stores.now.files[file].records;
@@ -366,7 +383,7 @@ pub trait Store: Executes {
             }
             (CicsCommand::ResetBrowse, None) => return raised("INVREQ", 36),
             (CicsCommand::ResetBrowse, Some(i)) => {
-                if has(c, "RRN") != self.state().stores.now.files[file].is_relative {
+                if number_option(c) != numbered_by(&self.state().stores.now.files[file]) {
                     return raised("INVREQ", 37);
                 }
                 let browse = start_of_browse(self, c, file, name, number)?;
@@ -389,7 +406,7 @@ pub trait Store: Executes {
     fn read_on(&mut self, c: &Command<Self::Parts>, file: usize, browse: usize) -> Done<()> {
         let f = &self.state().stores.now.files[file];
         let b = &self.state().stores.browses[browse];
-        if has(c, "RRN") != f.is_relative {
+        if number_option(c) != numbered_by(f) {
             return raised("INVREQ", 37);
         }
         let is_next = c.command == CicsCommand::ReadNext;
@@ -584,16 +601,23 @@ pub trait Store: Executes {
         self.state_mut().starts.sync(false);
     }
 
-    /// RIDFLD with RRN: the number of a record, from 1 on, or all X'FF' for the end.
-    fn wanted_number(&self, c: &Command<Self::Parts>) -> Done<Vec<u8>> {
+    /// RIDFLD with RRN: the number of a record, from 1 on, or all X'FF' for the end; or with RBA or
+    /// XRBA, the address of one.
+    fn wanted_number(&self, c: &Command<Self::Parts>, option: &str) -> Done<Vec<u8>> {
         if has(c, "GENERIC") {
             // "A generic delete is issued for a file that is not a VSAM KSDS."
-            return if c.command == CicsCommand::Delete { raised("INVREQ", 22) } else { wrong(format!("not supported: GENERIC with RRN: {}", c.text)) };
+            return if c.command == CicsCommand::Delete { raised("INVREQ", 22) } else { wrong(format!("not supported: GENERIC with {option}: {}", c.text)) };
         }
         if has(c, "KEYLENGTH") {
-            return wrong(format!("KEYLENGTH is not valid with RRN: {}", c.text));
+            return wrong(format!("KEYLENGTH is not valid with {option}: {}", c.text));
+        }
+        if option != "RRN" && c.command == CicsCommand::Read && has(c, "GTEQ") {
+            return wrong(format!("not supported: GTEQ of READ with {option}, which the API reference has for key-sequenced files: {}", c.text));
         }
         let key = self.key_in(c)?;
+        if option != "RRN" {
+            return Ok(key);
+        }
         let n = u32::from_be_bytes(key[..].try_into().expect("it has four bytes"));
         if n == 0 || (n > i32::MAX as u32 && n != u32::MAX) {
             return wrong(format!("RIDFLD has {n}, but a relative record number is from 1 on: {}", c.text));
@@ -611,7 +635,30 @@ fn number_of_item(item: i128, count: usize) -> Option<usize> {
 
 /// How many bytes of RIDFLD a file needs.
 fn key_size(file: &DataSet) -> usize {
-    if file.is_relative { 4 } else { file.key.len() }
+    file.address.unwrap_or(if file.is_relative { 4 } else { file.key.len() })
+}
+
+/// The option of RIDFLD for a file whose records are by their numbers or addresses.
+fn numbered_by(file: &DataSet) -> Option<&'static str> {
+    match file.address {
+        Some(8) => Some("XRBA"),
+        Some(_) => Some("RBA"),
+        None => file.is_relative.then_some("RRN"),
+    }
+}
+
+/// RRN, RBA or XRBA, if a command has one.
+fn number_option<P: cobaltite_runtime::cics::Parts>(c: &Command<P>) -> Option<&'static str> {
+    ["RRN", "RBA", "XRBA"].into_iter().find(|o| has(c, o))
+}
+
+fn kind_of(file: &DataSet) -> &'static str {
+    match numbered_by(file) {
+        Some("XRBA") => "is an extended entry-sequenced file",
+        Some("RBA") => "is entry-sequenced",
+        Some(_) => "has relative records",
+        None => "is key-sequenced",
+    }
 }
 
 fn start_of_browse<E: Executes + ?Sized>(e: &E, c: &Command<E::Parts>, file: usize, name: String, number: i128) -> Done<Browse> {

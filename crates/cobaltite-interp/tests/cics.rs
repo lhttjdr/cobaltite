@@ -506,6 +506,56 @@ fn the_local_system() {
     check(&other, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000130\n");
 }
 
+/// The records of an entry-sequenced file are by their addresses, which the description has, as
+/// no page tells how CICS counts them: "An entry-sequenced data set is one in which each record is
+/// identified by its relative byte address (RBA)", "After a record has been stored in an ESDS, its
+/// RBA remains constant", "You cannot delete records or alter their lengths" (dfhp3mk); "All file
+/// control commands that refer to an ESDS base, and specify the RIDFLD option, must also specify
+/// the RBA option" (dfhp3a8). XRBA is for an extended one, and INVREQ 59 for another (READ
+/// dfhp4_read, STARTBR dfhp4_startbr); DELETE is INVREQ 21 (dfhp4_delete). Enterprise Developer
+/// 11.0 fully supports RBA and XRBA of READ, READNEXT, READPREV, RESETBR, STARTBR and WRITE
+/// (HRRHCAPIAR01, AR02, AR03, AR0G, AS2G, AW0X), and only checks the syntax of RBA of DELETE (HRRHCAPIAD09).
+#[test]
+fn entry_sequenced_files() {
+    let toml = "[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\n\
+        records = [{ rba = 0, record = 'one  ' }, { rba = 100, record = 'two  ' }, { rba = 250, record = 'three' }]\n\
+        [[cics.files]]\nname = 'BIG'\nentry-sequenced = true\nextended = true\nrecord-length = 5\nrecords = [{ rba = 5000000000, record = 'far  ' }]\n\
+        [[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nrecords = ['01aaa']\n";
+    let data = format!("{DATA} 01 RB PIC S9(8) COMP. 01 XB PIC S9(18) COMP.");
+    let run = |text: &str| outcome(toml, &program("P", &data, "", text));
+    let (out, result, _) = run("MOVE 100 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.
+        MOVE 50 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. PERFORM 3 TIMES CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R)} DISPLAY R REC RB END-PERFORM.
+        CICS{READPREV FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC RB. CICS{ENDBR FILE('LOG')}.
+        MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. MOVE 'ONE' TO REC. CICS{REWRITE FILE('LOG') FROM(REC)}.
+        CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.
+        MOVE 5000000000 TO XB. CICS{READ FILE('BIG') INTO(REC) RIDFLD(XB) XRBA}. DISPLAY REC.
+        CICS{READ FILE('LOG') INTO(REC) RIDFLD(XB) XRBA RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{DELETE FILE('LOG') RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE 7 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.");
+    let expected = "two  \n+00000000two  +00000100\n+00000000three+00000250\n+00000020three+00000250\nthree+00000250\n\
+        EXEC CICS REWRITE FILE('LOG') FROM('ONE  ')\nONE  \nfar  \n+00000016+00000059\n+00000016+00000021\n+00000013+00000080\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB)}.", "LOG is entry-sequenced, so RIDFLD needs RBA");
+    fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for CUST, which is key-sequenced");
+    fails("CICS{READ FILE('BIG') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for BIG, which is an extended entry-sequenced file");
+    fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA GTEQ}.", "not supported: GTEQ of READ with RBA");
+    fails("CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}.", "not supported: WRITE to LOG, which is entry-sequenced, as no page tells which RBA CICS gives the new record");
+    let variable = toml.replacen("record-length = 5\n", "record-length = 5\nvariable = true\n", 1);
+    let text = "MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. CICS{REWRITE FILE('LOG') FROM('ab') LENGTH(2)}.";
+    let error = outcome(&variable, &program("P", &data, "", text)).1.unwrap_err();
+    assert!(error.contains("not supported: REWRITE with another length of a record of an entry-sequenced file"), "{error}");
+    let wrong = |toml: &str, expected: &str| {
+        let error = Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).err().expect("it is wrong").to_string();
+        assert!(error.contains(expected), "{error}");
+    };
+    wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\nrecords = ['one  ']", "each record of LOG, which is entry-sequenced, needs its rba");
+    wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nrelative = true\nrecord-length = 5\nrecords = [{ rba = 0, record = 'one  ' }]", "only an entry-sequenced file has rba");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
@@ -704,7 +754,6 @@ fn refusals() {
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
     refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");
     refused("CICS{GET CONTAINER('A') FLENGTH(R)}.", "EXEC CICS GET CONTAINER needs INTO, SET or NODATA");
