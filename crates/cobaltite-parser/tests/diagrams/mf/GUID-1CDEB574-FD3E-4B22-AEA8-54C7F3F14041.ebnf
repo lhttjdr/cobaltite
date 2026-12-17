@@ -1,0 +1,45 @@
+id: GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041
+page: HRLHLHDRMF01U916 DISPLAY 文 (RM/COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: CONSOLE IS MN1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8).
+template: 01 ID2 PIC X(8).
+template: 01 ID3 PIC X(8).
+template: 01 ID4 PIC X(8).
+template: 01 ID5 PIC X(8).
+template: 01 ID6 PIC X(8).
+template: 01 ID7 PIC X(8).
+template: 01 ID8 PIC X(8).
+template: 01 ID9 PIC X(8).
+template: 01 ID10 PIC X(8).
+template: 01 ID11 PIC X(8).
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+known: DISPLAY ID1 UPON CONSOLE | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 UPON CONSOLE | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 UPON CONSOLE | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 NO ADVANCING | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 WITH NO ADVANCING | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 END-DISPLAY | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 END-DISPLAY | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 END-DISPLAY | FLAG"COBOL370" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 END-DISPLAY | FLAG"ENTCOBOL" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 END-DISPLAY | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: DISPLAY ID1 END-DISPLAY | FLAG"OS390" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+DISPLAY { identifier-1 | literal-1 } ... [ UPON { mnemonic-name | low-volume-I-O-name } ]
+  [ [ WITH ] NO ADVANCING ]
+  [ END-DISPLAY ]

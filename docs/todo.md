@@ -472,6 +472,9 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
+- `FLAG` does not report `READY TRACE` and `RESET TRACE`, which the directives grammar reads before the parser
+  (Directives.kg). Their pages have the icons of OSVS and VSC2 (HRLHLHDEBU08, HRLHLHDEBU09); known lines in
+  `HRLHLHDEBU02IMG` and `HRLHLHDEBU03IMG` of `crates/cobaltite-parser/tests/diagrams/mf` pin this.
 - The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
   Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
   `@4.0-5.0` and the like for the older drawings):
@@ -487,6 +490,9 @@ no longer reserved is reported. Left out:
     - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
     - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
     - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
+    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
+      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
+      `GUID-AFDE1C5D@3.0-4.0`).
     - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
       `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
   - What 3.0 does not have and level 19 does not refuse:
@@ -504,6 +510,14 @@ no longer reserved is reported. Left out:
     - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
       refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
       level 20 and later (`ENDMARKERID2010IMG`).
+    - What 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause, and the
+      modifiers without `IS` (`CLASSIDID2010IMG`). What it adds to `METHOD-ID`: `SYNC`, `STATIC`, `EXTENSION`,
+      the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
+      (`GUID-AFDE1C5D`). None of these is refused at level 19.
+    - `THREAD-LOCAL` in the file description, which 3.0 and 4.0 do not draw (lrpdf302; `HRLHLHPDF302IMG`).
+  - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
+    in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
+    (`GUID-AFDE1C5D@3.0-4.0`).
   - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
     header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
     without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
@@ -565,6 +579,11 @@ specifications in the output of the tests; until then those cells stay ◐. By t
    segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
 3. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
+   Open of them (2026-12-17): HRLHLHPDF601IMG and HRLHLHPDF602IMG. Format 2 boxes the header of the
+   procedure division `MF` as a part that can be left out, and the grammar takes that only after another part of the
+   program, so that statements alone, as in a copybook, are no program; the page says nothing either way. Both
+   formats box the periods after a paragraph name and a section header `OSVS`, drawn dashed, which the notation
+   (HRLHLHNOTN) does not explain; the grammar leaves them out only before something else.
 4. The 84 diagrams of the JVM COBOL reference.
 5. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
@@ -623,6 +642,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
      would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
      format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
+4. SortedCollection, Callback, entryCallback and the ExceptionManager of Micro Focus in Java: `run` and compiled
+   programs execute them (see compatibility.md, native.md), but their methods execute methods written in COBOL, so
+   the runtime has to call back into the program: the sort method of "setSortMethod" of a SortedCollection, or
+   "lessThanOrEqual" of its elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback
+   (clentr08), and the exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). Java
+   refuses them (`is_java_library` in `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and

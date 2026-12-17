@@ -1,0 +1,23 @@
+id: HRLHLHPDF903IMG
+page: HRLHLHPDF903 EVALUATE 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: ANS85 | the line of icons of HRLHLHPDF903
+note: the drawing writes "imperative statement-1" without the hyphen.
+---
+EVALUATE { identifier-1 | literal-1 | expression-1 | boolean-expression-1 | TRUE | FALSE }
+  [ ALSO { identifier-2 | literal-2 | expression-2 | TRUE | FALSE } ] ...
+{ { WHEN { ANY | condition-1 | TRUE | FALSE
+         | [ NOT ] { { identifier-3 | literal-3 | arithmetic-expression-1 }
+                     [ { THROUGH | THRU } { identifier-4 | literal-4 | arithmetic-expression-2 } ]
+                   | boolean-expression-2 }
+         | <ISO2002 MF: partial-expression-1> }
+    [ ALSO { ANY | condition-2 | TRUE | FALSE
+           | [ NOT ] { { identifier-5 | literal-5 | arithmetic-expression-3 }
+                       [ { THROUGH | THRU } { identifier-6 | literal-6 | arithmetic-expression-4 } ]
+                     | boolean-expression-3 }
+           | <ISO2002 MF: partial-expression-2> } ] ... } ...
+  imperative-statement-1 } ...
+[ WHEN OTHER imperative-statement-2 ]
+[ END-EVALUATE ]

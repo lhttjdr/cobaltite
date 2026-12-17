@@ -1,0 +1,10 @@
+id: HRLHLHRWRI03IMG
+page: HRLHLHRWRI0I 報告書節 (報告書作成機能)
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: {}
+---
+REPORT SECTION "." [ report-description-entry { report-group-description-entry } ... ] ...

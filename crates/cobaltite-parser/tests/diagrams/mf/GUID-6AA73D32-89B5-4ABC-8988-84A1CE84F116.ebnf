@@ -1,0 +1,10 @@
+id: GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116
+page: GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE JSON GENERATE 文, phrase-1
+versions: 8.0-11.0
+place: procedure
+template: JSON GENERATE ID1 FROM ID2 CONVERTING {}
+also: working-storage | 01 ID6 PIC X. 88 CN1 VALUE "Y".
+icons: ENT MF | the line of icons of GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE
+note: phrase-1 is the operand of CONVERTING, which the general rules of GUID-EA039140 name (with ALSO for more), though the general format (GUID-AB420206) does not draw CONVERTING. identifier-6 is PIC X and condition-name-1 is a level 88 under it (syntax rules).
+---
+identifier-6 [ TO ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | literal-2 }

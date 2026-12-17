@@ -15,7 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
-use cobaltite_runtime::objects::{BYTE_ARRAY, CHARACTER_ARRAY};
+use cobaltite_runtime::objects::{library_class, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
 use cobaltite_runtime::{Kind, Repr};
 use cobaltite_semantics::Section;
 
@@ -82,6 +82,13 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
         }
     }
     errors
+}
+
+/// [MF] Whether `Cobol.Objects` executes a class of the class library, by its file: not those whose
+/// methods execute methods written in COBOL, Callback, entryCallback, the ExceptionManager and
+/// SortedCollection, which the runtime would have to call.
+fn is_java_library(class: &str) -> bool {
+    library_class(class).is_some() && !matches!(class, CALLBACK | ENTRY_CALLBACK | EXCEPTION_MANAGER | SORTED)
 }
 
 /// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
@@ -163,7 +170,18 @@ impl<'a> Translator<'a> {
 
     /// SET of an object reference to the class object of a class.
     pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result<()> {
-        let value = format!("Cobol.Objects.classObject({})", self.kind_of(class)?);
+        let value = match self.world.class_named(class) {
+            None if is_java_library(class) => format!("Cobol.Objects.libraryClass({})", quoted(class.as_bytes())),
+            _ => format!("Cobol.Objects.classObject({})", self.kind_of(class)?),
+        };
+        // A class as an argument of INVOKE is an object reference which the IR makes for it, just
+        // before the INVOKE: a local variable.
+        if to.item.is_none() && to.area == cobaltite_ir::Area::Own && self.object_register(to).is_none() {
+            let name = self.method.names.add("classObject");
+            self.method.line(format!("long {name} = {value};"));
+            self.temporaries.insert(to.address, name);
+            return Ok(());
+        }
         let code = assigned(&self.path(to)?, &value);
         self.method.line(code + ";");
         Ok(())
@@ -190,6 +208,12 @@ impl<'a> Translator<'a> {
             Operand::Item(p) if !p.kind.is_national() => (self.text(method, p.size)?.code, None),
             _ => return self.no("the name of a method which is neither a literal nor an item of characters"),
         };
+        // The classes which are arguments, as object references which the IR sets to them.
+        for o in self.operations(s) {
+            if let ir::Operation::SetClass { to, class } = o {
+                self.set_class(to, class)?;
+            }
+        }
         let (gives, given, given_area) = match &invoke.returning {
             Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted(to.name.as_bytes()), "null".to_string()),
             Returning::Item(to) => (shape(to), quoted(to.name.as_bytes()), self.library_area(to)?),
@@ -205,9 +229,9 @@ impl<'a> Translator<'a> {
         }
         let sent = sent.join(", ");
         let send = match &invoke.target {
-            Invoked::Class(c) if self.world.class_named(c).is_none() => match c.as_str() {
-                CHARACTER_ARRAY | BYTE_ARRAY => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
-                _ => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+            Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
+                true => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
+                false => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),

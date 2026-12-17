@@ -1,0 +1,11 @@
+id: HRLHLHPDF826IMG
+page: HRLHLHPDF80E DIVIDE 文, format 4
+versions: 5.0-11.0
+place: procedure
+template: {}.
+note: by the rules of HRLHLHPDF80E, each literal is a numeric literal.
+---
+DIVIDE { identifier-1 | numeric-literal-1 } INTO { identifier-2 | numeric-literal-2 }
+GIVING identifier-3 [ ROUNDED ] REMAINDER identifier-4
+[ ON SIZE ERROR imperative-statement-1 ]
+<ANS85: [ NOT ON SIZE ERROR imperative-statement-2 ] [ END-DIVIDE ]>

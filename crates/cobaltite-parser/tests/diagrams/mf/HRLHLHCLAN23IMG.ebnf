@@ -1,0 +1,8 @@
+id: HRLHLHCLAN23IMG
+page: HRLHLHCLANU045F001 修飾, format 4
+versions: 3.0-11.0
+place: procedure
+template: DISPLAY {}.
+also: screen | 01 SN1. 05 SN1 VALUE "A".
+---
+<MF XOPEN: screen-name [ { IN | OF } screen-name ] ...>

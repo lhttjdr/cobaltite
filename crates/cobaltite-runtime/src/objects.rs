@@ -325,12 +325,15 @@ pub const SHAPE_SIGNED: u32 = 8;
 pub const SHAPE_WHOLE: u32 = 16;
 /// Without decimals, in binary whose first byte is the last, as PIC S9(9) COMP-5 is.
 pub const SHAPE_LITTLE: u32 = 32;
+/// Alphanumeric, as the name of a Callback is.
+pub const SHAPE_TEXT: u32 = 64;
 
 /// [MF] The bits of `SHAPE_*` of a data item of this description.
 pub fn shape_of(kind: &Kind) -> u32 {
     match kind {
         Kind::Object => SHAPE_OBJECT,
         Kind::Pointer(_) => SHAPE_POINTER,
+        Kind::Text => SHAPE_TEXT,
         Kind::Number(n) if n.scale == 0 => {
             let mut shape = if n.signed { SHAPE_SIGNED } else { 0 };
             if matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. }) {
