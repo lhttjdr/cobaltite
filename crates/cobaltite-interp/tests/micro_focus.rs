@@ -1232,9 +1232,13 @@ fn microsoft() {
     let failed = run(&lowered_source(&closed).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap_err().to_string();
     assert!(failed.contains("unlocking F, as it is not open"), "{failed}");
     let _ = std::fs::remove_file(&path);
-    // Without MS UNLOCK is still refused for Micro Focus.
-    let errors = lowered_source(&closed.replace("$SET MS\"2\"\n", "")).map(|p| p[0].to_string()).unwrap_err();
-    assert!(errors.iter().any(|e| e.to_uppercase().contains("UNLOCK")), "{errors:?}");
+    // Without MS too, as the page of UNLOCK is that of Micro Focus.
+    let plain = source("").replace("$SET MS\"2\"\n", "").replace("OPEN LOCKING IS EXCLUSIVE OUTPUT", "OPEN OUTPUT");
+    let plain = plain.replace("OPEN NO LOCKING I-O F MOVE 'AAAA' TO K READ F WAIT DISPLAY R", "OPEN INPUT F READ F UNLOCK F DISPLAY R");
+    let mut out = Vec::new();
+    run(&lowered_source(&plain).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "AAAA\n", "{plain}");
+    let _ = std::fs::remove_file(&path);
     let errors = lowered_source(&source("LOCKING IS MANUAL")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("a sequential file can only have LOCKING IS EXCLUSIVE")), "{errors:?}");
 }
