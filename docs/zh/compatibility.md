@@ -94,7 +94,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 ¹⁸ 每个级别的词（`MF.txt`、`MF-OO.txt`）取自离该级别最近的产品的保留字表（HRLHLHARES01U005、`lrares`；2026-12-17 核对）：级别 1 至 10 取 Object COBOL 4.1，11 取 Net Express 3.0，12 取 Net Express 4.0，13 至 17 取 Enterprise Developer 2.2，18 取 2.3，19 取 Visual COBOL 3.0，20 取 5.0，21 取 6.0，22 取 8.0，23 和 24 按 22 处理（10.0 和 11.0 的表相同）。它们与后来的表所标的级别有何不同、为何不同，见 [dialect-versions.md](dialect-versions.md)：后来的表把 `JOINING`、`BIT` 等追溯到级别 13 至 18，而这些级别的产品并不保留它们；SQL 类型名只在 13 至 20 保留；6.0 至 11.0 的表仍把 `CHAR-VARYING` 给所有方言，连 1974 年和 1985 年的标准也算在内，但它和其他 SQL 类型一样是 SQL 类型（11.0 的 GUID-4F4D6B22），也是它们的上下文相关表唯一漏掉的，因此在那里视为错误；到级别 12 为止，面向对象的词需要指令 `MF-OO`（Object COBOL 4.1 的 cyadir）。✔ 表示该行所有产品的表都与其级别的词一致：19（Visual COBOL 3.0 和 4.0、Enterprise Developer 4.0；Enterprise Developer 3.0 的表缺少 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，而它的页面有这些语句，因此视为不全）、20（5.0）、21（6.0 和 7.0）、22（8.0；9.0 缺少 `FIXED` 和 `[EVALUATE]` 两行）、23 和 24（10.0 和 11.0）。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `versions_of_reserved_words`、`micro_focus_words_by_the_nearest_table`、`micro_focus_object_orientation_directive` 和 `levels_of_micro_focus`。◐：级别 1 至 9 只有级别 10 的产品 Object COBOL 4.1 的表中的标记；在 12，Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP2 的表与所依从的 4.0 的表不同（它们不需要 `MF-OO` 就保留面向对象的词，还保留 SQL 类型名和另外六个词，却不保留 `FORMAT` 和 `RECURSIVE`）；13 至 15 和 17 只有级别 16 至 18 的产品 Enterprise Developer 2.1 至 2.3 的表中的标记，因为这里没有 Net Express 5.1 WrapPack 2 至 6.0 或 Visual COBOL R1 至 2.2 Update 1 的表（Wayback Machine 的 `nx60`、`nx51ws02`、`sx60`、`vc22`、`vc23`、`ed23`：没有副本；amc：只有 `ED21`、`ED22` 和 `ED23`，2026-12-17）；12.0 没有表。
 
-¹⁹ 与所有版本相同：地址只有 32 位，`SYNCHRONIZED` 数据项没有偏移（见[关于记录布局的补充](#关于记录布局的补充)），并且从级别 11 起 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` 和 `THREAD-POINTER` 的大小未知，没有页面说明。
+¹⁹ 从级别 11 起，`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` 和 `THREAD-POINTER` 的大小未知，没有手册给出（2026-12-17 也在网上查过）；含有它们的数据项是不确定的。`SYNCHRONIZED` 和 64 位已完成（见[关于记录布局的补充](#关于记录布局的补充)，注 ²¹ 和 ²²）；「使用大型机方言时」`PROCEDURE-POINTER` 的大小尚未确定，但 `DIALECT` 的这些值都被拒绝。
 
 ²⁰ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[下文](#方言和版本)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。
 
@@ -156,11 +156,15 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | | IBM | Micro Focus | Fujitsu | Hitachi | GnuCOBOL |
 | --- | --- | --- | --- | --- | --- |
 | 32 位 | ✔（31 位） | ✔ | ✔ | ✔ | ✘ |
-| 64 位 | ✘ | ✘ | ✔ | ✔ | ✔ |
-| `SYNCHRONIZED` | ✔ | ✘ ⁴ | ✔ | ✘ ⁴ | ✔ |
+| 64 位 | ✘ | ✔ ²² | ✔ | ✔ | ✔ |
+| `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ⁴ | ✔ |
 | `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
 
 ⁴ 这类数据项被报告为不确定，且没有偏移量。
+
+²¹ 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐（HRLHLHCLANU936、938）。不确定、没有偏移的：`IBMCOMP` 下带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE`（HRLHLHCLANU944、945 没有给出填充字节数）；`MFSYNC` 下带 `SYNC` 的二进制数据项（HRCDRHCDIR83）；`ACUSYNC` 或 `DIALECT"ACU"` 下所有可对齐的数据项（GUID-363C40C7）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain` 和 `micro_focus_acusync_is_uncertain`，以及 `crates/cobaltite-interp/tests/micro_focus.rs` 中的 `synchronized_items`。
+
+²² 使用 `$SET P64` 或 `--directives P64` 时，仅用于布局：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。执行被拒绝，因为 `P64` 会设置 `RTNCODE-SIZE"8"`。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
 
 ### 与方言无关的内容
 

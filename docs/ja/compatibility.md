@@ -94,7 +94,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 
 ¹⁸ 各レベルの語（`MF.txt`、`MF-OO.txt`）は、そのレベルに最も近い製品の予約語の表（HRLHLHARES01U005、`lrares`。2026-12-17 に確認）から取っています：レベル 1 から 10 は Object COBOL 4.1、11 は Net Express 3.0、12 は Net Express 4.0、13 から 17 は Enterprise Developer 2.2、18 は 2.3、19 は Visual COBOL 3.0、20 は 5.0、21 は 6.0、22 は 8.0 で、23 と 24 は 22 として扱います（10.0 と 11.0 の表は同じ）。後の表が付けるレベルとどう違い、なぜ違うかは [dialect-versions.md](dialect-versions.md) にあります：後の表は `JOINING`、`BIT` などをレベル 13 から 18 にさかのぼらせていますが、それらのレベルの製品は予約していませんでした。SQL の型名は 13 から 20 でだけ予約します。6.0 から 11.0 の表は今も `CHAR-VARYING` を 1974 年と 1985 年の規格を含むすべての方言に与えていますが、ほかと同じく SQL の型であり（11.0 の GUID-4F4D6B22）、それらの文脈依存の表が漏らしている唯一のものなので、そこでは誤りとみなします。レベル 12 までは、オブジェクト指向の語には指令 `MF-OO` が要ります（Object COBOL 4.1 の cyadir）。✔ は、その行のすべての製品の表がそのレベルの語と一致するところです：19（Visual COBOL 3.0 と 4.0、Enterprise Developer 4.0。Enterprise Developer 3.0 の表には `JSON`、`END-JSON`、`ALLOCATE`、`FREE` がありませんが、そのページにはこれらの文があるので、不完全とみなします）、20（5.0）、21（6.0 と 7.0）、22（8.0。9.0 には `FIXED` と `[EVALUATE]` の行がありません）、23 と 24（10.0 と 11.0）。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `versions_of_reserved_words`、`micro_focus_words_by_the_nearest_table`、`micro_focus_object_orientation_directive`、`levels_of_micro_focus`。◐：レベル 1 から 9 には、レベル 10 の製品である Object COBOL 4.1 の表の印しかありません。12 では、Net Express 5.0、5.1 WrapPack 1、Server Express 4.0 SP2 の表が、従っている 4.0 の表と違います（`MF-OO` なしでオブジェクト指向の語を予約し、SQL の型名とほかに 6 語も予約し、`FORMAT` と `RECURSIVE` は予約しません）。13 から 15 と 17 には、レベル 16 から 18 の製品である Enterprise Developer 2.1 から 2.3 の表の印しかありません。Net Express 5.1 WrapPack 2 から 6.0、Visual COBOL R1 から 2.2 Update 1 の表がここにないからです（Wayback Machine の `nx60`、`nx51ws02`、`sx60`、`vc22`、`vc23`、`ed23`：コピーなし。amc：`ED21`、`ED22`、`ED23` だけ、2026-12-17）。12.0 には表がありません。
 
-¹⁹ すべての版と同じく：アドレスは 32 ビットのみ、`SYNCHRONIZED` の項目にオフセットなし（[レコードレイアウトの詳細](#レコードレイアウトの詳細)を参照）、そしてレベル 11 から `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` の大きさが不明で、それを示すページがありません。
+¹⁹ レベル 11 から、`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` の大きさが不明で、それを示すマニュアルがありません（2026-12-17 にウェブでも検索）。これらを持つ項目は不確かです。`SYNCHRONIZED` と 64 ビットは対応済みです（[レコードレイアウトの詳細](#レコードレイアウトの詳細)の注 ²¹ と ²² を参照）。「メインフレームの方言では」の `PROCEDURE-POINTER` の大きさは未決ですが、それらの `DIALECT` の値は拒否されます。
 
 ²⁰ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[下](#方言とバージョン)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。
 
@@ -156,11 +156,15 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | | IBM | Micro Focus | Fujitsu | Hitachi | GnuCOBOL |
 | --- | --- | --- | --- | --- | --- |
 | 32 ビット | ✔（31 ビット） | ✔ | ✔ | ✔ | ✘ |
-| 64 ビット | ✘ | ✘ | ✔ | ✔ | ✔ |
-| `SYNCHRONIZED` | ✔ | ✘ ⁴ | ✔ | ✘ ⁴ | ✔ |
+| 64 ビット | ✘ | ✔ ²² | ✔ | ✔ | ✔ |
+| `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ⁴ | ✔ |
 | `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
 
 ⁴ そのような項目は不確かなものとして報告され、オフセットを持ちません。
+
+²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます（HRLHLHCLANU936、938）。不確かでオフセットなしとなるもの：`IBMCOMP` で `SYNC` 付きの `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2`、`OBJECT REFERENCE`（HRLHLHCLANU944、945 は埋め草のバイト数を示しません）、`MFSYNC` で `SYNC` 付きの 2 進項目（HRCDRHCDIR83）、`ACUSYNC` または `DIALECT"ACU"` での整列可能なすべての項目（GUID-363C40C7）。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain`、`micro_focus_acusync_is_uncertain`、および `crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items`。
+
+²² `$SET P64` または `--directives P64` で、レイアウトのみ：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"` を設定するため、実行は拒否されます。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
 ### 方言に依存しないもの
 

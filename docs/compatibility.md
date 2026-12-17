@@ -146,9 +146,11 @@ of levels 16 to 18, as no table of Net Express 5.1 WrapPack 2 to 6.0 or of Visua
 here (Wayback Machine, `nx60`, `nx51ws02`, `sx60`, `vc22`, `vc23`, `ed23`: no copy; amc: only `ED21`, `ED22`
 and `ED23`, 2026-12-17); 12.0 has no table.
 
-¹⁹ As for all versions: addresses of 32 bits only, no offset for `SYNCHRONIZED` items (see [more on record
-layouts](#more-on-record-layouts)), and from level 11 on the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`,
-`MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER`, which no page tells.
+¹⁹ From level 11 on, the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
+`SEMAPHORE-POINTER` and `THREAD-POINTER`, which no manual gives (searched on the web too, 2026-12-17); items with
+them are uncertain. `SYNCHRONIZED` and 64 bits are done (see [more on record layouts](#more-on-record-layouts),
+notes ²¹ and ²²); the size of `PROCEDURE-POINTER` "with a mainframe dialect" is not decided, but those values of
+`DIALECT` are refused.
 
 ²⁰ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see
 [below](#dialects-and-versions)), but for 10 images which are not to be had (6 of Enterprise Developer 5.0,
@@ -305,11 +307,25 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
 | | IBM | Micro Focus | Fujitsu | Hitachi | GnuCOBOL |
 | --- | --- | --- | --- | --- | --- |
 | 32-bit | ✔ (31-bit) | ✔ | ✔ | ✔ | ✘ |
-| 64-bit | ✘ | ✘ | ✔ | ✔ | ✔ |
-| `SYNCHRONIZED` | ✔ | ✘ ⁴ | ✔ | ✘ ⁴ | ✔ |
+| 64-bit | ✘ | ✔ ²² | ✔ | ✔ | ✔ |
+| `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ⁴ | ✔ |
 | `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
 
 ⁴ Such items are reported as uncertain, and have no offset.
+
+²¹ By default (`NOIBMCOMP`) the clause is documentary only (HRLHLHPDF40N); with `IBMCOMP`, `COMP` and `COMP-5`
+are aligned on their size (HRLHLHCLANU936, 938). Uncertain, with no offset: `POINTER`, `PROCEDURE-POINTER`,
+`PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` with `SYNC` under `IBMCOMP` (HRLHLHCLANU944
+and 945 give no count of padding bytes); binary items with `SYNC` under `MFSYNC` (HRCDRHCDIR83); every alignable
+item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync_is_documentary_by_default`,
+`micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain` and `micro_focus_acusync_is_uncertain` in
+`crates/cobaltite-semantics/tests/model.rs`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs`.
+
+²² With `$SET P64` or `--directives P64`, for layouts only: `POINTER`, `PROCEDURE-POINTER` and `PROGRAM-POINTER`
+take 8 bytes (HRCDRHCDIR92; HRLHLHCLANU945 of 8.0 to 11.0), `OBJECT REFERENCE` and `INDEX` stay 4 (HRLHLHPDF40Q).
+Runs are refused, as `P64` sets `RTNCODE-SIZE"8"`. Tests: `micro_focus_64_bits` in
+`crates/cobaltite-semantics/tests/model.rs` and `micro_focus_run_time_directives` in
+`crates/cobaltite-rules/src/options.rs`.
 
 ### What does not depend on the dialect
 
