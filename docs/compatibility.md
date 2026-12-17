@@ -1668,7 +1668,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the WORKING-STORAGE of its objects and class object, as it "adds methods" and its
   Object-Storage Section is empty; `CALL` of it with `USING` or `RETURNING`; messages to the
   extension itself; and a method which a class has more than once with its extensions, as the
-  manual does not tell which one is executed.
+  manual does not tell which one is executed (checked: 17.3 of lrooxt of Object COBOL 4.1, opmfdi
+  of Server Express 4.0 SP2, HRLHLHOOXT03 of Visual COBOL 11.0, and the web: an extension "adds
+  methods", with the effect "as if you had changed and recompiled class A", and no page tells what
+  a class with two methods of one name does).
 - The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in sentences
   before the methods (11.4.1): "it is only ever executed once during an application run", and "a
   class is guaranteed to be loaded and initialized by the time it receives its first message"

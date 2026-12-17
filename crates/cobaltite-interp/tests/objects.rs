@@ -556,6 +556,13 @@ fn micro_focus_what_was_not_understood() {
         mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"ask\"", &class),
         "\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)"
     );
+    // So the message is not what it gets, and with parameters or RETURNING no page tells what it gets.
+    let taking = mf_method("doesNotUnderstand", "LINKAGE SECTION.\n01 L PIC X(10).", " USING L", "DISPLAY L");
+    let taking = mf_class("Account INHERITS FROM Base", "", "", &taking);
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"fly\"", &taking),
+        "not supported: \"doesNotUnderstand\" of account with parameters or RETURNING, as the manual does not tell what it gets"
+    );
 }
 
 #[test]
