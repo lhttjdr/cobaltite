@@ -124,16 +124,7 @@ const OF_MF: &[(u8, &[&str])] = &[
     // change notes of COBOL 4.0.5, on page 33), with the DBCS and NCHAR items of V3.1, has these 42
     // and no other (pages 47 to 49, "For ANS85: Intrinsic Functions"); a level has no function
     // which a later product of the same line does not have.
-    (
-        7,
-        &[
-            "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER",
-            "FACTORIAL", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LOG", "LOG10",
-            "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NUMVAL", "NUMVAL-C", "ORD", "ORD-MAX",
-            "ORD-MIN", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM",
-            "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
-        ],
-    ),
+    (7, OF_1989),
     // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. The
     // book of HP above, of the same level, has 42; the level has the functions of both.
     (
@@ -170,6 +161,140 @@ const OF_MF: &[(u8, &[&str])] = &[
         ],
     ),
 ];
+
+/// The 42 functions of the Intrinsic Function Module of 1989 (ANSI X3.23a-1989, ISO 1989:1985/Amd
+/// 1:1992): the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of
+/// iso-iec-fcd-1989-2001.pdf) but the 34 which its Annex D, item 77, names as new. COBOL 85 itself
+/// has none: FUNCTION is not among its reserved words (FIPS PUB 21-2, chapter 8).
+const OF_1989: &[&str] = &[
+    "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER", "FACTORIAL",
+    "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN",
+    "MEDIAN", "MIDRANGE", "MIN", "MOD", "NUMVAL", "NUMVAL-C", "ORD", "ORD-MAX", "ORD-MIN", "PRESENT-VALUE", "RANDOM",
+    "RANGE", "REM", "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM", "TAN", "UPPER-CASE", "VARIANCE",
+    "WHEN-COMPILED",
+];
+
+/// The 34 functions which COBOL 2002 adds to [`OF_1989`] (Annex D, item 77, of the Final
+/// Committee Draft; 15.6 to 15.81).
+const OF_ISO2002: &[&str] = &[
+    "ABS", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "CHAR-NATIONAL", "DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "DISPLAY-OF", "E",
+    "EXCEPTION-FILE", "EXCEPTION-FILE-N", "EXCEPTION-LOCATION", "EXCEPTION-LOCATION-N", "EXCEPTION-STATEMENT",
+    "EXCEPTION-STATUS", "EXP", "EXP10", "FRACTION-PART", "HIGHEST-ALGEBRAIC", "INTEGER-OF-BOOLEAN", "LOCALE-COMPARE",
+    "LOCALE-DATE", "LOCALE-TIME", "LOWEST-ALGEBRAIC", "NATIONAL-OF", "NUMVAL-F", "PI", "SIGN", "STANDARD-COMPARE",
+    "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "YEAR-TO-YYYY",
+];
+
+/// The 11 which COBOL 2014 adds: Annex D.2, item 4, of Committee Draft 1.2 of 2009
+/// (iso-iec-1989-20xx-cd-1.2-2009.pdf, p. 855), whose clause 15 has 87 functions (15.7 to 15.93).
+const OF_ISO2014: &[&str] = &[
+    "COMBINED-DATETIME", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE", "FORMATTED-DATETIME", "FORMATTED-TIME",
+    "INTEGER-OF-FORMATTED-DATE", "LOCALE-TIME-FROM-SECONDS", "SECONDS-FROM-FORMATTED-TIME", "SECONDS-PAST-MIDNIGHT",
+    "TEST-FORMATTED-DATETIME", "TRIM",
+];
+
+/// What the manual of a dialect without the versions of [`OF_IBM`] and [`OF_MF`] says of its
+/// functions: whether it has the 42 of [`OF_1989`], which others, and whether that is all of them.
+/// Where it is not, a name which is not here is not known.
+struct Functions {
+    with_1989: bool,
+    more: &'static [&'static str],
+    more_2: &'static [&'static str],
+    complete: bool,
+}
+
+/// The functions of the other dialects, by the name and version of the dialect in `syntax`.
+fn functions_of(dialect: &str, version: Option<&str>) -> Option<Functions> {
+    let f = |with_1989, more, complete| Some(Functions { with_1989, more, more_2: &[], complete });
+    match (dialect, version) {
+        // The Intrinsic Function Module came with the amendment of 1989 to COBOL 85, which the
+        // grammar takes as part of it.
+        ("ISO", Some("1985")) => f(true, &[], true),
+        ("ISO", Some("2002")) => f(true, OF_ISO2002, true),
+        ("ISO", Some("2014")) => Some(Functions { with_1989: true, more: OF_ISO2002, more_2: OF_ISO2014, complete: true }),
+        // Only the contents of COBOL 2023 are here (iso-iec-1989-2023-sample.pdf), which end before
+        // clause 15: it is taken to have those of 2014, and other names are not known.
+        ("ISO", _) => Some(Functions { with_1989: true, more: OF_ISO2002, more_2: OF_ISO2014, complete: false }),
+        // GnuCOBOL 3.2: Appendix C of the GnuCOBOL Manual 3.2-dev (pp. 66 to 68), the list of
+        // `cobc --list-intrinsics`, the same as function_list of cobc/reserved.c of 3.2 but
+        // ABSOLUTE-VALUE, which only acu.words switches on; those which it marks as not
+        // implemented are in it too.
+        ("GC", _) => f(true, OF_GNUCOBOL, true),
+        // ACUCOBOL-GT and extend 11.0: Appendix F of the Appendices (the topics "... Function" under
+        // "Appendix F. Intrinsic Functions" of acuextendsuite_ug_1100 on docs.rocketsoftware.com).
+        // COUNT-LEADING, COUNT-TRAILING, INTERVAL-TIMER and TRIM came with 10.2 (ECN-4487 and
+        // ECN-4490, pp. 31 and 32 of its release notes); ABS is also ABSOLUTE-VALUE.
+        ("ACU", _) => f(true, &["ABS", "ABSOLUTE-VALUE", "COUNT-LEADING", "COUNT-TRAILING", "INTERVAL-TIMER", "TRIM"], true),
+        // The Language Reference of RM/COBOL 12 has no intrinsic function: FUNCTION is only a reserved
+        // word (Appendix A, p. 445).
+        ("RM", _) => f(false, &[], true),
+        // ILE COBOL 7.3: Table 39 "Table of Functions" (pp. 480 to 483 of SC09-2539-09) and the
+        // definitions after it (pp. 483 to 519).
+        ("ILE", _) => f(
+            true,
+            &[
+                "ADD-DURATION", "CONVERT-DATE-TIME", "DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "DISPLAY-OF", "EXTRACT-DATE-TIME",
+                "FIND-DURATION", "LOCALE-DATE", "LOCALE-TIME", "NATIONAL-OF", "PARMS", "SUBTRACT-DURATION", "TEST-DATE-TIME",
+                "TRIM", "TRIML", "TRIMR", "UTF8STRING", "YEAR-TO-YYYY",
+            ],
+            true,
+        ),
+        // NonStop COBOL for TNS/E and TNS/X (862332-003): tables 97 to 100 and the definitions on
+        // pp. 699 to 742, TEST-NUMVAL and TEST-NUMVAL-C on pp. 738 and 739.
+        ("TANDEM", _) => f(true, &["TEST-NUMVAL", "TEST-NUMVAL-C"], true),
+        // NetCOBOL V10.2 to V12.2: the table of 2.7 and 6.6.1 to 6.6.51, and 12.9 for those of .NET
+        // (ACP-OF, ENUM-AND, ENUM-NOT, ENUM-OR, UNICODE-OF), the same 56 in all five books (pp. 401 to
+        // 427 and 658 to 661 of B1WD-3477-04ENZ0, V12.2).
+        ("FUJITSU", _) => f(
+            true,
+            &[
+                "ACP-OF", "ADDR", "CAST-ALPHANUMERIC", "DISPLAY-OF", "ENUM-AND", "ENUM-NOT", "ENUM-OR", "LENG", "NATIONAL",
+                "NATIONAL-OF", "STORED-CHAR-LENGTH", "UCS2-OF", "UNICODE-OF", "UTF8-OF",
+            ],
+            true,
+        ),
+        // COBOL2002 of Hitachi: its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11,
+        // which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp), and its order is
+        // not that of ISO (CURRENT-DATE is 11.18 there, LENGTH 11.32). Here are those which
+        // 拡張仕様編 (3021-3-605-60) names: ADDR (15.4.3, p. 317), those of OLE2 (18.5, pp. 354 to
+        // 359), of Unicode (25.5, pp. 517 to 530), those whose digits 21.10.2 extends (pp. 415 to
+        // 418), TRIM and LENGTH (22.2.4, 22.7.1), and CURRENT-DATE and WHEN-COMPILED, to whose
+        // pages in 標準仕様編 it refers. Others are not known.
+        ("HITACHI", _) => f(
+            false,
+            &[
+                "ADDR", "ANNUITY", "CONVERT-CODE", "CONVERT-TO-VARIANT", "COUNT-CHAR", "CURRENT-DATE", "DISPLAY-OF", "INTEGER",
+                "INTEGER-PART", "LENGTH", "LENGTH-OF-SUBSTRING", "LENGTH-OF-VARIANT", "MAX", "MEAN", "MEDIAN", "MIDRANGE",
+                "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C", "RANGE", "REM", "SUBSTRING", "SUM", "TRIM",
+                "TYPE-OF-PROPERTY", "TYPE-OF-VARIANT", "VARIANT-TO-ALPHANUMERIC", "VARIANT-TO-INTEGER", "VARIANT-TO-NUMERIC",
+                "VARIANT-TO-OBJECT", "WHEN-COMPILED",
+            ],
+            false,
+        ),
+        _ => None,
+    }
+}
+
+/// Those of GnuCOBOL 3.2 besides [`OF_1989`], see [`functions_of`].
+const OF_GNUCOBOL: &[&str] = &[
+    "ABS", "BASECONVERT", "BIT-OF", "BIT-TO-CHAR", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "CHAR-NATIONAL", "COMBINED-DATETIME",
+    "CONCAT", "CONCATENATE", "CONTENT-LENGTH", "CONTENT-OF", "CONVERT", "CURRENCY-SYMBOL", "DATE-TO-YYYYMMDD",
+    "DAY-TO-YYYYDDD", "DISPLAY-OF", "E", "EXCEPTION-FILE", "EXCEPTION-FILE-N", "EXCEPTION-LOCATION", "EXCEPTION-LOCATION-N",
+    "EXCEPTION-STATEMENT", "EXCEPTION-STATUS", "EXP", "EXP10", "FIND-STRING", "FORMATTED-CURRENT-DATE", "FORMATTED-DATE",
+    "FORMATTED-DATETIME", "FORMATTED-TIME", "FRACTION-PART", "HEX-OF", "HEX-TO-CHAR", "HIGHEST-ALGEBRAIC",
+    "INTEGER-OF-BOOLEAN", "INTEGER-OF-FORMATTED-DATE", "LENGTH-AN", "LOCALE-COMPARE", "LOCALE-DATE", "LOCALE-TIME",
+    "LOCALE-TIME-FROM-SECONDS", "LOWEST-ALGEBRAIC", "MODULE-CALLER-ID", "MODULE-DATE", "MODULE-FORMATTED-DATE", "MODULE-ID",
+    "MODULE-NAME", "MODULE-PATH", "MODULE-SOURCE", "MODULE-TIME", "MONETARY-DECIMAL-POINT", "MONETARY-THOUSANDS-SEPARATOR",
+    "NATIONAL-OF", "NUMERIC-DECIMAL-POINT", "NUMERIC-THOUSANDS-SEPARATOR", "NUMVAL-F", "PI", "SECONDS-FROM-FORMATTED-TIME",
+    "SECONDS-PAST-MIDNIGHT", "SIGN", "STANDARD-COMPARE", "STORED-CHAR-LENGTH", "SUBSTITUTE", "SUBSTITUTE-CASE",
+    "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-FORMATTED-DATETIME", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F",
+    "TRIM", "YEAR-TO-YYYY",
+];
+
+/// Whether a dialect of [`functions_of`] has a function; `None` where that is not known.
+fn other_has(functions: &Functions, name: &str) -> Option<bool> {
+    let has = (functions.with_1989 && OF_1989.contains(&name)) || functions.more.contains(&name) || functions.more_2.contains(&name);
+    if has || functions.complete { Some(has) } else { None }
+}
 
 /// Whether a level of Micro Focus has a function, the latest without one; `None` for a level
 /// which is not one of Micro Focus.
@@ -259,13 +384,38 @@ impl Lowerer<'_> {
         let has = match dialect {
             "IBM" => Some((ibm_has(version, &name), version.map_or("IBM".to_string(), |v| format!("IBM {v}")))),
             "MF" => Some((mf_has(version, &name), version.map_or("Micro Focus".to_string(), |v| format!("Micro Focus level {v}")))),
-            _ => None,
+            d => functions_of(d, version).map(|f| {
+                let of = match d {
+                    "ISO" => version.map_or("ISO COBOL".to_string(), |v| format!("ISO COBOL {v}")),
+                    "GC" => "GnuCOBOL".to_string(),
+                    "ACU" => "ACUCOBOL-GT".to_string(),
+                    "RM" => "RM/COBOL".to_string(),
+                    "ILE" => "ILE COBOL".to_string(),
+                    "TANDEM" => "NonStop COBOL".to_string(),
+                    "FUJITSU" => version.map_or("NetCOBOL".to_string(), |v| format!("NetCOBOL {v}")),
+                    _ => "COBOL2002 of Hitachi".to_string(),
+                };
+                if other_has(&f, &name).is_none() {
+                    let why = match d {
+                        "HITACHI" => "its standard functions are in \"COBOL2002 言語 標準仕様編\", which is not published but on CD-ROM",
+                        _ => "only the contents of ISO/IEC 1989:2023 are here, and it is taken to have the functions of 2014",
+                    };
+                    return (None, format!("{of}, as {why}"));
+                }
+                (other_has(&f, &name), of)
+            }),
         };
+        // Only these have functions of the user besides the intrinsic ones.
+        let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
         match has {
-            Some((Some(false), of)) => {
+            Some((Some(false), of)) if of_user => {
                 return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user"))
             }
-            Some((None, of)) => return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known")),
+            Some((Some(false), of)) => return error(node, format!("FUNCTION {name}, which {of} does not have")),
+            Some((None, of)) if matches!(dialect, "IBM" | "MF") => {
+                return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known"))
+            }
+            Some((None, of)) => return error(node, format!("not supported: FUNCTION {name}, which is not among the functions known of {of}")),
             _ => {}
         }
         let count = |n: usize| {
