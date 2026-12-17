@@ -91,7 +91,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA` or `TOKEN` |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
-| `START`, `RETRIEVE` | ✔ also `START CHANNEL` and `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
+| `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START`, not `SYSID` |
 | `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
@@ -140,12 +140,18 @@ refuses `EXEC CICS`.
   then. `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5. `LOAD` of a program
   among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose first bit depends
   on the `AMODE` of what is loaded.
-- `SET` of `READQ TS`, `READQ TD` and `RETRIEVE` gives storage of CICS with the data. That of `READQ TS` is gone at
+- `SET` of `READQ TS` and `READQ TD` gives storage of CICS with the data. That of `READQ TS` is gone at
   the next `READQ TS` ("valid until the next READQ TS command"), and that of `READQ TD` at the next command for a
   transient data queue ("retained until another transient data command is executed"), so that a program which uses it
-  then fails; that of `RETRIEVE` stays until the task ends, as the API reference does not say until when. `LENGTH`
-  gets the length; it is needed with `READQ TS` and `RETRIEVE`, and refused with `READQ TD`, for which the API
-  reference only tells what `LENGTH` is with `INTO`.
+  then fails. `LENGTH` gets the length; it is needed with `READQ TS`, and refused with `READQ TD`, for which the API
+  reference only tells what `LENGTH` is with `INTO`. `RETRIEVE SET` is refused, as nothing says until when what it
+  addresses stays valid: not the page "RETRIEVE" of the API reference of CICS TS 3.1, 3.2, 4.1, 4.2, 5.2, 5.5, 5.6
+  and 6.x, which only say when the data of `START` is released, nor the programming guide of 3.2, 4.1, 4.2 and 5.2
+  (the PDFs SC34-6434, 6818, 6819, 7022, 7023, 7158, 7159, 7266 and 7267 of publibfp.dhe.ibm.com). Searched the web
+  with `"RETRIEVE" "SET" CICS pointer "valid until"`, `"The minimum life of a SET buffer" CICS Transaction Server`
+  and `"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"`, among others: the
+  INTO and SET page of TXSeries 9.1 says that "the minimum life of a SET buffer varies from command to command and is
+  documented with each command", and it is not for `RETRIEVE`.
 - `SET` of `READ` is gone at the next `READ` of the file, and after `REWRITE`, `DELETE` or `UNLOCK` of it, or after
   `SYNCPOINT` with `UPDATE` ("valid until the next READ command for the same file or until completion of a corresponding
   REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET"); that of `READNEXT` and `READPREV`

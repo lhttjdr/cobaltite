@@ -593,11 +593,13 @@ impl Lowerer<'_> {
             && !given("INTO") && !given("SET") {
             return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
         }
-        if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Retrieve) {
+        if given("SET") && form.command == CicsCommand::Retrieve {
+            return error(&s, "not supported: EXEC CICS RETRIEVE with SET, as no version of the API reference or of the programming guide of CICS says until when what it addresses stays valid");
+        }
+        if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd) {
             let length = out.iter().find(|(o, _)| *o == "LENGTH").map(|(_, v)| v);
             match length {
-                // "If you specify the SET option, the LENGTH must be specified", and of RETRIEVE
-                // "If you use SET you must also include LENGTH."
+                // "If you specify the SET option, the LENGTH must be specified"
                 None if form.command != CicsCommand::ReadTd => return error(&s, format!("EXEC CICS {} needs LENGTH with SET", form.command.name())),
                 Some(_) if form.command == CicsCommand::ReadTd => {
                     return error(&s, "not supported: EXEC CICS READQ TD with SET and LENGTH, as the API reference only tells what LENGTH is with INTO");
