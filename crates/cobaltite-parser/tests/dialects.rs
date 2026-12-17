@@ -1119,6 +1119,37 @@ fn directives_from_outside() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// With IGNOREEXEC of Micro Focus the EXEC statements of the procedure division are comments
+/// (GUID-BD48A3B0), from outside the source or after `$SET`, until NOIGNOREEXEC; those of the
+/// data division stay.
+#[test]
+fn exec_statements_which_are_ignored() {
+    fn count(tree: &Rc<Tree>, name: &str) -> usize {
+        tree.children().iter().map(|c| usize::from(c.is_node_named(name)) + count(c, name)).sum()
+    }
+    let execs = |outside: &[&str], source: &str| {
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = Directives::gather(&std::env::temp_dir(), None, &lines).unwrap();
+        let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?}", r.errors);
+        count(r.tree.as_ref().unwrap(), "execSQLStatement")
+    };
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.\nMAIN.\n\
+             EXEC SQL COMMIT END-EXEC\nDISPLAY \"A\"\nEXEC SQL ROLLBACK END-EXEC.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(execs(&[], &source("")), 3);
+    assert_eq!(execs(&[], &source("$SET IGNOREEXEC\n")), 1);
+    assert_eq!(execs(&["IGNOREEXEC"], &source("")), 1);
+    assert_eq!(execs(&["IGNOREEXEC"], &source("$SET NO-IGNOREEXEC\n")), 3);
+    assert_eq!(execs(&[], &source("$SET CONSTANT IGNOREEXEC 1\n")), 3);
+}
+
 /// Names of SPECIAL-NAMES and of the screen section which are reserved words.
 #[test]
 fn reserved_words_as_special_names_and_screen_names() {

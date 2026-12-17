@@ -554,6 +554,9 @@ impl CobolParser {
         }
 
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+        if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
+            dialect.drop_ignored_exec(tree);
+        }
         let (tokens, token_trees) = match parse.take_target::<TokenTracker>() {
             Some(t) => (Some(t.tokens), t.trees),
             None => (None, Vec::new()),
