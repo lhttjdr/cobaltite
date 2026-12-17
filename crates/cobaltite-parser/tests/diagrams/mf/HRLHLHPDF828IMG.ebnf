@@ -1,6 +1,8 @@
 id: HRLHLHPDF828IMG
 page: HRLHLHPDF901 ENTER 文
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf828
+image: 4.0 | lrpdf828
 place: procedure
 template: {}
 note: by the rules of HRLHLHPDF901, the names are user-defined words or alphanumeric literals; they are written as words. The page marks it obsolete in ANS85 and left out of X/Open, but the drawing has no box.
