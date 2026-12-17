@@ -3550,3 +3550,49 @@ fn a_database_for_pro_cobol() {
         assert!(result.unwrap_err().contains("this was built without Oracle (the cargo feature \"oracle\")"));
     }
 }
+
+/// SQLERRD(3) of Pro*COBOL, `n` rows of an UPDATE before each of `statements`, which displays it after
+/// each of them.
+fn rows_processed_after(statements: &[&str]) -> String {
+    let toml = format!(
+        "other-sql = {{ sqlcode = 0 }}\n{}{}{}{}",
+        answer("UPDATE T SET A = 1", "sqlcode = 0\nrow-count = 7\nrepeat = true"),
+        answer("SELECT NAME FROM T", "rows = [[\"A\"]]\nrepeat = true"),
+        answer("COMMIT WORK", "sqlcode = -3114\nsqlstate = \"08003\""),
+        answer("EXECUTE BEGIN ...", "sqlcode = 0\nrepeat = true"),
+    );
+    let each: String = statements.iter().map(|s| format!("SQL{{UPDATE T SET A = 1}}. SQL{{{s}}}. MOVE SQLERRD(3) TO C. DISPLAY C. ")).collect();
+    let procedure = format!("SQL{{DECLARE C1 CURSOR FOR SELECT NAME FROM T}}. MOVE \"DELETE FROM T\" TO Q. {each}");
+    let (out, result, _) = outcome_for(&toml, &source(&procedure), true);
+    assert_eq!(result, Ok(0), "{procedure}");
+    out
+}
+
+/// "The rows-processed count is zeroed after an OPEN statement and incremented after a FETCH
+/// statement" (Pro*COBOL Programmer's Guide 10.2, 8-9; 23, 8-9). After a block of PL/SQL "the
+/// rows-processed count, SQLERRD(3), is set to 1, not the actual number of rows fetched" (10.2, 8-9;
+/// 23, 8-11), which the guides tell for a block which fetches several rows; 1 for any block is a
+/// reading.
+#[test]
+fn rows_processed_after_open_and_a_block_of_pro_cobol() {
+    assert_eq!(rows_processed_after(&["OPEN C1", "FETCH C1 INTO :NAME", "EXECUTE BEGIN NULL; END;"]), "    0\n    1\n    1\n");
+}
+
+/// A reading, which the manuals do not tell: CONNECT, COMMIT, ROLLBACK, SAVEPOINT, PREPARE and CLOSE
+/// process no rows, and SQLERRD(3) holds "the number of rows processed by the most recently
+/// executed SQL statement" (Pro*COBOL Programmer's Guide 10.2, 8-9), so 0. Checked: Pro*COBOL
+/// Programmer's Guide 8.0.5, 9.2, 10.2, 12.2 and 23, Pro*C/C++ Programmer's Guide 11.2 (chapter 9),
+/// Programmer's Guide to the Oracle Precompilers 1.8 (chapters 4 and 8).
+#[test]
+fn rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tell() {
+    let all = ["CONNECT :NAME", "COMMIT", "ROLLBACK", "SAVEPOINT A", "PREPARE S1 FROM :Q", "OPEN C1", "CLOSE C1"];
+    assert_eq!(rows_processed_after(&all), "    0\n".repeat(all.len()));
+}
+
+/// After a statement which failed SQLERRD(3) is "undefined" (Pro*COBOL Programmer's Guide 10.2,
+/// 8-9), and after a definition statement the manuals do not tell it: it keeps the 7 rows of the
+/// UPDATE before them, which is a known difference.
+#[test]
+fn rows_processed_after_a_failure_and_a_definition_stay() {
+    assert_eq!(rows_processed_after(&["COMMIT WORK", "CREATE TABLE U (A NUMBER)"]), "    7\n    7\n");
+}

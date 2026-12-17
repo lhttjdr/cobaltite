@@ -219,6 +219,13 @@ With `[database]` an Oracle Database executes the statements instead, and the bl
 and compiled programs; what is executed there, and what is still refused, is in
 [A database for Pro\*COBOL](input.md#a-database-for-procobol). Tests: `apps/cobaltite-cli/tests/oracle`, with
 `tools/oracle-test.sh`.
+SQLERRD(3), the same with answers and with a database: 0 after `OPEN` ("zeroed after an OPEN statement", Programmer's
+Guide 10.2, 8-9; 23, 8-9), 1 after a block of PL/SQL ("set to 1, not the actual number of rows fetched", 10.2, 8-9;
+23, 8-11, told for a block which fetches several rows). After `CONNECT`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `PREPARE`
+and `CLOSE` it is 0, a reading which the manuals do not tell: they process no rows, and SQLERRD(3) has "the number of
+rows processed by the most recently executed SQL statement" (checked: Pro\*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23,
+Pro\*C/C++ 11.2, Precompilers 1.8). Known differences: after a statement which failed it is "undefined" (8-9), and after
+a definition statement the manuals do not tell it; it keeps its value then.
 What else is open is in todo.md.
 
 <a id="note-18"></a>
