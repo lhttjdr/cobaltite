@@ -12,8 +12,21 @@ pub fn cmd_java(o: &Options) -> ExitCode {
 }
 
 fn java(o: &Options) -> Result<ExitCode, ExitCode> {
-    let mut reader = Reader::new(o, cobaltite_parser::CodeTarget::Jvm)?;
-    let files = inputs(o, 0)?;
+    let classes = translated(o, false).map_err(|(code, _)| code)?;
+    let Some(folder) = &o.output else {
+        classes.iter().for_each(|c| print!("{}", c.source));
+        return Ok(ExitCode::SUCCESS);
+    };
+    write(&classes, folder)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The classes of the programs, after the notes are told; if they cannot be made, the exit code,
+/// and whether all that was wrong is what Java does not do. With `unit_test`, the first program is
+/// a test suite of the Micro Focus Unit Testing Framework, see [`cobaltite_java::Options::unit_test`].
+pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Class>, (ExitCode, bool)> {
+    let mut reader = Reader::new(o, cobaltite_parser::CodeTarget::Jvm).map_err(|c| (c, false))?;
+    let files = inputs(o, 0).map_err(|c| (c, false))?;
     let told = |e: &cobaltite_java::Error, kind: &str| {
         let first: &Path = files[0].as_ref();
         let place = e.position.file.as_deref().map_or_else(|| first.display().to_string(), from_here);
@@ -21,16 +34,16 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     let (mut sources, mut code) = (Vec::new(), 0);
     for file in &files {
-        match reader.read(file)? {
+        match reader.read(file).map_err(|c| (c, false))? {
             Some(source) => sources.push((file, source)),
             None => code = 1,
         }
     }
     if code != 0 {
-        return Err(ExitCode::from(code));
+        return Err((ExitCode::from(code), false));
     }
     // `inputs` gives at least one.
-    let Some((first, source)) = sources.first() else { return Err(ExitCode::from(2)) };
+    let Some((first, source)) = sources.first() else { return Err((ExitCode::from(2), false)) };
     let (rules, utf8) = (source.rules.clone(), source.utf8);
     if let Some((other, _)) = sources.iter().find(|(_, s)| s.rules != rules || s.utf8 != utf8) {
         complain(&format!(
@@ -38,26 +51,28 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
             first.display(),
             other.display()
         ));
-        return Err(ExitCode::from(1));
+        return Err((ExitCode::from(1), false));
     }
     let model = |s: &crate::run::Source| cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), ..Default::default() });
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default() }) {
+    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test }) {
         Ok(classes) => classes,
         Err(errors) => {
             errors.iter().for_each(|e| complain(&told(e, "")));
-            return Err(ExitCode::from(1));
+            let refused = errors.iter().all(|e| e.text.starts_with("not supported"));
+            return Err((ExitCode::from(1), refused));
         }
     };
     classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
-    let Some(folder) = &o.output else {
-        classes.iter().for_each(|c| print!("{}", c.source));
-        return Ok(ExitCode::SUCCESS);
-    };
+    Ok(classes)
+}
+
+/// Writes the classes, and the runtime which they need, to `folder`.
+pub fn write(classes: &[cobaltite_java::Class], folder: &Path) -> Result<(), ExitCode> {
     let mut written = std::fs::create_dir_all(folder);
-    let runtime = cobaltite_java::runtime(&classes);
+    let runtime = cobaltite_java::runtime(classes);
     let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime);
     for (name, source) in all {
         written = written.and_then(|()| std::fs::write(folder.join(format!("{name}.java")), source));
@@ -66,5 +81,5 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         complain(&format!("{}: {e}", folder.display()));
         return Err(ExitCode::from(3));
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(())
 }

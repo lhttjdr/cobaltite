@@ -81,12 +81,14 @@ struct Runner {
     package: Option<String>,
     /// Whether the test suite is compiled, and each test case run as a process of its own.
     compiled: bool,
+    /// Whether the test suite is translated to Java, and each test case run in a JVM of its own.
+    java: bool,
 }
 
 impl Runner {
     /// Takes the options of the runner out of `args`, and leaves those of Cobaltite.
     fn take(args: &[String]) -> Result<(Runner, Vec<String>), Stop> {
-        let mut r = Runner { test_cases: None, ignore_return_code: false, verbose: true, printfile: true, junit: false, report_file: None, outdir: None, package: None, compiled: false };
+        let mut r = Runner { test_cases: None, ignore_return_code: false, verbose: true, printfile: true, junit: false, report_file: None, outdir: None, package: None, compiled: false, java: false };
         let mut rest = Vec::new();
         for (i, a) in args.iter().enumerate() {
             if a == "--" {
@@ -95,6 +97,10 @@ impl Runner {
             }
             if a == "--compiled" {
                 r.compiled = true;
+                continue;
+            }
+            if a == "--java" {
+                r.java = true;
                 continue;
             }
             let Some((name, value)) = a.strip_prefix('-').filter(|n| !n.starts_with('-')).map(|n| n.split_once(':').map_or((n, None), |(n, v)| (n, Some(v)))) else {
@@ -360,6 +366,9 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if o.emit_llvm || o.output.is_some() {
         return Err(stop(INVALID_ARGUMENT, "test takes neither -o nor --emit-llvm, which are for compile."));
     }
+    if runner.compiled && runner.java {
+        return Err(stop(INVALID_ARGUMENT, "test takes either --compiled or --java."));
+    }
     if !runner.compiled && (o.clang.is_some() || o.native_lib.is_some()) {
         return Err(stop(INVALID_ARGUMENT, "--clang and --native-lib are for test --compiled."));
     }
@@ -375,7 +384,11 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if cases.is_empty() {
         return Err(stop(NO_TEST_CASE, &format!("No test case in {first}: no ENTRY of a name which begins with {TEST} (GUID-E6B7EBE0)")));
     }
-    let compiled = if runner.compiled { Some(Compiled::build(&o, &all)?) } else { None };
+    let compiled = match () {
+        _ if runner.compiled => Some(Compiled::build(&o, &all)?),
+        _ if runner.java => Some(Compiled::translate(&o)?),
+        _ => None,
+    };
     let mut ran = Vec::new();
     for case in cases {
         let one = match &compiled {
@@ -407,19 +420,43 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     Ok(ExitCode::from(if passed == ran.len() { 0 } else { ONE_OR_MORE_ERRORS }))
 }
 
-/// The test suite, compiled to a native program in a folder of its own, which is removed after.
+/// The test suite, compiled to a native program or translated to Java, in a folder of its own,
+/// which is removed after.
 struct Compiled {
     folder: PathBuf,
-    program: PathBuf,
+    /// The native program; none for Java.
+    program: Option<PathBuf>,
 }
 
 impl Compiled {
-    fn build(o: &crate::Options, all: &Lowered) -> Result<Compiled, Stop> {
+    fn folder() -> Result<PathBuf, Stop> {
         let folder = std::env::temp_dir().join(format!("cobaltite-test-{}", std::process::id()));
         std::fs::create_dir_all(&folder).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", folder.display())))?;
-        let compiled = Compiled { program: folder.join(if cfg!(windows) { "suite.exe" } else { "suite" }), folder };
-        crate::compile::build(o, all, &compiled.program).map_err(|_| Stop(NOT_LOADED))?;
+        Ok(folder)
+    }
+
+    fn build(o: &crate::Options, all: &Lowered) -> Result<Compiled, Stop> {
+        let folder = Compiled::folder()?;
+        let program = folder.join(if cfg!(windows) { "suite.exe" } else { "suite" });
+        let compiled = Compiled { program: Some(program.clone()), folder };
+        crate::compile::build(o, all, &program).map_err(|_| Stop(NOT_LOADED))?;
         Ok(compiled)
+    }
+
+    /// The suite in Java, with the class which runs a test case (`cobaltite_java::Options::unit_test`),
+    /// compiled by javac. What Java does not do is refused, with 42.
+    fn translate(o: &crate::Options) -> Result<Compiled, Stop> {
+        let classes = crate::java::translated(o, true).map_err(|(_, refused)| Stop(if refused { NOT_AVAILABLE } else { NOT_LOADED }))?;
+        let compiled = Compiled { program: None, folder: Compiled::folder()? };
+        crate::java::write(&classes, &compiled.folder).map_err(|_| Stop(CANNOT_CREATE))?;
+        let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
+        files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
+        let made = std::process::Command::new("javac").args(["-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
+        match made {
+            Ok(s) if s.success() => Ok(compiled),
+            Ok(s) => Err(stop(NOT_LOADED, &format!("javac failed ({s})."))),
+            Err(e) => Err(stop(NOT_LOADED, &format!("javac: {e}. test --java needs javac and java on the PATH."))),
+        }
     }
 
     /// Runs a test case as a process of its own, as -process:separate has it (GUID-E3D17BF8): the
@@ -430,9 +467,24 @@ impl Compiled {
         let _ = std::fs::remove_file(&results);
         let started = cobaltite_interp::now();
         let clock = Instant::now();
-        let status = std::process::Command::new(&self.program).env("COBALTITE_UNIT_TEST", case.entries().join(",")).env("COBALTITE_UNIT_RESULTS", &results).status();
+        let mut command = match &self.program {
+            Some(program) => {
+                let mut c = std::process::Command::new(program);
+                c.env("COBALTITE_UNIT_TEST", case.entries().join(","));
+                c
+            }
+            // The driver gets the numbers of the entry points.
+            None => {
+                let mut c = std::process::Command::new("java");
+                c.args(["-Xss64m", "-cp"]).arg(&self.folder).arg(cobaltite_java::UNIT_DRIVER);
+                let entries = &all.programs[0].entries;
+                c.args(case.entries().iter().map(|n| entries.iter().position(|e| e.name == *n).expect("a test case of the suite").to_string()));
+                c
+            }
+        };
+        let status = command.env("COBALTITE_UNIT_RESULTS", &results).status();
         let millis = clock.elapsed().as_millis();
-        let status = status.map_err(|e| stop(NOT_LOADED, &format!("{}: {e}", self.program.display())))?;
+        let status = status.map_err(|e| stop(NOT_LOADED, &format!("{}: {e}", self.program.as_deref().map_or("java".into(), |p| p.display().to_string()))))?;
         let told = std::fs::read_to_string(&results).unwrap_or_default();
         let mut calls = Calls { came: Vec::new(), failure: None, asserted: Vec::new() };
         let mut is_done = false;
@@ -456,7 +508,7 @@ impl Compiled {
         }
         let is_stopped = calls.came.iter().any(|c| matches!(c, Came::Stopped(_)));
         if calls.failure.is_none() && !is_done && !is_stopped {
-            calls.failure = Some((format!("the compiled test suite ended ({status}) before it told what came of its calls"), false));
+            calls.failure = Some((format!("the test suite ended ({status}) before it told what came of its calls"), false));
         }
         judge(all, case, calls, millis, started, runner)
     }
@@ -509,7 +561,7 @@ fn failed_is_not_told(r: &Ran, what: &str) -> Stop {
 /// "Overall Result : Passed" is of CBVCEL00_1100_NAUT (p. 26).
 fn text_report(runner: &Runner, suite: &str, ran: &[Ran]) -> Result<String, Stop> {
     let mut t = String::new();
-    t.push_str(&format!("Cobaltite - cobaltite test\nUnit Testing Framework, {}\n\n", if runner.compiled { "compiled" } else { "interpreted" }));
+    t.push_str(&format!("Cobaltite - cobaltite test\nUnit Testing Framework, {}\n\n", if runner.compiled { "compiled" } else if runner.java { "in Java" } else { "interpreted" }));
     t.push_str(&format!("Options : {}\nTestsuite filename : {suite}\n\n", runner.shown()));
     let line = |t: &mut String, label: &str, value: &str| t.push_str(&format!(" {label:<26}: {value}\n"));
     for r in ran {

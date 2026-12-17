@@ -39,7 +39,7 @@ pub(crate) struct Call<'a> {
 }
 
 impl<'a> Call<'a> {
-    fn copy_of(&self, p: &Place) -> Option<&'a Operand> {
+    pub(crate) fn copy_of(&self, p: &Place) -> Option<&'a Operand> {
         self.copies.iter().find(|c| p.item.is_none() && c.0.address == p.address).map(|c| c.1)
     }
 
@@ -73,6 +73,8 @@ pub(crate) struct World<'a> {
     pub calls_back: bool,
     /// [MF] Some program uses SortedCollection.
     pub sorts: bool,
+    /// [MF] The first program is a test suite, which the test runner calls (`called_by_runner`).
+    pub unit_test: bool,
     /// [MF] Some program uses COBOLComp5, cobolcompx or SignedCobolComp5, or "asCOMP5Object", whose
     /// instances hold numbers in the order of COMP-5 or COMP-X.
     pub numbers: bool,
@@ -108,7 +110,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
@@ -214,6 +216,14 @@ impl<'a> World<'a> {
 
     pub fn is_called(&self, program: usize) -> bool {
         self.called.contains(&program)
+    }
+
+    /// [MF] The first program is a test suite, which the test runner calls, and which gives it
+    /// the code of each call.
+    pub fn called_by_runner(&mut self) {
+        self.called.insert(0);
+        self.uses_return_code = true;
+        self.unit_test = true;
     }
 
     /// Whether a program of IBM is called with a literal and NODYNAM, so that its class
@@ -393,6 +403,12 @@ impl<'a> Translator<'a> {
                 }
                 self.method.line(format!("Cobol.Objects.register({}.KIND);", self.world.classes[k]));
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
+            }
+            // [MF] A unit test routine of the Micro Focus Unit Testing Framework, as in the
+            // interpreter after a class extension.
+            if let Some(routine) = cobaltite_runtime::unit_test::routine(&String::from_utf8_lossy(called)) {
+                let reach = self.call_unit_routine(routine, &call)?;
+                return Ok(if matches!(reach, Reach::Yes) { self.phrase(body(s, "notOnException").as_ref()) } else { reach });
             }
             let name = String::from_utf8_lossy(called);
             return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));

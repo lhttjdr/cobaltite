@@ -254,9 +254,7 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   which merging must give, stale counts, and a dump with reset in the middle.
 - Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
   failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
-  and fixture files of MFUnit; tests in Java, which need a driver that calls the entry points of a suite
-  in one run, has the unit test routines and goes on after a test case fails, as `cobaltite test
-  --compiled` does for compiled programs; coverage counted while the tests run.
+  and fixture files of MFUnit; coverage counted while the tests run.
   Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
@@ -320,6 +318,10 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
+- A run-time error in Java does not tell where it happened: the interpreter and compiled programs
+  say `<file>:<line>:<column>: <text>`, the Java classes only the text, in all translated programs
+  (`cobaltite test --java` shows it, see [mfunit.md](mfunit.md); the test
+  `test_suites_do_the_same_compiled_and_in_java` names the suites with this difference).
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403

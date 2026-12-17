@@ -44,6 +44,7 @@ mod strings;
 mod syntax;
 mod texts;
 mod undefined;
+mod unit;
 mod wrap;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -63,6 +64,11 @@ pub struct Options {
     /// What the switches are at first, SWITCH-0 or UPSI-0 and those after it, as
     /// with `cobaltite run --switches`. The others are off.
     pub switches: Vec<bool>,
+    /// [MF] Whether the first program is a test suite of the Micro Focus Unit Testing Framework,
+    /// which the runner calls, and then its entry points (GUID-E3D17BF8, GUID-E6B7EBE0): it is
+    /// translated as a program which is called, with its RETURN-CODE, and the unit test routines
+    /// (GUID-D6AC86CD) are those of `Cobol`.
+    pub unit_test: bool,
 }
 
 /// The class with the switches, which all programs have together.
@@ -70,6 +76,13 @@ const SWITCHES: &str = "CobolSwitches";
 
 /// The source of the class `Cobol`, which the generated classes need.
 pub const RUNTIME: &str = include_str!("Cobol.java");
+
+/// [MF] The source of the class `CobolUnit`, which has the unit test routines and runs a test case
+/// of a test suite: see `unit.rs`.
+pub const UNIT_TEST: &str = include_str!("CobolUnit.java");
+
+/// [MF] The class which runs a test case, which [`translate`] makes with [`Options::unit_test`].
+pub const UNIT_DRIVER: &str = unit::DRIVER;
 
 /// The source of the class `CobolFile`, for those which use files.
 pub const FILES: &str = include_str!("CobolFile.java");
@@ -96,6 +109,7 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_sort), "CobolSort", SORT),
         (uses(|c| c.uses_floats), "HexFloat", FLOATS),
         (uses(|c| c.uses_functions || c.uses_floats), "Functions", FUNCTIONS),
+        (uses(|c| c.uses_unit_test), "CobolUnit", UNIT_TEST),
     ];
     all.into_iter().filter(|a| a.0).map(|(_, name, source)| (name, source)).collect()
 }
@@ -118,6 +132,8 @@ pub struct Class {
     pub uses_floats: bool,
     /// Whether [`FUNCTIONS`] is needed, as it also is for [`FLOATS`].
     pub uses_functions: bool,
+    /// Whether [`UNIT_TEST`] is needed: of the driver of a test suite.
+    pub uses_unit_test: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -226,7 +242,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         return Err(errors);
     }
 
-    let world = calls::World::of(programs.iter().zip(&lowered).collect())?;
+    let mut world = calls::World::of(programs.iter().zip(&lowered).collect())?;
+    if options.unit_test {
+        world.called_by_runner();
+    }
     let errors = objects::unsupported_in(&world);
     if !errors.is_empty() {
         return Err(errors);
@@ -322,6 +341,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     if let Some(&highest) = switches.last() {
         out.push(switches_class(&options.switches, highest));
     }
+    if options.unit_test && errors.is_empty() {
+        let uses_files = out.iter().any(|c| c.uses_files);
+        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
+    }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
 
@@ -343,6 +366,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         uses_sort: false,
         uses_floats: false,
         uses_functions: false,
+        uses_unit_test: false,
     }
 }
 
@@ -587,6 +611,7 @@ impl<'a> Translator<'a> {
             uses_sort: files.clone().any(|f| f.is_for_sort),
             uses_floats,
             uses_functions,
+            uses_unit_test: false,
             notes,
             name: self.class,
         }
