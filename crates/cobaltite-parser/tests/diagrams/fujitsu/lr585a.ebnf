@@ -1,0 +1,31 @@
+id: lr585a
+page: 585 12.5 Identification Division
+versions: 12.2
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: PROGRAM-ID | post | PROCEDURE DIVISION.\nEND PROGRAM PROG1.
+when: CLASS-ID | post | END CLASS C1.
+when: STATIC | pre | CLASS-ID. C9.
+when: STATIC | post | END STATIC.\nEND CLASS C9.
+when: OBJECT | pre | CLASS-ID. C9.
+when: OBJECT | post | END OBJECT.\nEND CLASS C9.
+when: METHOD-ID | pre | CLASS-ID. C9.\nOBJECT.\nPROCEDURE DIVISION.
+when: METHOD-ID | post | PROCEDURE DIVISION.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C9.
+when: DELEGATE-ID | post | PROCEDURE DIVISION.\nEND DELEGATE D1.
+when: INTERFACE-ID | post | END INTERFACE IF1.
+when: ENUM-ID | post | END ENUM E1.
+name: PROGRAM-ID-paragraph | PROGRAM-ID . PROG1 .
+name: CLASS-ID-paragraph | CLASS-ID . C1 .
+name: STATIC-paragraph | STATIC .
+name: OBJECT-paragraph | OBJECT .
+name: METHOD-ID-paragraph | METHOD-ID . M1 .
+name: DELEGATE-ID-paragraph | DELEGATE-ID . D1 .
+name: INTERFACE-ID-paragraph | INTERFACE-ID . IF1 .
+name: ENUM-ID-paragraph | ENUM-ID . E1 .
+# the paragraphs are drawn by their names ("PROGRAM-ID paragraph"); the source around each depends on its word, by `when`
+---
+[ IDENTIFICATION DIVISION "." ]
+{ PROGRAM-ID-paragraph | CLASS-ID-paragraph | STATIC-paragraph | OBJECT-paragraph
+| METHOD-ID-paragraph | DELEGATE-ID-paragraph | INTERFACE-ID-paragraph | ENUM-ID-paragraph }

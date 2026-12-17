@@ -57,7 +57,6 @@ lr315a	315	6.4.27 MERGE Statement (Sort-merge)	syntax	12.2
 lr320a	320	6.4.28 MOVE Statement (Nucleus), format 1	syntax	12.2
 lr320b	320	6.4.28 MOVE Statement (Nucleus), format 2	syntax	12.2
 lr320c	320	6.4.28 MOVE Statement (Nucleus), format 3	syntax	12.2
-lr320d	320	6.4.28 MOVE Statement (Nucleus)	syntax	12.2
 lr322a	322	6.4.29 MULTIPLY Statement (Nucleus), format 1	syntax	12.2
 lr322b	322	6.4.29 MULTIPLY Statement (Nucleus), format 2	syntax	12.2
 lr323a	323	6.4.30 OPEN Statement (Sequential File, Relative File, Indexed File), format 1	syntax	12.2

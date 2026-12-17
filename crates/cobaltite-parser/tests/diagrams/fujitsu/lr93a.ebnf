@@ -1,0 +1,8 @@
+id: lr93a
+page: 93 4.2.3.3 Function-name-3 Clause
+versions: 12.2
+place: special-names
+template: {}.
+name: function-name-3 | ARGUMENT-NUMBER
+---
+function-name-3 [ IS ] mnemonic-name-1

@@ -1,0 +1,25 @@
+id: lr207b
+page: 207 5.6 Report Description Entry
+versions: 12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: {}
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+name: code-clause | CODE "AB"
+name: control-clause | CONTROL IS DN1
+name: page-clause | PAGE 60
+# RD is drawn without an underline; syntax rule 1 requires it, so it is written as a required word.
+note: each clause has a page of its own; here it is one form of it
+---
+RD report-name-1
+[ code-clause ]
+[ control-clause ]
+[ page-clause ] "."

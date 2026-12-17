@@ -1,0 +1,31 @@
+id: lr594a
+page: 594 12.5.10 END Markers, on page 595
+versions: 12.2
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: PROGRAM | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. PROG1.\nPROCEDURE DIVISION.
+when: CLASS | pre | CLASS-ID. CLS1.
+when: STATIC | pre | CLASS-ID. C1.\nSTATIC.
+when: OBJECT | pre | CLASS-ID. C1.\nOBJECT.
+when: METHOD | pre | CLASS-ID. C1.\nOBJECT.\nPROCEDURE DIVISION.\nMETHOD-ID. M1.\nPROCEDURE DIVISION.
+when: DELEGATE | pre | DELEGATE-ID. D1.\nPROCEDURE DIVISION.
+when: INTERFACE | pre | INTERFACE-ID. IF1.
+when: ENUM | pre | ENUM-ID. E1.
+when: STATIC | post | END CLASS C1.
+when: OBJECT | post | END CLASS C1.
+when: METHOD | post | END OBJECT.\nEND CLASS C1.
+name: program-name-literal-1 | "PROG1"
+# the source around the end marker depends on its word, by `when`; the prototype and format 1 give the same words
+# the right brace is drawn down to INTERFACE only, ENUM enum-name-1 below it; read as one of the choices
+---
+END { PROGRAM { program-name-1 | program-name-literal-1 }
+    | PROGRAM program-prototype-name-1
+    | CLASS class-name-1
+    | STATIC
+    | OBJECT
+    | METHOD [ method-name-1 ]
+    | DELEGATE delegate-name-1
+    | INTERFACE interface-name-1
+    | ENUM enum-name-1 } "."

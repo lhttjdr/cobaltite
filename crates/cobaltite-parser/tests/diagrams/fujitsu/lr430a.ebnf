@@ -1,0 +1,20 @@
+id: lr430a
+page: 430 7.1 COPY Statement, format 2
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+name: text-name-literal-1 | "CB1"
+note: the statement ends with a period (syntax rule 4)
+---
+COPY { text-name-1 [ { OF | IN } library-name-1 ] | text-name-literal-1 }
+{ DISJOINING word-3 JOINING word-4 [ AS ] { PREFIX | SUFFIX } } ...

@@ -82,7 +82,7 @@ const FUJITSU: Book = Book {
     versions: &[("10.2", "FUJITSU:10.2"), ("10.5", "FUJITSU:10.2"), ("11.0", "FUJITSU:11"), ("11.1", "FUJITSU:11.1"), ("12.2", "FUJITSU:12")],
     flags: &[],
     // The formats of the Language Reference of V12.2 (lists/fujitsu).
-    all: 560,
+    all: 566,
     older: &[],
     label: false,
 };

@@ -1,0 +1,7 @@
+id: lr327a
+page: 327 6.4.31 OPEN Statement (Presentation File)
+versions: 12.2
+place: procedure
+template: {}.
+---
+OPEN { INPUT { file-name-1 } ... | OUTPUT { file-name-2 } ... | I-O { file-name-3 } ... } ...

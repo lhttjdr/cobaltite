@@ -1,0 +1,8 @@
+id: lr125a
+page: 125 4.3.1.23 PROCESSING MODE Clause (Presentation File)
+versions: 12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO GS-DSP1 {}.
+also: working-storage | 01 DN1 PIC XX.
+---
+PROCESSING [ MODE ] [ IS ] data-name-1

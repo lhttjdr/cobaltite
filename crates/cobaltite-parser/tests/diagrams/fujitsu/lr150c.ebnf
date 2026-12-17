@@ -1,0 +1,19 @@
+id: lr150c
+page: 150 5.3 Sort-Merge File Description Entry
+versions: 12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: 01 SR1 PIC X.
+also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8.
+name: data-records-clause | DATA RECORD IS SR1
+name: encoding-clause | ENCODING IS ENC1
+name: record-clause | RECORD CONTAINS 1 CHARACTERS
+# SD is drawn without an underline; syntax rule 1 (on page 151) requires it, so it is written as a required word.
+note: each clause has a page of its own; here it is one form of it
+---
+SD file-name-1
+[ data-records-clause ]
+[ encoding-clause ]
+[ record-clause ] "."

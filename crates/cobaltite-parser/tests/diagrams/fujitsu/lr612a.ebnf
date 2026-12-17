@@ -1,0 +1,36 @@
+id: lr612a
+page: 612 12.8.1 PROCEDURE DIVISION Header, format 1
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS2 AS "System.Exception".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. M1.
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 DN1 PIC X(10).
+template: 01 DN2 PIC X(10).
+template: {}
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+name: class-name-1 | CLS2
+# the using-phrase is drawn under the formats and written in place; in a method, where BY VALUE can be written (syntax rule 6)
+name: use-statement | USE AFTER EXCEPTION CLS2
+# the declarative section is drawn once, "{section-name SECTION. use-statement. [paragraph-name. [sentence] ...] ...}", without an ellipsis
+---
+PROCEDURE DIVISION
+[ USING { [ [ BY ] REFERENCE ] { data-name-1 } ... | [ BY ] VALUE { data-name-1 } ... } ... ]
+[ RETURNING data-name-2 ]
+[ RAISING { class-name-1 } ... ] "."
+[ DECLARATIVES "."
+  { section-name SECTION "." use-statement "." [ paragraph-name "." [ sentence ] ... ] ... }
+  END DECLARATIVES "." ]
+{ section-name SECTION "." [ paragraph-name "." [ sentence ] ... ] ... } ...

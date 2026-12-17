@@ -1,0 +1,9 @@
+id: lr302a
+page: 302 6.4.23 IF Statement
+versions: 12.2
+place: procedure
+template: {}.
+# the second brace is drawn required; syntax rule 1 lets ELSE NEXT SENTENCE be left out before a period
+---
+IF condition-1 [ THEN ] { { statement-1 } ... | NEXT SENTENCE }
+{ ELSE { statement-2 } ... [ END-IF ] | ELSE NEXT SENTENCE | END-IF }

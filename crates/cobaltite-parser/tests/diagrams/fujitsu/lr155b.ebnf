@@ -1,0 +1,10 @@
+id: lr155b
+page: 155 5.4.3 CHARACTER TYPE Clause, format 1
+versions: 12.2
+place: working-storage
+template: 01 DN1 PIC N {}.
+also: special-names | F0201 IS MN1.
+note: mnemonic-name-1 is of HSC, F0202, H0202, F0102 or F0201 (syntax rule 1 of format 1, on page 156)
+# BY is drawn without an underline.
+---
+[ CHARACTER TYPE [ IS ] ] { MODE-1 | MODE-2 | MODE-3 } [ [ BY ] mnemonic-name-1 ]

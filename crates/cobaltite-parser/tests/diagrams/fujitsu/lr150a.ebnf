@@ -1,0 +1,12 @@
+id: lr150a
+page: 150 5.2.13 REPORT Clause (Report Writer Module)
+versions: 12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 {}.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+---
+{ REPORT [ IS ] | REPORTS [ ARE ] } { report-name-1 } ...

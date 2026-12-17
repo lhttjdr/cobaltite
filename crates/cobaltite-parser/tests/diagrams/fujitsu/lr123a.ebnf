@@ -1,0 +1,7 @@
+id: lr123a
+page: 123 4.3.1.17 ORGANIZATION Clause (Sequential File)
+versions: 12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" {}.
+---
+[ ORGANIZATION [ IS ] ] [ LINE ] SEQUENTIAL

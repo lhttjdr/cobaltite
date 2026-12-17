@@ -1,0 +1,35 @@
+id: lr194a
+page: 194 5.5 Screen Data Description Entry, format 2
+versions: 12.2
+place: screen
+template: 01 S1.
+template: {}
+name: background-color-clause | BACKGROUND-COLOR IS 1
+name: bell-clause | BELL
+name: blank-line-clause | BLANK LINE
+name: blank-screen-clause | BLANK SCREEN
+name: blink-clause | BLINK
+name: column-number-clause | COLUMN 1
+name: erase-clause | ERASE EOL
+name: foreground-color-clause | FOREGROUND-COLOR IS 1
+name: highlight-clause | HIGHLIGHT
+name: lowlight-clause | LOWLIGHT
+name: line-number-clause | LINE 1
+name: reverse-video-clause | REVERSE-VIDEO
+name: underline-clause | UNDERLINE
+name: value-clause | VALUE "A"
+note: a literal item; each clause has a page of its own; here it is one form of it
+---
+level-number [ data-name-1 | FILLER ]
+[ background-color-clause ]
+[ bell-clause ]
+[ blank-line-clause | blank-screen-clause ]
+[ blink-clause ]
+[ column-number-clause ]
+[ erase-clause ]
+[ foreground-color-clause ]
+[ highlight-clause | lowlight-clause ]
+[ line-number-clause ]
+[ reverse-video-clause ]
+[ underline-clause ]
+value-clause "."

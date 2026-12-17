@@ -1,0 +1,13 @@
+id: lr87a
+page: 87 4.2.1.1 WITH DEBUGGING MODE Clause
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X {}.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+---
+[ WITH ] DEBUGGING MODE

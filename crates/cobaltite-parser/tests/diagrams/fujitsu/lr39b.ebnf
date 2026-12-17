@@ -1,0 +1,17 @@
+id: lr39b
+page: 39 1.6 Program Configuration, format 2
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: {}
+template: END PROGRAM P.
+name: identification-division | IDENTIFICATION DIVISION. PROGRAM-ID. Q1.
+name: environment-division | ENVIRONMENT DIVISION.
+name: nested-program | IDENTIFICATION DIVISION. PROGRAM-ID. R1. END PROGRAM R1.
+name: end-program-header | END PROGRAM Q1.
+# the divisions are drawn in capitals, not underlined; each stands for a whole division, so they are written as names
+# a nested program has no CONFIGURATION SECTION (4.2), so its environment division is the header alone
+---
+identification-division [ environment-division ] [ data-division ] [ procedure-division ] [ nested-program ] ... end-program-header

@@ -1,0 +1,8 @@
+id: lr330a
+page: 330 6.4.33 PERFORM Statement, format 5
+versions: 12.2
+place: procedure
+template: {}.
+---
+PERFORM [ WITH ] NO LIMIT
+imperative-statement-1 END-PERFORM

@@ -1,0 +1,7 @@
+id: lr26c
+page: 26 1.4.1 Qualification, format 5
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+{ PAGE-COUNTER | LINE-COUNTER } { IN | OF } report-name-1

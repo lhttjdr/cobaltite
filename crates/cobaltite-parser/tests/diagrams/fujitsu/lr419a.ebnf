@@ -1,0 +1,7 @@
+id: lr419a
+page: 419 6.6.34 ORD-MAX Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION ORD-MAX "(" { argument-1 } ... ")"

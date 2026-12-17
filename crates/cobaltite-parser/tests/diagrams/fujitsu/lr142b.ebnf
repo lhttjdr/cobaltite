@@ -1,0 +1,10 @@
+id: lr142b
+page: 142 5.2.5 ENCODING Clause (Sequential File, Relative File, Indexed File, and Presentation File)
+versions: 12.2
+place: file-description
+also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8 ALPHABET ENC2 FOR NATIONAL IS UTF16.
+name: alphabet-name-1 | ENC1
+name: alphabet-name-2 | ENC2
+note: the alphabet names are of SJIS, UTF8, UTF16 and the like (syntax rule 1), the second not of the FOR phrase of the first (syntax rule 2, on page 143)
+---
+ENCODING [ IS ] alphabet-name-1 [ [ OR ] alphabet-name-2 ]

@@ -1,0 +1,7 @@
+id: lr89b
+page: 89 4.2.3.1 Function-name-1 Clause
+versions: 12.2
+place: special-names
+template: {}.
+---
+function-name-1 [ IS ] mnemonic-name-1

@@ -291,6 +291,13 @@ impl CopyInclude {
             return false;
         }
 
+        // [Fujitsu] ENCODING names the encoding of the descriptor (COPY, format 3, p. 430 of
+        // NetCOBOL V12.2), which is not read so.
+        if copy.has_child("encoding") {
+            self.problems.push(format!("not supported: ENCODING of COPY {text_name}, the encoding of the descriptor"));
+            return false;
+        }
+
         let text = match cobaltite_core::util::read_source_file(&copybook) {
             Ok(text) => text,
             Err(_) => {
@@ -318,7 +325,11 @@ impl CopyInclude {
                 let phrase: Rc<dyn ReplacingPhrase> = Rc::new(RenameNames::new(how, reserves));
                 Some(Rc::new(vec![phrase]))
             }
-            (None, Some(joining)) => phrases_for_joining(&joining),
+            // [Fujitsu] One group of DISJOINING and JOINING after another (p. 430 of V12.2).
+            (None, Some(_)) => {
+                let all: Vec<_> = copy.children_named("joining").iter().filter_map(phrases_for_joining).flat_map(|p| p.iter().cloned().collect::<Vec<_>>()).collect();
+                (!all.is_empty()).then(|| Rc::new(all))
+            }
             (None, None) if instructions.is_empty() => None,
             (None, None) => Some(all_phrases_from(&instructions, self.debugging_lines)),
         };
@@ -352,7 +363,7 @@ impl CopyInclude {
 /// PREFIXING, SUFFIXING, JOINING and DISJOINING which it does not reserve.
 fn unreserved_copy_word(dialect: &Dialect, copy: &Tree) -> Option<String> {
     let names = ["cobolWord", "disjoined", "joined", "prefix", "suffix"];
-    let words = ["prefixing", "joining"].into_iter().filter_map(|n| copy.child_named(n)).flat_map(|p| {
+    let words = ["prefixing", "joining"].into_iter().flat_map(|n| copy.children_named(n)).flat_map(|p| {
         p.children()
             .iter()
             .filter(|c| !names.iter().any(|n| c.is_node_named(n)))

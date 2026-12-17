@@ -1,0 +1,7 @@
+id: lr99a
+page: 99 4.2.3.9 DECIMAL-POINT IS COMMA Clause
+versions: 12.2
+place: special-names
+template: {}.
+---
+DECIMAL-POINT [ IS ] COMMA

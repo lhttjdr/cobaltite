@@ -1,0 +1,28 @@
+id: lr596b
+page: 596 12.6.1.2 CUSTOM-ATTRIBUTE Clause
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: {}.
+template: REPOSITORY.
+template: CLASS CLS1 AS "System.ObsoleteAttribute"
+template: ENUM E1 AS "System.AttributeTargets".
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: custom-attribute-name-1 | CA1
+name: field-reference-1 | FLD1 OF E1
+name: field-reference-2 | FLD1 OF E1
+name: identifier-1 | TYPE OF CLS1
+name: identifier-2 | TYPE OF CLS1
+name: field-name-1 | FLD2
+# identifier-1 and identifier-2 are a field reference, a function identifier or the TYPE OF operator (syntax rule 1)
+# the PROPERTY phrase is drawn "[ {PROPERTY ... } ... ]", its brace opening before PROPERTY
+---
+CUSTOM-ATTRIBUTE custom-attribute-name-1
+CLASS class-name-1
+[ USING { literal-1 | field-reference-1 | identifier-1 } ... ]
+[ { PROPERTY { property-name-1 | field-name-1 } IS { literal-2 | field-reference-2 | identifier-2 } } ... ]

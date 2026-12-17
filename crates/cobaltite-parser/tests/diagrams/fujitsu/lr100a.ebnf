@@ -1,0 +1,19 @@
+id: lr100a
+page: 100 4.2.3.11 PRINTING MODE Clause
+versions: 12.2
+place: special-names
+template: {}.
+name: printing-mode-name-1 | PM1
+name: literal-1 | 12
+name: literal-2 | 10
+name: integer-1 | 90
+name: function-name-1 | MINCHOU
+name: function-name-2 | F0102
+---
+PRINTING MODE printing-mode-name-1
+[ IS ] [ [ FOR ] { MOCS | SOCS | ALL } ]
+[ [ IN ] SIZE literal-1 [ POINT ] ]
+[ [ AT ] PITCH literal-2 [ CPI ] ]
+[ [ WITH ] FONT function-name-1 ]
+[ [ AT ] ANGLE integer-1 [ DEGREES ] ]
+[ [ BY ] FORM function-name-2 ]

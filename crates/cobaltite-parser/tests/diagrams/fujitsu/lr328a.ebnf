@@ -1,0 +1,7 @@
+id: lr328a
+page: 328 6.4.32 OPEN Statement (Report Writer)
+versions: 12.2
+place: procedure
+template: {}.
+---
+OPEN { OUTPUT { file-name-1 [ [ WITH ] NO REWIND ] } ... | EXTEND { file-name-2 } ... } ...
