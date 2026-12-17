@@ -1,0 +1,16 @@
+id: GUID-DE5C25AD-269B-4FEE-8DD1-AD4534B743AB
+page: GUID-CFCE74C5-ABBD-4461-911B-11A1E85D1D44 動的長基本項目の比較
+versions: 7.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+note: the line of icons of GUID-CFCE74C5, ENT MF, is of the class of the items, dynamic-length, which the words do not show; it is not taken as icons of the sentence.
+known: ID1 IS GREATER THAN OR EQUAL TO ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
+known: ID1 IS >= ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
+known: ID1 IS LESS THAN OR EQUAL TO ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
+known: ID1 IS <= ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
+---
+{ identifier-1 | literal-1 }
+{ IS { [ NOT ] { GREATER THAN | LESS THAN | EQUAL TO | ">" | "<" | "=" }
+     | [ <MF: NOT> ] { GREATER THAN OR EQUAL TO | ">=" | LESS THAN OR EQUAL TO | "<=" } }
+| <MF: { IS UNEQUAL TO | IS "<>" | [ NOT ] EQUALS | [ NOT ] EXCEEDS }> }
+{ identifier-2 | literal-2 }

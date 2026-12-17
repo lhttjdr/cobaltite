@@ -1,0 +1,12 @@
+id: GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2
+page: HRLHLHPDF60D 指標名および指標データ項目を含む比較 (比較条件)
+versions: 3.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+---
+{ identifier-1 | literal-1 | arithmetic-expression-1 | index-name-1 }
+{ { IS | <OSVS: ARE> }
+  { [ NOT ] GREATER THAN | [ NOT ] LESS THAN | [ NOT ] EQUAL TO | [ NOT ] ">" | [ NOT ] "<" | [ NOT ] "="
+  | <ANS85: { GREATER THAN OR EQUAL TO | ">=" | LESS THAN OR EQUAL TO | "<=" }> }
+| <MF: { IS UNEQUAL TO | IS "<>" | EQUALS | EXCEEDS }> }
+{ identifier-2 | literal-2 | arithmetic-expression-2 | index-name-2 }

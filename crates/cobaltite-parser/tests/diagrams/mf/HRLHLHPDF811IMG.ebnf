@@ -1,0 +1,7 @@
+id: HRLHLHPDF811IMG
+page: HRLHLHPDF805 CANCEL 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+---
+CANCEL { identifier-1 | literal-1 } ...

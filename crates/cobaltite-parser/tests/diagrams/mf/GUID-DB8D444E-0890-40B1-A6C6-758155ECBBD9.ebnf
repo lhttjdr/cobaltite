@@ -1,0 +1,9 @@
+id: GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9
+page: GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 DETACH 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons of GUID-55B785D7
+note: neither DETACH nor FROM is underlined in the drawing; both are taken as required, as the statement has no other word.
+---
+DETACH { delegate-instance | method-group } FROM event-expression

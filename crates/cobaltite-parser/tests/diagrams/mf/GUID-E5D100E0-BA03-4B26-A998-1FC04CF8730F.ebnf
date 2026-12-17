@@ -1,0 +1,8 @@
+id: GUID-E5D100E0-BA03-4B26-A998-1FC04CF8730F
+page: GUID-65449310-F027-48D6-9CB8-8D77404E6194 TEST-NUMVAL-F
+versions: 6.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 ENT MF | the line of icons of GUID-65449310
+---
+FUNCTION TEST-NUMVAL-F "(" argument-1 ")"

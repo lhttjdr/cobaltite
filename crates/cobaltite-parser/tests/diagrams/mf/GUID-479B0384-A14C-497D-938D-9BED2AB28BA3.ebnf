@@ -1,0 +1,8 @@
+id: GUID-479B0384-A14C-497D-938D-9BED2AB28BA3
+page: GUID-BA1875E8-6D5D-45E6-BF76-97626BF66CA1 UVALID
+versions: 3.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of GUID-BA1875E8
+---
+FUNCTION UVALID "(" argument-1 ")"

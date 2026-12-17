@@ -1,0 +1,40 @@
+id: HRLHLHPDF604IMG
+page: HRLHLHDPF602 手続き部の見出し, format 2
+versions: 3.0-11.0
+place: procedure-division
+template: {}
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: working-storage | 01 T1 PIC X TYPEDEF. 01 T2 PIC X TYPEDEF. 01 T3 PIC X TYPEDEF.
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN3 PIC X.
+known: PROCEDURE DIVISION . | FLAG"ANS74" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING DN1 . | FLAG"ANS74" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING T1 . | FLAG"ANS74" flagged | the same words as format 1 (GUID-429DB6B2) with data-name-1, without a box
+known: PROCEDURE DIVISION . | FLAG"ANS85" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING DN1 . | FLAG"ANS85" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING T1 . | FLAG"ANS85" flagged | the same words as format 1 (GUID-429DB6B2) with data-name-1, without a box
+known: PROCEDURE DIVISION . | FLAG"COBOL370" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING DN1 . | FLAG"COBOL370" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING T1 . | FLAG"COBOL370" flagged | the same words as format 1 (GUID-429DB6B2) with data-name-1, without a box
+known: PROCEDURE DIVISION . | FLAG"OS390" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING DN1 . | FLAG"OS390" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING T1 . | FLAG"OS390" flagged | the same words as format 1 (GUID-429DB6B2) with data-name-1, without a box
+known: PROCEDURE DIVISION . | FLAG"ENTCOBOL" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING DN1 . | FLAG"ENTCOBOL" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING T1 . | FLAG"ENTCOBOL" flagged | the same words as format 1 (GUID-429DB6B2) with data-name-1, without a box
+known: PROCEDURE DIVISION . | FLAG"ISO2002" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING DN1 . | FLAG"ISO2002" flagged | format 1 (GUID-429DB6B2) takes it without a box
+known: PROCEDURE DIVISION USING T1 . | FLAG"ISO2002" flagged | the same words as format 1 (GUID-429DB6B2) with data-name-1, without a box
+known: PROCEDURE DIVISION USING BY REFERENCE DN1 . | FLAG"ISO2002" flagged | format 1 (GUID-429DB6B2) boxes BY REFERENCE and BY VALUE MF ISO2002
+known: PROCEDURE DIVISION USING BY VALUE DN2 . | FLAG"ISO2002" flagged | format 1 (GUID-429DB6B2) boxes BY REFERENCE and BY VALUE MF ISO2002
+known: PROCEDURE DIVISION USING BY VALUE T2 . | FLAG"ISO2002" flagged | format 1 (GUID-429DB6B2) boxes BY REFERENCE and BY VALUE MF ISO2002
+known: PROCEDURE DIVISION RETURNING DN3 . | FLAG"COBOL370" flagged | format 1 (GUID-429DB6B2) boxes RETURNING ENT VSC2 OSVS OS390, the rules of HRLHLHDPF602 mark it ISO2002
+known: PROCEDURE DIVISION RETURNING DN3 . | FLAG"OS390" flagged | format 1 (GUID-429DB6B2) boxes RETURNING ENT VSC2 OSVS OS390, the rules of HRLHLHDPF602 mark it ISO2002
+known: PROCEDURE DIVISION RETURNING DN3 . | FLAG"ENTCOBOL" flagged | format 1 (GUID-429DB6B2) boxes RETURNING ENT VSC2 OSVS OS390, the rules of HRLHLHDPF602 mark it ISO2002
+known: PROCEDURE DIVISION RETURNING DN3 . | FLAG"ISO2002" flagged | format 1 (GUID-429DB6B2) boxes RETURNING ENT VSC2 OSVS OS390, the rules of HRLHLHDPF602 mark it ISO2002
+---
+<MF: PROCEDURE DIVISION [ mnemonic-name ]
+  [ { USING | CHAINING }
+    { [ BY REFERENCE ] { data-name-1 [ DELIMITED [ BY SIZE ] ] | typedef-name-1 | ANY } ...
+    | BY VALUE { data-name-2 | typedef-name-2 | ANY } ... } ...
+    [ REPEATED [ integer-1 TO integer-2 ] ] ]
+  [ { GIVING | RETURNING } { data-name-3 | typedef-name-3 } ] ".">

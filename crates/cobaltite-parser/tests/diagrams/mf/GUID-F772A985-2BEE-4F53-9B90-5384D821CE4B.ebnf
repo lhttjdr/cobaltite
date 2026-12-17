@@ -1,0 +1,8 @@
+id: GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B
+page: GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 DECLARE 文
+versions: 6.0-11.0
+place: procedure
+template: {}.
+icons: MF | the line of icons of GUID-E7356F19
+---
+DECLARE { data-name } ... [ AS type-specifier ] [ "=" value-expression ]

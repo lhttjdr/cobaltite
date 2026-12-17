@@ -1,0 +1,8 @@
+id: GUID-C417ACF5-DACD-4E9C-AE71-A0A32C080DCC
+page: GUID-8FC4B55B-DEA8-44EF-8C69-CA800E9A9A87 HEX-OF
+versions: 6.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of GUID-8FC4B55B
+---
+FUNCTION HEX-OF "(" argument-1 ")"

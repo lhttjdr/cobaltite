@@ -1,0 +1,9 @@
+id: HRLHLHPDF806IMG
+page: HRLHLHPDF802 ADD 文, format 1
+versions: 5.0-11.0
+place: procedure
+template: {}.
+---
+ADD { identifier-1 | literal-1 } ... TO { identifier-2 [ ROUNDED ] } ...
+[ ON SIZE ERROR imperative-statement-1 ]
+<ANS85: [ NOT ON SIZE ERROR imperative-statement-2 ] [ END-ADD ]>

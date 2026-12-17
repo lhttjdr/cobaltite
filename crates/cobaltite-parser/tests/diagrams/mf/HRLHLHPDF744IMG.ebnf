@@ -1,0 +1,8 @@
+id: HRLHLHPDF744IMG
+page: HRLHLHPDF716 PRESENT-VALUE
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF716
+---
+FUNCTION PRESENT-VALUE "(" argument-1 { argument-2 } ... ")"

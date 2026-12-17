@@ -1,0 +1,27 @@
+id: GUID-A39F9673-A55C-4072-9436-7756E53215BA
+page: HRLHLHDPF602 手続き部の見出し, format 3
+versions: 3.0-11.0
+place: procedure-division
+template: {}
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN4 PIC X. 01 DN5 PIC X.
+icons: NET JVM | the icons before the heading of format 3 on HRLHLHDPF602
+note: BY is not underlined, so it may be left out before REFERENCE, VALUE and OUTPUT.
+known: PROCEDURE DIVISION . | FLAG"ANS74" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"ANS85" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"OS390" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING REFERENCE DN1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING BY REFERENCE DN1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING REFERENCE OPTIONAL DN1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING VALUE DN2 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING BY VALUE DN2 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+---
+PROCEDURE DIVISION
+[ { USING | GIVING }
+  { [ BY ] REFERENCE { [ OPTIONAL ] data-name-1 [ AS type-name-1 [ custom-attribute-clause ] ] } ...
+  | [ BY ] VALUE { data-name-2 [ AS type-name-1 [ custom-attribute-clause ] ] } ...
+  | [ BY ] OUTPUT { [ data-name-5 AS type-name-1 [ custom-attribute-clause ] ] } ...
+  } ... ]
+[ { GIVING | RETURNING | YIELDING } data-name-4 AS type-name-1 [ custom-attribute-clause ] ] "."

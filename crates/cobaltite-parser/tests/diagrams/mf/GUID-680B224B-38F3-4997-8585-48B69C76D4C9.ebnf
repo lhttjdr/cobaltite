@@ -1,0 +1,10 @@
+id: GUID-680B224B-38F3-4997-8585-48B69C76D4C9
+page: GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0 JSON PARSE 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons of GUID-B0078DBA
+---
+JSON PARSE identifier-1 INTO identifier-2 [ WITH DETAIL ]
+[ NAME OF { identifier-3 IS literal-1 } ... ] [ SUPPRESS { identifier-4 } ... ]
+[ ON EXCEPTION imperative-statement-1 ] [ NOT ON EXCEPTION imperative-statement-2 ] [ END-JSON ]

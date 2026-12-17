@@ -370,13 +370,33 @@ fn sequence(t: &[String], at: &mut usize, name: &str) -> Element {
 struct Sentence {
     words: Vec<String>,
     boxes: Vec<Vec<String>>,
+    /// The boxes of the other ways the diagram makes the same words: FLAG reports the words
+    /// only if each way goes through a box without its icons.
+    or: Vec<Vec<Vec<String>>>,
 }
 
 impl Sentence {
     fn then(mut self, other: &Sentence) -> Sentence {
+        let mine = self.ways();
+        let theirs = other.ways();
+        let mut ways = mine.iter().flat_map(|a| theirs.iter().map(move |b| a.iter().chain(b).cloned().collect::<Vec<_>>()));
         self.words.extend(other.words.iter().cloned());
-        self.boxes.extend(other.boxes.iter().cloned());
+        self.boxes = ways.next().unwrap_or_default();
+        self.or = ways.collect();
         self
+    }
+
+    /// Each way goes through one more box.
+    fn boxed(&mut self, icons: &[String]) {
+        self.boxes.insert(0, icons.to_vec());
+        for way in &mut self.or {
+            way.insert(0, icons.to_vec());
+        }
+    }
+
+    /// The boxes of each way the diagram makes these words.
+    fn ways(&self) -> Vec<Vec<Vec<String>>> {
+        std::iter::once(self.boxes.clone()).chain(self.or.iter().cloned()).collect()
     }
 
     fn text(&self) -> String {
@@ -418,6 +438,28 @@ fn name_for(name: &str, spec: &str) -> String {
         "interface-name" => format!("IF{n}"),
         "program-proto-type-name" => format!("PP{n}"),
         "typedef-name" => format!("T{n}"),
+        // The procedure division.
+        "argument" | "numeric-identifier" => format!("ID{n}"),
+        "arithmetic-expression" => "2 + 3".into(),
+        "object-identifier" => format!("OB{n}"),
+        "condition" | "simple-condition" => "ID1 = 1".into(),
+        "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
+        "function-name" => "CONSOLE".into(),
+        // A data item, by the rules of GUID-8DFE6307.
+        "env-name" => "ID3".into(),
+        "inline-declaration" => format!("IL{n}"),
+        "type-specifier" => format!("TS{n}"),
+        "value-expression" => "1".into(),
+        "procedure-pointer" => format!("PP{n}"),
+        // Managed code: the names of the examples of GUID-C8E7DF38.
+        "delegate-instance" => format!("DEL{n}"),
+        "method-group" => format!("METHOD SELF::MG{n}"),
+        "event-expression" => format!("ID{n}::EV{n}"),
+        "statement-block" => format!("DISPLAY \"S{n}\""),
+        "local-name" => format!("LN{n}"),
+        "expression" => "1".into(),
+        "type-name" => format!("TN{n}"),
+        "custom-attribute-clause" => format!("CUSTOM-ATTRIBUTE IS CA{n}"),
         // Entries, for the diagrams of the data division as a whole.
         "file-description-entry" => "FD FN1 LABEL RECORDS ARE STANDARD.".into(),
         "sort-merge-file-description-entry" => "SD SF1.".into(),
@@ -435,7 +477,6 @@ fn name_for(name: &str, spec: &str) -> String {
         "program-name" | "program-prototype-name" => format!("PROG{n}"),
         "comment-entry" => format!("COMMENT{n}"),
         "classname" => "C1".into(),
-        "type-specifier" => format!("TS{n}"),
         "parameter-name" => format!("PAR{n}"),
         "attribute-clause" => "ATTRIBUTE ATT1".into(),
         "user-function-name" | "function-prototype-name" => format!("F{n}"),
@@ -451,7 +492,6 @@ fn name_for(name: &str, spec: &str) -> String {
         "directive-setting" => "OSVS".into(),
         "compilation-variable-name" => format!("CV{n}"),
         "boolean-literal" => "B\"1\"".into(),
-        "arithmetic-expression" => "2 + 3".into(),
         "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
         "text" => format!("DISPLAY \"T{n}\""),
         // A line break, where a page says that what follows starts a new line (place source).
@@ -562,8 +602,8 @@ fn name_for(name: &str, spec: &str) -> String {
 /// The shortest sentence: no optional part, the first alternative, one repetition.
 fn shortest(e: &Element, spec: &str) -> Sentence {
     match e {
-        Element::Word(w) => Sentence { words: vec![w.clone()], boxes: vec![] },
-        Element::Name(n) => Sentence { words: vec![name_for(n, spec)], boxes: vec![] },
+        Element::Word(w) => Sentence { words: vec![w.clone()], boxes: vec![], or: vec![] },
+        Element::Name(n) => Sentence { words: vec![name_for(n, spec)], boxes: vec![], or: vec![] },
         Element::Sequence(items) => items.iter().fold(Sentence::default(), |s, i| s.then(&shortest(i, spec))),
         Element::Choice(_, true) => Sentence::default(),
         Element::Choice(alts, false) | Element::Some(alts) => shortest(&alts[0], spec),
@@ -571,7 +611,7 @@ fn shortest(e: &Element, spec: &str) -> Sentence {
         Element::Boxed(icons, omit, e) => {
             let mut s = shortest(e, spec);
             if s.words.is_empty() == *omit {
-                s.boxes.insert(0, icons.clone());
+                s.boxed(icons);
             }
             s
         }
@@ -581,16 +621,18 @@ fn shortest(e: &Element, spec: &str) -> Sentence {
 /// Sentences which together take each alternative, optional part and repetition, each with
 /// the shortest of the rest. The first is the shortest. Always the same, in the same order.
 fn sentences(e: &Element, spec: &str) -> Vec<Sentence> {
-    let mut out = match e {
+    let out = match e {
         Element::Word(_) | Element::Name(_) => vec![shortest(e, spec)],
         Element::Sequence(items) => {
-            let short: Vec<Sentence> = items.iter().map(|i| shortest(i, spec)).collect();
+            // The first sentence of each item is its shortest, with each way to its words.
+            let each: Vec<Vec<Sentence>> = items.iter().map(|i| sentences(i, spec)).collect();
+            let short: Vec<Sentence> = each.iter().map(|v| v[0].clone()).collect();
             let mut out = vec![short.iter().fold(Sentence::default(), |s, i| s.then(i))];
-            for (k, item) in items.iter().enumerate() {
-                for variant in sentences(item, spec).into_iter().skip(1) {
+            for (k, variants) in each.iter().enumerate() {
+                for variant in variants.iter().skip(1) {
                     let mut s = Sentence::default();
                     for (j, sh) in short.iter().enumerate() {
-                        s = s.then(if j == k { &variant } else { sh });
+                        s = s.then(if j == k { variant } else { sh });
                     }
                     out.push(s);
                 }
@@ -622,7 +664,7 @@ fn sentences(e: &Element, spec: &str) -> Vec<Sentence> {
             let last = out.last().cloned().unwrap_or_default();
             let mut twice = one.then(&last);
             if !icons.is_empty() {
-                twice.boxes.insert(0, icons.clone());
+                twice.boxed(icons);
             }
             out.push(twice);
             out
@@ -633,19 +675,27 @@ fn sentences(e: &Element, spec: &str) -> Vec<Sentence> {
                 // A sentence goes through a box if it has words of it; around brackets, if it
                 // leaves the part out.
                 if s.words.is_empty() == *omit {
-                    s.boxes.insert(0, icons.clone());
+                    s.boxed(icons);
                 }
                 s
             })
             .collect(),
     };
-    let mut seen = Vec::new();
-    out.retain(|s| {
-        let new = !seen.contains(&s.words);
-        seen.push(s.words.clone());
-        new
-    });
-    out
+    // The same words once, with the boxes of each way to them.
+    let mut kept: Vec<Sentence> = Vec::new();
+    for s in out {
+        match kept.iter_mut().find(|k| k.words == s.words) {
+            Some(k) => {
+                for way in s.ways() {
+                    if !k.ways().contains(&way) {
+                        k.or.push(way);
+                    }
+                }
+            }
+            None => kept.push(s),
+        }
+    }
+    kept
 }
 
 /// Whether the diagram can make these words: the ends at which it can stop from `at`.
@@ -755,17 +805,18 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
     format!(
         "{flag}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
          SOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n{special}INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         {fc}\n{select}\n{data}\nPROCEDURE DIVISION.\nPN1.\n{proc}\nSTOP RUN.\n",
+         {fc}\n{select}\n{data}\n{header}\nPN1.\n{proc}\nSTOP RUN.\n",
         select = spec.select,
         special = section("SPECIAL-NAMES.", "special-names"),
         fc = slot("file-control"),
         proc = slot("procedure"),
+        header = Some(slot("procedure-division")).filter(|h| !h.is_empty()).unwrap_or_else(|| "PROCEDURE DIVISION.".into()),
     )
 }
 
 /// Where a sentence can go (`place` and `also` of the head).
 const PLACES: &[&str] =
-    &["source", "special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
+    &["source", "special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure-division", "procedure"];
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
     let d = Some(Dialect::from_name(dialect).unwrap());
@@ -859,7 +910,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     let text = s.text();
     let mut out = Vec::new();
     let page_icons = (!spec.icons.is_empty()).then(|| spec.icons.clone());
-    let boxes: Vec<&Vec<String>> = page_icons.iter().chain(&s.boxes).collect();
+    let ways = s.ways();
     // The levels of this version take it.
     let levels = levels(spec);
     for level in &levels {
@@ -882,7 +933,8 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     }
     // FLAG reports what goes through a box with none of its icons.
     for (flag, has) in FLAGS {
-        let expected = boxes.iter().any(|b| !b.iter().any(|i| has.contains(&i.as_str())));
+        let lacks = |b: &Vec<String>| !b.iter().any(|i| has.contains(&i.as_str()));
+        let expected = ways.iter().all(|way| page_icons.iter().chain(way).any(lacks));
         let source = program(spec, &text, Some(flag));
         let r = parse(&source, "MF");
         // What FLAG says of what `also` adds, the names which the sentence uses, is not of the
@@ -990,9 +1042,13 @@ fn sentences_cover_each_part() {
     assert_eq!(texts("{| A | B |}"), ["A", "B", "A B", "B A"]);
     let boxes = sentences(&spec("A [ <OSVS VSC2: B> ]"), "t");
     assert_eq!(boxes[1].boxes, [vec!["OSVS".to_string(), "VSC2".to_string()]]);
+    // The same words in two boxes: each way is kept.
+    let both = sentences(&spec("A { <MF: B> | <ANS85: B> }"), "t");
+    assert_eq!(both.len(), 1);
+    assert_eq!(both[0].ways(), [vec![vec!["MF".to_string()]], vec![vec!["ANS85".to_string()]]]);
     let d = spec("A [ B ] C ...");
     for (words, made) in [("A C", true), ("A B C C", true), ("A B", false), ("C", false)] {
-        let s = Sentence { words: words.split(' ').map(String::from).collect(), boxes: vec![] };
+        let s = Sentence { words: words.split(' ').map(String::from).collect(), boxes: vec![], or: vec![] };
         assert_eq!(makes(&d, &s, "t"), made, "{words}");
     }
 }

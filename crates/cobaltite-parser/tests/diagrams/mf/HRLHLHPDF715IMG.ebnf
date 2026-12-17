@@ -1,0 +1,8 @@
+id: HRLHLHPDF715IMG
+page: HRLHLHPDF70H EXP10
+versions: 6.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 ENT MF | the line of icons of HRLHLHPDF70H
+---
+FUNCTION EXP10 "(" argument-1 ")"

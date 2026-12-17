@@ -1,0 +1,8 @@
+id: HRLHLHPDF756IMG
+page: HRLHLHPDF71I VARIANCE
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF71I
+---
+FUNCTION VARIANCE "(" { argument-1 } ... ")"

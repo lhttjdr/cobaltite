@@ -1,0 +1,8 @@
+id: HRLHLHPDF624IMG
+page: HRLHLHPDF60M INSTANCE OF 条件
+versions: 3.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+icons: MF | the line of icons of HRLHLHPDF60M
+---
+object-identifier-1 IS INSTANCE OF { [ FACTORY OF ] class-name-1 [ ONLY ] | interface-name-1 }

@@ -3490,7 +3490,10 @@ def procedureDivision =
     end
 
     where def returning =
-        ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
+        # [MF] RETURNING is boxed ENT, VSC2, OSVS and OS390 in format 1 (GUID-429DB6B2), its rules
+        # are marked ISO2002, MF, NET and JVM (HRLHLHDPF602 of Enterprise Developer 11.0).
+        ( %except(ICONENT ICONVSC2 ICONOSVS ICONOS390 ICONISO2002 ICONMF ICONNET ICONJVM) RETURNING
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
         | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
         )
@@ -4306,7 +4309,8 @@ end
 # DAY-OF-WEEK of the standard of 1985 (HRLHLHPDF801 of Enterprise Developer 11.0).
 def acceptFromMnemonic = %except(STDNUC2)
     identifier_format2
-    FROM mnemonicName
+    # [MF] FROM CRT is of format 5, not a mnemonic name (the rules of HRLHLHPDF801).
+    FROM (%not (%only(MF) CRT)) mnemonicName
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
     # FROM CRT followed by the phrases of acceptScreenFormat.
     (%not (AT | LINE | COL | COLUMN | COLUMNS | POSITION | MODE | WITH | screenEntryPhrase))
@@ -4348,7 +4352,8 @@ def acceptScreenFormat =
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
     [ %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FROM CRT ]
-    [ modeIsBlockPhrase ]
+    # [MF] MODE IS BLOCK is of format 5, Micro Focus (HRLHLHPDF805IMG).
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ ]
     # [MF] HRLHLHPDF801: the phrases after the identifier in any order.
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
@@ -5997,8 +6002,8 @@ end
 # [MF managed COBOL] For all elements of a collection.
 def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
-    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
-    | VALUE dataName [AS typeName]
+    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
+    | VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
     | dataName [AS typeName]
     | %only(MF) 'AUTO' dataName                                  # Enterprise Developer 9.0 (GUID-0A827FF0)
     )
@@ -6044,7 +6049,8 @@ def varying =
     
     # Micro Focus: BY is needed, values are not expressions, and UNTIL EXIT is a
     # format of its own (GUID-FF194F09 of Visual COBOL 8.0).
-    (%except(STDNUC2) VARYING) (identifier) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
+    # [MF] Before AS, an inline declaration, boxed MF (GUID-1C3D56C7), not an object view.
+    (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
         (until: UNTIL (condition | %except(IBM<6.4 ISO<2023) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
@@ -8232,10 +8238,11 @@ private def verbPhrase =
     ( 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
-    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
+    # [MF] The type and the value can both be left out (GUID-F772A985).
+    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
-    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC'))       # END-SYNC can be left out after ON.
+    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC') | dataName (%at verb))   # ON and END-SYNC may both be left out (GUID-B920BABB); a statement after the name, unlike the clause SYNC or a name such as SYNC2-1
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM

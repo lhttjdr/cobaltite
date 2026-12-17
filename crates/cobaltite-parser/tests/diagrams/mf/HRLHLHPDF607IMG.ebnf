@@ -1,0 +1,20 @@
+id: HRLHLHPDF607IMG
+page: HRLHLHPDF60F USAGE PROCEDURE-POINTER を用いたデータ項目を含む比較 (比較条件)
+versions: 5.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+icons: MF COB370 | the line of icons of HRLHLHPDF60F
+note: the diagram of this page names object identifiers, as that of HRLHLHPDF60G.
+known: OB1 IS EQUAL TO OB2 | FLAG"ANS74" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS EQUAL TO OB2 | FLAG"ANS85" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS EQUAL TO OB2 | FLAG"ISO2002" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS NOT EQUAL TO OB2 | FLAG"ANS74" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS NOT EQUAL TO OB2 | FLAG"ANS85" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS NOT EQUAL TO OB2 | FLAG"ISO2002" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS = OB2 | FLAG"ANS74" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS = OB2 | FLAG"ANS85" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+known: OB1 IS = OB2 | FLAG"ISO2002" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+---
+{ object-identifier-1 | NULL }
+{ IS [ NOT ] { EQUAL TO | "=" } | <MF: { IS UNEQUAL TO | IS "<>" | [ NOT ] EQUALS }> }
+{ object-identifier-2 | NULL }

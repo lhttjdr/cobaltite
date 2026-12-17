@@ -1,0 +1,9 @@
+id: GUID-1822C6C6-89A6-4365-8BE9-89A16ED46E40
+page: GUID-0F1A0721-A0A6-4ECA-90A5-A94592F88A84 TEST-DATE-YYYYMMDD
+versions: 7.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 MF | the line of icons of GUID-0F1A0721
+note: the diagram boxes it all, MF ISO2002, as the line of icons.
+---
+FUNCTION TEST-DATE-YYYYMMDD "(" argument-1 ")"

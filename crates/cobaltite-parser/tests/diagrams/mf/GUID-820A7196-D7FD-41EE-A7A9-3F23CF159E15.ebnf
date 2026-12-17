@@ -1,0 +1,8 @@
+id: GUID-820A7196-D7FD-41EE-A7A9-3F23CF159E15
+page: GUID-E7A9FEE0-95A9-47AF-99E1-753B3C2F0552 UWIDTH
+versions: 3.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of GUID-E7A9FEE0
+---
+FUNCTION UWIDTH "(" argument-1 argument-2 ")"

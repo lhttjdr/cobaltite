@@ -1,0 +1,8 @@
+id: HRLHLHPDF741IMG
+page: HRLHLHPDF713 ORD-MAX
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF713
+---
+FUNCTION ORD-MAX "(" { argument-1 } ... ")"
