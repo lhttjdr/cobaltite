@@ -2620,13 +2620,30 @@ final class Cobol {
             }
         }
 
-        /** "doesNotUnderstand" of a class, which is called without the arguments. */
+        /** "doesNotUnderstand" of a class, which is called without the arguments, for this message to this object. */
         static final class NotUnderstood {
             final Object method;
+            final Instance object;
+            final String message;
 
-            NotUnderstood(Object method) {
+            NotUnderstood(Object method, Instance object, String message) {
                 this.method = method;
+                this.object = object;
+                this.message = message;
             }
+        }
+
+        /** For "whatdidntIUnderstand": each "doesNotUnderstand" which Base sent and which still runs, the last first. */
+        private static final java.util.ArrayDeque<NotUnderstood> RUNNING = new java.util.ArrayDeque<>();
+
+        /** "doesNotUnderstand" which Base sent begins to run. */
+        static void understanding(NotUnderstood running) {
+            RUNNING.push(running);
+        }
+
+        /** It came back. */
+        static void understood() {
+            RUNNING.pop();
         }
 
         /** What is after RETURNING of INVOKE, as far as the methods of the class library ask for it. */
@@ -6137,7 +6154,7 @@ final class Cobol {
                         + " does not understand, with " + given
                         + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
             }
-            return new NotUnderstood(entered(object, own));
+            return new NotUnderstood(entered(object, own), object, name);
         }
 
         /** An instance method has the class object of SELF in SELFCLASS, which is made for it. */
@@ -6334,6 +6351,19 @@ final class Cobol {
                 case "Name":
                     noArguments(method, arguments);
                     return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                // The message for which Base sent "doesNotUnderstand" to a method which still runs, as `not_understood`
+                // of the class library in cobaltite-runtime (clbase25).
+                case "whatdidntIUnderstand": {
+                    noArguments(method, arguments);
+                    NotUnderstood running = RUNNING.peek();
+                    if (running == null || running.object != object) {
+                        throw fail("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)");
+                    }
+                    if (running.message.codePoints().anyMatch(Character::isUpperCase)) {
+                        throw fail("not supported: \"whatdidntIUnderstand\" for \"" + running.message + "\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item");
+                    }
+                    return giveObject(method, gives, given, newCharacters(bytesOf(running.message), false));
+                }
                 // "Return the classname of this instance" (clbase06), as a CharacterArray.
                 case "className":
                     if (isClass) {

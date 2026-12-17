@@ -526,6 +526,46 @@ fn micro_focus_arguments_nil_and_initialize() {
 }
 
 #[test]
+fn micro_focus_what_was_not_understood() {
+    // "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
+    // should only be called for a user defined exception handler for the doesnotunderstand message
+    // otherwise, you may get unpredictable results" (clbase25 of Server Express 2.0 and 4.0 SP2).
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Other OBJECT REFERENCE.\n".to_string(),
+        mf_method("set", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "SET Other TO L"),
+        // That of another object, which runs within it, does not change what it gets.
+        mf_method(
+            "doesNotUnderstand",
+            "LOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.",
+            "",
+            "IF Other NOT = NULL INVOKE Other \"sing\" END-IF\nINVOKE SELF \"whatdidntIUnderstand\" RETURNING S\nINVOKE S \"display\"\nDISPLAY \" not understood\"",
+        ),
+        mf_method("ask", "LOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.", "", "INVOKE SELF \"whatdidntIUnderstand\" RETURNING S"),
+    ];
+    let class = mf_class("Account INHERITS FROM Base", "", "", &object.concat());
+    let data = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 M PIC X(10).";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\nINVOKE A \"fly\"\nMOVE \"swim\" TO M\nINVOKE A M\nINVOKE A \"set\" USING B\nINVOKE A \"hop\"";
+    assert_eq!(mf_run(data, statements, &class), "fly not understood\nswim not understood\nsing not understood\nhop not understood\n");
+    // +F folds the name of a method in a literal to lower case (optrbl of Server Express 4.0 SP2);
+    // whether it folds that in an item, no page tells.
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nMOVE \"Swim\" TO M\nINVOKE A M", &class),
+        "not supported: \"whatdidntIUnderstand\" for \"Swim\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item"
+    );
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"ask\"", &class),
+        "\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)"
+    );
+    // So the message is not what it gets, and with parameters or RETURNING no page tells what it gets.
+    let taking = mf_method("doesNotUnderstand", "LINKAGE SECTION.\n01 L PIC X(10).", " USING L", "DISPLAY L");
+    let taking = mf_class("Account INHERITS FROM Base", "", "", &taking);
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"fly\"", &taking),
+        "not supported: \"doesNotUnderstand\" of account with parameters or RETURNING, as the manual does not tell what it gets"
+    );
+}
+
+#[test]
 fn micro_focus_class_without_base() {
     // "The "new" method for creating new instances is part of the metaclass, Behavior, and is
     // always available, but you will have to implement your own method for destroying unwanted

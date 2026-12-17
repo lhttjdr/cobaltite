@@ -541,7 +541,13 @@ impl<'a> Machine<'a> {
         if let Returning::Item(to) = &invoke.returning {
             return wrong(format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name));
         }
-        self.enter_by_name(own, object, invoke, &[])
+        // It can ask for the message with "whatdidntIUnderstand" (clbase25).
+        self.not_understood.push((self.callers.len() + 1, object, name.to_string()));
+        let entered = self.enter_by_name(own, object, invoke, &[]);
+        if entered.is_err() {
+            self.not_understood.pop();
+        }
+        entered
     }
 
     /// [MF] Executes the PROCEDURE DIVISION of a class, after which the INVOKE is executed again.
@@ -852,6 +858,15 @@ impl<'a> Machine<'a> {
                 }
                 let name = self.name_for_people(method, class)?;
                 self.write_out(format!("an instance of the class {name}").as_bytes())?;
+            }
+            // The message for which Base sent "doesNotUnderstand" to a method which still runs, see
+            // `not_understood` of the class library in cobaltite-runtime.
+            "whatdidntIUnderstand" => {
+                no_arguments(method)?;
+                let running = self.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.as_str());
+                let message = cobaltite_runtime::objects::not_understood(running).map_err(Problem::Text)?;
+                let made = self.new_characters(message.into_bytes());
+                self.give_object(method, invoke, Some(made))?;
             }
             // "Report an error for this instance using ErrNumber, and a collection of text
             // strings" (clbase1n), and "raiseException", which "is implemented in the Base

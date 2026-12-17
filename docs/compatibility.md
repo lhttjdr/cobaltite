@@ -1396,7 +1396,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   class and those it inherits from, then for a class object in Behavior, then in Base. If none has
   it, Base sends "doesNotUnderstand" back to the object (11.3.1): a method of that name which a class
   has of its own is executed if it has no parameters and no `RETURNING`, and the program goes on
-  after the `INVOKE`; without one the run ends.
+  after the `INVOKE`; without one the run ends. It gets the message from "whatdidntIUnderstand" of
+  Base, "Return the message this object did not understand. This should only be called for a user
+  defined exception handler for the doesnotunderstand message otherwise, you may get unpredictable
+  results" (clbase25 of Server Express 2.0 and 4.0 SP2): a CharacterArray with the message, for
+  the innermost such method which still runs, if the object is the same; otherwise the run ends.
+  +F folds the name in a literal to lower case; whether it folds that in an item, no page tells,
+  so a message with upper case letters is refused (test `micro_focus_what_was_not_understood`,
+  and `oo-not-understood-mf` compiled and in Java).
 - `NIL`, "an object reference referencing a nil object", which the Checker inserts into each program
   (11.7): it is null, as "An object handle with value x"0000" always refers to the NilObject" (14.2.1).
   It is no reserved word in Visual COBOL (HRLHLHARES01U005), so an item of that name is used instead.
@@ -1672,7 +1679,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the WORKING-STORAGE of its objects and class object, as it "adds methods" and its
   Object-Storage Section is empty; `CALL` of it with `USING` or `RETURNING`; messages to the
   extension itself; and a method which a class has more than once with its extensions, as the
-  manual does not tell which one is executed.
+  manual does not tell which one is executed (checked: 17.3 of lrooxt of Object COBOL 4.1, opmfdi
+  of Server Express 4.0 SP2, HRLHLHOOXT03 of Visual COBOL 11.0, and the web: an extension "adds
+  methods", with the effect "as if you had changed and recompiled class A", and no page tells what
+  a class with two methods of one name does).
 - The `PROCEDURE DIVISION` of a class, which holds "class initialization code", in sentences
   before the methods (11.4.1): "it is only ever executed once during an application run", and "a
   class is guaranteed to be loaded and initialized by the time it receives its first message"
@@ -1723,7 +1733,8 @@ These are refused:
   back for the NilObject, and the methods of Base and Behavior, of which the reference does not
   tell what the NilObject does with them.
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
-  `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
+  `RETURNING`, as the manual does not tell what it gets (the message it gets from
+  "whatdidntIUnderstand", clbase25); and a message which an object of a class
   without Base has no method for.
 - The other methods of Base and Behavior:
   `className`, `description` and `display` for a class object,

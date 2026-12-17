@@ -544,6 +544,24 @@ pub const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
+/// should only be called for a user defined exception handler for the doesnotunderstand message
+/// otherwise, you may get unpredictable results" (clbase25 of Server Express 2.0 and 4.0 SP2), as
+/// a CharacterArray. `running` is the message for which Base sent "doesNotUnderstand" to a method
+/// which still runs, the innermost one, if that was sent to the same object. +F, the default and
+/// the only one here, folds "method names invoked by the program being compiled to lower case"
+/// (optrbl of Server Express 4.0 SP2), which is what a literal gives; whether it folds the name
+/// in an item, no page tells, which matters only for one with upper case letters.
+pub fn not_understood(running: Option<&str>) -> Result<String, String> {
+    let Some(message) = running else {
+        return Err("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)".into());
+    };
+    if message.chars().any(|c| c.is_uppercase()) {
+        return Err(format!("not supported: \"whatdidntIUnderstand\" for {message:?}, which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item"));
+    }
+    Ok(message.to_string())
+}
+
 /// [MF] Where a message goes which an object of `class_name` does not understand and which none of
 /// the classes it inherits from has: to its `delegate`, an object which "acts as the delegate for
 /// this object if the message is not understood" (clbase1x of Server Express 2.0 and 4.0 SP2), as
