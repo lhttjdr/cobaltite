@@ -17,6 +17,7 @@ use cobaltite_runtime::{statements, Kind};
 
 use crate::{Frame, Machine, Problem, Result1};
 
+pub(crate) mod asking;
 pub(crate) mod iterating;
 pub(crate) mod sorted;
 use cobaltite_runtime::objects::*;
@@ -247,6 +248,8 @@ impl<'a> Machine<'a> {
         if let Some(then) = self.iterate_again(invoke)? {
             return Ok(then);
         }
+        // [MF] A method which the class library asked came back.
+        self.ask_again(invoke)?;
         let name = match &invoke.method {
             Some(o) => {
                 let bytes = self.characters(o, 1)?;
@@ -257,7 +260,8 @@ impl<'a> Machine<'a> {
             None => None,
         };
         if let (Some(arguments), Some(name)) = (&invoke.cobol, &name) {
-            return self.invoke_by_name(invoke, arguments, name);
+            let done = self.invoke_by_name(invoke, arguments, name);
+            return self.asked(invoke, done);
         }
         // Before anything is changed, also by the method.
         let values = invoke.arguments.iter().map(|a| Ok(self.memory[self.range(&a.place)?].to_vec())).collect::<Result1<Vec<_>>>()?;
@@ -1978,6 +1982,10 @@ impl<'a> Objects for Machine<'a> {
         self.objects.len()
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Machine::object_for_people(self, object)
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
         let Some(class) = self.objects[object].class else { return Ok(None) };
         let classes = self.hierarchy(class)?;
@@ -2055,6 +2063,10 @@ impl Objects for Call<'_, '_, '_> {
         Objects::own_method(&*self.m, object, name)
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Machine::object_for_people(&*self.m, object)
+    }
+
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
     }
@@ -2117,6 +2129,10 @@ impl Host for Call<'_, '_, '_> {
 
     fn has_dependents(&self, object: usize) -> bool {
         self.m.dependents.has_any(object)
+    }
+
+    fn ask(&self, ask: Ask) -> Result1<Answered> {
+        self.m.answer_to(self.invoke, ask)
     }
 
     fn returning(&self) -> Option<Given> {

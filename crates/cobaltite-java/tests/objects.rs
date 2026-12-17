@@ -158,6 +158,7 @@ fn callbacks() {
 #[test]
 fn sorted_collection() {
     check("oo-sorted", fixture("oo-sorted-mf"));
+    check("oo-dictkeys", fixture("oo-dictkeys-mf"));
 }
 
 /// The methods of the sequenced collections which look for elements: "firstIndexOf",
