@@ -583,7 +583,7 @@ impl Translator<'_> {
             _ => false,
         };
         // That is a size error, which ends the program, except with ON SIZE ERROR.
-        if limits && self.ir.rules.ignores_division_by_zero && !self.is_checked {
+        if limits && self.ir.rules.ignores_division_by_zero() && !self.is_checked {
             return self.no(format!("{} with the subscript ALL, which can have more than {most} digits, without ON SIZE ERROR", function_name(call.function)));
         }
         let largest_of = |max: u128| if limits { max.min(limit - 1) } else { max };

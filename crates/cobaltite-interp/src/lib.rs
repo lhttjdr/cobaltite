@@ -1299,7 +1299,7 @@ impl<'a> Machine<'a> {
         }
         match result {
             Ok(x) => Ok(Some(x)),
-            Err(Problem::Fault(fault)) if statements::is_size_error(fault, checked, self.rules().ignores_division_by_zero) => {
+            Err(Problem::Fault(fault)) if statements::is_size_error(fault, checked, self.rules().ignores_division_by_zero()) => {
                 self.raise(match fault {
                     Fault::DivisionByZero => Exception::DivisionByZero,
                     _ => Exception::Unknown("a size error for which there is no result"),

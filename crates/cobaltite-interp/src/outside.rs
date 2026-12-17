@@ -81,7 +81,7 @@ impl Machine<'_> {
         Ok(())
     }
 
-    fn all_arguments(&self) -> Result1<&[String]> {
+    pub(crate) fn all_arguments(&self) -> Result1<&[String]> {
         match &self.described {
             None => Ok(&self.arguments),
             Some(d) => d.description().arguments.as_deref().ok_or_else(|| {

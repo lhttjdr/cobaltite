@@ -105,8 +105,14 @@ fn size_errors() {
 /// The content of a file which is written with records of 3 and 6 bytes, and
 /// what is read from it again.
 fn written(name: &str, description: &str) -> (Vec<u8>, String) {
+    written_with("", name, description)
+}
+
+/// The same after a line with `$SET` if there are `options`.
+fn written_with(options: &str, name: &str, description: &str) -> (Vec<u8>, String) {
     let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-{name}", std::process::id()));
-    let source = format!(
+    let set = if options.is_empty() { String::new() } else { format!("$SET {options}\n") };
+    let source = set + &format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '{}' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F {description}.\n\
          01 A PIC X(3).\n01 B PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
@@ -131,13 +137,33 @@ fn lengths_of_records() {
         assert_eq!((content.len(), &content[..9]), (12, &b"UVWXYZABC"[..]), "{clause}");
         assert!(read.starts_with("00UVWXYZ\n00ABC"), "{clause}: {read}");
     }
-    for (i, clause) in ["RECORD VARYING FROM 3 TO 6", "RECORD VARYING", "RECORDING MODE V"].iter().enumerate() {
-        let (content, read) = written(&format!("varying-{i}"), clause);
+    // RECMODE"V" (HRCDRHCDIR5H): all are variable, unless RECORDING MODE F says otherwise.
+    let (content, _) = written_with("RECMODE\"V\"", "fixed-v", "RECORDING MODE F");
+    assert_eq!(content.len(), 12);
+    let all = [("", "RECORD VARYING FROM 3 TO 6"), ("", "RECORD VARYING"), ("", "RECORDING MODE V"), ("RECMODE\"V\"", ""), ("RECMODE\"RMCOBOL\"", "")];
+    for (i, (set, clause)) in all.iter().enumerate() {
+        let (content, read) = written_with(set, &format!("varying-{i}"), clause);
         assert_eq!(content[..4], [0x30, 0x7E, 0, 0], "{clause}");
         assert_eq!(content[54..62], [0, 0, 0, 6, 0, 0, 0, 3], "{clause}");
         assert_eq!(&content[128..], b"\x40\x06UVWXYZ\x40\x03ABC   ", "{clause}");
         assert_eq!(read, "00UVWXYZ\n00ABC   \n10\n", "{clause}");
     }
+    // RECMODE"RMCOBOL": a range in RECORD CONTAINS makes records of the same length variable, not with "OSVS".
+    let one = |set: &str| {
+        let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-range", std::process::id()));
+        let source = format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD F RECORD CONTAINS 2 TO 4 CHARACTERS.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABCD' TO R WRITE R CLOSE F STOP RUN.\n",
+            path.display()
+        );
+        run(&lowered_source(&source).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+        let content = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        content
+    };
+    assert_eq!(one("RECMODE\"OSVS\""), b"ABCD");
+    assert_eq!(&one("RECMODE\"RMCOBOL\"")[128..], b"\x40\x04ABCD  ");
 }
 
 /// As seen in the vendor's forum, and the positive COMP-5 as in an example of the manual: see
@@ -749,6 +775,9 @@ fn call_names_cut() {
     // without CASE.
     assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    CALL \"abcdefgh\"").unwrap(), "CALLED\n");
     assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    MOVE \"abcdefgh\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
+    // FOLD-CALL-NAME"LOWER": all of them in lower case, PROGRAM-ID as well.
+    assert_eq!(run("FOLDCALLNAME\"LOWER\"", short, "    CALL \"AbcdefGH\"").unwrap(), "CALLED\n");
+    assert_eq!(run("FOLD-CALL-NAME\"LOWER\"", short, "    MOVE \"ABCDEFGH\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
 }
 
 /// ZEROLENGTHFALSE (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between
@@ -2051,6 +2080,80 @@ fn display_at() {
     assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
 }
 
+/// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, as it is.
+#[test]
+fn default_byte() {
+    let data = "01 R.\n    03 X PIC X(2).\n    03 N PIC 9(2) COMP.\n    03 V PIC X VALUE 'v'.\n01 I PIC X(2) VALUE 'ii'.\n\
+                01 T.\n    03 C PIC X OCCURS 2 INDEXED BY K.\n01 S REDEFINES T PIC X(2).";
+    let procedure = "    DISPLAY \"[\" R \"]\" I \"[\" S \"]\"\n    SET K UP BY 0.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("DEFAULTBYTE\"65\""), "[AAAv]ii[AA]\n");
+    assert_eq!(run("DEFAULTBYTE\"0\""), "[\0\0\0v]ii[\0\0]\n");
+    assert_eq!(run("DEFAULTBYTE\"32\""), "[   v]ii[  ]\n");
+}
+
+/// CHECKDIV"ACOS" (HRCDRHCDIR1U): by zero the quotient and the remainder of DIVIDE get the dividend. ON SIZE ERROR
+/// still comes first, and other divisions are refused, as the page does not tell what they give.
+#[test]
+fn division_by_zero_of_acos() {
+    let data = "01 A PIC 9(3) VALUE 125.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n01 Q PIC 9(3).\n01 R PIC 9(3).\n01 B PIC 9(3) VALUE 7.";
+    let procedure = "    DIVIDE A BY Z GIVING Q REMAINDER R\n    DISPLAY Q \" \" R\n    DIVIDE Z INTO A GIVING Q ROUNDED\n    DISPLAY Q\n\
+                     \x20   DIVIDE Z INTO B\n    DISPLAY B\n    DIVIDE T INTO B\n    DISPLAY B\n\
+                     \x20   DIVIDE Z INTO A GIVING Q\n      ON SIZE ERROR DISPLAY \"SE\" END-DIVIDE\n    DISPLAY Q\n    COMPUTE Q = A / 5\n    DISPLAY Q.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("CHECKDIV\"ACOS\""), "125 125\n125\n007\n003\nSE\n125\n025\n");
+    let e = lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: a division outside DIVIDE without ON SIZE ERROR with CHECKDIV\"ACOS\"")), "{e:?}");
+    assert!(lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T ON SIZE ERROR CONTINUE END-COMPUTE."), SourceFormat::FIXED, None).is_ok());
+}
+
+/// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F, HRRTRHRTCF05): the first program gets the command line as its parameter,
+/// the length in two bytes and then the text.
+#[test]
+fn command_line_linkage() {
+    let source = |set: &str, linkage: &str, procedure: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{procedure}\n    STOP RUN.");
+        format!("      $SET {set}\n") + &lines(&text)
+    };
+    let run_with = |source: &str, toml: Option<&str>, arguments: &[&str]| {
+        let programs = lowered_as(source, SourceFormat::FIXED, None).unwrap();
+        let description = toml.map(|t| cobaltite_interp::description::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap());
+        let mut described = description.map(cobaltite_interp::Described::new);
+        let mut out = Vec::new();
+        let world = cobaltite_interp::World {
+            input: &mut std::io::empty(),
+            out: &mut out,
+            errors: &mut Vec::new(),
+            now: &cobaltite_interp::now,
+            switches: Vec::new(),
+            arguments: arguments.iter().map(|a| a.to_string()).collect(),
+            debugging: false,
+            mcs: None,
+            described: described.as_mut(),
+            terminal: None,
+        };
+        match cobaltite_interp::run_in(&programs, world) {
+            Ok(_) => String::from_utf8(out).unwrap(),
+            Err(Failure::Program { text, .. } | Failure::Input(text)) => text,
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let p = "01 P.\n    03 P-LEN PIC 9(4) COMP.\n    03 P-TEXT PIC X(256).";
+    let show = " USING P.\n    DISPLAY P-LEN \"[\" P-TEXT(1:P-LEN) \"]\"";
+    let linked = source("COMMAND-LINE-LINKAGE", p, show);
+    assert_eq!(run_with(&linked, None, &["one", "two 2"]), "0009[one two 2]\n");
+    assert_eq!(run_with(&linked, Some("arguments = [\"x\"]"), &[]), "0001[x]\n");
+    // The same without a parameter, and as the parameter would be after NOCOMMAND-LINE-LINKAGE.
+    assert_eq!(run_with(&source("COMMAND-LINE-LINKAGE", p, ".\n    DISPLAY \"none\""), None, &["one"]), "none\n");
+    let unlinked = source("COMMAND-LINE-LINKAGE NOCOMMAND-LINE-LINKAGE", p, show);
+    assert_eq!(run_with(&unlinked, Some("parm = \"A\""), &[]), "0001[A]\n");
+    let given = run_with(&linked, Some("parm = \"A\""), &[]);
+    assert_eq!(given, "T gets the command line with COMMAND-LINE-LINKAGE, so the description of the input has no `parm` or `parameters`");
+    let two = source("COMMAND-LINE-LINKAGE", &format!("{p}\n01 Q PIC X."), " USING P Q.\n    DISPLAY Q");
+    assert_eq!(run_with(&two, None, &[]), "T gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not 2");
+}
+
 /// An XD of the XML syntax has no TYPEDEF, EXTERNAL, THREAD-LOCAL, VALUE or ANY LENGTH
 /// (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
 #[test]
@@ -2071,4 +2174,28 @@ fn an_xd_has_not_all_clauses() {
     }
     // The VALUE of the WORKING-STORAGE is not in the XD.
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
+}
+
+/// DECLARE"1" (GUID-7A717371, GUID-E7356F19): an item of DECLARE is in the LOCAL-STORAGE SECTION and keeps what it has
+/// from one PERFORM of its section to the next. With DECLARE"2", the default, it is allocated anew, so what it has
+/// then is undefined.
+#[test]
+fn declare_directive() {
+    let procedure = "M SECTION.\n    PERFORM S\n    PERFORM S\n    STOP RUN.\nS SECTION.\n    DECLARE X AS BINARY-LONG\n    \
+                     ADD 1 TO N\n    IF N = 2\n        DISPLAY X\n    END-IF\n    MOVE 7 TO X.";
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n{procedure}"))
+    };
+    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
+    assert_eq!(run("DECLARE\"1\""), "+0000000007\n");
+    assert_ne!(run(""), "+0000000007\n");
+    assert_eq!(run("DECLARE\"1\" DECLARE\"2\""), run(""));
+    let parameterized = "M SECTION.\n    PERFORM P(1)\n    STOP RUN.\nP SECTION (A AS BINARY-LONG).\n    DECLARE X AS BINARY-LONG = A\n    DISPLAY X.";
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let with = |set: &str| format!("      $SET {set}\n") + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n{parameterized}"));
+    let errors = lowered_as(&with("DECLARE\"1\""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
+    assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
 }

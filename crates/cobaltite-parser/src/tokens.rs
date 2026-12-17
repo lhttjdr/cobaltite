@@ -5,7 +5,7 @@ use std::path::Path;
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SqlComments,
+    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments,
 };
 use cobaltite_cobol::{column_rule, CobolProject};
 use cobaltite_core::data::ColumnRule;
@@ -47,13 +47,16 @@ pub fn cobol_tokens(
         None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
     };
     input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file))));
+    // What some characters are, as the directives say.
+    let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
+    let read = SourceCharacters::new(Box::new(input_stack), characters.clone());
 
     // Compiler directives, source format and source listing statements.
     let directives =
-        CompilerDirectives::new(Box::new(input_stack), project.default_format(), directive_parser(grammars.clone()))
+        CompilerDirectives::new(Box::new(read), project.default_format(), directive_parser(grammars.clone()))
             .with_defines(project.defines());
     let directives = match dialect {
-        Some(d) => d.with_formats(directives),
+        Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
         None => directives,
     };
 

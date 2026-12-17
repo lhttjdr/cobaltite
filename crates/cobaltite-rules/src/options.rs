@@ -136,6 +136,9 @@ pub struct Settings {
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
     /// CASE it is refused.
     pub folds_call_names: bool,
+    /// FOLD-CALL-NAME"LOWER": the same in lower case, which makes [`ProgramNames::LowerCase`](crate::ProgramNames)
+    /// of `AnyCase`.
+    pub folds_to_lower: bool,
     /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
@@ -220,6 +223,13 @@ pub struct Settings {
     /// SIGNDISCARD of Micro Focus (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as
     /// to an alphanumeric item, so the sign is left out.
     pub sign_discard: bool,
+    /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F): the first program of the run gets the command line as
+    /// its parameter, see `Program::command_line_linkage` in cobaltite-ir.
+    pub command_line_linkage: bool,
+    /// DECLARE"1" of Micro Focus (GUID-7A717371): the items of DECLARE are in the LOCAL-STORAGE SECTION, and keep what
+    /// they have from one entry into their section or paragraph to the next. DECLARE"2", the default, allocates them
+    /// anew at each.
+    pub declare_in_local_storage: bool,
     /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
     /// AT which tell none.
     pub display_at: Option<(u8, u8)>,
@@ -382,6 +392,7 @@ enum Effect {
     ReturnCodeComp5(bool),
     NoMf(bool),
     FoldCallNames(bool),
+    FoldCallNamesToLower,
     HostNumMove(bool),
     HostNumCompare(bool),
     PerformDepth(Option<usize>),
@@ -405,6 +416,8 @@ enum Effect {
     Osvs(bool),
     RmFileErrors(u8),
     SignDiscard(bool),
+    CommandLineLinkage(bool),
+    DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
@@ -425,6 +438,12 @@ fn rules(all: &[(&'static str, &'static str)]) -> Effect {
 
 fn rule(key: &'static str, value: &'static str) -> Effect {
     rules(&[(key, value)])
+}
+
+/// A byte as a value of a rule, such as `run.data-without-value`.
+fn byte_text(byte: u8) -> &'static str {
+    static ALL: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| (0..=255).map(|b: u16| b.to_string()).collect());
+    &ALL[usize::from(byte)]
 }
 
 /// `TRUNC(BIN)`, `TRUNC"ANSI"`
@@ -499,6 +518,7 @@ impl Settings {
             return_code_comp5: false,
             no_mf: false,
             folds_call_names: false,
+            folds_to_lower: false,
             clears_after_write: false,
             acu: false,
             displays_on_crt: false,
@@ -527,6 +547,8 @@ impl Settings {
             osvs: false,
             rm_file_errors: 0,
             sign_discard: false,
+            command_line_linkage: false,
+            declare_in_local_storage: false,
             display_at: None,
         }
     }
@@ -739,7 +761,8 @@ impl Settings {
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
             Effect::ReturnCodeComp5(is_comp5) => self.return_code_comp5 = is_comp5,
             Effect::NoMf(no) => self.no_mf = no,
-            Effect::FoldCallNames(folds) => self.folds_call_names = folds,
+            Effect::FoldCallNames(folds) => (self.folds_call_names, self.folds_to_lower) = (folds, false),
+            Effect::FoldCallNamesToLower => (self.folds_call_names, self.folds_to_lower) = (true, true),
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::PerformDepth(depth) => self.perform_depth = depth,
@@ -755,6 +778,8 @@ impl Settings {
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
+            Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
+            Effect::DeclareInLocalStorage(keeps) => self.declare_in_local_storage = keeps,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
@@ -820,6 +845,12 @@ impl Settings {
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
+        }
+        // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
+        match (self.folds_to_lower, self.rules.run.program_names) {
+            (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
+            (false, Some(ProgramNames::LowerCase)) => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            _ => {}
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
             *self = before;
@@ -1311,7 +1342,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -1753,13 +1784,16 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         // "Both the quotient and the remainder get the value of the dividend" (HRCDRHCDIR1U).
-        ("CHECKDIV", Some("ACOS")) => Refused("as the quotient and the remainder of a division by zero are not given the dividend here"),
-        ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
+        ("CHECKDIV", Some("ACOS")) => rule("run.division-by-zero", "\"dividend\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
-        ("DEFAULTBYTE", Some(_)) => Refused("as items without VALUE are filled with spaces or low-values only here"),
+        // HRCDRHCDIR2L: a byte from 0 to 254, as it is ("DEFAULTBYTE"64"" for a space of EBCDIC).
+        ("DEFAULTBYTE", Some(byte)) => match byte.parse::<u8>() {
+            Ok(byte @ 0..=254) => rule("run.data-without-value", byte_text(byte)),
+            _ => Refused("as its value has to be a number from 0 to 254"),
+        },
         // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
         // CHARSET"EBCDIC" makes literals and data EBCDIC (prnals 8.11 of Server Express 2.0).
-        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
+        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "32")]),
         // It sets SIGN"EBCDIC" and NATIVE"EBCDIC" at the end, so that nothing after it changes them
         // (HRCDRHCDIR1T, and "Dependencies" in cyadir of Server Express 2.0): with EBCDIC data the
         // signs are those of EBCDIC and the order that of the bytes in any case, see cobaltite-ir.
@@ -1785,9 +1819,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // Fixed only if all records are described with the same length; RECORD CONTAINS does not make it so (HRCDRHCDIR5H).
         ("RECMODE", Some("OSVS" | "VSC21" | "VSC22")) => rule("run.files.record-contains", "\"by-records\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
-        ("RECMODE", Some("V")) => Refused("as no rule here makes the records of all files variable"),
+        ("RECMODE", Some("V")) => rule("run.files.record-contains", "\"variable\""),
         // RECORD CONTAINS with a range makes a file variable, even if all its records have the same length.
-        ("RECMODE", Some("RMCOBOL")) => Refused("as no rule here makes a file variable by RECORD CONTAINS with a range alone"),
+        ("RECMODE", Some("RMCOBOL")) => rule("run.files.record-contains", "\"by-records-or-range\""),
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
         ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
@@ -1942,7 +1976,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::NoMf(false),
         ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
-        ("FOLDCALLNAME", Some("LOWER")) => Refused("as the names of programs are in upper case here, as with NOCASE"),
+        ("FOLDCALLNAME", Some("LOWER")) => Effect::FoldCallNamesToLower,
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
@@ -1988,6 +2022,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NODISPLAYAT", _) if is_plain => Effect::DisplayAt(None),
         ("SIGNDISCARD", _) if is_plain => Effect::SignDiscard(true),
         ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
+        ("COMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(true),
+        ("NOCOMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(false),
+        ("DECLARE", Some("1")) => Effect::DeclareInLocalStorage(true),
+        ("DECLARE", Some("2")) => Effect::DeclareInLocalStorage(false),
+        ("DECLARE", _) => Refused("as its value has to be 1 or 2"),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
         ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
         ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),
@@ -2071,6 +2110,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
         // The source is read so, see `Dialect::local_formats_after` in cobaltite-grammars (GUID-7E443122).
         ("LOCALSOURCEFORMAT" | "NOLOCALSOURCEFORMAT", _) if is_plain => Effect::None,
+        // The source is read so, see `Dialect::characters_after` in cobaltite-grammars (GUID-F58A04C3, GUID-4B78F3D5).
+        ("EOF1A" | "NOEOF1A" | "NULLESCAPE" | "NONULLESCAPE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
@@ -2420,9 +2461,19 @@ mod tests {
             let all = refused(wrong);
             assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
         }
+        assert_eq!(set("DEFAULTBYTE\"64\"").rules.run.first_value, Some(crate::FirstValue::Byte(64)));
+        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order; not with CASE.
+        for text in ["FOLDCALLNAME\"LOWER\"", "CASE NOCASE FOLDCALLNAME\"LOWER\"", "NOCASE FOLD-CALL-NAME\"LOWER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::LowerCase), "{text}");
+        }
+        for text in ["FOLDCALLNAME\"LOWER\" NOFOLDCALLNAME", "FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::AnyCase), "{text}");
+        }
+        assert!(refused("FOLDCALLNAME\"LOWER\" CASE")[0].contains("FOLD-CALL-NAME is not known with CASE"));
+        assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("FOLD-CALL-NAME\"LOWER\"", "upper case"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"64\"", "spaces or low-values")] {
+        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("DEFAULTBYTE\"255\"", "from 0 to 254"), ("DECLARE\"3\"", "1 or 2")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }
@@ -2626,7 +2677,7 @@ mod tests {
         assert!(set("DPC-IN-SUBSCRIPT").comma_in_subscripts && !set("DPCINSUBSCRIPT NODPCINSUBSCRIPT").comma_in_subscripts);
         assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
-        assert_eq!(refused("FOLDCALLNAME\"LOWER\""), ["not supported: the option FOLDCALLNAME\"LOWER\", as the names of programs are in upper case here, as with NOCASE"]);
+        assert!(set("FOLDCALLNAME\"LOWER\"").folds_to_lower && !set("FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"").folds_to_lower);
         // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
         let both = "not supported: the option CASE, as FOLD-CALL-NAME is not known with CASE";
         assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both]);

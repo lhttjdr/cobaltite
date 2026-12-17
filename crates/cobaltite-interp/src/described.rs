@@ -217,12 +217,32 @@ impl Machine<'_> {
 
     /// Makes what the first program is called with.
     pub(crate) fn main_parameters(&mut self) -> Result<(), Failure> {
-        let Some(description) = self.described.as_ref().map(|d| d.description.clone()) else { return Ok(()) };
-        self.make_parameters(&description).map_err(|p| match p {
+        let description = self.described.as_ref().map(|d| d.description.clone());
+        let made = match description {
+            _ if self.programs[0].command_line_linkage => self.command_line_parameter(description.as_deref()),
+            Some(description) => self.make_parameters(&description),
+            None => return Ok(()),
+        };
+        made.map_err(|p| match p {
             Problem::Output(e) => Failure::Output(e),
             Problem::Text(text) => Failure::Input(text),
             Problem::Fault(f) => Failure::Input(f.to_string()),
         })
+    }
+
+    /// See `Program::command_line_linkage` in cobaltite-ir.
+    fn command_line_parameter(&mut self, description: Option<&Description>) -> Result1<()> {
+        let program = &self.programs[0];
+        let elsewhere = program.cics.is_some() || description.is_some_and(|d| d.ims.is_some());
+        if given::gets_command_line(description, elsewhere, &program.name, &program.parameters, &|i| program.by_value[i].is_some()).map_err(Problem::Text)? {
+            let line = self.changed.line(self.all_arguments()?);
+            let parm = given::command_line_parameter(&self.programs[0].name, &line).map_err(Problem::Text)?;
+            let start = self.memory.len();
+            self.memory.extend(parm);
+            self.current.parameters = vec![Some(start..self.memory.len())];
+            return self.tell_addresses();
+        }
+        Ok(())
     }
 
     fn make_parameters(&mut self, description: &Description) -> Result1<()> {

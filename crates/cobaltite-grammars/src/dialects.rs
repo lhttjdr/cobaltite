@@ -35,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ProgramArea};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -627,6 +627,28 @@ impl Dialect {
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         by_acu("LOCALSOURCEFORMAT", &text, before)
+    }
+
+    /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
+    /// (GUID-4B78F3D5), and NOEOF-1A, the default on UNIX (GUID-F58A04C3), as the directives from outside
+    /// the source change them. Other dialects read the characters as they are.
+    pub fn characters(&self) -> Characters {
+        if self.name != "MF" {
+            return Characters::default();
+        }
+        let first = Characters { ends_at_1a: false, null_escapes: true };
+        self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
+    }
+
+    /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
+    /// which can be anywhere, or with NO before them.
+    pub fn characters_after(&self, directive: &Rc<Tree>, before: Characters) -> Characters {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        characters_by(&text, before)
     }
 
     /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
@@ -1435,6 +1457,31 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
 
 /// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
 /// holds after directives with this text after `SET`, when it did or did not before.
+fn characters_by(text: &str, before: Characters) -> Characters {
+    let parts = set_parts(text);
+    let mut c = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("EOF1A", _) => c.ends_at_1a = true,
+            ("NOEOF1A", _) => c.ends_at_1a = false,
+            ("NULLESCAPE", _) => c.null_escapes = true,
+            ("NONULLESCAPE", _) => c.null_escapes = false,
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    c = characters_by(directives, c);
+                }
+            }
+            _ => {}
+        }
+    }
+    c
+}
+
 fn by_acu(directive: &str, text: &str, before: bool) -> bool {
     let parts = set_parts(text);
     let mut is = before;

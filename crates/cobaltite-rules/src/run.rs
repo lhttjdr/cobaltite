@@ -62,12 +62,24 @@ pub enum RecordLengths {
     /// As [`RecordLengths::AsDescribed`], but RECORD CONTAINS with one number does not make records
     /// which are described with different lengths have the same: RECMODE"OSVS" of Micro Focus.
     ByRecords,
+    /// As [`RecordLengths::ByRecords`], but RECORD CONTAINS with a range makes the records of a file different
+    /// even if they are described with the same length: RECMODE"RMCOBOL" of Micro Focus (HRCDRHCDIR5H).
+    ByRecordsOrRange,
     /// Those with RECORD VARYING or RECORDING MODE V. In all others each has
     /// the length of the longest.
     Fixed,
+    /// All, even if they are described with the same length, except those with RECORDING MODE F: the records of
+    /// sequential files have their lengths with them. RECMODE"V" of Micro Focus (HRCDRHCDIR5H).
+    Variable,
 }
 
 impl RunRules {
+    /// Without ON SIZE ERROR, division by zero leaves the targets as they are. Otherwise it ends the program;
+    /// with [`DivisionByZero::Dividend`] only where cobaltite-ir lets it come to that.
+    pub fn ignores_division_by_zero(&self) -> bool {
+        self.division_by_zero == DivisionByZero::Ignored
+    }
+
     /// See [`Pointers::GnuCobol`].
     pub fn has_gnucobol_pointers(&self) -> bool {
         self.pointers == Pointers::GnuCobol
@@ -143,6 +155,34 @@ pub enum FirstValue {
     /// Spaces, also in numbers of any USAGE and in indexes. A VALUE in an
     /// EXTERNAL record is not used.
     Spaces,
+    /// The same with this byte, as it is, whatever the character set: a number from 0 to 254 for the rule, as
+    /// DEFAULTBYTE of Micro Focus has it (HRCDRHCDIR2L).
+    Byte(u8),
+}
+
+impl FirstValue {
+    /// The byte which is in each byte of data without a VALUE, `None` if that is not the same everywhere, and
+    /// `local` gives a space in the character set of the data.
+    pub fn byte(self, local: impl Fn(u8) -> u8) -> Option<u8> {
+        match self {
+            FirstValue::LowValues => Some(0),
+            FirstValue::Spaces => Some(local(b' ')),
+            FirstValue::Byte(b) => Some(b),
+            FirstValue::Initialized => None,
+        }
+    }
+}
+
+/// What a division by zero does in a statement without ON SIZE ERROR.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum DivisionByZero {
+    /// It ends the program.
+    Error,
+    /// The targets are left as they are.
+    Ignored,
+    /// CHECKDIV"ACOS" of Micro Focus (HRCDRHCDIR1U): the quotient and the remainder of DIVIDE get the dividend.
+    /// What another division by zero gives is not told, see cobaltite-ir.
+    Dividend,
 }
 
 /// What a DISPLAY number whose characters are not digits is, where it is read as a number.
@@ -265,6 +305,10 @@ pub enum ProgramNames {
     IbmLongUpper,
     /// Names are as they are written.
     IbmLongMixed,
+    /// Names are the same in upper and in lower case, as with `AnyCase`, but in lower case: FOLD-CALL-NAME"LOWER"
+    /// of Micro Focus, for the names of CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID (HRCDRHCDIR3F). So a program
+    /// with `AnyCase` does not find one with it.
+    LowerCase,
 }
 
 impl ProgramNames {
@@ -280,6 +324,7 @@ impl ProgramNames {
             ProgramNames::IbmCompat if is_outer => module_name(name, true),
             ProgramNames::IbmLongUpper if is_outer => module_name(name, false),
             ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper => name.to_ascii_uppercase(),
+            ProgramNames::LowerCase => name.to_ascii_lowercase(),
         }
     }
 
@@ -475,15 +520,17 @@ run_rules! {
             ("40-digits", Precision::Forty),
         ])
     };
-    /// Without ON SIZE ERROR, division by zero leaves the targets as they
-    /// are. Otherwise it ends the program.
-    ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
+    /// What a division by zero does without ON SIZE ERROR.
+    division_by_zero: DivisionByZero = "division-by-zero", |v| {
+        choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend)])
+    };
     /// DIVIDE with REMAINDER computes the remainder with the quotient as its item has it: its
     /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise
     /// with all digits of the quotient before the point, and its sign.
     remainder_of_stored_quotient: bool = "remainder", |v| choice(v, &[("whole-quotient", false), ("stored-quotient", true)]);
-    first_value: FirstValue = "data-without-value", |v| {
-        choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)])
+    first_value: FirstValue = "data-without-value", |v| match v.as_integer() {
+        Some(n) => u8::try_from(n).ok().filter(|n| *n != 255).map(FirstValue::Byte).ok_or_else(|| "must be a byte from 0 to 254".into()),
+        None => choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)]),
     };
     /// Items with SIGN SEPARATE and without a VALUE are zero, unless they redefine
     /// others. Otherwise they have what other data have.
@@ -567,6 +614,7 @@ run_rules! {
             ("ibm-compat", ProgramNames::IbmCompat),
             ("ibm-long-upper", ProgramNames::IbmLongUpper),
             ("ibm-long-mixed", ProgramNames::IbmLongMixed),
+            ("lower-case", ProgramNames::LowerCase),
         ])
     };
     /// INSPECT looks for what one phrase wants in all of the text, and then
@@ -688,7 +736,9 @@ run_rules! {
         ("all-records", RecordLengths::AsDescribed),
         ("longest", RecordLengths::OrLonger),
         ("by-records", RecordLengths::ByRecords),
+        ("by-records-or-range", RecordLengths::ByRecordsOrRange),
         ("fixed", RecordLengths::Fixed),
+        ("variable", RecordLengths::Variable),
     ]);
 
     /// See [`Reports`].
@@ -738,5 +788,6 @@ mod tests {
         assert_eq!(IbmLongUpper.referenced("Long-Program-Name", true, false), "LONG0PROGRAM0NAME");
         assert_eq!(IbmLongUpper.referenced("Long-Program-Name", false, true), "LONG-PROGRAM-NAME");
         assert_eq!([AnyCase.referenced("ab", true, true), SameCase.referenced("ab", true, true)], ["AB", "ab"]);
+        assert_eq!([LowerCase.referenced("Ab", true, true), LowerCase.defined("AB", false)], ["ab", "ab"]);
     }
 }
