@@ -383,9 +383,9 @@ impl Lowerer<'_> {
     }
 
     /// The statement itself does nothing.
-    pub fn entry_statement(&self, s: &Rc<Tree>) -> Result<()> {
+    pub fn entry_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !is_dli_entry(s) {
-            return unsupported(s);
+            return self.micro_focus_entry(s);
         }
         if !self.starts_at_entry {
             return error(s, "not supported: ENTRY 'DLITCBL' which is not the first statement, or with parameters in the header as well");

@@ -1,0 +1,61 @@
+//! [MF] The ENTRY statement of Micro Focus, format 1, which sets another entry point of the program
+//! which is called (HRLHLHPDF902 of Visual COBOL 11.0). ENTRY 'DLITCBL' of IMS is in `dli.rs`.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+
+use crate::lower::Lowerer;
+use crate::syntax::{error, nodes, Result};
+use crate::*;
+
+impl Lowerer<'_> {
+    /// An entry point: a CALL of the name of literal-1 goes on at the next executable statement after
+    /// the ENTRY statement (HRLHLHPDF902). What happens when control reaches the statement
+    /// itself, from the statement before it, none of the pages which were read tells, so that is
+    /// refused when it happens: the ENTRY statement of HRLHLHPDF902 and the restrictions of
+    /// HRPGRHPROG03 (Visual COBOL 11.0).
+    pub(crate) fn micro_focus_entry(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if !self.is_micro_focus() {
+            return crate::syntax::unsupported(s);
+        }
+        // A program which is in another one cannot have an ENTRY statement (HRLHLHPDF902, HRPGRHPROG03).
+        if self.program.parent.is_some() {
+            return error(s, "ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902)");
+        }
+        let parts = nodes(s);
+        let [literal] = parts.as_slice() else {
+            return error(s, "not supported: ENTRY with a calling convention, USING, or RETURNING, of which only ENTRY with the name alone is executed");
+        };
+        if !literal.is_node_named("literal") {
+            return crate::syntax::unsupported(s);
+        }
+        let name = match self.literal(literal)? {
+            Operand::Text(t) => t,
+            _ => return error(literal, "the name of an entry point is not to be numeric (HRLHLHPDF902)"),
+        };
+        // MAPNAME changes the names of ENTRY in the outermost programs as those of the programs and
+        // of CALL with a literal (HRCDRHCDIR8X); as the name is changed already, not_cut does not
+        // refuse it, as it does the name of CANCEL.
+        let name = match self.program.settings.maps_names {
+            true => cobaltite_rules::options::mapped_name(String::from_utf8_lossy(&name).trim_matches([' ', '\0'])).into_bytes(),
+            false => name,
+        };
+        let Operand::Text(name) = self.not_cut(Operand::Text(name), s, "ENTRY")? else { unreachable!("a literal stays one") };
+        let text = String::from_utf8_lossy(&name).trim_end().to_string();
+        // The names of all entry points are cut to 127 bytes (HRPGRHPROG03): what a CALL of a longer
+        // name then finds is not told.
+        if text.len() > 127 {
+            return error(s, format!("not supported: ENTRY {text}, a name of more than 127 bytes, which is cut to 127 bytes (HRPGRHPROG03), so that it is not known what a CALL of the whole name finds"));
+        }
+        let name = self.rules.program_names.defined(&text, true);
+        if self.entries.iter().any(|e| e.name == name) {
+            return error(s, format!("ENTRY {text} twice in the program"));
+        }
+        self.add(Operation::Fail(format!("not supported: control reaches ENTRY {text} from the statement before it, which none of the pages which were read tells of (HRLHLHPDF902, HRPGRHPROG03)")), s);
+        let start = self.block();
+        self.end(End::Jump(start), s, start);
+        self.entries.push(Entry { name, start });
+        Ok(())
+    }
+}

@@ -17,6 +17,7 @@ pub mod unknown;
 mod calls;
 mod cics;
 mod dli;
+mod entries;
 mod communication;
 mod conditions;
 mod data;
@@ -167,6 +168,8 @@ pub struct Program {
     pub frames: Vec<Vec<Range<usize>>>,
     pub blocks: Vec<Block>,
     pub entry: BlockId,
+    /// [MF] The entry points which its ENTRY statements set, in the order of the source.
+    pub entries: Vec<Entry>,
     /// The names of the sections and paragraphs.
     pub procedures: Vec<String>,
     /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
@@ -198,6 +201,16 @@ pub struct Program {
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+}
+
+/// [MF] An entry point which an ENTRY statement sets, another way into the program which is called
+/// (HRLHLHPDF902 of Visual COBOL 11.0).
+#[derive(Debug)]
+pub struct Entry {
+    /// As CALL finds it, as [`Program::name`].
+    pub name: String,
+    /// The next executable statement after the ENTRY statement (HRLHLHPDF902).
+    pub start: BlockId,
 }
 
 impl Program {

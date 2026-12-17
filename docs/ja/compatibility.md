@@ -224,6 +224,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ | コマンド |
 | CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
+| Micro Focus Unit Testing Framework | Visual COBOL 11.0。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。チュートリアル CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT | ランナー `cobaltite test`、`mfunit.cpy`、単体テスト ルーチン、レポート。[mfunit.md](mfunit.md) を参照 |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
 | Micro Focus Dialog System | 2；文字モードについては Net Express 3.0 のもの | 制御ブロック `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。同じ名前の二つは別の項目を持つ。どちらを指すかはプログラム自身の中の名前、たとえば文字モード用の `DS-SYSTEM-ERROR-NO` や `DS-PANEL-NAME` で判断する。どれもなければグラフィカルな画面用のもの。`--dialog-system graphical` または `character`、および `cobaltite.toml` の `dialog-system` で指定できる。 |
 | Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ、OpenTP1 | 記録していない | 登録集、およびプリコンパイラが項目をどう扱うか |
@@ -256,6 +257,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | プログラムの実行 | `run`、`ir` | ✔ 端末内で、記述（`--input`）または引数を付けて；`--switches`、`--mcs`、`--debugging` はなし |
 | プログラムが組み立てる SQL を、実行によって見つける | `sql` | ✔ データの図の中で |
 | 同時に動くプログラム間のメッセージ。[communication.md](communication.md) を参照 | `mcs`、および `run` の `--mcs` | ✘ |
+| Micro Focus Unit Testing Framework の単体テスト。[mfunit.md](mfunit.md) を参照 | `test` | ✘ |
 | Java への変換 | ◐ `java` | ◐ 同じ |
 | ソースの編集 | – | ✘ |
 | 呼び出し、外部プログラム、登録集の CSV への書き出し。[後述](#プロジェクトの書き出しとその中での検索)を参照 | `export` | ◐ 概要、CSV への書き出し |
@@ -885,10 +887,10 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Micro Focus の `HOST-NUMMOVE` と `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：`USAGE DISPLAY` の数字項目からの `MOVE`、およびそのような項目との比較は、その文字が有効な数値でないときプログラムを停止させます。ページは、そのような転記と比較の「サブセット」についてメインフレームと同じで「100%」ではないとしか述べておらず、同じ文の中でランタイム エラー 163 を避けるとも、メインフレームで S0C7 になる場合にそれを返すとも書いています。Server Express 1.0 と 2.0 は値 `"1"` と `"2"` を挙げていますが、その働きは書いていません。有効な数値は指定しないときと同じく転記・比較されます。比較の算術式の中の項目も含み、関数の引数の中の項目は含みません。Java はそのような比較を拒否します。
 - Micro Focus の `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 と 2.0 の cyadir）：`"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"`、`"OS390"`、および `"RM"` では、手続きの終わりは、そこで終わってまだ戻っていないどの `PERFORM` からも戻り、最後のものが先です：そのような終わりにはそれぞれバケットがあり、`PERFORM` が格納し、終わりが読み取ってクリアします（HRCDRHCDIR6T）。そのため、内側の `PERFORM` から外側の終わりへの `GO TO` は外側から戻りますが、デフォルトの `"MF"` では先へ進みます。マニュアルが何が起こるかを示していないところでは、プログラムを停止させます：同じ場所で終わる `PERFORM` が二つ（`"RM"` では一つ）より多いとき；`PERFORM` が戻る前に再び実行されたとき（範囲の外へ `GO TO` してまた戻った場合など）；`"RM"` 以外で、節とその最後の段落の `PERFORM` が同時にあるとき。それらの終わりを Server Express 2.0 は同じ場所、Visual COBOL 11.0 は別の場所としています。`DIALECT"MVS"` のページだけが挙げる `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8。Visual COBOL 11.0、Object COBOL 4.1、Server Express 1.0 から 2.2 SP1 の `PERFORM-TYPE` のページにはない）は拒否します。Java は `"MF"` 以外を拒否します。
 - Micro Focus の `STICKY-PERFORM`（HRCDRHCDIR6T）：`PERFORM-TYPE"OSVS"` またはそれに類するもの、あるいは `"RM"` では、`EXIT PROGRAM` と `GOBACK` がバケットをクリアしないので、プログラムが戻っていなかったものは次の呼び出しでも残ります。`CANCEL` はそれをクリアします。`PERFORM-TYPE"MF"` では効果がありません。
-- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`ENTRY` はサポートしないので、それは見出しのパラメーターです。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は拒否します。ここではそれらを呼び出しから次の呼び出しまで保たないからです。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
+- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` 付きの `ENTRY` は拒否するので、それは見出しのパラメーターです。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は拒否します。ここではそれらを呼び出しから次の呼び出しまで保たないからです。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
 - Micro Focus の `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：英数字項目または集団から、その中で、その先頭より後ろから始まる項目への `MOVE` は、1 バイトずつ転記するので、転記したものがまた転記されます：`MOVE X(1:5) TO X(2:5)` は `X` 全体をその最初の文字にします。指定しないとき（デフォルト）は、一度に複数のバイトを転記し、その数はシステムによるので、そのような `MOVE` はプログラムを止めます。右寄せの項目へのものと、そのような受け取り側の後にさらに受け取り側があるものも止めます。それらが送り出し側の元の内容を受け取るのか、そのときの内容を受け取るのか分からないからです。ほかの方言は、転記する前に送り出し側を取っておきます。Java は、項目が重なり得るそのような転記を拒否します。
 - Micro Focus の `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` は、リテラルで呼び出されたプログラムにも項目で呼び出されたプログラムにも、何もしません。
-- Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。`ENTRY` はもともとサポートしません。
+- Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。一番外側のプログラムにだけある `ENTRY` の名前も変えます。
 - Micro Focus の `HOSTCONTZERO`（HRCDRHCDIRCT）：`RECORD CONTAINS 0` では、レコードの長さは Enterprise Server のカタログから取られるので、これを指定するとそのようなファイルは拒否します。
 - Micro Focus の `RDW`（HRCDRHCDIR95）：ファイルのレコード領域の前の 4 バイトに、`READ` で得たレコードの長さが入ります。ここではそれを保ちません：そこに届く添え字（0 以下）は、範囲外のどの添え字とも同じくプログラムを終わらせ、これを指定するとポインターを上下に動かせません。ポインターがそこを指すことがあり得るからです。
 - Micro Focus の `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` は `GOBACK` と同じになり、`GOBACK` は呼び出されたプログラムでは `EXIT PROGRAM` と同じなので（HRLHLHPDF908）、違うのはメインプログラムだけです。そこでは次の文に進まず、実行を終えます（`RETURNING` があっても同じ）。`RM` では、呼び出されたプログラムはこれまでどおりファイルを閉じます。
@@ -992,6 +994,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-3`、独立していない `SIGN LEADING`、`COMP-X` は不可 |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |
 | 最初のプログラムのパラメータ | ✔ `--input` の記述どおり。`PARM` としても |
+| Micro Focus の `ENTRY` | ◐ 名前だけのもの。一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きのもの、前の文から制御が来るときはサポートしません。[mfunit.md](mfunit.md#entry) を参照 |
 | `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-value-と-returning)を参照 |
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による） |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |

@@ -8,6 +8,9 @@ mod cics;
 mod communication;
 mod described;
 mod dli;
+mod entries;
+mod testing;
+pub use testing::{run_entries, Came, Called};
 mod exceptions;
 pub use cobaltite_description as description;
 mod files;
@@ -109,7 +112,15 @@ pub fn run(programs: &[Program], out: &mut dyn Write, errors: &mut dyn Write) ->
 /// Executes the first program, which can call the others. Gives the
 /// RETURN-CODE. With EXEC SQL in one of them nothing is executed without a
 /// description.
-pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
+pub fn run_in<'a>(programs: &'a [Program], world: World<'a>) -> Result<i32, Failure> {
+    let mut m = start(programs, world)?;
+    let result = m.run();
+    m.finish(result)
+}
+
+/// The machine for the first program, which is loaded, with the parameters of its PROCEDURE
+/// DIVISION, before it is executed.
+fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
     let World { input, out, errors, now, switches, arguments, debugging, mcs, described, terminal } = world;
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
@@ -158,7 +169,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -178,16 +189,22 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
     m.main_parameters()?;
-    let result = m.run();
-    // CSPG, at the end of the task, also by STOP RUN.
-    let result = result.and_then(|code| crate::description::cics::exec::Maps::cspg_after_task(&mut m).map(|_| code).map_err(|p| p.at(0, &Position::default())));
-    let result = result.and_then(|code| crate::description::dli::exec::Units::dli_ends(&mut m).map(|_| code).map_err(|p| p.at(0, &Position::default())));
-    let result = result.and_then(|code| m.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
-    // Also after a failure, so that they have what was written before it.
-    let closed = m.close_all();
-    let code = result?;
-    closed.map_err(Failure::Output)?;
-    Ok(code)
+    Ok(m)
+}
+
+impl Machine<'_> {
+    /// What comes at the end of the run, also after a failure.
+    fn finish(mut self, result: Result<i32, Failure>) -> Result<i32, Failure> {
+        // CSPG, at the end of the task, also by STOP RUN.
+        let result = result.and_then(|code| crate::description::cics::exec::Maps::cspg_after_task(&mut self).map(|_| code).map_err(|p| p.at(0, &Position::default())));
+        let result = result.and_then(|code| crate::description::dli::exec::Units::dli_ends(&mut self).map(|_| code).map_err(|p| p.at(0, &Position::default())));
+        let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
+        // Also after a failure, so that they have what was written before it.
+        let closed = self.close_all();
+        let code = result?;
+        closed.map_err(Failure::Output)?;
+        Ok(code)
+    }
 }
 
 /// A PERFORM which has not come back yet.
@@ -344,6 +361,12 @@ struct Machine<'a> {
     system_handler: Option<Option<usize>>,
     /// [MF] The system exception handler of the class library ends the run as STOP RUN does.
     is_stopping: bool,
+    /// The run ended with STOP RUN, not with the first program coming back.
+    has_stopped: bool,
+    /// [MF] It runs tests, for `cobaltite test`: the unit test routines can be called.
+    unit_test: bool,
+    /// [MF] The messages of the unit test routines, since `cobaltite test` took them.
+    asserted: Vec<Vec<u8>>,
     /// [MF] The sorts of SortedCollections which wait for methods written in COBOL, the last one
     /// started at the end, and the storage which they used and which can be used again.
     sortings: objects::sorted::Sortings<'a>,
@@ -391,7 +414,11 @@ impl At for Problem {
 
 impl<'a> Machine<'a> {
     fn run(&mut self) -> Result<i32, Failure> {
-        let mut at = self.programs[0].entry;
+        self.run_at(self.programs[0].entry)
+    }
+
+    /// Executes from `at` until the run ends, or the program which nothing called comes back.
+    fn run_at(&mut self, mut at: BlockId) -> Result<i32, Failure> {
         loop {
             let id = self.current.program;
             let block = &self.programs[id].blocks[at];
@@ -408,7 +435,10 @@ impl<'a> Machine<'a> {
                 // Or the next task of CICS starts.
                 None => match self.next_task().map_err(|p| p.at(id, &block.end_position))? {
                     Some(entry) => at = entry,
-                    None => break,
+                    None => {
+                        self.has_stopped = matches!(block.end, End::Stop);
+                        break;
+                    }
                 },
             }
         }
@@ -699,6 +729,9 @@ impl<'a> Machine<'a> {
                 id
             }
             Callable::Described(name) => {
+                if let Some((id, start)) = self.entry_named(&name, self.is_dynamic(program))? {
+                    return self.call_entry(id, start, returning, then);
+                }
                 // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives
                 // (17.3), as that of a class.
                 let extension = self.programs.iter().position(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name.to_lowercase()));
@@ -708,6 +741,9 @@ impl<'a> Machine<'a> {
                 }
                 for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
                     self.check_known(&[&a.place])?;
+                }
+                if self.call_unit_test(&name, arguments)? {
+                    return Ok(then);
                 }
                 if self.call_dli(&name, arguments)? {
                     return Ok(then);
@@ -746,6 +782,19 @@ impl<'a> Machine<'a> {
         returning: Option<&'a Returning>,
         then: BlockId,
     ) -> Result1<BlockId> {
+        self.enter_program_at(id, parameters, copies, returning, then, self.programs[id].entry)
+    }
+
+    /// Calls a program at `start`: where its procedure division starts, or an entry point.
+    fn enter_program_at(
+        &mut self,
+        id: usize,
+        parameters: Vec<Option<Range<usize>>>,
+        copies: Vec<Range<usize>>,
+        returning: Option<&'a Returning>,
+        then: BlockId,
+        start: BlockId,
+    ) -> Result1<BlockId> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
@@ -756,7 +805,7 @@ impl<'a> Machine<'a> {
         let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
-        Ok(self.programs[id].entry)
+        Ok(start)
     }
 
     /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not

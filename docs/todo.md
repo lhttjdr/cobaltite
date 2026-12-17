@@ -241,13 +241,10 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
     such, not left out.
   Tests: a job of several programs over two processes and one long-running service, with the counts
   which merging must give, stale counts, and a dump with reset in the middle.
-- Unit tests: `cobaltite test`, a runner for the Micro Focus Unit Testing Framework (MFUnit), so that tests
-  written for Visual COBOL and Enterprise Developer run here as they are: test cases as entry points
-  (`MFU-TC-…`), set-up and tear-down, the assertions and messages, and the results as JUnit XML, which CI
-  tools read. Its pages are in the books of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Micro Focus 単体テスト
-  フレームワーク, GUID-10D3F8CE of 11.0, and the books CBVCEL00_1100_NAUT and _01_JVUT); they are on amc but
-  not fetched yet. Coverage is counted while the tests run. Later the frameworks of other dialects, as zUnit
-  of IBM, as far as their manuals tell.
+- Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
+  failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
+  and fixture files of MFUnit; tests in compiled programs and Java; coverage counted while the tests run.
+  Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
   copybooks, and on paragraphs; conditional breakpoints (a COBOL condition) and breakpoints on data which

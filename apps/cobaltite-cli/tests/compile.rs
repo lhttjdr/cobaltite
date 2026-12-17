@@ -239,6 +239,13 @@ fn what_is_not_supported_is_reported() {
     let errors = String::from_utf8_lossy(&o.stderr);
     assert!(errors.contains("refused.cbl:8:12: not supported when compiling: EXCEPTION-STATUS and EXCEPTION-FILE"), "{errors}");
     assert!(!program.exists());
+    // [MF] ENTRY of Micro Focus (HRLHLHPDF902), which `cobaltite test` needs.
+    let entry = work.join("entry.cbl");
+    fs::write(&entry, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ENTRIES.\n       PROCEDURE DIVISION.\n           GOBACK.\n       ENTRY \"E1\".\n           GOBACK.\n").unwrap();
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&entry).arg("-o").arg(work.join("entries")).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("not supported when compiling: ENTRY of Micro Focus, which only `cobaltite run` executes"), "{errors}");
     fs::remove_dir_all(&work).unwrap();
 }
 

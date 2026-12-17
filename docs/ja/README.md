@@ -32,6 +32,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 - そのような入力で[プログラムを実行](input.md#動的-sql-を見つける)することで動的 SQL を見つけ（`cobaltite sql`）、プログラム自身が示すものと区別します。
 - プログラムを、読んで保守することを目的とした Java に変換します（`cobaltite java`）。段落はメソッドに、集団項目はクラスになり、注記は残ります。対象は計算、条件、ループ、段落、ファイル、`SORT`、`CALL` で、IBM または GnuCOBOL の規則に従います。[サポート範囲](compatibility.md#java-への変換)を参照してください。プログラムが桁を失いうる箇所は注意書きで示されます。
 - LLVM でプログラムをネイティブプログラムにコンパイルします（`cobaltite compile`）。これは `cobaltite run` と同じ動作をします。まだ始まったばかりで、計算、条件、ループ、段落、`CALL`、順ファイルに対応し、それ以外は拒否（エラーに）します。[サポート範囲](compatibility.md#プログラムのコンパイル)と[仕組み](native.md)を参照してください。
+- Micro Focus Unit Testing Framework の単体テストをインタープリターで実行します（`cobaltite test`）。入口点としてのテスト ケース、セットアップとティアダウン、アサーション、`mfurun` のテキスト レポートと JUnit レポートです。[機能の説明](mfunit.md)を参照してください。
 - プロジェクトの呼び出し、外部プログラム、見つからない登録集、登録集の使用元を CSV に書き出し（`cobaltite export`）、呼び出し元、呼び出し先、二つのプログラムの間の経路、テーブルを使うプログラム、登録集をコピーするプログラムを見つけます（`cobaltite find`）。デスクトップアプリケーションの索引を使います。[列の説明](compatibility.md#プロジェクトの書き出しとその中での検索)を参照してください。
 
 - CICS、Db2、Pro\*COBOL、HiRDB、IBM MQ、OpenTP1、Micro Focus の Dialog System、Language Environment の登録集を内蔵しており、ベンダーのものが手元にないときに使えます。プロジェクトの登録集が常に優先されます。SQL プリコンパイラは選択する必要があります：`cobaltite.toml` の `sql`、または `--sql`。
@@ -134,6 +135,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Language Environment、COBOL ランタイム | 登録集 `CEEIGZCT`、`IGZIGZCT` | 不要 |
 | OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など | 不要 |
 | Micro Focus Dialog System | 登録集 `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。その画面は実行されません。 | 不要、または `dialog-system` |
+| Micro Focus Unit Testing Framework | 登録集 `mfunit.cpy`。`cobaltite test` 用（[mfunit.md](mfunit.md)） | 不要 |
 
 設定は `cobaltite.toml` 用です。コマンドラインでは `--sql` で指定し、登録集は `--preprocess` で使えます。これらはベンダーが公開している文書に基づいて書かれました。グラフィカルな画面用の `DS-CNTRL.MF` は [あるプログラムのリスト](../../reference/README.md)に基づいています。プロジェクト自身のフォルダにあるものが常に優先されます。
 

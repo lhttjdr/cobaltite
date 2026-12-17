@@ -333,6 +333,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB` and the values of EIBFN, with pages of 5.4 and 5.5 for media types and CVDAs | the commands |
 | CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
+| Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, `mfunit.cpy`, the unit test routines, the reports; see [mfunit.md](mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
@@ -365,6 +366,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Executing programs | `run`, `ir` | ✔ in a terminal, with a description (`--input`) or arguments; without `--switches`, `--mcs` and `--debugging` |
 | SQL which programs put together, found by executing them | `sql` | ✔ in the diagram of data |
 | Messages between programs which run at the same time, see [communication.md](communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
+| Unit tests of the Micro Focus Unit Testing Framework, see [mfunit.md](mfunit.md) | `test` | ✘ |
 | Translating to Java | ◐ `java` | ◐ the same |
 | Editing sources | – | ✘ |
 | Export of calls, external programs and copybooks to CSV, see [below](#exporting-a-project-and-finding-in-it) | `export` | ◐ the overview, export to CSV |
@@ -2764,8 +2766,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   clears them. With `PERFORM-TYPE"MF"` it has no effect.
 - `STICKY-LINKAGE` of Micro Focus (HRCDRHCDIR6S): without it each call unlinks the records of the linkage section which
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
-  parameters of the entry point which is called, and the others keep their address; as `ENTRY` is not supported, those
-  are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  parameters of the entry point which is called, and the others keep their address; as `ENTRY` with `USING` is refused,
+  those are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, is refused, as those are not kept from one call to the next here. Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
@@ -2779,7 +2781,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   cut to 8 characters, a digit at their start is made a letter, `0` `J` and `1` to `9` `A` to `I`, and each hyphen `0`.
   The names of the programs in others are not changed, so a `CALL` whose name it changes and which is the name of such
   a program is refused; so are `CANCEL` and `SET ... TO ENTRY` with a name which it changes, of which the page tells
-  nothing, and two outermost programs to which it gives the same name. `ENTRY` is not supported in any case.
+  nothing, and two outermost programs to which it gives the same name. It changes the names of `ENTRY`, which
+  are only in outermost programs, as well.
 - `HOSTCONTZERO` of Micro Focus (HRCDRHCDIRCT): with `RECORD CONTAINS 0` the length of the records comes from the
   catalog of Enterprise Server, so such a file is refused with it.
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
@@ -3106,6 +3109,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
+| `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
