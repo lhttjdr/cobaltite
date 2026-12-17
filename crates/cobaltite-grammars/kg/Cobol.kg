@@ -7478,7 +7478,9 @@ end
 #    (x as type Customer)::Orders[1]
 def managedExpression =
     ( creation (memberAccess | index)*
-    | sizeOf: 'SIZE' OF identifier
+    # OF may be left out (GUID-59636E7F), but not before ERROR, which is [ON] SIZE ERROR where ERROR
+    # is not reserved. DISPLAY takes its SIZE phrase first.
+    | sizeOf: 'SIZE' (OF | (%not ERROR)) (identifier | literal)
     # [MF] NAME OF, AWAIT (NET), RUN of a delegate and METHOD of a method group (GUID-CF8F85BD).
     # NAME OF a member alone is a qualified data name.
     | nameOf: %only(MF) 'NAME' OF ( 'TYPE' managedTypeName [':' ++ ':' anyWord] | qualifiedWord ':' ++ ':' anyWord )
@@ -7490,8 +7492,12 @@ def managedExpression =
 end
 
 private def managedOperand =
-    ( managedBase (memberAccess | index)*
+    ( managedBase (memberAccess | index)+
+    # [MF] The arguments of a delegate, which may be named (GUID-23BEDA32): not a subscript.
+    # A bare word is not taken first as a managed base, which would leave the arguments behind.
+    | qualifiedDataName managedArguments
     | plainIdentifier [managedArguments]
+    | managedBase
     )
 end
 
@@ -7517,6 +7523,8 @@ private def creationStart =
     ( %only(MF) 'NEW' ( 'TYPE' anyWord | qualifiedWord ('(' | '[') | cobolWord ++ '.' ++ anyWord )
     | 'TYPE' ['OF'] qualifiedWord [typeArguments] ':' ++ ':'
     | 'TYPE' 'OF' cobolWord typeNameGoesOn
+    # [MF] AWAIT and RUN before an operand (GUID-CF8F85BD): not a name, which AWAIT may be.
+    | %only(MF) ('AWAIT' | 'RUN') (%not verb) anyWord
     )
 end
 
