@@ -23,7 +23,10 @@ grammar Cobol extends CobolBase.
 def compilationGroup =
     ( (compilerDirective)* sourceUnit
       (compilerDirective | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) sourceUnit)*
-    | (compilerDirective)+
+    # Directives alone are no source unit either, so this is empty too: FLAG of the dialects
+    # without the box of ISO2002 and MF around the outer brackets reports it (GUID-2E962680), and
+    # cobc 3.2 refuses both ("PROGRAM-ID header missing").
+    | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) (compilerDirective)+
     | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at [eof]
     )
 

@@ -1,0 +1,15 @@
+id: GUID-2E962680-1B04-479D-9509-82295C9EFFF4
+page: HRLHLHPDF101 翻訳群, the compilation group
+versions: 3.0
+image: 3.0 | lrpdf111
+# the ellipsis is boxed ANS85: more than one unit is what the standard of 1985 has; the last box is .NET, without JVM
+place: source
+template: {}
+note: the box of ISO2002 and MF is around the outer brackets: leaving everything out is what they have.
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ANS74" not flagged | the text of program-definition has no environment division, which the standard of 1974 needs (the box of ANS85 at its brackets in HRLHLHPDZ113IMG, which checks that)
+---
+<omit ISO2002 MF: [ { <MF: call-prototype>
+  | <ISO2002 MF: { function-prototype | program-prototype }>
+  | program-definition
+  | <ISO2002 MF: { function-definition | class-definition | interface-definition }>
+  | <NET: { delegate-definition | enum-definition | operator-definition | valuetype-definition }> } <ANS85: ...> ]>

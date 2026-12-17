@@ -1,6 +1,7 @@
 id: HRLHLHCOMP05IMG
 page: HRLHLHCOMP0P EJECT 文
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrcomp05
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -14,11 +15,5 @@ template: PN1.
 template: {}
 template: STOP RUN.
 icons: OSVS VSC2 MF | the line of icons of HRLHLHCOMP0P
-known: EJECT | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: EJECT | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: EJECT | FLAG"ISO2002" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: EJECT . | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: EJECT . | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: EJECT . | FLAG"ISO2002" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 ---
 EJECT [ "." ]

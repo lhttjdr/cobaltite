@@ -1,6 +1,8 @@
 id: HRLHLHPDF414IMG
 page: HRLHLHPDF40R VALUE 句, format 1
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf414
+image: 4.0 | lrpdf414
 place: working-storage
 template: 01 X1 PIC X(4) {}.
 ---

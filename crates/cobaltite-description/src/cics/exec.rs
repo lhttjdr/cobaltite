@@ -11,6 +11,7 @@
 mod channels;
 mod commands;
 mod control;
+mod documents;
 pub mod eib;
 mod spool;
 mod storage;
@@ -21,6 +22,7 @@ mod time;
 
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
+pub use documents::Docs;
 pub use control::{Control, Exit, Handle, Handles, Handling, Label, Raise, ANY_KEY};
 pub use spool::Spools;
 pub use storage::Storage;
@@ -58,6 +60,7 @@ pub struct State {
     pub starts: Starts,
     pub areas: storage::Areas,
     pub spool: spool::Spool,
+    pub documents: documents::Documents,
 }
 
 impl State {

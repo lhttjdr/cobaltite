@@ -1282,7 +1282,7 @@ impl Dialect {
         let all_words = Words::of(tree.into_iter().chain(apart));
         let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
-            let text = this.explain(u, &word);
+            let text = this.explain(&u.mark, word.text());
             (word, text)
         });
         let devices = tree.map(device_mnemonic_names).unwrap_or_default();
@@ -1458,6 +1458,18 @@ impl Dialect {
         syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).chain(std_iconed).collect()
     }
 
+    /// What this dialect does not have of the syntax without text in a source without any token
+    /// ([`cobaltite_core::parse::Parse::unplaced_dialect_uses`]): an empty compilation group, which
+    /// only ISO2002 and MF have (HRLHLHPDF101). There is no word to put it on.
+    pub fn check_unplaced(&self, marks: &[Rc<DialectMark>], tree: Option<&Rc<Tree>>) -> Vec<String> {
+        let mut directives = Vec::new();
+        if let Some(t) = tree {
+            directives_in(t, &mut directives);
+        }
+        let this = self.with_directives(directives);
+        marks.iter().filter(|m| !this.allows(m)).map(|m| format!("The source is empty. {}", this.explain(m, "").trim_start_matches(": "))).collect()
+    }
+
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
     /// the rules: as with `-freserved-words` and `-fnot-reserved`, measured with cobc 3.2.
     /// What directives change is not taken into account.
@@ -1467,8 +1479,7 @@ impl Dialect {
     }
 
     /// What to say about an objection, to what starts with this word.
-    fn explain(&self, u: &DialectUse, word: &TokenRef) -> String {
-        let (mark, word) = (&u.mark, word.text());
+    fn explain(&self, mark: &DialectMark, word: &str) -> String {
         let rule = words(&mark.rule);
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         // Is it flagged?

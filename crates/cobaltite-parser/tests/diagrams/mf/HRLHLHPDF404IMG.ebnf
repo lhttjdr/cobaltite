@@ -1,6 +1,8 @@
 id: HRLHLHPDF404IMG
 page: HRLHLHPDF40I RECORD 句, format 3
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf404
+image: 4.0 | lrpdf404
 place: file-description
 ---
 RECORD [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ]

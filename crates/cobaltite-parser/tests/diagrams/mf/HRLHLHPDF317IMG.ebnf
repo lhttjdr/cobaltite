@@ -1,6 +1,7 @@
 id: HRLHLHPDF317IMG
 page: HRLHLHPDF40A GLOBAL 句
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf317
 place: working-storage
 template: 01 X1 PIC X {}.
 icons: ANS85 | the line of icons of HRLHLHPDF40A; GUID-BAE7479C boxes EXTERNAL and GLOBAL ANS85

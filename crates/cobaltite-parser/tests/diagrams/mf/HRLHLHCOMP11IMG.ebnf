@@ -1,6 +1,7 @@
 id: HRLHLHCOMP11IMG
 page: HRLHLHCOMP0I ++INCLUDE 文
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrcomp11
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -25,5 +26,6 @@ known: ++INCLUDE CB1 | FLAG"COBOL370" not flagged | Micro Focus has ++INCLUDE on
 known: ++INCLUDE CB1 | FLAG"OS390" not flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
 known: ++INCLUDE CB1 | FLAG"ENTCOBOL" not flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
 known: ++INCLUDE CB1 | FLAG"ISO2002" flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | MF:19 accepted | as at MF:20 above: lrcomp of 3.0 draws the statement the same
 ---
 "++INCLUDE" text-name

@@ -106,6 +106,25 @@ const COMMANDS: &[Form] = &[
     form!(["DELETEQ", "TD"], DeleteTd, [0x08, 0x06], [("SYSID", Named(4)), ("TD", Bare), ("QUEUE", Named(4))], ["QUEUE"]),
     form!(["DELETEQ"], DeleteTs, [0x0a, 0x06], [("SYSID", Named(4)), ("TS", Bare), ("QUEUE", Named(16))], ["QUEUE"]),
     form!(["DEQ"], Deq, [0x12, 0x06], [("RESOURCE", Bytes), ("LENGTH", Count), ("UOW", Bare), ("TASK", Bare)], ["RESOURCE"]),
+    // "Function codes of EXEC CICS commands" of the Application Programming Reference of CICS TS 5.3 (SC34-7402).
+    form!(["DOCUMENT", "CREATE"], DocumentCreate, [0x3c, 0x02], [
+        ("CREATE", Bare), ("DOCTOKEN", Out), ("FROM", Bytes), ("TEXT", Bytes), ("BINARY", Bytes), ("FROMDOC", Bytes), ("TEMPLATE", Named(48)),
+        ("LENGTH", Count), ("SYMBOLLIST", Bytes), ("LISTLENGTH", Count), ("DELIMITER", Bytes), ("UNESCAPED", Bare), ("DOCSIZE", Out),
+        ("HOSTCODEPAGE", Named(8)),
+    ], ["DOCTOKEN"]),
+    form!(["DOCUMENT", "DELETE"], DocumentDelete, [0x3c, 0x10], [("DELETE", Bare), ("DOCTOKEN", Bytes)], ["DOCTOKEN"]),
+    form!(["DOCUMENT", "INSERT"], DocumentInsert, [0x3c, 0x04], [
+        ("INSERT", Bare), ("DOCTOKEN", Bytes), ("TEXT", Bytes), ("BINARY", Bytes), ("FROM", Bytes), ("SYMBOL", Named(32)), ("TEMPLATE", Named(48)),
+        ("FROMDOC", Bytes), ("BOOKMARK", Named(16)), ("LENGTH", Count), ("DOCSIZE", Out), ("HOSTCODEPAGE", Named(8)), ("AT", Named(16)), ("TO", Named(16)),
+    ], ["DOCTOKEN"]),
+    form!(["DOCUMENT", "RETRIEVE"], DocumentRetrieve, [0x3c, 0x06], [
+        ("RETRIEVE", Bare), ("DOCTOKEN", Bytes), ("INTO", Bytes), ("LENGTH", Count), ("MAXLENGTH", Count), ("CHARACTERSET", Named(40)),
+        ("CLNTCODEPAGE", Named(40)), ("DATAONLY", Bare),
+    ], ["DOCTOKEN", "INTO", "LENGTH"]),
+    form!(["DOCUMENT", "SET"], DocumentSet, [0x3c, 0x08], [
+        ("SET", Bare), ("DOCTOKEN", Bytes), ("SYMBOL", Named(32)), ("VALUE", Bytes), ("SYMBOLLIST", Bytes), ("DELIMITER", Bytes), ("LENGTH", Count),
+        ("UNESCAPED", Bare),
+    ], ["DOCTOKEN"]),
     form!(["ENDBR"], EndBrowse, [0x06, 0x12], [("SYSID", Named(4)), ("FILE", Named(8)), ("REQID", Count)], ["FILE"]),
     form!(["ENQ"], Enq, [0x12, 0x04], [
         ("RESOURCE", Bytes), ("LENGTH", Count), ("UOW", Bare), ("TASK", Bare), ("NOSUSPEND", Bare),

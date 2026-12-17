@@ -620,6 +620,62 @@ fn ccsids_of_containers() {
     fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
 }
 
+/// Documents, symbols and templates: DOCUMENT CREATE, INSERT, SET, RETRIEVE and DELETE of the API
+/// reference (dfhp4_documentcreate, dfhp4_documentinsert, dfhp4_documentset,
+/// dfhp4_documentretrieve, dfhp4_documentdelete), and "Embedded template commands", "Using
+/// symbols in document templates", "Symbols in HTML comments" and "Rules for specifying symbols
+/// and symbol lists" of the Application Programming Guide of CICS TS 5.3 (SC34-7403, chapters 40
+/// to 42). Enterprise Developer 11.0 fully supports the five (HRRHCAPIAD1C, AD1D, AD1E, AD1F, AD1G).
+#[test]
+fn documents() {
+    let toml = "[cics]\n[cics.templates]\n\
+        GREET = \"<!--#set var=WHO value='world'-->Hello, &WHO;! <!-- &WHO; --> <!--#echo var=WHO--> &NONE; <!--#echo var=NONE--><!--#include template=TAIL-->\"\n\
+        TAIL = ' (&WHO;)'\nLOOP = '<!--#include template=LOOP-->'\nODD = '<!--#exec cmd=x-->'\n";
+    let data = format!("{DATA} 01 DT PIC X(16). 01 D2 PIC X(16). 01 BUF PIC X(80).");
+    let show = "CICS{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R) DATAONLY}. DISPLAY BUF(1:R).";
+    let run = |text: &str| outcome(toml, &program("P", &data, "", text));
+    let (out, result, _) = run(&format!(
+        "CICS{{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('GREET')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT)}}. CICS{{DOCUMENT SET DOCTOKEN(DT) SYMBOL('WHO') VALUE('you+all%21') LENGTH(10)}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEMPLATE('GREET')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT) DELIMITER('!') SYMBOLLIST('COMPANY=BLOGGS & SON!ORDER=NUTS+BOLTS') LISTLENGTH(37) UNESCAPED}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('ORDER')}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('COMPANY')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1')}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('yz') LENGTH(2)}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('1') LENGTH(1) AT('M1')}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('0') LENGTH(1) AT('TOP')}}. {show}
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M2')}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('-') LENGTH(1) AT('M1') TO('M2')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) FROMDOC(DT)}}. CICS{{DOCUMENT INSERT DOCTOKEN(D2) TEXT('!') LENGTH(1) AT('M1')}}.
+        MOVE D2 TO DT. {show}
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) AT('M2') TO('M1') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) AT('NO') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('A B') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R) MAXLENGTH(3) DATAONLY RESP(R2)}}. DISPLAY R2 R BUF(1:3).
+        CICS{{DOCUMENT SET DOCTOKEN(DT) SYMBOL('A B') VALUE('x') LENGTH(1) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT SET DOCTOKEN(DT) SYMBOLLIST('A=1') LENGTH(3) DELIMITER(' ') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) SYMBOLLIST('A=1') LISTLENGTH(3) DELIMITER(' ') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) TEMPLATE('LOOP') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) TEMPLATE('NONE') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT DELETE DOCTOKEN(DT)}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) RESP(R) RESP2(R2)}}. DISPLAY R R2."
+    ));
+    let expected = "Hello, world! <!-- &WHO; --> world &NONE; <!--#echo var=NONE--> (world)\n\
+        Hello, you all!! <!-- &WHO; --> you all! &NONE; <!--#echo var=NONE--> (you all!)\nNUTS+BOLTSBLOGGS & SON\n0ab1yz\n0ab-\n0ab!-\n\
+        +00000014+00000000\n+00000016+00000000\n+00000013+00000005\n+00000016+00000002\n+00000022+000000050ab\n+00000116+00000000\n\
+        +00000016+00000008\n+00000013+00000008\n+00000117+00000000\n+00000013+00000003\n+00000013+00000001\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}. CICS{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R)}.",
+        "not supported: DOCUMENT RETRIEVE without DATAONLY, as no page shows the tags");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2) DOCSIZE(R)}.", "not supported: DOCSIZE");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2) HOSTCODEPAGE('037')}.", "not supported: HOSTCODEPAGE");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) SYMBOLLIST('A=1&B C=2') LISTLENGTH(9)}.", "not supported: the symbol \"B C\" which is not valid in a symbol list");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('ODD')}.", "not supported: the template command <!--#exec cmd=x-->");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('NONE')}.", "not supported: SYMBOL('NONE') which has no value");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {

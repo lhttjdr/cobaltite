@@ -454,6 +454,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "arithmetic-expression" => "2 + 3".into(),
         "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
         "text" => format!("DISPLAY \"T{n}\""),
+        // A line break, where a page says that what follows starts a new line (place source).
+        "new-line" => "\n".into(),
         // Divisions and source units, on one line, for the diagrams of the compilation group.
         "environment-division" => "ENVIRONMENT DIVISION. CONFIGURATION SECTION. SOURCE-COMPUTER. X. OBJECT-COMPUTER. X.".into(),
         "data-division" => "DATA DIVISION. WORKING-STORAGE SECTION. 01 W1 PIC X.".into(),
@@ -683,7 +685,10 @@ fn ends(e: &Element, words: &[String], at: usize, spec: &str) -> BTreeSet<usize>
             let mut todo = vec![at];
             while let Some(a) = todo.pop() {
                 for e in ends(inner, words, a, spec) {
-                    if e > a && out.insert(e) {
+                    // `[ x ] ...` can be nothing at all.
+                    if e == a {
+                        out.insert(a);
+                    } else if out.insert(e) {
                         todo.push(e);
                     }
                 }
@@ -856,6 +861,11 @@ fn levels(spec: &Spec) -> Vec<&'static str> {
     levels
 }
 
+/// [`levels`], where a variable has its name.
+fn levels_of(spec: &Spec) -> Vec<&'static str> {
+    levels(spec)
+}
+
 /// What happens to a sentence, said as `known:` says it.
 fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, String)> {
     let text = s.text();
@@ -872,7 +882,10 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     for other in family.iter().filter(|o| o.file != spec.file && !makes(&o.diagram, s, &spec.file)) {
         for v in &other.versions {
             let level = VERSIONS.iter().find(|x| x.0 == v).unwrap().1;
-            if levels.contains(&level) {
+            // Versions share levels (3.0 and 4.0 are 19): a level which a version that makes the
+            // sentence has cannot report it.
+            let made_at_level = family.iter().any(|f| makes(&f.diagram, s, &spec.file) && levels_of(f).contains(&level));
+            if levels.contains(&level) || made_at_level {
                 continue;
             }
             let c = complaints(&parse(&program(spec, &text, None), level));
