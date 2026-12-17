@@ -402,6 +402,10 @@ fn name_for(name: &str, spec: &str) -> String {
         "external-file-reference" => format!("EXTF{n}"),
         "file-control-entry" => "SELECT FN1 ASSIGN TO \"F1\".".into(),
         "split-key-name" => format!("SPLIT{n}"),
+        "source-computer-name" | "object-computer-name" => format!("COMPUTER{n}"),
+        "segment-number" => "10".into(),
+        "program-name" | "program-prototype-name" => format!("PROG{n}"),
+        "comment-entry" => format!("COMMENT{n}"),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }

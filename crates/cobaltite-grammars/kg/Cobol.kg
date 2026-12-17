@@ -982,7 +982,7 @@ end
 
 # GNU Cobol accepts several words as the name of a computer.
 private def furtherWord =
-    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
+    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEQUENCE | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
 end
 
 def withDebuggingMode =

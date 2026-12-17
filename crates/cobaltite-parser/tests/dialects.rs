@@ -2772,3 +2772,19 @@ fn apply_of_os_vs_with_its_directives() {
     assert_eq!(with("$SET DOSVS\n", "APPLY RECORD-OVERFLOW F"), ["RECORD-OVERFLOW"]);
     assert_eq!(with("$SET VSC2\"2\"\n", "APPLY WRITE-ONLY F"), [""; 0]);
 }
+
+/// PROGRAM and COLLATING are not underlined in OBJECT-COMPUTER (HRLHLHPDF203IMG, page
+/// HRLHLHPDF204), so `SEQUENCE IS alphabet-name` alone is the clause, not more of the
+/// computer name.
+#[test]
+fn object_computer_sequence_alone() {
+    let source = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             OBJECT-COMPUTER. X1 {clause}.\nSPECIAL-NAMES. ALPHABET A1 IS STANDARD-1.\n"
+        )
+    };
+    for clause in ["SEQUENCE A1", "SEQUENCE IS A1", "PROGRAM SEQUENCE A1", "COLLATING SEQUENCE A1"] {
+        assert_eq!(objections(&source(clause), "MF"), [""; 0], "{clause}");
+    }
+}
