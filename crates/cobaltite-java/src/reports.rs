@@ -137,7 +137,7 @@ impl<'a> Translator<'a> {
             out.push(String::new());
             out.push(format!("    /** {} */", self.ir.procedures[last]));
             out.push(format!("    private void {name}() {{"));
-            out.append(&mut self.method.lines);
+            out.extend(self.method.lines.take_marked());
             out.push("    }".into());
         }
         Ok(out)

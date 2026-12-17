@@ -435,6 +435,12 @@ fn micro_focus_entry_points() {
         let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
         assert!(failures.contains(failure.as_str()), "{name}: {failures}");
     }
+    // Where it happened, as the interpreter tells it: the CALL in line 6, column 5 of the source in
+    // free form, which `fixture` makes.
+    let interpreted = common::interpreted_failure(&[fixture("entries-before-mf")], Dialect::MicroFocus);
+    assert_eq!(interpreted, format!("{}:6:5: {}", common::source_name(0), before("E1")));
+    let failures = java_failures("entries-before-located", &[vec![fixture("entries-before-mf")]], Dialect::MicroFocus);
+    assert!(failures.contains(&format!(": {interpreted}\n")), "{failures}");
     // "This directive is supported for native COBOL only" (MAPNAME, HRCDRHCDIR8X of Visual COBOL 11.0).
     let errors = translated_together(&[fixture("entries-mapname-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e == "not supported in Java: MAPNAME, which Micro Focus has for native COBOL only"), "{errors:?}");

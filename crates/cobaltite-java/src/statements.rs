@@ -64,7 +64,7 @@ struct Loop {
 #[derive(Default)]
 pub(crate) struct Method {
     unit: usize,
-    pub lines: Vec<String>,
+    pub lines: crate::lines::Lines,
     pub indent: usize,
     /// Names of variables, and those of fields.
     pub names: Scope,
@@ -162,7 +162,7 @@ impl<'a> Translator<'a> {
         } else if m.lines.last().is_some_and(|l| l == "        return;") {
             m.lines.pop();
         }
-        std::mem::take(&mut m.lines)
+        m.lines.take_marked()
     }
 
     fn statements(&mut self, all: &[Rc<Tree>]) -> Reach {
@@ -221,6 +221,15 @@ impl<'a> Translator<'a> {
     }
 
     fn statement(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        // Its lines tell where it is, for the messages of errors when it is executed.
+        let place = crate::lines::place(&position(s), &self.source);
+        let outer = self.method.lines.current.replace(place);
+        let reach = self.statement_with_place(s);
+        self.method.lines.current = outer;
+        reach
+    }
+
+    fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         self.undefined_before(s)?;
         self.section_functions(s)?;
         let reach = self.statement_itself(s)?;
@@ -1155,10 +1164,11 @@ impl<'a> Translator<'a> {
         if !is_chain {
             return;
         }
-        let all: Vec<String> = self.method.lines.drain(line + 1..).collect();
-        self.method.lines[line] = format!("{indent}}} else {}", all[0].trim_start());
+        let all = self.method.lines.drain(line + 1..);
+        self.method.lines[line] = format!("{indent}}} else {}", all[0].0.trim_start());
+        self.method.lines.set_place(line, all[0].1);
         let rest = &all[1..all.len() - 1];
-        self.method.lines.extend(rest.iter().map(|l| l.strip_prefix("    ").unwrap_or(l).to_string()));
+        self.method.lines.extend(rest.iter().map(|(l, p)| (l.strip_prefix("    ").unwrap_or(l).to_string(), *p)));
     }
 
     fn if_statement(&mut self, s: &Rc<Tree>) -> Result<Reach> {

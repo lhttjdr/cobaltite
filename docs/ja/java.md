@@ -63,6 +63,7 @@
   | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java に `EXEC CICS` はない |
   | DL/I の PCB | `dli.rs` | ✘ Java に `EXEC DLI` はない |
 - 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
+- **実行時エラー** はインタープリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。
 - **ON EXCEPTION** は注記とともに省きます：プログラムはすべて揃っているからです。
 - **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
 - **Micro Focus のシステム領域：** 見出しに `RETURNING` がなく、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムは、与えた数を `givenArea` に保持し、`systemArea()` はそれを、なければそのプログラムの RETURN-CODE を返します。呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `System.exit` に渡します。`COMP-5` の整数はその値として、ほかの項目はそのバイトとして与えます。`givenArea` はそれを領域の大きさの `COMP-5` と同じように持ちます。`GIVING ADDRESS OF` はアドレスを与えます。`givenKind` は、インタプリタと同じ区別で、与えたものの型と用途を示します：`CALL` の `GIVING` の後の項目は同じでなければならず、違えばプログラムは終わり、同じならそのバイトを受け取ります（`calls.rs` の `area_kind`）。RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。

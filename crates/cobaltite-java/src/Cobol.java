@@ -49,6 +49,67 @@ final class Cobol {
         }
     }
 
+    // -- errors -------------------------------------------------------------
+
+    /** Whether a run-time error ends the JVM, as when a program runs alone; not when several run in one. */
+    static boolean exits = true;
+
+    /** A run-time error, told as `cobaltite run` tells it, when the JVM goes on. */
+    static final class Failed extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        Failed(String text) {
+            super(text, null, false, false);
+        }
+
+        @Override
+        public String toString() {
+            return getMessage();
+        }
+    }
+
+    /**
+     * Where an error happened in COBOL, as the interpreter tells it: "file:line:column: ", from
+     * COBOL_LINES of the class of the innermost code of a program; "" if that is not known.
+     */
+    static String where(Throwable e) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            String name = frame.getClassName();
+            int inner = name.indexOf('$');
+            String[] table;
+            try {
+                java.lang.reflect.Field field = Class.forName(inner < 0 ? name : name.substring(0, inner)).getDeclaredField("COBOL_LINES");
+                table = (String[]) field.get(null);
+            } catch (ReflectiveOperationException | LinkageError | ClassCastException notOfCobol) {
+                continue;
+            }
+            String place = "-";
+            all:
+            for (String part : table) {
+                for (String line : part.split("\n")) {
+                    int space = line.indexOf(' ');
+                    if (Integer.parseInt(line.substring(0, space)) > frame.getLineNumber()) {
+                        break all;
+                    }
+                    place = line.substring(space + 1);
+                }
+            }
+            return place.equals("-") ? "" : place + ": ";
+        }
+        return "";
+    }
+
+    /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
+    static void failed(RuntimeException e) {
+        String text = where(e) + (e.getMessage() == null ? e.toString() : e.getMessage());
+        if (!exits) {
+            throw new Failed(text);
+        }
+        System.out.flush();
+        System.err.println(text);
+        System.exit(3);
+    }
+
     // -- text ---------------------------------------------------------------
 
     /** With spaces up to the size of the field. */

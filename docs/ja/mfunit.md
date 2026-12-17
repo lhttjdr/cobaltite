@@ -62,8 +62,8 @@ errors and continue with the test run in the event of a test case failure"（GUI
 （`apps/cobaltite-cli/tests/unit_test.rs` のテスト `test_suites_do_the_same_compiled_and_in_java`）。`--java` を付けると、
 `cobaltite java` と同じようにスイートを翻訳し、同じやり方でテスト ケースを一つ実行するクラス `CobaltiteUnitTest` を作り、
 `javac` でコンパイルして、各テスト ケースを `java` でそれぞれの JVM で実行します。どちらも `PATH` にある必要があります。
-テキスト レポートは `in Java` になります。Java の実行時エラーはどこで起きたかを伝えないので、エラーになったテスト ケースの
-メッセージはインタープリターのものから `<ファイル>:<行>:<桁>:` を除いたものです（[todo.md](../todo.md) を参照）。Java が
+テキスト レポートは `in Java` になります。Java の実行時エラーもインタープリターと同じくどこで起きたかを伝えるので、
+メッセージは三つの実行で同じです。Java が
 翻訳しないもの、たとえば与えられていないプログラムの `CALL` は、実行の前にコード 42 で拒否します。
 
 ## 単体テスト ルーチン

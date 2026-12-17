@@ -19,6 +19,7 @@ mod areas;
 mod assigned;
 mod calls;
 mod comments;
+mod lines;
 mod data;
 mod files;
 mod functions;
@@ -69,6 +70,9 @@ pub struct Options {
     /// translated as a program which is called, with its RETURN-CODE, and the unit test routines
     /// (GUID-D6AC86CD) are those of `Cobol`.
     pub unit_test: bool,
+    /// The source files, one for each model, as a run-time error tells them: where it happened
+    /// is `<file>:<line>:<column>`, as with the interpreter.
+    pub files: Vec<String>,
 }
 
 /// The class with the switches, which all programs have together.
@@ -140,6 +144,7 @@ pub struct Class {
 /// other.
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
+    lines::start();
     for m in models {
         // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
         match ir::lower_debugging(m, ir::Options { utf8: options.utf8 }, false) {
@@ -164,7 +169,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         return Err(errors);
     }
     let mut programs = Vec::new();
-    for (m, l) in models.iter().zip(&mut lowered) {
+    // The source file of each program.
+    let mut sources = Vec::new();
+    for (k, (m, l)) in models.iter().zip(&mut lowered).enumerate() {
         for p in m.programs.iter().filter(|p| !matches!(p.settings.rules.storage.embedded_sign, None | Some(cobaltite_semantics::EmbeddedSign::Ascii))) {
             let text = "not supported in Java: signs in digits other than those of SIGN\"ASCII\", such as those of IBM (SIGN\"EBCDIC\")";
             errors.extend(syntax::error::<()>(&p.node, text).err());
@@ -182,6 +189,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         }
         let first = programs.len();
         programs.extend(nest::programs(m, l, first));
+        sources.resize(programs.len(), options.files.get(k).cloned().unwrap_or_default());
     }
     let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     for (program, lowered) in programs.iter().zip(&lowered) {
@@ -257,6 +265,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         return Err(errors);
     }
     let mut translators: Vec<Translator> = (0..programs.len()).map(|i| Translator::new(i, &world)).collect();
+    for (t, source) in translators.iter_mut().zip(sources) {
+        t.source = source;
+    }
     // A Java class keeps what its fields point to from one call to the next.
     let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
     let errors: Vec<Error> = unlinked.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE").err()).collect();
@@ -469,6 +480,8 @@ struct Translator<'a> {
     /// The numbers of the switches which it uses, see `switches_class`.
     switches: BTreeSet<u8>,
     position: Position,
+    /// The source file, as a run-time error tells it.
+    source: String,
     notes: Vec<Error>,
     errors: Vec<Error>,
     method: statements::Method,
@@ -548,6 +561,7 @@ impl<'a> Translator<'a> {
             conditions: HashMap::new(),
             switches: BTreeSet::new(),
             position: Position::default(),
+            source: String::new(),
             notes: Vec::new(),
             errors: Vec::new(),
             method: Default::default(),
@@ -607,6 +621,8 @@ impl<'a> Translator<'a> {
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
+        let (mut lines, table) = lines::table(lines);
+        lines.extend(lines::field(&table));
         lines.push("}\n".into());
         notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
         let files = self.lowered_below().flat_map(|l| &l.files);
@@ -667,13 +683,15 @@ impl<'a> Translator<'a> {
 /// one of its own.
 fn without_gaps(body: Vec<String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
+    // The marks of `lines` are not lines of the class.
+    let last_code = |out: &[String]| out.iter().rposition(|l| !lines::is_mark(l));
     for l in body.iter().flat_map(|l| l.split('\n')) {
-        if !l.is_empty() || out.last().is_some_and(|l| !l.is_empty() && !l.ends_with('{')) {
+        if !l.is_empty() || last_code(&out).is_some_and(|i| !out[i].is_empty() && !out[i].ends_with('{')) {
             out.push(l.to_string());
         }
     }
-    while out.last().is_some_and(String::is_empty) {
-        out.pop();
+    while let Some(i) = last_code(&out).filter(|&i| out[i].is_empty()) {
+        out.remove(i);
     }
     out
 }

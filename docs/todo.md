@@ -359,10 +359,6 @@ How it works is in [java.md](java.md), and what is supported in
 [compatibility.md](compatibility.md#translating-to-java). Everything else is
 refused with an error. Still missing, with what is probably needed most first:
 
-- A run-time error in Java does not tell where it happened: the interpreter and compiled programs
-  say `<file>:<line>:<column>: <text>`, the Java classes only the text, in all translated programs
-  (`cobaltite test --java` shows it, see [mfunit.md](mfunit.md); the test
-  `test_suites_do_the_same_compiled_and_in_java` names the suites with this difference).
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
