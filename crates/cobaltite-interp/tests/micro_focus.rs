@@ -2034,3 +2034,15 @@ fn display_at() {
     let e = lowered_as(&fixed("DISPLAY-AT\"2 16\"", "01 X PIC X(2).", "    DISPLAY X AT 0101."), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
 }
+
+/// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, as it is.
+#[test]
+fn default_byte() {
+    let data = "01 R.\n    03 X PIC X(2).\n    03 N PIC 9(2) COMP.\n    03 V PIC X VALUE 'v'.\n01 I PIC X(2) VALUE 'ii'.\n\
+                01 T.\n    03 C PIC X OCCURS 2 INDEXED BY K.\n01 S REDEFINES T PIC X(2).";
+    let procedure = "    DISPLAY \"[\" R \"]\" I \"[\" S \"]\"\n    SET K UP BY 0.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("DEFAULTBYTE\"65\""), "[AAAv]ii[AA]\n");
+    assert_eq!(run("DEFAULTBYTE\"0\""), "[\0\0\0v]ii[\0\0]\n");
+    assert_eq!(run("DEFAULTBYTE\"32\""), "[   v]ii[  ]\n");
+}

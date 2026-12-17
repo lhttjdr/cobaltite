@@ -143,6 +143,22 @@ pub enum FirstValue {
     /// Spaces, also in numbers of any USAGE and in indexes. A VALUE in an
     /// EXTERNAL record is not used.
     Spaces,
+    /// The same with this byte, as it is, whatever the character set: a number from 0 to 254 for the rule, as
+    /// DEFAULTBYTE of Micro Focus has it (HRCDRHCDIR2L).
+    Byte(u8),
+}
+
+impl FirstValue {
+    /// The byte which is in each byte of data without a VALUE, `None` if that is not the same everywhere, and
+    /// `local` gives a space in the character set of the data.
+    pub fn byte(self, local: impl Fn(u8) -> u8) -> Option<u8> {
+        match self {
+            FirstValue::LowValues => Some(0),
+            FirstValue::Spaces => Some(local(b' ')),
+            FirstValue::Byte(b) => Some(b),
+            FirstValue::Initialized => None,
+        }
+    }
 }
 
 /// How DISPLAY shows numbers.
@@ -471,8 +487,9 @@ run_rules! {
     /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise
     /// with all digits of the quotient before the point, and its sign.
     remainder_of_stored_quotient: bool = "remainder", |v| choice(v, &[("whole-quotient", false), ("stored-quotient", true)]);
-    first_value: FirstValue = "data-without-value", |v| {
-        choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)])
+    first_value: FirstValue = "data-without-value", |v| match v.as_integer() {
+        Some(n) => u8::try_from(n).ok().filter(|n| *n != 255).map(FirstValue::Byte).ok_or_else(|| "must be a byte from 0 to 254".into()),
+        None => choice(v, &[("low-values", FirstValue::LowValues), ("initialized", FirstValue::Initialized), ("spaces", FirstValue::Spaces)]),
     };
     /// Items with SIGN SEPARATE and without a VALUE are zero, unless they redefine
     /// others. Otherwise they have what other data have.

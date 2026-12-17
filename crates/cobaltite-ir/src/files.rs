@@ -976,6 +976,7 @@ impl Lowerer<'_> {
         let byte = match self.rules.first_value {
             FirstValue::Spaces => b' ',
             FirstValue::LowValues => 0,
+            FirstValue::Byte(byte) => byte,
             FirstValue::Initialized => return error(s, "not supported: FDCLEAR without DEFAULTBYTE\"32\" or \"0\""),
         };
         let to = f.record.clone();

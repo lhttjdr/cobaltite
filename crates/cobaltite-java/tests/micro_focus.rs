@@ -605,3 +605,19 @@ fn sign_discard() {
     let groups = [vec![program("SD1", "$SET SIGNDISCARD\n")], vec![program("SD2", "")]];
     check_groups_by("mf-sign-discard", &groups, &[], Dialect::MicroFocus);
 }
+
+/// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, also in the
+/// index of a table.
+#[test]
+fn default_byte() {
+    let program = |id: &str, set: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 R.\n    03 X PIC X(2).\n    03 N PIC 9(2) COMP.\n    03 V PIC X VALUE 'v'.\n\
+             01 T.\n    03 C PIC X OCCURS 2 INDEXED BY K.\n01 J USAGE INDEX.\n01 W PIC X(4) REDEFINES J.\nPROCEDURE DIVISION.\n\
+             DISPLAY '[' R ']' SET J TO K DISPLAY '[' W ']' STOP RUN.\n"
+        )
+    };
+    let groups = [vec![program("DB1", "DEFAULTBYTE\"65\"")], vec![program("DB2", "DEFAULTBYTE\"0\"")]];
+    check_groups_by("mf-default-byte", &groups, &[], Dialect::MicroFocus);
+}

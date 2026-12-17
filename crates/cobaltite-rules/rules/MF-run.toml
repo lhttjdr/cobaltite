@@ -47,9 +47,9 @@ division-by-zero = "ignored"
 # REMAINDER"1" (HRCDRHCDIR96), the algorithm of ANSI 85: the quotient is that of identifier-3
 # (HRLHLHPDF80E).
 remainder = "stored-quotient"
-# DEFAULTBYTE"32" (HRCDRHCDIR2L, and INIT-BY-TYPE). It is for WORKING-STORAGE. Nothing is
-# told of EXTERNAL records.
-data-without-value = "spaces"
+# DEFAULTBYTE"32" (HRCDRHCDIR2L, and INIT-BY-TYPE): the byte 32, also with EBCDIC data, for which the
+# page names DEFAULTBYTE"64". It is for WORKING-STORAGE. Nothing is told of EXTERNAL records.
+data-without-value = 32
 separate-signs-without-value = "as-others"
 # (HRLHLHPDF40G)
 max-digits = 38

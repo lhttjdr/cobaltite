@@ -321,6 +321,12 @@ fn rule(key: &'static str, value: &'static str) -> Effect {
     rules(&[(key, value)])
 }
 
+/// A byte as a value of a rule, such as `run.data-without-value`.
+fn byte_text(byte: u8) -> &'static str {
+    static ALL: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| (0..=255).map(|b: u16| b.to_string()).collect());
+    &ALL[usize::from(byte)]
+}
+
 /// `TRUNC(BIN)`, `TRUNC"ANSI"`
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Setting {
@@ -1531,12 +1537,15 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         // "Both the quotient and the remainder get the value of the dividend" (HRCDRHCDIR1U).
         ("CHECKDIV", Some("ACOS")) => Refused("as the quotient and the remainder of a division by zero are not given the dividend here"),
-        ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
-        ("DEFAULTBYTE", Some(_)) => Refused("as items without VALUE are filled with spaces or low-values only here"),
+        // HRCDRHCDIR2L: a byte from 0 to 254, as it is ("DEFAULTBYTE"64"" for a space of EBCDIC).
+        ("DEFAULTBYTE", Some(byte)) => match byte.parse::<u8>() {
+            Ok(byte @ 0..=254) => rule("run.data-without-value", byte_text(byte)),
+            _ => Refused("as its value has to be a number from 0 to 254"),
+        },
         // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
         // CHARSET"EBCDIC" makes literals and data EBCDIC (prnals 8.11 of Server Express 2.0).
-        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
+        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "32")]),
         // It sets SIGN"EBCDIC" and NATIVE"EBCDIC" at the end, so that nothing after it changes them
         // (HRCDRHCDIR1T, and "Dependencies" in cyadir of Server Express 2.0): with EBCDIC data the
         // signs are those of EBCDIC and the order that of the bytes in any case, see cobaltite-ir.
@@ -2149,9 +2158,11 @@ mod tests {
             let all = refused(wrong);
             assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
         }
+        assert_eq!(set("DEFAULTBYTE\"64\"").rules.run.first_value, Some(crate::FirstValue::Byte(64)));
+        assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("FOLD-CALL-NAME\"LOWER\"", "upper case"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"64\"", "spaces or low-values")] {
+        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("FOLD-CALL-NAME\"LOWER\"", "upper case"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }

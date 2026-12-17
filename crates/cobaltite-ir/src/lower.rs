@@ -989,12 +989,13 @@ impl<'a> Lowerer<'a> {
         match self.rules.first_value {
             FirstValue::LowValues if !self.rules.separate_signs_are_zero => return out,
             FirstValue::LowValues | FirstValue::Initialized => {}
-            FirstValue::Spaces => {
+            FirstValue::Spaces | FirstValue::Byte(_) => {
+                let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
-                    out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                    out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); self.index_size()])));
+                out.extend(self.indexes.iter().map(|&address| (address, vec![byte; self.index_size()])));
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
                 // (HRCDRHCDIR3V).
