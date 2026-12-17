@@ -1,0 +1,13 @@
+id: HRLHLHPDFA10IMG
+page: HRLHLHPDFA07 OPEN 文, format 2 (line sequential, relative and indexed files)
+versions: 5.0-11.0
+place: procedure
+template: {}.
+also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT FN3 ASSIGN TO "F3". SELECT FN4 ASSIGN TO "F4".
+also: file-section | FD FN2 LABEL RECORDS ARE STANDARD. 01 R2 PIC X. FD FN3 LABEL RECORDS ARE STANDARD. 01 R3 PIC X. FD FN4 LABEL RECORDS ARE STANDARD. 01 R4 PIC X.
+note: WITH is not underlined. The drawing writes sharing-phase for sharing-phrase. The organization of the files does not change the syntax, so the files are those of format 1.
+---
+OPEN { INPUT [ sharing-phrase ] { file-name-1 [ [ WITH ] LOCK ] } ...
+     | OUTPUT [ sharing-phrase ] { file-name-2 [ [ WITH ] LOCK ] } ...
+     | I-O [ sharing-phrase ] { file-name-3 [ [ WITH ] LOCK ] } ...
+     | EXTEND [ sharing-phrase ] { file-name-4 [ [ WITH ] LOCK ] } ... } ...

@@ -163,6 +163,17 @@ def programDefinition =
     # on this match to make sure we at least consumed something.
     (%not ( [(ID | IDENTIFICATION) DIVISION .] (typeStart | FUNCTION-ID) ))
     %notempty (
+        # [MF] The header of the procedure division can be left out (format 2, HRLHLHPDF602IMG of
+        # Enterprise Developer 11.0), but only if no division comes before it and the division
+        # begins with a sentence, not a section header, paragraph header or declaratives
+        # (HRLHLHPDF601 of 11.0 and Visual COBOL 8.0; lrpdf6 of Net Express 3.0 and 4.0, Object
+        # COBOL 4.1, Server Express 2.0). After another division it is refused: there is no other
+        # way. As the procedure division is the last one, the body goes to the end of the program.
+        # procedureWithoutHeader: at the start of the source or after END PROGRAM.
+        ( procedureWithoutHeader omittedIdentificationDivision omittedEnvironmentDivision omittedDataDivision
+          omittedProcedureDivisionHeader procedureDivisionBodyWithoutHeader
+          (%at (eof | END PROGRAM | compilerDirective))
+        |
         # [MF] Leaving out the header of the identification division or PROGRAM-ID is Micro Focus,
         # and the standard of 2002 for the header; leaving out the environment, data or procedure
         # division the standard of 1985 (HRLHLHPDF101).
@@ -188,15 +199,9 @@ def programDefinition =
         [dataDivision | omittedDataDivision]
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
         [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) programDefinition)*
-        | # [MF] The header of the procedure division can be left out (HRLHLHPDF602IMG of
-          # Enterprise Developer 11.0), but only where the division itself is there, after
-          # another part of the program: statements alone, as in a copybook, are no program. As
-          # the procedure division is the last one, the body goes to the end of the program: what
-          # a division before it could not take is no procedure.
-          procedureWithoutHeader omittedProcedureDivisionHeader procedureDivisionBodyWithoutHeader
-          (%at (eof | END PROGRAM | compilerDirective))
         | omittedProcedureDivision
         ]
+        )
     )
     
     # The end marker shouldn't count towards the contents of the program
@@ -3538,17 +3543,12 @@ def procedureDivision =
   end
 end
 
-# [MF] The body of a procedure division whose header is left out (HRLHLHPDF602IMG of Enterprise
-# Developer 11.0). The body has to be there, as the header is only left out of a procedure
-# division.
-# No keywords are added to the program by this body, as the statement and paragraph starts of a
-# procedure division do not belong to the keywords of the divisions before it.
+# [MF] The body of a procedure division whose header is left out: format 2, without sections
+# (HRLHLHPDF602IMG of Enterprise Developer 11.0), which begins with a sentence (HRLHLHPDF601). The
+# sentences before the paragraphs are boxed ISO2002 OSVS VSC2 MF, as in procedureDivision.
 private def %nokeywords procedureDivisionBodyWithoutHeader =
-    [declaratives sectionsAfterDeclaratives]
-    ( (sentence)+ (paragraph)* (section)*
-    | (paragraph)+ paragraphsBeforeSections (section)*
-    | (section)+
-    )
+    %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+
+    (paragraph)*
 end
 
 
@@ -5969,7 +5969,7 @@ def openStatement =
       | %except(STDSEQ2 STDREL2 STDINX2) EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
       )+
     | # [MF] HRLHLHPDFA07 format 3: synchronization items.
-      %only(MF) (identifier)+
+      %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (identifier)+
     )
 
   where private def openOptions =
@@ -8369,8 +8369,10 @@ end
 
 # Segment number.
 def segmentNumber =
-    # TODO Should be two digits only. 
-    integer
+    # TODO Should be two digits only.
+    # [MF] An integer from 0 to 99 (HRLHLHSEGM01S008F001), a literal: not a name, which would
+    # take the paragraph after a section header without its period.
+    (%at integerLiteral) integer
 end
 
 # TODO Arithmetic expression will (likely) capture all other cases as well. Can

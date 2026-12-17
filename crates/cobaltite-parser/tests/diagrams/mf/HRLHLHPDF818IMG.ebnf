@@ -3,6 +3,7 @@ page: HRLHLHPDF80B DELETE 文
 versions: 5.0-11.0
 place: procedure
 template: {}.
+note: RECORD and KEY are not underlined.
 ---
-DELETE file-name-1 RECORD [ INVALID KEY imperative-statement-1 ]
-<ANS85: [ NOT INVALID KEY imperative-statement-2 ]> [ END-DELETE ]
+DELETE file-name-1 [ RECORD ] [ INVALID [ KEY ] imperative-statement-1 ]
+<ANS85: [ NOT INVALID [ KEY ] imperative-statement-2 ]> [ END-DELETE ]

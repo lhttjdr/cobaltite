@@ -678,7 +678,7 @@ impl<'a> Translator<'a> {
         self.spread_texts();
         let (mut fields, mut classes) = (Vec::new(), Vec::new());
         self.class_declarations(&mut fields);
-        if self.is_called() && self.program.parent.is_none() && matches!(self.ir.unit, cobaltite_ir::Unit::Program) {
+        if self.has_program_object() {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));

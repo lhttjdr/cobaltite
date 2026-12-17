@@ -168,6 +168,58 @@ pub fn check_groups_by(what: &str, groups: &[Vec<String>], files_there: &[(&str,
 /// The same with something else for ACCEPT.
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn check_groups_with(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str) {
+    let Ran { folder, data, classes, out, failures } = run_in_java(what, groups, files_there, dialect, input);
+    let with_folder = |s: &String, n: usize| s.replace('@', &data[n].display().to_string().replace('\\', "/"));
+    let mut different = Vec::new();
+    for (c, g) in classes.iter().zip(groups) {
+        let start = format!("=== {}\n", c.name);
+        let theirs = out.split_once(&start).unwrap().1.split_once("\n=== end\n").unwrap().0;
+        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>(), dialect, input);
+        // Here the interpreter does as Enterprise COBOL, and Java as GnuCOBOL.
+        if ours != theirs && c.notes.iter().any(|n| n.text == cobaltite_java::AGAIN) {
+            match with_cobc(&folder, &c.name) {
+                Some(out) if out == theirs => continue,
+                Some(_) => {}
+                None => {
+                    eprintln!("not compared, as COBALTITE_COBC is not set: {}", c.name);
+                    continue;
+                }
+            }
+        }
+        if ours != theirs {
+            let at = ours.lines().zip(theirs.lines()).position(|(a, b)| a != b);
+            let line = |t: &str| at.map_or(t.to_string(), |n| t.lines().nth(n).unwrap_or_default().to_string());
+            different.push(format!("{}: {:?}, but in Java {:?}", c.name, line(&ours), line(theirs)));
+        }
+    }
+    let bytes = |n: usize, name: &std::ffi::OsStr| std::fs::read(data[n].join(name)).ok();
+    for n in [0, 1] {
+        for f in std::fs::read_dir(&data[n]).unwrap().map(|f| f.unwrap().file_name()) {
+            let (a, b) = (bytes(0, &f), bytes(1, &f));
+            if a != b && (n == 0 || a.is_none()) {
+                let show = |x: Option<Vec<u8>>| x.map(|x| String::from_utf8_lossy(&x).into_owned());
+                different.push(format!("file {f:?}: {:?}, but in Java {:?}", show(a), show(b)));
+            }
+        }
+    }
+    assert!(different.is_empty(), "in {}:\n{}\n{failures}", folder.display(), different.join("\n"));
+    // It is only of use after a failure.
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The programs of the groups as Java ran them.
+struct Ran {
+    folder: PathBuf,
+    /// Where the files of the interpreter and of Java are.
+    data: [PathBuf; 2],
+    classes: Vec<Class>,
+    /// What each displayed, between its name and the end.
+    out: String,
+    failures: String,
+}
+
+/// Translates the groups, compiles them with the runtime and runs the first program of each.
+fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str) -> Ran {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
     let data = ["cobol", "java"].map(|n| folder.join(n));
     for d in &data {
@@ -218,40 +270,14 @@ pub fn check_groups_with(what: &str, groups: &[Vec<String>], files_there: &[(&st
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     assert!(ran.status.success(), "{failures}");
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
+    Ran { folder, data, classes, out, failures }
+}
 
-    let mut different = Vec::new();
-    for (c, g) in classes.iter().zip(groups) {
-        let start = format!("=== {}\n", c.name);
-        let theirs = out.split_once(&start).unwrap().1.split_once("\n=== end\n").unwrap().0;
-        let ours = interpreted(&g.iter().map(|s| with_folder(s, 0)).collect::<Vec<_>>(), dialect, input);
-        // Here the interpreter does as Enterprise COBOL, and Java as GnuCOBOL.
-        if ours != theirs && c.notes.iter().any(|n| n.text == cobaltite_java::AGAIN) {
-            match with_cobc(&folder, &c.name) {
-                Some(out) if out == theirs => continue,
-                Some(_) => {}
-                None => {
-                    eprintln!("not compared, as COBALTITE_COBC is not set: {}", c.name);
-                    continue;
-                }
-            }
-        }
-        if ours != theirs {
-            let at = ours.lines().zip(theirs.lines()).position(|(a, b)| a != b);
-            let line = |t: &str| at.map_or(t.to_string(), |n| t.lines().nth(n).unwrap_or_default().to_string());
-            different.push(format!("{}: {:?}, but in Java {:?}", c.name, line(&ours), line(theirs)));
-        }
-    }
-    let bytes = |n: usize, name: &std::ffi::OsStr| std::fs::read(data[n].join(name)).ok();
-    for n in [0, 1] {
-        for f in std::fs::read_dir(&data[n]).unwrap().map(|f| f.unwrap().file_name()) {
-            let (a, b) = (bytes(0, &f), bytes(1, &f));
-            if a != b && (n == 0 || a.is_none()) {
-                let show = |x: Option<Vec<u8>>| x.map(|x| String::from_utf8_lossy(&x).into_owned());
-                different.push(format!("file {f:?}: {:?}, but in Java {:?}", show(a), show(b)));
-            }
-        }
-    }
-    assert!(different.is_empty(), "in {}:\n{}\n{failures}", folder.display(), different.join("\n"));
-    // It is only of use after a failure.
-    let _ = std::fs::remove_dir_all(&folder);
+/// What the programs of the groups say in Java of why they failed, each on a line after its name:
+/// for what Java does not do which the interpreter does.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_failures(what: &str, groups: &[Vec<String>], dialect: Dialect) -> String {
+    let ran = run_in_java(what, groups, &[], dialect, INPUT);
+    let _ = std::fs::remove_dir_all(&ran.folder);
+    ran.failures
 }

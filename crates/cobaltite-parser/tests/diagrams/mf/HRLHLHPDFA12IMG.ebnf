@@ -1,0 +1,9 @@
+id: HRLHLHPDFA12IMG
+page: HRLHLHPDFA07 OPEN 文, format 3 (synchronization items)
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: MF | the mark of HRLHLHPDFA07 before format 3
+note: by the rules of HRLHLHPDFA07, identifier-1 is an item with USAGE EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER or SEMAPHORE-POINTER; the test's ID1 is PIC 9, which the syntax does not see.
+---
+OPEN { identifier-1 } ...

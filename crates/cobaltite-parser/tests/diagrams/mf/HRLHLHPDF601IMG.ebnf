@@ -1,0 +1,28 @@
+id: HRLHLHPDF601IMG
+page: HRLHLHPDF601 手続き部の概要, 書き方 1 (節を含む)
+versions: 5.0-8.0 10.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: {}
+note: 9.0 draws format 1 with another image (GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0), not this one.
+note: the brackets around the periods, boxed with OSVS drawn dashed, and those around declarative-sentence, boxed MF, are parts required in 1974 that can be left out (HRLHLHPDF601: in VSC2 and MF a section of the declaratives need not have the declarative sentence).
+note: the bracket of sentences and paragraphs before the first section, and [ sentence ] ... after a section header, are boxed ISO2002 OSVS VSC2 MF: extensions (HRLHLHPDF601: OSVS VSC2 MF need not put every paragraph in a section).
+note: procedure-division-header, sentence and declarative-sentence are names that name_for does not have yet. The names have no number, so the sections and paragraphs of a sentence have the same names.
+known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION PN1 END DECLARATIVES . PN1 SECTION | refused | here a paragraph name without its period comes before something other than a statement, and the grammar leaves that period out only before a statement; the dashed box OSVS around these periods is explained nowhere (compatibility.md, the procedure division), so they are taken no further
+known: PROCEDURE DIVISION . PN1 PN1 SECTION | refused | here a paragraph name without its period comes before something other than a statement, and the grammar leaves that period out only before a statement; the dashed box OSVS around these periods is explained nowhere (compatibility.md, the procedure division), so they are taken no further
+known: PROCEDURE DIVISION . PN1 SECTION PN1 | refused | here a paragraph name without its period comes before something other than a statement, and the grammar leaves that period out only before a statement; the dashed box OSVS around these periods is explained nowhere (compatibility.md, the procedure division), so they are taken no further
+---
+procedure-division-header
+[ DECLARATIVES "."
+  { section-name SECTION [ segment-number ] <omit OSVS: [ "." ]> <omit MF: [ declarative-sentence ]>
+    [ sentence ] ... [ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ... } ...
+  END DECLARATIVES "." ]
+<ISO2002 OSVS VSC2 MF: [ [ sentence ] ... [ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ... ]>
+{ section-name SECTION [ segment-number ] <omit OSVS: [ "." ]>
+  <ISO2002 OSVS VSC2 MF: [ sentence ] ...> [ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ... } ...
