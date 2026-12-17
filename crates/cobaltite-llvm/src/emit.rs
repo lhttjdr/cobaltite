@@ -145,6 +145,7 @@ declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr,
 declare i64 @cbl_left_arguments(ptr, ptr, ptr)
 declare void @cbl_sort_answer(ptr, ptr)
 declare void @cbl_iterate_answer(ptr, ptr, i64)
+declare void @cbl_ask_answer(ptr, ptr, i64)
 declare void @cbl_self(ptr, ptr, i64, ptr, i64)
 declare void @cbl_method_back(ptr)
 declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
@@ -3260,6 +3261,12 @@ impl<'a> Gen<'a> {
             false => Vec::new(),
         };
         let iterating: Vec<String> = iterators.iter().map(|_| self.label()).collect();
+        // The methods which a method of the class library asks, see `cobaltite_native::objects::ASK_CALL`.
+        let askers: Vec<usize> = match known.as_deref().is_none_or(|k| cobaltite_runtime::objects::ASKING.iter().any(|m| m.eq_ignore_ascii_case(k))) {
+            true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
+            false => Vec::new(),
+        };
+        let asking: Vec<String> = askers.iter().map(|_| self.label()).collect();
         let done = self.label();
         let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
@@ -3268,6 +3275,7 @@ impl<'a> Gen<'a> {
         arms.extend(finalizers.iter().zip(&finalizing).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::FINALIZE_CALL * programs.len() + id)));
         arms.extend(signallers.iter().zip(&signalling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SIGNAL_CALL * programs.len() + id)));
         arms.extend(iterators.iter().zip(&iterating).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::ITERATE_CALL * programs.len() + id)));
+        arms.extend(askers.iter().zip(&asking).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::ASK_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
         for (&id, label) in finalizers.iter().zip(&finalizing) {
             self.start(label);
@@ -3280,6 +3288,10 @@ impl<'a> Gen<'a> {
         for (&id, label) in iterators.iter().zip(&iterating) {
             self.start(label);
             self.call_found_to(id, false, false, CallArguments::Iterate, Some(&Returning::Nothing), &again);
+        }
+        for (&id, label) in askers.iter().zip(&asking) {
+            self.start(label);
+            self.call_found_to(id, false, false, CallArguments::Ask, Some(&Returning::Nothing), &again);
         }
         for (&id, label) in sorters.iter().zip(&sorting) {
             self.start(label);
@@ -3323,8 +3335,14 @@ impl<'a> Gen<'a> {
         // What the method gives back to a SortedCollection the runtime checks.
         let is_sort = matches!(given, CallArguments::Sort);
         // What it gives back to an iterator method the runtime takes as it is, as it checked it.
-        let is_iterate = matches!(given, CallArguments::Iterate) && callee.returning.is_some();
-        let checked = if is_sort || matches!(given, CallArguments::Iterate) { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
+        // What it gives back to a method of the class library which asked it, too.
+        let answer_to = match given {
+            CallArguments::Iterate => Some("cbl_iterate_answer"),
+            CallArguments::Ask => Some("cbl_ask_answer"),
+            _ => None,
+        };
+        let is_iterate = answer_to.is_some() && callee.returning.is_some();
+        let checked = if is_sort || answer_to.is_some() { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
         if let Err(text) = checked {
             return self.fail(&text);
         }
@@ -3335,7 +3353,7 @@ impl<'a> Gen<'a> {
                 let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
                 (arguments, count.to_string(), ptrs, lens)
             }
-            CallArguments::Left | CallArguments::Sort | CallArguments::Iterate => {
+            CallArguments::Left | CallArguments::Sort | CallArguments::Iterate | CallArguments::Ask => {
                 let n = cobaltite_native::objects::LEFT_ARGUMENTS;
                 let (ptrs, lens) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")));
                 let count = self.call("i64", "cbl_left_arguments", &format!("ptr %ctx, ptr {ptrs}, ptr {lens}"));
@@ -3392,8 +3410,8 @@ impl<'a> Gen<'a> {
                 Some(base) => {
                     let source = self.value();
                     self.line(format!("{source} = getelementptr i8, ptr {base}, i64 {}", given.address));
-                    if is_iterate {
-                        self.line(format!("call void @cbl_iterate_answer(ptr %ctx, ptr {source}, i64 {})", given.size));
+                    if let (true, Some(answer_to)) = (is_iterate, answer_to) {
+                        self.line(format!("call void @{answer_to}(ptr %ctx, ptr {source}, i64 {})", given.size));
                     }
                     let (kind, name) = (self.t.kind(&given.kind), self.text(&given.name));
                     self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr {source}, i64 {}, i32 {name})", cobaltite_native::ITEM, given.size));
@@ -3754,6 +3772,9 @@ enum CallArguments<'x> {
     /// The same for the method of the Callback of an iterator method, see
     /// `cobaltite_native::objects::ITERATE_CALL`, whose answer goes to the runtime as it is.
     Iterate,
+    /// The same for a method which a method of the class library asks, see
+    /// `cobaltite_native::objects::ASK_CALL`.
+    Ask,
 }
 
 /// [MF] Whether a compiled program executes the methods of this class of the class library, or

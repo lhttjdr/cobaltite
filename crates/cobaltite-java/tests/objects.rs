@@ -158,6 +158,7 @@ fn callbacks() {
 #[test]
 fn sorted_collection() {
     check("oo-sorted", fixture("oo-sorted-mf"));
+    check("oo-dictkeys", fixture("oo-dictkeys-mf"));
 }
 
 /// The methods of the sequenced collections which look for elements: "firstIndexOf",
@@ -1161,6 +1162,13 @@ fn callbacks_as_in_the_interpreter() {
         "INVOKE entryCallback \"new\" USING \"abcdefghijklmnopqrstuvwxyz12345\" RETURNING E",
         "INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\"",
         "INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M",
+        // clentr01, clentr04, clentr05, clentr06, clentr07; clcalb07.
+        "INVOKE Greeter \"new\" RETURNING G\nINVOKE entryCallback \"new\" USING \"show\" G RETURNING E\n\
+         INVOKE E \"active\" RETURNING F\nDISPLAY F\nINVOKE entryCallback \"new\" USING \"show\" RETURNING Q\n\
+         INVOKE E \"equal\" USING Q RETURNING F\nDISPLAY F\nINVOKE E \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:6) \"]\"\n\
+         MOVE 1 TO N\nINVOKE E \"getParameter\" USING N RETURNING R\nIF R = G DISPLAY \"parameter\" END-IF\n\
+         INVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"gone\" END-IF",
+        "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" RETURNING C\nINVOKE C \"prepareToBeSaved\"",
     ];
     check_runs("oo-callbacks-interp", client, &[greeter, show.to_string()], &runs);
 }
