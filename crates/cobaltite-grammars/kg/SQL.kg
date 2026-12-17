@@ -291,7 +291,8 @@ def selectStatement =
     ( ( updatability | isolation | optimizeFor | queryno | fetchFirst )
       [ unknown: --> nextBlockOrEnd ]
     )*
-    ( setOperator selectStatement )*
+    # [Fujitsu] A parenthesized query after UNION (8.3.12 and 8.3.13, p. 455 of NetCOBOL V12.2).
+    ( setOperator (selectStatement | subquery) )*
     [ unknown: --> eof ]
 
   where def setQuantifier =
@@ -302,7 +303,9 @@ def selectStatement =
       sublist ((',') sublist)*
 
     where private def sublist =
-      ( allColumns: '*'
+        ( allColumns: '*'
+      # [Fujitsu] table-name.* and correlation-name.* (query specification, p. 455 of NetCOBOL V12.2).
+      | tableColumns: (identifier ++ '.' ++ '*')
       # The expression form subsumes aggregates, function calls, CASE and parenthesised items
       | extendedValueExpression
       | unknown: --> (',' | INTO | FROM | eof)
@@ -2242,6 +2245,8 @@ def comparison =
     | unknown: --> comparisonOp
     )
     comparisonOp
+    # [Fujitsu] The quantified predicate (8.3.9.6, p. 453 of NetCOBOL V12.2).
+    [ quantifier : (ALL | ANY) (%at '(') ]
     # The right operand may be a bracketed expression - X > (CURRENT
     # DATE - 1 DAY).
     # The left cannot: a left parenthesis in term position is consumed as a 
@@ -2262,8 +2267,9 @@ end
 # further comparands or Db2 durations (CURRENT DATE - 15 DAYS).
 # Stops at the first thing it does not recognise, then falls to uniknown water.
 hiding def valueExpression =
-    comparand
-    ( arithmeticOperator ( interval | duration | comparand ) )*
+    # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
+    [sign] comparand
+    ( arithmeticOperator [sign] ( interval | duration | comparand ) )*
 end
 
 def interval =                                       # PostgreSQL
@@ -2277,6 +2283,8 @@ def duration =                                       # [IBM DB2 SQL Statements]
     | HOUR | HOURS | DAY | DAYS | MONTH | MONTHS | YEAR | YEARS )
 end
 
+private def sign =  ( '+' | '-' )  end
+
 private def arithmeticOperator =
     ( '+' | '-' | '*' | '/' | concatOperator )
 end
@@ -2288,6 +2296,10 @@ hiding def comparand =
     | sequenceReference
     | hostParameterSpecification
     | hexLiteral
+    # [Fujitsu] The dynamic parameter and the national literal (8.3.4, p. 447, and 8.3.2.3, p. 445 of
+    # NetCOBOL V12.2).
+    | dynamicParameter
+    | nationalLiteral
     | stringLiteral
     | numericLiteral
     | signedNumericLiteral
@@ -2377,10 +2389,11 @@ end
 # set quantifiers keep their aggregate shape, and an aggregate item
 # can continue with arithmetic (MIN(D) - 1 DAY).
 hiding def extendedValueExpression =
-    ( caseExpression | aggregateFunction | comparand
+    # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
+    [sign] ( caseExpression | aggregateFunction | comparand
     | parenthesizedExpression )
     ( arithmeticOperator
-      ( interval | duration | caseExpression | aggregateFunction | comparand
+      [sign] ( interval | duration | caseExpression | aggregateFunction | comparand
       | parenthesizedExpression )
     )*
 end
@@ -2685,6 +2698,11 @@ end
 
 
 def stringLiteral =  str  end
+
+def dynamicParameter =  '?'  end
+
+# [Fujitsu] N'...'; the N tight against the string, as for X.
+def nationalLiteral =  N ++ str  end
 
 # A hexadecimal string literal, X'00'.
 # The X must be tight against the string or it is an ordinary column reference.
