@@ -3046,7 +3046,7 @@ def groupIndicateClause =
 end
 
 def groupUsageClause =
-    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8')   # [MF] HRLHLHPDF40V; 6.0 (HRLHLHPDF422IMG)
+    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(IBM>=6.3 MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8')   # [MF] HRLHLHPDF40V; 6.0 (HRLHLHPDF422IMG); [IBM] p. 198 of SC27-8713-03, also 6.3
 end
 
 def highlightClause =
@@ -3224,7 +3224,8 @@ def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
 def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2 STDINX2 STDSRT1)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
-    | %only(MF) TO integer [CHARACTERS]        # [MF] HRLHLHPDF40I
+    | %only(MF IBM) TO integer [CHARACTERS]    # [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too)
+    | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
     [DEPENDING [ON] fileName]
 end
@@ -3354,7 +3355,18 @@ def underlineClause =
 end
 
 def usageClause =
-    [USAGE [IS]] usageOperand
+    [USAGE [IS]]
+    # [IBM] NATIVE after these usages (USAGE clause, format 1, p. 237 of SC27-8713-03; the same in 6.3).
+    ( (%at (nativeUsage NATIVE)) usageOperand (%only(IBM>=6.3) NATIVE)
+    | usageOperand
+    )
+
+  where def nativeUsage =
+      ( BINARY | COMP | COMP-1 | COMP-2 | COMP-3 | COMP-4 | COMP-5
+      | COMPUTATIONAL | COMPUTATIONAL-1 | COMPUTATIONAL-2 | COMPUTATIONAL-3 | COMPUTATIONAL-4 | COMPUTATIONAL-5
+      | DISPLAY | DISPLAY-1 | NATIONAL | 'UTF-8' | PACKED-DECIMAL
+      )
+  end
 end
 
 # Those which are not followed by anything.

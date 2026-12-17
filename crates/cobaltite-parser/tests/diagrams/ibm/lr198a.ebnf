@@ -1,0 +1,7 @@
+id: lr198a
+page: 198 JUSTIFIED clause
+versions: 4.2-6.4
+place: working-storage
+template: 01 DN1 PIC X(10) {}.
+---
+{ JUSTIFIED | JUST } [ RIGHT ]
