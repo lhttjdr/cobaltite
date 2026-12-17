@@ -5243,8 +5243,13 @@ final class Cobol {
                         : giveBoolean("isEmpty", gives, given, rows.length == 0, "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("finalize")) {
-                // (clcoll0n)
+                // "If this dictionary was created via ofAssocaitions then all the associations are destroyed first" (cldict0h, clcoll0n).
                 noArguments("finalize", arguments);
+                if (d.pairs != null) {
+                    for (long p : d.pairs) {
+                        all.get((int) p - 1).isGone = true;
+                    }
+                }
                 object.isGone = true;
                 return giveObject("finalize", gives, given, 0);
             }

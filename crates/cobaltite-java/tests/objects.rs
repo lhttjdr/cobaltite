@@ -258,6 +258,11 @@ fn dictionary_family_as_in_the_interpreter() {
         "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"asCharacterArray\" RETURNING P",
         "INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"hash\" RETURNING L",
         "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P",
+        // "finalize" of a dictionary "ofAssociations" destroys the associations first (cldict0h).
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+         INVOKE E \"add\" USING A\nINVOKE Dictionary \"ofValues\" USING Association N RETURNING O\nINVOKE O \"atPut\" USING D D\n\
+         INVOKE O \"finalize\" RETURNING O\nINVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"null\" END-IF\n\
+         INVOKE A \"getData\" RETURNING V",
     ];
     for (n, g) in groups.into_iter().enumerate() {
         check(&format!("oo-dictionaries-{n}"), dictionaries(g));

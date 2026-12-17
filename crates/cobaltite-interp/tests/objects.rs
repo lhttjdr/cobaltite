@@ -2435,7 +2435,8 @@ fn micro_focus_dictionary_family() {
     assert_eq!(run(values), "+0000000001\n+0000000002\n001\npqr\n+0000000000\n+0000000003\n001\n+0000000002\n+0000000003\n+0000000003\n+0000000042\n001\n+0000000001\n+0000000003\n");
     // "ofValuesAuto" "creates the association template for you" (cldict0v); an IdentityDictionary
     // compares keys which are intrinsic data by their bytes (idictnry.cbl), and its data by
-    // "equal" (dictinry.cbl), as idictnry.cbl does not change "includes".
+    // "equal" (dictinry.cbl), as idictnry.cbl does not change "includes"; "keyAtDataByIdentity" of
+    // an object finds the key of the same object reference (cldict0o).
     let auto = "INVOKE IdentityDictionary \"ofValuesAuto\" USING T S N RETURNING E\nMOVE \"abc\" TO K\nMOVE 1 TO V\nINVOKE E \"atPut\" USING K V\nMOVE 2 TO V\n\
                 INVOKE E \"atPut\" USING K V\nINVOKE E \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"at\" USING K RETURNING V\nDISPLAY V\n\
                 INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING A\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING B\n\
@@ -2459,6 +2460,14 @@ fn micro_focus_dictionary_family() {
                         INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE E \"add\" USING A\nINVOKE E \"removeAssociation\" USING B\nINVOKE E \"size\" RETURNING L\nDISPLAY L\n\
                         INVOKE E \"add\" USING A\nINVOKE E \"deepFinalizeWithDepth\" USING W RETURNING P\nIF P = NULL DISPLAY \"gone\" END-IF";
     assert_eq!(run(associations), "+0000000001\n+0000000042\n001\n001\nheld\n+0000000042\ncopied\nshared\n001\n+0000000000\ngone\n");
+    // "finalize": "Destroy this dictionary. If this dictionary was created via ofAssocaitions then
+    // all the associations are destroyed first" (cldict0h); of one "ofValues" the data stay, "but
+    // not the objects stored within the collection" (clcoll0n).
+    let finalized = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+                     INVOKE E \"add\" USING A\nINVOKE Dictionary \"ofValues\" USING Association N RETURNING O\nINVOKE O \"atPut\" USING D D\n\
+                     INVOKE O \"finalize\" RETURNING O\nINVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"null\" END-IF\n\
+                     INVOKE A \"getData\" RETURNING V";
+    assert_eq!(run(finalized), "+0000000003\nnull\na method is invoked on A, which refers to an object which \"finalize\" destroyed");
     // The SystemDictionary "Enables you to store objects associated with 32 character keys"
     // (clsyst00): "at", "atPut", "atz", "atzPut", "removeKey" and "removeKeyz" (clsyst01, clsyst02,
     // clsyst03, clsyst04, clsyst07, clsyst08), of which systemd.cbl fills a null-terminated key
