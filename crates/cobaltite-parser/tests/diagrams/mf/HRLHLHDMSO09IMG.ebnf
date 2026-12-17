@@ -1,0 +1,28 @@
+id: HRLHLHDMSO09IMG
+page: HRLHLHDMSO01U913 レコード ロック (Microsoft COBOL V2.0)
+versions: 3.0-11.0
+place: source
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the SELECT entry, which ends with a period; LOCKING needs the MS directive (HRLHLHDMSO01U913). The page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+---
+SELECT file-name
+  ASSIGN [ TO ] DISK
+  [ LOCKING [ IS ] { EXCLUSIVE | MANUAL | AUTOMATIC } ]

@@ -472,17 +472,6 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG` does not report the compiler-directing statements `EJECT`, `SKIP1` to `SKIP3`, `TITLE`, `$DISPLAY`, `$IF`,
-  `$ELSE`, `$END`, `$REGION`, `>>DEFINE` and `>>IF`, nor `REPLACE` under `FLAG"ANS74"`, which are read before
-  the parser. Their pages have only the icons of OSVS, VSC2 and MF, of ISO2002, ENT and MF, or of ANS85
-  (HRLHLHCOMP03, HRLHLHCOMP0K to HRLHLHCOMP0R, GUID-1A4F8633, GUID-FA468BC8, GUID-9D3EA245), and `FLAG` flags all syntax which the dialect does not have (HRCDRHCDIR39 of Visual COBOL 11.0).
-  The syntax diagrams pin what is done now with known lines (HRLHLHCOMP04IMG to 24IMG and five GUID images in
-  `crates/cobaltite-parser/tests/diagrams/mf`). Also to check: `>>IF CV1 IS DEFINED DISPLAY "T1" >>END-IF` on one
-  line is taken without a report (GUID-0663983E); whether the text may share the line of the directive is to be
-  read in the rules of GUID-FA468BC8.
-- An empty compilation group is what ISO2002 and MF have (the box at the outer brackets of GUID-2E962680, page
-  HRLHLHPDF101), but `FLAG` does not report it, as there is no word to put the mark on. A program of nothing but
-  `END PROGRAM name.`, which HRLHLHPDZ113IMG also allows, is refused. Both are pinned by known lines.
 - The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
   Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
   `@4.0-5.0` and the like for the older drawings):
@@ -550,23 +539,21 @@ manual which tells what its statements do as syntax; see compatibility.md for wh
 Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
 (compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
 into a machine-readable specification and generate the tests from it; the format and the test harness are set in
-`crates/cobaltite-parser/tests/diagrams/` (branch `mf-diagrams`, not yet on main), and each item below follows
+`crates/cobaltite-parser/tests/diagrams/`, and each item below follows
 them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The identification and environment divisions, the compilation group and the compiler-directing statements
-   (72 diagrams).
-2. The data division, the screen section included (77).
-3. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
+1. The data division, the screen section included (77).
+2. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
    statements (108).
-4. The procedure division, the statements from `ALTER` to `XML` (108).
-5. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+3. The procedure division, the statements from `ALTER` to `XML` (108).
+4. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
    segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
-6. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+5. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-7. The 84 diagrams of the JVM COBOL reference.
-8. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+6. The 84 diagrams of the JVM COBOL reference.
+7. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
@@ -597,7 +584,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
    `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
-3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): none is left. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it.
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
@@ -629,7 +615,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
 `TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING`, the conversion of
-the data of containers (which needs the conversions of z/OS in the description), `WEB` and `DOCUMENT`. Each needs what CICS
+the data of containers (which needs the conversions of z/OS in the description), and `WEB`. Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 
@@ -643,7 +629,6 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 - The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
-- Methods of the NilObject other than `equal` and `shallowCopy`, which get messages to null: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
@@ -658,7 +643,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine, tried again on 2026-12-17 when it was back, has no capture of `*oocobol.lng*` nor of a page of the supportline books named with oocobol, clerr or ooerr; its captures of opexcu and clexpt (oc41books, ocds4140, ocds42, sx2011sp1, sx20books, sx22sp1) have the same tutorial and method pages as the local ones of Server Express 2.0 and 4.0 SP2, without a table of numbers; its search of all of microfocus.com for files ending in .lng or .err answered "Temporarily Offline": to try again for that search, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
-| nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |
+| nilobject | Its methods are executed (see compatibility.md) but `storingObjects`, whose page (clnill0b) does not tell what it gives back. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.

@@ -1,0 +1,30 @@
+id: HRLHLHXMLS06IMG
+page: HRLHLHXMLS06 XML 構文 - PROCESSING INSTRUCTION 句
+versions: 5.0-11.0
+place: source
+template: $SET PREPROCESS(PREXML) ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS XML.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: XD FN1.
+template: 01 R1 IDENTIFIED BY "r".
+template: 05 E1 PIC X(5) IDENTIFIED BY "e".
+template: 05 PI1 PIC X(20) {}.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHXMLS06
+note: the XML syntax extensions are read by the XML preprocessor, which the template starts with $SET PREPROCESS(PREXML) ENDP (BKDIDIXMLES007).
+note: an item with PROCESSING-INSTRUCTION has no IDENTIFIED BY (HRLHLHXMLS06).
+---
+[ IS ] PROCESSING-INSTRUCTION

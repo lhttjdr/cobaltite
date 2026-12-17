@@ -2637,6 +2637,9 @@ final class Cobol {
         /** A signed binary item of four bytes without decimals. */
         static final int GIVES_INTEGER = 3;
         static final int GIVES_OTHER = 4;
+        /** Another binary item of four bytes without decimals, as PIC 9(9) COMP-5. */
+        static final int GIVES_WHOLE = 5;
+        static final int GIVES_POINTER = 6;
 
         private static final class Instance {
             final Kind kind;
@@ -2935,18 +2938,50 @@ final class Cobol {
                 }
                 return giveBoolean("equal", gives, given, other == 0, "PIC 99 COMP-5");
             }
-            if ("shallowCopy".equals(method)) {
-                if (arguments.length != 0) {
-                    throw fail("the method \"shallowCopy\" has no parameters, but INVOKE has USING");
+            // "Return NULL" (clnill03, clnill04, clnill0a); "Cannot finalize this class. Return Null" (clnill07).
+            if ("shallowCopy".equals(method) || "copy".equals(method) || "deepCopy".equals(method) || "finalize".equals(method)) {
+                noArguments(method, arguments);
+                return giveObject(method, gives, given, 0);
+            }
+            // "Return NULL" in PIC 9(9) COMP-5 (clnill01).
+            if ("asParameter".equals(method)) {
+                noArguments(method, arguments);
+                if (gives == GIVES_INTEGER || gives == GIVES_WHOLE) {
+                    return 0;
                 }
-                return giveObject("shallowCopy", gives, given, 0);
+                if (gives == GIVES_NOTHING) {
+                    throw fail("the method \"asParameter\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING");
+                }
+                throw fail("the method \"asParameter\" gives back PIC 9(9) COMP-5, but " + given + " is not described so");
+            }
+            // "Return NULL" in a POINTER (clnill08).
+            if ("getAddress".equals(method)) {
+                noArguments(method, arguments);
+                if (gives == GIVES_POINTER) {
+                    return 0L;
+                }
+                if (gives == GIVES_NOTHING) {
+                    throw fail("the method \"getAddress\" gives back a POINTER, but INVOKE has no RETURNING");
+                }
+                throw fail("the method \"getAddress\" gives back a POINTER, but " + given + " is not one");
+            }
+            // "Display \"nil\" on the screen" (clnill05), without ending the line, as "display" of Base does.
+            if ("display".equals(method)) {
+                noArguments(method, arguments);
+                givesNothing(method, gives, given);
+                System.out.print("nil");
+                return null;
+            }
+            // "Raise an exception as there can be no instances of NULL" (clnill09).
+            if ("new".equals(method)) {
+                throw fail("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception,"
+                        + " which ends the run as no exception handler is registered");
             }
             if ("storingObjects".equals(method)) {
                 throw fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
             }
             if (method != null) {
-                throw fail("not supported: \"" + method + "\" of the NilObject, which a null object reference refers to,"
-                        + " as its page is not in the copies of the class library reference which are left");
+                throw new AssertionError("all methods of the NilObject are above");
             }
             if (ofLibrary(OF_BASE, name) != null || ofLibrary(OF_BEHAVIOR, name) != null) {
                 throw fail("not supported: \"" + name + "\" to the NilObject, which a null object reference refers to,"

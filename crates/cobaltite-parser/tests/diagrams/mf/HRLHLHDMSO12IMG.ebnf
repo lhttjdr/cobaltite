@@ -1,0 +1,27 @@
+id: HRLHLHDMSO12IMG
+page: HRLHLHDMSO01U916 START 文 (Microsoft COBOL V2.0)
+versions: 3.0-11.0
+place: source
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+note: with the MS directive LOCK and WAIT are taken as comments (HRLHLHDMSO01U916). The page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+---
+START file-name [ LOCK ] [ WAIT ]

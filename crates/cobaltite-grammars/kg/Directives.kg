@@ -50,23 +50,25 @@ def iso =
   end
   
   where def instruction =
-      ( else:        ELSE
-      | endEvaluate: END-EVALUATE
-      | endIf:       END-IF
-      
+      # [MF] These are boxed ISO2002, ENT and MF (GUID-2C559AC9, GUID-1A4F8633, GUID-6AF0F900 and
+      # GUID-FA468BC8 of Enterprise Developer 11.0): FLAG reports them for the other dialects.
+      ( else:        %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) ELSE
+      | endEvaluate: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-EVALUATE
+      | endIf:       %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-IF
+
       # Of these Micro Focus has DEFINE, EVALUATE, WHEN, IF, ELSE, END-IF and END-EVALUATE
       # (GUID-2C559AC9 of Visual COBOL 8.0; no other ">>" in any page of 3.0 to 8.0), and
       # since Visual COBOL 9.0 JAVA-CALLABLE and JAVA-SHAREABLE (GUID-A5EBE446 of 9.0).
       # It has $DISPLAY and $SET, not >>DISPLAY and >>SET.
       | %except(MF) source
       | %except(MF) callConvention
-      | define
-      | evaluate
-      | when
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) define
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) evaluate
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) when
       | %except(MF) flag02
       | %except(MF) flag85
       | %except(MF) flagNativeArithmetic
-      | if
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) if
       | elseIf               # GnuCOBOL
       | %except(MF) leapSecond
       | %except(MF) listing
@@ -82,8 +84,9 @@ def iso =
       | %except(MF) callInterface        # [IBM Enterprise COBOL for z/OS 6.4]
       | %except(MF) dataAddressing       # [IBM Enterprise COBOL for z/OS 6.4]
       | %except(MF) inline               # [IBM Enterprise COBOL for z/OS 6.4]
-      | %except(MF<22) javaCallable      # [IBM Enterprise COBOL for z/OS 6.4]
-      | %except(MF<22) javaShareable     # [IBM Enterprise COBOL for z/OS 6.4]
+      # [MF] Boxed ENT and MF (GUID-A5EBE446 of 9.0).
+      | %except(MF<22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) javaCallable      # [IBM Enterprise COBOL for z/OS 6.4]
+      | %except(MF<22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) javaShareable     # [IBM Enterprise COBOL for z/OS 6.4]
 
       ) %upto { (eof | inlineCommentIndicator) }
       
@@ -136,7 +139,9 @@ def iso =
         FLAG-NATIVE-ARITHMETIC [onOrOff] [unknown: _+]
     end
 
-    where def if     =  IF   (condition: cdfCondition (%not _) | unknown: _+)  end
+    # [MF] >>IF fits on its line, and text-1 starts on a new one (GUID-FA468BC8 of Enterprise
+    # Developer 11.0): what follows the condition on the line is no part of it.
+    where def if     =  IF   (condition: cdfCondition (%not _) | %except(MF) unknown: _+)  end
     where def elseIf =  %except(MF) ELIF (condition: cdfCondition (%not _) | unknown: _+)  end
 
     where def leapSecond =  (LEAP-SECOND | LEAP-SECONDS) [onOrOff] [unknown: _+]  end
@@ -398,13 +403,15 @@ def mf =
     | include
     | [ sequenceNumber: (%not @FREE) (<1..6> _)+ ]
       ( set
-      | display
+      # [MF] These are boxed MF alone (HRLHLHCOMP0K to HRLHLHCOMP0N, GUID-9D3EA245 of Enterprise
+      # Developer 11.0): FLAG reports them for the other dialects. $SET is a directive, of no box.
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) display
       | elseIf
-      | else
-      | endRegion
-      | `end
-      | if
-      | region
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) else
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) `end
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) if
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
       )
     )
 
@@ -542,6 +549,8 @@ end
 
 private def cdfOperand =
     ( @STRING _
+    # [MF] A boolean literal, B"1" or B"0" (GUID-0A232387 of Enterprise Developer 11.0).
+    | 'B' ++ (@STRING _)
     | ('+' | '-') ++ cdfNumber
     | cdfNumber
     | '(' cdfExpression ')'
@@ -583,9 +592,11 @@ end
 def listing =
     [ sequenceNumber: (@FIXED | @VARIABLE) (<1..6> _)+ ]
     ( @FREE | <8.._> )
-    ( eject    # *MF *IBM
-    | skip     # *MF *IBM
-    | title    # *MF *IBM
+    # [MF] EJECT and SKIP are boxed OSVS, VSC2 and MF, TITLE VSC2 and MF (HRLHLHCOMP0P to
+    # HRLHLHCOMP0R of Enterprise Developer 11.0): FLAG reports them for the other dialects.
+    ( %except(ICONOSVS ICONVSC2 ICONMF) eject                # *MF *IBM
+    | %except(ICONOSVS ICONVSC2 ICONMF) skip                 # *MF *IBM
+    | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) title      # *MF *IBM
     )
   
   where def eject =

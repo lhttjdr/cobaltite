@@ -1,0 +1,27 @@
+id: HRLHLHXMLS02IMG
+page: HRLHLHXMLS02 XML 構文 - XD ファイル記述
+versions: 3.0-11.0
+place: source
+template: $SET PREPROCESS(PREXML) ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS XML.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHXMLS02
+note: the XML syntax extensions are read by the XML preprocessor, which the template starts with $SET PREPROCESS(PREXML) ENDP (BKDIDIXMLES007).
+---
+XD file-name-1 "."
+  { record-description-entry } ...

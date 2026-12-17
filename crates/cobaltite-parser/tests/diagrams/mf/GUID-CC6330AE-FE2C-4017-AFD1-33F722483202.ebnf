@@ -1,0 +1,7 @@
+id: GUID-CC6330AE-FE2C-4017-AFD1-33F722483202
+page: GUID-DDA8D174-F0E5-4495-989C-FE0E74D122C6 MOVE 文 (JVM COBOL), move-statement
+versions: 5.0-11.0
+place: procedure
+note: the page is of the JVM COBOL reference and has no line of icons; its names have no numbers, as drawn.
+---
+MOVE { identifier | literal } TO identifier ...

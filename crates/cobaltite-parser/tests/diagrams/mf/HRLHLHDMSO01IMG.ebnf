@@ -1,0 +1,20 @@
+id: HRLHLHDMSO01IMG
+page: HRLHLHDMSO01U904 特殊名段落 (Microsoft COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: {}.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: a clause of the SPECIAL-NAMES paragraph; the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+---
+PRINTER IS mnemonic-name

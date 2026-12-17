@@ -236,6 +236,8 @@ pub trait Tasks: Executes {
         state.abend.clear();
         state.key = None;
         state.freed.clear();
+        // "The document exists only for the duration of the current transaction"
+        state.documents = Default::default();
         let channel = self.new_channels(s.channel);
         // It has its own EIB.
         self.eib_bytes()[..EIB_SIZE].fill(0);
