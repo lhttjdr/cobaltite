@@ -122,6 +122,33 @@ pub trait Commands: Executes {
 
     /// A condition which the description has for this command.
     fn forced(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
+        if let Some(forced) = self.forced_condition(c)? {
+            return Ok(Some(forced));
+        }
+        self.on_this_system(c)?;
+        Ok(None)
+    }
+
+    /// SYSID which names the local system, which ASSIGN SYSID gives: "in which case the resource
+    /// to be accessed is assumed to be on the local system" (ASSIGN, dfhp4_assign), "the resource
+    /// definitions on the local system are not referenced, unless the SYSID option names the local
+    /// system" (function shipping, dfht124), "If you specify a local system name in the SYSID
+    /// option ..., CICS ignores the name" (LINK, dfhp4_link).
+    fn on_this_system(&self, c: &Command<Self::Parts>) -> Result<(), Problem> {
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(()) };
+        let local = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.assigns.get("SYSID"));
+        match local {
+            Some(crate::Value::Text(name)) if name.trim_end() == sysid.trim_end() => Ok(()),
+            Some(crate::Value::Text(_)) => wrong(format!(
+                "not supported: SYSID('{}'), which is not the local system, SYSID in `cics.assign`, as nothing describes another one: {}",
+                sysid.trim_end(),
+                c.text
+            )),
+            _ => wrong(format!("the description of the input needs the name of the local system, as a text, as SYSID in `cics.assign`: {}", c.text)),
+        }
+    }
+
+    fn forced_condition(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
         let uses_resp2 = c.resp2.is_some() || self.program_uses("EIBRESP2");
         let Some((d, taken)) = self.taken() else { return Ok(None) };
         let Some(cics) = &d.cics else { return Ok(None) };

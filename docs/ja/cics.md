@@ -40,7 +40,7 @@ aid = "PF3"
 | `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
 | `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
 | `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
-| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です |
+| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です。入力順ファイルには `entry-sequenced = true` で `key` はなく、拡張アドレッシングのものにはさらに `extended = true` で、`records` はどれも `{ rba = 0, record = "..." }` です |
 | `ts` | 一時記憶域キュー：`name` と `items`。存在するのはこれですべてです。一つもなければ `ts = []` |
 | `td` | 一時データキュー：`name` と `records` |
 | `input` | 各 `RECEIVE` が受け取るもの。ファイル中の順です：`aid`、`cursor`、そして `text` か、マップのフィールドに対する `values`（`values = { NAMEI = "BOB" }` など）のどちらか。特定のマップだけのものなら `map` も |
@@ -82,12 +82,12 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、および `RRN` で相対レコードのファイルに対して。入力順ファイル、`RBA`、`XRBA`、`TOKEN` は除きます。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。ただし入力順ファイルへの `WRITE` は除きます。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`READNEXT` と `READPREV` では使えません。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
 | `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`RETRIEVE SET` は除きます。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
-| `CANCEL` | ✔ `START` の `REQID`；`SYSID` は除きます |
+| `CANCEL` | ✔ `START` の `REQID` |
 | `LOAD`、`RELEASE` | ✔ 記述の `load` のもの；`ENTRY` は除きます |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
@@ -134,8 +134,11 @@ Cobaltite のコマンドにとっての意味：
 - [上](#コマンド)の表のコマンドはすべて Enterprise Developer がサポートしています。
 - Enterprise Developer が検査するだけのオプション、つまり `GETMAIN` の `BELOW`、`USERDATAKEY`、`CICSDATAKEY`、`READ`、`READNEXT`、`READPREV` の `UNCOMMITTED`、`CONSISTENT`、`REPEATABLE`、`WRITE` と `WRITEQ TS` の `NOSUSPEND` は、ここでも何もしません。タスクは一度に一つで、記憶域はキーや 16 MB 境界で分けられていないためです。
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
+- `TOKEN` 付きの `READ` は更新のための読み取りです。「If you specify TOKEN it implies update」（READ、dfhp4_read）のとおりで、タスクはこうして 1 つのファイルの複数のレコードを保持できます。その `TOKEN` 付きの `REWRITE`、`DELETE`、`UNLOCK` はそのレコードに対するものです。使われていない `TOKEN` は `INVREQ` 47 で、`TOKEN` なしでは `TOKEN` なしの `READ UPDATE` に対するものです（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。ページは値が一意であるとしか言わないので、ここでは 1 から数えます。拒否されるのは、タスクがすでに更新のために読んだレコードの `READ UPDATE`、別のファイルのレコードの `TOKEN`、`TOKEN` と `RIDFLD` の両方を持つ `DELETE` で、どれもページは何も言わず、Enterprise Developer は最後のものの構文しか検査しません（HRRHCAPIAD0F）。また `READNEXT` と `READPREV` の `UPDATE` と `TOKEN` も拒否されます。API リファレンス（dfhp4_readnext）は RLS モードでアクセスされるファイルにしかそれらを持ちません。
+- 入力順ファイルのレコードはそのアドレスによります。CICS のどのページもアドレスの数え方を言わないので、アドレスは記述が与えます：「each record is identified by its relative byte address (RBA)」、「After a record has been stored in an ESDS, its RBA remains constant」（dfhp3mk）。そのため、新しいレコードにアドレスが必要になる `WRITE` は拒否されます。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。`EQUAL` がなければ、ブラウズは相対レコードと同じく RIDFLD 以降の最初のアドレスから始まります。拒否されるのは、アドレスが「can change during the transaction」（dfhp3a8）で記述にもないキー順ファイルの `RBA`、「CICS treats ... as being the top half of 8-byte XRBAs」（dfhp3_esds_upgrade）とされる拡張アドレッシングのファイルの `RBA`、API リファレンスがキー順ファイルにしか持たない、`RBA` 付きの `READ` の `GTEQ`、そして長さを変える `REWRITE` です。「You cannot ... alter their lengths」（dfhp3mk）は条件を言いません。
+- ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。ほかのシステムは、それを記述するものがないので拒否されます。`cics.conditions` はそのようなコマンドに `SYSIDERR` を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
-- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえば `SYSID`、`RBA`、`XRBA`、`TOKEN`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 51 の形です。[todo.md](../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 51 の形です。[todo.md](../todo.md) にあります。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
 ラベルを説明するページを探した先：docs.rocketsoftware.com と microfocus.com の Enterprise Developer のヘルプ（microfocus.com の英語のページは今では見つからないページに行き着きます）、amc.rocketsoftware.co.jp の Enterprise Developer 3.0、5.0、8.0、10.0、11.0 のページ（3.0 にはラベルがなく、8.0 の英語版は “Full” と “Recognized” を使っています）、そして Web 検索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus`、`docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。このうち二つ目で COBEC のメッセージが見つかりました。Enterprise Developer との比較は一切していません。
