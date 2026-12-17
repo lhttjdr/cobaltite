@@ -180,14 +180,16 @@ fn lists_of_reserved_words() {
 
 /// Each version of Micro Focus reserves the words of the table of its product (`lrares` of
 /// Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1; `lhares01`
-/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP2; HRLHLHARES01U005 and
+/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1 and SP2; HRLHLHARES01U005 and
 /// HRLHLHARES04 of 2.1 to 11.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
-/// Object COBOL 4.1, 13 to 15 that of Enterprise Developer 2.1, as none of their own is here.
+/// Object COBOL 4.1; 13 and 14 that of Net Express 5.0, which is the same as the table of REUZE Developer
+/// 6.0d (lhares01, with levels up to MF14 and no word of 13 or 14); 15 that of Enterprise Developer 2.1,
+/// as none of its own is here.
 #[test]
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP2 NE5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -204,18 +206,18 @@ fn micro_focus_versions_of_reserved_words() {
     // (HRCDRHCDIR18); the level only changes the words of Micro Focus itself (HRCDRHCDIR4E).
     assert_eq!(which("MOVE", &[]), all_but(&[]));
     assert_eq!(which("BINARY", &[]), all_but(&[]));
-    // FORMAT (MF7): Object COBOL 4.1, Net Express 3.0 and 4.0; not Net Express 3.1 and Server
+    // FORMAT (MF7): Object COBOL 4.1, Net Express 3.0 and 4.0, Server Express 4.0 SP1; not Net Express 3.1 and Server
     // Express 2.0 and 2.2 SP1, whose tables are otherwise those of Net Express 3.0, nor Net Express
     // 5.0, 5.1 and Server Express 4.0 SP2, nor 2.1 on.
-    assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0", span("7", "OC4.1")));
+    assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0 SX4.0SP1", span("7", "OC4.1")));
     // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1; not Server Express 4.0 SP2, whose
-    // table differs from theirs only in it, nor 2.1 on.
-    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1");
+    // table differs from theirs only in it, nor 2.1 on; 13 and 14 by the table of REUZE Developer 6.0d.
+    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1 13 14");
     // The words of screens: Object COBOL 4.1 (MF3), Server Express 4.0 SP2 and Net Express 5.0;
     // Net Express 3.0 to 4.0 have them only in their syntax, 2.1 to 5.0 as context-sensitive.
-    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1", span("3", "OC4.1")));
-    // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP2, not 2.1 on.
-    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP2 NE5.0 NE5.1");
+    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1 13 14", span("3", "OC4.1")));
+    // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP1 and SP2, not 2.1 on.
+    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 NE5.1 13 14");
     // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
     assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
     // POINTER-32 (MF22): 8.0 on.
@@ -229,9 +231,11 @@ fn micro_focus_versions_of_reserved_words() {
         assert_eq!(which(word, &[]), span("SX4.0SP2", "5.0"), "{word}");
     }
     // Net Express 4.0 does not have these, Server Express 4.0 SP2 and Net Express 5.0 do.
-    for word in ["END-XML", "EXTERNAL-FORM", "FUNCTION-POINTER", "GET", "IMPLEMENTS", "NESTED"] {
+    for word in ["END-XML", "EXTERNAL-FORM", "FUNCTION-POINTER", "GET", "IMPLEMENTS"] {
         assert_eq!(which(word, &[]), span("SX4.0SP2", "11.0"), "{word}");
     }
+    // NESTED (MF12): from Server Express 4.0 SP1 on (lhares01 of the mirror of 4.0 SP1).
+    assert_eq!(which("NESTED", &[]), span("SX4.0SP1", "11.0"));
     assert_eq!(which("XML", &[]), span("NE4.0", "11.0"));
     assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "11.0"));
     // 2.1 has no level above 15, which adds OBJECT-REFERENCE.
@@ -246,16 +250,16 @@ fn micro_focus_versions_of_reserved_words() {
     // 2.1 writes NCHAR "N CHAR".
     assert_eq!(which("NCHAR", &[]), span("5", "11.0"));
     // The words of object orientation: up to Net Express 4.0 only with MF-OO (MFOO), and which of
-    // them each table has; from Server Express 4.0 SP2 and Net Express 5.0 on by level (MF10, MF11).
-    assert_eq!(which("SELF", &[]), span("SX4.0SP2", "11.0"));
+    // them each table has; from Server Express 4.0 SP1 on by level (MF11; MF10 and MF11 from 4.0 SP2 on).
+    assert_eq!(which("SELF", &[]), span("SX4.0SP1", "11.0"));
     assert_eq!(which("SELF", &["MF-OO"]), all_but(&[]));
     assert_eq!(which("METHOD", &[]), span("NE3.0", "11.0"));
     assert_eq!(which("METHOD", &["MFOO"]), all_but(&[]));
     assert_eq!(which("INVOKE", &[]), span("NE4.0", "11.0"));
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "11.0"));
-    // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`), and
-    // context-sensitive from 2.1 on (HRLHLHARES04).
-    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1");
+    // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 and 14
+    // (that of REUZE Developer 6.0d), and context-sensitive from 2.1 on (HRLHLHARES04).
+    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1 13 14");
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -1199,6 +1203,7 @@ fn micro_focus_object_orientation_directive() {
     assert_eq!(with("MF:NE4.0", "$SET MF-OO NOMF-OO\n", self_item), [""; 0]);
     // MF-OO sets MF: after NOMF the words of Micro Focus are back.
     assert_eq!(with("MF:NE4.0", "$SET NOMF MF-OO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:SX4.0SP1", "", self_item), ["SELF"]);
     assert_eq!(with("MF:SX4.0SP2", "", self_item), ["SELF"]);
     assert_eq!(with("MF:12", "", self_item), ["SELF"]);
     assert_eq!(with("MF", "", self_item), ["SELF"]);
@@ -1249,6 +1254,12 @@ fn micro_focus_levels_within_a_version() {
     assert_eq!(reserved_at("MF:NE4.0", "01 AUTO PIC X."), [0u32; 0]);
     // The names of SQL types: MF1 in Net Express 5.0.
     assert_eq!(reserved_at("MF:NE5.0", "01 BLOB PIC X."), from(1, 12));
+    // The words of object orientation: MF11 in Server Express 4.0 SP1, SELF MF10 in 4.0 SP2; NESTED
+    // (MF12) from 4.0 SP1 on (lhares01 of the mirrors of 4.0 SP1 and SP2).
+    assert_eq!(reserved_at("MF:SX4.0SP1", "01 SELF PIC X."), from(11, 12));
+    assert_eq!(reserved_at("MF:SX4.0SP2", "01 SELF PIC X."), from(10, 12));
+    assert_eq!(reserved_at("MF:SX4.0SP1", "01 NESTED PIC X."), from(12, 12));
+    assert_eq!(reserved_at("MF:NE4.0", "01 NESTED PIC X."), [0u32; 0]);
     // A level after that of the version: refused, as the command line and the backend parse.
     let refused = |dialect: &str, level: u32| {
         let source = format!("$SET MF\"{level}\"\n{}", program("01 A PIC X.", "STOP RUN."));

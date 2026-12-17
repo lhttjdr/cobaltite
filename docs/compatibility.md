@@ -46,23 +46,24 @@ text which the grammar does not know is skipped and reported. How old each versi
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ⁶ | manual, in part ¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ✘ none before Object COBOL 4.1 |
-| `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
-| | Net Express 3.0 (`MF:NE3.0`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
-| | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
-| | Net Express 4.0 (`MF:NE4.0`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
-| | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
-| | Net Express 5.0 and 5.1 (`MF:NE5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1: see [reference](../reference/README.md) |
+| `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
+| | Net Express 3.0 (`MF:NE3.0`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
+| | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
+| | Net Express 4.0 (`MF:NE4.0`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
+| | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the table of reserved words: see [reference](../reference/README.md) |
+| | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
+| | Net Express 5.0 and 5.1 (`MF:NE5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1: see [reference](../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words of later versions, manual, in part ¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
-| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference of Enterprise Developer 2.1 (426 pages), the reserved words of 2.1 and 2.2 (in Japanese): see [reference](../reference/README.md) |
+| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference of Enterprise Developer 2.1 (426 pages), the reserved words of 2.1 and 2.2 (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
-| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 5.0 (`MF:5.0`, `MF:20`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 8.0 (`MF:8.0`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
-| | 9.0 (`MF:9.0`, `MF:22`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
-| | 11.0 (`MF:11.0`, `MF:24`; `MF`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
+| | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 5.0 (`MF:5.0`, `MF:20`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 8.0 (`MF:8.0`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
+| | 9.0 (`MF:9.0`, `MF:22`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
+| | 11.0 (`MF:11.0`, `MF:24`; `MF`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
 | | 12.0 (`MF`) | release notes; as 11.0 | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
@@ -134,12 +135,12 @@ syntax of the level (see the todo list); comparing them once by hand, as was don
 
 ¹⁸ Each version takes the table of reserved words of its own product (`words/mf`; `lrares` of Object COBOL
 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1, `lhares01` of Net Express 5.0 and 5.1
-WrapPack 1 and Server Express 4.0 SP2, HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 11.0; checked 2026-12-17),
+WrapPack 1 and Server Express 4.0 SP1 and SP2, HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 11.0; checked 2026-12-17),
 and `MF"n"` in the source chooses its words up to that level (HRCDRHCDIR4E); a level above that of the
 version is refused, as no manual says what it does. Products of one level whose tables differ are versions
 apart: at 11 Net Express 3.0 reserves `FORMAT`, 3.1 and Server Express 2.0 and 2.2 SP1 do not; at 12 Net
-Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express
-4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`; at 22 9.0 has `FIXED` only as
+Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express 4.0 SP1 (that of Net Express 4.0 with `NESTED`,
+and the words of object orientation at level 11), Server Express 4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`; at 22 9.0 has `FIXED` only as
 context-sensitive, unlike 8.0, 10.0 and 11.0. Tables which are the same are one: 2.1, 2.2 and 2.2 Update 1;
 2.2 Update 2 and 2.3; 3.0, 4.0 and 5.0, but for the table of Enterprise Developer 3.0, which lacks `JSON`,
 `END-JSON`, `ALLOCATE` and `FREE` though its pages have these statements, so it is taken as incomplete; 6.0
@@ -148,20 +149,21 @@ and 7.0; 8.0, 10.0 and 11.0. Left out: what the tables of 2.1 to 5.0 call contex
 too, but which is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the only one their context
 tables leave out. Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`,
 `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in
-`crates/cobaltite-parser/tests/dialects.rs`. ◐: levels 1 to 9 have only the marks of the table of Object
-COBOL 4.1, a product of level 10; 13 to 15 only those of Enterprise Developer 2.1, as no table of Net Express
-5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found (Wayback Machine:
+`crates/cobaltite-parser/tests/dialects.rs`. Levels 13 and 14 take the table of Net Express 5.0, which is that of REUZE Developer 6.0d but for a second row of
+`BINARY` (`lhares01` on microfocus.com, 2026-12-17): its levels go up to MF14, "Net Express 6.0 and Server Express
+6.0", and none of its words has 13 or 14. ◐: levels 1 to 9 have only the marks of the table of Object COBOL 4.1, a
+product of level 10; 15 only those of Enterprise Developer 2.1, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5,
+Studio Enterprise Edition 6.0 or Visual COBOL R1 was found (microfocus.com: `documentation/` with
+`net-express/nx60`, `nx60sp1`, `nx60sp2`, `nx51ws02` to `nx51ws06`, `server-express/sx51`, `sx51ws05`, `sx60`,
+`sx60sp1`, `studio-enterprise-edition/see60`, `visual-cobol/vcr1`, `vcr2`, `reuze/51`, `60`, `60sv` and
+`lhares01.htm` answer 404; Wayback Machine:
 `supportline.microfocus.com/documentation/books/` `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`,
 `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`,
 `ed20`, `ed21`, `mx31` to `mx40`, `lhares01.htm` and `HRLHLHARES01.html`, and the infocenter
 `com.microfocus.eclipse.infocenter.studee60ux`, whose other pages are there; amc: `ED21`, `ED22`, `ED22U1`,
-`ED22U2` and `ED23` only; 2026-12-17); 12.0 has no table.
+`ED22U2` and `ED23` only; 2026-12-17). Server Express 4.0 without a service pack, 5.0 and 5.1 have no table here: the amc mirror has `lhares01.htm` of `SE50` and `SE51` (in Japanese, 2006), but both are the table of Net Express 4.0, without `NESTED`, which 4.0 SP1 reserves, so they are taken as not brought up to date (2026-12-17). 12.0 has no table.
 
-¹⁹ From level 11 on, the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
-`SEMAPHORE-POINTER` and `THREAD-POINTER`, which no manual gives (searched on the web too, 2026-12-17); items with
-them are uncertain. `SYNCHRONIZED` and 64 bits are done (see [more on record layouts](#more-on-record-layouts),
-notes ²¹ and ²²); the size of `PROCEDURE-POINTER` "with a mainframe dialect" is not decided, but those values of
-`DIALECT` are refused.
+¹⁹ `THREAD-POINTER` is as long as an address, 8 bytes with `P64`: it holds the handle of a thread, which the library routines take as a `cblt-pointer` (`USAGE POINTER`), and the examples pass such an item `BY VALUE` as the thread-id of `CBL_THREAD_IDDATA_GET` (mtwrit and mtcblr of Server Express 2.2, BKMTMTWRITS012 and 014 of Visual COBOL 8.0). No manual gives the size of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` (searched on the web too, 2026-12-17), so items with them are refused ("the length of ... is not known"). Tests: `nchar_items` in `crates/cobaltite-interp/tests/micro_focus.rs` and `micro_focus_dialects` in `crates/cobaltite-rules/src/options.rs`. `SYNCHRONIZED` and 64 bits are done (see [more on record layouts](#more-on-record-layouts), notes ²¹ and ²²); the size of `PROCEDURE-POINTER` "with a mainframe dialect" is not decided, but those values of `DIALECT` are refused. ◐: the versions without a Language Reference of their own (levels 1 to 9, 2.2 Update 1 to 2.3, 13 to 15, and 12.0) take the layouts of the nearest version which has one.
 
 ²⁰ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see
 [below](#dialects-and-versions)), but for 10 images which are not to be had (6 of Enterprise Developer 5.0,
@@ -993,11 +995,11 @@ their bytes is that of `COMP-5` (see above).
 | `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
 | Java | ◐ see [Translating to Java](#translating-to-java) | ◐ the same | ◐ the same |
 
-`USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` of Micro
-Focus are refused. No manual tells their size: neither the `USAGE` clause of Visual COBOL and Enterprise
+`USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` of Micro Focus are refused;
+`THREAD-POINTER` is as long as an address (note ¹⁹). No manual tells the size of the others: neither the `USAGE` clause of Visual COBOL and Enterprise
 Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0. The pages on the routines
 `CBL_EVENT_OPEN` and the like are not among those we have. Their `OPEN`, `CLOSE`, `SET` and `WAIT` also need
-the threads of the run-time system.
+the threads of the run-time system, and so do `START` and `WAIT` with a `THREAD-POINTER`.
 
 Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
 `MOVE` of a group or a file. They are never given out twice, so a pointer to storage which is gone, such as the
@@ -2005,12 +2007,12 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2 and Net Express 5.0, HRLHLHCLANU945 of Enterprise Developer 2.1), and
   `NOCOBOL370` takes them back. HRLHLHCLANU945 of 8.0 to 11.0 does not name its "mainframe dialect"; the values of
   `DIALECT` for the mainframe compilers are all refused for other directives which they set, and one which is taken
-  will need it decided first. No manual here tells the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`,
-  `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` (searched: the Language Reference of
+  will need it decided first. `THREAD-POINTER` is as long as an address (note ¹⁹). No manual here tells the sizes of
+  `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` (searched: the Language Reference of
   Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
   to 11.0; on the web on 2026-12-17 for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
   newer HRLHLHCLANU945 there gives 4 bytes in 32-bit and 8 in 64-bit for pointers and procedure-pointers, and nothing
-  on those), so items with them are uncertain. The tests `micro_focus_64_bits` and
+  on those), so items with them are refused. The tests `micro_focus_64_bits` and
   `micro_focus_cobol370_procedure_pointers` in `crates/cobaltite-semantics/tests/model.rs` and
   `micro_focus_run_time_directives` in `crates/cobaltite-rules/src/options.rs` pin these.
 - With `COMP2"DECIMAL"` of Micro Focus, which `DIALECT"ACU"` and `DIALECT"RM"` set, a `COMP-2` item has a digit in each
