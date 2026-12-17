@@ -447,6 +447,12 @@ fn working_storage_of_methods() {
     check("oo-method-data", free(&shared_data("       01 W PIC 9(3) VALUE 5.", "ADD 1 TO W")));
 }
 
+/// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).
+#[test]
+fn what_was_not_understood() {
+    check("oo-not-understood", fixture("oo-not-understood-mf"));
+}
+
 /// The WORKING-STORAGE of an object or class object with OOCTRL(-W), which all its objects share,
 /// beside the Object-Storage Section of each (opmfdi of Server Express 4.0 SP2).
 #[test]

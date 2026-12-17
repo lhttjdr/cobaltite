@@ -48,6 +48,10 @@ pub(crate) struct Objects {
     /// The object of each method which has not come back, the last last, and the method.
     current: Vec<usize>,
     methods: Vec<usize>,
+    /// For "whatdidntIUnderstand": each "doesNotUnderstand" which Base sent and which still runs,
+    /// as the number of methods which had not come back with it, its object and the message, as
+    /// in the interpreter.
+    not_understood: Vec<(usize, usize, String)>,
     /// The class extensions which a CALL registered.
     extensions: Vec<usize>,
     /// The classes whose PROCEDURE DIVISION was executed, or is.
@@ -390,7 +394,8 @@ impl Ctx {
             );
             self.fail(&text);
         }
-        // Without the arguments.
+        // Without the arguments. It can ask for the message with "whatdidntIUnderstand" (clbase25).
+        self.objects.not_understood.push((self.objects.current.len() + 1, object, name.to_string()));
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
     }
 
@@ -516,6 +521,16 @@ impl Ctx {
                 let name = self.name_for_people(method, class);
                 let text = if method == "description" { format!("an instance of the class {name}") } else { name };
                 self.give_characters(program, method, given, text);
+            }
+            // The message for which Base sent "doesNotUnderstand" to a method which still runs, as in
+            // the interpreter.
+            "whatdidntIUnderstand" => {
+                no_arguments(self, method);
+                let running = self.objects.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.clone());
+                match cobaltite_runtime::objects::not_understood(running.as_deref()) {
+                    Ok(message) => self.give_characters(program, method, given, message),
+                    Err(text) => self.fail(&text),
+                }
             }
             // The exception handlers are methods written in COBOL, which the ExceptionManager
             // registers, as `raise_exception` of the interpreter.
@@ -699,6 +714,8 @@ pub unsafe extern "C" fn cbl_self(ctx: &mut Ctx, myself: *mut u8, len: u64, self
 pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
     ctx.objects.current.pop();
     ctx.objects.methods.pop();
+    let depth = ctx.objects.current.len();
+    ctx.objects.not_understood.retain(|n| n.0 <= depth);
 }
 
 /// CALL of a program whose name is not that of one: of a class extension, by the file which

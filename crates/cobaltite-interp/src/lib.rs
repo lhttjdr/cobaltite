@@ -158,7 +158,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), shared: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), shared: HashMap::new(), not_understood: Vec::new(), extensions: Vec::new(), initialized: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -314,6 +314,9 @@ struct Machine<'a> {
     /// [MF] Where the one copy is of [`cobaltite_ir::Program::shared`] of an OBJECT or CLASS-OBJECT
     /// paragraph, by the paragraph, once it has an object.
     shared: HashMap<usize, usize>,
+    /// [MF] For "whatdidntIUnderstand": each "doesNotUnderstand" which Base sent and which still
+    /// runs, as where its frame is (the number of callers then), its object and the message.
+    not_understood: Vec<(usize, usize, String)>,
     /// [MF] The class extensions which a CALL registered, by their programs (17.3).
     extensions: Vec<usize>,
     /// [MF] The classes whose PROCEDURE DIVISION was executed, or is being executed (11.4.2).
@@ -827,6 +830,8 @@ impl<'a> Machine<'a> {
             }
         }
         self.cics.left(self.callers.len());
+        let depth = self.callers.len();
+        self.not_understood.retain(|n| n.0 <= depth);
         let left = std::mem::replace(&mut self.current, caller);
         if self.programs[left.program].buckets.as_ref().is_some_and(|b| b.sticky) {
             let sticky = left.performs.into_iter().filter(|p| p.debugs.is_none()).collect();

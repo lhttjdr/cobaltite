@@ -462,9 +462,21 @@ impl<'a> Translator<'a> {
                     Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes()))),
                     None => {
                         self.invoked = Some(variable.clone());
+                        // "whatdidntIUnderstand" asks for the message while it runs (clbase25).
+                        if !with_arguments {
+                            self.method.line("Cobol.Objects.understanding(notUnderstood);");
+                            self.method.line("try {");
+                            self.method.indent += 1;
+                        }
                         let called = self.call_one(id, if with_arguments { &call } else { &alone });
                         self.invoked = None;
                         called?;
+                        if !with_arguments {
+                            self.method.indent -= 1;
+                            self.method.line("} finally {");
+                            self.method.line("    Cobol.Objects.understood();");
+                            self.method.line("}");
+                        }
                     }
                 }
                 self.method.indent -= 1;
