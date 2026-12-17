@@ -1,0 +1,24 @@
+id: lr91a
+page: 91 COBOL class definition, Factory-definition and Object-definition
+versions: 6.1-6.4
+place: source
+template: {}
+name: class-name-1 | C1
+name: class-name-2 | B1
+name: other-identification-division-content | AUTHOR. COMMENT1.\n
+name: class-environment-division-content | CONFIGURATION SECTION. REPOSITORY. CLASS C1 IS "C1" CLASS B1 IS "java.lang.Object".
+name: factory-data-division-content | WORKING-STORAGE SECTION. 01 W1 PIC X.
+name: object-data-division-content | WORKING-STORAGE SECTION. 01 W2 PIC X.
+name: method-definition | IDENTIFICATION DIVISION. METHOD-ID. M1. PROCEDURE DIVISION. END METHOD M1.
+note: the boxes Factory-definition and Object-definition are their formats, written in their places.
+---
+{ IDENTIFICATION | ID } DIVISION "." CLASS-ID "." class-name-1 INHERITS class-name-2 "."
+[ other-identification-division-content ]
+ENVIRONMENT DIVISION "." class-environment-division-content
+[ { IDENTIFICATION | ID } DIVISION "." FACTORY "."
+  [ DATA DIVISION "." factory-data-division-content ]
+  [ PROCEDURE DIVISION "." [ method-definition ] ... ] END FACTORY "." ]
+[ { IDENTIFICATION | ID } DIVISION "." OBJECT "."
+  [ DATA DIVISION "." object-data-division-content ]
+  [ PROCEDURE DIVISION "." [ method-definition ] ... ] END OBJECT "." ]
+END CLASS class-name-1 "."

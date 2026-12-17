@@ -107,7 +107,7 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 235 of 327 (71.9%, 2026-12-17), Parts 3 to 7. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 241 of 327 (73.7%, 2026-12-17), Parts 2 to 7. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are

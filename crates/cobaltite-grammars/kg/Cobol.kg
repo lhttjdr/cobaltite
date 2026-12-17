@@ -209,6 +209,12 @@ def programDefinition =
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
         [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) programDefinition)*
         | omittedProcedureDivision
+          # [IBM] Nested programs without the procedure division: p. 84 of the Enterprise COBOL 6.4
+          # Language Reference draws all four divisions as optional before them; MF draws them in
+          # the procedure division (HRLHLHPDF101). The header of the identification division, which IBM
+          # requires, is looked for first, so that a program of nothing is not tried again where the
+          # procedure division failed.
+          (sourceUnit : %only(IBM) (%at ((ID | IDENTIFICATION) DIVISION)) programDefinition)*
         ]
         )
     )
