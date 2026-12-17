@@ -532,20 +532,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
-2. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
-   "BMS mapsets"). Open: `SET` of `SEND MAP` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages of CSPG,
-   and
-   `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
-   they count from 0 or 1 (searched dfhp333, dfhp4_assign of 5.3, ASSIGN of CICS TX 11.1, HRRHCAPIAA08); before a map
-   is placed they raise `INVREQ`, RESP2 2 (dfhp4_assign). What the pages say:
-   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"), which
-     matters for `SEND TEXT ACCUM`.
-   - `SET` gives "a list of completed pages" with `RETPAGE`. Micro Focus describes the list (fake TIOA addresses for
-     `DFHMFSET`, at most 127 entries, ending in X'FF000000') and the page buffer: 8 bytes, a length of 2, 2 more, then the
-     data stream (HCOMCMDEVEUSET, HCOMCMDEVES019, ES020, ES023). That data stream is one of the 3270, whose orders and
-     buffer addresses no page read describes.
-   - Not found for CSPG: what it does with a page before the first or after the last, and its messages other than
-     DFHTP4104 and DFHTP4122 (searched dfha724, dfha72e, dfha72c, dfha72b, dfha7p5, HRMTRHCSTX0P to 0U).
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and

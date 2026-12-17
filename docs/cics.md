@@ -58,7 +58,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `mapsets` | the BMS mapsets, by their names: the path of the file of their macros, from the folder of the description, such as `S = "s.bms"`, or `{ source = "..." }` with the macros. `SEND MAP` of one of them builds the screen, see [BMS mapsets](#bms-mapsets) |
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
 | `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
-| `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
+| `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; `chain` and `copy`, those of PGCHAIN and PGCOPY if the region has them, which follow the rules of PGRET (dfha2_pgchain, dfha2_pgcopy); and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -266,7 +266,13 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   sends the first page at once and does what CSPG does within the task (dfhp320). CSPG takes the inputs which follow
   in `input`: with ENTER, the code of `retrieve` and `n`, `+n`, `-n`, `N`, `P`, `C` (the screen cleared, the page
   again) or `L` retrieves a page (dfha72e); the code of `purge` and `A`, `B` or `C` purges the message, `A` with
-  DFHTP4122 (dfha72c); after that a request gets DFHTP4104, no pages (dfha7p5). Any other input deletes the message
+  DFHTP4122 (dfha72c); after that a request to retrieve gets DFHTP4104, no pages (dfha7p5), and one to purge or to copy
+  DFHTP4103, "no pages are currently connected to this terminal". A page which is not there gives DFHTP4108, and "The
+  last valid page displayed is still the current page"; a retrieve function which is none of A, C, L, N, P, Q, `X` and a
+  number gives DFHTP4110, one which begins as a number but is none DFHTP4127 ("must be a number"); a purge function which
+  is none of A, B, C, H and R gives DFHTP4111; with `copy`, a copy to a terminal other than `terminal` of the description
+  gives DFHTP4112, "The terminal identifier termid is unknown or is not supported", as the description has one terminal
+  (the messages DFHTP41xx of CICS TS 6.x). Any other input deletes the message
   (dfhp322): after the task CSPG ends there, and with `RETAIN` the program gets it by its next `RECEIVE`. With
   `OPERPURGE` only the request to purge deletes it (dfhp4_sendpage). What CSPG does is shown below `CSPG`, or below
   `SEND PAGE RETAIN`, each input as its key and text. `AUTOPAGE` and `NOAUTOPAGE` do nothing, as they are not for
@@ -274,13 +280,28 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   `TRAILER`, which a message of `SEND MAP` only cannot have (dfhp4_sendpage). `PURGE MESSAGE` deletes the message
   which is being built, with its pages in temporary storage (dfhp4_purgemessage). `SYNCPOINT` ends it, as above. `REQID`
   is the same on all commands of the message, that of the first, `**` without it, else `IGREQID` (dfhp4_sendmap).
-- Refused: `SET`, which gives the pages in the form of the page buffer of BMS (see [todo](todo.md)), `ACCUM` and
+- Refused: `SET`, as no page says which orders BMS writes for a page of maps. The page list and the page buffer are
+  described (dfhp32q of 5.3; HCOMCMDEVEUSET, HCOMCMDEVES019 to ES024), with the page control area after the data
+  (DFHPGAKS of the data areas of 5.4, dfhs3c0078, dfhp32h), and so are the orders and buffer addresses of the 3270 data
+  stream (dfhp3az to dfhp3b4 of 5.5, GA23-0059-07), but not where BMS sets buffer addresses, when it takes SF or SFE, what
+  it does with nulls, nor where it puts the cursor; searched also dfhp3ao, dfhp3bz, dfhp3cb, dfhs3c0084, dfhs3c0088,
+  dfhp4_sendtextmapped of 6.x, SEND MAP of TXSeries 8.2 and of CICS TX 10.1, which have no `SET`, and the 3270 Data
+  Stream Device Guide of CICS/DOS/VS (SC33-0096-2), which tells only that `ERASEAUP` gives EUA. `ASSIGN MAPLINE`,
+  `MAPCOLUMN`, `MAPHEIGHT` and `MAPWIDTH`, as no page says whether the line and column count from 0 or 1: they are
+  "the origin of the map (the position of the upper left corner)" (dfhp333 of 5.3 and 6.x), "the line on the display
+  that contains the origin of the most recently positioned map" (ASSIGN of 6.x; of 3.2, SC34-6819-03; dfhp4_assign of
+  5.3), and searched also dfhp332 of 5.4, ASSIGN of CICS TX 11.1 and HRRHCAPIAA08, which says only 完全サポート. `ACCUM` and
   `PAGING` without the macros of the mapset, `PAGING` without `ACCUM`, as the pages read describe its pages only with
   `ACCUM`; `RETAIN`, `RELEASE`, `OPERPURGE`, `AUTOPAGE` and `NOAUTOPAGE` for a message of `TERMINAL`, as dfhp320
-  describes them for `PAGING`; what no page says CSPG does: a page before the first or after the last, `N`, `P`, `C`,
+  describes them for `PAGING`; what no page says CSPG does: `N`, `P`, `C`,
   `+n` and `-n` before a page is shown, other input with `OPERPURGE`; levels, message identifiers, `A` and `X` of
-  `retrieve` but `X` as input which is no request, `H` and `R` of `purge`, chaining and copying, which are for
-  chained, routed and printed messages; a second message of `PAGING` before CSPG showed the first; `PURGE MESSAGE`
+  `retrieve` but `X` as input which is no request, `H` and `R` of `purge`, which are for chained and routed messages,
+  `Q`, which lists the messages for the terminal in a form which no page shows (DFHTP4110), a request of `chain`, as the
+  pages of CICS TS which say what the pages of the chained transaction do could not be read (dfha72b) and the messages
+  tell only of the chain value (DFHTP4107), a copy to the terminal itself, of which no page tells; `ROUTE`, which
+  Enterprise Developer does not support ("ROUTE コマンドはサポートされていません", HRRHCAPIAR0Q), and whose messages CICS
+  TS delivers to other terminals, while one for the terminal alone raises `RTEFAIL` (dfhp4_route), after which no page
+  says what becomes of the message; a second message of `PAGING` before CSPG showed the first; `PURGE MESSAGE`
   without a message, of which no page says what it does; `SEND TEXT ACCUM` in a message of maps, `PRINT`, `ALTERNATE` (the
   description has only DEFSCREEN); `SAME` without `ACCUM`, as no map is before it on its page (dfhp330); a map which
   goes below the screen, which no page says what BMS does with without `ACCUM`, or which is longer than the page without
