@@ -38,4 +38,9 @@
            MOVE 'Ann' TO TOWNO
            EXEC CICS SEND MAP('M1') MAPSET('S') DATAONLY CURSOR
            END-EXEC
+           PERFORM 3 TIMES
+               EXEC CICS SEND MAP('L') MAPSET('S') MAPONLY ACCUM
+               END-EXEC
+           END-PERFORM
+           EXEC CICS SEND PAGE END-EXEC
            EXEC CICS RETURN END-EXEC.

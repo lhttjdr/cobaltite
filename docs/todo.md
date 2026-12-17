@@ -597,28 +597,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
    `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
-3. BMS mapsets: `SEND MAP` and `RECEIVE MAP` read the macros of `cics.mapsets` (cics.md, "BMS mapsets"). Open:
-   `ACCUM` with the placement and `OVERFLOW` below, which the translator does not take for `SEND MAP` yet,
-   and `PAGING` (APG 5.3 ch. 45, pp. 829–833). What the pages say, read so far (Application
-   Programming Guide of CICS TS 5.3, SC34-7403, chapter 45, "BMS logical messages" to "ASSIGN options for cumulative
-   processing"):
-   - A logical message begins at the first `ACCUM` or `PAGING`; the disposition (`PAGING`, `TERMINAL`, `SET`), `ACCUM`
-     and `REQID` must be the same on all its commands, else `INVREQ`, or `IGREQID` for `REQID`. `SEND PAGE` completes
-     it, `PURGE MESSAGE` deletes it; `SYNCPOINT` or the end of the task end it "as if you had issued SEND PAGE", but the
-     last page of `ACCUM` is lost. `CURSOR` and the WCC come from the last command; `ERASE`, `NLEOM`, `FORMFEED` from any.
-   - The page size is `PAGESIZE`, or `ALTPAGE` for the alternate screen size, of the terminal definition.
-   - Placement: by `JUSTIFY` (`FIRST` goes to a new page unless only overflow headers are on it; `LAST` and `BOTTOM`
-     put the map as low as it fits), `LINE` (a number at or below the start of the last map, else a new page; `NEXT`
-     the first unused line; `SAME` the start line of the last map), then the horizontal check with `LEFT`/`RIGHT` and
-     `COLUMN` (a number, `NEXT`, or `SAME`: that of the last map with the same `JUSTIFY` which was not a header or
-     trailer), moving the start line down one line at a time until it fits; a map placed makes the lines above it,
-     and the columns from its edge to the page edge down to the last used line, unavailable.
-   - Overflow: intercepted with `HANDLE CONDITION OVERFLOW`, or `NOFLUSH` with `RESP` or `NOHANDLE`. Then, unless the
-     map is a trailer, room is kept for the largest `TRAILER` map of the mapset (the one with most lines), and a map
-     which does not fit raises `OVERFLOW` without being sent; overflow processing lasts until the first `SEND MAP` of
-     a map which is neither header nor trailer. Without interception the page is disposed of and a new one begun.
-     `INVMPSZ` if the map is too wide, or too long while `HANDLE CONDITION OVERFLOW` is active. `ASSIGN MAPLINE`,
-     `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH` give the last map placed.
+3. BMS mapsets: `SEND MAP`, `RECEIVE MAP` and `SEND MAP ACCUM` read the macros of `cics.mapsets` (cics.md, "BMS
+   mapsets"). Open: `PAGING` and `SET` of `SEND MAP`, `PURGE MESSAGE` and `REQID` (APG 5.3 ch. 45, pp. 829–833), and
+   `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
+   they count from 0 or 1 (dfhp333). What the pages say:
+   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"); `REQID` is
+     the same on all its commands, else `IGREQID`.
    - `PAGING` puts the pages in temporary storage (queue REQID, `**` by default, and six digits) for CSPG, which shows
      them as the operator asks (next, previous, a page, copy, query, purge, chaining), or `AUTOPAGE` for printers;
      `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
@@ -662,8 +646,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING` (item 3 above: they need the BMS
-mapsets), and the conversion of
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `PAGING` of `SEND MAP` (item 3 above), and the conversion of
 the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).

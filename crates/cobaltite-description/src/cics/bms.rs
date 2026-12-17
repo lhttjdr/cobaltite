@@ -57,16 +57,31 @@ pub struct Map {
     /// SIZE: lines and columns.
     pub size: Option<(usize, usize)>,
     /// LINE and COLUMN, from 1 on.
-    pub line: usize,
-    pub column: usize,
+    pub line: Place,
+    pub column: Place,
     /// JUSTIFY=RIGHT: COLUMN counts from the right edge.
     pub is_right: bool,
     /// JUSTIFY=BOTTOM.
     pub is_bottom: bool,
+    /// JUSTIFY=FIRST and LAST, for ACCUM.
+    pub is_first: bool,
+    pub is_last: bool,
+    /// HEADER=YES and TRAILER=YES, for the overflow of ACCUM.
+    pub is_header: bool,
+    pub is_trailer: bool,
     pub ctrl: Option<Ctrl>,
     pub cursloc: bool,
     pub dsatts: Vec<Extended>,
     pub fields: Vec<Field>,
+}
+
+/// LINE or COLUMN of DFHMDI.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    /// From 1 on.
+    Number(usize),
+    Next,
+    Same,
 }
 
 /// A field: DFHMDF.
@@ -368,10 +383,14 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
                 let mut map = Map {
                     name,
                     size: None,
-                    line: 1,
-                    column: 1,
+                    line: Place::Number(1),
+                    column: Place::Number(1),
                     is_right: false,
                     is_bottom: false,
+                    is_first: false,
+                    is_last: false,
+                    is_header: false,
+                    is_trailer: false,
                     ctrl: None,
                     dsatts: m.dsatts.clone(),
                     cursloc: m.cursloc,
@@ -387,9 +406,9 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
                             _ => return wrong("SIZE has lines and columns, as SIZE=(24,80)".into()),
                         },
                         "LINE" | "COLUMN" => match v.number() {
-                            Some(n @ 1..=240) => *(if key == "LINE" { &mut map.line } else { &mut map.column }) = n,
+                            Some(n @ 1..=240) => *(if key == "LINE" { &mut map.line } else { &mut map.column }) = Place::Number(n),
                             _ if matches!(v.word(), Some("NEXT" | "SAME")) => {
-                                return wrong(format!("not supported: {key}={}, which places a map after others on a page (SEND MAP ACCUM)", v.word().unwrap_or_default()));
+                                *(if key == "LINE" { &mut map.line } else { &mut map.column }) = if v.word() == Some("NEXT") { Place::Next } else { Place::Same };
                             }
                             _ => return wrong(format!("{key} is a number from 1 to 240")),
                         },
@@ -399,7 +418,8 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
                                     "LEFT" => map.is_right = false,
                                     "RIGHT" => map.is_right = true,
                                     "BOTTOM" => map.is_bottom = true,
-                                    "FIRST" | "LAST" => {}
+                                    "FIRST" => map.is_first = true,
+                                    "LAST" => map.is_last = true,
                                     _ => return wrong(format!("JUSTIFY of DFHMDI is LEFT, RIGHT, FIRST, LAST or BOTTOM, not {w}")),
                                 }
                             }
@@ -412,6 +432,8 @@ pub fn mapset(text: &str) -> Result<Mapset, Problem> {
                         }
                         "DSATTS" => map.dsatts = extended(v).map_err(|e| (e, line))?,
                         "CURSLOC" => map.cursloc = v.word() == Some("YES"),
+                        "HEADER" => map.is_header = v.word() == Some("YES"),
+                        "TRAILER" => map.is_trailer = v.word() == Some("YES"),
                         "DATA" if v.word() == Some("BLOCK") => {
                             return wrong("not supported: DATA=BLOCK, a symbolic map laid out as the screen".into());
                         }
@@ -713,6 +735,130 @@ impl Screen {
     }
 }
 
+/// A map on a page of a logical message of ACCUM.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Placed {
+    /// Its first line and column, from 0, and its size.
+    pub line: usize,
+    pub column: usize,
+    pub lines: usize,
+    pub columns: usize,
+    pub is_right: bool,
+    pub is_header: bool,
+    pub is_trailer: bool,
+    /// A header which was placed in overflow processing.
+    pub in_overflow: bool,
+}
+
+/// Where a map goes on a page of ACCUM (dfhp332).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fit {
+    At(usize, usize),
+    /// It goes onto a new page: it does not fit, or JUSTIFY=FIRST, or LINE above the last map.
+    NewPage,
+    /// Wider than the page, INVMPSZ.
+    TooWide,
+}
+
+/// The page which a logical message of ACCUM is building.
+#[derive(Clone, Debug)]
+pub struct Page {
+    pub screen: Screen,
+    /// The places which the maps wrote: only they go to the terminal.
+    pub written: Vec<bool>,
+    pub maps: Vec<Placed>,
+    /// The lines above the last map placed are not available (dfhp332).
+    floor: usize,
+    last_used: Option<usize>,
+    /// Of each line, how many columns from the left and from the right are not available.
+    left_used: Vec<usize>,
+    right_used: Vec<usize>,
+}
+
+impl Page {
+    pub fn new(lines: usize, columns: usize) -> Page {
+        Page {
+            screen: Screen::new(lines, columns),
+            written: vec![false; lines * columns],
+            maps: Vec::new(),
+            floor: 0,
+            last_used: None,
+            left_used: vec![0; lines],
+            right_used: vec![0; lines],
+        }
+    }
+
+    /// Where a map of this size goes, by the rules of dfhp332, with `reserved` lines at the
+    /// bottom kept for the largest trailer.
+    pub fn place(&self, map: &Map, (lines, columns): (usize, usize), reserved: usize) -> Fit {
+        let (page_lines, page_columns) = (self.screen.lines, self.screen.columns);
+        if columns > page_columns {
+            return Fit::TooWide;
+        }
+        let bottom = page_lines.saturating_sub(reserved);
+        let last = self.maps.last();
+        let only_headers = self.maps.iter().all(|m| m.in_overflow);
+        let is_last = map.is_last || map.is_bottom;
+        let mut line = if map.is_first && !only_headers {
+            return Fit::NewPage;
+        } else if is_last {
+            match bottom.checked_sub(lines) {
+                Some(l) => l,
+                None => return Fit::NewPage,
+            }
+        } else {
+            match map.line {
+                Place::Number(n) if last.is_some_and(|l| n - 1 < l.line) => return Fit::NewPage,
+                Place::Number(n) => n - 1,
+                Place::Next => self.last_used.map_or(0, |u| u + 1),
+                Place::Same => last.map_or(0, |l| l.line),
+            }
+        };
+        // SAME: that of the last map with the same JUSTIFY which is no header or trailer.
+        let same = self.maps.iter().rev().find(|m| m.is_right == map.is_right && !m.is_header && !m.is_trailer);
+        loop {
+            if line < self.floor || line + lines > bottom {
+                return Fit::NewPage;
+            }
+            // COLUMN is the left edge from the left, or with RIGHT the right edge from the right.
+            let from_edge = match map.column {
+                Place::Number(n) => Some(n - 1),
+                Place::Next if map.is_right => Some(self.right_used[line]),
+                Place::Next => Some(self.left_used[line]),
+                Place::Same => Some(same.map_or(0, |m| if m.is_right { page_columns - m.column - m.columns } else { m.column })),
+            };
+            let column = from_edge.and_then(|e| if map.is_right { page_columns.checked_sub(e + columns) } else { Some(e).filter(|e| e + columns <= page_columns) });
+            if let Some(column) = column {
+                let free = (line..line + lines).all(|l| column >= self.left_used[l] && column + columns + self.right_used[l] <= page_columns);
+                if free {
+                    return Fit::At(line, column);
+                }
+            }
+            if is_last {
+                return Fit::NewPage;
+            }
+            line += 1;
+        }
+    }
+
+    /// Takes the room of a map placed there (dfhp332): the lines above it, and the columns from
+    /// its far edge to the edge of the page it is justified to, down to the last line used.
+    pub fn take(&mut self, placed: Placed) {
+        self.floor = placed.line;
+        let last = self.last_used.map_or(placed.line + placed.lines - 1, |u| u.max(placed.line + placed.lines - 1));
+        self.last_used = Some(last);
+        let page_columns = self.screen.columns;
+        for l in placed.line..=last {
+            if placed.is_right {
+                self.right_used[l] = self.right_used[l].max(page_columns - placed.column);
+            } else {
+                self.left_used[l] = self.left_used[l].max(placed.column + placed.columns);
+            }
+        }
+        self.maps.push(placed);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -772,7 +918,6 @@ X        DFHMSD TYPE=FINAL
         wrong("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,8)\nA        DFHMDF POS=(1,1)\nS        DFHMSD TYPE=FINAL\n", "needs LENGTH");
         wrong("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,8)\nA        DFHMDF POS=(3,1),LENGTH=1\nS        DFHMSD TYPE=FINAL\n", "outside the map");
         wrong("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,8)\nA        DFHMDF POS=(1,1),LENGTH=1,GRPNAME=G\nS        DFHMSD TYPE=FINAL\n", "GRPNAME");
-        wrong("S        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(2,8),LINE=NEXT\nS        DFHMSD TYPE=FINAL\n", "LINE=NEXT");
         wrong("S        DFHMSD TYPE=MAP\n         COPY X\nS        DFHMSD TYPE=FINAL\n", "COPY is not one of");
     }
 
@@ -789,7 +934,7 @@ X        DFHMSD TYPE=FINAL
         let m = mapset(&columns(text)).unwrap();
         assert_eq!((m.ctrl.alarm, m.maps.len()), (true, 2));
         let map = &m.maps[0];
-        assert_eq!((map.ctrl, map.is_right, map.is_bottom, map.column), (None, true, true, 2));
+        assert_eq!((map.ctrl, map.is_right, map.is_bottom, map.column), (None, true, true, Place::Number(2)));
         assert_eq!((map.fields[0].initial.as_slice(), map.fields[0].attribute), (&b"abc"[..], bits::PROTECTED));
         assert_eq!((map.fields[1].initial.as_slice(), map.fields[1].occurs), (&b"A"[..], 2));
         // Each of OCCURS has its own length, attribute byte and data (dfhp3bo).
@@ -802,6 +947,40 @@ X        DFHMSD TYPE=FINAL
         let m = mapset(text).unwrap();
         assert_eq!(m.dsatts, [Extended::Color, Extended::Ps, Extended::Hilight]);
         assert_eq!((m.maps[0].symbolic().0[0].data_at, m.maps[0].symbolic().1), (18, 20));
+    }
+
+    #[test]
+    fn placement_on_a_page_of_accum() {
+        let text = "S        DFHMSD TYPE=MAP\nA        DFHMDI SIZE=(2,10)\nB        DFHMDI SIZE=(1,10),COLUMN=NEXT\n\
+            C        DFHMDI SIZE=(1,5),JUSTIFY=RIGHT\nN        DFHMDI SIZE=(1,4),LINE=NEXT\nT        DFHMDI SIZE=(2,80),JUSTIFY=LAST,TRAILER=YES\n\
+            F        DFHMDI SIZE=(1,4),JUSTIFY=FIRST\nW        DFHMDI SIZE=(1,81)\nS        DFHMSD TYPE=FINAL\n";
+        let m = mapset(text).unwrap();
+        let map = |name: &str| m.maps.iter().find(|x| x.name == name).unwrap();
+        let mut page = Page::new(24, 80);
+        let put = |page: &mut Page, name: &str, at: (usize, usize)| {
+            let x = map(name);
+            let (lines, columns) = x.size.unwrap();
+            assert_eq!(page.place(x, (lines, columns), 0), Fit::At(at.0, at.1), "{name}");
+            page.take(Placed { line: at.0, column: at.1, lines, columns, is_right: x.is_right, is_header: x.is_header, is_trailer: x.is_trailer, in_overflow: false });
+        };
+        // JUSTIFY=FIRST on an empty page goes there; wider than the page is INVMPSZ.
+        assert_eq!(page.place(map("F"), (1, 4), 0), Fit::At(0, 0));
+        assert_eq!(page.place(map("W"), (1, 81), 0), Fit::TooWide);
+        // COLUMN=NEXT: the first column which is not used on its line; RIGHT counts from the
+        // right edge; LINE=1 again moves down past the map on it (dfhp332).
+        put(&mut page, "A", (0, 0));
+        put(&mut page, "B", (0, 10));
+        put(&mut page, "C", (0, 75));
+        put(&mut page, "A", (2, 0));
+        // LINE=NEXT: the first line below all maps.
+        put(&mut page, "N", (4, 0));
+        // JUSTIFY=LAST: as low as it fits; with lines kept for a trailer, higher.
+        assert_eq!(page.place(map("T"), (2, 80), 0), Fit::At(22, 0));
+        assert_eq!(page.place(map("T"), (2, 80), 3), Fit::At(19, 0));
+        // JUSTIFY=FIRST on a page with maps, and a map which does not fit above the lines kept,
+        // go to a new page.
+        assert_eq!(page.place(map("F"), (1, 4), 0), Fit::NewPage);
+        assert_eq!(page.place(map("A"), (2, 10), 19), Fit::NewPage);
     }
 
     #[test]

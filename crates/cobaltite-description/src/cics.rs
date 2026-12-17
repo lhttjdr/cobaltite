@@ -48,6 +48,8 @@ pub struct Cics {
     pub mapsets: BTreeMap<String, bms::Mapset>,
     /// DEFSCREEN of the terminal: lines and columns.
     pub screen: Option<(usize, usize)>,
+    /// PAGESIZE of the terminal: lines and columns.
+    pub page: Option<(usize, usize)>,
 }
 
 /// A request to CICS web support: one of HTTP, or a message of the USER protocol.
@@ -207,13 +209,14 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
                     out.mapsets.insert(name.to_uppercase(), mapset(name, value, folder)?);
                 }
             }
-            "screen" => {
+            "screen" | "page" => {
                 let size = item.as_array().and_then(|a| match (a.get(0).and_then(Toml::as_integer), a.get(1).and_then(Toml::as_integer), a.len()) {
                     (Some(l @ 1..=999), Some(c @ 1..=999), 2) => Some((l as usize, c as usize)),
                     _ => None,
                 });
-                // DEFSCREEN of DEFINE TYPETERM, from 0 to 999 each (HRMTRHCSDS08).
-                out.screen = Some(size.ok_or_else(|| ("screen has the lines and the columns, as [24, 80]".to_string(), item.span()))?);
+                // DEFSCREEN and PAGESIZE of DEFINE TYPETERM, from 0 to 999 each (HRMTRHCSDS08).
+                let size = Some(size.ok_or_else(|| (format!("{key} has the lines and the columns, as [24, 80]"), item.span()))?);
+                if key == "screen" { out.screen = size } else { out.page = size }
             }
             _ => return Err(unknown(key, "cics", item)),
         }

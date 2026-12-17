@@ -12,9 +12,24 @@ use crate::{given, ItemName, Value as Given};
 pub trait Terminal: Executes {
     fn sends(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         self.needs_terminal(c)?;
+        if c.command == CicsCommand::SendPage {
+            if let Some(done) = self.sends_last_page(c) {
+                return done;
+            }
+        }
+        if c.command != CicsCommand::SendMap && self.state().message.is_some() {
+            // A logical message of maps has only SEND MAP ACCUM (APG 5.3, "BMS logical messages").
+            if has(c, "ACCUM") {
+                return wrong(format!("not supported: {} in a logical message of SEND MAP ACCUM: {}", c.command.name(), c.text));
+            }
+            return raised("INVREQ", 0);
+        }
         if c.command == CicsCommand::SendMap {
             if let Some(mapset) = self.mapset_of(c)? {
                 return self.sends_map(c, &mapset);
+            }
+            if has(c, "ACCUM") {
+                return wrong(format!("not supported: ACCUM without the macros of the mapset in `cics.mapsets` of the description: {}", c.text));
             }
         }
         let lines = match option(c, "FROM") {

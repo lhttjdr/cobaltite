@@ -57,6 +57,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `web` | the request to CICS as an HTTP server, which the first task gets: `method`, `path`, `version` such as `"HTTP/1.1"`, `scheme` (`"http"` or `"https"`), `host`, and maybe `port`, `query` (escaped), `headers` as `[{ name = "Accept", value = "text/html" }]` and `body`; or `user = true` and `body` for a message of the USER protocol |
 | `mapsets` | the BMS mapsets, by their names: the path of the file of their macros, from the folder of the description, such as `S = "s.bms"`, or `{ source = "..." }` with the macros. `SEND MAP` of one of them builds the screen, see [BMS mapsets](#bms-mapsets) |
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
+| `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -105,7 +106,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, but not `WRITE` to them; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
-| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; not `ACCUM` for maps |
+| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; `ACCUM` for maps only with them, not `PAGING` |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START` |
@@ -238,9 +239,29 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   field with `IC` in the map, else 0.
 - `INVREQ` for `FROM` with a map without fields and without `DATAONLY`, `INVMPSZ` for a map wider than the screen
   (dfhp4_sendmap).
-- Refused: `ACCUM`, `PAGING` and `SET` (not taken by `SEND MAP` here at all, see [todo](todo.md)), `PRINT`,
-  `ALTERNATE` (the description has only DEFSCREEN); `LINE` and `COLUMN` of `NEXT` or `SAME`, which are for maps one after
-  the other on a page; a map which goes below the screen, which no page says what BMS does with without `ACCUM`;
+- `SEND MAP ACCUM` builds a logical message, whose pages go to the terminal (the disposition `TERMINAL`). The first
+  command begins it, and all its commands have `ACCUM`, else `INVREQ` (APG 5.3, "BMS logical messages"). The page size is
+  `page` of the description, PAGESIZE, 24 by 80 without it (HRMTRHCSDS08); the map needs `SIZE` (dfhp47g). Maps are placed
+  as dfhp332 has it: `JUSTIFY=FIRST` goes to a new page unless the page has only headers of overflow processing;
+  `JUSTIFY=LAST` and `BOTTOM` as low as the map fits; else `LINE`, a number at or below the start of the last map (or a
+  new page), `NEXT` the first line below all maps, `SAME` the start of the last map; then `COLUMN` from the left, or with
+  `JUSTIFY=RIGHT` from the right: a number, `NEXT` the first free column on the line, `SAME` that of the last map with the
+  same `JUSTIFY` which is no header or trailer; a map which does not fit there goes down one line at a time. A map placed
+  takes the lines above it, and the columns from the edge it is justified to through its far edge, down to the last line
+  used. A map which does not fit raises `OVERFLOW` if `HANDLE CONDITION OVERFLOW` has a label, or with `NOFLUSH` and
+  `RESP` or `NOHANDLE`, and is not sent; then room is kept for the largest trailer of the mapset (`TRAILER=YES`) unless
+  the map is a trailer, and overflow processing lasts until a map which is neither header nor trailer (dfhp331). Otherwise
+  the page goes to the terminal and the map onto a new one. A page goes onto the screen where its maps wrote, erased first
+  if a command of the message had `ERASE`; the cursor is that of `CURSOR` of the last command, else the last field with
+  `IC`, as are `FRSET` and `CTRL` (APG 5.3, "BMS logical messages"). It is shown as `page` and its number, below the
+  command which sent it. `SEND PAGE` sends the last page and ends the message (dfhp37j); `SYNCPOINT` ends it, and its last
+  page is lost (dfhp37j). `INVMPSZ` for a map wider than the page, or longer than the page while overflow is intercepted
+  (dfhp4_sendmap).
+- Refused: `PAGING` and `SET` (not taken by `SEND MAP` here at all, see [todo](todo.md)), `ACCUM` without the macros
+  of the mapset, `SEND TEXT ACCUM` in a message of maps, `RETAIN` of `SEND PAGE`, `PRINT`, `ALTERNATE` (the
+  description has only DEFSCREEN); `SAME` without `ACCUM`, as no map is before it on its page (dfhp330); a map which
+  goes below the screen, which no page says what BMS does with without `ACCUM`, or which is longer than the page without
+  overflow intercepted;
   `GRPNAME`, as no page found shows its symbolic map (searched dfhp473, dfhp4b00178 "Field groups", dfhp3bn); `GINIT`;
   `DATA=BLOCK`, `FIELDS=NO`, `TERM` and `SUFFIX`; `CTRL` for printers; a map without `SIZE` whose fields have `POS`, which
   needs it (dfhp47g) and which Micro Focus gives a size of its configuration (CASXB0046).
@@ -350,7 +371,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-  `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  `TOKEN` of `READNEXT` and `READPREV`, `PAGING` of `SEND MAP`, the
   conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 78 forms are executed here. [todo.md](todo.md) has this.

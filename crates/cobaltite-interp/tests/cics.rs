@@ -1106,6 +1106,12 @@ PW       DFHMDF POS=(3,7),LENGTH=4,ATTRB=(UNPROT,DRK),INITIAL='hide'
 E        DFHMDI SIZE=(1,10),LINE=24,COLUMN=71
          DFHMDF POS=(1,1),LENGTH=9,INITIAL='the end'
 W        DFHMDI SIZE=(1,81)
+H        DFHMDI SIZE=(1,20),JUSTIFY=FIRST,HEADER=YES
+         DFHMDF POS=(1,1),LENGTH=6,INITIAL='Header'
+DET      DFHMDI SIZE=(1,10),LINE=NEXT
+ITEM     DFHMDF POS=(1,1),LENGTH=8
+T        DFHMDI SIZE=(1,20),JUSTIFY=LAST,TRAILER=YES
+         DFHMDF POS=(1,1),LENGTH=7,INITIAL='more...'
 R        DFHMDI SIZE=(2,20),CURSLOC=YES
 QTY      DFHMDF POS=(1,1),LENGTH=4,ATTRB=(UNPROT,NUM)
 KEEP     DFHMDF POS=(1,7),LENGTH=3,ATTRB=(UNPROT,FSET),INITIAL='ab'
@@ -1125,7 +1131,10 @@ const SYMBOLIC: &str = "01 M1I. 02 FILLER PIC X(12).
     01 EO PIC X(12). 01 WO PIC X(12).
     01 RI. 02 FILLER PIC X(12). 02 QTYL PIC S9(4) COMP. 02 QTYF PIC X. 02 QTYI PIC X(4).
     02 KEEPL PIC S9(4) COMP. 02 KEEPF PIC X. 02 KEEPI PIC X(3). 02 NOTEL PIC S9(4) COMP. 02 NOTEF PIC X. 02 NOTEI PIC X(5).
-    01 RO REDEFINES RI PIC X(33).";
+    01 RO REDEFINES RI PIC X(33).
+    01 DETI. 02 FILLER PIC X(12). 02 ITEML PIC S9(4) COMP. 02 ITEMF PIC X. 02 ITEMI PIC X(8).
+    01 DETO REDEFINES DETI. 02 FILLER PIC X(14). 02 ITEMA PIC X. 02 ITEMO PIC X(8).
+    01 ITEM-TEXT. 02 FILLER PIC X(5) VALUE 'item '. 02 ITEM-N PIC 9.";
 
 #[track_caller]
 fn check_map(procedure: &str, expected: &str) {
@@ -1135,6 +1144,12 @@ fn check_map(procedure: &str, expected: &str) {
 #[track_caller]
 fn check_input(input: &str, procedure: &str, expected: &str) {
     let d = check_all(&format!("[cics]\n{MAPSET}{input}"), &program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure), expected);
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+#[track_caller]
+fn check_page(procedure: &str, expected: &str) {
+    let d = check_all(&format!("[cics]\n{PAGE}{MAPSET}"), &program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure), expected);
     assert_eq!(d.unused(), Vec::<String>::new());
 }
 
@@ -1221,4 +1236,58 @@ fn what_receive_map_needs_of_the_input() {
     map_fails(&input("TOWNI = 'x'"), receive, "TOWNI is protected, so nothing can be typed into it");
     map_fails(&input("NAMEI = 'abcdefg'"), receive, "NAMEI has 7 characters, but the field has 5");
     map_fails(&input("NAMEX = 'a'"), receive, "NAMEX is not the data of a field of the map M1");
+}
+
+/// A page of 6 lines and 20 columns, for ACCUM.
+const PAGE: &str = "page = [6, 20]\nscreen = [6, 20]\n";
+
+#[test]
+fn send_map_accum_builds_pages() {
+    // Without OVERFLOW intercepted, a map which does not fit sends the page to the terminal and
+    // goes onto a new one (dfhp331); LINE=NEXT is the first line below the maps (dfhp332); SEND
+    // PAGE sends the last page (dfhp37j). ERASE of any command is for all (APG 5.3, "BMS logical
+    // messages").
+    let send = "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE}.
+        PERFORM VARYING N FROM 1 BY 1 UNTIL N > 7 MOVE N TO ITEM-N MOVE ITEM-TEXT TO ITEMO CICS{SEND MAP('DET') MAPSET('S') ACCUM} END-PERFORM.
+        CICS{SEND PAGE}.";
+    let item = "EXEC CICS SEND MAP('DET') MAPSET('S') ACCUM\n";
+    let first = "    page 1\n    01| Header\n    02| item 1\n    03| item 2\n    04| item 3\n    05| item 4\n    06| item 5\n    cursor 01,01\n";
+    let expected = format!(
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE\n{}{item}{first}{item}EXEC CICS SEND PAGE\n    page 2\n    01| item 6\n    02| item 7\n    cursor 01,01\n",
+        item.repeat(5)
+    );
+    check_page(send, &expected);
+    // With NOFLUSH and RESP the map which does not fit above the room kept for the largest
+    // trailer raises OVERFLOW and is not sent; the trailer goes into that room at the bottom,
+    // and the header with JUSTIFY=FIRST begins the next page (dfhp331, dfhp332).
+    let send = "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE}.
+        PERFORM VARYING N FROM 1 BY 1 UNTIL N > 6 MOVE N TO ITEM-N MOVE ITEM-TEXT TO ITEMO
+            CICS{SEND MAP('DET') MAPSET('S') ACCUM NOFLUSH RESP(R)}
+            IF R = 40 DISPLAY 'overflow'
+                CICS{SEND MAP('T') MAPSET('S') MAPONLY ACCUM}
+                CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}
+                CICS{SEND MAP('DET') MAPSET('S') ACCUM NOFLUSH RESP(R)}
+            END-IF
+        END-PERFORM. CICS{SEND PAGE}.";
+    let item = "EXEC CICS SEND MAP('DET') MAPSET('S') ACCUM NOFLUSH\n";
+    let expected = format!(
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE\n{}overflow\nEXEC CICS SEND MAP('T') MAPSET('S') MAPONLY ACCUM\n\
+        EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM\n    page 1\n    01| Header\n    02| item 1\n    03| item 2\n    04| item 3\n    05| item 4\n    06| more...\n    cursor 01,01\n\
+        {item}{item}EXEC CICS SEND PAGE\n    page 2\n    01| Header\n    02| item 5\n    03| item 6\n    cursor 01,01\n",
+        item.repeat(4)
+    );
+    check_page(send, &expected);
+    // SYNCPOINT ends the logical message, and its last page is lost (dfhp37j).
+    check_page("CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SYNCPOINT}. CICS{SEND PAGE}.",
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM\nEXEC CICS SYNCPOINT\nEXEC CICS SEND PAGE\n");
+    // The commands of a logical message all have ACCUM, else INVREQ (APG 5.3, "BMS logical messages").
+    check_page("CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND MAP('H') MAPSET('S') MAPONLY RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM\n+00000016\n");
+}
+
+#[test]
+fn what_accum_needs() {
+    map_fails(&format!("{PAGE}{MAPSET}"), "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND TEXT FROM('x') ACCUM}.", "not supported: SEND TEXT in a logical message of SEND MAP ACCUM");
+    map_fails("", "CICS{SEND MAP('M1') MAPSET('S') ACCUM}.", "not supported: ACCUM without the macros of the mapset");
+    map_fails(&format!("{PAGE}{MAPSET}"), "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND PAGE RETAIN}.", "not supported: RETAIN");
 }
