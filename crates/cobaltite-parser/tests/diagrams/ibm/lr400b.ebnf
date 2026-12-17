@@ -1,0 +1,7 @@
+id: lr400b
+page: 400 MOVE statement, format 2: CORRESPONDING
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+MOVE { CORRESPONDING | CORR } identifier-1 TO identifier-2

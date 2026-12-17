@@ -1,0 +1,9 @@
+id: lr424a
+page: 424 READ statement, format 1: sequential retrieval
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1".
+---
+READ file-name-1 [ NEXT ] [ RECORD ] [ INTO identifier-1 ]
+[ [ AT ] END imperative-statement-1 ] [ NOT [ AT ] END imperative-statement-2 ] [ END-READ ]

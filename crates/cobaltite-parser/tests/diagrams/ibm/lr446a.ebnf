@@ -1,0 +1,9 @@
+id: lr446a
+page: 446 SET statement, format 7: object references
+versions: 4.2-6.4
+place: procedure
+template: {}.
+name: object-reference-id-1 | OR1
+name: object-reference-id-2 | OR2
+---
+SET object-reference-id-1 TO { object-reference-id-2 | NULL | SELF }

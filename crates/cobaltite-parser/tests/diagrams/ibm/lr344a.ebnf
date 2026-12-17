@@ -1,0 +1,7 @@
+id: lr344a
+page: 344 EXIT statement, format 5 (inline-perform)
+versions: 6.1-6.4
+place: procedure
+template: PERFORM UNTIL ID1 = 1 {} END-PERFORM.
+---
+EXIT PERFORM [ CYCLE ]

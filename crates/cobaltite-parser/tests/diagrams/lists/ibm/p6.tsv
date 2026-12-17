@@ -17,7 +17,7 @@ lr283b	283	Format condition-name	syntax	6.4
 lr284a	284	Format NOT condition-1	syntax	6.4
 lr285a	285	Format condition-1 AND OR condition-2	syntax	6.4
 lr287a	287	Format relation-condition AND OR object NOT relational-operator	syntax	6.4
-lr303a	303	r Meaning Loworder digit Meaning Implementordefined condition 0 • For 	syntax	6.4
+lr303a	303	r Meaning Loworder digit Meaning Implementordefined condition 0 • For 	not-syntax	6.4
 lr304a	304	Format: INTO and FROM phrases of input-output statements READ file-nam	syntax	6.4
 lr307a	307	Format 1: data transfer ACCEPT identifier-1 FROM mnemonic-name-1 envir	syntax	6.4
 lr309a	309	Format 2: system information transfer ACCEPT identifier-2 FROM DATE YY	syntax	6.4

@@ -1,0 +1,10 @@
+id: lr409a
+page: 409 OPEN statement, format 3: line-sequential files
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION LINE SEQUENTIAL.
+select: SELECT FN2 ASSIGN TO "F2" ORGANIZATION LINE SEQUENTIAL.
+select: SELECT FN4 ASSIGN TO "F4" ORGANIZATION LINE SEQUENTIAL.
+---
+OPEN { INPUT { file-name-1 } ... | OUTPUT { file-name-2 } ... | EXTEND { file-name-4 } ... } ...

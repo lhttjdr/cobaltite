@@ -818,7 +818,7 @@ fn micro_focus_does_not_have_these() {
         ("".into(), ws.into(), "ACCEPT A WITH FORE 2."),
         ("".into(), json.into(), "JSON GENERATE A FROM G ENCODING 1208."),
         ("".into(), json.into(), "JSON GENERATE A FROM G INDICATING F1 IS JSON NULL USING 'Y' IN F1."),
-        ("".into(), json.into(), "JSON PARSE A INTO G IGNORING ALL JSON NULL."),
+        ("".into(), json.into(), "JSON PARSE A INTO G IGNORING JSON NULL FOR ALL."),
     ];
     for (environment, data, statements) in &cases {
         assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");
