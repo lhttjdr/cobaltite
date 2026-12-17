@@ -454,6 +454,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "arithmetic-expression" => "2 + 3".into(),
         "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
         "text" => format!("DISPLAY \"T{n}\""),
+        // A line break, where a page says that what follows starts a new line (place source).
+        "new-line" => "\n".into(),
         // Divisions and source units, on one line, for the diagrams of the compilation group.
         "environment-division" => "ENVIRONMENT DIVISION. CONFIGURATION SECTION. SOURCE-COMPUTER. X. OBJECT-COMPUTER. X.".into(),
         "data-division" => "DATA DIVISION. WORKING-STORAGE SECTION. 01 W1 PIC X.".into(),

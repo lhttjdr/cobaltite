@@ -240,6 +240,10 @@ impl Parser for GrammarParser {
             for (token, text) in found {
                 parse.messages().warn(Some(token), text);
             }
+            let unplaced = dialect.check_unplaced(parse.unplaced_dialect_uses(), tree.as_ref());
+            for text in unplaced {
+                parse.messages().warn(None, text);
+            }
         }
         let (errors, warnings) = {
             let mut m = parse.messages();

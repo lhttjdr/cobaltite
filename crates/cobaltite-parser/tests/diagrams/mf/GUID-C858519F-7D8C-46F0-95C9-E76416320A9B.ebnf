@@ -17,11 +17,5 @@ template: $END-REGION
 template: STOP RUN.
 icons: MF | the line of icons of GUID-9D3EA245-E93B-41F8-9C99-AE700EB20A98
 note: the "..." of the drawing is the code between; $END-REGION is in the template, as each of these statements is alone on its line.
-known: $REGION | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: $REGION | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: $REGION | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: $REGION | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: $REGION | FLAG"ENTCOBOL" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
-known: $REGION | FLAG"ISO2002" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 ---
 $REGION

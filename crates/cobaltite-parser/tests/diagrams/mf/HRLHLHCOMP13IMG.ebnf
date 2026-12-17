@@ -15,7 +15,6 @@ template: {} .
 template: STOP RUN.
 icons: ANS85 | the line of icons of HRLHLHCOMP03
 note: the drawing has no period; the statement ends with one. The delimiters are written apart from the text.
-known: REPLACE == PT1 == BY == PT2 == | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 ---
 REPLACE { "==" pseudo-text-1 "==" BY "==" pseudo-text-2 "=="
   | <ISO2002 MF: { LEADING | TRAILING } "==" partial-word-1 "==" BY "==" partial-word-2 "==" > } ...
