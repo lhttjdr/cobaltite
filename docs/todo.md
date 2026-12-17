@@ -570,11 +570,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
-2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
-   [compatibility.md](compatibility.md#precompilers)). Open: the options of the directive `SQL` which its last arm still
-   refuses as not done yet (`open_esql` in `crates/cobaltite-rules/src/options.rs`); none of them changes what OpenESQL
-   itself does, as far as their pages were read for ERRORMAP and the others, but each is still to be taken or refused with what its page tells.
-3. BMS mapsets: `SEND MAP`, `RECEIVE MAP` and `SEND MAP ACCUM` read the macros of `cics.mapsets` (cics.md, "BMS
+2. BMS mapsets: `SEND MAP`, `RECEIVE MAP` and `SEND MAP ACCUM` read the macros of `cics.mapsets` (cics.md, "BMS
    mapsets"). Open: `PAGING` and `SET` of `SEND MAP`, `PURGE MESSAGE` and `REQID` (APG 5.3 ch. 45, pp. 829–833), and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
    they count from 0 or 1 (dfhp333). What the pages say:
