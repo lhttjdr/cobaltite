@@ -2409,7 +2409,9 @@ private def windowClause =
     | windowEnter    : 'ENTER-CHECK'
     | windowStyle    : (BLINK | 'HIGH-INTENSITY' | 'SECRET' | 'REVERSE')
     | windowSource   : SOURCE [IS] identifier
-    | windowEditing  : USING ( literal | identifier )
+    # The editing string follows the rules of a PICTURE string of a numeric-edited item
+    # (13.4.25, general rule 2, p. 282 of 3021-3-605-60).
+    | windowEditing  : USING pictureString
     | valueClause
     )
 
@@ -4818,7 +4820,8 @@ end
 
 def cancelStatement = %except(STDIPC2)
     CANCEL
-    ( %only(HITACHI) MESSAGE [(literal | identifier) [WITH identifier]]
+    # WITH is drawn without an underline (13.5.3, p. 286 of 3021-3-605-60).
+    ( %only(HITACHI) MESSAGE [(literal | identifier) [[WITH] identifier]]
     | (identifier | alphanumeric)+
     )
 end

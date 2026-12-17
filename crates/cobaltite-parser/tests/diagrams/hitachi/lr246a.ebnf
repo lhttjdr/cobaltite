@@ -1,0 +1,22 @@
+id: lr246a
+page: 246 13.4.1 データ記述項（WINDOW SECTION）, 書き方 1
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: {}
+template: 02 F9 LINE 1 COLUMN 1 PIC X VALUE "A".
+name: field-type-clause | FIELD TYPE IS OUTPUT
+name: line-number-clause | LINE NUMBER IS 5
+name: usage-clause | USAGE IS DISPLAY
+name: data-name | F1
+note: each clause has a page of its own, here it is one form of it; データ名 is data-name; the clause names are written in their place; ※ marks the format of the clause to use; LINE NUMBER of 書き方 3
+---
+01 data-name
+[ field-type-clause ]
+[ IS GLOBAL ]
+[ line-number-clause ]
+[ usage-clause ] "."

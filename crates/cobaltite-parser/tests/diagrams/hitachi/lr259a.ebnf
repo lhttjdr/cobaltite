@@ -1,0 +1,19 @@
+id: lr259a
+page: 259 13.4.10 HELP WINDOW 句（WINDOW SECTION）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 01 GAMEN.
+template: 02 F1 LINE 5 COLUMN 10 PIC X(8) {}.
+name: data-name | POP-MAP
+name: PFn | PF1
+note: 一意名 is identifier, 整数 integer, 定数 literal, データ名 data-name, 呼び名 mnemonic-name; IS, NUMBER, WHEN, RIGHT, TYPE, LINE of RULE and CHARACTER are drawn without an underline where they stand; the four lines make one clause, as in the example of p. 260; PFn is PF1 to PF24
+---
+HELP WINDOW [ IS ] data-name
+HELP KEY [ IS ] { mnemonic-name | PFn }
+HELP LINE [ NUMBER ] [ IS ] integer-1 [ { THROUGH | THRU } integer-2 ]
+HELP COLUMN [ NUMBER ] [ IS ] integer-3 { THROUGH | THRU } integer-4

@@ -1,0 +1,31 @@
+id: lr247b
+page: 247 13.4.1 データ記述項（WINDOW SECTION）, 書き方 4
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: {}
+name: line-number-clause | LINE NUMBER IS 5 THRU 9
+name: blink-clause | BLINK
+name: color-clause | COLOR IS RED
+name: high-intensity-clause | HIGH-INTENSITY
+name: secret-clause | SECRET
+name: column-number-clause | COLUMN NUMBER IS 10 THRU 20
+name: letter-clause | LETTER IS WIDE
+name: reverse-clause | REVERSE
+name: rule-line-clause | RULE LINE IS OVER
+name: data-name | F1
+note: each clause has a page of its own, here it is one form of it; データ名 is data-name; the clause names are written in their place; ※ marks the format of the clause to use; LINE NUMBER and COLUMN NUMBER of 書き方 4, RULE LINE of 書き方 2, LETTER of 書き方 2
+---
+77 [ data-name ]
+line-number-clause
+column-number-clause
+[ blink-clause ]
+[ color-clause ]
+[ reverse-clause ]
+[ rule-line-clause ]
+[ high-intensity-clause | secret-clause ]
+[ letter-clause ] "."

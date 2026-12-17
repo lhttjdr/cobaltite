@@ -1,0 +1,17 @@
+id: lr247d
+page: 247 13.4.1 データ記述項（WINDOW SECTION）, 書き方 6
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 01 GAMEN.
+template: 02 F1 LINE 5 COLUMN 10 PIC X INPUT.
+template: {}
+name: value-clause | VALUE IS "A"
+name: condition-name | CN1
+note: 条件名 is condition-name; the VALUE clause in its place
+---
+88 condition-name value-clause "."

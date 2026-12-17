@@ -1,0 +1,15 @@
+id: lr256b
+page: 256 13.4.6 記述項名句（WINDOW SECTION）, 書き方 1（データ名）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 01 GAMEN.
+template: 02 {} LINE 5 COLUMN 10 PIC X(8) INPUT.
+name: data-name | F1
+note: データ名 is data-name
+---
+data-name
