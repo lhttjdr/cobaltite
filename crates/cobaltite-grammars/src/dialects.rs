@@ -30,7 +30,9 @@
 //!
 //! `ICONANS85`, `ICONMF` and the like are the icons of that box themselves, for FLAG of the other
 //! dialects which have icons (see `ICON_DIALECTS`). They name no dialect, so a mark with only
-//! them, as `%except(ICONOSVS ICONVSC2)`, is there for all and only FLAG takes it away.
+//! them, as `%except(ICONOSVS ICONVSC2)`, is there for all and only FLAG takes it away. An icon may
+//! name levels of Micro Focus, where the boxes of 3.0 to 5.0 differ: `ICONISO2002>=21` is an icon of
+//! the box from level 21 on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -863,7 +865,7 @@ impl Dialect {
     fn flagged_by_icons(&self, terms: &[Term]) -> Option<&'static str> {
         let flag = self.word_directives.flags_errors().filter(|_| self.name == "MF")?;
         let (_, has) = ICON_DIALECTS.iter().find(|(f, _)| *f == flag)?;
-        let mut icons = terms.iter().filter_map(|t| t.icon).peekable();
+        let mut icons = terms.iter().filter_map(|t| t.icon_at(self)).peekable();
         icons.peek()?;
         let has_none = icons.all(|i| !has.contains(&i));
         has_none.then_some(flag)
@@ -882,7 +884,7 @@ impl Dialect {
         if std.obsolete && terms.iter().any(|t| t.std == Some("OBS")) {
             return Some("an obsolete element of the standard of 1985");
         }
-        let mut icons = terms.iter().filter_map(|t| t.icon).peekable();
+        let mut icons = terms.iter().filter_map(|t| t.icon_at(self)).peekable();
         icons.peek()?;
         (!icons.any(|i| i == "ANS85")).then_some("no part of the standard of 1985")
     }
@@ -1434,7 +1436,7 @@ impl Dialect {
                 first.resource() == at.resource() && first.position_in_file <= at.position_in_file && at.position_in_file <= last.position_in_file
             })
         };
-        let iconed = tree.filter(|_| by_icons.is_some()).map(by_box_icons).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
+        let iconed = tree.filter(|_| by_icons.is_some()).map(|t| by_box_icons(t, self)).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
             let (flag, has) = by_icons?;
             if icons.iter().any(|i| has.contains(i)) || inside(&token) {
                 return None;
@@ -1444,7 +1446,7 @@ impl Dialect {
             let say = format!("{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.", word.text(), self.title);
             Some((word, say))
         });
-        let std_iconed = tree.filter(|_| by_std.is_some()).map(by_box_icons).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
+        let std_iconed = tree.filter(|_| by_std.is_some()).map(|t| by_box_icons(t, self)).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
             let std = by_std?;
             if icons.contains(&"ANS85") || inside(&token) {
                 return None;
@@ -1947,9 +1949,17 @@ impl Term {
             let unit = STD_UNITS.iter().chain(&["OBS"]).find(|u| **u == unit).copied()?;
             return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: None, std: Some(unit) });
         }
-        if let Some(icon) = name.strip_prefix("ICON") {
-            let icon = ICONS.iter().find(|i| **i == icon).copied().filter(|_| range.is_empty())?;
-            return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: Some(icon), std: None });
+        // An icon may name levels of Micro Focus, where the boxes of 3.0 to 5.0 differ from those
+        // of 6.0 to 11.0: `ICONISO2002>=21` is an icon of the box from level 21 on.
+        if let Some(icon) = name.strip_prefix("ICON").filter(|_| !flag) {
+            let icon = ICONS.iter().find(|i| **i == icon).copied()?;
+            let level = |v: &str| MF_LEVEL_NAMES.iter().find(|x| **x == v).copied();
+            let range = match range.strip_prefix('<') {
+                Some(v) => Range::Before(level(v)?),
+                None if range.is_empty() => Range::All,
+                None => Range::Since(level(range.strip_prefix(">=")?)?),
+            };
+            return Some(Term { dialect: Dialect::from_name("MF")?, range, directive: None, flag: false, icon: Some(icon), std: None });
         }
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
@@ -1968,6 +1978,17 @@ impl Term {
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
         Some(Term { dialect, range, directive, flag, icon: None, std: None })
+    }
+
+    /// The icon, if the box has it at the level of this dialect.
+    fn icon_at(&self, d: &Dialect) -> Option<&'static str> {
+        let own = d.version.and_then(|v| d.age(v));
+        let at = match self.range {
+            Range::All => true,
+            Range::Before(v) => own < d.age(v),
+            Range::Since(v) => own >= d.age(v),
+        };
+        self.icon.filter(|_| at)
     }
 
     fn covers(&self, d: &Dialect) -> bool {
@@ -2228,14 +2249,17 @@ fn pieces(source: &[Data]) -> Vec<String> {
 /// name is not here: its box has ANS85 (GUID-651DDF89), which all of them have; neither is a
 /// recording mode of a line sequential file, which no format has, while the file description
 /// itself is here.
-fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+fn by_box_icons(tree: &Rc<Tree>, dialect: &Dialect) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+    let level = dialect.micro_focus_level().unwrap_or(u32::MAX);
     // GUID-651DDF89: an arithmetic expression ISO2002 MF, a data name after an index name MF.
     // Without the REPOSITORY paragraph, of ISO2002, a name with parentheses is a table.
     let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> =
         arithmetic_subscripts(tree).into_iter().map(|t| (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..])).collect();
     found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
-    // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
-    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
+    // HRLHLHPDFB10IMG (READ) ISO2002 MF, but MF alone in 3.0 and 4.0 (lrpdfb10), level 19;
+    // HRLHLHPDFC18IMG (START) MF.
+    let read: &'static [&'static str] = if level >= 20 { &["ISO2002", "MF"] } else { &["MF"] };
+    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { read } else { &["MF"][..] })));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
     // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so

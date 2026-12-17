@@ -7,10 +7,6 @@ image: 4.0 | lrpdf415
 place: working-storage
 template: 01 X1 PIC X(4).
 template: 88 CN1 {}.
-known: VALUE "LIT2" WHEN SET TO FALSE "LIT4" | FLAG"ENTCOBOL" flagged | GUID-EF1A710F, the skeleton of the entry of a condition-name, boxes WHEN SET TO FALSE MF ENT ISO2002
-known: VALUE "LIT2" WHEN SET TO FALSE IS "LIT4" | FLAG"ENTCOBOL" flagged | the same
-known: VALUE "LIT2" WHEN SET TO FALSE "LIT4" | FLAG"ISO2002" flagged | FLAG does not go by the level: it has the icons of 5.0 to 11.0, which add ISO2002 (HRLHLHPDF415IMG)
-known: VALUE "LIT2" WHEN SET TO FALSE IS "LIT4" | FLAG"ISO2002" flagged | the same
 ---
 { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
   <MF: [ WHEN SET TO FALSE [ IS ] literal-4 ]>

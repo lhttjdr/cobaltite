@@ -470,21 +470,7 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 `crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm`,
 `micro_focus_without_its_own_words` and `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`).
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
-no longer reserved is reported. Left out:
-
-- `FLAG` has no level: the grammar takes the boxes of 6.0 to 11.0 for all levels, and the diagram test checks
-  `FLAG` at level 24, not at the levels of the versions of a spec (to agree on in
-  `crates/cobaltite-parser/tests/diagrams.rs`). The grammar by level is done (compatibility.md). Pinned by known
-  lines in `crates/cobaltite-parser/tests/diagrams/mf` (`HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`, `GUID-7691A938`,
-  `GUID-C7FFE7AA`, with `@3.0` and `@4.0-5.0`):
-  - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002.
-  - `OPTIONAL` of relative and indexed files is boxed ANS85.
-  - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
-  - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
-  - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
-  - `SHARING WITH READ ONLY` of 3.0 is reported under `FLAG"ISO2002"` as a clause which level 20 removed.
-  - Likewise elsewhere, as with COMP-5 under COBOL370 and `WHEN SET TO FALSE` under ISO2002
-    (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
+no longer reserved is reported.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a

@@ -2937,6 +2937,53 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     assert_ne!(objections(headerless, "GC"), [""; 0]);
 }
 
+/// The boxes of FLAG by level, where those of 3.0 to 5.0 differ from those of 6.0 to 11.0: an
+/// icon of a mark may name levels (`ICONISO2002>=21`).
+#[test]
+fn micro_focus_flag_by_the_boxes_of_its_level() {
+    let words = |level: &str, flag: &str, file: &str, data: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION. FILE-CONTROL.\n{file}\nDATA DIVISION. FILE SECTION. FD F. 01 R PIC X.\n\
+             WORKING-STORAGE SECTION. 01 K PIC 9(4). 01 K2 PIC X.\n{data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, level).len()
+    };
+    // Whether FLAG reports more with the syntax than without it.
+    let flagged = |level: &str, flag: &str, (file, data): (&str, &str), (base_file, base_data): (&str, &str)| {
+        words(level, flag, file, data) > words(level, flag, base_file, base_data)
+    };
+    let select = |clauses: &str| format!("SELECT F ASSIGN TO 'X' {clauses}.");
+    // LOCK MODE: MF XOPEN in 3.0 to 5.0 (lrpdf206 to 209, HRLHLHPDF206IMG to 209IMG of 4.0 and 5.0);
+    // 6.0 to 11.0 add ISO2002 (HRLHLHPDF209).
+    let (lock, plain) = (select("LOCK MODE IS MANUAL"), select(""));
+    assert!(flagged("MF:20", "ISO2002", (&lock, ""), (&plain, "")));
+    assert!(!flagged("MF:21", "ISO2002", (&lock, ""), (&plain, "")));
+    // OPTIONAL of a relative or indexed file: ANS85 in 3.0 to 5.0 (lrpdf208, 209), no box after;
+    // of a sequential file, no box.
+    let relative = select("ORGANIZATION RELATIVE ACCESS RANDOM RELATIVE KEY K");
+    let optional = relative.replace("SELECT", "SELECT OPTIONAL");
+    assert!(flagged("MF:20", "ANS74", (&optional, ""), (&relative, "")));
+    assert!(!flagged("MF:21", "ANS74", (&optional, ""), (&relative, "")));
+    let sequential = select("ORGANIZATION SEQUENTIAL");
+    assert!(!flagged("MF:20", "ANS74", (&sequential.replace("SELECT", "SELECT OPTIONAL"), ""), (&sequential, "")));
+    // INDEXED without ORGANIZATION: ANS85 in 3.0 to 5.0 (lrpdf209), XOPEN in 6.0 to 11.0.
+    let (bare, organization) = (select("INDEXED RECORD KEY K2"), select("ORGANIZATION INDEXED RECORD KEY K2"));
+    assert!(!flagged("MF:20", "ISO2002", (&bare, ""), (&organization, "")));
+    assert!(flagged("MF:21", "ISO2002", (&bare, ""), (&organization, "")));
+    // ALTERNATE without RECORD: OSVS VSC2 MF in 3.0 to 5.0 (lrpdf209), plain brackets after.
+    let (without, with) = (select("ORGANIZATION INDEXED RECORD KEY K2 ALTERNATE KEY K"), select("ORGANIZATION INDEXED RECORD KEY K2 ALTERNATE RECORD KEY K"));
+    assert!(flagged("MF:20", "ANS85", (&without, ""), (&with, "")));
+    assert!(!flagged("MF:21", "ANS85", (&without, ""), (&with, "")));
+    // WHEN SET TO FALSE: MF in 3.0 and 4.0 (HRLHLHPDF415IMG), ISO2002 added by 5.0, ENT by 6.0
+    // (GUID-EF1A710F).
+    let (falsity, truth) = ("01 C PIC X. 88 C1 VALUE 'A' WHEN SET TO FALSE 'B'.", "01 C PIC X. 88 C1 VALUE 'A'.");
+    assert!(flagged("MF:19", "ISO2002", (&plain, falsity), (&plain, truth)));
+    assert!(!flagged("MF:20", "ISO2002", (&plain, falsity), (&plain, truth)));
+    assert!(flagged("MF:20", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
+    assert!(!flagged("MF:21", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
+}
+
 /// The JVM COBOL reference of Visual COBOL 11.0 (GUID-8C5F2B20), and what of it only Enterprise
 /// Developer 9.0 has.
 #[test]
