@@ -3205,11 +3205,13 @@ fn micro_focus_by_the_diagrams_of_3_0() {
 }
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
-/// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03), and in `METHOD-ID` what lrpdf109
-/// does not draw, but for what the lists of changes date earlier. `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
+/// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03). `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
 /// it, but syntax rule 1 of HRLHLHPDF40O of 3.0 and 4.0 allows it there. What it draws is taken
 /// at level 19, and so is all of `CLASS-ID` of 5.0, which the class header of the managed COBOL
-/// reference of 3.0 has (GUID-44DDA603), although lrpdfx03 does not draw it.
+/// reference of 3.0 has (GUID-44DDA603), although lrpdfx03 does not draw it, and all of
+/// `METHOD-ID` of 5.0, which the method header of the managed COBOL reference of 3.0 and 4.0 has
+/// (GUID-E8D2C1D1 of Visual COBOL 3.0 and 4.0), although lrpdf109 does not draw it: a level does
+/// not tell managed from native code.
 #[test]
 fn micro_focus_what_5_0_added() {
     let file = |fd: &str, statement: &str| {
@@ -3220,12 +3222,7 @@ fn micro_focus_what_5_0_added() {
     };
     let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
-    let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
-    // SYNC, STATIC and EXTENSION go by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes,
-    // micro_focus_managed_by_level).
-    for h in ["PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
-        added.push(method(h));
-    }
+    let added = [file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
     for source in &added {
         assert_ne!(objections(source, "MF:19"), [""; 0], "{source}");
         assert_eq!(objections(source, "MF:20"), [""; 0], "{source}");
@@ -3234,7 +3231,12 @@ fn micro_focus_what_5_0_added() {
     for h in ["IS PARTIAL", "IS FINAL IS ABSTRACT", "INHERITS FROM TS1", "USING PAR1", "STATIC", "PUBLIC", "INTERNAL", "PARTIAL", "FINAL", "ATTRIBUTE ATT1", "IMPLEMENTS TS2"] {
         drawn.push(class(h));
     }
-    for h in ["IS PUBLIC", "IS INTERNAL PROTECTED", "OVERRIDE", "REDEFINE", "IS FINAL", "IS ABSTRACT", "CUSTOM-ATTRIBUTE IS CLS1", "FOR IF1"] {
+    // SYNC, STATIC and EXTENSION go by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes,
+    // micro_focus_managed_by_level).
+    for h in [
+        "IS PUBLIC", "IS INTERNAL PROTECTED", "OVERRIDE", "REDEFINE", "IS FINAL", "IS ABSTRACT", "CUSTOM-ATTRIBUTE IS CLS1", "FOR IF1",
+        "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1",
+    ] {
         drawn.push(method(h));
     }
     for source in &drawn {

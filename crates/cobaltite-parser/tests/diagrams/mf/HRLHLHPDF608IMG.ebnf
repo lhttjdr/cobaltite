@@ -1,6 +1,7 @@
 id: HRLHLHPDF608IMG
 page: HRLHLHPDF60H 字類条件
-versions: 5.0-11.0
+versions: 3.0-11.0
+note: 3.0 and 4.0 draw the same, in a GIF of the same name (HRLHLHPDF60H)
 place: procedure
 template: IF {} DISPLAY "A".
 also: special-names | CLASS CLS1 IS "A" THRU "Z".
