@@ -43,6 +43,10 @@ struct Book {
     older: &'static [&'static str],
     /// The program has `LABEL RECORDS` in its FD, as FLAG"ANS74" wants it.
     label: bool,
+    /// Each diagram which the first version does not have says by `before:` what the levels
+    /// before it do with its syntax, as strict mode goes by level (docs/compatibility-notes.md,
+    /// note 4).
+    by_level: bool,
 }
 
 const MICRO_FOCUS: Book = Book {
@@ -56,6 +60,7 @@ const MICRO_FOCUS: Book = Book {
     all: 628,
     older: &["old"],
     label: true,
+    by_level: false,
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -70,6 +75,7 @@ const IBM: Book = Book {
     all: 300,
     older: &[],
     label: false,
+    by_level: false,
 };
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
@@ -85,6 +91,7 @@ const FUJITSU: Book = Book {
     all: 575,
     older: &[],
     label: false,
+    by_level: false,
 };
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
@@ -100,6 +107,7 @@ const RM_COBOL: Book = Book {
     all: 335,
     older: &[],
     label: false,
+    by_level: false,
 };
 
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
@@ -116,6 +124,7 @@ const HITACHI: Book = Book {
     all: 348,
     older: &[],
     label: false,
+    by_level: false,
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
@@ -185,9 +194,11 @@ struct Spec {
     icons: Vec<String>,
     /// `flag: none | why`: the page draws no boxes, so FLAG is not checked.
     no_flag: bool,
-    /// `before: flagged | why`: the versions of the book before the first of the spec, which no
-    /// other file of the diagram has, report each sentence, as the syntax is new.
-    before: bool,
+    /// `before: flagged | why`: the levels of the versions of the book before the first of the
+    /// spec, which no other file of the diagram has, report each sentence, as the syntax is new;
+    /// `before: accepted | why`: they take each, as the syntax is older than the page. `None`
+    /// without the key.
+    before: Option<bool>,
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
@@ -290,10 +301,11 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             })
             .collect(),
         icons,
-        before: fields.get("before").is_some_and(|v| {
-            let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: before needs `flagged | why`"));
-            assert!(what.trim() == "flagged" && !why.trim().is_empty(), "{name}: before needs `flagged | why`");
-            true
+        before: fields.get("before").map(|v| {
+            let need = || format!("{name}: before needs `flagged | why` or `accepted | why`");
+            let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{}", need()));
+            assert!(matches!(what.trim(), "flagged" | "accepted") && !why.trim().is_empty(), "{}", need());
+            what.trim() == "flagged"
         }),
         no_flag: fields.get("flag").is_some_and(|v| {
             let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: flag needs `none | why`"));
@@ -1447,15 +1459,27 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             out.push((format!("{level} flagged"), !c.is_empty(), format!("not in {}; {}", other.file, c.join("; "))));
         }
     }
-    // The versions before the first of the spec report it, if the syntax is new.
-    if spec.before {
+    // The levels of the versions before the first of the spec report it, if the syntax is new, or
+    // take it, if it is older than the page. A level which a version of the diagram has is not
+    // one of them: versions share levels (3.0 and 4.0 are 19), and a level is what strict mode
+    // goes by.
+    // A sentence which, by `known:`, no level of the spec takes is no syntax of the page, so not
+    // of the levels before either.
+    let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.what == format!("{l} accepted")));
+    if let Some(new) = spec.before.filter(|_| !refused) {
         let first = spec.book.versions.iter().position(|x| x.0 == spec.versions[0]).unwrap();
+        let has = |v: &str| family.iter().any(|f| f.versions.iter().chain(f.images.iter().map(|i| &i.0)).any(|x| x == v));
+        let level_of = |v: &str| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
+        let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
+        let mut done = Vec::new();
         for (v, level) in &spec.book.versions[..first] {
-            if family.iter().any(|f| f.versions.iter().any(|x| x == v)) {
+            if has(v) || taken.contains(&level_of(v)) || done.contains(level) {
                 continue;
             }
+            done.push(*level);
             let c = complaints(&parse(&program(spec, &text, None), level));
-            out.push((format!("{level} flagged"), !c.is_empty(), format!("before {}; {}", spec.versions[0], c.join("; "))));
+            let what = if new { "flagged" } else { "accepted" };
+            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {}; {}", spec.versions[0], c.join("; "))));
         }
     }
     // FLAG reports what goes through a box with none of its icons, at the last level of the
@@ -1586,6 +1610,19 @@ fn check(book: &'static Book) {
         families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
+    // The diagrams which the first version of the book does not have: by `before`, the levels
+    // before them report their syntax or take it.
+    let first = book.versions[0].0;
+    let later: Vec<&str> = families
+        .iter()
+        .filter(|(_, f)| !f.iter().any(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0)).any(|v| v == first)))
+        .map(|(id, _)| *id)
+        .collect();
+    let open: Vec<&str> = later.iter().copied().filter(|id| families[id].iter().all(|s| s.before.is_none())).collect();
+    println!("diagrams of {} which {first} does not have, by level: {}/{}", book.title, later.len() - open.len(), later.len());
+    if book.by_level {
+        failures.extend(open.iter().map(|id| format!("{id}: not in {first}, and no spec of it says `before:`")));
+    }
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }
 

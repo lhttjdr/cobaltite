@@ -1,6 +1,8 @@
 id: HRLHLHXMLS12IMG
 page: HRLHLHXMLS12 XML 構文 - START 文
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lhxmls12
+image: 4.0 | lhxmls12
 place: source
 template: $SET PREPROCESS(PREXML) ENDP
 template: IDENTIFICATION DIVISION.

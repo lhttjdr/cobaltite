@@ -370,3 +370,14 @@ HRFLRHFILE04IMG	HRFLRHFILE04	固定長形式の相対ファイル	not-syntax	8.0
 HRFLRHFILE05IMG	HRFLRHFILE07	可変長形式のレコード順編成ファイル	not-syntax	8.0
 HRFLRHFILE06IMG	HRFLRHFILE08	可変長形式の相対構造	not-syntax	8.0
 mf-toc.html	idx	Micro Focus Documentation	not-syntax	8.0
+lhxmls03	HRLHLHXMLS03	XML 構文 - COUNT IN 句 / 形式	syntax	3.0 4.0
+lhxmls04	HRLHLHXMLS04	XML 構文 - IDENTIFIED BY 句	syntax	3.0 4.0
+lhxmls05	HRLHLHXMLS05	XML 構文 - NAMESPACE 句 / 形式	syntax	3.0 4.0
+lhxmls06	HRLHLHXMLS06	XML 構文 - PROCESSING INSTRUCTION 句 / 形式	syntax	3.0 4.0
+lhxmls07	HRLHLHXMLS07	XML 構文 - CLOSE 文 / 形式	syntax	3.0 4.0
+lhxmls08	HRLHLHXMLS08	XML 構文 - DELETE 文 / 形式	syntax	3.0 4.0
+lhxmls10	HRLHLHXMLS10	XML 構文 - READ 文 / 形式	syntax	3.0 4.0
+lhxmls11	HRLHLHXMLS11	XML 構文 - REWRITE 文 / 形式	syntax	3.0 4.0
+lhxmls12	HRLHLHXMLS12	XML 構文 - START 文 / 形式	syntax	3.0 4.0
+lrcomp23	HRLHLHCOMP0N	$IF 文	syntax	3.0 4.0
+lrcomp24	HRLHLHCOMP0K	$DISPLAY 文	syntax	3.0 4.0
