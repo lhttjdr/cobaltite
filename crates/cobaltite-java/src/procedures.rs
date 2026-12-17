@@ -480,6 +480,7 @@ impl Translator<'_> {
             }
         }
         out.push("    }".into());
+        out.extend(self.entered_methods());
         if let Some(lines) = start {
             out.push(String::new());
             out.push(format!("    private void {}() {{", self.units[0].method));
@@ -683,12 +684,17 @@ impl Translator<'_> {
         let class = &self.class;
         let has_files = self.has_files();
         let gives = crate::calls::gives(self.ir);
+        // What others call, as they find it: an entryCallback can call the program which runs.
+        let instance = match self.has_program_object() {
+            true => format!("{class}.program"),
+            false => format!("new {class}()"),
+        };
         if !stops && !self.uses_return_code && !has_files && !gives {
-            out.push(format!("        new {class}().run();"));
+            out.push(format!("        {instance}.run();"));
             out.push("    }".into());
             return;
         }
-        out.push(format!("        {class} program = new {class}();"));
+        out.push(format!("        {class} program = {instance};"));
         if stops || has_files {
             out.push("        try {".into());
             out.push("            program.run();".into());

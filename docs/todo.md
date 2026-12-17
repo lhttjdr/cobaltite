@@ -475,12 +475,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 4. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ALPHA-LIT-CONT`, `BINLIT`, `IGNOREEXEC`, `RUNTIME-ENCODING`, `SOURCE-ENCODING`, `SOURCETABSTOP` are refused as unknown, unless their default form is accepted without effect. Those for .NET and JVM code are left out, as Cobaltite does not produce it.
 
 5. `COMS85` of Micro Focus at levels up to 12 (`--dialect MF:12` and below): it is refused with the reason of the compiler of Visual COBOL and Enterprise Developer (COBCH1895), but up to level 12 it is a directive (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2) which allows the syntax of the communication module. The Language Reference - Additional Topics of Server Express 4.0 SP2 is here now (`micro-focus/server-express-4.0-sp2/classic/atcomm.htm`, its chapter 2, in Japanese): the communication module could be done by these pages for these levels, or the refusal decided again. Session: open.
-6. SortedCollection, Callback, entryCallback and the ExceptionManager of Micro Focus in Java: `run` and compiled
-   programs execute them (see compatibility.md, native.md), but their methods execute methods written in COBOL, so
-   the runtime has to call back into the program: the sort method of "setSortMethod" of a SortedCollection, or
-   "lessThanOrEqual" of its elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback
-   (clentr08), and the exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). Java
-   refuses them (`is_java_library` in `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
