@@ -82,3 +82,24 @@ A sentence that goes through a box is expected to be reported by each dialect of
 has none of the box's icons. `FLAG"ANS74"` reports every box.
 
 A failure names the file, the image, the sentence, the check, and what the parser said.
+
+## Lists
+
+`lists/*.tsv` name every diagram, one per line: the image, its page, the title of the page, the
+kind, and the versions. `#` starts a comment line. The kind is `syntax`; `no-rule` for syntax
+which no rule of the grammar parses (the argument formats of `NUMVAL`, a PICTURE string);
+`not-syntax` for figures, flowcharts and the notation legend; `missing` for an image which is not
+to be had. The lists are by chapter, so that each session transcribes its own:
+
+| List | |
+| --- | --- |
+| `b1` | part 2: the identification and environment divisions, the compilation group, the compiler-directing statements |
+| `b2` | part 2: the data division |
+| `b3a`, `b3b` | part 2: the procedure division |
+| `b4` | part 1, the concepts, and part 3, the additional topics |
+| `b6` | the second count of 11.0: images under other headings than the general format |
+| `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0) |
+| `old` | what only 3.0 to 10.0 have; not counted in the 628 |
+
+The test prints, for each list, how many of its diagrams are transcribed, and the total of the
+628 of 11.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.

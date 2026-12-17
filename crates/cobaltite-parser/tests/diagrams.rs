@@ -598,6 +598,29 @@ fn complaints(r: &ParseResults) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------
 // The test
 
+/// The lists of `tests/diagrams/lists`: each image with its kind, and the heading of the list.
+fn lists() -> Vec<(String, Vec<(String, String, String)>)> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams/lists");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
+    files.sort();
+    files
+        .iter()
+        .map(|f| {
+            let text = std::fs::read_to_string(f).unwrap();
+            let heading = text.lines().next().unwrap_or_default().trim_start_matches('#').trim().to_string();
+            let rows = text
+                .lines()
+                .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+                .map(|l| {
+                    let cols: Vec<&str> = l.trim_end_matches('\r').split('\t').collect();
+                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone())
+                })
+                .collect();
+            (f.file_stem().unwrap().to_string_lossy().to_string(), rows)
+        })
+        .collect()
+}
+
 fn specs() -> Vec<Spec> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams/mf");
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "ebnf")).collect();
@@ -652,10 +675,11 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
         let expected = boxes.iter().any(|b| !b.iter().any(|i| has.contains(&i.as_str())));
         let source = program(spec, &text, Some(flag));
         let r = parse(&source, "MF");
-        // What FLAG says of the rest of the program, as of the names which `also` declares, is
-        // not of the diagram.
-        let lines = lines_of(&source, &spec.template.replace("{}", &text));
-        let c: Vec<String> = complaints(&r).into_iter().filter(|m| line_of(m).is_none_or(|l| lines.contains(&l))).collect();
+        // What FLAG says of what `also` adds, the names which the sentence uses, is not of the
+        // diagram. What it says of the section which has the sentence is: a box over a page
+        // can be marked on the header of its section.
+        let added: Vec<_> = spec.also.iter().map(|(_, t)| lines_of(&source, t)).collect();
+        let c: Vec<String> = complaints(&r).into_iter().filter(|m| line_of(m).is_none_or(|l| !added.iter().any(|a| a.contains(&l)))).collect();
         let what = if expected { "flagged" } else { "not flagged" };
         out.push((format!("FLAG\"{flag}\" {what}"), r.valid && c.is_empty() != expected, c.join("; ")));
     }
@@ -703,10 +727,28 @@ fn diagrams_of_micro_focus() {
             }
         }
     }
-    let transcribed = families.len();
+    // The lists of the diagrams by chapter: how many of each are transcribed.
+    let lists = lists();
+    let mut of_11 = BTreeSet::new();
+    for (name, rows) in &lists {
+        let wanted: Vec<&str> = rows.iter().filter(|r| r.1 != "not-syntax" && r.1 != "missing").map(|r| r.0.as_str()).collect();
+        let done = wanted.iter().filter(|id| families.contains_key(*id)).count();
+        println!("  {name}: {done}/{} ({})", wanted.len(), rows.first().map_or("", |r| r.2.as_str()));
+        if name != "old" {
+            of_11.extend(wanted);
+        }
+    }
+    assert_eq!(of_11.len(), ALL_DIAGRAMS, "the lists of 11.0 and of the JVM reference");
+    for family in families.keys() {
+        if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *family)) {
+            failures.push(format!("{family}: in no list of tests/diagrams/lists"));
+        }
+    }
+    let transcribed = families.keys().filter(|f| of_11.contains(*f)).count();
     println!(
-        "diagrams of Micro Focus transcribed: {transcribed}/{ALL_DIAGRAMS} ({:.1}%), {} specs, {count} sentences",
+        "diagrams of Micro Focus transcribed: {transcribed}/{ALL_DIAGRAMS} ({:.1}%), {} of the older versions only; {} specs, {count} sentences",
         transcribed as f64 * 100.0 / ALL_DIAGRAMS as f64,
+        families.len() - transcribed,
         specs.len()
     );
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
