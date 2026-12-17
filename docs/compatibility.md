@@ -800,6 +800,23 @@ its own:
   and a sign of its own `+` or `-`. Spaces are not zeros either, as `SPZERO` is not a default of Micro Focus.
   `INVDATA`, `NUMCHECK`, `CHECKNUM` and `SPZERO` are not followed.
 
+What is online leaves IBM and Micro Focus open too (searched on 2026-12-17; the pages are in `reference/`, see its
+README):
+
+- IBM: the page of `ZONEDATA` for Enterprise COBOL 6.4 on ibm.com/docs: with the default `PFD` all data is taken to
+  be valid, and only `MIG` and `INVDATA(FORCENUMCMP)` leave out the zone, in comparisons. On IBM Support the technote
+  531373 (results with invalid data are not guaranteed, also from one `OPT` level to another) and APAR PH37328
+  (`NOINVDATA`: the program does not process invalid data). `PACK` in the z/Architecture Principles of Operation,
+  SA22-7832-13, leaves out zones, but the compiler need not use it.
+- Micro Focus: the run-time switch `F` (HRRTRHRTSW0E of Visual COBOL 8.0 and 11.0 on amc.rocketsoftware.co.jp)
+  checks only intermediate code and code generated with `CHECKNUM`, and otherwise the results are not valid. The old
+  knowledge-base articles 3791 and 2343, now on community.rocketsoftware.com: native code without `CHECKNUM` takes the
+  data to be valid, and the results are undefined. Only intermediate code gives error 163 by default (COBRT163, in the
+  help of Reuze Developer 6.0 on microfocus.com).
+- Not found: the pages of Visual COBOL on microfocus.com/documentation answer 403 or 444; the Wayback Machine has no
+  copy of HRRTRHRTSW0E or HHPFCHPERF0E, and HHPFCHPERF0E is not on amc.rocketsoftware.co.jp (404).
+- Search terms: "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"; "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"; "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"; "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"; "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"; "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"; "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"; "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"; "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception".
+
 The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`).
 A `MOVE` from such an item to another one of `USAGE DISPLAY` is not covered: cobc copies the characters as they are
 there, see [todo](todo.md#execute-more-of-cobol).
