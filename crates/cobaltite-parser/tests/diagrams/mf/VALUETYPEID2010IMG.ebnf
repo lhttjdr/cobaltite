@@ -1,0 +1,15 @@
+id: VALUETYPEID2010IMG
+page: HRLHLHPDFX12 ValueType 名段落
+versions: 3.0-11.0
+place: source
+template: {}.
+template: END VALUETYPE.
+icons: NET JVM | the line of icons of HRLHLHPDFX12
+note: the drawing has no period; the paragraph ends with one.
+---
+VALUETYPE-ID value-type-name-1
+  [ AS literal-1 ]
+  [ [ IS ] { FINAL | PARTIAL | ABSTRACT } ]
+  [ [ IS ] { PUBLIC | INTERNAL } ]
+  [ attribute-clause ]
+  [ IMPLEMENTS { interface-name-1 } ... ]

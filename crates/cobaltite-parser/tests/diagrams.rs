@@ -406,6 +406,17 @@ fn name_for(name: &str, spec: &str) -> String {
         "segment-number" => "10".into(),
         "program-name" | "program-prototype-name" => format!("PROG{n}"),
         "comment-entry" => format!("COMMENT{n}"),
+        "classname" => "C1".into(),
+        "type-specifier" => format!("TS{n}"),
+        "parameter-name" => format!("PAR{n}"),
+        "attribute-clause" => "ATTRIBUTE ATT1".into(),
+        "user-function-name" | "function-prototype-name" => format!("F{n}"),
+        "method-name" => format!("M{n}"),
+        "property-name" => format!("P{n}"),
+        "delegate-name" => format!("D{n}"),
+        "enum-name" => format!("E{n}"),
+        "value-type-name" => format!("V{n}"),
+        "iterator-name" => format!("IT{n}"),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }
@@ -560,7 +571,9 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
     // The template is the whole source.
     if spec.place == "source" {
         assert!(spec.also.is_empty(), "{}: place source takes no also", spec.file);
-        return flag_line + &spec.template.replace("{}", sentence) + "\n";
+        // `{1}`: the first word of the sentence, for an end marker such as END FACTORY or END STATIC.
+        let first = sentence.split_whitespace().next().unwrap_or("");
+        return flag_line + &spec.template.replace("{}", sentence).replace("{1}", first) + "\n";
     }
     let mut parts: Vec<(&str, String)> = vec![(spec.place.as_str(), spec.template.replace("{}", sentence))];
     parts.extend(spec.also.iter().map(|(p, t)| (p.as_str(), t.clone())));

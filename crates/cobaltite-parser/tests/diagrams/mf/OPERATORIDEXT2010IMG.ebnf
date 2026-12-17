@@ -1,0 +1,14 @@
+id: OPERATORIDEXT2010IMG
+page: HRLHLHPDFX11 演算子名段落
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}.
+template: PROCEDURE DIVISION.
+template: END OPERATOR.
+template: END CLASS C1.
+icons: NET JVM | the line of icons of HRLHLHPDFX11
+note: the drawing has no period; the paragraph ends with one. "extension" is drawn in lower case but is the word EXTENSION.
+---
+OPERATOR-ID { "=" [ EXTENSION ] | "<>" | ">=" | ">" | "<=" | "<" | "+" | "-" | "*" | "/"
+  | B-AND | B-OR | B-XOR | B-NOT | B-LEFT | B-RIGHT | IMPLICIT | EXPLICIT }

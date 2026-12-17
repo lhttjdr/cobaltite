@@ -312,19 +312,20 @@ private def classBody =
     [instanceDefinition]
 end
 
+# [MF] The managed members are NET and JVM, as where they are source units (OPERATORIDEXT2010IMG, ITERATORID2010IMG).
 private def classMember =
     ( methodDefinition
     | propertyDefinition
-    | operatorDefinition
-    | iteratorDefinition
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) operatorDefinition
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) iteratorDefinition
     | classObjectDefinition
     | instanceDefinition
     | classDefinition
     | interfaceDefinition
-    | enumDefinition
-    | delegateDefinition
-    | valueTypeDefinition
-    | attributeDefinition
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumDefinition
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) delegateDefinition
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) valueTypeDefinition
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeDefinition
     | copyStatement
     )
 end
