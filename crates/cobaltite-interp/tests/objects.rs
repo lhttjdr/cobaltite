@@ -469,7 +469,7 @@ fn micro_focus_base_and_behavior() {
     );
     // "basicnew" and "Name" of Behavior (clbeha05, clbeha0i of the copy of Server Express 4.0 SP2).
     mf_check("INVOKE Account \"basicNew\" RETURNING A\nINVOKE A \"deposit\" USING N\nINVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\nINVOKE Account \"Name\" RETURNING B\nINVOKE B \"display\"", " 0000010.00\naccount");
-    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
+    mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells");
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
     mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
     mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
@@ -510,6 +510,41 @@ fn free_fixture(name: &str) -> String {
     let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
     let fixed = std::fs::read_to_string(path).unwrap();
     fixed.lines().map(|l| l.get(6..).unwrap_or("")).filter(|l| !l.starts_with('*')).map(|l| format!("{l}\n")).collect()
+}
+
+/// [MF] The methods of Base and Behavior which the source of the class library in Personal COBOL
+/// for Windows 1.1 ("Copyright (c) Micro Focus Ltd 1991, 1996") settles where the pages of Server
+/// Express 4.0 SP2 fall short (oo-base-source-mf, which native code and Java run too), and what
+/// stays refused.
+#[test]
+fn micro_focus_methods_of_base_from_its_source() {
+    // "size" moves `78 objectReferenceSize value 4` (clbase20), "sizeInBytes" invokes "size"
+    // (clbase21); "containsCharacters" and "containsDBCSCharacters" answer false (clbase0c,
+    // clbase08); "displayRecursion" displays "...recursive reference to ", the description and
+    // "..." (clbase0n); "Description" of Behavior is "the class " and the name; "implements" looks
+    // in the method dictionary of the class itself without case (clbeha0b); "malloc" asks
+    // CBL_ALLOC_MEM for one byte for zero (clbase1m), "dealloc" frees (clbase0f);
+    // "CompatibilityError" raises the exception 10 (clbase09).
+    let expected = "size 0000000004\nsizeInBytes of the class 0000000004\ncontainsCharacters 000\ncontainsDBCSCharacters 000\n\
+                    ...recursive reference to an instance of the class dog...|\nthe class dog|\nthe class dog|\n\
+                    a dog implements bark 001\nand BARK 001\na dog implements eat 000\nan animal implements eat 001\n\
+                    a dog implements make 000\nallotted\none byte for none\nerror 0000000010\nreturned\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-base-source-mf")], Dialect::MicroFocus), expected);
+    // "This memory must have been allocated using malloc method" (clbase0f).
+    let data = format!("{MF_DATA}\n01 P POINTER.");
+    assert_eq!(
+        mf_run(&data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"dealloc\" USING P", &mf_account()),
+        "\"dealloc\" with P, which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)"
+    );
+    // Without an exception handler, as "raiseException".
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"CompatibilityError\" RETURNING B",
+        "not supported: the exception 10 of an object of account, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available",
+    );
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"isDBCSEnvironment\" RETURNING Same",
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
+    );
 }
 
 /// [MF] The component framework of Base (chapter 21 of "OO Programming with Object COBOL",

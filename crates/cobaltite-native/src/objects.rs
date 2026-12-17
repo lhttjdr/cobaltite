@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, delegated, dependent_method, Host as _, Left, Library, Text, DEPENDENT, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, delegated, dependent_method, Host as _, Left, Library, Text, DEPENDENT, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT, SHAPE_POINTER, SHAPE_SIGNED, SHAPE_WHOLE};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -691,11 +691,92 @@ impl Ctx {
                 let name = self.name_for_people(method, class);
                 self.give_characters(program, method, given, name);
             }
-            "className" | "description" if !is_class => {
+            "className" if !is_class => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                let text = if method == "description" { format!("an instance of the class {name}") } else { name };
-                self.give_characters(program, method, given, text);
+                self.give_characters(program, method, given, name);
+            }
+            "description" => {
+                no_arguments(self, method);
+                let name = self.name_for_people(method, class);
+                self.give_characters(program, method, given, library::description_of(&name, is_class));
+            }
+            // "display" and "displayRecursion", "size" and "sizeInBytes", "implements",
+            // "CompatibilityError", "malloc" and "dealloc", as in the interpreter.
+            "display" | "displayRecursion" => {
+                no_arguments(self, method);
+                if !given.ptr.is_null() {
+                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+                    self.fail(&text);
+                }
+                let name = self.name_for_people(method, class);
+                let description = library::description_of(&name, is_class);
+                let text = if method == "display" { description } else { library::recursion_of(&description) };
+                self.write_out(program, text.as_bytes());
+            }
+            "size" | "sizeInBytes" => {
+                no_arguments(self, method);
+                let done = Call { ctx: self, program, given }.give_word(method, library::OBJECT_HANDLE_SIZE);
+                done.unwrap_or_else(|text| self.fail(&text));
+            }
+            "implements" if is_class => {
+                let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                if self.objects.extensions.iter().any(|&e| self.extended(e) == Some(class)) {
+                    let text = library::implements_refused(&self.class_name(class));
+                    self.fail(&text);
+                }
+                let implements = self.method_by_name(&[class], false, &asked).is_some();
+                self.give_boolean(program, method, given, implements, "PIC 99 COMP-5");
+            }
+            "CompatibilityError" => {
+                no_arguments(self, method);
+                let done = self.raise_number(program, method, object, target, library::INCOMPATIBLE, given);
+                return done.unwrap_or_else(|text| self.fail(&text));
+            }
+            "malloc" => {
+                let [size] = arguments else { self.fail(&format!("the method {method:?} takes the size in PIC 9(9) COMP-5")) };
+                if !(size.len == 4 && size.shape & SHAPE_WHOLE != 0 && size.shape & SHAPE_SIGNED == 0) {
+                    let text = format!("the method {method:?} takes the size in PIC 9(9) COMP-5, but {} is not described so", self.text(size.name));
+                    self.fail(&text);
+                }
+                if given.ptr.is_null() {
+                    self.fail(&format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING"));
+                }
+                if given.shape & SHAPE_POINTER == 0 {
+                    let text = format!("the method {method:?} gives back a POINTER, but {} is not one", self.text(given.name));
+                    self.fail(&text);
+                }
+                let asked = callbacks::integer_of(size) as u32;
+                match self.allocate(cobaltite_runtime::Decimal::new(library::malloc_size(asked) as i128, 0)) {
+                    Some((_, _, address)) => {
+                        let done = Call { ctx: self, program, given }.give_address(method, address);
+                        done.unwrap_or_else(|text| self.fail(&text));
+                    }
+                    None => {
+                        let done = self.raise_number(program, method, object, target, library::NO_MEMORY, given);
+                        return done.unwrap_or_else(|text| self.fail(&text));
+                    }
+                }
+            }
+            "dealloc" => {
+                let [pointer] = arguments else { self.fail(&format!("the method {method:?} takes a POINTER")) };
+                if pointer.shape & SHAPE_POINTER == 0 {
+                    let text = format!("the method {method:?} takes a POINTER, but {} is not one", self.text(pointer.name));
+                    self.fail(&text);
+                }
+                if !given.ptr.is_null() {
+                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+                    self.fail(&text);
+                }
+                let is_little = self.meta.programs[program].rules.is_little_endian;
+                // SAFETY: the program gives where the POINTER is and how long it is.
+                let address = cobaltite_runtime::pointer::Pointer { is_little, of_program: false }.get(unsafe { bytes(pointer.ptr, pointer.len) });
+                if self.give_back(address).is_none() {
+                    let text = library::dealloc_refused(self.text(pointer.name));
+                    self.fail(&text);
+                }
             }
             // The message for which Base sent "doesNotUnderstand" to a method which still runs, as in
             // the interpreter.
@@ -774,15 +855,6 @@ impl Ctx {
             "raiseException" | "raiseExceptionWithTextCollection" => {
                 let done = self.raise_exception(program, method, object, target, arguments, given);
                 return done.unwrap_or_else(|text| self.fail(&text));
-            }
-            "display" if !is_class => {
-                no_arguments(self, method);
-                if !given.ptr.is_null() {
-                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
-                    self.fail(&text);
-                }
-                let name = self.name_for_people(method, class);
-                self.write_out(program, format!("an instance of the class {name}").as_bytes());
             }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
@@ -1137,9 +1209,11 @@ impl library::Host for Call<'_, '_> {
         Ok(())
     }
 
-    fn put_null_address(&mut self) -> Result<(), String> {
-        // SAFETY: the item is the POINTER, whose size the program gives; null is zeros in it.
-        unsafe { std::ptr::write_bytes(self.given.ptr, 0, self.given.len as usize) };
+    fn put_address(&mut self, address: u64) -> Result<(), String> {
+        // The POINTER is in the byte order of the program, as an address of ALLOCATE.
+        let is_little = self.ctx.meta.programs[self.program].rules.is_little_endian;
+        let given = self.given;
+        self.ctx.put(given.ptr, given.len, is_little, address, given.name);
         Ok(())
     }
 

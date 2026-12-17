@@ -601,8 +601,8 @@ pub trait Host: Make {
     fn returning(&self) -> Option<Given>;
     /// Puts bytes at the start of the data item after RETURNING, which has room for them.
     fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
-    /// Puts the null address into the POINTER after RETURNING.
-    fn put_null_address(&mut self) -> Result<(), Self::Error>;
+    /// Puts an address, 0 for null, into the POINTER after RETURNING.
+    fn put_address(&mut self, address: u64) -> Result<(), Self::Error>;
     /// [MF] Puts bytes at the start of an argument passed by reference, as long as it is.
     fn put_argument(&mut self, argument: &Self::Arg, bytes: &[u8]) -> Result<(), Self::Error>;
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
@@ -675,8 +675,13 @@ pub trait Host: Make {
 
     /// [MF] The null address in the POINTER after RETURNING.
     fn give_null_address(&mut self, method: &str) -> Result<(), Self::Error> {
+        self.give_address(method, 0)
+    }
+
+    /// [MF] An address, 0 for null, in the POINTER after RETURNING.
+    fn give_address(&mut self, method: &str, address: u64) -> Result<(), Self::Error> {
         match self.returning() {
-            Some(to) if to.shape & SHAPE_POINTER != 0 => self.put_null_address(),
+            Some(to) if to.shape & SHAPE_POINTER != 0 => self.put_address(address),
             Some(to) => wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name)),
             None => wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")),
         }
@@ -704,34 +709,87 @@ pub const OF_BASE: &[&str] = &[
 /// submenus, windows and DBCSCharacterArrays (clbase11, clbase15, clbase16, clbase18, clbase19,
 /// clbase1a, clbase1e, clbase1f, clbase1g, clbase1h, clbase1i, clbase1k, clbase1w), and "Return 0
 /// inidcating this is not a COBOL Comp-5 object", and so of Comp-X (clbase12, clbase13), all in
-/// PIC 99 COMP-5.
+/// PIC 99 COMP-5; and "Return true if this type of collection contains characters", and so of DBCS
+/// characters (clbase0c, clbase08), which the class library source of Personal COBOL for Windows
+/// 1.1 ("Copyright (c) Micro Focus Ltd 1991, 1996") answers false in Base, which the
+/// collections override.
 pub const ANSWERING_FALSE: &[&str] = &[
     "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu", "isMenubar", "isMenuParent",
-    "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow",
+    "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow", "containsCharacters", "containsDBCSCharacters",
 ];
+
+/// [MF] What "size" and "sizeInBytes" of Base give in PIC X(4) COMP-5: "the length of the object
+/// handle for any instance" (clbase20, clbase21), which the source of Base in Personal COBOL for
+/// Windows 1.1 has as `78 objectReferenceSize value 4`, and which "sizeInBytes" gets from "size";
+/// an object reference of Micro Focus has 4 bytes, also with addresses of 8 (HRLHLHPDF40Q).
+pub const OBJECT_HANDLE_SIZE: u32 = 4;
+
+/// [MF] The exception which "CompatibilityError" of Base raises, "indicating two collections are
+/// incompatible" (clbase09): the source of Base in Personal COBOL for Windows 1.1 moves 10 to a
+/// PIC X(4) COMP-5 item and sends it "raiseException", giving back what that gives back.
+pub const INCOMPATIBLE: u32 = 10;
+
+/// [MF] The exception which "malloc" of Base raises when CBL_ALLOC_MEM gives no memory: 89, in the
+/// source of Base in Personal COBOL for Windows 1.1, which gives back what "raiseException" gives
+/// back in the POINTER.
+pub const NO_MEMORY: u32 = 89;
+
+/// [MF] How many bytes "malloc" of Base asks CBL_ALLOC_MEM for: "a newly allocated piece of memory
+/// which is lnkSize bytes large" (clbase1m), and one byte for zero, as the source of Base in
+/// Personal COBOL for Windows 1.1 has it. CBL_ALLOC_MEM does not initialize it (prcblr); here the
+/// memory has zeros, which a program cannot count on.
+pub fn malloc_size(asked: u32) -> u32 {
+    asked.max(1)
+}
+
+/// [MF] "implements" of Behavior for a class which a registered class extension extends: the
+/// source of Behavior in Personal COBOL for Windows 1.1 looks only in the method dictionary of the
+/// class, and no page tells whether that has the methods of its class extensions.
+pub fn implements_refused(name: &str) -> String {
+    format!("not supported: \"implements\" of {name}, which a class extension extends, as the source of Behavior in Personal COBOL for Windows 1.1 looks in the method dictionary of the class and no page tells whether that has the methods of its class extensions")
+}
+
+/// [MF] "dealloc" of Base with an address which is not that of memory which "malloc" gave: "This
+/// memory must have been allocated using malloc method" (clbase0f).
+pub fn dealloc_refused(name: &str) -> String {
+    format!("\"dealloc\" with {name}, which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)")
+}
+
+/// [MF] The description of an object (clbase0j): "an instance of the class checkaccount" for an
+/// object of CheckAccount (17.4.1), and for a class object "Description" of Behavior, which overrides
+/// "description" of Base, as names of methods have no case: "the class " and the name of the class
+/// (the source of Behavior in Personal COBOL for Windows 1.1), which is also what the description of
+/// an object has after "an instance of".
+pub fn description_of(name: &str, is_class: bool) -> String {
+    match is_class {
+        true => format!("the class {name}"),
+        false => format!("an instance of the class {name}"),
+    }
+}
+
+/// [MF] What "displayRecursion" of Base displays, without ending the line, for "the recursive
+/// message for a recursive message" (clbase0n): "...recursive reference to ", the description of
+/// the object and "...", each with NO ADVANCING (the source of Base in Personal COBOL for Windows
+/// 1.1).
+pub fn recursion_of(description: &str) -> String {
+    format!("...recursive reference to {description}...")
+}
 
 /// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
 pub fn not_executed(method: &str, of: &str) -> String {
     let why = match method {
-        "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
-        "description" => ", as the class library reference does not tell what it gives for a class object",
-        "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
+        "className" => ", for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells",
         "addSpy" | "addSpyCallback" | "removeSpy" | "removeSpyCallback" => ", as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
         "getSignalHandlers" => ", as the page does not tell which objects the handlers are which it gives back (clbase0v)",
         "disconnectSignal" => ", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)",
         "removeSignalDependant" => ", as the page does not tell what the signal dependency list is (clbase1v)",
         "duplicatesNotOK" => ", as the page does not tell which exception it raises (clbase0r)",
         "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
-        "CompatibilityError" => ", as the page does not tell which error it raises (clbase09)",
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
-        "containsCharacters" | "containsDBCSCharacters" => ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)",
         "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
-        "malloc" | "dealloc" => ", as the page does not tell what the memory has in it at first (clbase1m, clbase0f)",
-        "displayRecursion" => ", as the page does not tell what \"the recursive message\" is (clbase0n)",
         "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
-        "isDBCSEnvironment" => ", as the page does not tell how the run-time system knows a DBCS environment (clbase14)",
+        "isDBCSEnvironment" => ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
         "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
-        "size" | "sizeInBytes" => ", as the page does not tell how long an object handle is (clbase20, clbase21)",
         "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
         "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
         "GetNumberOfObjects" => ", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)",

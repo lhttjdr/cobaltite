@@ -953,25 +953,88 @@ impl<'a> Machine<'a> {
                 let made = self.new_characters(name.into_bytes());
                 self.give_object(method, invoke, Some(made))?;
             }
-            // "Return a string which contains the description of this object" (clbase0j), which
-            // is "an instance of the class checkaccount" for an object of CheckAccount (17.4.1).
-            "description" if !is_class => {
+            // "Return a string which contains the description of this object" (clbase0j), see
+            // `description_of` of the class library in cobaltite-runtime.
+            "description" => {
                 no_arguments(method)?;
                 let name = self.name_for_people(method, class)?;
-                let made = self.new_characters(format!("an instance of the class {name}").into_bytes());
+                let made = self.new_characters(description_of(&name, is_class).into_bytes());
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default "display" method in Base displays a description of the object"
             // (17.4.1), without ending the line, as "display" of a collection displays all its
             // elements "between parentheses" by sending each one "display", and the tutorial of
-            // collections has `display " "` after "display" of a CharacterArray (7.1).
-            "display" if !is_class => {
+            // collections has `display " "` after "display" of a CharacterArray (7.1); and so
+            // "displayRecursion", see `recursion_of` of the class library in cobaltite-runtime.
+            "display" | "displayRecursion" => {
                 no_arguments(method)?;
                 if let Returning::Item(to) = &invoke.returning {
                     return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
                 }
                 let name = self.name_for_people(method, class)?;
-                self.write_out(format!("an instance of the class {name}").as_bytes())?;
+                let description = description_of(&name, is_class);
+                let text = if method == "display" { description } else { recursion_of(&description) };
+                self.write_out(text.as_bytes())?;
+            }
+            // See `OBJECT_HANDLE_SIZE` of the class library in cobaltite-runtime.
+            "size" | "sizeInBytes" => {
+                no_arguments(method)?;
+                Call { m: self, invoke }.give_word(method, OBJECT_HANDLE_SIZE)?;
+            }
+            // "Return true if an instance of this class implements lsMessage. Otherwise false will
+            // be returned" (clbeha0b), whose name a CharacterArray has: the source of Behavior in
+            // Personal COBOL for Windows 1.1 looks only in the method dictionary of the class
+            // itself, not in those of the classes it inherits from, and compares the names without
+            // case. The name has no spaces at its end, as that of INVOKE and in "respondsTo".
+            "implements" if is_class => {
+                let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                let characters = self.characters_of(method, message)?;
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                if self.extensions.iter().any(|&e| self.extended(e) == Some(class)) {
+                    return wrong(implements_refused(&self.class_name(class)));
+                }
+                let implements = self.method_by_name(&[class], false, &asked)?.is_some();
+                self.give_boolean(method, invoke, implements, "PIC 99 COMP-5")?;
+            }
+            // See `INCOMPATIBLE` of the class library in cobaltite-runtime.
+            "CompatibilityError" => {
+                no_arguments(method)?;
+                return self.raise_number(method, object, invoke, INCOMPATIBLE);
+            }
+            // "Allocate a new piece of memory which is lnkSize byes large, and return a pointer to it in lnkPtr"
+            // (clbase1m), see `malloc_size` of the class library in cobaltite-runtime.
+            "malloc" => {
+                let [size] = arguments else { return wrong(format!("the method {method:?} takes the size in PIC 9(9) COMP-5")) };
+                let is_size = size.place.size == 4 && matches!(&*size.place.kind, Kind::Number(n) if n.scale == 0 && !n.signed && is_little(n).is_some());
+                if !is_size {
+                    return wrong(format!("the method {method:?} takes the size in PIC 9(9) COMP-5, but {} is not described so", size.place.name));
+                }
+                let Returning::Item(to) = &invoke.returning else { return wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")) };
+                if !matches!(&*to.kind, Kind::Pointer(_)) {
+                    return wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name));
+                }
+                let asked = self.integer(&size.place)? as u32;
+                match self.new_storage(cobaltite_runtime::Decimal::new(malloc_size(asked) as i128, 0)) {
+                    Some((_, address)) => self.put_address(to, address)?,
+                    None => return self.raise_number(method, object, invoke, NO_MEMORY),
+                }
+            }
+            // "Deallocate memory pointed to by lnkPtr. This memory must have been allocated using
+            // malloc method" (clbase0f), which the source of Base in Personal COBOL for Windows 1.1 frees
+            // with CBL_FREE_MEM.
+            "dealloc" => {
+                let [pointer] = arguments else { return wrong(format!("the method {method:?} takes a POINTER")) };
+                if !matches!(&*pointer.place.kind, Kind::Pointer(_)) {
+                    return wrong(format!("the method {method:?} takes a POINTER, but {} is not one", pointer.place.name));
+                }
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                let Kind::Pointer(p) = &*pointer.place.kind else { unreachable!("it is a POINTER") };
+                let address = p.get(&self.memory[self.range(&pointer.place)?]);
+                if self.give_back(address).is_none() {
+                    return wrong(dealloc_refused(&pointer.place.name));
+                }
             }
             // The message for which Base sent "doesNotUnderstand" to a method which still runs, see
             // `not_understood` of the class library in cobaltite-runtime.
@@ -1622,6 +1685,24 @@ impl<'a> Machine<'a> {
             addresses.push(self.passed_address(method, t)?);
         }
         let id = self.integer(&number.place)?;
+        self.to_handler(method, object, invoke, id, addresses, arguments)
+    }
+
+    /// [MF] An exception which a method of Base raises itself, as the source of Base in Personal
+    /// COBOL for Windows 1.1 does with "raiseException" and a PIC X(4) COMP-5 item of its
+    /// LOCAL-STORAGE: here the item is storage of its own, which stays.
+    fn raise_number(&mut self, method: &str, object: usize, invoke: &'a Invoke, id: u32) -> Result1<BlockId> {
+        let Some((block, _)) = self.new_storage(cobaltite_runtime::Decimal::new(4, 0)) else {
+            return wrong(format!("there is no room for the exception number of {method:?}"));
+        };
+        let is_little = self.programs[self.current.program].rules.is_little_endian;
+        self.memory[block.clone()].copy_from_slice(&if is_little { id.to_le_bytes() } else { id.to_be_bytes() });
+        self.to_handler(method, object, invoke, id as i128, vec![block], &[])
+    }
+
+    /// [MF] The exception handler of the object gets the exception `id`, whose number and
+    /// collection are at `addresses`, see `raise_exception`.
+    fn to_handler(&mut self, method: &str, object: usize, invoke: &'a Invoke, id: i128, addresses: Vec<Range<usize>>, arguments: &'a [Argument]) -> Result1<BlockId> {
         let Some(handler) = self.handler_for(object)? else {
             return wrong(format!(
                 "not supported: the exception {id} of {}, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available",
@@ -1824,9 +1905,9 @@ impl Host for Call<'_, '_, '_> {
         Ok(())
     }
 
-    fn put_null_address(&mut self) -> Result1<()> {
+    fn put_address(&mut self, address: u64) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
-        self.m.put_address(to, 0)
+        self.m.put_address(to, address)
     }
 
     fn write_out(&mut self, characters: &[u8]) -> Result1<()> {

@@ -679,6 +679,15 @@ fn other_methods_of_base_and_behavior() {
     check("oo-base-methods", fixture("oo-base-methods-mf"));
 }
 
+/// The methods of Base and Behavior which the source of the class library in Personal COBOL for Windows 1.1
+/// settles: "size" (clbase20), "containsCharacters" (clbase0c), "displayRecursion" (clbase0n), "description" of a
+/// class object (clbase0j), "implements" (clbeha0b), "malloc" (clbase1m), "dealloc" (clbase0f) and
+/// "CompatibilityError" (clbase09).
+#[test]
+fn methods_of_base_from_its_source() {
+    check("oo-base-source", fixture("oo-base-source-mf"));
+}
+
 /// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).
 #[test]
 fn what_was_not_understood() {

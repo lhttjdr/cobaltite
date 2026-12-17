@@ -2962,21 +2962,15 @@ final class Cobol {
         /** As `ANSWERING_FALSE` of the class library in cobaltite-runtime. */
         private static final List<String> ANSWERING_FALSE = List.of(
                 "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu",
-                "isMenubar", "isMenuParent", "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow");
+                "isMenubar", "isMenuParent", "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow",
+                "containsCharacters", "containsDBCSCharacters");
 
         /** Why a method of Base or Behavior is not executed, as `not_executed` of the class library in cobaltite-runtime. */
         private static String notExecuted(String method, String of) {
             String why;
             switch (method) {
                 case "className":
-                case "display":
-                    why = ", for a class object, as the class library reference does not tell what it gives";
-                    break;
-                case "description":
-                    why = ", as the class library reference does not tell what it gives for a class object";
-                    break;
-                case "implements":
-                    why = ", as the class library reference does not tell whether the methods which an instance inherits count";
+                    why = ", for a class object, as Base gives the name of the class of the receiver (the source of Base in Personal COBOL for Windows 1.1), which for a class object no page tells";
                     break;
                 case "addSpy":
                 case "addSpyCallback":
@@ -3003,15 +2997,8 @@ final class Cobol {
                 case "translateEvent":
                     why = ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed";
                     break;
-                case "CompatibilityError":
-                    why = ", as the page does not tell which error it raises (clbase09)";
-                    break;
                 case "copyContents":
                     why = ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)";
-                    break;
-                case "containsCharacters":
-                case "containsDBCSCharacters":
-                    why = ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)";
                     break;
                 case "deepCopy":
                 case "deepfinalize":
@@ -3019,26 +3006,15 @@ final class Cobol {
                 case "reallydeepfinalize":
                     why = ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)";
                     break;
-                case "malloc":
-                case "dealloc":
-                    why = ", as the page does not tell what the memory has in it at first (clbase1m, clbase0f)";
-                    break;
-                case "displayRecursion":
-                    why = ", as the page does not tell what \"the recursive message\" is (clbase0n)";
-                    break;
                 case "getTraceLevel":
                 case "setTraceLevel":
                     why = ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)";
                     break;
                 case "isDBCSEnvironment":
-                    why = ", as the page does not tell how the run-time system knows a DBCS environment (clbase14)";
+                    why = ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed";
                     break;
                 case "registerBaseMessageFile":
                     why = ", as the message file handler which it gives back is of a class which is not executed (clbase1u)";
-                    break;
-                case "size":
-                case "sizeInBytes":
-                    why = ", as the page does not tell how long an object handle is (clbase20, clbase21)";
                     break;
                 case "allClasses":
                 case "allInstances":
@@ -6366,6 +6342,11 @@ final class Cobol {
             if ((number.shape & SHAPE_SIGNED) != 0) {
                 id = (int) id;
             }
+            return toHandler(target, byName, method, id, addresses, gives, given);
+        }
+
+        /** [MF] The exception handler of the object gets the exception {@code id}, whose number and collection are the {@code addresses}. */
+        private static Object toHandler(long target, String byName, String method, long id, List<Arg> addresses, int gives, String given) {
             long handler = handlerFor(target);
             if (handler == 0) {
                 throw fail("not supported: the exception " + id + " of " + objectForPeople(target)
@@ -6383,6 +6364,53 @@ final class Cobol {
             all.add(new Arg(target, "the object of " + q(method)));
             all.addAll(addresses);
             return enterCallback(c.receiver, c.message, all, gives, given);
+        }
+
+        /** As `OBJECT_HANDLE_SIZE`, `INCOMPATIBLE` and `NO_MEMORY` of the class library in cobaltite-runtime. */
+        private static final long OBJECT_HANDLE_SIZE = 4;
+        private static final long INCOMPATIBLE = 10;
+        private static final long NO_MEMORY = 89;
+
+        /**
+         * [MF] An exception which a method of Base raises itself, as the interpreter's `raise_number`: the number is in
+         * PIC X(4) COMP-5 of the byte order of the program.
+         */
+        private static Object raiseNumber(long target, String byName, String method, long id, int gives, String given) {
+            char[] four = new char[4];
+            for (int i = 0; i < 4; i++) {
+                four[isLittle ? i : 3 - i] = (char) (id >>> (8 * i) & 0xFF);
+            }
+            int shape = SHAPE_BINARY | SHAPE_WHOLE | (isLittle ? SHAPE_LITTLE : 0);
+            List<Arg> addresses = List.of(new Arg(new Area(4, new String(four)), "the exception number of " + q(method), shape));
+            return toHandler(target, byName, method, id, addresses, gives, given);
+        }
+
+        /** [MF] "malloc" of Base (clbase1m), as in the interpreter: the address of new storage, see `malloc_size` of cobaltite-runtime. */
+        private static Object malloc(long target, String byName, int gives, String given, Arg[] arguments) {
+            if (arguments.length != 1) {
+                throw fail("the method \"malloc\" takes the size in PIC 9(9) COMP-5");
+            }
+            Arg size = arguments[0];
+            if ((size.shape & SHAPE_WHOLE) == 0 || (size.shape & SHAPE_SIGNED) != 0 || size.bytes().length != 4) {
+                throw fail("the method \"malloc\" takes the size in PIC 9(9) COMP-5, but " + size.name + " is not described so");
+            }
+            if (gives == GIVES_NOTHING) {
+                throw fail("the method \"malloc\" gives back a POINTER, but INVOKE has no RETURNING");
+            }
+            if (gives != GIVES_POINTER) {
+                throw fail("the method \"malloc\" gives back a POINTER, but " + given + " is not one");
+            }
+            byte[] b = size.bytes();
+            boolean little = (size.shape & SHAPE_LITTLE) != 0;
+            long asked = 0;
+            for (int i = 0; i < 4; i++) {
+                asked = asked << 8 | b[little ? 3 - i : i] & 0xFF;
+            }
+            long address = Addresses.allocate(java.math.BigDecimal.valueOf(Math.max(asked, 1)));
+            if (address == 0) {
+                return raiseNumber(target, byName, "malloc", NO_MEMORY, gives, given);
+            }
+            return address;
         }
 
         /** [MF] An argument which the exception handler gets: BY REFERENCE or BY CONTENT. */
@@ -7014,6 +7042,14 @@ final class Cobol {
                 // The exception handlers are methods written in COBOL, which the ExceptionManager registers.
                 return raiseException(target, byName, m, gives, given, arguments);
             }
+            // [MF] "CompatibilityError" and "malloc" of Base, which raise exceptions themselves, as in the interpreter.
+            if ("CompatibilityError".equals(m)) {
+                noArguments(m, arguments);
+                return raiseNumber(target, byName, m, INCOMPATIBLE, gives, given);
+            }
+            if ("malloc".equals(m)) {
+                return malloc(target, byName, gives, given, arguments);
+            }
             if (m != null) {
                 return library(target, object, m, gives, given, arguments);
             }
@@ -7368,22 +7404,63 @@ final class Cobol {
                     }
                     noArguments(method, arguments);
                     return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
-                // "Return a string which contains the description of this object" (clbase0j), which is "an instance of
-                // the class checkaccount" for an object of CheckAccount (17.4.1).
+                // "Return a string which contains the description of this object" (clbase0j), as `description_of` of
+                // the class library in cobaltite-runtime; "display" displays it, and "displayRecursion" so, as
+                // `recursion_of`.
                 case "description":
-                    if (isClass) {
-                        break;
-                    }
                     noArguments(method, arguments);
-                    return giveObject(method, gives, given, newCharacters(bytesOf("an instance of the class " + nameForPeople(method, kind)), false));
+                    return giveObject(method, gives, given, newCharacters(bytesOf(descriptionOf(nameForPeople(method, kind), isClass)), false));
                 case "display":
-                    if (isClass) {
-                        break;
-                    }
+                case "displayRecursion": {
                     noArguments(method, arguments);
                     givesNothing(method, gives, given);
-                    System.out.print("an instance of the class " + nameForPeople(method, kind));
+                    String description = descriptionOf(nameForPeople(method, kind), isClass);
+                    System.out.print(method.equals("display") ? description : "...recursive reference to " + description + "...");
                     return null;
+                }
+                // As `OBJECT_HANDLE_SIZE` of the class library in cobaltite-runtime.
+                case "size":
+                case "sizeInBytes":
+                    noArguments(method, arguments);
+                    return giveWord(method, gives, given, OBJECT_HANDLE_SIZE);
+                // "Returns true if an instance of this class implements lnkMessage" (clbeha0b), as in the interpreter.
+                case "implements": {
+                    if (!isClass) {
+                        break;
+                    }
+                    if (arguments.length != 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    String asked = textOf(stringOf(method, false, arguments[0]));
+                    int end = asked.length();
+                    while (end > 0 && asked.charAt(end - 1) == ' ') {
+                        end--;
+                    }
+                    asked = asked.substring(0, end);
+                    if (kind.extensions().stream().anyMatch(registered::contains)) {
+                        throw fail(implementsRefused(kind.name));
+                    }
+                    Part part = kind.newInstance();
+                    boolean has = part != null && kind.method(part, asked.toLowerCase(java.util.Locale.ROOT)) != null;
+                    return giveBoolean(method, gives, given, has, "PIC 99 COMP-5");
+                }
+                // "Deallocate memory pointed to by lnkPtr. This memory must have been allocated using malloc method"
+                // (clbase0f), as in the interpreter.
+                case "dealloc": {
+                    if (arguments.length != 1) {
+                        throw fail("the method \"dealloc\" takes a POINTER");
+                    }
+                    if ((arguments[0].shape & SHAPE_POINTER) == 0) {
+                        throw fail("the method \"dealloc\" takes a POINTER, but " + arguments[0].name + " is not one");
+                    }
+                    givesNothing(method, gives, given);
+                    long address = pointerOf(arguments[0].area.text(), isLittle);
+                    if (!Addresses.blocks.containsKey(address)) {
+                        throw fail("\"dealloc\" with " + arguments[0].name + ", which does not have the address of memory which \"malloc\" gave: \"This memory must have been allocated using malloc method\" (clbase0f)");
+                    }
+                    Addresses.free(address, arguments[0].name, false);
+                    return null;
+                }
                 // The methods which answer false, "isMetaClass", "doIdleProcessing", those which do nothing, "species",
                 // "baseClass", "superclass" and "isTypeOf", "isSubclass" and "isimmediatesubclass", as in the interpreter.
                 case "isMetaClass":
@@ -7510,7 +7587,18 @@ final class Cobol {
             throw fail("the method \"" + method + "\" gives back PIC 9(9) COMP-5, but " + given + " is not described so");
         }
 
-        /** The name of a class which the class library gives people. */
+        /** As `description_of` of the class library in cobaltite-runtime. */
+        private static String descriptionOf(String name, boolean isClass) {
+            return isClass ? "the class " + name : "an instance of the class " + name;
+        }
+
+        /** As `implements_refused` of the class library in cobaltite-runtime. */
+        private static String implementsRefused(String name) {
+            return "not supported: \"implements\" of " + name
+                    + ", which a class extension extends, as the source of Behavior in Personal COBOL for Windows 1.1 looks in the method dictionary of the class and no page tells whether that has the methods of its class extensions";
+        }
+
+        /** The name of a class which the class library gives people, as `name_for_people` of the interpreter. */
         private static String nameForPeople(String method, Kind kind) {
             if (!kind.word.toLowerCase(java.util.Locale.ROOT).equals(kind.name)) {
                 throw fail("not supported: \"" + method + "\" of an object of " + kind.word + ", whose file is \"" + kind.name
