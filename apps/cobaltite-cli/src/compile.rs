@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-use crate::run::{lowered, report_assumed};
+use crate::run::{lowered, report_assumed, Lowered};
 use crate::terminal::complain;
 use crate::Options;
 
@@ -28,6 +28,15 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
     }
     let all = lowered(o)?;
     report_assumed(&all);
+    build(o, &all, output).map(|()| ExitCode::SUCCESS)
+}
+
+/// Compiles the programs to the native program `output`, or to its LLVM IR with --emit-llvm.
+pub fn build(o: &Options, all: &Lowered, output: &Path) -> Result<(), ExitCode> {
+    let wrong = |e: String| {
+        eprintln!("{e}");
+        ExitCode::from(2)
+    };
     let sources: Vec<String> = (0..all.programs.len()).map(|i| all.file(i)).collect();
     let ll = match cobaltite_llvm::compile(&all.programs, &sources, o.switches.as_deref().unwrap_or_default()) {
         Ok(ll) => ll,
@@ -40,7 +49,7 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     let ll_file = output.with_extension("ll");
     if o.emit_llvm {
-        return write(&ll_file, &ll).map(|()| ExitCode::SUCCESS);
+        return write(&ll_file, &ll);
     }
     let clang = clang(o).map_err(wrong)?;
     let native = native_lib(o).map_err(wrong)?;
@@ -58,7 +67,7 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
     let status = command.status();
     let _ = std::fs::remove_file(&ll_file);
     match status {
-        Ok(s) if s.success() => Ok(ExitCode::SUCCESS),
+        Ok(s) if s.success() => Ok(()),
         Ok(s) => {
             complain(&format!("{} failed ({s}).", clang.display()));
             Err(ExitCode::from(3))

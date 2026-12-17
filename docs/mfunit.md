@@ -58,12 +58,16 @@ all three (tests `compiled_programs_do_what_run_does` in `apps/cobaltite-cli/tes
   running then, or which has items after `USING` in its header, as Java has one object for each
   program and its parameters are fields of it.
 
-`cobaltite test` runs the suite with the interpreter, and has no option to run it compiled or in
-Java. The runner calls the set-up, test case and teardown entry points of one suite in one run, so
-that `WORKING-STORAGE` stays from one to the next, goes on with the next test case after one fails,
-and takes the messages of the unit test routines from the test case; a compiled program or a Java
-class has neither the calls from outside, nor the routines, nor a way to go on after a failure, so
-each would need a driver of its own. That is in [todo.md](todo.md).
+`cobaltite test` runs the suite with the interpreter. With `--compiled` it compiles the suite as
+`cobaltite compile` does (with `--clang` and `--native-lib` if they are given) and runs each test
+case as a process of its own, as `-process:separate` has it: "one for the test runner and one for
+each test case within the run", so that "the parent test runner process can log errors and continue
+with the test run in the event of a test case failure" (GUID-E3D17BF8, in English in Visual COBOL
+9.0). In that process the runtime calls the program and then the set-up, test case and teardown
+entry points, has the unit test routines, and tells the runner what came of each call; the rules
+and the messages are those of the interpreter, and the text report says `compiled` where it says
+`interpreted` (test `compiled_test_suites_do_what_interpreted_ones_do` in
+`apps/cobaltite-cli/tests/unit_test.rs`). Running a suite in Java is in [todo.md](todo.md).
 
 ## The unit test routines
 
@@ -125,7 +129,7 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
 - The items `MFU-MD-…` and `MFU-DD-…`, whose descriptions no page gives in full, and
   `MFU-FAIL-RETURN-CODE`, whose value no page gives: `mfunit.cpy` does not have them, so a program
   which uses them does not compile.
-- Running tests in compiled programs and in Java, and counting coverage.
+- Running tests in Java, and counting coverage.
 - The restrictions of GUID-EA6054B9 (no native object-oriented COBOL nor syntax of the user interface
   in test cases) are not checked.
 

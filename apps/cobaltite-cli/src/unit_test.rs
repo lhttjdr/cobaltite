@@ -1,5 +1,6 @@
 //! `cobaltite test`: the test runner of the Micro Focus Unit Testing Framework, as mfurun of
-//! GUID-E3D17BF8 (Visual COBOL 11.0), for the interpreter. The test suite is the first program of
+//! GUID-E3D17BF8 (Visual COBOL 11.0), for the interpreter, and with `--compiled` for the native
+//! program which `cobaltite compile` makes. The test suite is the first program of
 //! the first source, its test cases the entry points whose names begin with MFUT_ (GUID-E6B7EBE0),
 //! and each test case runs in a machine of its own, as -isolate:true and -process:separate, the
 //! defaults, have it.
@@ -78,17 +79,23 @@ struct Runner {
     report_file: Option<String>,
     outdir: Option<PathBuf>,
     package: Option<String>,
+    /// Whether the test suite is compiled, and each test case run as a process of its own.
+    compiled: bool,
 }
 
 impl Runner {
     /// Takes the options of the runner out of `args`, and leaves those of Cobaltite.
     fn take(args: &[String]) -> Result<(Runner, Vec<String>), Stop> {
-        let mut r = Runner { test_cases: None, ignore_return_code: false, verbose: true, printfile: true, junit: false, report_file: None, outdir: None, package: None };
+        let mut r = Runner { test_cases: None, ignore_return_code: false, verbose: true, printfile: true, junit: false, report_file: None, outdir: None, package: None, compiled: false };
         let mut rest = Vec::new();
         for (i, a) in args.iter().enumerate() {
             if a == "--" {
                 rest.extend_from_slice(&args[i..]);
                 break;
+            }
+            if a == "--compiled" {
+                r.compiled = true;
+                continue;
             }
             let Some((name, value)) = a.strip_prefix('-').filter(|n| !n.starts_with('-')).map(|n| n.split_once(':').map_or((n, None), |(n, v)| (n, Some(v)))) else {
                 rest.push(a.clone());
@@ -250,6 +257,16 @@ struct Ran {
     started: cobaltite_runtime::functions::Now,
 }
 
+/// What came of the calls of a test case, as [`cobaltite_interp::Called`] has it, however it ran.
+struct Calls {
+    came: Vec<Came>,
+    /// What went wrong, as `cobaltite run` would tell it, and whether it is something which
+    /// Cobaltite does not do.
+    failure: Option<(String, bool)>,
+    /// The messages of the unit test routines, with the call which they came in.
+    asserted: Vec<(usize, Vec<u8>)>,
+}
+
 /// Runs a test case in a machine of its own: the program, then its set-up, the test case and its
 /// teardown (GUID-E6B7EBE0).
 fn run_one(all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> {
@@ -263,20 +280,25 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> 
     let called = run_entries(&all.programs, world, &entries);
     let millis = clock.elapsed().as_millis();
     let _ = out.flush();
+    let failure = called.failure.as_ref().map(|f| (all.explained(f), matches!(f, Failure::Program { text, .. } if text.starts_with("not supported"))));
+    let calls = Calls { came: called.came, failure, asserted: called.asserted };
+    judge(all, case, calls, millis, started, runner)
+}
+
+/// What a test case came to, from what came of its calls.
+fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: cobaltite_runtime::functions::Now, runner: &Runner) -> Result<Ran, Stop> {
+    let entries = case.entries();
     let refuse = |text: String| stop(NOT_AVAILABLE, &format!("{}: not supported: {text}", case.name));
     let what = |i: usize| if i == 0 { format!("the program {}", all.programs[0].name) } else { format!("ENTRY {}", entries[i - 1]) };
     if let Some(i) = called.came.iter().position(|c| matches!(c, Came::Stopped(_))) {
         return Err(refuse(format!("STOP RUN in {}, which ends the run; no page tells what the runner then does", what(i))));
     }
     let test = case.index();
-    if let Some(failure) = &called.failure {
-        if let Failure::Program { text, .. } = failure {
-            if text.starts_with("not supported") {
-                return Err(stop(NOT_AVAILABLE, &format!("{}: {}", case.name, all.explained(failure))));
-            }
+    if let Some((text, refused)) = called.failure {
+        if refused {
+            return Err(stop(NOT_AVAILABLE, &format!("{}: {text}", case.name)));
         }
-        let outcome = Outcome::Errored(all.explained(failure));
-        return Ok(Ran { case, outcome, millis, started });
+        return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started });
     }
     for (i, came) in called.came.iter().enumerate() {
         if let Came::Back(code) = came {
@@ -335,6 +357,12 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if runner.outdir.is_none() && (runner.printfile || runner.junit) && !is_here(suite) {
         return Err(stop(NOT_AVAILABLE, &format!("not supported: {first} is not in the current folder, and without -outdir one page puts the reports where the tests were run (GUID-E3D17BF8) and another where the test suite is (GUID-F0EE10E3)")));
     }
+    if o.emit_llvm || o.output.is_some() {
+        return Err(stop(INVALID_ARGUMENT, "test takes neither -o nor --emit-llvm, which are for compile."));
+    }
+    if !runner.compiled && (o.clang.is_some() || o.native_lib.is_some()) {
+        return Err(stop(INVALID_ARGUMENT, "--clang and --native-lib are for test --compiled."));
+    }
     let all = lowered(&o).map_err(|_| Stop(NOT_LOADED))?;
     crate::run::report_assumed(&all);
     let mut cases = test_cases(&all)?;
@@ -347,9 +375,13 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if cases.is_empty() {
         return Err(stop(NO_TEST_CASE, &format!("No test case in {first}: no ENTRY of a name which begins with {TEST} (GUID-E6B7EBE0)")));
     }
+    let compiled = if runner.compiled { Some(Compiled::build(&o, &all)?) } else { None };
     let mut ran = Vec::new();
     for case in cases {
-        let one = run_one(&all, case, &runner)?;
+        let one = match &compiled {
+            Some(c) => c.run(&all, case, &runner)?,
+            None => run_one(&all, case, &runner)?,
+        };
         if runner.verbose {
             show(&one);
         }
@@ -373,6 +405,75 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
         }
     }
     Ok(ExitCode::from(if passed == ran.len() { 0 } else { ONE_OR_MORE_ERRORS }))
+}
+
+/// The test suite, compiled to a native program in a folder of its own, which is removed after.
+struct Compiled {
+    folder: PathBuf,
+    program: PathBuf,
+}
+
+impl Compiled {
+    fn build(o: &crate::Options, all: &Lowered) -> Result<Compiled, Stop> {
+        let folder = std::env::temp_dir().join(format!("cobaltite-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", folder.display())))?;
+        let compiled = Compiled { program: folder.join(if cfg!(windows) { "suite.exe" } else { "suite" }), folder };
+        crate::compile::build(o, all, &compiled.program).map_err(|_| Stop(NOT_LOADED))?;
+        Ok(compiled)
+    }
+
+    /// Runs a test case as a process of its own, as -process:separate has it (GUID-E3D17BF8): the
+    /// program, then its set-up, the test case and its teardown (GUID-E6B7EBE0), which the
+    /// runtime calls, and tells what came of them in a file (see `cobaltite_native::unit`).
+    fn run(&self, all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> {
+        let results = self.folder.join("results");
+        let _ = std::fs::remove_file(&results);
+        let started = cobaltite_interp::now();
+        let clock = Instant::now();
+        let status = std::process::Command::new(&self.program).env("COBALTITE_UNIT_TEST", case.entries().join(",")).env("COBALTITE_UNIT_RESULTS", &results).status();
+        let millis = clock.elapsed().as_millis();
+        let status = status.map_err(|e| stop(NOT_LOADED, &format!("{}: {e}", self.program.display())))?;
+        let told = std::fs::read_to_string(&results).unwrap_or_default();
+        let mut calls = Calls { came: Vec::new(), failure: None, asserted: Vec::new() };
+        let mut is_done = false;
+        for line in told.lines() {
+            let words: Vec<&str> = line.split(' ').collect();
+            let number = |w: &str| w.parse::<i64>().ok();
+            match words[..] {
+                ["back", code] if number(code).is_some() => calls.came.push(Came::Back(number(code).unwrap_or_default() as i32)),
+                ["stopped", code] if number(code).is_some() => calls.came.push(Came::Stopped(number(code).unwrap_or_default() as i32)),
+                ["said", call, message] => match (call.parse::<usize>(), unhex(message)) {
+                    (Ok(call), Some(message)) => calls.asserted.push((call, message)),
+                    _ => unreachable!("the runtime tells it so: {line}"),
+                },
+                ["failed", refused, text] => match unhex(text) {
+                    Some(text) => calls.failure = Some((String::from_utf8_lossy(&text).into_owned(), refused == "1")),
+                    None => unreachable!("the runtime tells it so: {line}"),
+                },
+                ["done"] => is_done = true,
+                _ => unreachable!("the runtime tells it so: {line}"),
+            }
+        }
+        let is_stopped = calls.came.iter().any(|c| matches!(c, Came::Stopped(_)));
+        if calls.failure.is_none() && !is_done && !is_stopped {
+            calls.failure = Some((format!("the compiled test suite ended ({status}) before it told what came of its calls"), false));
+        }
+        judge(all, case, calls, millis, started, runner)
+    }
+}
+
+impl Drop for Compiled {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+/// The bytes of two hexadecimal digits each.
+fn unhex(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 {
+        return None;
+    }
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
 }
 
 fn count(ran: &[Ran], which: impl Fn(&Outcome) -> bool) -> usize {
@@ -408,7 +509,7 @@ fn failed_is_not_told(r: &Ran, what: &str) -> Stop {
 /// "Overall Result : Passed" is of CBVCEL00_1100_NAUT (p. 26).
 fn text_report(runner: &Runner, suite: &str, ran: &[Ran]) -> Result<String, Stop> {
     let mut t = String::new();
-    t.push_str("Cobaltite - cobaltite test\nUnit Testing Framework, interpreted\n\n");
+    t.push_str(&format!("Cobaltite - cobaltite test\nUnit Testing Framework, {}\n\n", if runner.compiled { "compiled" } else { "interpreted" }));
     t.push_str(&format!("Options : {}\nTestsuite filename : {suite}\n\n", runner.shown()));
     let line = |t: &mut String, label: &str, value: &str| t.push_str(&format!(" {label:<26}: {value}\n"));
     for r in ran {

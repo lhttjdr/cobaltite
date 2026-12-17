@@ -53,11 +53,14 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
   見出しの `USING` の後に項目があるプログラムの入口点の `CALL`。Java ではプログラムごとにオブジェクトが一つで、パラメーターはその
   フィールドだからです。
 
-`cobaltite test` はテスト スイートをインタープリターで実行し、コンパイルして実行したり Java で実行したりするオプションはありません。
-ランナーは一つのスイートの準備、テスト ケース、後処理の入口点を一回の実行の中で呼び出し、`WORKING-STORAGE` はそのあいだ保たれます。
-テスト ケースが失敗しても次のテスト ケースに進み、単体テスト ルーチンのメッセージをテスト ケースから受け取ります。コンパイルした
-プログラムや Java のクラスには、外からの呼び出しも、これらのルーチンも、失敗の後に続ける方法もないので、それぞれに専用のドライバーが
-必要です。これは [todo.md](todo.md) にあります。
+`cobaltite test` はテスト スイートをインタープリターで実行します。`--compiled` を付けると、`cobaltite compile` と同じようにスイートを
+コンパイルし（`--clang` と `--native-lib` があればそれを使います）、`-process:separate` のとおり各テスト ケースをそれぞれのプロセスで
+実行します："one for the test runner and one for each test case within the run"、そのため "the parent test runner process can log
+errors and continue with the test run in the event of a test case failure"（GUID-E3D17BF8、Visual COBOL 9.0 の英語版）。そのプロセスでは
+ランタイムがプログラムを呼び出し、続いて準備、テスト ケース、後処理の入口点を呼び出し、単体テスト ルーチンを持ち、各呼び出しの結果を
+ランナーに伝えます。規則とメッセージはインタープリターと同じで、テキスト レポートは `interpreted` のところが `compiled` になります
+（`apps/cobaltite-cli/tests/unit_test.rs` のテスト `compiled_test_suites_do_what_interpreted_ones_do`）。Java でのスイートの実行は
+[todo.md](../todo.md) にあります。
 
 ## 単体テスト ルーチン
 
@@ -110,7 +113,7 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
   そのような入口点があるスイートは拒否します。タイムアウトとテスト フィクスチャ ファイルもまだです。
 - 項目 `MFU-MD-…` と `MFU-DD-…`（完全な記述を示すページがありません）、`MFU-FAIL-RETURN-CODE`（値を示すページがありません）：
   `mfunit.cpy` にはないので、それらを使うプログラムはコンパイルできません。
-- コンパイルしたプログラムと Java でのテストの実行、カバレッジの計測。
+- Java でのテストの実行、カバレッジの計測。
 - GUID-EA6054B9 の制限（テスト ケースではネイティブのオブジェクト指向 COBOL とユーザー インターフェイスの構文は使えない）は検査しません。
 
 ## 調べた資料

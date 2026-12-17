@@ -27,6 +27,7 @@ pub mod screens;
 pub mod sql;
 mod strings;
 mod undefined;
+pub mod unit;
 
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
@@ -192,6 +193,8 @@ pub struct Ctx {
     documents: Vec<markup::Document>,
     /// The objects of native OO COBOL of Micro Focus.
     objects: objects::Objects,
+    /// [MF] The test case of the Micro Focus Unit Testing Framework which the run is for.
+    unit: Option<unit::UnitTest>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -289,6 +292,14 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         on_screen: Default::default(),
         documents: Vec::new(),
         objects: objects::Objects::default(),
+        unit: match unit::UnitTest::from_environment() {
+            None => None,
+            Some(Ok(u)) => Some(u),
+            Some(Err(e)) => {
+                eprintln!("{e}");
+                std::process::exit(3)
+            }
+        },
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);
@@ -338,7 +349,10 @@ impl Ctx {
             }
             None => format!("{}:0:0", self.meta.places.first().map_or("", |p| &p.0)),
         };
-        eprintln!("{where_}: {text}");
+        let told = format!("{where_}: {text}");
+        if !self.failed_for_runner(&told, text.starts_with("not supported")) {
+            eprintln!("{told}");
+        }
         self.exit(3)
     }
 
@@ -443,6 +457,7 @@ pub unsafe extern "C" fn cbl_fail(ctx: *mut Ctx, text: u32) -> ! {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) -> ! {
     let ctx = &mut *ctx;
+    ctx.stopped_for_runner(kind, ptr, len);
     // The run ends as it should: what it did with DL/I is committed.
     if let Err(text) = ctx.dli_ends() {
         ctx.fail(&text);
@@ -470,9 +485,12 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     if let Err(e) = ctx.close_all() {
         // As `cobaltite run` reports it, without a place.
         let _ = ctx.out.flush();
-        eprintln!("{e}");
+        if !ctx.failed_for_runner(&e.to_string(), false) {
+            eprintln!("{e}");
+        }
         ctx.exit(3);
     }
+    ctx.done_for_runner();
     ctx.exit(code as u8 as i32)
 }
 

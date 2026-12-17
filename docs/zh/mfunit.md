@@ -43,9 +43,13 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
   时不允许；同一句子中 `ENTRY` 之前的 `NEXT SENTENCE`；以及对这时可能正在运行的程序、或程序头的 `USING` 之后有数据项的程序的入口点的
   `CALL`，因为 Java 中每个程序只有一个对象，其参数是该对象的字段。
 
-`cobaltite test` 用解释器运行测试套件，没有编译后运行或在 Java 中运行的选项。运行器在一次运行中调用一个套件的
-设置、测试用例和清理入口点，`WORKING-STORAGE` 从一个保留到下一个；一个测试用例失败后继续下一个；并从测试用例中取得单元测试例程的消息。
-编译后的程序和 Java 类既没有从外部的调用，也没有这些例程，也无法在失败后继续，因此各自都需要专门的驱动程序。这一项在 [todo.md](todo.md) 中。
+`cobaltite test` 用解释器运行测试套件。加上 `--compiled` 时，它像 `cobaltite compile` 那样编译套件（给出 `--clang` 和
+`--native-lib` 时使用它们），并按 `-process:separate` 的规定让每个测试用例在自己的进程中运行："one for the test runner and one for
+each test case within the run"，因此 "the parent test runner process can log errors and continue with the test run in the event
+of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该进程中，运行时先调用程序，再调用设置、测试用例和清理入口点，
+提供单元测试例程，并把每次调用的结果告诉运行器；规则和消息与解释器相同，文本报告中 `interpreted` 的位置写作 `compiled`
+（`apps/cobaltite-cli/tests/unit_test.rs` 中的测试 `compiled_test_suites_do_what_interpreted_ones_do`）。在 Java 中运行套件在
+[todo.md](../todo.md) 中。
 
 ## 单元测试例程
 
@@ -96,7 +100,7 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
   有这样的入口点的套件会被拒绝。超时和测试夹具文件也还没有做。
 - 项 `MFU-MD-…` 和 `MFU-DD-…`（没有页面给出它们的完整描述）以及 `MFU-FAIL-RETURN-CODE`（没有页面给出它的值）：
   `mfunit.cpy` 中没有它们，所以使用它们的程序无法编译。
-- 在编译后的程序和 Java 中运行测试，以及统计覆盖率。
+- 在 Java 中运行测试，以及统计覆盖率。
 - 不检查 GUID-EA6054B9 的限制（测试用例中不能有本机面向对象 COBOL 和用户界面的语法）。
 
 ## 查找过的资料
