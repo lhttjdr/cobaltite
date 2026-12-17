@@ -1,0 +1,6 @@
+id: HRLHLHPDF319IMG
+page: HRLHLHPDF40C LABEL RECORDS 句
+versions: 5.0-11.0
+place: file-description
+---
+LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | <OSVS VSC2: { data-name-1 } ...> }

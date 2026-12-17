@@ -1,0 +1,10 @@
+id: HRLHLHPDF409IMG
+page: HRLHLHPDF40L RENAMES 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 G1.
+template: 05 DN2 PIC X.
+template: 05 DN3 PIC X.
+template: {}
+---
+66 data-name-1 RENAMES data-name-2 [ { THROUGH | THRU } data-name-3 ] "."

@@ -1,0 +1,738 @@
+//! The syntax diagrams of the Language Reference of Micro Focus, transcribed once each into
+//! `tests/diagrams/mf/<id>.ebnf` (the format is in `tests/diagrams/README.md`), against the
+//! grammar. From each diagram sentences are made which take each alternative, each optional
+//! part and each repetition at least once; each goes into a small program, which is parsed:
+//!
+//! - at each level whose books have the diagram, Micro Focus takes it without a warning;
+//! - with `FLAG` of a dialect (strict mode of `FLAGAS"S"`), it is reported if and only if it
+//!   goes through a box none of whose icons that dialect has (HRLHLHNOTN);
+//! - where another version of the same diagram cannot make the sentence, the levels of that
+//!   version report it.
+//!
+//! What the grammar does on purpose otherwise is written in the spec as `known:`, and checked
+//! to stay so. The coverage, diagrams transcribed of all, is printed.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use cobaltite_core::grammar::Grammars;
+use cobaltite_core::trees::Tree;
+use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat};
+
+thread_local! {
+    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
+}
+
+/// The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
+/// COBOL reference (docs/compatibility.md).
+const ALL_DIAGRAMS: usize = 628;
+
+/// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
+/// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
+/// takes the later ones as `MF`).
+const VERSIONS: &[(&str, &str)] = &[
+    ("3.0", "MF:19"),
+    ("4.0", "MF:19"),
+    ("5.0", "MF:20"),
+    ("6.0", "MF:21"),
+    ("7.0", "MF:21"),
+    ("8.0", "MF:22"),
+    ("9.0", "MF:22"),
+    ("10.0", "MF"),
+    ("11.0", "MF"),
+];
+
+/// The icons which each dialect of `FLAG` has (`ICON_DIALECTS` of the grammars, HRLHLHNOTN).
+const FLAGS: &[(&str, &[&str])] = &[
+    ("ANS74", &[]),
+    ("ANS85", &["ANS85"]),
+    ("COBOL370", &["ANS85", "VSC2", "COB370"]),
+    ("OS390", &["ANS85", "VSC2", "COB370", "OS390"]),
+    ("ENTCOBOL", &["ANS85", "VSC2", "COB370", "OS390", "ENT"]),
+    ("ISO2002", &["ANS85", "ISO2002"]),
+];
+
+const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
+
+// ---------------------------------------------------------------------------------------------
+// The diagrams
+
+#[derive(Debug, Clone)]
+enum Element {
+    /// A word or a character of the language.
+    Word(String),
+    /// What the programmer writes: `identifier-1`.
+    Name(String),
+    Sequence(Vec<Element>),
+    /// `{ a | b }`, or `[ a | b ]` with `optional`.
+    Choice(Vec<Element>, bool),
+    /// `{| a | b |}`: one or more, each once, in any order.
+    Some(Vec<Element>),
+    /// `x ...`; `x <MF: ...>` with the icons of a box around the ellipsis, which only a second
+    /// time goes through.
+    Repeat(Box<Element>, Vec<String>),
+    /// A box with the icons at its edge. With `omit` (`<omit ANS85: [ x ]>`) it is drawn
+    /// around the brackets of an optional part: leaving the part out is what the icons have,
+    /// and writing it is of the standard of 1974 (HRLHLHNOTN).
+    Boxed(Vec<String>, bool, Box<Element>),
+}
+
+#[derive(Debug)]
+struct Spec {
+    file: String,
+    /// The diagram, as the image of 11.0 (or of the newest version which has it) is named.
+    family: String,
+    id: String,
+    versions: Vec<String>,
+    place: String,
+    template: String,
+    /// More text in other places, for the names which the sentence uses.
+    also: Vec<(String, String)>,
+    icons: Vec<String>,
+    /// The SELECT of the file `FN1`, if not the plain one.
+    select: String,
+    known: Vec<Known>,
+    diagram: Element,
+}
+
+/// A check which fails on purpose, as the grammar does otherwise than the diagram says, with
+/// why (where it is written).
+#[derive(Debug)]
+struct Known {
+    sentence: String,
+    /// The check as the test names it: `MF:20 accepted`, `MF:19 flagged`, `FLAG"ANS85" flagged`,
+    /// `FLAG"ISO2002" not flagged`.
+    what: String,
+}
+
+fn parse_spec(file: &Path) -> Spec {
+    let text = std::fs::read_to_string(file).unwrap();
+    let name = file.file_stem().unwrap().to_string_lossy().to_string();
+    let (head, body) = text.split_once("\n---").unwrap_or_else(|| panic!("{name}: no --- before the diagram"));
+    let mut fields: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for line in head.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let (k, v) = line.split_once(':').unwrap_or_else(|| panic!("{name}: {line}"));
+        fields.entry(k.trim()).or_default().push(v.trim().to_string());
+    }
+    let one = |k: &str| fields.get(k).and_then(|v| v.first()).cloned().unwrap_or_else(|| panic!("{name}: no {k}"));
+    let versions = versions(&one("versions"), &name);
+    let known = fields
+        .get("known")
+        .into_iter()
+        .flatten()
+        .map(|k| {
+            let mut parts = k.split('|').map(str::trim);
+            let sentence = parts.next().unwrap().to_string();
+            let what = parts.next().unwrap_or_else(|| panic!("{name}: known needs `sentence | what | why`")).to_string();
+            assert!(parts.next().is_some_and(|w| !w.is_empty()), "{name}: known needs a reason: {k}");
+            Known { sentence, what }
+        })
+        .collect();
+    // `icons: ANS85 | HRLHLHPDF409`: the icons, and where they are drawn.
+    let icons: Vec<String> = fields
+        .get("icons")
+        .map(|v| v.iter().flat_map(|i| i.split('|').next().unwrap().split_whitespace().map(String::from)).collect())
+        .unwrap_or_default();
+    for i in &icons {
+        assert!(ICONS.contains(&i.as_str()), "{name}: no icon {i}");
+    }
+    let body: String = body.lines().map(|l| l.split_once("(*").map_or(l, |(a, _)| a)).collect::<Vec<_>>().join("\n");
+    let tokens = lex(&body, &name);
+    let mut at = 0;
+    let diagram = alternatives(&tokens, &mut at, &name);
+    assert_eq!(at, tokens.len(), "{name}: left over: {:?}", &tokens[at..]);
+    let id = one("id");
+    let family = name.split('@').next().unwrap().to_string();
+    assert!(family == id || name.starts_with(&id), "{name}: the file is not named by its id {id}");
+    Spec {
+        file: name.clone(),
+        family,
+        id,
+        versions,
+        place: one("place"),
+        template: fields.get("template").map_or("{}".to_string(), |t| t.join("\n")),
+        also: fields
+            .get("also")
+            .into_iter()
+            .flatten()
+            .map(|a| {
+                let (p, t) = a.split_once('|').unwrap_or_else(|| panic!("{name}: also needs `place | text`"));
+                (p.trim().to_string(), t.trim().to_string())
+            })
+            .collect(),
+        icons,
+        select: fields.get("select").map_or("SELECT FN1 ASSIGN TO \"F1\".".to_string(), |s| s.join("\n")),
+        known,
+        diagram,
+    }
+}
+
+/// `5.0-11.0` or `3.0 4.0`.
+fn versions(text: &str, name: &str) -> Vec<String> {
+    let all: Vec<&str> = VERSIONS.iter().map(|v| v.0).collect();
+    let mut out = Vec::new();
+    for part in text.split([' ', ',']).filter(|p| !p.is_empty()) {
+        let (a, b) = part.split_once('-').unwrap_or((part, part));
+        let i = all.iter().position(|v| *v == a).unwrap_or_else(|| panic!("{name}: version {a}"));
+        let j = all.iter().position(|v| *v == b).unwrap_or_else(|| panic!("{name}: version {b}"));
+        out.extend(all[i..=j].iter().map(|v| v.to_string()));
+    }
+    out
+}
+
+fn lex(text: &str, name: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut chars = text.chars().peekable();
+    while let Some(&c) = chars.peek() {
+        if c.is_whitespace() {
+            chars.next();
+        } else if c == '"' {
+            chars.next();
+            let mut s = String::from("\"");
+            for c in chars.by_ref() {
+                if c == '"' {
+                    break;
+                }
+                s.push(c);
+            }
+            out.push(s);
+        } else if c == '{' || c == '|' {
+            chars.next();
+            let pair = chars.peek().copied();
+            match (c, pair) {
+                ('{', Some('|')) => {
+                    chars.next();
+                    out.push("{|".into());
+                }
+                ('|', Some('}')) => {
+                    chars.next();
+                    out.push("|}".into());
+                }
+                _ => out.push(c.into()),
+            }
+        } else if "}[]()<>".contains(c) {
+            chars.next();
+            out.push(c.into());
+        } else if c == '.' && text.contains("...") && chars.clone().take(3).collect::<String>() == "..." {
+            chars.nth(2);
+            out.push("...".into());
+        } else {
+            let mut s = String::new();
+            while let Some(&c) = chars.peek() {
+                if c.is_whitespace() || "{}[]()<>|\"".contains(c) || (c == '.' && chars.clone().take(3).collect::<String>() == "...") {
+                    break;
+                }
+                s.push(c);
+                chars.next();
+            }
+            assert!(!s.is_empty(), "{name}: cannot read at {c:?}");
+            out.push(s);
+        }
+    }
+    out
+}
+
+fn alternatives(t: &[String], at: &mut usize, name: &str) -> Element {
+    let mut alts = vec![sequence(t, at, name)];
+    while t.get(*at).is_some_and(|s| s == "|") {
+        *at += 1;
+        alts.push(sequence(t, at, name));
+    }
+    if alts.len() == 1 {
+        alts.pop().unwrap()
+    } else {
+        Element::Choice(alts, false)
+    }
+}
+
+fn sequence(t: &[String], at: &mut usize, name: &str) -> Element {
+    let mut items = Vec::new();
+    while let Some(s) = t.get(*at) {
+        let item = match s.as_str() {
+            "|" | "|}" | "}" | "]" | ")" | ">" => break,
+            "[" | "{" | "{|" | "(" => {
+                let close = match s.as_str() {
+                    "[" => "]",
+                    "{" => "}",
+                    "{|" => "|}",
+                    _ => ")",
+                };
+                let open = s.clone();
+                *at += 1;
+                let inner = alternatives(t, at, name);
+                assert_eq!(t.get(*at).map(String::as_str), Some(close), "{name}: {open} not closed");
+                *at += 1;
+                let alts = match inner {
+                    Element::Choice(a, _) => a,
+                    e => vec![e],
+                };
+                match open.as_str() {
+                    "[" => Element::Choice(alts, true),
+                    "{|" => Element::Some(alts),
+                    _ if alts.len() == 1 => alts.into_iter().next().unwrap(),
+                    _ => Element::Choice(alts, false),
+                }
+            }
+            "<" => {
+                *at += 1;
+                let mut icons = Vec::new();
+                let omit = t.get(*at).is_some_and(|w| w == "omit");
+                if omit {
+                    *at += 1;
+                }
+                while let Some(w) = t.get(*at).filter(|w| !w.ends_with(':')) {
+                    icons.push(w.clone());
+                    *at += 1;
+                }
+                let last = t.get(*at).unwrap_or_else(|| panic!("{name}: a box needs `<ICONS: ...>`"));
+                icons.push(last.trim_end_matches(':').to_string());
+                icons.retain(|i| !i.is_empty());
+                for i in &icons {
+                    assert!(ICONS.contains(&i.as_str()), "{name}: no icon {i}");
+                }
+                *at += 1;
+                if t.get(*at).is_some_and(|w| w == "...") {
+                    // A box around the ellipsis of what is before it.
+                    assert_eq!(t.get(*at + 1).map(String::as_str), Some(">"), "{name}: box not closed");
+                    *at += 2;
+                    let last = items.pop().unwrap_or_else(|| panic!("{name}: a boxed ... after nothing"));
+                    items.push(Element::Repeat(Box::new(last), icons));
+                    continue;
+                }
+                let inner = alternatives(t, at, name);
+                assert_eq!(t.get(*at).map(String::as_str), Some(">"), "{name}: box not closed");
+                *at += 1;
+                assert!(!omit || matches!(inner, Element::Choice(_, true)), "{name}: omit is for a box around brackets");
+                Element::Boxed(icons, omit, Box::new(inner))
+            }
+            "..." => {
+                let last = items.pop().unwrap_or_else(|| panic!("{name}: ... after nothing"));
+                *at += 1;
+                items.push(Element::Repeat(Box::new(last), vec![]));
+                continue;
+            }
+            w if w.starts_with('"') => {
+                *at += 1;
+                Element::Word(w[1..].to_string())
+            }
+            w if w.chars().any(|c| c.is_ascii_lowercase()) => {
+                *at += 1;
+                Element::Name(w.to_string())
+            }
+            w => {
+                *at += 1;
+                Element::Word(w.to_string())
+            }
+        };
+        items.push(item);
+    }
+    if items.len() == 1 {
+        items.pop().unwrap()
+    } else {
+        Element::Sequence(items)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sentences
+
+/// A sentence, with the icons of each box it goes through.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Sentence {
+    words: Vec<String>,
+    boxes: Vec<Vec<String>>,
+}
+
+impl Sentence {
+    fn then(mut self, other: &Sentence) -> Sentence {
+        self.words.extend(other.words.iter().cloned());
+        self.boxes.extend(other.boxes.iter().cloned());
+        self
+    }
+
+    fn text(&self) -> String {
+        self.words.join(" ")
+    }
+}
+
+/// What a name of the diagram is written as. Unknown names fail, so that each kind is chosen.
+fn name_for(name: &str, spec: &str) -> String {
+    let (kind, n) = match name.rsplit_once('-') {
+        Some((k, n)) if n.chars().all(|c| c.is_ascii_digit()) => (k, n),
+        _ => (name, "1"),
+    };
+    match kind {
+        "identifier" => format!("ID{n}"),
+        "data-name" => format!("DN{n}"),
+        "literal" | "alphanumeric-literal" | "nonnumeric-literal" => format!("\"LIT{n}\""),
+        "integer" | "numeric-literal" => format!("{}", n.parse::<u32>().unwrap() + 1),
+        "file-name" => format!("FN{n}"),
+        "record-name" => format!("R{n}"),
+        "condition-name" => format!("CN{n}"),
+        "index-name" => format!("IX{n}"),
+        "procedure-name" | "paragraph-name" | "section-name" => format!("PN{n}"),
+        "alphabet-name" => "ALPHA1".into(),
+        "mnemonic-name" => "MN1".into(),
+        "class-name" => "CLS1".into(),
+        "screen-name" => format!("SN{n}"),
+        "level-number" => "05".into(),
+        "constant-expression" => "2 + 3".into(),
+        "subscript" => n.into(),
+        _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
+    }
+}
+
+/// The shortest sentence: no optional part, the first alternative, one repetition.
+fn shortest(e: &Element, spec: &str) -> Sentence {
+    match e {
+        Element::Word(w) => Sentence { words: vec![w.clone()], boxes: vec![] },
+        Element::Name(n) => Sentence { words: vec![name_for(n, spec)], boxes: vec![] },
+        Element::Sequence(items) => items.iter().fold(Sentence::default(), |s, i| s.then(&shortest(i, spec))),
+        Element::Choice(_, true) => Sentence::default(),
+        Element::Choice(alts, false) | Element::Some(alts) => shortest(&alts[0], spec),
+        Element::Repeat(e, _) => shortest(e, spec),
+        Element::Boxed(icons, omit, e) => {
+            let mut s = shortest(e, spec);
+            if s.words.is_empty() == *omit {
+                s.boxes.insert(0, icons.clone());
+            }
+            s
+        }
+    }
+}
+
+/// Sentences which together take each alternative, optional part and repetition, each with
+/// the shortest of the rest. The first is the shortest. Always the same, in the same order.
+fn sentences(e: &Element, spec: &str) -> Vec<Sentence> {
+    let mut out = match e {
+        Element::Word(_) | Element::Name(_) => vec![shortest(e, spec)],
+        Element::Sequence(items) => {
+            let short: Vec<Sentence> = items.iter().map(|i| shortest(i, spec)).collect();
+            let mut out = vec![short.iter().fold(Sentence::default(), |s, i| s.then(i))];
+            for (k, item) in items.iter().enumerate() {
+                for variant in sentences(item, spec).into_iter().skip(1) {
+                    let mut s = Sentence::default();
+                    for (j, sh) in short.iter().enumerate() {
+                        s = s.then(if j == k { &variant } else { sh });
+                    }
+                    out.push(s);
+                }
+            }
+            out
+        }
+        Element::Choice(alts, optional) => {
+            let mut out = if *optional { vec![Sentence::default()] } else { vec![] };
+            for a in alts {
+                out.extend(sentences(a, spec));
+            }
+            out
+        }
+        Element::Some(alts) => {
+            let mut out = Vec::new();
+            for a in alts {
+                out.extend(sentences(a, spec));
+            }
+            // All of them, in the order written and the other way round.
+            let all = alts.iter().fold(Sentence::default(), |s, a| s.then(&shortest(a, spec)));
+            let back = alts.iter().rev().fold(Sentence::default(), |s, a| s.then(&shortest(a, spec)));
+            out.push(all);
+            out.push(back);
+            out
+        }
+        Element::Repeat(inner, icons) => {
+            let mut out = sentences(inner, spec);
+            let one = shortest(inner, spec);
+            let last = out.last().cloned().unwrap_or_default();
+            let mut twice = one.then(&last);
+            if !icons.is_empty() {
+                twice.boxes.insert(0, icons.clone());
+            }
+            out.push(twice);
+            out
+        }
+        Element::Boxed(icons, omit, inner) => sentences(inner, spec)
+            .into_iter()
+            .map(|mut s| {
+                // A sentence goes through a box if it has words of it; around brackets, if it
+                // leaves the part out.
+                if s.words.is_empty() == *omit {
+                    s.boxes.insert(0, icons.clone());
+                }
+                s
+            })
+            .collect(),
+    };
+    let mut seen = Vec::new();
+    out.retain(|s| {
+        let new = !seen.contains(&s.words);
+        seen.push(s.words.clone());
+        new
+    });
+    out
+}
+
+/// Whether the diagram can make these words: the ends at which it can stop from `at`.
+fn ends(e: &Element, words: &[String], at: usize, spec: &str) -> BTreeSet<usize> {
+    match e {
+        Element::Word(_) | Element::Name(_) => {
+            let w = &shortest(e, spec).words[0];
+            words.get(at).filter(|x| *x == w).map(|_| at + 1).into_iter().collect()
+        }
+        Element::Sequence(items) => items.iter().fold(BTreeSet::from([at]), |from, i| from.iter().flat_map(|&a| ends(i, words, a, spec)).collect()),
+        Element::Choice(alts, optional) => {
+            let mut out: BTreeSet<usize> = alts.iter().flat_map(|a| ends(a, words, at, spec)).collect();
+            if *optional {
+                out.insert(at);
+            }
+            out
+        }
+        Element::Some(alts) => {
+            // Any order, each at most once, at least one.
+            let mut out = BTreeSet::new();
+            let mut todo = vec![(at, 0u64)];
+            while let Some((a, used)) = todo.pop() {
+                for (k, alt) in alts.iter().enumerate() {
+                    if used & (1 << k) == 0 {
+                        for e in ends(alt, words, a, spec) {
+                            if out.insert(e) || e != a {
+                                todo.push((e, used | (1 << k)));
+                            }
+                        }
+                    }
+                }
+            }
+            out
+        }
+        Element::Repeat(inner, _) => {
+            let mut out = BTreeSet::new();
+            let mut todo = vec![at];
+            while let Some(a) = todo.pop() {
+                for e in ends(inner, words, a, spec) {
+                    if e > a && out.insert(e) {
+                        todo.push(e);
+                    }
+                }
+            }
+            out
+        }
+        Element::Boxed(_, _, inner) => ends(inner, words, at, spec),
+    }
+}
+
+fn makes(e: &Element, s: &Sentence, spec: &str) -> bool {
+    ends(e, &s.words, 0, spec).contains(&s.words.len())
+}
+
+// ---------------------------------------------------------------------------------------------
+// Programs
+/// A program with the sentence in its place, and what `also` adds. Only what each place needs is
+/// there, so that `FLAG` finds nothing else.
+fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
+    let mut parts: Vec<(&str, String)> = vec![(spec.place.as_str(), spec.template.replace("{}", sentence))];
+    parts.extend(spec.also.iter().map(|(p, t)| (p.as_str(), t.clone())));
+    for (place, _) in &parts {
+        assert!(PLACES.contains(place), "{}: place is one of {PLACES:?}", spec.file);
+    }
+    let slot = |place: &str| parts.iter().filter(|p| p.0 == place).map(|p| p.1.as_str()).collect::<Vec<_>>().join("\n");
+    let section = |header: &str, place: &str| {
+        let text = slot(place);
+        if text.is_empty() { String::new() } else { format!("{header}\n{text}\n") }
+    };
+    let flag = flag.map_or(String::new(), |f| format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"));
+    let fd = slot("file-description");
+    format!(
+        "{flag}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+         SOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n{special}INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         {select}\n{fc}\nDATA DIVISION.\nFILE SECTION.\nFD FN1{fd}.\n01 R1 PIC X.\n{fs}\n\
+         WORKING-STORAGE SECTION.\n01 ID1 PIC 9.\n01 ID2 PIC 9.\n01 ID3 PIC 9.\n{ws}\n{local}{linkage}{screen}\
+         PROCEDURE DIVISION.\nPN1.\n{proc}\nSTOP RUN.\n",
+        select = spec.select,
+        special = section("SPECIAL-NAMES.", "special-names"),
+        fc = slot("file-control"),
+        // LABEL RECORDS was required in the standard of 1974, so FLAG"ANS74" reports an FD without it.
+        fd = if fd.contains("LABEL") { format!(" {fd}") } else { format!(" LABEL RECORDS ARE STANDARD {fd}") },
+        fs = slot("file-section"),
+        ws = slot("working-storage"),
+        local = section("LOCAL-STORAGE SECTION.", "local-storage"),
+        linkage = section("LINKAGE SECTION.", "linkage"),
+        screen = section("SCREEN SECTION.", "screen"),
+        proc = slot("procedure"),
+    )
+}
+
+/// Where a sentence can go (`place` and `also` of the head).
+const PLACES: &[&str] =
+    &["special-names", "file-control", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
+
+fn parse(source: &str, dialect: &str) -> ParseResults {
+    let d = Some(Dialect::from_name(dialect).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
+    GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+}
+
+fn skipped(tree: &Rc<Tree>, out: &mut Vec<String>) {
+    if (tree.is_water() || tree.is_node_named("unknown") || tree.is_node_named("water")) && !tree.program_text().trim().is_empty() {
+        out.push(tree.program_text().trim().to_string());
+        return;
+    }
+    for c in tree.children() {
+        skipped(&c, out);
+    }
+}
+
+/// What is said about the program: errors, warnings, and text which was skipped.
+fn complaints(r: &ParseResults) -> Vec<String> {
+    let mut out: Vec<String> = r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).collect();
+    if !r.valid {
+        out.push("not valid".into());
+    }
+    if let Some(t) = &r.tree {
+        let mut s = Vec::new();
+        skipped(t, &mut s);
+        out.extend(s.iter().map(|s| format!("skipped: {s}")));
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------------------------
+// The test
+
+fn specs() -> Vec<Spec> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams/mf");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "ebnf")).collect();
+    files.sort();
+    files.iter().map(|f| parse_spec(f)).collect()
+}
+
+/// The lines of the program which have the text of the sentence, counted from 1.
+fn lines_of(source: &str, text: &str) -> std::ops::RangeInclusive<usize> {
+    let at = source.find(text).expect("the sentence is in the program");
+    let first = source[..at].matches('\n').count() + 1;
+    first..=first + text.matches('\n').count()
+}
+
+/// The line of a message, `14:6: ...`.
+fn line_of(message: &str) -> Option<usize> {
+    message.split(':').next()?.trim().parse().ok()
+}
+
+/// The levels of the versions of the spec.
+fn levels(spec: &Spec) -> Vec<&'static str> {
+    let mut levels: Vec<&str> = spec.versions.iter().map(|v| VERSIONS.iter().find(|x| x.0 == v).unwrap().1).collect();
+    levels.dedup();
+    levels
+}
+
+/// What happens to a sentence, said as `known:` says it.
+fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, String)> {
+    let text = s.text();
+    let mut out = Vec::new();
+    let page_icons = (!spec.icons.is_empty()).then(|| spec.icons.clone());
+    let boxes: Vec<&Vec<String>> = page_icons.iter().chain(&s.boxes).collect();
+    // The levels of this version take it.
+    let levels = levels(spec);
+    for level in &levels {
+        let c = complaints(&parse(&program(spec, &text, None), level));
+        out.push((format!("{level} accepted"), c.is_empty(), c.join("; ")));
+    }
+    // The levels of other versions which cannot make it report it.
+    for other in family.iter().filter(|o| o.file != spec.file && !makes(&o.diagram, s, &spec.file)) {
+        for v in &other.versions {
+            let level = VERSIONS.iter().find(|x| x.0 == v).unwrap().1;
+            if levels.contains(&level) {
+                continue;
+            }
+            let c = complaints(&parse(&program(spec, &text, None), level));
+            out.push((format!("{level} flagged"), !c.is_empty(), format!("not in {}; {}", other.file, c.join("; "))));
+        }
+    }
+    // FLAG reports what goes through a box with none of its icons.
+    for (flag, has) in FLAGS {
+        let expected = boxes.iter().any(|b| !b.iter().any(|i| has.contains(&i.as_str())));
+        let source = program(spec, &text, Some(flag));
+        let r = parse(&source, "MF");
+        // What FLAG says of the rest of the program, as of the names which `also` declares, is
+        // not of the diagram.
+        let lines = lines_of(&source, &spec.template.replace("{}", &text));
+        let c: Vec<String> = complaints(&r).into_iter().filter(|m| line_of(m).is_none_or(|l| lines.contains(&l))).collect();
+        let what = if expected { "flagged" } else { "not flagged" };
+        out.push((format!("FLAG\"{flag}\" {what}"), r.valid && c.is_empty() != expected, c.join("; ")));
+    }
+    out
+}
+
+#[test]
+fn diagrams_of_micro_focus() {
+    let specs = specs();
+    let mut families: BTreeMap<&str, Vec<&Spec>> = BTreeMap::new();
+    for s in &specs {
+        families.entry(&s.family).or_default().push(s);
+    }
+    let mut failures = Vec::new();
+    let mut count = 0;
+    for spec in &specs {
+        let family = &families[spec.family.as_str()];
+        let mut known_used = vec![false; spec.known.len()];
+        for s in sentences(&spec.diagram, &spec.file) {
+            count += 1;
+            let text = s.text();
+            // A sentence which the rules of the page do not allow: each level reports it.
+            if let Some(k) = spec.known.iter().position(|k| k.sentence == text && k.what == "refused") {
+                known_used[k] = true;
+                for level in levels(spec) {
+                    if complaints(&parse(&program(spec, &text, None), level)).is_empty() {
+                        failures.push(format!("{} ({}): `{text}`: {level} takes it, which `known:` says is refused", spec.file, spec.id));
+                    }
+                }
+                continue;
+            }
+            for (what, ok, said) in outcomes(spec, &s, family) {
+                let known = spec.known.iter().position(|k| k.sentence == text && k.what == what);
+                match (ok, known) {
+                    (true, None) => {}
+                    (false, Some(k)) => known_used[k] = true,
+                    (false, None) => failures.push(format!("{} ({}): `{text}`: not {what}: {said}", spec.file, spec.id)),
+                    (true, Some(_)) => failures.push(format!("{} ({}): `{text}`: {what} now, which `known:` says it is not", spec.file, spec.id)),
+                }
+            }
+        }
+        for (k, used) in spec.known.iter().zip(known_used) {
+            if !used && !failures.iter().any(|f| f.contains(&format!("`{}`", k.sentence))) {
+                failures.push(format!("{}: `known: {} | {}` is made by no sentence", spec.file, k.sentence, k.what));
+            }
+        }
+    }
+    let transcribed = families.len();
+    println!(
+        "diagrams of Micro Focus transcribed: {transcribed}/{ALL_DIAGRAMS} ({:.1}%), {} specs, {count} sentences",
+        transcribed as f64 * 100.0 / ALL_DIAGRAMS as f64,
+        specs.len()
+    );
+    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
+}
+
+#[test]
+fn sentences_cover_each_part() {
+    let spec = |d: &str| {
+        let t = lex(d, "t");
+        let mut at = 0;
+        alternatives(&t, &mut at, "t")
+    };
+    let texts = |d: &str| sentences(&spec(d), "t").iter().map(Sentence::text).collect::<Vec<_>>();
+    assert_eq!(texts("[ IS ] EXTERNAL [ { <ISO2002 MF: AS> | <MF: BY> } literal-1 ]"), [
+        "EXTERNAL",
+        "IS EXTERNAL",
+        "EXTERNAL AS \"LIT1\"",
+        "EXTERNAL BY \"LIT1\"",
+    ]);
+    assert_eq!(texts("A { B | C } ..."), ["A B", "A C", "A B C"]);
+    assert_eq!(texts("{| A | B |}"), ["A", "B", "A B", "B A"]);
+    let boxes = sentences(&spec("A [ <OSVS VSC2: B> ]"), "t");
+    assert_eq!(boxes[1].boxes, [vec!["OSVS".to_string(), "VSC2".to_string()]]);
+    let d = spec("A [ B ] C ...");
+    for (words, made) in [("A C", true), ("A B C C", true), ("A B", false), ("C", false)] {
+        let s = Sentence { words: words.split(' ').map(String::from).collect(), boxes: vec![] };
+        assert_eq!(makes(&d, &s, "t"), made, "{words}");
+    }
+}

@@ -1,0 +1,11 @@
+id: HRLHLHPDF415IMG
+page: HRLHLHPDF40R VALUE 句, format 2
+versions: 5.0-11.0
+place: working-storage
+template: 01 X1 PIC X(4).
+template: 88 CN1 {}.
+known: VALUE "LIT2" WHEN SET TO FALSE "LIT4" | FLAG"ENTCOBOL" flagged | GUID-EF1A710F, the skeleton of the entry of a condition-name, boxes WHEN SET TO FALSE MF ENT ISO2002
+known: VALUE "LIT2" WHEN SET TO FALSE IS "LIT4" | FLAG"ENTCOBOL" flagged | the same
+---
+{ VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
+  <ISO2002 MF: [ WHEN SET TO FALSE [ IS ] literal-4 ]>

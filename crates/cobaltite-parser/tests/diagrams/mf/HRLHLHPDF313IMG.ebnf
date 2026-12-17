@@ -1,0 +1,7 @@
+id: HRLHLHPDF313IMG
+page: HRLHLHPDF406 CODE-SET 句
+versions: 5.0-11.0
+place: file-description
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+---
+CODE-SET [ IS ] alphabet-name <MF: [ FOR { identifier-1 } ... ]>
