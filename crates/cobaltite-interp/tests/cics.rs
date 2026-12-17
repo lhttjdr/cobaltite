@@ -289,6 +289,41 @@ fn storage_of_the_task() {
     check_all("[cics]", &none, "FF000000\n");
 }
 
+/// ADDRESS CWA, TCTUA and TWA ("ADDRESS" of the API reference), which Enterprise Developer
+/// 11.0 fully supports (HRRHCAPIAA04). The CWA has CWALENG bytes, "initially set to binary zeros"
+/// (WRKAREA of the system initialization parameters), and is there as long as CICS is; the TWA
+/// has TWALENG bytes, "initialized to binary zeroes" for each task ("Transaction work area
+/// (TWA)", dfhp3_concepts_twa); what the TCTUA has comes from `tctua`, as no page says it.
+/// What does not exist is "the null value, X'FF000000'".
+#[test]
+fn cwa_tctua_and_twa() {
+    let data = "01 P1 POINTER. 01 P2 POINTER. 01 N2 REDEFINES P2 PIC X(4). 01 P3 POINTER. 01 P4 POINTER.";
+    let linkage = "01 CW PIC X(4).\n01 TU PIC X(3).\n01 TW PIC X(2).";
+    let main = program("P", data, linkage,
+        "CICS{ADDRESS CWA(P1) TCTUA(P2) TWA(P3)}. SET ADDRESS OF CW TO P1. SET ADDRESS OF TU TO P2. SET ADDRESS OF TW TO P3.
+         DISPLAY FUNCTION HEX-OF(CW) TU FUNCTION HEX-OF(TW). MOVE 'cwa1' TO CW. MOVE 'tw' TO TW.
+         CICS{ADDRESS CWA(P4)}. IF P4 = P1 DISPLAY 'same'. CICS{START TRANSID('CU12')}. CICS{RETURN}.");
+    let started = program("T", data, linkage,
+        "CICS{ADDRESS CWA(P1) TCTUA(P2) TWA(P3)}. SET ADDRESS OF CW TO P1. SET ADDRESS OF TW TO P3.
+         DISPLAY CW FUNCTION HEX-OF(TW) FUNCTION HEX-OF(N2). CICS{RETURN}.");
+    let toml = "[cics]\ntctua = 'abc'\n[cics.assign]\nCWALENG = 4\nTWALENG = 2\n[cics.transactions]\nCU12 = 'T'";
+    check_all(toml, &format!("{main}END PROGRAM P.\n{started}END PROGRAM T.\n"),
+        "00000000abc0000\nsame\nEXEC CICS START TRANSID('CU12')\ncwa10000FF000000\n");
+    let none = program("P", data, "", "CICS{ADDRESS CWA(P2)}. DISPLAY FUNCTION HEX-OF(N2). CICS{ADDRESS TCTUA(P2)}. DISPLAY FUNCTION HEX-OF(N2).");
+    check_all("[cics.assign]\nCWALENG = 0\nTCTUALENG = 0", &none, "FF000000\nFF000000\n");
+    let fails = |toml: &str, procedure: &str, expected: &str| {
+        let error = outcome(toml, &program("P", data, "", procedure)).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("[cics]", "CICS{ADDRESS TWA(P1)}.", "needs TWALENG in `cics.assign`");
+    fails("[cics]", "CICS{ADDRESS TCTUA(P1)}.", "needs `cics.tctua`, as the pages of CICS do not say what the TCTUA has at first");
+    fails("[cics]\ntctua = 'abc'\n[cics.assign]\nTCTUALENG = 2", "CICS{ADDRESS TCTUA(P1)}.", "TCTUALENG in `cics.assign` is not the length of `cics.tctua`");
+    let with_terminal = program("P", data, "", "CICS{START TRANSID('CU12') TERMID('T1')}. CICS{RETURN}.");
+    let t = program("T", data, "", "CICS{ADDRESS TCTUA(P1)}. CICS{RETURN}.");
+    let error = outcome("[cics]\ntctua = 'abc'\n[cics.transactions]\nCU12 = 'T'", &format!("{with_terminal}END PROGRAM P.\n{t}END PROGRAM T.\n")).1.unwrap_err();
+    assert!(error.contains("in a task which START started with TERMID"), "{error}");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
@@ -461,7 +496,7 @@ fn refusals() {
     refused("CICS{GETMAIN SET(R) LENGTH(5)}.", "R has to be a pointer to data, or ADDRESS OF a record");
     refused("CICS{GETMAIN SET(ADDRESS OF A) FLENGTH(5)}.", "the address of A cannot be set");
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
-    refused("CICS{ADDRESS CWA(R)}.", "not supported: the option CWA of EXEC CICS ADDRESS");
+    refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
     refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");

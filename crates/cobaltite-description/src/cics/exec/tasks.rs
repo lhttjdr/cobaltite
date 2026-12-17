@@ -10,7 +10,7 @@
 use cobaltite_runtime::cics::{Command, EIB_SIZE};
 
 use super::eib::NOT_KNOWN;
-use super::{has, raised, wrong, Containers, Done, Executes, Passed, Store, Times};
+use super::{has, raised, wrong, Containers, Done, Executes, Passed, Storage, Store, Times};
 use crate::cics::Retrieve;
 use crate::executing::Problem;
 
@@ -69,6 +69,11 @@ impl Starts {
     }
 
     /// Whether the current task is one which START started.
+    /// Whether the current task, which START started, has a terminal.
+    pub fn has_terminal(&self) -> bool {
+        self.task.as_ref().is_some_and(|t| t.has_terminal)
+    }
+
     pub fn is_started(&self) -> bool {
         self.task.is_some()
     }
@@ -170,6 +175,7 @@ pub trait Tasks: Executes {
         let pending = &self.state().starts.pending;
         let i = (0..pending.len()).min_by_key(|&i| (pending[i].due, pending[i].order)).expect("there is one");
         let s = self.state_mut().starts.pending.remove(i);
+        self.areas_end();
         let delayed = self.delayed();
         if s.due > delayed {
             self.delay(s.due - delayed);

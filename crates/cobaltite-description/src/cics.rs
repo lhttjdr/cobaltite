@@ -19,6 +19,8 @@ pub struct Cics {
     pub key: Option<Key>,
     pub cursor: Option<i32>,
     pub commarea: Option<Commarea>,
+    /// What the TCTUA has at first.
+    pub tctua: Option<Vec<u8>>,
     pub files: Vec<DataSet>,
     /// All queues which there are.
     pub temporary: Option<Vec<Queue>>,
@@ -113,6 +115,7 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
             "aid" => out.key = Some(attention(key, item)?),
             "cursor" => out.cursor = Some(integer(key, item)?),
             "commarea" => out.commarea = Some(commarea(table(key, item)?, item)?),
+            "tctua" => out.tctua = Some(characters_of(key, item)?),
             "files" => out.files = tables(key, item)?.into_iter().map(data_set).collect::<Read<_>>()?,
             "ts" => out.temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16)).collect::<Read<_>>()?),
             "td" => out.transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4)).collect::<Read<_>>()?,

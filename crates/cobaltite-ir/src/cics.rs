@@ -82,8 +82,10 @@ macro_rules! form {
 
 const COMMANDS: &[Form] = &[
     form!(["ABEND"], Abend, [0x0e, 0x0c], [("ABCODE", Named(4)), ("CANCEL", Bare), ("NODUMP", Bare)], []),
-    // Not ACEE, CWA, TCTUA and TWA, which nothing here describes.
-    form!(["ADDRESS"], Address, [0x02, 0x02], [("COMMAREA", Pointer), ("EIB", Pointer)], []),
+    // Not ACEE, which is of RACF.
+    form!(["ADDRESS"], Address, [0x02, 0x02], [
+        ("COMMAREA", Pointer), ("CWA", Pointer), ("EIB", Pointer), ("TCTUA", Pointer), ("TWA", Pointer),
+    ], []),
     form!(["ASKTIME"], AskTime, [0x10, 0x02], [("ABSTIME", Out)], []),
     form!(["ASSIGN"], Assign, [0x02, 0x08], [
         ("ABCODE", Out), ("ABDUMP", Out), ("ABPROGRAM", Out), ("APPLID", Out), ("CWALENG", Out), ("FACILITY", Out),

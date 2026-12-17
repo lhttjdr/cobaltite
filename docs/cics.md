@@ -49,7 +49,8 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
 | `retrieve` | what each `RETRIEVE` of the first task gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
 | `transactions` | the program of each transaction which `START` starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
-| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"` |
+| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
+| `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -93,7 +94,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
-| `ADDRESS` | ✔ `COMMAREA` and `EIB`, not `ACEE`, `CWA`, `TCTUA` and `TWA` |
+| `ADDRESS` | ✔ not `ACEE` |
 | `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: not `FROMCCSID`, `FROMCODEPAGE`, `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `CCSID` and `PREPEND` |
 | `CANCEL`, `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
@@ -136,6 +137,12 @@ refuses `EXEC CICS`.
   rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
   for which there might not be room is refused, as the limits of the storage of CICS are not known, and so is
   `FREEMAIN` of storage which was given back already.
+- `ADDRESS CWA` gives `CWALENG` bytes of `assign`, which are zeros at first ("initially set to binary zeros", `WRKAREA` of
+  the system initialization parameters) and are kept from one task to the next, as the CWA is there as long as CICS is.
+  `ADDRESS TWA` gives `TWALENG` bytes, which are zeros for each task ("initialized to binary zeroes", "Transaction work
+  area (TWA)"). `ADDRESS TCTUA` gives `tctua` of the description, as no page of CICS says what the TCTUA has at first; a
+  task which `START` started without `TERMID` has none, and with `TERMID` it is refused, as the description only has
+  that of the first task. A length of 0 gives "the null value, X'FF000000'" of the API reference.
 - `RESP2` is what the API reference has for the condition.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
@@ -167,7 +174,7 @@ What this means for the commands of Cobaltite:
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
   `TOKEN`, `SET`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
-  conversion of containers, `ADDRESS ACEE`, `CWA`, `TCTUA` and `TWA`, and the options of `ASSIGN` for the screen; and
+  conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 48 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are

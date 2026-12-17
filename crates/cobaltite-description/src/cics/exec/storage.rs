@@ -91,7 +91,110 @@ pub trait Storage: Executes {
             let address = self.eib_address()?;
             self.put_pointer(p, address)?;
         }
+        for name in ["CWA", "TCTUA", "TWA"] {
+            if let Some(Value::Target(p)) = option(c, name) {
+                let address = self.area_address(c, name)?;
+                self.put_pointer(p, address)?;
+            }
+        }
         Ok(())
+    }
+
+    /// Where the CWA, the TCTUA or the TWA is, "the null value" if there is none. The task
+    /// gets it when it first asks for it.
+    fn area_address(&mut self, c: &Command<Self::Parts>, name: &str) -> Done<u64> {
+        if let Some((_, address, _)) = *self.state_mut().areas.of(name) {
+            return Ok(address);
+        }
+        let first = match name {
+            // "initially set to binary zeros" (WRKAREA of the system initialization parameters),
+            // and it is there as long as CICS is.
+            "CWA" => match self.state().areas.kept_cwa.clone() {
+                Some(kept) => kept,
+                None => vec![0; self.described_length(c, "CWALENG")?],
+            },
+            // "initialized to binary zeroes" ("Transaction work area (TWA)").
+            "TWA" => vec![0; self.described_length(c, "TWALENG")?],
+            _ => self.first_tctua(c)?,
+        };
+        if first.is_empty() {
+            // "If a CWA does not exist", and so on.
+            return Ok(NOTHING);
+        }
+        let Some((at, address)) = self.get_storage(first.len() as u128) else {
+            return wrong(format!("not supported: {}, as it is not known whether there is room for {} bytes", c.text, first.len()));
+        };
+        self.bytes_mut(at, first.len()).copy_from_slice(&first);
+        *self.state_mut().areas.of(name) = Some((at.into(), address, first.len()));
+        Ok(address)
+    }
+
+    /// What the TCTUA has: `tctua` of the description, as the pages of CICS do not say what it
+    /// has at first. That of the terminal of the task, which one which START started has only
+    /// with TERMID.
+    fn first_tctua(&mut self, c: &Command<Self::Parts>) -> Done<Vec<u8>> {
+        if self.state().starts.is_started() {
+            if !self.state().starts.has_terminal() {
+                return Ok(Vec::new());
+            }
+            return wrong(format!("not supported: {} in a task which START started with TERMID, as the description has only the TCTUA of the first task", c.text));
+        }
+        let described = self.description().and_then(|d| d.cics.as_ref()).and_then(|x| x.tctua.clone());
+        let length = self.description().and_then(|d| d.cics.as_ref()).and_then(|x| x.assigns.get("TCTUALENG")).is_some();
+        match described {
+            Some(bytes) if length && self.described_length(c, "TCTUALENG")? != bytes.len() => {
+                wrong(format!("TCTUALENG in `cics.assign` is not the length of `cics.tctua`: {}", c.text))
+            }
+            Some(bytes) => Ok(bytes),
+            None if length && self.described_length(c, "TCTUALENG")? == 0 => Ok(Vec::new()),
+            None => wrong(format!(
+                "the description of the input needs `cics.tctua`, as the pages of CICS do not say what the TCTUA has at first: {}",
+                c.text
+            )),
+        }
+    }
+
+    /// A length of `cics.assign`.
+    fn described_length(&self, c: &Command<Self::Parts>, name: &str) -> Done<usize> {
+        let value = self.description().and_then(|d| d.cics.as_ref()).and_then(|x| x.assigns.get(name));
+        match value {
+            Some(crate::Value::Number(n)) => match n.to_integer().and_then(|n| usize::try_from(n).ok()) {
+                Some(n) => Ok(n),
+                None => wrong(format!("{name} in `cics.assign` must be a length")),
+            },
+            Some(_) => wrong(format!("{name} in `cics.assign` must be a number")),
+            None => wrong(format!("the description of the input needs {name} in `cics.assign`: {}", c.text)),
+        }
+    }
+
+    /// The task ends: what the CWA has is kept for the next one.
+    fn areas_end(&mut self) {
+        if let Some((at, _, length)) = self.state().areas.cwa {
+            let kept = self.bytes(Self::At::from(at), length).to_vec();
+            self.state_mut().areas.kept_cwa = Some(kept);
+        }
+        let areas = &mut self.state_mut().areas;
+        (areas.cwa, areas.tctua, areas.twa) = (None, None, None);
+    }
+}
+
+/// Where the CWA, the TCTUA and the TWA are in the current task, with their lengths.
+#[derive(Default)]
+pub struct Areas {
+    cwa: Option<(usize, u64, usize)>,
+    tctua: Option<(usize, u64, usize)>,
+    twa: Option<(usize, u64, usize)>,
+    /// What the CWA had when the task before ended.
+    kept_cwa: Option<Vec<u8>>,
+}
+
+impl Areas {
+    fn of(&mut self, name: &str) -> &mut Option<(usize, u64, usize)> {
+        match name {
+            "CWA" => &mut self.cwa,
+            "TCTUA" => &mut self.tctua,
+            _ => &mut self.twa,
+        }
     }
 }
 
