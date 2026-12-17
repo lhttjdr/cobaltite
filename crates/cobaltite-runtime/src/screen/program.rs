@@ -178,3 +178,118 @@ pub struct Window<P: Parts> {
     /// POP-UP AREA
     pub area: Option<P::Item>,
 }
+
+/// A word of the item of a CONTROL clause (HRLHLHPDF509), as [`control_words`] reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Control {
+    Bell,
+    Blink,
+    /// HIGHLIGHT (true) or LOWLIGHT (false).
+    Bright(bool),
+    Reverse,
+    Underline,
+    /// FOREGROUND-COLOR (true) or BACKGROUND-COLOR, and the colour, 0 to 15.
+    Colour(bool, usize),
+    AutoSkip,
+    Secure,
+    Full,
+    Required,
+    ZeroFill,
+    /// UPPER (true) or LOWER.
+    Upper(bool),
+    Prompt,
+    Blank(Blank),
+    Erase(Erase),
+    /// Words which change nothing here: UPDATE, RIGHT-JUSTIFY, JUSTIFY, JUST, TRAILING-SIGN and
+    /// TRAILING; PROMPT without a character is shown as a space, what is in the item is always
+    /// shown first, and the others are only for numbers in the free format.
+    Nothing,
+}
+
+/// Why the item of a CONTROL clause cannot be taken.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ControlProblem {
+    /// What is none of its words.
+    Wrong(String),
+    /// A word which is not supported, and why.
+    Unsupported(String),
+}
+
+/// The words of the item of a CONTROL clause, each with whether it is on (without `NO`): those
+/// of the clauses of the screen section and of ACCEPT which HRLHLHPDF509 names, and PROTECT. `=`
+/// is a space, and the colours can be given by name, BLACK to WHITE (HRLHLHPDF509). Spaces alone
+/// are no word.
+pub fn control_words(text: &str) -> Result<Vec<(bool, Control)>, ControlProblem> {
+    let text = text.replace('=', " ");
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let wrong = |w: &str| ControlProblem::Wrong(w.to_string());
+    let unsupported = |w: &str| ControlProblem::Unsupported(w.to_string());
+    let mut out = Vec::new();
+    let mut i = 0;
+    // The next word, if it is one of these.
+    let take = |i: &mut usize, these: &[&str]| -> Option<&str> {
+        let w = words.get(*i).copied().filter(|w| these.contains(w))?;
+        *i += 1;
+        Some(w)
+    };
+    while let Some(&first) = words.get(i) {
+        i += 1;
+        let on = first != "NO";
+        let w = match on {
+            true => first,
+            false => {
+                i += 1;
+                *words.get(i - 1).ok_or_else(|| wrong("NO at its end"))?
+            }
+        };
+        let control = match w {
+            "BELL" | "BEEP" => Control::Bell,
+            "BLINK" => Control::Blink,
+            "HIGHLIGHT" | "HIGH" => Control::Bright(true),
+            "LOWLIGHT" | "LOW" => Control::Bright(false),
+            "REVERSE-VIDEO" | "REVERSE" => Control::Reverse,
+            "UNDERLINE" => Control::Underline,
+            "FOREGROUND-COLOR" | "FOREGROUND-COLOUR" | "FCOLOR" | "BACKGROUND-COLOR" | "BACKGROUND-COLOUR" | "BCOLOR" => {
+                if !on {
+                    return Err(unsupported(&format!("NO {w}")));
+                }
+                take(&mut i, &["IS"]);
+                let value = words.get(i).copied().ok_or_else(|| wrong(&format!("{w} without a colour")))?;
+                i += 1;
+                const NAMES: [&str; 8] = ["BLACK", "BLUE", "GREEN", "CYAN", "RED", "MAGENTA", "BROWN", "WHITE"];
+                let n = match NAMES.iter().position(|c| *c == value) {
+                    Some(n) => n,
+                    None => value.parse().ok().filter(|n| *n <= 15).ok_or_else(|| wrong(&format!("{w} {value}")))?,
+                };
+                Control::Colour(w.starts_with('F'), n)
+            }
+            "AUTO" | "AUTO-SKIP" => Control::AutoSkip,
+            "SECURE" | "OFF" | "NO-ECHO" => Control::Secure,
+            "FULL" | "LENGTH-CHECK" => Control::Full,
+            "REQUIRED" | "EMPTY-CHECK" => Control::Required,
+            "ZERO-FILL" => Control::ZeroFill,
+            "UPPER" => Control::Upper(true),
+            "LOWER" => Control::Upper(false),
+            "PROMPT" if !on => Control::Prompt,
+            "BLANK" => match take(&mut i, &["LINE", "SCREEN"]) {
+                Some("LINE") => Control::Blank(Blank::Line),
+                Some(_) => Control::Blank(Blank::Screen),
+                None => return Err(unsupported("BLANK without LINE or SCREEN")),
+            },
+            "ERASE" => match take(&mut i, &["EOL", "EOS"]) {
+                Some("EOL") => Control::Erase(Erase::Line),
+                Some(_) => Control::Erase(Erase::Screen),
+                None => return Err(unsupported("ERASE without EOL or EOS")),
+            },
+            "PROMPT" | "UPDATE" | "RIGHT-JUSTIFY" | "JUSTIFY" | "JUST" | "TRAILING-SIGN" | "TRAILING" => Control::Nothing,
+            "PROTECT" | "GRID" | "LEFTLINE" | "OVERLINE" | "TAB" | "ECHO" => return Err(unsupported(w)),
+            // DIALECT"RM" adds these (GUID-728852C4), whose page does not tell what the windows
+            // are, and whose input conversion is that of ACCEPT of RM/COBOL (its Language
+            // Reference 12, p. 259), which the screen section does not do.
+            "WINDOW-CREATE" | "WINDOW-REMOVE" | "CONVERT" => return Err(unsupported(&format!("{w}, which DIALECT\"RM\" adds (GUID-728852C4)"))),
+            _ => return Err(wrong(w)),
+        };
+        out.push((on, control));
+    }
+    Ok(out)
+}
