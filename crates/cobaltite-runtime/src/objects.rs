@@ -883,6 +883,48 @@ pub fn dbcs_array_refused(name: &str, environment: Option<bool>) -> String {
     }
 }
 
+/// [MF] Whether bytes are single-byte characters in every code set of a double-byte environment:
+/// none of x"80" or more. The first bytes of double-byte characters, such as those of Shift-JIS or
+/// EUC in Japanese (cyswit, lhedbc01) and of the code sets of Chinese and Korean (gsfeat), are all
+/// x"80" or more, so such bytes are what they are in a single-byte environment.
+pub fn single_byte_in_any_code_set(bytes: &[u8]) -> bool {
+    bytes.iter().all(|&b| b < 0x80)
+}
+
+/// [MF] Whether a method of the class library which does one thing in a single-byte environment
+/// and another in a double-byte one, as the class library of Personal COBOL for Windows 1.1 does
+/// by its EXTERNAL item dbcsEnvironmentStatus (chararry.cbl, picx.cbl), is executed by the rule
+/// run.dbcs-environment, or why not. `what` names the method ("\"atPut\" of cobolpicx"), `asks`
+/// what the source does in a double-byte environment ("picx.cbl of Personal COBOL for Windows 1.1
+/// asks \"charLengthInBytes\" of DBCSCharacterArray"), `read` the bytes which that reads, and
+/// `whole` whether the method gives the whole work to DBCSCharacterArray there. With false, the
+/// single-byte way is executed; with true, it is refused, as DBCSCharacterArray is (see
+/// `dbcs_array_refused`); without the rule, it is executed only where the two give the same: the
+/// bytes read are single-byte in every code set (`single_byte_in_any_code_set`), and the method
+/// does not give the whole work to DBCSCharacterArray.
+pub fn dbcs_branch(environment: Option<bool>, what: &str, asks: &str, read: &[&[u8]], whole: bool) -> Result<(), String> {
+    match environment {
+        Some(false) => Ok(()),
+        Some(true) => Err(format!(
+            "not supported: {what} in a double-byte environment, as run.dbcs-environment is true: there {asks}, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"
+        )),
+        None if whole => Err(format!(
+            "not supported: {what}, as in a double-byte environment {asks}, which no page tells the result of, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        )),
+        None if read.iter().all(|r| single_byte_in_any_code_set(r)) => Ok(()),
+        None => Err(format!(
+            "not supported: {what} with a byte of x\"80\" or more, as in a double-byte environment {asks}, by which such a byte may begin a double-byte character, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        )),
+    }
+}
+
+/// [MF] `dbcs_branch` of the rule of the run for `what`, where in a double-byte environment
+/// `source` of the class library of Personal COBOL for Windows 1.1 asks DBCSCharacterArray `asks`
+/// of the bytes `read`.
+pub fn library_branch<O: Host + ?Sized>(h: &O, what: &str, source: &str, asks: &str, read: &[&[u8]]) -> Result<(), O::Error> {
+    dbcs_branch(h.dbcs_environment(), what, &format!("{source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray"), read, false).or_else(wrong)
+}
+
 /// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
 pub fn not_executed(method: &str, of: &str) -> String {
     let why = match method {
@@ -1768,6 +1810,9 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         if characters.is_empty() {
             return wrong(format!("not supported: \"asPicX\" of {which} of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more"));
         }
+        // "withValue" of cobolpicx sends "setValue" (intrnsic.cbl), which asks DBCSCharacterArray
+        // in a double-byte environment (picx.cbl, line 859).
+        library_branch(h, &format!("\"asPicX\" of {which}"), "\"setValue\" of picx.cbl", "isDBCSStringLengthValue", &[&characters])?;
         let t = Template { intrinsic: Intrinsic::PicX, size: characters.len() };
         let new = h.new_library(Library::Value(t, characters.clone()), false);
         h.give_object(name, Some(new))?;
@@ -1944,7 +1989,18 @@ pub fn object_of<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) ->
 /// "simply compares the object references" (17.2.1), of the NilObject (clnill06) and of
 /// CharacterArray (clchar0l). An "equal" or "hash" which a class has of its own is not
 /// executed from a collection.
-pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>) -> Result<bool, O::Error> {
+pub fn are_equal<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>) -> Result<bool, O::Error> {
+    are_equal_in(h, method, a, b, None)
+}
+
+/// [MF] Whether two elements of a collection are equal, as `are_equal`; `values`, the template
+/// of a collection "ofValues" other than a Dictionary, whose data collectn.cbl, valueset.cbl and
+/// dynarray.cbl of Personal COBOL for Windows 1.1 compare as they are, "if collectiontemplate
+/// equal to null" sending "equal" and else not. Intrinsic data are otherwise compared by the
+/// methods of their class: dictinry.cbl sends the template "equalbyLengthValue", and "equal" of
+/// an instance, of intrnsic.cbl, does too, which for cobolpicx asks DBCSCharacterArray in a
+/// double-byte environment (picx.cbl, line 123; see `dbcs_branch`), of the data of either.
+pub fn are_equal_in<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>, values: Option<Template>) -> Result<bool, O::Error> {
     // Intrinsic data of one template, of the same length and type: their bytes, which for
     // binary data of one length are equal exactly when the numbers are.
     let value = |o: Option<usize>| match o.map(|o| h.library(o)) {
@@ -1952,7 +2008,13 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
         _ => None,
     };
     match (value(a), value(b)) {
-        (Some((s, x)), Some((t, y))) if s == t => return Ok(x == y),
+        (Some((s, x)), Some((t, y))) if s == t => {
+            if s.intrinsic == Intrinsic::PicX && values.is_none() {
+                let what = format!("{method:?} of a collection, which compares cobolpicx data by \"equalbyLengthValue\",");
+                dbcs_branch(h.dbcs_environment(), &what, "picx.cbl of Personal COBOL for Windows 1.1 asks \"StringLengthInBytes\" of DBCSCharacterArray", &[x, y], false).or_else(wrong)?;
+            }
+            return Ok(x == y);
+        }
         (None, None) => {}
         _ => return wrong(format!("not supported: {method:?} of a collection, which compares intrinsic data with an object or with data of another template")),
     }
@@ -2726,7 +2788,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
     let count = |this: &H, m: &str, e: usize, all: &[usize]| -> Result<i32, H::Error> {
         let mut n = 0;
         for &o in all {
-            if are_equal(this, m, Some(o), Some(e))? {
+            if are_equal_in(this, m, Some(o), Some(e), values)? {
                 n += 1;
             }
         }
@@ -2766,7 +2828,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         let o = element_in(h, name, "a Bag", e, values)?;
         let mut found = None;
         for (i, &k) in elements.iter().enumerate() {
-            if are_equal(h, "remove", Some(k), Some(o))? {
+            if are_equal_in(h, "remove", Some(k), Some(o), values)? {
                 found = Some(i);
                 break;
             }
@@ -2854,21 +2916,22 @@ pub fn element_of<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argumen
     }
 }
 
-/// [MF] Where the first element equal to this one is, by "equal" (7.1).
-pub fn position_of<O: Objects + ?Sized>(h: &O, method: &str, all: &[usize], element: usize) -> Result<Option<usize>, O::Error> {
+/// [MF] Where the first element equal to this one is, by "equal" (7.1); `values` as of
+/// `are_equal_in`.
+pub fn position_of<O: Host + ?Sized>(h: &O, method: &str, all: &[usize], element: usize, values: Option<Template>) -> Result<Option<usize>, O::Error> {
     for (i, &k) in all.iter().enumerate() {
-        if are_equal(h, method, Some(k), Some(element))? {
+        if are_equal_in(h, method, Some(k), Some(element), values)? {
             return Ok(Some(i));
         }
     }
     Ok(None)
 }
 
-/// [MF] How many elements are equal to this one.
-pub fn count_of<O: Objects + ?Sized>(h: &O, method: &str, all: &[usize], element: usize) -> Result<i32, O::Error> {
+/// [MF] How many elements are equal to this one; `values` as of `are_equal_in`.
+pub fn count_of<O: Host + ?Sized>(h: &O, method: &str, all: &[usize], element: usize, values: Option<Template>) -> Result<i32, O::Error> {
     let mut n = 0;
     for &k in all {
-        if are_equal(h, method, Some(k), Some(element))? {
+        if are_equal_in(h, method, Some(k), Some(element), values)? {
             n += 1;
         }
     }
@@ -2930,7 +2993,7 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
     if identity && values.is_some() {
         return wrong(format!("not supported: {name:?} of {which} \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"));
     }
-    let same = |h: &H, a: usize, b: usize| -> Result<bool, H::Error> { if identity { Ok(a == b) } else { are_equal(h, name, Some(a), Some(b)) } };
+    let same = |h: &H, a: usize, b: usize| -> Result<bool, H::Error> { if identity { Ok(a == b) } else { are_equal_in(h, name, Some(a), Some(b), values) } };
     if is("firstIndexOf") || is("lastIndexOf") || is("firstIndexOfIdentity") {
         // "Return the index of the first occurrence of anElement between the index positions
         // fromIndex and toIndex. If anElement does not occur between these indices, then return
@@ -2981,7 +3044,7 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
         let mut found = 0;
         'at: for k in start - 1..(all.len() + 1).saturating_sub(sub.len()) {
             for (n, &s) in sub.iter().enumerate() {
-                if !are_equal(h, name, Some(all[k + n]), Some(s))? {
+                if !are_equal_in(h, name, Some(all[k + n]), Some(s), values)? {
                     continue 'at;
                 }
             }
@@ -3110,7 +3173,7 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
         let mut k = 0;
         'at: while k + sub.len() <= all.len() {
             for (n, &s) in sub.iter().enumerate() {
-                if !are_equal(h, name, Some(all[k + n]), Some(s))? {
+                if !are_equal_in(h, name, Some(all[k + n]), Some(s), values)? {
                     k += 1;
                     continue 'at;
                 }
@@ -3156,7 +3219,7 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
         let o = element_in(h, name, which, e, values)?;
         let mut made = Vec::new();
         for &k in &all {
-            if !are_equal(h, name, Some(k), Some(o))? {
+            if !are_equal_in(h, name, Some(k), Some(o), values)? {
                 made.push(Some(k));
             }
         }
@@ -3303,7 +3366,7 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
             }
             let mut members = Vec::new();
             {
-                let equal = equality(h, name, identity);
+                let equal = equality_in(h, name, identity, values);
                 for &e in &all {
                     added_to_set(&mut members, e, &equal)?;
                 }
@@ -3358,15 +3421,15 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
             Library::Array { .. } if !members.is_empty() => return raised("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends".into()),
             Library::Array { .. } => {}
             Library::Bag { elements, .. } | Library::Ordered { elements, .. } if is("addAll") => elements.extend(members),
-            Library::Set { elements, identity, .. } if is("addAll") => {
-                let equal = equality(h, name, *identity);
+            Library::Set { elements, identity, values: own, .. } if is("addAll") => {
+                let equal = equality_in(h, name, *identity, *own);
                 for m in members {
                     added_to_set(elements, m, &equal)?;
                 }
             }
             Library::Bag { elements, .. } | Library::Ordered { elements, .. } | Library::Set { elements, .. } => {
                 for m in members {
-                    let found = position_of(h, name, elements, m)?;
+                    let found = position_of(h, name, elements, m, values)?;
                     match (found, is_bag) {
                         (Some(i), _) => drop(elements.remove(i)),
                         (None, true) => return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c))),
@@ -3387,7 +3450,7 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         }
         let all = stored()?;
         let o = element_in(h, name, which, e, values)?;
-        let found = position_of(h, name, &all, o)?;
+        let found = position_of(h, name, &all, o, values)?;
         h.forget(o);
         h.give_word(name, found.map_or(0, |k| k as u32 + 1))?;
     } else if is("containsCharacters") {
@@ -3479,7 +3542,7 @@ fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str,
     let o = element_in(h, "replaceAll", which, e, values)?;
     let mut found = Vec::new();
     for k in range {
-        if are_equal(h, "replaceAll", Some(all[k]), Some(o))? {
+        if are_equal_in(h, "replaceAll", Some(all[k]), Some(o), values)? {
             found.push(k);
         }
     }
@@ -3554,7 +3617,7 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let all = stored(name, &elements)?;
         let o = element_in(h, name, "an Array", e, values)?;
-        let n = count_of(h, name, &all, o)?;
+        let n = count_of(h, name, &all, o, values)?;
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
@@ -3692,7 +3755,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         nothing_back(name)?;
         let o = element_in(h, name, which, e, values)?;
         let o2 = element_in(h, name, which, e2, values)?;
-        let Some(i) = position_of(h, name, &elements, o2)? else {
+        let Some(i) = position_of(h, name, &elements, o2, values)? else {
             return raised(format!("{the} does not contain {} for {name:?}", h.name_of(e2)));
         };
         h.forget(o2);
@@ -3703,7 +3766,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         // (cldyar03, cldyar07).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
-        let Some(i) = position_of(h, name, &elements, o)? else {
+        let Some(i) = position_of(h, name, &elements, o, values)? else {
             return raised(format!("{the} does not contain {} for {name:?}", h.name_of(e)));
         };
         h.forget(o);
@@ -3742,7 +3805,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
         nothing_back("remove")?;
         let o = element_in(h, "remove", which, e, values)?;
-        let Some(i) = position_of(h, "remove", &elements, o)? else {
+        let Some(i) = position_of(h, "remove", &elements, o, values)? else {
             return raised(format!("{the} does not contain {} for \"remove\"", h.name_of(e)));
         };
         h.forget(o);
@@ -3797,7 +3860,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         // this collection includes anElement" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
-        let n = count_of(h, name, &elements, o)?;
+        let n = count_of(h, name, &elements, o, values)?;
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
@@ -3876,7 +3939,12 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
 }
 
 /// [MF] How a collection compares elements: by "equal", or by object reference.
-pub fn equality<'s, O: Objects + ?Sized>(h: &'s O, method: &'s str, identity: bool) -> Box<Equality<'s>> {
+pub fn equality<'s, O: Host + ?Sized>(h: &'s O, method: &'s str, identity: bool) -> Box<Equality<'s>> {
+    equality_in(h, method, identity, None)
+}
+
+/// [MF] How a collection compares elements, as `equality`; `values` as of `are_equal_in`.
+pub fn equality_in<'s, O: Host + ?Sized>(h: &'s O, method: &'s str, identity: bool, values: Option<Template>) -> Box<Equality<'s>> {
     // Intrinsic data, which have no object references, by their bytes: "if key1 = key2"
     // (idictnry.cbl of Personal COBOL 1.1).
     let bytes = move |o: Option<usize>| match o.map(|o| h.library(o)) {
@@ -3888,7 +3956,7 @@ pub fn equality<'s, O: Objects + ?Sized>(h: &'s O, method: &'s str, identity: bo
             (Some(x), Some(y)) => Ok(x == y),
             _ => Ok(a == b),
         },
-        false => are_equal(h, method, a, b).map_err(O::error_text),
+        false => are_equal_in(h, method, a, b, values).map_err(O::error_text),
     })
 }
 
@@ -3963,7 +4031,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         nothing_back("add")?;
         let o = element_in(h, "add", which, e, values)?;
         let before = elements.len();
-        added_to_set(&mut elements, o, &equality(h, "add", identity))?;
+        added_to_set(&mut elements, o, &equality_in(h, "add", identity, values))?;
         if elements.len() == before {
             h.forget(o);
         }
@@ -3973,7 +4041,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         // (clvalu0b).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
-        let found = first_of(&elements, Some(o), &equality(h, name, identity))?.is_some();
+        let found = first_of(&elements, Some(o), &equality_in(h, name, identity, values))?.is_some();
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", found, "PIC 99 COMP-5")?;
@@ -3989,7 +4057,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
             return wrong(format!("not supported: \"remove\" of {which} with {} after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter", to));
         }
         let o = element_in(h, "remove", which, e, values)?;
-        let found = first_of(&elements, Some(o), &equality(h, "remove", identity))?;
+        let found = first_of(&elements, Some(o), &equality_in(h, "remove", identity, values))?;
         h.forget(o);
         match found {
             Some(i) => {
@@ -4035,7 +4103,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
             [] if is("copy") => elements.clone(),
             [other] if !is("copy") => {
                 let (members, by_reference) = members_for_set(h, name, which, other, values)?;
-                let equal = equality(h, name, identity);
+                let equal = equality_in(h, name, identity, values);
                 if is("concat") {
                     let mut made = elements.clone();
                     for m in members {
@@ -4141,6 +4209,12 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
                 from[..size].to_vec()
             }
         };
+        // "withValue" sends "setValue" to the new instance (intrnsic.cbl), and "withLengthValue"
+        // of cobolpicx "withValue" (picx.cbl, line 67), whose "setValue" asks DBCSCharacterArray
+        // in a double-byte environment (picx.cbl, line 859).
+        if template.intrinsic == Intrinsic::PicX && value.is_some() {
+            library_branch(h, &format!("{m:?} of cobolpicx"), "\"setValue\" of picx.cbl", "isDBCSStringLengthValue", &[&bytes])?;
+        }
         let made = h.new_library(Library::Value(Template { intrinsic: template.intrinsic, size }, bytes), false);
         return h.give_object(m, Some(made));
     } else if !is("newClass") {
@@ -4595,8 +4669,9 @@ pub fn instance_in<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) 
 /// clcmpxzz, clpicxzz), as they and the source of the class library of Personal COBOL for Windows
 /// 1.1 (1996), intrnsic.cbl, comp5.cbl, compx.cbl and picx.cbl, tell them where the pages are
 /// silent. That source runs them with "self" null, "if this method was invoked with an INVOKE
-/// AS", and then gives back data where it would give back an object (clpicx02). A run in a DBCS
-/// environment, where picx.cbl does otherwise, is not supported in any case.
+/// AS", and then gives back data where it would give back an object (clpicx02). Where picx.cbl
+/// does otherwise in a double-byte environment, the rule run.dbcs-environment tells whether the
+/// method is executed (see `dbcs_branch`).
 pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: Holder<'_, H::Arg>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let class = t.intrinsic.name();
     let is = |m: &str| name.eq_ignore_ascii_case(m);
@@ -4610,6 +4685,23 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
     };
     let is_little = h.is_little_endian();
     let is_picx = t.intrinsic == Intrinsic::PicX;
+    // Where picx.cbl of Personal COBOL for Windows 1.1 asks DBCSCharacterArray `asks` "if not
+    // isSBCSEnv", of the bytes `read`: the lengths of the "...byLengthValue" methods in
+    // characters, "StringLengthInBytes" (picx.cbl, lines 123, 192, 268 and 304, which "or equal"
+    // and "equal", "lessThan" and the others of intrnsic.cbl send), the character of "atPut",
+    // "charLengthInBytes" (line 451), and the value of "setValue", "isDBCSStringLengthValue" (line
+    // 859), which "withValue" and "withLengthValue" send (intrnsic.cbl, picx.cbl), by which the
+    // methods which make new cobolpicx data make it.
+    let picx_branch = |h: &H, m: &str, asks: &str, read: &[&[u8]]| -> Result<(), H::Error> {
+        match is_picx {
+            true => library_branch(h, &format!("{m:?} of cobolpicx"), if asks == "isDBCSStringLengthValue" { "\"setValue\" of picx.cbl" } else { "picx.cbl" }, asks, read),
+            false => Ok(()),
+        }
+    };
+    // A CharacterArray made of the bytes `read`, by "withLengthValue" of chararry.cbl, which sends
+    // "setValue", which asks DBCSCharacterArray "isDBCSStringLengthValue" (chararry.cbl, lines 64
+    // and 487).
+    let characters_branch = |h: &H, m: &str, read: &[u8]| library_branch(h, &format!("{m:?} of {class}"), "\"setValue\" of chararry.cbl", "isDBCSStringLengthValue", &[read]);
     // The data which the "...byLengthValue" methods compare with: "comparelength" bytes of
     // "comparevalue", of 1 to 8 bytes for numbers ("occurs 0 to maxsize", maxsize 8, of comp5.cbl
     // and compx.cbl, whose moves need at least one), and at least 1 for characters ("occurs 1 to
@@ -4702,6 +4794,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // clpicx0h, clpicx0k, clpicx0l; "or equal" by "lessThan..." and then "Equal..."
         // (intrnsic.cbl).
         let o = other(h, m)?;
+        picx_branch(h, m, "StringLengthInBytes", &[&o])?;
         let holds = holds(m, &o, wanted)?;
         h.give_boolean(m, holds, truth)
     } else if let Some((m, wanted)) = by_object.iter().find(|(m, _)| is(m)) {
@@ -4710,6 +4803,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // "...byLengthValue" method with the size and the value of the other instance.
         let (_, o) = instance_in(h, m, one(m)?)?;
         fits(m, o.len())?;
+        picx_branch(h, m, "StringLengthInBytes", &[&o])?;
         let holds = holds(m, &o, wanted)?;
         h.give_boolean(m, holds, "PIC 99 COMP-5")
     } else if is("equalsIgnoreCase") && is_picx {
@@ -4749,12 +4843,18 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         let (_, o) = instance_in(h, "concat", one("concat")?)?;
         let made = [bytes, &o[..]].concat();
         let size = made.len();
+        // Of an object, by "withLengthValue" (picx.cbl, line 712).
+        if let Holder::Object(_) = holder {
+            picx_branch(h, "concat", "isDBCSStringLengthValue", &[&made])?;
+        }
         give_held(h, "concat", made, Template { intrinsic: Intrinsic::PicX, size })
     } else if is("asSeparateLines") && is_picx {
         // "an ordered collection of cobolpicx's which represents each separate line" (clpicx04):
         // by picx.cbl, "ofReferences" of 5, with an instance for each part between line feeds which
         // is not empty, with INVOKE ... AS too.
         no_arguments("asSeparateLines")?;
+        // Each by "withLengthValue" (picx.cbl, lines 811 and 829).
+        picx_branch(h, "asSeparateLines", "isDBCSStringLengthValue", &[bytes])?;
         let elements = bytes
             .split(|&b| b == b'\n')
             .filter(|line| !line.is_empty())
@@ -4790,6 +4890,8 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // clcmpx04): an instance with INVOKE ... AS too (comp5.cbl, compx.cbl).
         no_arguments("asPicX")?;
         let digits = digits("asPicX")?;
+        // By "withLengthValue" of cobolpicx (comp5.cbl, line 326; compx.cbl, line 279).
+        library_branch(h, &format!("\"asPicX\" of {class}"), "\"setValue\" of picx.cbl", "isDBCSStringLengthValue", &[&digits])?;
         let size = digits.len();
         let made = h.new_library(Library::Value(Template { intrinsic: Intrinsic::PicX, size }, digits), false);
         h.give_object("asPicX", Some(made))
@@ -4798,6 +4900,8 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // the length from the value and gives false if the lengths differ; else it compares them in
         // upper case.
         let o = other(h, "equalsIgnoreCasebyLengthValue")?;
+        // picx.cbl makes it with "withValue" (line 165).
+        picx_branch(h, "equalsIgnoreCasebyLengthValue", "isDBCSStringLengthValue", &[&o])?;
         let up = |s: &[u8]| folded(s, true, "equalsIgnoreCasebyLengthValue", class);
         let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
         h.give_boolean("equalsIgnoreCasebyLengthValue", same, truth)
@@ -4834,6 +4938,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         if from.len() < t.size {
             return wrong(format!("\"setValue\" reads {} bytes, the size of the intrinsic, but {} has {}, so it would read past its end", t.size, h.name_of(value), from.len()));
         }
+        picx_branch(h, "setValue", "isDBCSStringLengthValue", &[&from[..t.size]])?;
         put_held(h, holder, t, &from[..t.size])
     } else if is("hash") {
         no_arguments("hash")?;
@@ -4872,6 +4977,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
                 nothing_back(h, "atPut")?;
                 let character = h.bytes_of(value)?;
                 let [c] = character[..] else { return wrong(format!("the method \"atPut\" takes a character in PIC X, but {} has {} bytes", h.name_of(value), character.len())) };
+                picx_branch(h, "atPut", "charLengthInBytes", &[&[c]])?;
                 let mut changed = bytes.to_vec();
                 changed[i] = c;
                 put_held(h, holder, t, &changed)
@@ -4901,6 +5007,11 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         } else {
             (folded(bytes, is("asUppercase"), name, class)?, t)
         };
+        // Of an object, a new one by "withValue" or "withLengthValue" (picx.cbl, lines 544, 755
+        // and 353); "asPicX" by "basicCopy" (line 378).
+        if matches!(holder, Holder::Object(_)) && !is("asPicX") {
+            picx_branch(h, name, "isDBCSStringLengthValue", &[&made])?;
+        }
         give_held(h, name, made, t)
     } else if is("asCharacterArray") || (is("description") && !is_picx) {
         // "Return an instance of a character array which has the same value as this cobolpicx"
@@ -4909,12 +5020,16 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // (clintr02).
         no_arguments(name)?;
         let characters = if is_picx { bytes.to_vec() } else { digits(name)? };
+        // By "withLengthValue" of CharacterArray (picx.cbl, line 774; comp5.cbl, line 368).
+        characters_branch(h, name, &characters)?;
         let made = h.new_library(Library::Characters(characters, Text::CharacterArray), false);
         h.give_object(name, Some(made))
     } else if is("description") {
         // That of cobolpicx is the "description" of a CharacterArray of its characters (clpicx0e,
         // picx.cbl): its characters between quotation marks (chararry.cbl).
         no_arguments(name)?;
+        // By "asCharacterArray" (picx.cbl, line 909).
+        characters_branch(h, name, bytes)?;
         let made = h.new_library(Library::Characters([&b"\""[..], bytes, b"\""].concat(), Text::CharacterArray), false);
         h.give_object(name, Some(made))
     } else if is("getAddress") {
