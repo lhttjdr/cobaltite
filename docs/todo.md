@@ -503,7 +503,7 @@ Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` a
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
 Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
-`crates/cobaltite-parser/tests/diagrams/`, all but those of the kind `no-rule` (compatibility.md). Open: the ✔ of the
+`crates/cobaltite-parser/tests/diagrams/`, all of them, those of strings at run time with `check:` (compatibility-notes.md). Open: the ✔ of the
 columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 

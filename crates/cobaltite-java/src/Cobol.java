@@ -1100,7 +1100,7 @@ final class Cobol {
             throw new IllegalArgumentException("'" + sign + "' cannot be a currency sign");
         }
         String currency = "(" + java.util.regex.Pattern.quote(sign) + ")?";
-        if (!text.matches(" *[+-]? *" + currency + " *([0-9]+(,+[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
+        if (!text.matches(" *[+-]? *" + currency + " *([0-9]+(,[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
             throw new NumberFormatException("'" + text + "' is not an amount");
         }
         return numval(text.replaceFirst(currency + " *([0-9.])", "$2").replace(",", ""));
