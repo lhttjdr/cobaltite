@@ -1656,9 +1656,22 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   optional" (clexpt06); the INVOKE then gets what the handler gives back and the program goes
   on after it (20.2.2, 8.3). The handler gets these parameters in the order of the class page.
   The tutorial gives the number first (8.3), and the framework chapter and the class page give
-  the object first (20.2.5, clexpt06). Refused: an exception with no handler, as the system
-  exception handler "displays the error number and message", and the message is in a message
-  file; a handler registered only for a class which the class of the object inherits from; a
+  the object first (20.2.5, clexpt06). Without a registered handler the system handler gets the
+  exception. `getSystemHandler` gives it back (clexpt04), and `setSystemHandler` sets another and
+  gives back the one before (clexpt09); until then it is a Callback for "DefaultHandler" of the
+  ExceptionManager, which is also called when the system handler is null, or when the handler
+  which would be called is "active", as exptnmgr.cbl of Personal COBOL for Windows 1.1 has it. That handler "displays the error number
+  and message, then terminates the application" (20.2.2), as "defaultHandler" of base.cbl of that
+  version does: a line with a space, "Exception: 18 not trapped by an instance of the class
+  guard." with the "description" of the object, `Description: "Cannot create instances of NIL" `
+  with the message of `errorMessage` if there is one, and "Hit enter to terminate program."; it
+  then reads a line and ends the run as STOP RUN does. For exception 23 it displays "23 not
+  trapped instance not created". Refused: from it, exception 24, for which it displays items
+  which base.cbl does not describe, numbers which `errorMessage` refuses, and exceptions of class
+  objects and of objects whose class has a "description" of its own; a system handler which is no
+  Callback, or is an entryCallback; once a program set a system handler of its own, an exception
+  of the class library, whose number no page gives; a handler registered only for a class which
+  the class of the object inherits from; a
   second `register` for one object; an entryCallback as the handler; handlers for objects of the
   class library, whose exceptions are still not handled. `errorMessage` gives back the message of
   an exception of the class library in a CharacterArray, as for a number below 10,000 "it looks in
@@ -1672,9 +1685,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   numbers below zero, which the pages do not tell of; `registermessagefile` and
   `registermessagestring`, as no page tells how a message file is read, nor which offset or number
   they give back (clexpt07, clexpt08), and the class library of Personal COBOL for Windows 1.1
-  does not have them; `setSystemHandler`, as the system handler also
-  gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
-  handler, not what object that is (clexpt04); and
+  does not have them; and
   MessageFileHandler (`MessageFileHandler is class "msgfh"`, clmsgf00), all ten methods: `getMessage`
   reads National Language files (clmsgf04), files .lng which mfmsg makes of a file .err (opfwex),
   whose format no page describes; without it a MessageFileHandler only holds names, which

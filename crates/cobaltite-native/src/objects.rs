@@ -62,6 +62,9 @@ pub(crate) struct Objects {
     /// The exception handlers which "register" of the ExceptionManager stored: the object and
     /// its Callback.
     handlers: Vec<(usize, usize)>,
+    /// The system exception handler which "setSystemHandler" set, as `system_handler` of the
+    /// interpreter.
+    system_handler: Option<Option<usize>>,
     /// Where the arguments are of the call which the runtime gave the program to do, see
     /// [`LEFT_CALL`].
     left: Vec<std::ops::Range<usize>>,

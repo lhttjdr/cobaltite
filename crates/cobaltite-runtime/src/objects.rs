@@ -327,8 +327,12 @@ pub fn wrong<T, E: From<String>>(text: String) -> Result<T, E> {
 }
 
 /// [MF] What a collection raises, which ends the run, as no exception handler is registered
-/// (20.2.6).
+/// (20.2.6). If the program set a system exception handler of its own, the exception goes to it,
+/// with a number of the class library which no page gives.
 pub fn raised<T, E: From<String>>(text: String) -> Result<T, E> {
+    if OWN_SYSTEM_HANDLER.with(|c| c.get()) {
+        return wrong(format!("not supported: {text}, so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives"));
+    }
     wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
 }
 
@@ -3184,9 +3188,77 @@ pub fn exception_manager_refusal(name: &str) -> String {
     let why = match name.to_ascii_lowercase().as_str() {
         "registermessagefile" => ", as no page tells how a message file is read, nor which offset it gives back (clexpt07), and the class library of Personal COBOL for Windows 1.1 does not have it",
         "registermessagestring" => ", as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it",
-        "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
-        "getsystemhandler" => ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)",
         _ => "",
     };
     format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}")
+}
+
+/// [MF] The message of the Callback which is the system exception handler until a program sets
+/// another one: the ExceptionManager does `invoke callback "new" using self messageselector
+/// returning systemhandler` with "DefaultHandler" in messageselector, and the same for
+/// backupsystemhandler, which it calls when the system handler is null or "active" (exptnmgr.cbl
+/// of the class library of Personal COBOL for Windows 1.1, 1996, older than Server Express 4.0
+/// SP2, whose pages tell only "Return the system handler" (clexpt04) and "Overrides the system
+/// handler and returns the previous system handler" (clexpt09)).
+pub const DEFAULT_HANDLER: &str = "DefaultHandler";
+
+/// [MF] A new Callback for the system exception handler of the class library: [`DEFAULT_HANDLER`]
+/// of the class object of the ExceptionManager.
+pub fn default_handler<H: Make>(h: &mut H) -> Result<usize, H::Error> {
+    let receiver = class_object(h, EXCEPTION_MANAGER)?;
+    Ok(h.new_library(Library::Callback { receiver, message: DEFAULT_HANDLER.to_string(), parameters: Vec::new() }, false))
+}
+
+/// [MF] Whether an object is a Callback for the system exception handler of the class library.
+pub fn is_default_handler<H: Objects>(h: &H, object: usize) -> bool {
+    match h.library(object) {
+        Some(Library::Callback { receiver, message, .. }) => message.eq_ignore_ascii_case(DEFAULT_HANDLER) && matches!(h.library(*receiver), Some(Library::Class(EXCEPTION_MANAGER))),
+        _ => false,
+    }
+}
+
+thread_local! {
+    /// Whether the program set a system exception handler of its own, see [`raised`].
+    static OWN_SYSTEM_HANDLER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// [MF] "setSystemHandler" set a system exception handler of the program's own (`true`), or one
+/// of the class library or null (`false`, as also at the start of a run), see [`raised`].
+pub fn set_own_system_handler(is_own: bool) {
+    OWN_SYSTEM_HANDLER.with(|c| c.set(is_own));
+}
+
+/// [MF] What the system exception handler of the class library displays for an exception, before
+/// it reads a line and ends the run as STOP RUN does, as "defaultHandler" of Base does it (base.cbl
+/// of the class library of Personal COBOL for Windows 1.1, 1996, older than Server Express 4.0
+/// SP2, whose pages tell only that it "displays the error number and message, then terminates
+/// the application" (20.2.2 of "OO Programming with Object COBOL")): `display spaces`, then
+/// "Exception: ", the number, " not trapped by ", the "description" of the object and ".", then
+/// `Description: "` with the message which "errorMessage" gives, without blanks at its ends, and
+/// `"` if there is one, then `display space` and "Hit enter to terminate program.". Of the
+/// exception 23 it displays "23 not trapped instance not created" in place of the number and
+/// what follows. `description` is the "description" of the object, or why it is not known.
+pub fn default_handler_text(id: i128, description: Result<String, String>) -> Result<String, String> {
+    let mut text = String::from(" \nException: ");
+    match id {
+        23 => text += "23 not trapped instance not created",
+        // `display adisplaymessage` and `display anerrormessage`, which are not in base.cbl.
+        24 => {
+            return Err("not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe".into());
+        }
+        0..=9999 => {
+            text += &format!("{id} not trapped by {}.\n", description?);
+            let message = usize::try_from(id - 1).ok().and_then(|i| OOCOBOL_MESSAGES.get(i)).map_or("", |m| m.trim_matches(' '));
+            if !message.is_empty() {
+                text += &format!("Description: \"{message}\"");
+            }
+        }
+        _ => {
+            return Err(format!(
+                "not supported: the exception {id} for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)"
+            ));
+        }
+    }
+    text += " \nHit enter to terminate program.\n";
+    Ok(text)
 }

@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use cobaltite_runtime::objects::{raised, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
+use cobaltite_runtime::objects::{default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
 
 use super::{Arg, Call, Given, BY_CONTENT, BY_VALUE, TO_CLASS};
 use crate::meta::UnitMeta;
@@ -212,6 +212,8 @@ impl Ctx {
     /// is executing.
     fn is_callback_active(&mut self, program: usize, receiver: Option<usize>, message: &str) -> Result<bool, String> {
         match receiver {
+            // The system exception handler of the class library ends the run.
+            Some(r) if self.objects.all[r].library.is_some() => Ok(false),
             Some(r) => {
                 let class = self.objects.all[r].class.expect("objects of Micro Focus have a class");
                 let Some(method) = self.method_named(&self.hierarchy_of(class)?, self.objects.all[r].is_class, message)? else { return Ok(false) };
@@ -237,6 +239,22 @@ impl Ctx {
         }
         if receiver.is_none() && arguments.len() > 3 {
             return wrong(format!("not supported: \"invoke\" of an entryCallback with {} parameters, as its page says that more than three raise an exception, but lists nine (clentr08)", arguments.len()));
+        }
+        if receiver.is_some_and(|r| self.objects.all[r].library.is_some()) {
+            // The Callback of the system exception handler of the class library, as the
+            // interpreter's `invoke_callback`.
+            let [anobject, number] = arguments else {
+                return wrong("\"invoke\" of the Callback of the system exception handler of the class library takes the object and the exception number".into());
+            };
+            if anobject.shape & SHAPE_OBJECT == 0 {
+                return wrong(format!("the system exception handler of the class library takes the object in an object reference, but {} is not one", self.text(anobject.name)));
+            }
+            if !(number.len == 4 && number.shape & SHAPE_WHOLE != 0) {
+                return wrong(format!("the system exception handler of the class library takes the exception number in PIC X(4) COMP-5, but {} is not described so", self.text(number.name)));
+            }
+            // SAFETY: the program gives where the item is and its size.
+            let object = unsafe { self.object_at(anobject.ptr, anobject.len, anobject.name) }?;
+            return self.default_handler(program, object, integer_of(number) as i128);
         }
         let mut parameters = stored;
         for a in arguments {
@@ -289,7 +307,7 @@ impl Ctx {
 
     /// A message to the ExceptionManager, which "stores and manages exception handlers"
     /// (clexpt00), as the interpreter's `to_exception_manager`: "register", "cancel",
-    /// "errorMessage" and "querymessagefile" are executed.
+    /// "errorMessage", "querymessagefile", "getSystemHandler" and "setSystemHandler" are executed.
     pub(super) fn to_exception_manager(&mut self, program: usize, arguments: &[Arg], name: &str, given: &Given) -> Done {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         if is("register") {
@@ -333,10 +351,83 @@ impl Ctx {
             cobaltite_runtime::objects::error_message(&mut Call { ctx: self, program, given }, arguments)?;
         } else if is("querymessagefile") {
             cobaltite_runtime::objects::query_message_file(&mut Call { ctx: self, program, given }, arguments)?;
+        } else if is("getSystemHandler") {
+            // "Return the system handler" (clexpt04).
+            if !arguments.is_empty() {
+                return wrong("the method \"getSystemHandler\" has no parameters, but INVOKE has USING".into());
+            }
+            let handler = self.system_handler_now()?;
+            Call { ctx: self, program, given }.give_object("getSystemHandler", handler)?;
+        } else if is("setSystemHandler") {
+            // "Overrides the system handler and returns the previous system handler" (clexpt09),
+            // as the interpreter's `to_exception_manager`.
+            let [new] = arguments else { return wrong("the method \"setSystemHandler\" has one parameter".into()) };
+            let name = self.text(new.name).to_string();
+            if new.shape & SHAPE_OBJECT == 0 {
+                return wrong(format!("the method \"setSystemHandler\" takes an object reference, but {name} is not one"));
+            }
+            // SAFETY: the program gives where the item is and its size.
+            let handler = match unsafe { self.object_at(new.ptr, new.len, new.name) }? {
+                Some(o) if self.objects.all[o].is_gone => return wrong(format!("{name} refers to an object which \"finalize\" destroyed")),
+                o => o,
+            };
+            let old = self.system_handler_now()?;
+            self.objects.system_handler = Some(handler);
+            set_own_system_handler(handler.is_some_and(|h| !is_default_handler(self, h)));
+            Call { ctx: self, program, given }.give_object("setSystemHandler", old)?;
         } else {
             return wrong(cobaltite_runtime::objects::exception_manager_refusal(name));
         }
         Ok(super::DONE)
+    }
+
+    /// The system exception handler, as the interpreter's `system_handler_now`.
+    fn system_handler_now(&mut self) -> Result<Option<usize>, String> {
+        if let Some(handler) = self.objects.system_handler {
+            return Ok(handler);
+        }
+        let handler = default_handler(self)?;
+        self.objects.system_handler = Some(Some(handler));
+        Ok(Some(handler))
+    }
+
+    /// The system exception handler of the class library, as the interpreter's
+    /// `default_handler`: it ends the run as STOP RUN does, with the RETURN-CODE of the program.
+    fn default_handler(&mut self, program: usize, object: Option<usize>, id: i128) -> Done {
+        let description = self.handler_description(object, id)?;
+        let text = default_handler_text(id, description)?;
+        let Some((of, at, size, kind)) = self.meta.programs[program].return_code else {
+            return wrong(format!("not supported: the system exception handler of the class library in {}, whose RETURN-CODE is not at a fixed place, which it ends the run with", self.meta.programs[program].name));
+        };
+        self.write_out(program, text.as_bytes());
+        if let Err(e) = self.out.flush() {
+            return wrong(e.to_string());
+        }
+        match self.input.read_until(b'\n', &mut Vec::new()) {
+            Ok(0) => return wrong("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into()),
+            Ok(_) => {}
+            Err(e) => return wrong(e.to_string()),
+        }
+        // SAFETY: the RETURN-CODE, in the memory of a program.
+        unsafe { crate::cbl_stop(self, kind, self.memories[of as usize].add(at as usize), size) }
+    }
+
+    /// The "description" of the object which the system exception handler of the class library
+    /// displays, or why it is not known, as the interpreter's `handler_description`.
+    fn handler_description(&mut self, object: Option<usize>, id: i128) -> Result<Result<String, String>, String> {
+        let refused = |what: String, why: &str| Ok(Err(format!("not supported: the exception {id} of {what} for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), {why}")));
+        let Some(o) = object else { return refused("null".into(), "which is the NilObject") };
+        if self.objects.all[o].library.is_some() {
+            return refused("an object of the class library".into(), "whose \"description\" no page tells");
+        }
+        let class = self.objects.all[o].class.expect("objects of Micro Focus have a class");
+        if self.objects.all[o].is_class {
+            return refused(self.object_for_people(o), "whose \"description\" no page tells");
+        }
+        if self.method_named(&self.hierarchy_of(class)?, false, "description")?.is_some() {
+            return refused(self.object_for_people(o), "which has a method of its own for it, which is not executed from there");
+        }
+        Ok(Ok(format!("an instance of the class {}", self.name_for_people("description", class))))
     }
 
     /// An object which an exception handler is registered for: one of a class written in
@@ -419,16 +510,26 @@ impl Ctx {
             addresses.push(self.passed_address(method, t)?);
         }
         let id = integer_of(number);
-        let Some(handler) = self.handler_for(object)? else {
-            return wrong(format!(
-                "not supported: the exception {id} of {}, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available",
-                self.object_for_people(object)
-            ));
+        // As the interpreter's `raise_exception`.
+        let handler = match self.handler_for(object)? {
+            Some(c) => Some(c),
+            None => self.objects.system_handler.flatten(),
         };
-        if self.objects.all[handler].is_gone {
+        if handler.is_some_and(|h| self.objects.all[h].is_gone) {
             return wrong(format!("the exception handler of {} is a Callback which \"finalize\" destroyed", self.object_for_people(object)));
         }
-        let Some(Library::Callback { receiver, message, parameters }) = self.objects.all[handler].library.clone() else { unreachable!("\"register\" takes only a Callback") };
+        let handler = match handler.map(|h| (h, self.objects.all[h].library.clone())) {
+            Some((h, _)) if is_default_handler(self, h) => None,
+            Some((_, Some(Library::Callback { receiver, message, .. }))) if self.is_callback_active(program, Some(receiver), &message)? => None,
+            Some((h, Some(Library::Callback { .. }))) => Some(h),
+            Some((_, Some(Library::EntryCallback { .. }))) => {
+                return wrong("not supported: an entryCallback as the system exception handler, as an exception handler is \"a CallBack pointing to a method\" (clexpt06)".into());
+            }
+            Some(_) => return wrong(format!("not supported: the exception {id} of {}, whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"", self.object_for_people(object))),
+            None => None,
+        };
+        let Some(handler) = handler else { return self.default_handler(program, Some(object), id as i128) };
+        let Some(Library::Callback { receiver, message, parameters }) = self.objects.all[handler].library.clone() else { unreachable!("it is a Callback") };
         let raising = match target {
             (TO_CLASS, _, _, c) => {
                 return wrong(format!("not supported: {method:?} to the class {} by its name, as its exception handler gets the object in an object reference, which there is none of", self.text(c)));
