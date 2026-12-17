@@ -510,6 +510,19 @@ impl Lowerer<'_> {
                 }
                 _ => (from.clone(), place),
             };
+            // With RM of Micro Focus characters go to a numeric item as to one which is alphanumeric and
+            // justified right, filled with spaces on the left (BKCGCGRMCIS002F002 of Visual COBOL 8.0,
+            // HRLHLHDRMF01U917). The pages show it for USAGE DISPLAY only.
+            let is_characters = matches!(&from, Operand::Text(_)) || matches!(&from, Operand::Item(p) if *p.kind == Kind::Text);
+            let place = match &*place.kind {
+                Kind::Number(_) if is_characters && self.program.settings.rm.is_some() => {
+                    if !crate::conditions::is_zoned(&place) {
+                        return error(&node, format!("not supported: moving characters to {} with RM, as it is not of USAGE DISPLAY", place.name));
+                    }
+                    Place { kind: Rc::new(Kind::RightText), ..place }
+                }
+                _ => place,
+            };
             check_move(&from, &place.name, &place.kind, &node)?;
             if place.kind.is_national() {
                 self.check_characters(&from, &node)?;
@@ -1506,6 +1519,11 @@ impl Lowerer<'_> {
     }
 
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // With RM it closes the files of the program, see `Program::exit_closes_files`.
+        let has_externals = (0..self.program.files.len()).any(|f| self.external_name(f).is_some());
+        if upper(s).starts_with("EXIT PROGRAM") && self.program.settings.rm == Some(false) && has_externals {
+            return error(s, "not supported: EXIT PROGRAM with RM in a program with EXTERNAL files, as the page does not tell whether it closes them");
+        }
         if let Some(phrase) = s.child_named("returningPhrase") {
             if !upper(s).starts_with("EXIT PROGRAM ") {
                 return unsupported(s);
