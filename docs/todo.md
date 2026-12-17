@@ -388,12 +388,17 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which these `DIALECT`s set too, report
-  what the manual boxes for other dialects (HRLHLHNOTN) through the terms `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2`
-  of the marks: in the identification division, the environment division, the data division with the screen
-  section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
-  modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
-  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
+- `FLAGSTD` with `FLAGAS"S"` or `"E"` is refused, as the grammars do not mark what the standard of 1985 puts in
+  each level of its modules, its optional modules and its obsolete elements. With marks taken from the standard
+  itself (the levels 1 and 2 of each module, the optional modules, the list of obsolete elements) it could flag
+  as the levels and modules of its string ask (HRCDRHCDIR3E). To be given out later.
+- (mf-rules) `FLAGCD` is a directive of Object COBOL 4.1 and Server Express 1.0 to 2.2 (cyadir), that is of `MF:1` to
+  `MF:12`, but it is refused as an unknown option in every version: the options of Micro Focus
+  (`crates/cobaltite-rules/src/options.rs`) do not know the level given by `--dialect MF:n`. There it would have no
+  effect, except with the severity `S` or `E` (or none, with `FLAGAS"S"` or `"E"`) and `FLAG`, which is to be
+  refused, as the page does not tell which settings conflict.
+- Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
+  scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
 - The other books of Micro Focus 11.0 with syntax which the compiler takes are fetched (`reference/README.md`;
   page lists, toc subtrees and the fetch script in `reference/micro-focus/other-books/`) and are to be compared,
   each by the session named:
