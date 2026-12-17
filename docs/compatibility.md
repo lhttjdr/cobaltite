@@ -713,14 +713,19 @@ of `lrpdf7.htm`). Levels 7 and 8 have the 42 of the 1989 Addendum, the other 11 
 (level 7, "MF(7)") supports them fully (README.DOC of its first disk, "Intrinsic Functions"), and the help of Microsoft
 COBOL 5.0, whose default is `MF "8"` (topic MF of cobol2.hlp), lists these 42 (topic "Intrinsic Functions" of
 cobol1.hlp). Below level 7 there are none: `FUNCTION` is a new reserved word "when using MF(7)" (CBL-CMPT.DOC of 4.5;
-`lrares.htm`). No book or release note of level 9 (COBOL 3.1, COBOL Workbench 3.1) was found, so its functions are not known and
-every one is refused; it has those of level 8 and maybe some of the 11 which level 10 adds. Searched on 2026-12-17: the
-books here (Server Express 4.0 SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX); the manuals on
-amc.rocketsoftware.co.jp and all of that site in the Wayback Machine (nothing older than Net Express 4.0 and Server
-Express 2.2); archive.org, where "Micro Focus COBOL for DOS, Windows and OS/2" (1993) can only be borrowed and its text
-is not given, and the other Micro Focus items are books of Personal COBOL, Object COBOL and Workbench; the disks of
-Microsoft COBOL 4.5 and 5.0 (archive.org); the help of Microsoft COBOL 5.0 (cobol1.hlp, cobol2.hlp, cobol3.hlp, as HTML on
-dos-help.soulsphere.org), which is level 8; bitsavers, which has no Micro Focus folder. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+`lrares.htm`). Level 9 (COBOL 3.1, COBOL Workbench 3.1) has the 42 too, as no book of its own was found: the Language Reference of
+Micro Focus COBOL which HP reprinted for MPE/iX 5.0 ("Copyright (c) 1978-1994 Micro Focus", BB243390047.15064 on
+3kranger.com, `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-*.htm`) is a book of level 10: it
+names MF(10), "additional features in Micro Focus COBOL Version 3.2" (page 81), and has `TYPEDEF` (page 33), which came
+with MF(10) at V3.2 (change notes of COBOL 4.0.5), and the DBCS and NCHAR items which came with V3.1. Its intrinsic
+functions are these 42 and no other (pages 47 to 49), and a level has no function which a later product of the same
+line does not have; the other 11 are refused at level 9. Level 10 has the 53 of Object COBOL 4.1, as a level has the
+functions of all its products. Searched before this book was found (2026-12-17): the books here (Server Express 4.0
+SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX, whose sections of V3.1 and V3.2 name no function and
+send to the Getting Started books of those versions); the manuals on amc.rocketsoftware.co.jp and all of that site in
+the Wayback Machine (nothing older than Net Express 4.0 and Server Express 2.2); archive.org, where "Micro Focus COBOL for
+DOS, Windows and OS/2" (1993) can only be borrowed and its text is not given; the disks of Microsoft COBOL 4.5 and 5.0;
+the help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8; bitsavers, which has no Micro Focus folder. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
