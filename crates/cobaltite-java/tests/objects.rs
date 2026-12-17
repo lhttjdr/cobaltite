@@ -645,6 +645,12 @@ fn working_storage_of_extensions() {
     check("oo-extension-data", fixture("oo-extension-data-mf"));
 }
 
+/// The methods of Base and Behavior whose pages tell all they do (clbase, clbeha).
+#[test]
+fn other_methods_of_base_and_behavior() {
+    check("oo-base-methods", fixture("oo-base-methods-mf"));
+}
+
 /// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).
 #[test]
 fn what_was_not_understood() {
@@ -656,6 +662,13 @@ fn what_was_not_understood() {
 #[test]
 fn working_storage_of_objects() {
     check("oo-shared-data", fixture("oo-shared-data-mf"));
+}
+
+/// With OOCTRL(+W) the WORKING-STORAGE of an object is its Object-Storage Section and that of a
+/// method its Local-Storage Section (cyadir of Server Express 1.0 to 4.0 SP2).
+#[test]
+fn working_storage_with_plus_w() {
+    check("oo-local-data", fixture("oo-local-data-mf"));
 }
 
 /// The PROCEDURE DIVISION of a class, once before its first message, that of the class it

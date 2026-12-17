@@ -2723,6 +2723,114 @@ final class Cobol {
                 "implements", "initializeClass", "initializeClassExtension", "isClass", "isimmediatesubclass",
                 "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance", "respondsTo", "superclass");
 
+        /** As `ANSWERING_FALSE` of the class library in cobaltite-runtime. */
+        private static final List<String> ANSWERING_FALSE = List.of(
+                "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu",
+                "isMenubar", "isMenuParent", "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow");
+
+        /** Why a method of Base or Behavior is not executed, as `not_executed` of the class library in cobaltite-runtime. */
+        private static String notExecuted(String method, String of) {
+            String why;
+            switch (method) {
+                case "className":
+                case "display":
+                    why = ", for a class object, as the class library reference does not tell what it gives";
+                    break;
+                case "description":
+                    why = ", as the class library reference does not tell what it gives for a class object";
+                    break;
+                case "implements":
+                    why = ", as the class library reference does not tell whether the methods which an instance inherits count";
+                    break;
+                case "addSpy":
+                case "addSpyCallback":
+                case "connect":
+                case "connectTo":
+                case "defineInSocket":
+                case "disconnectSignal":
+                case "duplicatesNotOK":
+                case "duplicatesOK":
+                case "getSignalHandlers":
+                case "isInputSignal":
+                case "isOutputSignal":
+                case "makeComponent":
+                case "removeSignalDependant":
+                case "removeSpy":
+                case "removeSpyCallback":
+                case "translateEventToSignal":
+                    why = ", a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet";
+                    break;
+                case "dispatchEvent":
+                case "doEvent":
+                case "setEvent":
+                case "translateEvent":
+                    why = ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed";
+                    break;
+                case "becomes":
+                    why = ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)";
+                    break;
+                case "CompatibilityError":
+                    why = ", as the page does not tell which error it raises (clbase09)";
+                    break;
+                case "copyContents":
+                    why = ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)";
+                    break;
+                case "containsCharacters":
+                case "containsDBCSCharacters":
+                    why = ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)";
+                    break;
+                case "deepCopy":
+                case "deepfinalize":
+                case "deepfinalizeWithDepth":
+                case "reallydeepfinalize":
+                    why = ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)";
+                    break;
+                case "malloc":
+                case "dealloc":
+                    why = ", as the page does not tell what the memory has in it at first (clbase1m, clbase0f)";
+                    break;
+                case "displayRecursion":
+                    why = ", as the page does not tell what \"the recursive message\" is (clbase0n)";
+                    break;
+                case "getTraceLevel":
+                case "setTraceLevel":
+                    why = ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)";
+                    break;
+                case "isDBCSEnvironment":
+                    why = ", as the page does not tell how the run-time system knows a DBCS environment (clbase14)";
+                    break;
+                case "registerBaseMessageFile":
+                    why = ", as the message file handler which it gives back is of a class which is not executed (clbase1u)";
+                    break;
+                case "size":
+                case "sizeInBytes":
+                    why = ", as the page does not tell how long an object handle is (clbase20, clbase21)";
+                    break;
+                case "allClasses":
+                case "allInstances":
+                case "allmethods":
+                case "immediatesubclasses":
+                    why = ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)";
+                    break;
+                case "getFileName":
+                    why = ", as the page does not tell of which class the object is which it gives back (clbeha08)";
+                    break;
+                case "GetNumberOfObjects":
+                    why = ", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)";
+                    break;
+                case "handlefromfilename":
+                case "handlefromfilenameAndClassName":
+                    why = ", as the page does not tell what it gives for a file which no class of the run has, nor whether it loads one (clbeha0a, clbeha0h)";
+                    break;
+                case "newIndexedInstance":
+                    why = ", as the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)";
+                    break;
+                default:
+                    why = "";
+            }
+            return "not supported: the method \"" + method + "\" of " + of + " of the class library" + why;
+        }
+
         private static RuntimeException fail(String text) {
             return new IllegalStateException(text);
         }
@@ -6696,26 +6804,86 @@ final class Cobol {
                     givesNothing(method, gives, given);
                     System.out.print("an instance of the class " + nameForPeople(method, kind));
                     return null;
+                // The methods which answer false, "isMetaClass", "doIdleProcessing", those which do nothing, "species",
+                // "baseClass", "superclass" and "isTypeOf", "isSubclass" and "isimmediatesubclass", as in the interpreter.
+                case "isMetaClass":
+                    noArguments(method, arguments);
+                    return giveBoolean(method, gives, given, isClass, "PIC 99 COMP-5");
+                case "doIdleProcessing":
+                    noArguments(method, arguments);
+                    return giveBoolean(method, gives, given, true, "PIC 99 COMP-5");
+                case "initializeClassExtension":
+                    if (!isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    givesNothing(method, gives, given);
+                    return null;
+                case "prepareToBeSaved":
+                case "readyForApplicationStart":
+                    noArguments(method, arguments);
+                    givesNothing(method, gives, given);
+                    return null;
+                case "species":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, classObject(kind));
+                case "baseClass":
+                    if (!isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, target);
+                case "superclass":
+                    if (!isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    if (kind.parent == null) {
+                        throw fail("not supported: \"superclass\" of " + kind.name + ", which inherits from Base, which is not a class written in COBOL");
+                    }
+                    return giveObject(method, gives, given, classObject(kind.parent));
+                case "isTypeOf":
+                case "isSubclass":
+                case "isimmediatesubclass": {
+                    if (isClass != !method.equals("isTypeOf")) {
+                        break;
+                    }
+                    if (arguments.length != 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    if (!arguments[0].isObject()) {
+                        throw fail("the method \"" + method + "\" takes a class, but " + arguments[0].name + " is not an object reference");
+                    }
+                    Instance asked = arguments[0].object == 0 ? null : all.get((int) arguments[0].object - 1);
+                    if (asked == null || !asked.isClass || asked.kind == null) {
+                        throw fail("not supported: \"" + method + "\" with " + arguments[0].name + ", which is not the class object of a class written in COBOL");
+                    }
+                    List<Kind> classes = hierarchy(kind);
+                    boolean is;
+                    switch (method) {
+                        case "isTypeOf":
+                            is = classes.contains(asked.kind);
+                            break;
+                        case "isSubclass":
+                            is = classes.subList(1, classes.size()).contains(asked.kind);
+                            break;
+                        default:
+                            is = kind.parent == asked.kind;
+                    }
+                    return giveBoolean(method, gives, given, is, "PIC 99 COMP-5");
+                }
                 default:
+                    if (ANSWERING_FALSE.contains(method)) {
+                        noArguments(method, arguments);
+                        return giveBoolean(method, gives, given, false, "PIC 99 COMP-5");
+                    }
                     break;
             }
             String of = isClass && OF_BEHAVIOR.contains(method) ? "Behavior" : "Base";
-            String why;
-            switch (method) {
-                case "className":
-                case "display":
-                    why = ", for a class object, as the class library reference does not tell what it gives";
-                    break;
-                case "description":
-                    why = ", as the class library reference does not tell what it gives for a class object";
-                    break;
-                case "implements":
-                    why = ", as the class library reference does not tell whether the methods which an instance inherits count";
-                    break;
-                default:
-                    why = "";
-            }
-            throw fail("not supported: the method \"" + method + "\" of " + of + " of the class library" + why);
+            throw fail(notExecuted(method, of));
         }
 
         private static Boolean giveBoolean(String method, int gives, String given, boolean value, String picture) {
