@@ -1836,8 +1836,6 @@ fn micro_focus_sequenced_collections() {
     for (statements, expected) in refusals {
         assert_eq!(mf_sequences(&format!("{}{statements}", values_of("D", "OrderedCollection", &[5, 7]))), expected, "{statements}");
     }
-    let sorted = format!("{}INVOKE D \"atAllPut\" USING E", values_of("D", "SortedCollection", &[3]));
-    assert_eq!(mf_sequences(&sorted), "not supported: the method \"atAllPut\" of a SortedCollection of the class library");
     let array = "MOVE 1 TO F\nINVOKE Array \"ofReferences\" USING F RETURNING D\nINVOKE D \"isat\" USING S F RETURNING R";
     assert_eq!(mf_sequences(array), "not supported: the method \"isat\" of an Array of the class library");
 }
@@ -2069,6 +2067,29 @@ fn micro_focus_conversions_of_collections() {
     for (statements, expected) in refusals {
         assert_eq!(mf_collections(&statements), expected, "{statements}");
     }
+}
+
+/// [MF] "atAllPut", "replaceAll" and "finalize" of a SortedCollection (clsrtd04, clsrtd09,
+/// clsrtd07), and RecursiveSet, "a private class" (clrcrs00). The own "add" and "remove" of
+/// Collection, which "Raise an exception as this should be implemented by a subclass" (clcoll01,
+/// clcoll0x), no collection here gets: each has its own.
+#[test]
+fn micro_focus_sorted_and_private_collections() {
+    let sorted = values_of("D", "SortedCollection", &[9, 5, 7]);
+    let all = format!("{sorted}MOVE 4 TO E\nINVOKE D \"atAllPut\" USING E\n{}INVOKE D \"finalize\" RETURNING S\nINVOKE D \"size\" RETURNING K", shown("D"));
+    assert_eq!(mf_collections(&all), format!("{}a method is invoked on D, which refers to an object which \"finalize\" destroyed", displayed(&[4, 4, 4])));
+    let replaced = format!("{sorted}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"replaceAll\" USING E K F G");
+    assert_eq!(
+        mf_collections(&replaced),
+        "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it"
+    );
+    let client = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    RecursiveSet IS CLASS \"recurset\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n\
+                  DISPLAY \"before\"\n    INVOKE RecursiveSet \"includes\" USING O RETURNING R\n    STOP RUN.\n";
+    assert_eq!(
+        outcome_in(&[client], Dialect::MicroFocus),
+        "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)"
+    );
 }
 
 #[test]

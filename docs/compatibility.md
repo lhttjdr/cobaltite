@@ -1563,6 +1563,15 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   collections, as collectn.cbl asks the template, of which no page tells it, `display` of
   elements other than CharacterArrays, ByteArrays and cobolpicx data, and
   `AsSeparatedString` of elements other than CharacterArrays or of an empty collection.
+- Of a SortedCollection `atAllPut` (clsrtd04), after which its elements are all equal, so in
+  order, and `finalize` (clsrtd07), which destroys it as that of the other collections does.
+  Refused: `replaceAll` of a SortedCollection (clsrtd09), as the page does not tell whether it
+  puts the new element where the sort method puts it, and RecursiveSet, "a private class which
+  is used by the class library to prevent recursive display of collections" (clrcrs00, clrcrs02
+  to clrcrs09), as here `display` of a collection displays no collection, and `getSet` gives
+  back a set of a class which no page tells. The own `add` and `remove` of Collection, which
+  "Raise an exception as this should be implemented by a subclass" (clcoll01, clcoll0x), no
+  collection gets, as each has its own.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends

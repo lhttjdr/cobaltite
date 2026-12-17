@@ -5443,6 +5443,9 @@ final class Cobol {
                 java.util.Collections.fill(elements, o);
                 return null;
             }
+            if (name.equalsIgnoreCase("replaceAll") && c.sorted != null) {
+                throw fail("not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it");
+            }
             if (name.equalsIgnoreCase("replaceAll")) {
                 givesNothing("replaceAll", gives, given);
                 replaceAll(arguments, which, the, elements, c.values);
@@ -7770,7 +7773,7 @@ final class Cobol {
                     "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith",
                     "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag", "asValueSet", "asIdentitySet",
                     "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display", "AsSeparatedString",
-                    "As0ASeparatedString", "atNoGC")) {
+                    "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll")) {
                 if (m.equalsIgnoreCase(name)) {
                     return toOrdered(object, c, name, gives, given, givenArea, arguments);
                 }

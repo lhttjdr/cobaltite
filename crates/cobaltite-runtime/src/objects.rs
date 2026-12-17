@@ -133,6 +133,8 @@ pub const CALLBACK: &str = "callback";
 pub const ENTRY_CALLBACK: &str = "entrycll";
 /// [MF] The file of ThreadedCallback: "ThreadedCallback is class "mcallbck"" (clmclb00).
 pub const THREADED_CALLBACK: &str = "mcallbck";
+/// [MF] The file of RecursiveSet: "RecursiveSet is class "recurset"" (clrcrs00).
+pub const RECURSIVE_SET: &str = "recurset";
 
 /// [MF] Why a class of the class library is not executed, if a page tells it: "The
 /// ThreadedCallback instance starts a new thread for each "invoke" message you send it"
@@ -143,6 +145,10 @@ pub fn refused_class(file: &str) -> Option<String> {
         // dbcspicx counts "the length in characters" (cldbpi0c) and indexes characters
         // (cldbpi02), which depend on which bytes are double-byte characters: picx.cbl of Personal
         // COBOL for Windows 1.1 turns data with them into dbcspicx only in a DBCS environment.
+        // "RecursiveSet is a private class which is used by the class library to prevent
+        // recursive display of collections" (clrcrs00); collectn.cbl of Personal COBOL 1.1 sends
+        // it "includes", "add" and "remove" in "display" (clrcrs02, clrcrs07, clrcrs09).
+        RECURSIVE_SET => r#"not supported: RecursiveSet, "a private class which is used by the class library to prevent recursive display of collections" (clrcrs00), as here "display" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and "getSet" gives back a set of a class which no page tells (clrcrs05)"#,
         DBCS_PICX => r#"not supported: dbcspicx, whose "size" is "the length in characters" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)"#,
         _ => return None,
     };
@@ -2178,7 +2184,7 @@ pub const ORDER_KEPT: &[&str] = &[
     "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize",
     "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
     "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display",
-    "AsSeparatedString", "As0ASeparatedString", "atNoGC",
+    "AsSeparatedString", "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll",
 ];
 
 /// [MF] The methods of a SequencedCollection which look for an element or a subcollection in
@@ -3070,7 +3076,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         h.finalize(object);
         h.give_object("finalize", None)?;
     } else if is("atAllPut") {
-        // "Place anElement at every indexable position of this SequencedCollection" (clseqn01):
+        // "Place anElement at every indexable position of this SequencedCollection" (clseqn01,
+        // and clsrtd04 of a SortedCollection, whose elements are then all equal, so in order):
         // those of its elements, as "at" has no others.
         let [e] = arguments else { return wrong("the method \"atAllPut\" has one parameter".into()) };
         nothing_back("atAllPut")?;
@@ -3079,6 +3086,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             h.forget(o);
         }
         elements.iter_mut().for_each(|x| *x = o);
+    } else if is("replaceAll") && sorted.is_some() {
+        return wrong("not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it".into());
     } else if is("replaceAll") {
         nothing_back("replaceAll")?;
         replace_all(h, arguments, which, the, &mut elements, values)?;

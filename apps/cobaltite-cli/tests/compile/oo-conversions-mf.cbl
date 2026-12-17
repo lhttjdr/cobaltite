@@ -8,7 +8,9 @@
       * (clcoll0t), "addAll" and "removeAll" (clcoll02, clcoll0y),
       * "capacity" (clcoll09), "display" (clcoll0i),
       * "AsSeparatedString" (clcoll06), "copy" of a Bag (clbagg04),
-      * "atNoGC" (cldyar05) and "grow" of an Array (clseqn0j). "remove"
+      * "atNoGC" (cldyar05), "grow" of an Array (clseqn0j), and
+      * "atAllPut" and "finalize" of a SortedCollection (clsrtd04,
+      * clsrtd07). "remove"
       * of an Array raises an exception (clseqn0v), which ends the
       * run.
        ENVIRONMENT DIVISION.
@@ -17,6 +19,7 @@
            CharacterArray IS CLASS "chararry"
            Array IS CLASS "array"
            OrderedCollection IS CLASS "ordrdcll"
+           SortedCollection IS CLASS "srtdclln"
            Bag IS CLASS "bag"
            COBOLComp5 IS CLASS "comp5".
        DATA DIVISION.
@@ -94,6 +97,16 @@
            INVOKE S "AsSeparatedString" USING C RETURNING B
            INVOKE B "display"
            DISPLAY " "
+           INVOKE SortedCollection "ofValues" USING COBOLComp5 N
+               RETURNING S
+           MOVE 9 TO E
+           INVOKE S "add" USING E
+           MOVE 3 TO E
+           INVOKE S "add" USING E
+           MOVE 4 TO E
+           INVOKE S "atAllPut" USING E
+           PERFORM SHOW-S
+           INVOKE S "finalize" RETURNING S
            INVOKE T "remove" USING E
            DISPLAY "not here"
            STOP RUN.

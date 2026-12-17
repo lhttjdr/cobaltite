@@ -290,6 +290,29 @@ fn threaded_callback_refused() {
     assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
 }
 
+/// RecursiveSet, "a private class which is used by the class library to prevent recursive display
+/// of collections" (clrcrs00).
+#[test]
+fn recursive_set_refused() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           RecursiveSet IS CLASS \"recurset\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O OBJECT REFERENCE.
+       01 R PIC 99 COMP-5.
+       PROCEDURE DIVISION.
+           INVOKE RecursiveSet \"includes\" USING O RETURNING R
+           STOP RUN.
+";
+    let errors = refused(source);
+    let why = "not supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00)";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+}
+
 /// Methods of the intrinsic classes with INVOKE ... AS (clintr00, clcmp500, clcmpx00, clpicx00,
 /// clpi3200, clpixt00), and where the pages are silent the class-library source of Personal COBOL
 /// for Windows 1.1 (intrnsic.cbl, comp5.cbl, compx.cbl, picx.cbl).
