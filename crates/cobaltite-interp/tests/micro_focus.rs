@@ -1303,7 +1303,8 @@ fn json_of_micro_focus() {
         at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
     }
     at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
-    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
+    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md;
+    // their byte order, UNICODE (HRCDRHCDIR8B), so changes nothing.
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
 }
 
@@ -1622,6 +1623,9 @@ fn size_of_return_code() {
     assert_eq!(execute("RTNCODESIZE\"2\""), "CUT\n");
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODESIZE\"4\""), "ALL\n");
     assert_eq!(execute("RTNCODESIZE\"2\" NOTRUNC"), "ALL\n");
+    // XOPEN sets RTNCODE-SIZE"4" at once (HRCDRHCDIR7E).
+    assert_eq!(execute("RTNCODESIZE\"2\" XOPEN"), "ALL\n");
+    assert_eq!(execute("XOPEN RTNCODESIZE\"2\""), "CUT\n");
     // RTNCODE-TYPE"COMP5" (GUID-A34A0AD2): COMP-5 holds what its 2 bytes do, before or after the size.
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODETYPE\"COMP5\""), "ALL\n");
     assert_eq!(execute("RTNCODE-TYPE\"COMP5\" RTNCODESIZE\"2\""), "ALL\n");
@@ -2216,4 +2220,27 @@ fn sequential_advancing() {
     let content = std::fs::read(&path).unwrap();
     let _ = std::fs::remove_file(&path);
     assert_eq!(content, b"AB\n");
+}
+
+/// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): spaces in a
+/// numeric item end the program as other wrong characters do, and SPZERO itself is refused.
+/// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it and
+/// without it. XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
+/// (HRCDRHCDIR2O) is refused, as what it changes (HRLHLHDDGI01) is not done here.
+#[test]
+fn directive_pages() {
+    let data = "01 X PIC X(3) VALUE \"1 2\".\n01 N REDEFINES X PIC 9(3).\n01 M PIC 9(3).";
+    let numbers = |set: &str| lowered_as(&fixed(set, data, "    MOVE N TO M\n    DISPLAY M"), SourceFormat::FIXED, None);
+    let ended = "N does not have a valid number in it, but X\"312032\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(shown(numbers("")), ended);
+    assert_eq!(shown(numbers("NOSPZERO")), ended);
+    assert!(numbers("SPZERO").unwrap_err()[0].ends_with("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"));
+    let commented = |set: &str| {
+        let source = fixed(set, "01 A PIC X VALUE \"A\".", "    DISPLAY A").replace("PROGRAM-ID. T.", "PROGRAM-ID. T. THIS IS A COMMENT.");
+        lowered_as(&source, SourceFormat::FIXED, None)
+    };
+    for set in ["", "PROGID-COMMENT", "XOPEN", "XOPEN\"3\"", "UNICODE\"PORTABLE\""] {
+        assert_eq!(shown(commented(set)), "A\n", "{set}");
+    }
+    assert!(commented("DG").unwrap_err()[0].contains("(HRLHLHDDGI01), is not done here"));
 }

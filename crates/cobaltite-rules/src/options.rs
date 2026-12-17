@@ -2027,6 +2027,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
         // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
         ("SHOWPERFORMOVERLAP" | "NOSHOWPERFORMOVERLAP", _) if is_plain => Effect::None,
+        // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
+        // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3", which counts only for DBCS items, refused for
+        // Micro Focus in any case; without a level it is XOPEN"4" (HRCDRHCDIR7E).
+        ("XOPEN", None | Some("3" | "4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
+        ("XOPEN", _) => Refused("as its level is 3 or 4 (HRCDRHCDIR7E)"),
+        // The grammars take its words, see `WordDirectives` in cobaltite-grammars.
+        ("DG", _) if is_plain => Refused("as what it changes for Data General Interactive COBOL 1.3, such as the switches A to Z and the locks of files (HRLHLHDDGI01), is not done here"),
+        ("DG", _) => Refused("as it has no parameter (HRCDRHCDIR2O)"),
+        // National items are refused for Micro Focus in any case, see `needs_national` in cobaltite-ir, so
+        // their byte order changes nothing (HRCDRHCDIR8B).
+        ("UNICODE", Some("PORTABLE")) => Effect::None,
+        ("SPZERO", _) if is_plain => Refused("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"),
+        // The grammar takes a comment entry after the program name in any case (HRCDRHCDIR94; FLAG reports
+        // it, see `flags_of_micro_focus_on_comment_after_program_name` in the tests of cobaltite-parser).
+        ("PROGIDCOMMENT", _) if is_plain => Effect::None,
+        ("ASSIGNPRINTER", _) => Refused("as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)"),
+        ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
         ("PCOMP", _) => Refused("as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"),
         ("XMLGEN", _) => Refused("as no XML model file is written for the XML Extensions here (GUID-50F7918A)"),
@@ -2618,5 +2635,59 @@ mod tests {
         let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS NOODOOSVS".into()), Place::BeforeAll);
         assert_eq!(all.len(), 1, "{all:?}");
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOODOOSVS".into()), Place::BeforeAll), [""; 0]);
+    }
+
+    /// The directives whose pages compatibility.md cites: what each does here, or why it is refused.
+    #[test]
+    fn micro_focus_directive_pages() {
+        let mf = |line: &str| refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+        let set = |line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            s
+        };
+        let refused = |line: &str, why: &str| {
+            let all = mf(line);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}")) && all[0].contains(why), "{line}: {all:?}");
+        };
+        // HRCDRHCDIR1E: ASSIGN-PRINTER; its default changes nothing.
+        refused("ASSIGN-PRINTER", "ASSIGN TO PRINTER without a file name");
+        refused("ASSIGN-PRINTER\"LPT1\"", "(HRCDRHCDIR1E)");
+        assert_eq!(mf("NOASSIGN-PRINTER"), [""; 0]);
+        // HRCDRHCDIR37: FILETYPE, of which only the default is taken; neither its "11", the mainframe
+        // print files, nor ASSIGN-PRINTER (HRCDRHCDIR1E) tell which files FDCLEAR"3" clears.
+        for other in ["FILETYPE\"11\"", "FILETYPE\"3\"", "FILETYPE\"21\""] {
+            refused(other, "(HRCDRHCDIR37)");
+        }
+        assert_eq!(mf("FILETYPE\"0\""), [""; 0]);
+        refused("FDCLEAR\"3\"", "which files are print files");
+        // HRCDRHCDIR2O: DG has no parameter; what it changes (HRLHLHDDGI01) is not done here.
+        refused("DG", "Data General Interactive COBOL 1.3");
+        refused("DG\"1\"", "as it has no parameter (HRCDRHCDIR2O)");
+        assert_eq!(mf("NODG"), [""; 0]);
+        // HRCDRHCDIR64: SPZERO is no default; spaces in a numeric item stay wrong data.
+        refused("SPZERO", "(HRCDRHCDIR64)");
+        assert_eq!(mf("NOSPZERO"), [""; 0]);
+        // HRCDRHCDIR73: the page of TRUNC has neither ACU nor CHECKDIV"ILZERO", which only the notes of
+        // 12.0 tell; TRUNC"ACU" is what DIALECT"ACU" sets (GUID-04C1CFF2).
+        let acu = set("TRUNC\"ACU\"");
+        assert_eq!(acu.rules.run.cuts_comp_5_moves, Some(true));
+        refused("CHECKDIV\"ILZERO\"", "release notes of 12.0");
+        refused("TRUNC\"XYZ\"", "");
+        // HRCDRHCDIR7E: XOPEN, at its levels 3 and 4 and without one, sets RTNCODE-SIZE"4" at once.
+        for line in ["XOPEN", "XOPEN\"3\"", "XOPEN\"4\"", "RTNCODE-SIZE\"2\" XOPEN"] {
+            assert_eq!(set(line).rules.run.return_code, Some(crate::ReturnCode::Integer9), "{line}");
+        }
+        assert_eq!(set("XOPEN RTNCODE-SIZE\"2\"").rules.run.return_code, Some(crate::ReturnCode::Binary4));
+        assert_eq!(set("NOXOPEN").rules.run.return_code, Settings::new(Rules::of(Dialect::MicroFocus)).rules.run.return_code);
+        refused("XOPEN\"5\"", "as its level is 3 or 4 (HRCDRHCDIR7E)");
+        // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
+        assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
+        refused("UNICODE\"UTF8\"", "");
+        // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
+        assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
+        // HRCDRHCDIR94: PROGID-COMMENT, a comment entry after the program name, which the grammar takes.
+        assert_eq!(mf("PROGID-COMMENT NOPROGID-COMMENT"), [""; 0]);
+        refused("PROGID-COMMENT\"1\"", "");
     }
 }
