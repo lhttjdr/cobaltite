@@ -1,5 +1,6 @@
 // usage: node amc.js <folder> <manual>            e.g.  node amc.js enterprise-developer-2.2-ja ED22
 //        node amc.js <folder> <manual> <prefix>   e.g.  node amc.js server-express-2.2-ja SE22 lr
+//        node amc.js <folder> <manual> <prefix> <dir>   e.g.  node amc.js server-express-5.0-ja SE50 lh .
 // Fetches a Japanese manual of amc (https://www.amc.rocketsoftware.co.jp/manuals/<manual>/) into
 // reference/micro-focus/<folder>. Run from the root of the repository. It never overwrites a file,
 // so it can be stopped and run again; sources.tsv gives the address of each file.
@@ -11,10 +12,13 @@
 //
 // With a prefix, the older layout (Server Express 2.2: <manual>/books/<page>.htm): every page of
 // the book reached from <prefix>tocc.htm through links whose names start with the prefix (lr for
-// the Language Reference), and the pictures which they show.
+// the Language Reference), and the pictures which they show. The fourth argument is the folder of
+// the book under <manual>/ when it is not books/: "." for Server Express 4.0 SP1, 5.0 and 5.1
+// (SE40, SE50, SE51), whose contents pages are scripts that write the links as HREF=\"…\" or HREF='…'.
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile } = require('child_process');
-const [folder, manual, prefix] = process.argv.slice(2);
-if (!folder || !manual) { console.error('usage: node amc.js <folder> <manual> [<prefix>]'); process.exit(1); }
+const [folder, manual, prefix, bookDir] = process.argv.slice(2);
+const DIR = bookDir === undefined ? "books/" : bookDir === "." ? "" : bookDir.replace(/\/?$/, "/");
+if (!folder || !manual) { console.error('usage: node amc.js <folder> <manual> [<prefix> [<dir>]]'); process.exit(1); }
 const BASE = `https://www.amc.rocketsoftware.co.jp/manuals/${manual}/`;
 const out = 'reference/micro-focus/' + folder + '/';
 const TMP = path.join(process.env.MF_WORK || path.join(os.tmpdir(), 'mf-manuals'), 'tmp') + '/';
@@ -80,12 +84,13 @@ async function oldLayout(pre) {
     const p = queue.shift();
     if (seen.has(p)) continue;
     seen.add(p);
-    if (!(await get('books/', p))) continue;
+    if (!(await get(DIR, p))) continue;
     const t = fs.readFileSync(out + p, 'latin1');
-    for (const m of t.matchAll(/href\s*=\s*"([^"#?:/]+\.html?)/gi)) { const n = m[1].toLowerCase(); if (n.startsWith(pre) && !seen.has(n)) queue.push(n); }
-    for (const m of t.matchAll(/src\s*=\s*"([^"#?:/]+\.(?:gif|png|jpe?g))/gi)) pics.add(m[1]);
+    // Any name of the book in the text: the contents of SE40, SE50 and SE51 build their links in scripts.
+    for (const m of t.matchAll(new RegExp(`\\b(${pre}[a-z0-9_]*\\.html?)\\b`, 'gi'))) { const n = m[1].toLowerCase(); if (!seen.has(n)) queue.push(n); }
+    for (const m of t.matchAll(/src\s*=\s*\\?["']?([^"' >#?:/\\]+\.(?:gif|png|jpe?g))/gi)) pics.add(m[1]);
   }
-  for (const p of pics) await get('books/', p);
+  for (const p of pics) await get(DIR, p);
   report(`books ${pre} pages ${seen.size}, pictures ${pics.size}`);
 }
 

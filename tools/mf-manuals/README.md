@@ -37,7 +37,9 @@ request a second (`$MF_PAUSE` in milliseconds): `node tools/mf-manuals/amc.js <f
 Language Reference of the 2.x layout (`ED21`, `ED22`, `ED22U1`, `ED22U2`, `ED23`: the node "COBOL
 言語リファレンス" of `tocView.html` and the pages and pictures it links to), and with a third argument, the
 prefix of a book, the older layout of Server Express 2.2 (`node tools/mf-manuals/amc.js server-express-2.2-ja
-SE22 lr`). `NE50` and `NE51` answer 403 there; the Wayback Machine has the PDFs of `NE50`.
+SE22 lr`). A fourth argument is the folder of that book when it is not `books/`: `.` for Server Express
+4.0 SP1, 5.0 and 5.1 (`node tools/mf-manuals/amc.js server-express-5.0-ja SE50 lh .`; `SE40 lh` is the English
+Language Reference, `SE40 lr` the Japanese one). `NE50` and `NE51` answer 403 there; the Wayback Machine has the PDFs of `NE50`.
 
 `subtree.js` fetches a part of the help of Visual COBOL and Enterprise Developer 3.0 and later: the pages
 under a node of the contents (`mf-toc.html` of the folder), the node itself included, and their
