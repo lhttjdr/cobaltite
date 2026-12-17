@@ -4753,7 +4753,7 @@ def displayStatement =
     | %only(HITACHI) ( dataName (THRU | THROUGH) dataName | identifier )+
       UPON ('WINDOW' (windowPhrase)* | mnemonicName (windowPhrase)+)
     | [positionSpecification]                                  # [MF - MS COBOL]
-      ( %except(IBM ILE TANDEM MF ISO) ERASE                                                  # [MF - MS COBOL]
+      ( %except(IBM ILE TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE            # [MF] with MS (HRLHLHDMSO01U910)
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
       | concatenation                                          # [MF managed COBOL]
       | identifier
@@ -5641,8 +5641,19 @@ end
 def exhibitStatement = %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO FLAGVSC2 ICONOSVS ICONMF)
     # Micro Focus: NAMED and CHANGED once, before all operands (HRLHLHPDF12907IMG); GnuCOBOL
     # takes them before each.
-    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] (identifier | literal)
-    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) (identifier | literal) | (identifier | literal) )*
+    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] exhibitOperand
+    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) exhibitOperand | exhibitOperand )*
+    # [MF] With MS: UPON (HRLHLHDMSO01U911).
+    [%only(MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) UPON mnemonicName]
+
+    # [MF] With MS: a position before each operand, and ERASE (HRLHLHDMSO01U911).
+  where private def exhibitOperand =
+      [positionSpecification]
+      ( %only(MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE
+      | identifier
+      | literal
+      )
+  end
 end
 
 # Ref:
@@ -7108,7 +7119,9 @@ def attributeClause = %only(MF FUJITSU)
 end
 
 # [MF - MS COBOL]
-def positionSpecification = %except(IBM TANDEM MF ISO)  # Micro Focus only with its directive MS
+# Micro Focus only with its directive MS (HRLHLHDMSO01U908), which no dialect of FLAG has: the
+# chapter of Microsoft COBOL has no icons.
+def positionSpecification = %except(IBM TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     '(' [lin] ',' [col] ')'
     
   where def lin =

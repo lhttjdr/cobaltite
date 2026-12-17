@@ -14,7 +14,8 @@
 //! `OSVS`, `DOSVS` and `VSC2` in a mark are Micro Focus with that directive set, and
 //! `VSC2<3` with `VSC2"1"` or `VSC2"2"`. They say that it has the syntax, in `%except`
 //! too: `%except(IBM MF OSVS)` is all but IBM and Micro Focus, which has it with OSVS.
-//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it.
+//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it,
+//! `MS` with MS"1" or MS"2" (`MS>=2` with MS"2"), the syntax of Microsoft COBOL (HRLHLHDMSO01).
 //! The words which such syntax needs are only reserved with these directives, and
 //! syntax which needs a word is only there where it is reserved: the notation of the
 //! Language Reference of Visual COBOL 8.0 (HRLHLHNOTN) says so.
@@ -1914,7 +1915,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1974,6 +1975,7 @@ impl Term {
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
                 "COMS85" => d.word_directives.coms85.then_some(0),
+                "MS" => d.word_directives.ms,
                 "PROGIDCOMMENT" => d.word_directives.progid_comment.then_some(0),
                 "NOPROGIDCOMMENT" => (!d.word_directives.progid_comment).then_some(0),
                 _ => d.word_directives.vsc2,

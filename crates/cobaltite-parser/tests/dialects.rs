@@ -2308,6 +2308,36 @@ fn flags_of_micro_focus_on_microsoft_syntax() {
     assert_eq!(program("MF", " LOCKING IS MANUAL", "OPEN LOCKING AUTOMATIC INPUT F.\nSTART F LOCK WAIT."), [""; 0]);
 }
 
+/// The position specification (HRLHLHDMSO01U908), ERASE in DISPLAY (HRLHLHDMSO01U910) and the
+/// operands of EXHIBIT (HRLHLHDMSO01U911) of Microsoft COBOL: Micro Focus has them with the MS
+/// directive, and FLAG reports them for each dialect, since the chapter has no icons.
+#[test]
+fn micro_focus_on_microsoft_screen_syntax() {
+    let program = |directives: &str, procedure: &str| {
+        let source = format!(
+            "$SET {directives} FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nSPECIAL-NAMES. CONSOLE IS CRT.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        (r.valid, r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>())
+    };
+    // Each: the statement, what Micro Focus without MS reports, and what FLAG reports after CONSOLE
+    // of SPECIAL-NAMES (EXHIBIT is reported whole, as the outermost).
+    let cases: [(&str, &[&str], &str); 3] = [
+        ("DISPLAY (1, 1) A.", &["("], "("),
+        ("DISPLAY ERASE.", &["ERASE"], "ERASE"),
+        ("EXHIBIT NAMED (LIN + 1, COL) A ERASE UPON CRT.", &["(", "ERASE", "UPON"], "EXHIBIT"),
+    ];
+    for (s, without, flagged) in cases {
+        assert_eq!(program("MS\"2\"", s), (true, vec![]), "{s}");
+        assert_eq!(program("", s), (true, without.iter().map(|w| w.to_string()).collect()), "{s}");
+        for f in ["ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+            assert_eq!(program(&format!("MS\"2\" FLAG\"{f}\""), s), (true, vec!["CONSOLE".to_string(), flagged.to_string()]), "{f} {s}");
+        }
+    }
+}
+
 /// What the rest of the program tells, for FLAG of the dialects with icons, by the icons of the box
 /// of each in Enterprise Developer 11.0: subscripts (GUID-651DDF89), a split key in READ
 /// (HRLHLHPDFB10IMG) and START (HRLHLHPDFC18IMG), a procedure pointer in CALL (GUID-53ED6D97),
