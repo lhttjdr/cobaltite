@@ -2079,9 +2079,10 @@ fn micro_focus_conversions_of_collections() {
 /// [MF] "atAllPut", "replaceAll" and "finalize" of a SortedCollection (clsrtd04, clsrtd09,
 /// clsrtd07), which "Destroys the collection" (clcoll0n), and RecursiveSet, "a private class"
 /// (clrcrs00), to which collectn.cbl sends "includes", "add" and "remove" in "display" (clrcrs02,
-/// clrcrs07, clrcrs09), refused as a class, here with "includes". The own "add" and "remove" of
-/// Collection, which "Raise an exception as this should be implemented by a subclass" (clcoll01,
-/// clcoll0x), no collection here gets: each has its own.
+/// clrcrs07, clrcrs09), refused as a class, here with "includes". The own "add", "remove" and
+/// "doWithOutCopy" of Collection, which "Raise an exception as this should be implemented by a
+/// subclass" (clcoll01, clcoll0x) or "in a subclass of Collection" (clcoll0l), no collection here
+/// gets: each has its own.
 #[test]
 fn micro_focus_sorted_and_private_collections() {
     let sorted = values_of("D", "SortedCollection", &[9, 5, 7]);
@@ -3037,5 +3038,27 @@ fn micro_focus_iterators_of_collections() {
     ];
     for (statements, expected) in &refusals {
         assert_eq!(mf_iterating(&format!("{ordered}{statements}")), *expected, "{statements}");
+    }
+}
+
+/// [MF] Methods of the collections, each with its page (oo-collection-pages-mf, which native code
+/// and Java run too), and what of them is refused.
+#[test]
+fn micro_focus_collection_pages() {
+    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9]);
+    let expected = shown + "null\na method is invoked on U, which refers to an object which \"finalize\" destroyed";
+    assert_eq!(outcome_in(&[&free_fixture("oo-collection-pages-mf")], Dialect::MicroFocus), expected);
+    let ordered = values_of("D", "OrderedCollection", &[5, 7]);
+    let refusals = [
+        // "Remove the element at index position anIndex" (cldyar0n), which does not tell what it
+        // does with an index out of bounds.
+        (format!("{ordered}MOVE 3 TO F\nINVOKE D \"removeAtIndex\" USING F RETURNING E"), "not supported: \"removeAtIndex\" of F, which is 3, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then".to_string()),
+        // "Cause this Sequenced collection to become larger or smaller" (clseqn0k), which does not
+        // tell what it gives back.
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back".to_string()),
+        (format!("{}INVOKE D \"setSortEntry\" USING W", values_of("D", "SortedCollection", &[5])), "not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".to_string()),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(mf_collections(statements), *expected, "{statements}");
     }
 }

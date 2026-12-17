@@ -3182,8 +3182,8 @@ pub const CONVERTING: &[&str] = &[
 ];
 
 /// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
-/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0p to
-/// clcoll0u, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
+/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0q, clcoll0r,
+/// clcoll0t, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
 /// Windows 1.1 has them where the pages are silent: "asArray" and the others make a new
 /// collection with "withAll", that is "ofValues" with the template and the size of this one, and
 /// "addAll" (clcoll14), which sends "add" with each element; "removeAll" sends "remove". What
@@ -3484,7 +3484,9 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         h.give_integer("size", size)?;
     } else if is("includes") || is("occurrencesOf") {
         // "Return the number of elements anElement is equal to" (clseqn0r); "You can use
-        // "occurrencesOf" and "includes" on indexed collections as well" (7.1).
+        // "occurrencesOf" and "includes" on indexed collections as well" (7.1). Those of
+        // Collection: "Returns true (1) if this collection includes anElement", "the number of
+        // times anElement occurs within this collection" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let all = stored(name, &elements)?;
         let o = element_in(h, name, "an Array", e, values)?;
@@ -3727,7 +3729,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         }
         elements.clear();
     } else if is("includes") || is("occurrencesOf") {
-        // "Return the number of elements anElement is equal to" (clseqn0r).
+        // "Return the number of elements anElement is equal to" (clseqn0r); "Returns true (1) if
+        // this collection includes anElement" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
         let n = count_of(h, name, &elements, o)?;

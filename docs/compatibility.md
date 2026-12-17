@@ -1649,9 +1649,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   puts the new element where the sort method puts it, and RecursiveSet, "a private class which
   is used by the class library to prevent recursive display of collections" (clrcrs00, clrcrs02
   to clrcrs09), as here `display` of a collection displays no collection, and `getSet` gives
-  back a set of a class which no page tells. The own `add` and `remove` of Collection, which
-  "Raise an exception as this should be implemented by a subclass" (clcoll01, clcoll0x), no
-  collection gets, as each has its own.
+  back a set of a class which no page tells. The own `add`, `remove` and `doWithOutCopy` of Collection, which
+  "Raise an exception as this should be implemented by a subclass" (clcoll01, clcoll0x) or "in a
+  subclass of Collection" (clcoll0l), no collection gets, as each has its own.
 - The iterator methods of Array, OrderedCollection, SortedCollection, Bag, ValueSet and
   IdentitySet, which pass each element to the method of a Callback, written in COBOL: "To use
   any of the iterator methods you need to provide a Callback object. The Callback is passed each
