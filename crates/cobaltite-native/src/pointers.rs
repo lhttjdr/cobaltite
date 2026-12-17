@@ -126,7 +126,7 @@ impl Ctx {
         }
     }
 
-    fn put(&mut self, ptr: *mut u8, len: u64, is_little: bool, address: u64, name: u32) {
+    pub(crate) fn put(&mut self, ptr: *mut u8, len: u64, is_little: bool, address: u64, name: u32) {
         let pointer = Pointer { is_little, of_program: false };
         // SAFETY: the item of a pointer.
         if !pointer.put(unsafe { bytes_mut(ptr, len) }, address) {

@@ -261,6 +261,17 @@ They are compared with the parameter only where it is known how they are passed:
 | COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
 | the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
 
+### Null-terminated literals of Micro Focus
+
+`Z"…"` is an alphanumeric literal with a null byte `X"00"` after its characters, which `LENGTH OF` counts:
+"a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by
+expressing it as: Z"string"" (lhclan of Server Express 5.1, Net Express 5.0 WS3 and 6.0; HRLHLHCLANU014F001).
+The older Language References do not have that sentence, but the books of Server Express 2.0 and 4.0 SP2
+use such literals (prenvi, where `strlen` of C measures `z"Hello world"` without the null, and opfwcm), so
+they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below 11 strict mode reports
+them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
+and in Java). For the other dialects they are refused.
+
 ### Parameterized sections of Micro Focus
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
@@ -1337,7 +1348,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
-  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2. The predicates `isBitmap`, `isColor`, `isDesktop`, `isIcon`, `isMenu`, `isMenubar`, `isMenuParent`, `isPopUp`, `isPrinter`, `isProcessItem`, `isSequenced`, `isSubMenu`, `isWindow` and `isDBCSCharacterArray` ("Answer true if the receiver is a bitmap, else answer false", clbase0z, and the like) give 0 for an object of a class written in COBOL and for its class object, and `isComp5` and `isCompX` "Return 0" (clbase12, clbase13); `isMetaClass` gives 0 of Base and 1 of Behavior (clbase1b, clbeha0e); `doIdleProcessing` does nothing and gives 1 (clbase0p); `prepareToBeSaved`, `readyForApplicationStart` and `initializeClassExtension` do nothing (clbase1o, clbase1p, clbeha0l); `species` is `class` (clbase22); `baseClass` is the class itself, which is no clone (clbeha04); `superclass` is the class object of the class it inherits from, and is refused for one which inherits from Base (clbeha0o); `isTypeOf`, `isSubclass` and `isimmediatesubclass` take the class object of a class written in COBOL (clbase1j, clbeha0f, clbeha0n) (test `micro_focus_other_methods_of_base_and_behavior`, and `oo-base-methods-mf` compiled and in Java). The component framework, "an alternative mechanism for objects to communicate" (chapter 21 of "OO Programming with Object COBOL", opfwcm): `makeComponent` makes an object a component (clbase1l), `defineOutSignal` defines a signal which it sends, `defineInSocket` (clbase0i; `declareSocket` in the chapter) an input socket, and `defineInSignal` maps a signal of a socket to a method; `connect` with the input component and the socket (21.2.3), or with the output component too (clbase0a), and `connectTo` (clbase0b) connect them; `signal` with the name and, if it has one, an object invokes the methods of the sockets which recognize the signal "in the order that the components were connected together", passing the object, and a socket which does not recognize it ignores it (21.2.4); `isOutputSignal` and `isInputSignal` give 1 or 0 (clbase1d, clbase17), and after `duplicatesOK` a signal defined again is ignored (clbase0s). The names are null-terminated, "up to 32 characters long" (21.2.1, 21.2.2). `defineOutSignal`, `defineInSignal`, `declareSocket` and `signal` are not on the page of Base (clbase00), but the chapter and the pages of `connect` send them to components; the class library source of Personal COBOL for Windows 1.1 (1996), which was checked too, has no component framework yet (test `micro_focus_components`, and `oo-components-mf` compiled and in Java).
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. The page says "Return true if this class responds to the message lnkMessage" (clbeha0m of Server Express 2.0 and 4.0 SP2), while the source of Behavior in Personal COBOL for Windows 1.1 sends `implements` to the class and each class it inherits from, which asks about the methods of their instances; as the two disagree, the page is followed, so a method only of the instances gives 0 (test `micro_focus_character_array`). `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2. The predicates `isBitmap`, `isColor`, `isDesktop`, `isIcon`, `isMenu`, `isMenubar`, `isMenuParent`, `isPopUp`, `isPrinter`, `isProcessItem`, `isSequenced`, `isSubMenu`, `isWindow` and `isDBCSCharacterArray` ("Answer true if the receiver is a bitmap, else answer false", clbase0z, and the like) give 0 for an object of a class written in COBOL and for its class object, and `isComp5` and `isCompX` "Return 0" (clbase12, clbase13); `isMetaClass` gives 0 of Base and 1 of Behavior (clbase1b, clbeha0e); `doIdleProcessing` does nothing and gives 1 (clbase0p); `prepareToBeSaved`, `readyForApplicationStart` and `initializeClassExtension` do nothing (clbase1o, clbase1p, clbeha0l); `species` is `class` (clbase22); `baseClass` is the class itself, which is no clone (clbeha04); `superclass` is the class object of the class it inherits from, and is refused for one which inherits from Base (clbeha0o); `isTypeOf`, `isSubclass` and `isimmediatesubclass` take the class object of a class written in COBOL (clbase1j, clbeha0f, clbeha0n) (test `micro_focus_other_methods_of_base_and_behavior`, and `oo-base-methods-mf` compiled and in Java). Where those pages fall short, the class library source of Personal COBOL for Windows 1.1 ("Copyright (c) Micro Focus Ltd 1991, 1996") settles these: `size` and `sizeInBytes` give 4, its `objectReferenceSize`, in PIC 9(9) COMP-5 (clbase20, clbase21); `containsCharacters` and `containsDBCSCharacters` give 0 (clbase0c, clbase08); `description` and `display` of a class object are "the class " and the name, from `Description` of Behavior; `displayRecursion` displays "...recursive reference to ", the description and "...", without ending the line (clbase0n); `implements` gives 1 if the class itself has an instance method of the name, in any case, not one it inherits (clbeha0b); `malloc` gives the address of new memory of the size, of one byte for 0 (clbase1m), whose contents CBL_ALLOC_MEM does not initialize (prcblr) and a program cannot count on, and raises the exception 89 if there is none; `dealloc` frees it (clbase0f); `CompatibilityError` raises the exception 10 and gives back what the exception handler gives back (clbase09) (test `micro_focus_methods_of_base_from_its_source`, and `oo-base-source-mf` compiled and in Java). The component framework, "an alternative mechanism for objects to communicate" (chapter 21 of "OO Programming with Object COBOL", opfwcm): `makeComponent` makes an object a component (clbase1l), `defineOutSignal` defines a signal which it sends, `defineInSocket` (clbase0i; `declareSocket` in the chapter) an input socket, and `defineInSignal` maps a signal of a socket to a method; `connect` with the input component and the socket (21.2.3), or with the output component too (clbase0a), and `connectTo` (clbase0b) connect them; `signal` with the name and, if it has one, an object invokes the methods of the sockets which recognize the signal "in the order that the components were connected together", passing the object, and a socket which does not recognize it ignores it (21.2.4); `isOutputSignal` and `isInputSignal` give 1 or 0 (clbase1d, clbase17), and after `duplicatesOK` a signal defined again is ignored (clbase0s). The names are null-terminated, "up to 32 characters long" (21.2.1, 21.2.2). `defineOutSignal`, `defineInSignal`, `declareSocket` and `signal` are not on the page of Base (clbase00), but the chapter and the pages of `connect` send them to components; the class library source of Personal COBOL for Windows 1.1 (1996), which was checked too, has no component framework yet (test `micro_focus_components`, and `oo-components-mf` compiled and in Java).
 - `setDelegate` of Base, "Specify an object (aDelegate) that acts as the delegate for this object
   if the message is not understood" (clbase1x), and `removeDelegate`, "Remove any delegate for this
   object" (clbase1r): a message which neither the classes of the object nor Behavior and Base have
@@ -1501,10 +1512,18 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `addSubCollectionLast` of a part of one, which raise an exception with another object
   (clordc0a, clordc0b). Refused, as the pages do not tell: indices out of the bounds or in the
   other order, an empty subcollection, the elements of a collection which has no order, the
-  comparison by identity of elements "ofValues", and `removeFirstandFinalize` and
-  `removeLastandFinalize`, whose pages do not tell whether they send "finalize" to the elements,
-  which a class written in COBOL can have a method of, or destroy them as "finalize" of Base does
-  (cldyar0r, cldyar0s; the same in Server Express 2.0 and 4.0 SP2).
+  comparison by identity of elements "ofValues".
+- `removeFirstandFinalize` and `removeLastandFinalize` of an OrderedCollection and a
+  SortedCollection, "Remove and destroy the first aNumber of elements. Raise an exception if
+  there are fewer than aNumber of elements" (cldyar0r), "the last" (cldyar0s; the same in Server
+  Express 2.0 and 4.0 SP2). How they destroy them the pages do not tell; as dynarray.cbl of
+  Personal COBOL for Windows 1.1 (1996) does, each element of a collection "ofReferences" gets
+  "finalize", from the first or from the last: its own method written in COBOL, which gets no
+  arguments, or that of Base, which destroys it, as it does an object of the class library. The
+  elements of a collection "ofValues" get none. Refused: "finalize" to a class object, as no
+  page tells what it does then, and a message to the collection while its elements get
+  "finalize", as here they are all removed at first, while dynarray.cbl removes each after its
+  "finalize".
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
@@ -1795,11 +1814,15 @@ These are refused:
   "whatdidntIUnderstand", clbase25); and a message which an object of a class
   without Base has no method for.
 - The other methods of Base and Behavior:
-  `className`, `description` and `display` for a class object,
-  and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
-  gives it, as the manual does not tell which of the two names the class at run time (11.2);
-  `implements`, as the reference does not tell whether the methods which an instance inherits
-  count; of the component framework, a name defined again (a signal without `duplicatesOK`, a
+  `className` for a class object, as Base gives the name of the class of the receiver (the source
+  of Base in Personal COBOL for Windows 1.1), which for a class object no page tells;
+  `className`, `description`, `display` and `displayRecursion` for an object of a class whose
+  CLASS-ID in lower case is not the file which CLASS-CONTROL gives it, as the manual does not tell
+  which of the two names the class at run time (11.2); `implements` of a class which a registered
+  class extension extends, as the source of Behavior looks in the method dictionary of the class
+  and no page tells whether that has the methods of its class extensions; `dealloc` of an address
+  which `malloc` did not give, as "This memory must have been allocated using malloc method"
+  (clbase0f); of the component framework, a name defined again (a signal without `duplicatesOK`, a
   socket, the method of a signal on a socket), a signal which the component did not define, a
   component connected twice to one socket, a method without a parameter for a signal with an
   object or the other way round, or with RETURNING, and a component which `finalize` destroyed,
@@ -1808,13 +1831,12 @@ These are refused:
   of the others with the page which does not tell enough, which its error names: the spies
   (`addSpy`, `addSpyCallback`, `removeSpy`, `removeSpyCallback`: clbase01, clbase02, clbase1s,
   clbase1t), `getSignalHandlers` (clbase0v), `disconnectSignal` (clbase0k),
-  `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `becomes`
-  (clbase04), `CompatibilityError` (clbase09), `copyContents` (clbase0e), `containsCharacters` and
-  `containsDBCSCharacters` (clbase0c, clbase08), `deepCopy`, `deepfinalize`,
+  `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `copyContents`
+  (clbase0e), `deepCopy`, `deepfinalize`,
   `deepfinalizeWithDepth` and `reallydeepfinalize` (clbase0g, clbase0h, clbase0q, clbase1q),
-  `malloc` and `dealloc` (clbase1m, clbase0f), `displayRecursion` (clbase0n), `getTraceLevel` and
-  `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14), `registerBaseMessageFile`
-  (clbase1u), `size` and `sizeInBytes` (clbase20, clbase21), `allClasses`, `allInstances`,
+  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14; the
+  source of Base asks CBL_GET_OS_INFO, which is not executed), `registerBaseMessageFile`
+  (clbase1u), `allClasses`, `allInstances`,
   `allmethods` and `immediatesubclasses` (clbeha01, clbeha02, clbeha03, clbeha0g), `getFileName`
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
   `handlefromfilenameAndClassName` (clbeha0a, clbeha0h), and `newIndexedInstance` (clbeha0k).
