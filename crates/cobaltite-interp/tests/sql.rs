@@ -28,9 +28,22 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
     let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), oracle: oracle.unwrap_or_default(), ..Default::default() });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), open_esql: OPEN_ESQL.with(|o| o.get()), oracle: oracle.unwrap_or_default(), ..Default::default() });
     let options = cobaltite_ir::Options { utf8: true };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+thread_local! {
+    /// The SQL is for OpenESQL, see [`open_esql`].
+    static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `f` with the SQL for OpenESQL of Micro Focus.
+fn open_esql<T>(f: impl FnOnce() -> T) -> T {
+    OPEN_ESQL.with(|o| o.set(true));
+    let out = f();
+    OPEN_ESQL.with(|o| o.set(false));
+    out
 }
 
 /// As Db2 has it.
@@ -2663,7 +2676,7 @@ fn oraca_of_pro_cobol() {
     let program = |oraca: &str, option: &str, procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{oraca}\n{option}\n\
-            01 N PIC 9.\nPROCEDURE DIVISION.\nMOVE SPACES TO ORASTXTC. MOVE 0 TO ORASTXTL ORASLNR.\n{procedure}\n")
+            01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nMOVE SPACES TO ORASTXTC. MOVE 0 TO ORASTXTL ORASLNR.\n{procedure}\n")
     };
     let inline = "EXEC ORACLE OPTION (ORACA=YES) END-EXEC.";
     let run = |toml: &str, source: &str, options: OracleOptions| {
@@ -2749,4 +2762,87 @@ fn what_is_only_of_open_esql_is_refused() {
     of("DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T", "how the cursor scrolls, or its concurrency");
     of("DECLARE C1 CURSOR FOR CALL P", "a cursor of a stored procedure, of QUERY ODBC or of OUTPUT");
     of("WHENEVER SQLERROR PERFORM P", "PERFORM without DO in WHENEVER");
+}
+
+/// That of OpenESQL, without its values (SQLCA データ構造体, HRDBRHESQL15 of Visual COBOL 11.0).
+const OPEN_ESQL_SQLCA: &str = "01 SQLCA. 05 SQLCAID PIC X(8). 05 SQLCABC PIC S9(9) COMP-5. 05 SQLCODE PIC S9(9) COMP-5.
+    05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70). 05 SQLERRP PIC X(8). 05 SQLERRD PIC S9(9) COMP-5 OCCURS 6.
+    05 SQLWARN. 10 SQLWARN0 PIC X. 10 SQLWARN1 PIC X. 10 SQLWARN2 PIC X. 10 SQLWARN3 PIC X. 10 SQLWARN4 PIC X.
+    10 SQLWARN5 PIC X. 10 SQLWARN6 PIC X. 10 SQLWARN7 PIC X. 05 SQLEXT. 10 SQLWARN8 PIC X. 10 SQLWARN9 PIC X.
+    10 SQLWARN10 PIC X. 05 SQLSTATE PIC X(5).";
+
+#[track_caller]
+fn check_open_esql(toml: &str, procedure: &str, expected: &str) {
+    let source = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA);
+    let (out, result, _) = open_esql(|| outcome(toml, &source));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)), "{procedure}");
+}
+
+/// With `sql = "openesql"` the statements of OpenESQL are executed with the answers of the
+/// description, as the others are (埋め込み SQL 文 of Visual COBOL 11.0).
+#[test]
+fn statements_of_open_esql() {
+    let others = "other-sql = { sqlcode = 0 }\n";
+    // Those which only tell the database something get what `other-sql` says.
+    for statement in ["BEGIN TRAN", "BEGIN TRANSACTION T1", "SYNCPOINT", "RESET CONNECTION", "SET AUTOCOMMIT OFF", "SET CONCURRENCY LOCKCC",
+        "SET SCROLLOPTION STATIC", "SET TRANSACTION ISOLATION READ COMMITTED", "SET OPTION QUERYTIME 5", "BIND CONNECTION TO :N",
+        "UNBIND CONNECTION :N", "COMMIT TRAN", "ROLLBACK TRAN", "SAVE TRANSACTION S1", "CONNECT TO 'DSN1' AS DB1 WITH NO PROMPT"]
+    {
+        check_open_esql(others, &format!("SQL{{{statement}}} DISPLAY SQLCODE."), "+0000000000\n");
+    }
+    // What they give back is a row of the answer.
+    let toml = answer("SET :NAME = CURRENT CONNECTION", "rows = [[\"DB1\"]]")
+        + &answer("GET HDBC INTO :N", "rows = [[7]]")
+        + &answer(":NAME = CALL P(X = :N)", "rows = [[\"R42\"]]")
+        + &answer("EXECSP P :N OUTPUT", "sqlcode = 0\nsets = { N = 3 }")
+        + &answer("CONNECT DSN 'D' RETURNING :Q", "rows = [[\"DSN=D\"]]")
+        + &answer("INTO :NAME DELETE FROM T OUTPUT DELETED.A", "rows = [[\"OLD\"]]");
+    let procedure = "SQL{SET :NAME = CURRENT CONNECTION} DISPLAY NAME. SQL{GET HDBC INTO :N} DISPLAY N.
+        SQL{:NAME = CALL P(X = :N)} DISPLAY NAME. SQL{EXECSP P :N OUTPUT} DISPLAY N. SQL{CONNECT DSN 'D' RETURNING :Q} DISPLAY Q(1:5).
+        SQL{INTO :NAME DELETE FROM T OUTPUT DELETED.A} DISPLAY NAME.";
+    check_open_esql(&toml, procedure, "DB1  \n+0007\nR42  \n+0003\nDSN=D\nOLD  \n");
+    // WHENEVER ... PERFORM performs the paragraph and goes on; SQLWARNING is SQLCODE +1, and
+    // another positive one is none of the conditions (WHENEVER, HRDBRHESQL12).
+    let toml = answer("DELETE FROM T", "sqlcode = -1\nsqlstate = \"42000\"") + &answer("UPDATE T SET A = 1", "sqlcode = 5\nsqlstate = \"01000\"")
+        + &answer("UPDATE T SET A = 2", "sqlcode = 1\nsqlstate = \"01000\"");
+    let procedure = "SQL{WHENEVER SQLERROR PERFORM ERR} SQL{WHENEVER SQLWARNING PERFORM WARN} SQL{DELETE FROM T} DISPLAY \"ON\".
+        SQL{UPDATE T SET A = 1} SQL{UPDATE T SET A = 2} STOP RUN. ERR. DISPLAY \"ERROR\". WARN. DISPLAY \"WARNING\".";
+    check_open_esql(&toml, procedure, "ERROR\nON\nWARNING\n");
+    // SELECT INTO which finds more rows keeps the first, with +1, 21000 and SQLWARN4 (SELECT INTO,
+    // CHECKSINGLETON).
+    let toml = answer("SELECT A INTO :NAME FROM T", "rows = [[\"A1\"], [\"A2\"]]");
+    let procedure = "SQL{SELECT A INTO :NAME FROM T} DISPLAY NAME SQLCODE SQLSTATE SQLWARN0 SQLWARN4.";
+    check_open_esql(&toml, procedure, "A1   +000000000121000WW\n");
+}
+
+/// A cursor of a stored procedure, and FETCH into tables, which tells the rows which it got in
+/// SQLERRD(3) (DECLARE CURSOR, FETCH of Visual COBOL 11.0).
+#[test]
+fn cursors_of_open_esql() {
+    let toml = answer("CALL P(:N)", "rows = [[\"A\"], [\"B\"], [\"C\"]]");
+    let procedure = "SQL{DECLARE C1 FORWARD READ ONLY CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1} MOVE 2 TO I.
+        SQL{FOR :I FETCH C1 INTO :NAMES} DISPLAY SQLERRD(3) NAMES(1) NAMES(2).
+        SQL{FOR :I FETCH C1 INTO :NAMES} DISPLAY SQLCODE SQLERRD(3) NAMES(1).";
+    check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000100+0000000001C  \n");
+}
+
+/// What `sql = "openesql"` still refuses: what the pages leave open, and what an answer cannot
+/// give.
+#[test]
+fn what_open_esql_still_refuses() {
+    let of = |procedure: &str, why: &str| {
+        let errors = open_esql(|| lowered(&source(procedure))).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    };
+    of("SQL{GET NEXT RESULT SET FOR C1}.", "as an answer of the description has the rows of one result set");
+    of("SQL{QUERY ODBC TABLES}.", "only for a cursor");
+    of("SQL{DELETE FROM T OUTPUT DELETED.A}.", "where the rows of OUTPUT go only for INTO and a cursor");
+    of("SQL{FOR :N CALL P(:NUMS)}.", "calls the procedure once for each of their rows");
+    of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", "the pages do not tell what FOR does there");
+    of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
+    of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
+    of("SQL{DECLARE C1 DATASET CURSOR FOR SELECT A FROM T}.", "DATASET is only for the OpenESQL Managed Runtime");
+    of("SQL{SET AUTOCOMMIT ON}.", "what that does to the cursors which are open");
+    of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
+    of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
 }

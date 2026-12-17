@@ -12,7 +12,8 @@ use crate::{charset, display_as, functions, move_to, Arithmetic, Decimal, Exact,
 /// The text for an item which should have a number, but has something else.
 pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
     let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
-    format!("{name} does not have a valid number in it, but X\"{hex}\"")
+    let error = if crate::number::stops_with_163() { " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" } else { "" };
+    format!("{name} does not have a valid number in it, but X\"{hex}\"{error}")
 }
 
 /// Puts a number into an item which is numeric, numeric-edited or in floating point. Gives

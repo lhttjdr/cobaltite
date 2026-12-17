@@ -147,6 +147,9 @@ impl Lowerer<'_> {
         }
         let Some((_, first)) = sections.first().cloned() else { return Ok(None) };
         self.debug_sections = sections.iter().map(|s| s.0).collect();
+        if !self.debugs {
+            return Ok(None);
+        }
         if self.debugging_mode().is_none() {
             let root = std::iter::successors(Some(self.program.node.clone()), |n| n.parent()).last().expect("at least itself");
             let is_before = |n: Rc<Tree>| position(&n).line < position(&self.program.node).line;

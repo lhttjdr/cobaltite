@@ -149,9 +149,9 @@ Options for all commands:
                                    are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
   --sql <precompiler>              The SQL precompiler of the sources: none (the
-                                   default), oracle, db2 or hirdb, as `sql` in a
-                                   cobaltite.toml. Its SQLCA and the like are
-                                   then built in as well.
+                                   default), oracle, db2, hirdb or openesql, as
+                                   `sql` in a cobaltite.toml. Its SQLCA and the
+                                   like are then built in as well.
   --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
                                    MODE=ANSI, END_OF_FETCH=100. Only with --sql
                                    oracle. Repeatable; with --project these come
@@ -399,7 +399,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "oracle" => Some(Precompiler::Oracle),
                     "db2" => Some(Precompiler::Db2),
                     "hirdb" => Some(Precompiler::HiRdb),
-                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
+                    "openesql" => Some(Precompiler::OpenEsql),
+                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2, hirdb or openesql).")),
                 };
             }
             "--precompiler-option" => o.precompiler_options.push(value(&mut i, a)?),
@@ -497,8 +498,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
-        // The nearest: these have COMP-X and the like.
-        "ACU" | "RM" => cobaltite_semantics::Dialect::MicroFocus,
+        // The nearest: these have COMP-X and the like. A level of Micro Focus, as MF:12, has
+        // its storage rules, though which of them that level had is not known.
+        "ACU" | "RM" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
@@ -520,6 +522,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.rules = Arc::new(with_version);
     }
     o.syntax = o.syntax.with_rules(&o.rules)?;
+    // The version of --dialect, as MF:12, counts for the options in the source and the functions.
+    o.rules = o.rules.with_syntax(&o.syntax.full_name());
     if o.project.is_none() {
         if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
             return Err("--precompiler-option is only for --sql oracle.".into());
@@ -880,7 +884,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone() });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),

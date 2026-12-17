@@ -23,7 +23,7 @@ dialect = "ibm"        # whose storage rules apply: ibm, mf, fujitsu, fujitsu64,
 strict = false         # true: warn about syntax which that compiler does not have
 syntax = ""            # for strict, if not the dialect above: ISO:1985, IBM:6.2, MF:12, ACU, ...
 directives = []        # only with dialect = "mf": its directives, as on its command line, e.g. ["IBMCOMP", "USE\"proj\""]
-sql = "none"           # the SQL precompiler: none, oracle, db2 or hirdb
+sql = "none"           # the SQL precompiler: none, oracle, db2, hirdb or openesql
 precompiler-options = []  # only with sql = "oracle": its options, as on its command line, e.g. ["MODE=ANSI"]
 encoding = "UTF-8"     # or GBK, Shift_JIS, ...
 
@@ -72,6 +72,7 @@ in the project, and the copybooks which were not found.
   (Ctrl+F) only searches the file itself.
 - With `sql = "oracle"` (Pro*COBOL) or `sql = "db2"` (Db2 for z/OS), a program which includes **SQLCA**, **ORACA** (Oracle) or **SQLDA** (Db2) gets a built-in version if the project has none. It is marked "built in". Copybooks in the project's own folders always come first.
 - With `sql = "hirdb"` (Hitachi HiRDB) the names of SQLCA (`SQLCODE`, `SQLERRMC`, …) are known in programs which have EXEC SQL, as its preprocessor adds them. `SQLDA` and `SQLCSNA` are built in, and so are `SQLDA64` and `SQLCSNA64` for 64-bit UNIX.
+- With `sql = "openesql"` (OpenESQL of Micro Focus) a program which includes **SQLCA** gets the built-in one of OpenESQL, and `cobaltite run` executes its statements of OpenESQL with the answers of the description of the input.
 - For **CICS** programs no setting is needed. `DFHAID` and `DFHBMSCA` are built in as well, and the EIB fields (`EIBAID`, `EIBCALEN`, …) and `DFHCOMMAREA` are known in programs which have EXEC CICS or copy a `DFH…` copybook.
 - For the date and other services of **Language Environment** (`CEEDAYS`, …) the feedback codes `CEEIGZCT` are built in, and so are those of the COBOL run-time, `IGZIGZCT`.
 - For **IBM MQ** programs no setting is needed. Built in are the constants (`CMQV`) and, with and without initial values (`…V` and `…L`), `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO`, `CMQTM`, `CMQTMC2` and `CMQDLH`. The constants for PCF commands are not.

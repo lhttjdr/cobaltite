@@ -294,7 +294,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 53 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 4 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 54 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 4 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
 
 查遍这里的所有手册（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；Net Express 3.0、3.1 和 4.0，以及 5.0 到内部函数为止（其语句尚未下载）；Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、这里已有的 4.0 页面，以及 5.0；Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；HP MPE/iX 上的 COBOL for UNIX 5.0。Net Express 6.0、Server Express 6.0、Mainframe Express 和 Enterprise Developer 2.1 仍在下载）之后，Micro Focus 仍然未知的是：
 

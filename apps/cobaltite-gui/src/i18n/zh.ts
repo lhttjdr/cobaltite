@@ -105,7 +105,7 @@ export const zh: Messages = {
     skippedIn: (words, files) => `${files} 个文件，${words} 个词`,
     missingTitle: "缺失的 copybook",
     missingHint: "不在 cobaltite.toml 列出的任何文件夹中",
-    missingSql: "SQLCA 等 copybook 有内置版本：请在项目设置中选择 SQL 预编译器（Oracle、Db2 或 HiRDB）。",
+    missingSql: "SQLCA 等 copybook 有内置版本：请在项目设置中选择 SQL 预编译器（Oracle、Db2、HiRDB 或 OpenESQL）。",
     editFolders: "编辑 copybook 文件夹",
   },
 

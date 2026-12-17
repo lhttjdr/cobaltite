@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{AdvancingNames, ByValue, FirstValue, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
+pub use run::{AdvancingNames, ByValue, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -451,6 +451,18 @@ impl Rules {
     /// paths of files ending in `.toml`, relative to `folder`.
     pub fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
         file::load(names, folder)
+    }
+
+    /// These rules with the version of `syntax`, as `--dialect MF:12` tells it, if they are for
+    /// the syntax of that dialect: the options in the source and the intrinsic functions depend
+    /// on it. Otherwise, or without a version, they are left as they are.
+    pub fn with_syntax(self: &Arc<Rules>, syntax: &str) -> Arc<Rules> {
+        let name = |s: &str| s.split(':').next().unwrap_or_default().to_string();
+        let own = self.syntax.as_deref().unwrap_or_default();
+        if !syntax.contains(':') || name(syntax) != name(own) || own == syntax {
+            return self.clone();
+        }
+        Arc::new(Rules { syntax: Some(syntax.to_string()), ..(**self).clone() })
     }
 
     /// The keys of the rules which have no value.

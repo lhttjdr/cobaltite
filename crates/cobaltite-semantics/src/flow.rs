@@ -421,12 +421,13 @@ impl Builder<'_> {
                         // that of the whole file (G 8-15, E-69).
                         ["WHENEVER", ..] if self.whenevers.is_some() => {}
                         ["WHENEVER", rest @ ..] => {
-                            let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO");
+                            // PERFORM without DO: WHENEVER of OpenESQL (Visual COBOL 11.0).
+                            let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO" | "PERFORM");
                             let condition = rest.iter().take_while(|w| !is_action(w)).copied().collect::<Vec<_>>().join(" ");
                             // NOTFOUND of Pro*COBOL (G E-68).
                             let condition = if condition == "NOTFOUND" { "NOT FOUND".to_string() } else { condition };
                             let action = rest.iter().find(is_action).copied();
-                            let performs = action == Some("DO") && rest.contains(&"PERFORM");
+                            let performs = (action == Some("DO") && rest.contains(&"PERFORM")) || action == Some("PERFORM");
                             let mut targets = Vec::new();
                             // STOP and DO CALL go to no paragraph.
                             if matches!(action, Some("GO" | "GOTO")) || performs {

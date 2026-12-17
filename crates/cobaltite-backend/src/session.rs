@@ -60,6 +60,7 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
         SqlPrecompiler::Oracle => Some(Precompiler::Oracle),
         SqlPrecompiler::Db2 => Some(Precompiler::Db2),
         SqlPrecompiler::HiRdb => Some(Precompiler::HiRdb),
+        SqlPrecompiler::OpenEsql => Some(Precompiler::OpenEsql),
     };
     let dialog = match settings.dialog_system {
         cobaltite_api::DialogSystem::ByNames => DialogSystem::ByNames,
@@ -110,8 +111,13 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     })
 }
 
-/// The rules which the settings ask for.
+/// The rules which the settings ask for, with the version of their syntax, as `MF:12`: see
+/// [`Rules::with_syntax`].
 pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
+    rules_of(settings).map(|rules| rules.with_syntax(&settings.syntax))
+}
+
+fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
     if settings.rules.is_empty() {
         let built_in = Rules::of(match settings.dialect {
             Dialect::Ibm => rules::Dialect::Ibm,

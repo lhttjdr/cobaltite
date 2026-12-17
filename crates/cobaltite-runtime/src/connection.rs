@@ -288,6 +288,17 @@ pub struct Done {
     pub declared: Option<usize>,
 }
 
+/// [MF] RM-FILE-ERRORS (GUID-E8684D0C), for an error which neither AT END nor INVALID KEY handled: with "1" a
+/// file status greater than 2 ends the run, even with FILE STATUS, and with "2" an invalid key too; a declarative
+/// still comes first.
+pub fn stops_despite_status(status: Status, rm_file_errors: u8) -> bool {
+    match rm_file_errors {
+        1 => status[0] > b'2',
+        2 => status[0] >= b'2',
+        _ => false,
+    }
+}
+
 /// What a status means for a program, whose file has declaratives for these modes, and which
 /// was opened in `mode`. `Err` with what Micro Focus is not known to do then.
 pub fn done(status: Status, handled: bool, declaratives: impl IntoIterator<Item = Option<OpenMode>>, mode: Option<OpenMode>) -> Result<Done, &'static str> {
