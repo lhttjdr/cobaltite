@@ -504,6 +504,7 @@ no longer reserved is reported. Left out:
       modifiers without `IS` (`CLASSIDID2010IMG`). What it adds to `METHOD-ID`: `SYNC`, `STATIC`, `EXTENSION`,
       the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
       (`GUID-AFDE1C5D`). None of these is refused at level 19.
+    - `THREAD-LOCAL` in the file description, which 3.0 and 4.0 do not draw (lrpdf302; `HRLHLHPDF302IMG`).
   - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
     in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
     (`GUID-AFDE1C5D@3.0-4.0`).
