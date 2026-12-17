@@ -82,7 +82,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，以及使用 `RRN` 的相对记录文件；不支持按输入顺序的文件、`RBA`、`XRBA` 或 `TOKEN`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，以及使用 `RRN` 的相对记录文件；不支持按输入顺序的文件、`RBA` 或 `XRBA`；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，不能用于 `READNEXT` 和 `READPREV`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ 也支持 `READQ` 的 `SET` |
 | `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 映像在屏幕上的样子是未知的；映像不支持 `ACCUM` |
 | `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`，不支持 `RETRIEVE SET`；如果 `transactions` 中有其程序且该程序在源程序之中，该任务在当前任务之后执行 |
@@ -134,8 +134,9 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - [上面](#命令)表中的每个命令 Enterprise Developer 都支持。
 - Enterprise Developer 只做检查的选项，即 `GETMAIN` 的 `BELOW`、`USERDATAKEY` 和 `CICSDATAKEY`，`READ`、`READNEXT` 和 `READPREV` 的 `UNCOMMITTED`、`CONSISTENT` 和 `REPEATABLE`，以及 `WRITE` 和 `WRITEQ TS` 的 `NOSUSPEND`，在这里也不起作用：一次只有一个任务，存储也不按键或 16 MB 线划分。
 - 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
+- 带 `TOKEN` 的 `READ` 是为更新而读，依据“If you specify TOKEN it implies update”（READ，dfhp4_read），任务可以这样持有一个文件的多条记录。带该 `TOKEN` 的 `REWRITE`、`DELETE` 和 `UNLOCK` 针对它的记录；不在使用中的 `TOKEN` 是 `INVREQ` 47，不带 `TOKEN` 时它们针对不带 `TOKEN` 的 `READ UPDATE`（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。页面只说这个值是唯一的；这里从 1 开始计数。被拒绝的有：对任务已为更新而读的记录再做 `READ UPDATE`、另一个文件的记录的 `TOKEN`、同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，这些页面都没有说明，而 Enterprise Developer 对最后一种只检查语法（HRRHCAPIAD0F）；以及 `READNEXT` 和 `READPREV` 的 `UPDATE` 和 `TOKEN`，API 参考（dfhp4_readnext）只对以 RLS 方式访问的文件给出它们。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
-- Enterprise Developer 支持许多在这里被拒绝的选项，例如 `SYSID`、`RBA`、`XRBA`、`TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `SPOOLOPEN`、`WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 51 种形式。见 [todo.md](../todo.md)。
+- Enterprise Developer 支持许多在这里被拒绝的选项，例如 `SYSID`、`RBA`、`XRBA`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `SPOOLOPEN`、`WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 51 种形式。见 [todo.md](../todo.md)。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
 为找到解释这些标签的页面所做的搜索：docs.rocketsoftware.com 和 microfocus.com 上的 Enterprise Developer 帮助（microfocus.com 的英文页面现在跳转到找不到的页面），amc.rocketsoftware.co.jp 上 Enterprise Developer 3.0、5.0、8.0、10.0 和 11.0 的页面（3.0 没有标签；8.0 英文版用 “Full” 和 “Recognized”），以及网络搜索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus` 和 `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。其中第二个找到了 COBEC 消息。没有与 Enterprise Developer 做任何比较。

@@ -454,6 +454,41 @@ fn set_of_files() {
     refused("CICS{READ FILE('CUST') RIDFLD(K)}.", "EXEC CICS READ needs INTO or SET");
 }
 
+/// READ UPDATE with TOKEN can hold more than one record of a file, and REWRITE, DELETE and UNLOCK
+/// with the TOKEN are for that record: "a unique identifier for this READ UPDATE request", "If you
+/// specify TOKEN it implies update"; INVREQ 47 for "a token whose value cannot be matched against
+/// any token", INVREQ 30 for "A REWRITE command is issued without a token and no previous READ for
+/// UPDATE (also without a token) can be found" (READ dfhp4_read, REWRITE dfhp4_rewrite, DELETE
+/// dfhp4_delete, UNLOCK dfhp4_unlock of the API reference). READNEXT and READPREV have UPDATE and
+/// TOKEN for RLS only (dfhp4_readnext). Enterprise Developer 11.0 fully supports TOKEN of READ,
+/// READNEXT, READPREV, REWRITE, DELETE and UNLOCK (HRRHCAPIAR01, AR02, AR03, AR0P, AD09, AU01), and only checks
+/// the syntax of DELETE with RIDFLD and TOKEN (HRRHCAPIAD0F).
+#[test]
+fn tokens() {
+    let data = format!("{DATA} 01 T1 PIC S9(8) COMP. 01 T2 PIC S9(8) COMP.");
+    let text = "MOVE '01' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}. MOVE '02' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) UPDATE TOKEN(T2)}.
+        IF T1 NOT = T2 DISPLAY 'two' END-IF. MOVE '02new' TO REC. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T2)}.
+        MOVE '01new' TO REC. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T1)}. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE '11' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE}.
+        CICS{REWRITE FILE('CUST') FROM(REC)}. CICS{REWRITE FILE('CUST') FROM(REC) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{DELETE FILE('CUST') TOKEN(T1)}. CICS{UNLOCK FILE('CUST') TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{UNLOCK FILE('CUST')}.
+        CICS{READ FILE('CUST') INTO(REC) RIDFLD('11') RESP(R)}. DISPLAY R.";
+    let (out, result, _) = outcome(FILE, &program("P", &data, "", text));
+    // What TOKEN holds is not said beyond "unique"; here it counts.
+    let expected = "two\nEXEC CICS REWRITE FILE('CUST') FROM('02new') TOKEN(2)\nEXEC CICS REWRITE FILE('CUST') FROM('01new') TOKEN(1)\n+00000016+00000047\n\
+        EXEC CICS REWRITE FILE('CUST') FROM('01new')\n+00000016+00000030\nEXEC CICS DELETE FILE('CUST') TOKEN(3)\n    the key is '11'\n+00000016+00000047\n+00000013\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = outcome(FILE, &program("P", &data, "", text)).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T2)}.",
+        "not supported: READ UPDATE of a record which the task has read for update already");
+    refused("CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.",
+        "not supported: EXEC CICS READNEXT with UPDATE or TOKEN, which the API reference has only for files accessed in RLS mode");
+    refused("CICS{DELETE FILE('CUST') RIDFLD(K) TOKEN(R)}.", "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
@@ -652,7 +687,6 @@ fn refusals() {
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
     refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.", "not supported: the option TOKEN of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");

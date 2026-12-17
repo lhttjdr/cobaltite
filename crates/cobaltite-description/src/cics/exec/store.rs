@@ -18,8 +18,10 @@ pub struct Stores {
     /// Whether the description tells which temporary storage queues there are.
     knows_queues: bool,
     browses: Vec<Browse>,
-    /// The records which were read for UPDATE: their files and keys.
-    held: Vec<(String, Vec<u8>)>,
+    /// The records which were read for UPDATE: their files, keys, and the TOKEN which READ gave, if it did.
+    held: Vec<(String, Vec<u8>, Option<i128>)>,
+    /// The last TOKEN given.
+    tokens: i128,
 }
 
 #[derive(Clone, Default)]
@@ -62,7 +64,7 @@ impl Stores {
     pub fn new(cics: &crate::Cics) -> Stores {
         let temporary = cics.temporary.iter().flatten().map(|q| Temporary { queue: q.clone(), read: 0 }).collect();
         let now = Contents { files: cics.files.clone(), temporary, transient: cics.transient.clone() };
-        Stores { before: now.clone(), now, knows_queues: cics.temporary.is_some(), browses: Vec::new(), held: Vec::new() }
+        Stores { before: now.clone(), now, knows_queues: cics.temporary.is_some(), browses: Vec::new(), held: Vec::new(), tokens: 0 }
     }
 
     /// Makes everything which is recoverable what it was. Fails for what was
@@ -222,23 +224,51 @@ pub trait Store: Executes {
         let Some(file) = self.state().stores.now.files.iter().position(|f| f.name.eq_ignore_ascii_case(&name)) else {
             return wrong(format!("there is no file {name} in `cics.files` of the description of the input: {}", c.text));
         };
-        let held = self.state().stores.held.iter().position(|h| h.0.eq_ignore_ascii_case(&name));
+        // TOKEN is what READ gave for REWRITE, DELETE and UNLOCK; without it they are for the READ UPDATE without it.
+        let token = if c.command == CicsCommand::Read { None } else { self.count(c, "TOKEN")? };
+        let held = self.state().stores.held.iter().position(|h| h.2 == token && (token.is_some() || h.0.eq_ignore_ascii_case(&name)));
+        match (token, held) {
+            // "a token whose value cannot be matched against any token in use"
+            (Some(_), None) => return raised("INVREQ", 47),
+            (Some(_), Some(i)) if !self.state().stores.held[i].0.eq_ignore_ascii_case(&name) => {
+                return wrong(format!("not supported: TOKEN of a record of another file, as the API reference does not say what then: {}", c.text));
+            }
+            _ => {}
+        }
         match c.command {
             CicsCommand::Read => {
                 // "valid until the next READ command for the same file"
                 let upper = name.to_uppercase();
-                self.forgets_sets(|s| s == &format!("READ {upper}") || s == &format!("READ UPDATE {upper}"));
+                self.forgets_sets(|s| s == &format!("READ {upper}") || s == &format!("READ UPDATE {upper}") || s.starts_with(&format!("READ UPDATE {upper} TOKEN ")));
                 let wanted = self.wanted_key(c, file)?;
-                if has(c, "UPDATE") && held.is_some() {
+                // "If you specify TOKEN it implies update."
+                let update = has(c, "UPDATE") || has(c, "TOKEN");
+                if update && !has(c, "TOKEN") && held.is_some() {
                     return raised("INVREQ", 28);
                 }
                 let found = first_from(&self.state().stores.now.files[file], &wanted, has(c, "GENERIC"), has(c, "GTEQ"));
                 let Some(key) = found else { return raised("NOTFND", 80) };
-                if has(c, "UPDATE") {
-                    self.state_mut().stores.held.push((name, key.clone()));
+                let mut given = None;
+                if update {
+                    let stores = &mut self.state_mut().stores;
+                    if stores.held.iter().any(|h| h.0.eq_ignore_ascii_case(&name) && h.1 == key) {
+                        return wrong(format!("not supported: READ UPDATE of a record which the task has read for update already, as the API reference does not say what then: {}", c.text));
+                    }
+                    if has(c, "TOKEN") {
+                        stores.tokens += 1;
+                        given = Some(stores.tokens);
+                    }
+                    stores.held.push((name, key.clone(), given));
+                }
+                if let Some(t) = given {
+                    self.puts_number(c, "TOKEN", t, 4)?;
                 }
                 if has(c, "SET") {
-                    let slot = if has(c, "UPDATE") { format!("READ UPDATE {upper}") } else { format!("READ {upper}") };
+                    let slot = match given {
+                        Some(t) => format!("READ UPDATE {upper} TOKEN {t}"),
+                        None if update => format!("READ UPDATE {upper}"),
+                        None => format!("READ {upper}"),
+                    };
                     let record = self.state().stores.now.files[file].records[&key].clone();
                     return self.gives_set(c, &record, Some(slot));
                 }
@@ -271,7 +301,7 @@ pub trait Store: Executes {
                 }
                 f.records.insert(key, record);
                 self.state_mut().stores.held.remove(i);
-                self.forgets_read_sets(&name);
+                self.forgets_read_sets(&name, token);
                 self.tells(c, &[])?;
                 wrong_length.map_or(Ok(()), |resp2| raised("LENGERR", resp2))
             }
@@ -294,7 +324,7 @@ pub trait Store: Executes {
                     self.state_mut().stores.now.files[file].records.remove(k);
                 }
                 self.puts_number(c, "NUMREC", keys.len() as i128, 2)?;
-                self.forgets_read_sets(&name);
+                self.forgets_read_sets(&name, token);
                 // Without RIDFLD the command does not tell which record it was.
                 let lines = match <[u8; 4]>::try_from(&keys[0][..]) {
                     _ if has(c, "RIDFLD") => Vec::new(),
@@ -304,8 +334,11 @@ pub trait Store: Executes {
                 Ok(self.tells(c, &lines)?)
             }
             CicsCommand::Unlock => {
-                self.state_mut().stores.held.retain(|h| !h.0.eq_ignore_ascii_case(&name));
-                self.forgets_read_sets(&name);
+                // Without TOKEN, "an attempt is made to match it to" a READ UPDATE without one; if none, nothing is done.
+                if let Some(i) = held {
+                    self.state_mut().stores.held.remove(i);
+                }
+                self.forgets_read_sets(&name, token);
                 Ok(())
             }
             _ => self.browse(c, file, name),
@@ -313,9 +346,13 @@ pub trait Store: Executes {
     }
 
     /// "or until completion of a corresponding REWRITE, DELETE, or UNLOCK command"
-    fn forgets_read_sets(&mut self, name: &str) {
+    fn forgets_read_sets(&mut self, name: &str, token: Option<i128>) {
         let upper = name.to_uppercase();
-        self.forgets_sets(|s| s == &format!("READ {upper}") || s == &format!("READ UPDATE {upper}"));
+        let update = match token {
+            Some(t) => format!("READ UPDATE {upper} TOKEN {t}"),
+            None => format!("READ UPDATE {upper}"),
+        };
+        self.forgets_sets(|s| s == &format!("READ {upper}") || s == &update);
     }
 
     fn browse(&mut self, c: &Command<Self::Parts>, file: usize, name: String) -> Done<()> {

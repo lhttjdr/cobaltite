@@ -88,7 +88,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
 | `ABEND`, `HANDLE ABEND` | ✔ |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA` or `TOKEN`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA` or `XRBA`; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
@@ -203,10 +203,17 @@ What this means for the commands of Cobaltite:
 - `ASSIGN ABDUMP` and `ABPROGRAM` give `x"00"`, and `USERNAME` spaces, in Enterprise Developer. Here they come from
   `assign` of the description, as for the other options of `ASSIGN`; a description for such a program should have these
   values.
+- `READ` with `TOKEN` reads for update, as "If you specify TOKEN it implies update" (READ, dfhp4_read), and a task can hold
+  several records of a file so. `REWRITE`, `DELETE` and `UNLOCK` with that `TOKEN` are for its record; one which is not in use
+  is `INVREQ` 47, and without `TOKEN` they are for the `READ UPDATE` without one (REWRITE dfhp4_rewrite, DELETE dfhp4_delete,
+  UNLOCK dfhp4_unlock). The pages only say that the value is unique; here it counts from 1. Refused: `READ UPDATE` of a record
+  which the task has read for update already, `TOKEN` of a record of another file, and `DELETE` with both `TOKEN` and `RIDFLD`,
+  of which the pages say nothing, and which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F); and `UPDATE` and
+  `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in RLS mode only.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `RBA`, `XRBA`,
-  `TOKEN`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.

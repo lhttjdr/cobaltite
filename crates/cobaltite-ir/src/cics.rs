@@ -102,7 +102,7 @@ const COMMANDS: &[Form] = &[
     // Those of channels, not of BTS.
     form!(["DELETE", "CONTAINER"], DeleteContainer, [0x34, 0x12], [("CONTAINER", Named(16)), ("CHANNEL", Named(16))], []),
     form!(["DELETE"], Delete, [0x06, 0x08], [
-        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("NUMREC", Out), ("RRN", Bare),
+        ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("NUMREC", Out), ("RRN", Bare), ("TOKEN", Count),
     ], ["FILE"]),
     form!(["DELETEQ", "TD"], DeleteTd, [0x08, 0x06], [("TD", Bare), ("QUEUE", Named(4))], ["QUEUE"]),
     form!(["DELETEQ"], DeleteTs, [0x0a, 0x06], [("TS", Bare), ("QUEUE", Named(16))], ["QUEUE"]),
@@ -151,15 +151,15 @@ const COMMANDS: &[Form] = &[
     form!(["READ"], Read, [0x06, 0x02], [
         ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
         ("UPDATE", Bare), ("EQUAL", Bare), ("GTEQ", Bare), ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare),
-        ("NOSUSPEND", Bare), ("RRN", Bare),
+        ("NOSUSPEND", Bare), ("RRN", Bare), ("TOKEN", Out),
     ], ["FILE", "RIDFLD"]),
     form!(["READNEXT"], ReadNext, [0x06, 0x0e], [
         ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
-        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
+        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare), ("UPDATE", Bare), ("TOKEN", Out),
     ], ["FILE", "RIDFLD"]),
     form!(["READPREV"], ReadPrevious, [0x06, 0x10], [
         ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
-        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
+        ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare), ("UPDATE", Bare), ("TOKEN", Out),
     ], ["FILE", "RIDFLD"]),
     form!(["READQ", "TD"], ReadTd, [0x08, 0x04], [
         ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NOSUSPEND", Bare),
@@ -186,7 +186,7 @@ const COMMANDS: &[Form] = &[
     ], []),
     form!(["RELEASE"], Release, [0x0e, 0x0a], [("PROGRAM", Named(8))], ["PROGRAM"]),
     form!(["REWRITE"], Rewrite, [0x06, 0x06], [
-        ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare),
+        ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare), ("TOKEN", Count),
     ], ["FILE", "FROM"]),
     form!(["SEND", "MAP"], SendMap, [0x18, 0x04], [
         ("MAP", Named(7)), ("MAPSET", Named(7)), ("FROM", Bytes), ("LENGTH", Count), ("DATAONLY", Bare), ("MAPONLY", Bare),
@@ -217,7 +217,7 @@ const COMMANDS: &[Form] = &[
         ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare), ("RRN", Bare),
     ], ["FILE", "RIDFLD"]),
     form!(["SYNCPOINT"], SyncPoint, [0x16, 0x02], [("ROLLBACK", Bare)], []),
-    form!(["UNLOCK"], Unlock, [0x06, 0x0a], [("FILE", Named(8))], ["FILE"]),
+    form!(["UNLOCK"], Unlock, [0x06, 0x0a], [("FILE", Named(8)), ("TOKEN", Count)], ["FILE"]),
     form!(["WRITE"], Write, [0x06, 0x04], [
         ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("MASSINSERT", Bare),
         ("NOSUSPEND", Bare), ("RRN", Bare),
@@ -592,6 +592,13 @@ impl Lowerer<'_> {
         if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Read | CicsCommand::ReadNext | CicsCommand::ReadPrevious)
             && !given("INTO") && !given("SET") {
             return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
+        }
+        // The pages of READNEXT and READPREV have them for files accessed in RLS mode only, which the description does not tell.
+        if matches!(form.command, CicsCommand::ReadNext | CicsCommand::ReadPrevious) && (given("UPDATE") || given("TOKEN")) {
+            return error(&s, format!("not supported: EXEC CICS {} with UPDATE or TOKEN, which the API reference has only for files accessed in RLS mode", form.command.name()));
+        }
+        if form.command == CicsCommand::Delete && given("TOKEN") && given("RIDFLD") {
+            return error(&s, "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD, as the API reference only has TOKEN for the record of a READ UPDATE");
         }
         if given("SET") && form.command == CicsCommand::Retrieve {
             return error(&s, "not supported: EXEC CICS RETRIEVE with SET, as no version of the API reference or of the programming guide of CICS says until when what it addresses stays valid");
