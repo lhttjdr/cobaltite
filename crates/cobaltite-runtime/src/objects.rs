@@ -542,6 +542,28 @@ pub const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] Where a message goes which an object of `class_name` does not understand and which none of
+/// the classes it inherits from has: to its `delegate`, an object which "acts as the delegate for
+/// this object if the message is not understood" (clbase1x of Server Express 2.0 and 4.0 SP2), as
+/// DelegateManager, "used internally by the class library", determines "whether a message should be
+/// forwarded on (delegated to) another object, when the original receiver has not understood the
+/// message" (cldelg00). Refused, as no page tells: a delegate beside a "doesNotUnderstand" of the
+/// class's own, a message to SUPER, and delegates which lead back to one of `delegators`.
+pub fn delegated<E: From<String>>(delegate: usize, has_own: bool, super_sent: bool, delegators: &[usize], name: &str, what: &str, class_name: &str) -> Result<usize, E> {
+    if has_own {
+        return wrong(format!(
+            "not supported: {name:?} to {what} {class_name}, which has a delegate and a method \"doesNotUnderstand\" of its own, as no page tells which of them gets the message"
+        ));
+    }
+    if super_sent {
+        return wrong(format!("not supported: {name:?} to SUPER of {what} {class_name}, which has a delegate, as no page tells whether the delegate gets it"));
+    }
+    if delegators.contains(&delegate) {
+        return wrong(format!("not supported: {name:?}, which the delegate of {what} {class_name} does not understand, comes back to an object which delegated it, as no page tells what it does then"));
+    }
+    Ok(delegate)
+}
+
 /// [MF] "raiseException", which "is implemented in the Base class and is inherited by all
 /// subclasses" (20.2.2 of "OO Programming with Object COBOL"), though the page of Base in the
 /// class library reference does not list it (clbase00).

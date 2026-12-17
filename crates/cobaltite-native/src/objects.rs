@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, delegated, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -52,6 +52,9 @@ pub(crate) struct Objects {
     extensions: Vec<usize>,
     /// The classes whose PROCEDURE DIVISION was executed, or is.
     initialized: Vec<usize>,
+    /// The delegate of each object which "setDelegate" gave one (clbase1x), and the size of the
+    /// object reference which it came in.
+    delegates: HashMap<usize, (usize, u64)>,
     /// The exception handlers which "register" of the ExceptionManager stored: the object and
     /// its Callback.
     handlers: Vec<(usize, usize)>,
@@ -341,6 +344,13 @@ impl Ctx {
                 (*self.objects.current.last().expect("a method of Micro Focus has SELF"), classes)
             }
         };
+        self.dispatch(program, object, classes, target, name, arguments, given, &[])
+    }
+
+    /// The method of `classes` by its name, for `object`, as `dispatch` of the interpreter;
+    /// `delegators` are the objects whose delegate it is.
+    #[allow(clippy::too_many_arguments, reason = "As invoke, with the objects which delegated it.")]
+    unsafe fn dispatch(&mut self, program: usize, object: usize, classes: Vec<usize>, target: (u32, *const u8, u64, u32), name: &str, arguments: &[Arg], given: &Given, delegators: &[usize]) -> i32 {
         // "A class is guaranteed to be loaded and initialized by the time it receives its first
         // message" (11.4.2), the classes it inherits from first; then the INVOKE is executed
         // again, as in the interpreter's `invoke_by_name`.
@@ -377,7 +387,22 @@ impl Ctx {
             return self.of_library(program, m, object, target, arguments, given);
         }
         let all = self.hierarchy(class);
-        let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand") else {
+        let own = self.method_by_name(&all, is_class, "doesNotUnderstand");
+        if let Some(&(delegate, size)) = self.objects.delegates.get(&object) {
+            let super_sent = target.0 != TO_CLASS && target.0 != TO_OBJECT && delegators.is_empty();
+            let delegators = [delegators, &[object]].concat();
+            let to = delegated::<String>(delegate, own.is_some(), super_sent, &delegators, name, what, &class_name).unwrap_or_else(|text| self.fail(&text));
+            if self.objects.all[to].is_gone {
+                self.fail(&format!("{name:?} is delegated to an object which \"finalize\" destroyed"));
+            }
+            if self.objects.all[to].library.is_some() {
+                let left = library::to_library(&mut Call { ctx: self, program, given }, to, arguments, name);
+                return self.left(program, Some(to), size, left, name, arguments, given);
+            }
+            let classes = self.hierarchy(self.objects.all[to].class.expect("objects of Micro Focus have a class"));
+            return self.dispatch(program, to, classes, target, name, arguments, given, &delegators);
+        }
+        let Some(own) = own else {
             self.fail(&format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
         };
         if let UnitMeta::Method { returns: true, .. } | UnitMeta::Method { has_parameters: true, .. } = self.unit(own) {
@@ -461,6 +486,9 @@ impl Ctx {
             }
             "copy" | "basicCopy" if !is_class => {
                 no_arguments(self, method);
+                if self.objects.delegates.contains_key(&object) {
+                    self.fail(&format!("not supported: {method:?} of an object which has a delegate, as no page tells whether the copy has it too"));
+                }
                 let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
                 self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
                 let made = self.objects.all.len() - 1;
@@ -474,6 +502,30 @@ impl Ctx {
                 }
                 let is_same = self.object_in(other.ptr, other.len, other.name) == Some(object);
                 self.give_boolean(program, method, given, is_same, "PIC 99 COMP-5");
+            }
+            // "Specify an object (aDelegate) that acts as the delegate for this object if the
+            // message is not understood" (clbase1x); "Remove any delegate for this object"
+            // (clbase1r).
+            "setDelegate" | "removeDelegate" => {
+                if !given.ptr.is_null() {
+                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+                    self.fail(&text);
+                }
+                if method == "removeDelegate" {
+                    no_arguments(self, method);
+                    self.objects.delegates.remove(&object);
+                } else {
+                    let [delegate] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                    if delegate.shape & SHAPE_OBJECT == 0 {
+                        let text = format!("the method {method:?} takes an object, but {} is not an object reference", self.text(delegate.name));
+                        self.fail(&text);
+                    }
+                    let Some(d) = self.object_in(delegate.ptr, delegate.len, delegate.name) else {
+                        let text = format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", self.text(delegate.name));
+                        self.fail(&text);
+                    };
+                    self.objects.delegates.insert(object, (d, delegate.len));
+                }
             }
             "isClass" => {
                 no_arguments(self, method);

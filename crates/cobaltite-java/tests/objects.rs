@@ -173,6 +173,44 @@ fn dictionary_of_associations_as_in_the_interpreter() {
     }
 }
 
+/// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
+/// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
+#[test]
+fn delegation() {
+    check("oo-delegate", fixture("oo-delegate-mf"));
+}
+
+/// The programs of `micro_focus_delegation` of the tests of the interpreter: a delegate of a class
+/// with "doesNotUnderstand", and what the pages do not tell, refused as there.
+#[test]
+fn delegation_as_in_the_interpreter() {
+    let class = |head: &str, word: &str, file: &str, object: &str| {
+        format!("CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Base IS CLASS \"base\".\nOBJECT.\n{object}\nEND OBJECT.\nEND CLASS {word}.\n")
+    };
+    let not_understood = "METHOD-ID. \"doesNotUnderstand\".\nPROCEDURE DIVISION.\n    DISPLAY \"clerk\"\n    EXIT METHOD.\nEND METHOD \"doesNotUnderstand\".\n";
+    let account = class("Account INHERITS FROM Base", "Account", "account", "");
+    let clerk = class("Clerk INHERITS FROM Base", "Clerk", "clerk", not_understood);
+    let program = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+             PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Clerk \"new\" RETURNING C\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        vec![client, account.clone(), clerk.clone()]
+    };
+    let groups = [
+        program("INVOKE A \"setDelegate\" USING C\nINVOKE A \"nothing\"\nDISPLAY \"on\"\nINVOKE A \"display\"\nDISPLAY \".\""),
+        program("INVOKE A \"setDelegate\" USING B"),
+        program("INVOKE C \"setDelegate\" USING A\nINVOKE C \"nothing\""),
+        program("INVOKE Account \"new\" RETURNING B\nINVOKE A \"setDelegate\" USING B\nINVOKE B \"setDelegate\" USING A\nINVOKE A \"nothing\""),
+        program("INVOKE A \"setDelegate\" USING C\nINVOKE A \"copy\" RETURNING B"),
+        program("INVOKE A \"setDelegate\" USING C\nINVOKE A \"removeDelegate\"\nINVOKE A \"nothing\""),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check_groups_by(&format!("oo-delegation-{n}"), &[g], &[], Dialect::MicroFocus);
+    }
+}
+
 /// A CharacterArray or ByteArray of `text`, and `statements`.
 fn hexadecimal(class: &str, text: &str, statements: &str) -> String {
     format!(

@@ -1415,6 +1415,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
   Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2.
+- `setDelegate` of Base, "Specify an object (aDelegate) that acts as the delegate for this object
+  if the message is not understood" (clbase1x), and `removeDelegate`, "Remove any delegate for this
+  object" (clbase1r): a message which neither the classes of the object nor Behavior and Base have
+  goes to the delegate with the parameters and `RETURNING` of the `INVOKE`, as DelegateManager,
+  "used internally by the class library", determines "whether a message should be forwarded on
+  (delegated to) another object, when the original receiver has not understood the message"
+  (cldelg00); the delegate is an object written in COBOL, whose own "doesNotUnderstand" may then
+  get the message, or of the class library. Refused, as no page tells: `setDelegate` with null, a
+  delegate of an object whose class has a "doesNotUnderstand" of its own, a message to `SUPER`,
+  delegates which lead back to the object, and `copy` of an object which has a delegate.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and

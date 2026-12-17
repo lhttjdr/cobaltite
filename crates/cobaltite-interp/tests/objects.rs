@@ -864,6 +864,52 @@ fn mf_class_of(head: &str, word: &str, controls: &[(&str, &str)], class_object: 
 }
 
 #[test]
+fn micro_focus_delegation() {
+    let account = mf_class_of("Account INHERITS FROM Base", "Account", &[("Account", "account"), ("Base", "base")], "", "");
+    let twice = mf_method("twice", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.\n01 R PIC S9(9) COMP-5.", " USING BY VALUE L RETURNING R", "COMPUTE R = 2 * L");
+    let not_understood = mf_method("doesNotUnderstand", "", "", "DISPLAY \"clerk\"");
+    let clerk = mf_class_of("Clerk INHERITS FROM Base", "Clerk", &[("Clerk", "clerk"), ("Base", "base")], "", &format!("{twice}{not_understood}"));
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
+             CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 V PIC S9(9) COMP-5 VALUE 21.\n01 T PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
+             01 X PIC X(6) VALUE \"banana\".\n01 Y PIC X(6).\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Clerk \"new\" RETURNING C\n\
+             {statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        outcome_in(&[&client, &account, &clerk], Dialect::MicroFocus)
+    };
+    // "Specify an object (aDelegate) that acts as the delegate for this object if the message is
+    // not understood" (clbase1x): it gets the parameters and gives back what RETURNING gets, as
+    // DelegateManager determines "whether a message should be forwarded on (delegated to) another
+    // object, when the original receiver has not understood the message" (cldelg00), an object
+    // written in COBOL or of the class library; "Remove any delegate for this object" (clbase1r).
+    let used = "INVOKE A \"setDelegate\" USING C\nINVOKE A \"twice\" USING BY VALUE V RETURNING T\nDISPLAY T\n\
+                INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE A \"setDelegate\" USING S\n\
+                INVOKE A \"getValue\" RETURNING Y\nDISPLAY Y\nINVOKE A \"display\"\nDISPLAY \".\"\nINVOKE A \"removeDelegate\"\nINVOKE A \"twice\"";
+    assert_eq!(run(used), "+0000000042\nbanana\nan instance of the class account.\nan object of account does not understand \"twice\", so Base stops the run");
+    // The "doesNotUnderstand" of the delegate's class gets what it does not understand.
+    assert_eq!(run("INVOKE A \"setDelegate\" USING C\nINVOKE A \"nothing\"\nDISPLAY \"on\""), "clerk\non\n");
+    // What the pages do not tell.
+    assert_eq!(
+        run("INVOKE A \"setDelegate\" USING B"),
+        "not supported: \"setDelegate\" with B, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one"
+    );
+    assert_eq!(
+        run("INVOKE C \"setDelegate\" USING A\nINVOKE C \"nothing\""),
+        "not supported: \"nothing\" to an object of clerk, which has a delegate and a method \"doesNotUnderstand\" of its own, as no page tells which of them gets the message"
+    );
+    assert_eq!(
+        run("INVOKE Account \"new\" RETURNING B\nINVOKE A \"setDelegate\" USING B\nINVOKE B \"setDelegate\" USING A\nINVOKE A \"nothing\""),
+        "not supported: \"nothing\", which the delegate of an object of account does not understand, comes back to an object which delegated it, as no page tells what it does then"
+    );
+    assert_eq!(
+        run("INVOKE A \"setDelegate\" USING C\nINVOKE A \"copy\" RETURNING B"),
+        "not supported: \"copy\" of an object which has a delegate, as no page tells whether the copy has it too"
+    );
+}
+
+#[test]
 fn micro_focus_class_extensions() {
     // "The methods specified in extension-name-1 are inherited by all subclasses, existing and
     // new, of class-name-1", once "a COBOL call statement to extension-name-1" registered them

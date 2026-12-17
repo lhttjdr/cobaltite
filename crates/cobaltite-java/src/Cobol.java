@@ -2676,6 +2676,8 @@ final class Cobol {
         private static final java.util.Map<Kind, Long> classObjects = new java.util.HashMap<>();
         /** The classes whose PROCEDURE DIVISION was executed, or is. */
         private static final java.util.Set<Kind> initialized = new java.util.HashSet<>();
+        /** [MF] The delegate of each object which "setDelegate" gave one (clbase1x). */
+        private static final java.util.Map<Long, Long> delegates = new java.util.HashMap<>();
         /** The class extensions which a CALL registered (17.3). */
         private static final java.util.Set<Kind> registered = new java.util.HashSet<>();
 
@@ -5897,7 +5899,7 @@ final class Cobol {
             if (object.library != null) {
                 return toLibrary(object, name, gives, given, givenArea, arguments);
             }
-            return find(target, null, object, hierarchy(object.kind), name, gives, given, arguments);
+            return find(target, null, object, hierarchy(object.kind), name, gives, given, givenArea, arguments, false, List.of());
         }
 
         /** INVOKE of a factory method of a class. */
@@ -5907,14 +5909,14 @@ final class Cobol {
                         + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
             }
             long target = classObject(kind);
-            return find(target, kind.name, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, arguments);
+            return find(target, kind.name, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, givenArea, arguments, false, List.of());
         }
 
         /** INVOKE SUPER in a method of a class. */
         static Object sendToSuper(long self, Kind of, String method, int gives, String given, Area givenArea, Arg... arguments) {
             List<Kind> classes = hierarchy(of);
             classes.remove(0);
-            return find(self, null, all.get((int) self - 1), classes, trimmed(method), gives, given, arguments);
+            return find(self, null, all.get((int) self - 1), classes, trimmed(method), gives, given, givenArea, arguments, true, List.of());
         }
 
         private static String trimmed(String method) {
@@ -6001,8 +6003,12 @@ final class Cobol {
             return extension.method(part, lower);
         }
 
-        /** {@code byName}: the class of an INVOKE of a class by its name, else null. */
-        private static Object find(long target, String byName, Instance object, List<Kind> classes, String name, int gives, String given, Arg[] arguments) {
+        /**
+         * {@code byName}: the class of an INVOKE of a class by its name, else null; {@code isSuper}: of INVOKE SUPER;
+         * {@code delegators}: the objects whose delegate it is, which did not understand the message.
+         */
+        private static Object find(long target, String byName, Instance object, List<Kind> classes, String name, int gives, String given, Area givenArea,
+                Arg[] arguments, boolean isSuper, List<Long> delegators) {
             // "A class is guaranteed to be loaded and initialized by the time it receives its first message" (11.4.2),
             // the classes it inherits from first.
             for (int i = classes.size() - 1; i >= 0; i--) {
@@ -6042,6 +6048,33 @@ final class Cobol {
                 return library(target, object, m, gives, given, arguments);
             }
             Object own = methodOf(target, object, hierarchy(object.kind), "doesNotUnderstand");
+            Long delegate = delegates.get(target);
+            if (delegate != null) {
+                // "Specify an object (aDelegate) that acts as the delegate for this object if the message is not understood"
+                // (clbase1x), as `delegated` of cobaltite-runtime.
+                String of = what + " " + object.kind.name;
+                if (own != null) {
+                    throw fail("not supported: " + q(name) + " to " + of
+                            + ", which has a delegate and a method \"doesNotUnderstand\" of its own, as no page tells which of them gets the message");
+                }
+                if (isSuper && delegators.isEmpty()) {
+                    throw fail("not supported: " + q(name) + " to SUPER of " + of + ", which has a delegate, as no page tells whether the delegate gets it");
+                }
+                if (delegators.contains(delegate)) {
+                    throw fail("not supported: " + q(name) + ", which the delegate of " + of
+                            + " does not understand, comes back to an object which delegated it, as no page tells what it does then");
+                }
+                List<Long> next = new ArrayList<>(delegators);
+                next.add(target);
+                Instance to = all.get((int) (long) delegate - 1);
+                if (to.isGone) {
+                    throw fail(q(name) + " is delegated to an object which \"finalize\" destroyed");
+                }
+                if (to.library != null) {
+                    return toLibrary(to, name, gives, given, givenArea, arguments);
+                }
+                return find(delegate, null, to, hierarchy(to.kind), name, gives, given, givenArea, arguments, false, next);
+            }
             if (own == null) {
                 throw fail(what + " " + object.kind.name + " does not understand \"" + name + "\", so Base stops the run");
             }
@@ -6164,6 +6197,9 @@ final class Cobol {
                         break;
                     }
                     noArguments(method, arguments);
+                    if (delegates.containsKey(target)) {
+                        throw fail("not supported: " + q(method) + " of an object which has a delegate, as no page tells whether the copy has it too");
+                    }
                     Part[] parts = new Part[object.parts.length];
                     for (int i = 0; i < parts.length; i++) {
                         // A Part which several classes share, WITH DATA, is copied once.
@@ -6179,6 +6215,28 @@ final class Cobol {
                         throw fail("the method \"" + method + "\" compares with an object, but " + arguments[0] + " is not an object reference");
                     }
                     return giveBoolean(method, gives, given, arguments[0].object == target, "PIC 99 COMP-5");
+                case "setDelegate":
+                case "removeDelegate":
+                    // "Specify an object (aDelegate) that acts as the delegate for this object if the message is not understood"
+                    // (clbase1x); "Remove any delegate for this object" (clbase1r).
+                    givesNothing(method, gives, given);
+                    if (method.equals("removeDelegate")) {
+                        noArguments(method, arguments);
+                        delegates.remove(target);
+                        return null;
+                    }
+                    if (arguments.length != 1) {
+                        throw fail("the method \"setDelegate\" has one parameter");
+                    }
+                    if (!arguments[0].isObject()) {
+                        throw fail("the method \"setDelegate\" takes an object, but " + arguments[0].name + " is not an object reference");
+                    }
+                    if (arguments[0].object == 0) {
+                        throw fail("not supported: \"setDelegate\" with " + arguments[0].name
+                                + ", which is null, as the page does not tell whether it removes the delegate or makes the NilObject one");
+                    }
+                    delegates.put(target, arguments[0].object);
+                    return null;
                 case "isClass":
                     noArguments(method, arguments);
                     return giveBoolean(method, gives, given, isClass, isClass ? "PIC 9 COMP-5" : "PIC 99 COMP-5");
