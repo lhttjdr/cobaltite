@@ -137,3 +137,43 @@ refuses `EXEC CICS`.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
 - The built-in copybooks do not have the values of `DFHBMSCA`. A program which uses one needs the copybook of IBM.
+
+## Enterprise Developer of Micro Focus
+
+The pages "CICS Support" of Enterprise Developer 11.0 (Japanese, `COBEC*.html` in [reference](../reference/README.md))
+give for each command whether it is supported, and for each of its options one of four labels. None of the pages says
+what the labels mean, so this is what the pages themselves show:
+
+| Label | Taken here as |
+| --- | --- |
+| 完全サポート (full support) | the option does what CICS does |
+| 部分的サポート (partial support) | what follows the label says what it does, such as `ASSIGN ABDUMP`, which gives `x"00"` |
+| 構文チェック (syntax checked) | checked and then ignored. It is only on the options of supported commands (371 times), and the messages COBEC0019I, COBEC1214I and COBEC6007I say that such an option "is ignored" and "treated as comments" |
+| 構文許容 (syntax accepted) | accepted, but the command does nothing. It is only on the options of commands which are not supported (620 times), and the messages COBEC0016W, COBEC1201E, COBEC1202E and COBEC6003W say that such a command is an "Unsupported Function" abend call or does nothing |
+
+What this means for the commands of Cobaltite:
+
+- Each command of the table [above](#commands) is supported by Enterprise Developer.
+- The options which Enterprise Developer only checks, `BELOW`, `USERDATAKEY` and `CICSDATAKEY` of `GETMAIN`,
+  `UNCOMMITTED`, `CONSISTENT` and `REPEATABLE` of `READ`, `READNEXT` and `READPREV`, and `NOSUSPEND` of `WRITE` and
+  `WRITEQ TS`, do nothing here either: there is one task at a time and storage is not divided by keys or the 16 MB line.
+- `ASSIGN ABDUMP` and `ABPROGRAM` give `x"00"`, and `USERNAME` spaces, in Enterprise Developer. Here they come from
+  `assign` of the description, as for the other options of `ASSIGN`; a description for such a program should have these
+  values.
+- The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
+  `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
+- Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
+  `TOKEN`, `SET`, `TIME` and `UNTIL` of `DELAY`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  conversion of containers, `ADDRESS ACEE`, `CWA`, `TCTUA` and `TWA`, and the options of `ASSIGN` for the screen; and
+  commands such as `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 48 forms are executed here. [todo.md](todo.md) has this.
+- The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
+  refused when running.
+
+Searched for a page which explains the labels: the help of Enterprise Developer at docs.rocketsoftware.com and
+microfocus.com (the English pages of microfocus.com now end at a page which is not found), the pages of Enterprise
+Developer 3.0, 5.0, 8.0, 10.0 and 11.0 at amc.rocketsoftware.co.jp (3.0 has no labels; 8.0 in English has "Full" and
+"Recognized"), and the web with `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`,
+`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`, `"The READ function is supported" CICS
+Micro Focus` and `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`. The second of these found the COBEC
+messages. Nothing was compared with Enterprise Developer.

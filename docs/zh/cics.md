@@ -107,3 +107,25 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - `RESP2` 是 API 参考中为该条件给出的值。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC。所以文件按这种顺序排列，`DFHAID` 的键与 3270 上是相同的字符，但字节不同。`PF22` 和 `CLRPARTN` 在 ASCII 中没有对应字节。
 - 内置的拷贝簿没有 `DFHBMSCA` 的值。使用其中某个值的程序需要 IBM 的拷贝簿。
+
+## Micro Focus 的 Enterprise Developer
+
+Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference](../../reference/README.md) 中的 `COBEC*.html`）对每个命令给出是否支持，对其每个选项给出四种标签之一。没有任何页面说明这些标签的含义，因此下表是从页面本身看出的含义：
+
+| 标签 | 此处理解为 |
+| --- | --- |
+| 完全サポート（完全支持） | 该选项的作用与 CICS 相同 |
+| 部分的サポート（部分支持） | 标签后面的文字说明其作用，例如 `ASSIGN ABDUMP` 给出 `x"00"` |
+| 構文チェック（语法检查） | 检查后忽略。它只出现在受支持命令的选项上（371 次），而消息 COBEC0019I、COBEC1214I 和 COBEC6007I 说这样的选项 “is ignored”、“treated as comments” |
+| 構文許容（语法接受） | 接受，但命令什么也不做。它只出现在不受支持命令的选项上（620 次），而消息 COBEC0016W、COBEC1201E、COBEC1202E 和 COBEC6003W 说这样的命令是 “Unsupported Function” 异常结束调用或什么也不做 |
+
+这对 Cobaltite 的命令意味着：
+
+- [上面](#命令)表中的每个命令 Enterprise Developer 都支持。
+- Enterprise Developer 只做检查的选项，即 `GETMAIN` 的 `BELOW`、`USERDATAKEY` 和 `CICSDATAKEY`，`READ`、`READNEXT` 和 `READPREV` 的 `UNCOMMITTED`、`CONSISTENT` 和 `REPEATABLE`，以及 `WRITE` 和 `WRITEQ TS` 的 `NOSUSPEND`，在这里也不起作用：一次只有一个任务，存储也不按键或 16 MB 线划分。
+- 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
+- 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
+- Enterprise Developer 支持许多在这里被拒绝的选项，例如 `SYSID`、`DATASET`、`RBA`、`XRBA`、`TOKEN`、`SET`、`DELAY` 的 `TIME` 和 `UNTIL`、`HANDLE ABEND` 的 `PROGRAM`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器的转换、`ADDRESS ACEE`、`CWA`、`TCTUA` 和 `TWA`，以及 `ASSIGN` 中关于屏幕的选项；还有 `CANCEL`、`LOAD`、`SPOOLOPEN`、`WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 48 种形式。见 [todo.md](../todo.md)。
+- 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
+
+为找到解释这些标签的页面所做的搜索：docs.rocketsoftware.com 和 microfocus.com 上的 Enterprise Developer 帮助（microfocus.com 的英文页面现在跳转到找不到的页面），amc.rocketsoftware.co.jp 上 Enterprise Developer 3.0、5.0、8.0、10.0 和 11.0 的页面（3.0 没有标签；8.0 英文版用 “Full” 和 “Recognized”），以及网络搜索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus` 和 `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。其中第二个找到了 COBEC 消息。没有与 Enterprise Developer 做任何比较。
