@@ -927,6 +927,41 @@ pub fn library_branch<O: Host + ?Sized>(h: &O, what: &str, source: &str, asks: &
     dbcs_branch(h.dbcs_environment(), what, &format!("{source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray"), read, false).or_else(wrong)
 }
 
+/// [MF] `dbcs_branch` of a method `name` of CharacterArray which makes or changes one of the
+/// characters `read`, where chararry.cbl of Personal COBOL for Windows 1.1 does otherwise "if not
+/// isSBCSEnv": "withValue", "withSpaceTerminator" and "withSpaceOrNullTerminator" give the whole
+/// work to DBCSCharacterArray (lines 130, 157 and 185); "withByteLengthValue" asks it
+/// "isDBCSStringByteLengthValue" (line 85); "atPut" asks it "charLengthInBytes" (line 773); and
+/// "setValue" asks it "isDBCSStringLengthValue" (line 487), which "withLengthValue" sends (line
+/// 64), and which "concat", "asLowercase", "asUppercase", "asSeparateLines", "trimBlanks",
+/// "description" and "equalsIgnoreCasebyLengthValue" reach by it (lines 574, 658, 746, 694 and
+/// 714, 849, 1077, 438). "concat" and "moveValue" ask the argument "containsDBCSCharacters" too
+/// (lines 548, 1014), which of a CharacterArray or cobolpicx is that of Base, false (base.cbl,
+/// line 1049), as in a single-byte environment. Other methods, and those of ByteArray, of which
+/// there is no source, do not branch.
+pub fn chararry_branch<O: Host + ?Sized>(h: &O, text: Text, name: &str, read: &[u8]) -> Result<(), O::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if text != Text::CharacterArray {
+        return Ok(());
+    }
+    let what = format!("{name:?} of CharacterArray");
+    let whole = [("withValue", 130), ("withSpaceTerminator", 157), ("withSpaceOrNullTerminator", 185)];
+    if let Some((m, line)) = whole.iter().find(|(m, _)| is(m)) {
+        let asks = format!("chararry.cbl of Personal COBOL for Windows 1.1 gives the whole work to DBCSCharacterArray by {m:?} (line {line})");
+        return dbcs_branch(h.dbcs_environment(), &what, &asks, &[read], true).or_else(wrong);
+    }
+    let by_set_value = ["withLengthValue", "setValue", "concat", "asLowercase", "asUppercase", "asSeparateLines", "trimBlanks", "description", "equalsIgnoreCasebyLengthValue"];
+    if is("withByteLengthValue") {
+        library_branch(h, &what, "\"withByteLengthValue\" of chararry.cbl", "isDBCSStringByteLengthValue", &[read])
+    } else if is("atPut") {
+        library_branch(h, &what, "\"atPut\" of chararry.cbl", "charLengthInBytes", &[read])
+    } else if by_set_value.iter().any(|m| is(m)) {
+        library_branch(h, &what, "\"setValue\" of chararry.cbl", "isDBCSStringLengthValue", &[read])
+    } else {
+        Ok(())
+    }
+}
+
 /// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
 pub fn not_executed(method: &str, of: &str) -> String {
     let why = match method {
@@ -1420,6 +1455,7 @@ pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str
     } else {
         return wrong(format!("not supported: the method {name:?} of the class {} of the class library", text.name()));
     };
+    chararry_branch(h, text, name, &characters)?;
     let made = h.new_library(Library::Characters(characters, text), false);
     h.give_object(name, Some(made))
 }
@@ -1597,6 +1633,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // the value of this instance, ignoring case" (clchar17, clbyar16): chararry.cbl makes a
         // CharacterArray of them and sends "equalsIgnoreCase".
         let others = by_length_value(h, name, arguments)?;
+        chararry_branch(h, text, name, &others)?;
         let is_equal = equal_ignoring_case(text, name, &characters, &others)?;
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
     } else if let Some(wanted) = compared(name) {
@@ -1703,6 +1740,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         if bytes.len() < characters.len() {
             return wrong(format!("not supported: \"setValue\" reads {} characters from {}, which has {}: what is after it is not read", characters.len(), h.name_of(value), bytes.len()));
         }
+        chararry_branch(h, text, name, &bytes[..characters.len()])?;
         h.set_library(object, Library::Characters(bytes[..characters.len()].to_vec(), text));
     } else if is("moveValue") || is("resetValue") {
         // "Move the contents of lnkString to this instance. If lnkString is longer than this
@@ -1725,6 +1763,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         let i = at(h, "atPut", index)?;
         let bytes = h.bytes_of(value)?;
         let [b] = bytes[..] else { return wrong(format!("the method \"atPut\" takes a character in PIC X, but {} has {} bytes", h.name_of(value), bytes.len())) };
+        chararry_branch(h, text, name, &[b])?;
         let mut changed = characters.clone();
         changed[i] = b;
         h.set_library(object, Library::Characters(changed, text));
@@ -1854,6 +1893,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // "Returns an OrderedCollection instance of CharacterArray instances" (clchar09,
         // clbyar09), made by "ofReferences" of 5 in chararry.cbl, as in picx.cbl.
         no_arguments(name)?;
+        chararry_branch(h, text, name, &characters)?;
         let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters) };
         let elements: Vec<usize> = parts.into_iter().map(|p| h.new_library(Library::Characters(p, text), false)).collect();
         let library = match is("asArrayOfSubStrings") {
@@ -1899,6 +1939,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
     if let Some(characters) = made {
+        chararry_branch(h, text, name, &characters)?;
         let new = h.new_library(Library::Characters(characters, text), false);
         h.give_object(name, Some(new))?;
     }

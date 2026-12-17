@@ -1462,6 +1462,23 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
+  By the rule `run.dbcs-environment` (see DBCSCharacterArray below), where chararry.cbl does
+  otherwise "if not isSBCSEnv": `withValue`, `withSpaceTerminator` and
+  `withSpaceOrNullTerminator` give the whole work to DBCSCharacterArray (lines 130, 157, 185);
+  `withByteLengthValue` asks it "isDBCSStringByteLengthValue" (line 85), `atPut`
+  "charLengthInBytes" of the character (line 773), and `setValue` "isDBCSStringLengthValue"
+  (line 487), which `withLengthValue` sends (line 64), and so `concat`, `asLowercase`,
+  `asUppercase`, `asSeparateLines`, `trimBlanks`, `description` and
+  `equalsIgnoreCasebyLengthValue` by it (lines 574, 658, 746, 694 and 714, 849, 1077, 438). With
+  `false`, the single-byte way is executed; with `true`, these are refused, as
+  DBCSCharacterArray is; with `"system"`, those which give the whole work to DBCSCharacterArray
+  are refused, as no page tells what it gives, and the others are executed only where the bytes
+  which that reads have none of x"80" or more, else refused with the name of the rule.
+  `moveValue` and `concat` also ask the argument "containsDBCSCharacters" (lines 1014, 548),
+  which of a CharacterArray or of cobolpicx is that of Base, false (base.cbl), as in a
+  single-byte environment: `moveValue` is executed with each value, as are `fromBuffer`,
+  `withAll` and `copy`, which do not branch. ByteArray, of which there is no source, does not
+  branch. Interpreter, compiled programs and Java alike.
 - Of Filename, `Filename is class "filename"` (clflnm00 of the copy of Server Express 4.0 SP2), "an
   operating system filename": to make one, `withValue`, from a string which ends with a null
   (clflnm13), `withName`, from a CharacterArray (clflnm12), `withLengthValue`, from as many bytes of

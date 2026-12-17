@@ -719,6 +719,16 @@ fn micro_focus_class_without_base() {
 
 /// [MF] What a program displays which also has CharacterArray of the class library.
 fn mf_characters(statements: &str) -> String {
+    mf_characters_by(statements, None)
+}
+
+/// [MF] As `mf_characters`, with run.dbcs-environment false: the single-byte way of chararry.cbl
+/// where it asks dbcsEnvironmentStatus (see `micro_focus_character_array_by_the_dbcs_environment`).
+fn mf_characters_sbcs(statements: &str) -> String {
+    mf_characters_by(statements, Some("dbcs-environment = false"))
+}
+
+fn mf_characters_by(statements: &str, run: Option<&str>) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
          CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    MessageFileHandler IS CLASS \"msgfh\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
@@ -732,7 +742,10 @@ fn mf_characters(statements: &str) -> String {
          01 FE.\n  05 FILLER PIC X(3) VALUE \"bak\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 FS.\n  05 FILLER PIC X(3) VALUE \"src\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
     );
-    outcome_in(&[&client, &mf_account()], Dialect::MicroFocus)
+    match run {
+        Some(run) => outcome_with_run(&[&client, &mf_account()], run),
+        None => outcome_in(&[&client, &mf_account()], Dialect::MicroFocus),
+    }
 }
 
 #[test]
@@ -761,7 +774,7 @@ fn micro_focus_character_array() {
                       INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
                       INVOKE T \"finalize\" RETURNING T\nIF T = NULL DISPLAY \"gone\" END-IF";
     assert_eq!(
-        mf_characters(statements),
+        mf_characters_sbcs(statements),
         "banana|\nbanana****\n+0000000006\napple|\n001\n000\naccount|\nan instance of the class account|\nan instance of the class account|\n\
          000\n001\n001\n000\ngone\n"
     );
@@ -805,7 +818,7 @@ fn micro_focus_dictionary_and_class_names() {
                       SET U TO Association\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\n\
                       INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE D \"at\" USING T RETURNING U";
     assert_eq!(
-        mf_characters(statements),
+        mf_characters_sbcs(statements),
         "+0000000001\nfound\n001\nnil\n001\n+0000000002\n+0000000001\n000\n000\n000\n001\n\
          the Dictionary has no key T for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
     );
@@ -906,6 +919,103 @@ fn micro_focus_sets_and_identity_dictionary() {
     );
 }
 
+/// [MF] The rule run.dbcs-environment and CharacterArray: chararry.cbl of Personal COBOL for
+/// Windows 1.1 does otherwise "if not isSBCSEnv". It gives the whole work to DBCSCharacterArray in
+/// "withValue", "withSpaceTerminator" and "withSpaceOrNullTerminator" (clchar1g, clchar1j, clchar1i;
+/// lines 130, 157 and 185). It asks DBCSCharacterArray "isDBCSStringByteLengthValue" in
+/// "withByteLengthValue" (clchar1h; line 85), "charLengthInBytes" in "atPut" (clchar0b; line 773),
+/// and "isDBCSStringLengthValue" in "setValue" (clchar19; line 487). "withLengthValue" (clchar1f;
+/// line 64) sends "setValue", and so do "concat" (clchar0f; line 574), "asLowercase" and
+/// "asUppercase" (clchar06, clchar0a; lines 658, 746), "asSeparateLines" (clchar09; lines 694 and
+/// 714), "trimBlanks" (clchar1c; line 849), "description" (clchar0j; line 1077) and
+/// "equalsIgnoreCasebyLengthValue" (clchar17; line 438). "moveValue" (clchar12) asks the argument
+/// "containsDBCSCharacters" (line 1014), which of a CharacterArray is that of Base, false (base.cbl,
+/// line 1049), as in a single-byte environment, so it is executed with each value. With false, the
+/// single-byte way; with true, refused; without the rule, executed where the bytes have none of
+/// x"80" or more and the method does not give the whole work to DBCSCharacterArray.
+#[test]
+fn micro_focus_character_array_by_the_dbcs_environment() {
+    let refused_true = |m: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: \"{m}\" of CharacterArray in a double-byte environment, as run.dbcs-environment is true: there {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"
+        )
+    };
+    let refused_unset = |m: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: \"{m}\" of CharacterArray with a byte of x\"80\" or more, as in a double-byte environment {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, by which such a byte may begin a double-byte character, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        )
+    };
+    let set = "\"setValue\" of chararry.cbl";
+    let by_set = |m: &str| refused_true(m, set, "isDBCSStringLengthValue");
+    // "fromBuffer", which only the copy of Server Express 4.0 SP2 has (clchar0n), does not branch.
+    let made = "INVOKE CharacterArray \"fromBuffer\" USING I X RETURNING S\n";
+    let high = "MOVE X\"82\" TO X(1:1)\nMOVE X\"82\" TO C\n";
+    let shown = "INVOKE T \"display\"\nDISPLAY \"|\"";
+    // (statements, with false and without the rule, with true)
+    let ascii: Vec<(String, &str, String)> = vec![
+        ("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n".to_string() + shown, "banana|\n", by_set("withLengthValue")),
+        (
+            "INVOKE CharacterArray \"withByteLengthValue\" USING I X RETURNING T\n".to_string() + shown,
+            "banana|\n",
+            refused_true("withByteLengthValue", "\"withByteLengthValue\" of chararry.cbl", "isDBCSStringByteLengthValue"),
+        ),
+        (format!("{made}MOVE 1 TO L\nMOVE \"N\" TO C\nINVOKE S \"atPut\" USING L C\nINVOKE S \"display\"\nDISPLAY \"|\""), "Nanana|\n", refused_true("atPut", "\"atPut\" of chararry.cbl", "charLengthInBytes")),
+        (format!("{made}MOVE \"cherry\" TO X\nINVOKE S \"setValue\" USING X\nINVOKE S \"display\"\nDISPLAY \"|\""), "cherry|\n", by_set("setValue")),
+        (format!("{made}INVOKE S \"concat\" USING S RETURNING T\n{shown}"), "bananabanana|\n", by_set("concat")),
+        (format!("{made}INVOKE S \"asUppercase\" RETURNING T\n{shown}"), "BANANA|\n", by_set("asUppercase")),
+        (format!("{made}INVOKE S \"asLowercase\" RETURNING T\n{shown}"), "banana|\n", by_set("asLowercase")),
+        (format!("{made}INVOKE S \"trimBlanks\" RETURNING T\n{shown}"), "banana|\n", by_set("trimBlanks")),
+        (format!("{made}INVOKE S \"description\" RETURNING T\n{shown}"), "\"banana\"|\n", by_set("description")),
+        (format!("{made}INVOKE S \"asSeparateLines\" RETURNING D\nINVOKE D \"size\" RETURNING L\nDISPLAY L"), "+0000000001\n", by_set("asSeparateLines")),
+        (format!("{made}INVOKE S \"equalsIgnoreCasebyLengthValue\" USING I X RETURNING R\nDISPLAY R"), "001\n", by_set("equalsIgnoreCasebyLengthValue")),
+    ];
+    for (statements, single, double) in ascii {
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = false")), single, "false: {statements}");
+        assert_eq!(mf_characters(&statements), single, "unset: {statements}");
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = true")), double, "true: {statements}");
+    }
+    // With a byte of x"80" or more.
+    let high_cases: Vec<(String, String)> = vec![
+        (format!("{high}INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\nDISPLAY \"done\""), refused_unset("withLengthValue", set, "isDBCSStringLengthValue")),
+        (
+            format!("{high}INVOKE CharacterArray \"withByteLengthValue\" USING I X RETURNING T\nDISPLAY \"done\""),
+            refused_unset("withByteLengthValue", "\"withByteLengthValue\" of chararry.cbl", "isDBCSStringByteLengthValue"),
+        ),
+        (format!("{made}{high}MOVE 1 TO L\nINVOKE S \"atPut\" USING L C\nDISPLAY \"done\""), refused_unset("atPut", "\"atPut\" of chararry.cbl", "charLengthInBytes")),
+        (format!("{made}{high}INVOKE S \"setValue\" USING X\nDISPLAY \"done\""), refused_unset("setValue", set, "isDBCSStringLengthValue")),
+    ];
+    for (statements, unset) in high_cases {
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = false")), "done\n", "false: {statements}");
+        assert_eq!(mf_characters(&statements), unset, "unset: {statements}");
+    }
+    // The whole work to DBCSCharacterArray: refused without the rule too.
+    for (m, line, single) in [("withValue", 130, "apple|\n"), ("withSpaceTerminator", 157, "pear|\n"), ("withSpaceOrNullTerminator", 185, "apple|\n")] {
+        let statements = format!("INVOKE CharacterArray \"{m}\" USING Z RETURNING T\n{shown}");
+        let asks = format!("chararry.cbl of Personal COBOL for Windows 1.1 gives the whole work to DBCSCharacterArray by \"{m}\" (line {line})");
+        let statements = if m == "withSpaceTerminator" { format!("MOVE \"pear tree\" TO X\n{}", statements.replace("USING Z", "USING X")) } else { statements };
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = false")), single, "false: {m}");
+        assert_eq!(
+            mf_characters(&statements),
+            format!("not supported: \"{m}\" of CharacterArray, as in a double-byte environment {asks}, which no page tells the result of, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"),
+            "unset: {m}"
+        );
+        assert_eq!(
+            mf_characters_by(&statements, Some("dbcs-environment = true")),
+            format!("not supported: \"{m}\" of CharacterArray in a double-byte environment, as run.dbcs-environment is true: there {asks}, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"),
+            "true: {m}"
+        );
+    }
+    // What does not branch: "moveValue", "withAll" (clchar1d), which sends "basicCopy", and "copy"
+    // of Base (clbase0d), which "Copy" of chararry.cbl sends too (line 927).
+    let statements = format!(
+        "{made}INVOKE CharacterArray \"new\" USING I RETURNING T\nINVOKE T \"moveValue\" USING S\n{shown}\n\
+         INVOKE CharacterArray \"withAll\" USING S RETURNING T\n{shown}\nINVOKE S \"copy\" RETURNING T\n{shown}"
+    );
+    for run in [Some("dbcs-environment = false"), None, Some("dbcs-environment = true")] {
+        assert_eq!(mf_characters_by(&statements, run), "banana|\nbanana|\nbanana|\n", "{run:?}");
+    }
+}
+
 #[test]
 fn micro_focus_byte_array_and_strings() {
     // ByteArray (clbyar00) and CharacterArray have the same methods of strings: "trimBlanks"
@@ -944,7 +1054,7 @@ fn micro_focus_byte_array_and_strings() {
                       INVOKE S \"asInternalFilename\" RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
                       INVOKE ByteArray \"withLengthValue\" USING L X RETURNING U\nINVOKE T \"equal\" USING U RETURNING R";
     assert_eq!(
-        mf_characters(statements),
+        mf_characters_sbcs(statements),
         "+0000000006\napple|\n001\n001\n000\nbanan|\n+0000000006\nban|\na.b|\n\
          not supported: \"equal\" with U, which does not refer to a CharacterArray"
     );
@@ -2294,6 +2404,15 @@ fn micro_focus_hexadecimal_contents() {
 /// [MF] A program with CharacterArray, ByteArray, cobolpicx, COBOLComp5 and Filename, and what it
 /// displays.
 fn mf_strings(statements: &str) -> String {
+    mf_strings_by(statements, None)
+}
+
+/// [MF] As `mf_strings`, with run.dbcs-environment false.
+fn mf_strings_sbcs(statements: &str) -> String {
+    mf_strings_by(statements, Some("dbcs-environment = false"))
+}
+
+fn mf_strings_by(statements: &str, run: Option<&str>) -> String {
     let client = format!(
         "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    ByteArray IS CLASS \"bytearry\"\n    \
          cobolpicx IS CLASS \"picx\"\n    COBOLComp5 IS CLASS \"comp5\"\n    Filename IS CLASS \"filename\".\n\
@@ -2302,7 +2421,10 @@ fn mf_strings(statements: &str) -> String {
          01 R PIC 99 COMP-5.\n01 C PIC X.\n01 P POINTER.\n01 G PIC X(3).\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
     );
-    outcome_in(&[&client], Dialect::MicroFocus)
+    match run {
+        Some(run) => outcome_with_run(&[&client], run),
+        None => outcome_in(&[&client], Dialect::MicroFocus),
+    }
 }
 
 /// [MF] INVOKE statements which make `to` an instance of `class` of these characters.
@@ -2349,7 +2471,7 @@ fn micro_focus_character_array_by_its_source() {
         made("S", "CharacterArray", "ab  "),
         made("U", "ByteArray", "x")
     );
-    assert_eq!(mf_strings(&more), "+0000004703\n\"ab  \".\n001\npear.\n+0000000005\nself\nlow\n+0000000006\na.\n");
+    assert_eq!(mf_strings_sbcs(&more), "+0000004703\n\"ab  \".\n001\npear.\n+0000000005\nself\nlow\n+0000000006\na.\n");
     // "asSeparateLines" (clchar09, clbyar09) makes no line of no length, as chararry.cbl and
     // picx.cbl do: none before the first linefeed, between two, or after the last.
     let lines = "MOVE ALL X\"0A\" TO X\nMOVE \"ab\" TO X(2:2)\nMOVE \"c\" TO X(5:1)\nMOVE 6 TO N\n\
