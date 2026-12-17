@@ -3701,7 +3701,9 @@ enum CallArguments<'x> {
     Sort,
 }
 
-/// [MF] Whether a compiled program executes the methods of this class of the class library.
+/// [MF] Whether a compiled program executes the methods of this class of the class library, or
+/// the runtime refuses it as the interpreter does (ThreadedCallback).
 fn is_compiled_library(class: &str) -> bool {
-    cobaltite_runtime::objects::library_class(class).is_some()
+    use cobaltite_runtime::objects::{library_class, refused_class};
+    library_class(class).is_some() || refused_class(class).is_some()
 }

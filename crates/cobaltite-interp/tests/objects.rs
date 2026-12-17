@@ -1051,6 +1051,19 @@ fn micro_focus_invoke_as() {
     );
 }
 
+/// [MF] ThreadedCallback: "The ThreadedCallback instance starts a new thread for each "invoke"
+/// message you send it" (clmclb02), and threads are not executed.
+#[test]
+fn micro_focus_threaded_callback() {
+    let client = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    ThreadedCallback IS CLASS \"mcallbck\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 M PIC X(5) VALUE \"greet\".\nPROCEDURE DIVISION.\n\
+                  DISPLAY \"before\"\n    INVOKE ThreadedCallback \"new\" USING C M RETURNING C\n    STOP RUN.\n";
+    assert_eq!(
+        outcome_in(&[client], Dialect::MicroFocus),
+        "before\nnot supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed"
+    );
+}
+
 #[test]
 fn micro_focus_delegation() {
     let account = mf_class_of("Account INHERITS FROM Base", "Account", &[("Account", "account"), ("Base", "base")], "", "");

@@ -1636,7 +1636,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   with a name which differs only by case; `finalize` of an entryCallback whose program is
   executing, as the page tells only that it destroys one "if it is not on the stack";
   `description`, whose value the pages do not tell, the methods for dependents and
-  `prepareToBeSaved`. ThreadedCallback is not executed.
+  `prepareToBeSaved`. These pages are the same in Server Express 2.0 and 4.0 SP2, and no other
+  manual here has the class library reference. ThreadedCallback (`ThreadedCallback is class
+  "mcallbck"`, clmclb00) is refused when a message is sent to it, as "The ThreadedCallback
+  instance starts a new thread for each "invoke" message you send it" (clmclb02) and threads are
+  not executed.
 - The ExceptionManager (`Exceptionmanager is class "exptnmgr"`, clexpt00): `register` stores a
   Callback as the exception handler of an object or a class object of a class written in COBOL
   (clexpt06, 20.2.3), and `cancel` removes it, giving back 1, or 0 if none was registered

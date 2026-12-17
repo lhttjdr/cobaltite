@@ -396,7 +396,10 @@ impl<'a> Translator<'a> {
         let send = match &invoke.target {
             Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
                 true => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
-                false => return self.no(format!("INVOKE of {c}, which is not a class of the class library")),
+                false => match cobaltite_runtime::objects::refused_class(c) {
+                    Some(why) => return Err(crate::Error { position: self.position.clone(), text: why }),
+                    None => return self.no(format!("INVOKE of {c}, which is not a class of the class library")),
+                },
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
