@@ -2055,8 +2055,8 @@ These are refused:
   `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `copyContents`
   (clbase0e), `deepCopy`, `deepfinalize`,
   `deepfinalizeWithDepth` and `reallydeepfinalize` (clbase0g, clbase0h, clbase0q, clbase1q),
-  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14; the
-  source of Base asks CBL_GET_OS_INFO, which is not executed), `registerBaseMessageFile`
+  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` without the rule
+  `run.dbcs-environment` (clbase14; the source of Base asks CBL_GET_OS_INFO, see below), `registerBaseMessageFile`
   (clbase1u), `allClasses`, `allInstances`,
   `allmethods` and `immediatesubclasses` (clbeha01, clbeha02, clbeha03, clbeha0g), `getFileName`
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
@@ -2113,14 +2113,33 @@ These are refused:
   gives false for `containsDBCSCharacters` (base.cbl), which does not tell what that of Filename,
   which has a page of its own, gives. The class library is not in the books of Visual COBOL and
   Enterprise Developer here, and no book here uses Filename.
-- DBCSCharacterArray: "It is illegal to create instances of DBCSCharacterArray in a single-byte
-  environment" (cldbar00), and what makes a run a double-byte environment neither the class library
-  reference (`isDBCSEnvironment`, clbase14) nor the chapters of DBCS of the Language Reference tell
-  (lhdbcs01, lhedbc01, of the directives of the compiler), and the pages are the same in Server
-  Express 2.2, 5.0 and 5.1. The source of Base in Personal COBOL for Windows 1.1 takes it as bit 0 of
-  the DBCS support which CBL_GET_OS_INFO gives (base.cbl), which a run here has no value for, as it
-  keeps no code page of the system; chararry.cbl and picx.cbl read an EXTERNAL item,
-  dbcsEnvironmentStatus, which none of the sources of 1996 sets.
+- DBCSCharacterArray, by the rule `run.dbcs-environment`, which tells whether the run is in a
+  double-byte environment: neither the class library reference (`isDBCSEnvironment`, clbase14) nor
+  the chapters of DBCS of the Language Reference (lhdbcs01, lhedbc01, of the directives of the
+  compiler) tell what makes a run one. The source of Base in Personal COBOL for Windows 1.1 takes it
+  as bit 0 of the DBCS support which CBL_GET_OS_INFO gives (base.cbl), and on UNIX the locale is
+  LANG with its codepage (cyaenv); chararry.cbl and picx.cbl of 1996 read an EXTERNAL item,
+  dbcsEnvironmentStatus, which none of those sources sets. The dialects have `"system"`: then
+  `isDBCSEnvironment` and DBCSCharacterArray are refused, with the name of the rule. With `false`,
+  `isDBCSEnvironment` answers 0, and DBCSCharacterArray is refused: "It is illegal to create
+  instances of DBCSCharacterArray in a single-byte environment" (cldbar00), and no page tells what
+  follows. With `true`, it answers 1, and DBCSCharacterArray is refused as well, as the pages leave
+  open what it does:
+  - which bytes make a character of one byte or two (`charLengthInBytes`, cldbar0l;
+    `atAndByteLength`, cldbar0i) depends on the code set of the locale, such as Shift-JIS or EUC in
+    Japanese (cyswit, lhedbc01) or the code sets of Chinese and Korean (gsfeat), which no page of the
+    class library names;
+  - `at` and `atAndByteLength` give a character in a GROUP (cldbar0g, cldbar0i), and no page tells
+    its size nor where a character of one byte is in it;
+  - EUC has characters of three bytes, which "one byte or two" (cldbar0l) leaves out;
+  - `asUppercase` and `asLowercase` (cldbar0e, cldbar09) do not tell whether letters of two bytes
+    change.
+
+  Personal COBOL 1.1 has no source of DBCSCharacterArray (its class library has base.cbl and
+  guibase.cbl about the environment, and chararry.cbl and picx.cbl which call DBCSCharacterArray),
+  and the pages are the same in Server Express 2.2, 5.0 and 5.1 (SE22, SE50, SE51 on the site of
+  amc); the books of Net Express here have no pages of the class library, and those of amc start at
+  Server Express. Interpreter, compiled programs and Java alike.
 - Of Dictionary: the methods which depend on the order of the entries, that of a table of the
   hashes of the keys (dictinry.cbl), which the reference does not tell: `display`, the iterators
   (see above) and `data` and `associations` of more than one entry, `keyAtData` of data which it holds

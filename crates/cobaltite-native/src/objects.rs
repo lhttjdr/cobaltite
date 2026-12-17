@@ -881,6 +881,14 @@ impl Ctx {
                 let done = self.raise_exception(program, method, object, target, arguments, given);
                 return done.unwrap_or_else(|text| self.fail(&text));
             }
+            // "isDBCSEnvironment" by the rule run.dbcs-environment, as in the interpreter.
+            "isDBCSEnvironment" => {
+                no_arguments(self, method);
+                match library::dbcs_environment(self.meta.programs[program].rules.dbcs_environment, "Base") {
+                    Ok(is) => self.give_boolean(program, method, given, is, "PIC 99 COMP-5"),
+                    Err(text) => self.fail(&text),
+                }
+            }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 self.fail(&library::not_executed(method, of));
@@ -1224,6 +1232,10 @@ impl library::Make for Call<'_, '_> {
 impl library::Host for Call<'_, '_> {
     fn is_little_endian(&self) -> bool {
         self.ctx.meta.programs[self.program].rules.is_little_endian
+    }
+
+    fn dbcs_environment(&self) -> Option<bool> {
+        self.ctx.meta.programs[self.program].rules.dbcs_environment
     }
 
     fn returning(&self) -> Option<library::Given> {

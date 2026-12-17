@@ -12,6 +12,12 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
 
 /// The same at a version of the dialect, as `MF:11`.
 fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, String> {
+    let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
+    lowered_by(sources, dialect, rules)
+}
+
+/// The same with these rules.
+fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) -> Result<Vec<cobaltite_ir::Program>, String> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -20,7 +26,6 @@ fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Resul
     for source in sources {
         let results = PARSER.with(|p| p.parse_string(source));
         assert!(results.valid, "{:?}\n{source}", results.errors);
-        let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
         let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
         let tree = results.tree.unwrap();
         cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
@@ -51,10 +56,25 @@ fn outcome_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Strin
 /// As `outcome_at`, with what is typed.
 #[track_caller]
 fn outcome_typed(sources: &[&str], dialect: Dialect, syntax: Option<&str>, input: &str) -> String {
-    let mut out = Vec::new();
     let programs = lowered_at(sources, dialect, syntax).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    outcome_of(&programs, input)
+}
+
+/// What these display of Micro Focus with the rules of MF and those of the TOML `run`.
+#[track_caller]
+fn outcome_with_run(sources: &[&str], run: &str) -> String {
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-{}-{:?}.toml", std::process::id(), std::thread::current().id()));
+    std::fs::write(&file, format!("format = 1\nname = 'with-run'\nextends = ['MF']\n[run]\n{run}\n")).unwrap();
+    let rules = Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap();
+    let programs = lowered_by(sources, Dialect::MicroFocus, rules.into()).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    outcome_of(&programs, "")
+}
+
+#[track_caller]
+fn outcome_of(programs: &[cobaltite_ir::Program], input: &str) -> String {
+    let mut out = Vec::new();
     let world = World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
-    let result = run_in(&programs, world);
+    let result = run_in(programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
         Err(Failure::Program { text: wrong, .. }) => text += &wrong,
@@ -550,7 +570,7 @@ fn micro_focus_methods_of_base_from_its_source() {
     );
     mf_check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"isDBCSEnvironment\" RETURNING Same",
-        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules",
     );
 }
 
@@ -1038,12 +1058,52 @@ fn micro_focus_message_file_handler() {
 #[test]
 fn micro_focus_dbcs_character_array() {
     // "It is illegal to create instances of DBCSCharacterArray in a single-byte environment"
-    // (cldbar00 of the copy of Server Express 4.0 SP2); "isDBCSEnvironment": "Answer true if we
-    // are in a DBCS environment" (clbase14). What makes a run one, neither the class library
-    // reference nor the chapters of DBCS of the Language Reference tell (lhdbcs01, lhedbc01).
+    // (cldbar00 of the copy of Server Express 4.0 SP2). Whether the run is in a double-byte
+    // environment is the system's: "isDBCSEnvironment" of base.cbl of Personal COBOL 1.1 asks
+    // CBL_GET_OS_INFO; MF-run sets no run.dbcs-environment.
     assert_eq!(
         mf_characters("INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S"),
-        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
+        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and whether the run is in a double-byte environment is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+    );
+}
+
+/// [MF] A program with an object O of a class written in COBOL, and DBCSCharacterArray.
+fn dbcs_environment(statements: &str) -> [String; 2] {
+    let all = [("Doer", "doer"), ("Base", "base")];
+    let doer = mf_class_of("Doer INHERITS FROM Base", "Doer", &all, "", "");
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n01 I PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+         PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\n{statements}\n    STOP RUN.\n"
+    );
+    [client, doer]
+}
+
+/// [MF] The rule run.dbcs-environment: "isDBCSEnvironment" of Base "Answer true if we are in a DBCS
+/// environment otherwise return false" (clbase14), which base.cbl of Personal COBOL 1.1 asks
+/// CBL_GET_OS_INFO; "It is illegal to create instances of DBCSCharacterArray in a single-byte
+/// environment" (cldbar00), and in a double-byte one a character has one byte or two (cldbar0l,
+/// cldbar0i) by the code set of the locale, the codepage of LANG (cyaenv): Shift-JIS or EUC in
+/// Japanese (cyswit, lhedbc01), which no page of the class library names.
+#[test]
+fn micro_focus_dbcs_environment() {
+    let asked = "INVOKE O \"isDBCSEnvironment\" RETURNING R\nDISPLAY R\nINVOKE Doer \"isDBCSEnvironment\" RETURNING R\nDISPLAY R";
+    let made = "INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S";
+    let [client, doer] = dbcs_environment(asked);
+    assert_eq!(outcome_with_run(&[&client, &doer], "dbcs-environment = true"), "001\n001\n");
+    assert_eq!(outcome_with_run(&[&client, &doer], "dbcs-environment = false"), "000\n000\n");
+    assert_eq!(
+        outcome_in(&[&client, &doer], Dialect::MicroFocus),
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules"
+    );
+    let [client, doer] = dbcs_environment(made);
+    assert_eq!(
+        outcome_with_run(&[&client, &doer], "dbcs-environment = false"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray in a single-byte environment, as run.dbcs-environment is false: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what it does then"
+    );
+    assert_eq!(
+        outcome_with_run(&[&client, &doer], "dbcs-environment = true"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale, the codepage of LANG (cyaenv), such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page of the class library names, and the class library of Personal COBOL for Windows 1.1 has no source of DBCSCharacterArray"
     );
 }
 

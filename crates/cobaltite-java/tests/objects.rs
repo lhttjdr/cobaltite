@@ -1246,3 +1246,42 @@ fn iterators_of_dictionaries_as_in_the_interpreter() {
     let runs: Vec<&str> = runs.iter().map(String::as_str).collect();
     check_runs("oo-dictionary-iterators", client, &[doer], &runs);
 }
+
+/// Rules of Micro Focus with those of the TOML `run`.
+fn mf_with_run(run: &str) -> cobaltite_semantics::Rules {
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-{}-{:?}.toml", std::process::id(), std::thread::current().id()));
+    std::fs::write(&file, format!("format = 1\nname = 'with-run'\nextends = ['MF']\n[run]\n{run}\n")).unwrap();
+    cobaltite_semantics::Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap()
+}
+
+/// The rule run.dbcs-environment: "isDBCSEnvironment" of Base (clbase14) answers it, as base.cbl
+/// of Personal COBOL 1.1 asks CBL_GET_OS_INFO, and without it fails, as in the interpreter;
+/// DBCSCharacterArray is refused by each value (cldbar00, cldbar0l, cyaenv).
+#[test]
+fn dbcs_environment_as_in_the_interpreter() {
+    let doer = mf_class("Doer", "doer", "", &[]);
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n01 I PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+             PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let asked = ["INVOKE O \"isDBCSEnvironment\" RETURNING R\nDISPLAY R\nINVOKE Doer \"isDBCSEnvironment\" RETURNING R\nDISPLAY R"];
+    for value in ["true", "false"] {
+        common::with_rules(mf_with_run(&format!("dbcs-environment = {value}")), || check_runs(&format!("oo-dbcs-{value}"), client, std::slice::from_ref(&doer), &asked));
+    }
+    check_runs("oo-dbcs-unset", client, std::slice::from_ref(&doer), &asked);
+    let failures = java_failures("oo-dbcs-unset-why", &[vec![client("Why", asked[0]), doer.clone()]], Dialect::MicroFocus);
+    assert!(failures.contains("set run.dbcs-environment to true or false in the rules"), "{failures}");
+    let made = client("Made", "INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S");
+    for value in [None, Some(false), Some(true)] {
+        let refused = || translated_together(&[made.clone(), doer.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let errors = match value {
+            Some(v) => common::with_rules(mf_with_run(&format!("dbcs-environment = {v}")), refused),
+            None => refused(),
+        };
+        let expected = cobaltite_runtime::objects::dbcs_array_refused("withLengthValue", value);
+        assert!(errors.contains(&expected), "{value:?}: {errors:?}");
+    }
+}

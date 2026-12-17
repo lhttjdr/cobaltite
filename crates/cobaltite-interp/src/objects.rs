@@ -1132,6 +1132,13 @@ impl<'a> Machine<'a> {
             // strings" (clbase1n), and "raiseException", which "is implemented in the Base
             // class" (20.2.2 of "OO Programming with Object COBOL").
             "raiseException" | "raiseExceptionWithTextCollection" => return self.raise_exception(method, object, invoke, arguments),
+            // "Answer true if we are in a DBCS environment otherwise return false" (clbase14), by
+            // the rule run.dbcs-environment, see `dbcs_environment` of the class library.
+            "isDBCSEnvironment" => {
+                no_arguments(method)?;
+                let is = cobaltite_runtime::objects::dbcs_environment(self.rules().dbcs_environment, "Base").map_err(Problem::Text)?;
+                self.give_boolean(method, invoke, is, "PIC 99 COMP-5")?;
+            }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 return wrong(cobaltite_runtime::objects::not_executed(method, of));
@@ -2084,6 +2091,10 @@ impl Make for Call<'_, '_, '_> {
 impl Host for Call<'_, '_, '_> {
     fn is_little_endian(&self) -> bool {
         self.m.rules().is_little_endian
+    }
+
+    fn dbcs_environment(&self) -> Option<bool> {
+        self.m.rules().dbcs_environment
     }
 
     fn returning(&self) -> Option<Given> {

@@ -168,6 +168,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.screens", "screens", "what_is_shown", "HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501"),
     ("run.environment", "outside", "variables_of_micro_focus", "HRLHLHPDF801, HRLHLHPDF80D, HRRTRHRTCF0P"),
     ("run.by-value", "micro_focus", "by_value_and_giving", "HRLHLHPDF804, HRLHLHPDF907, HRLHLHPDF908"),
+    ("run.dbcs-environment", "objects", "micro_focus_dbcs_environment", "clbase14, cldbar00, base.cbl of Personal COBOL 1.1, cyaenv"),
     ("run.pointers", "micro_focus", "pointers", "assumed in part: HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B"),
     ("run.recursion", "micro_focus", "recursion_by_local_storage", "HRLHLHPDFX02, HRLHLHPDF306"),
     ("run.objects", "objects", "micro_focus_class_initialization", "HRLHLHOOXT01 to 08"),

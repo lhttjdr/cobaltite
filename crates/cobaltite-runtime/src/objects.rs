@@ -684,6 +684,9 @@ pub trait Host: Make {
     /// [MF] Whether COMP-5 has the bytes of a number in little-endian order, as the rules of the
     /// program have it.
     fn is_little_endian(&self) -> bool;
+    /// [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment
+    /// has it, or `None` if it is not set.
+    fn dbcs_environment(&self) -> Option<bool>;
 
     /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
     /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of
@@ -852,6 +855,34 @@ pub fn recursion_of(description: &str) -> String {
     format!("...recursive reference to {description}...")
 }
 
+/// [MF] What "isDBCSEnvironment" of Base answers, by the rule run.dbcs-environment: "Answer true if
+/// we are in a DBCS environment otherwise return false" (clbase14), which base.cbl of Personal
+/// COBOL for Windows 1.1 asks CBL_GET_OS_INFO, as the system knows it. Without the rule, why it is
+/// refused; `of` is "Base" or "Behavior".
+pub fn dbcs_environment(environment: Option<bool>, of: &str) -> Result<bool, String> {
+    environment.ok_or_else(|| {
+        format!(
+            "not supported: the method \"isDBCSEnvironment\" of {of} of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules"
+        )
+    })
+}
+
+/// [MF] Why a message to DBCSCharacterArray is refused, by the rule run.dbcs-environment.
+pub fn dbcs_array_refused(name: &str, environment: Option<bool>) -> String {
+    const ILLEGAL: &str = "\"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00)";
+    match environment {
+        None => format!(
+            "not supported: {name:?} of DBCSCharacterArray: {ILLEGAL}, and whether the run is in a double-byte environment is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        ),
+        Some(false) => format!("not supported: {name:?} of DBCSCharacterArray in a single-byte environment, as run.dbcs-environment is false: {ILLEGAL}, and no page tells what it does then"),
+        // A character has one byte or two (cldbar0l, cldbar0i), and which first bytes begin one
+        // of two is that of the code set of the locale.
+        Some(true) => format!(
+            "not supported: {name:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale, the codepage of LANG (cyaenv), such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page of the class library names, and the class library of Personal COBOL for Windows 1.1 has no source of DBCSCharacterArray"
+        ),
+    }
+}
+
 /// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
 pub fn not_executed(method: &str, of: &str) -> String {
     let why = match method {
@@ -865,7 +896,6 @@ pub fn not_executed(method: &str, of: &str) -> String {
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
         "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
         "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
-        "isDBCSEnvironment" => ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
         "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
         "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
         "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
@@ -1159,11 +1189,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
                 "not supported: {name:?} of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
             ));
         }
-        DBCS_ARRAY => {
-            return wrong(format!(
-                "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
-            ));
-        }
+        DBCS_ARRAY => return wrong(dbcs_array_refused(name, h.dbcs_environment())),
         DICTIONARY | IDENTITY_DICTIONARY => to_dictionaries(h, class == IDENTITY_DICTIONARY, arguments, name)?,
         SYSTEM_DICTIONARY => {
             let system = class_object(h, SYSTEM_DICTIONARY)?;
