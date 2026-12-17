@@ -2,7 +2,8 @@
 //! the manual of Visual COBOL, and not compared with its compiler.
 
 use cobaltite_interp::description::Description;
-use cobaltite_interp::{run_in, Described, World};
+use cobaltite_interp::{run_in, Described, Terminal, Waited, World};
+use cobaltite_runtime::screen::{Key, Screen};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options, Rules};
 
@@ -112,6 +113,9 @@ fn what_is_shown() {
     display("DISPLAY '*' AT 0101 WITH SIZE 5", "1,6", "*\n");
     display("DISPLAY ALL 'ab' AT 0178 WITH SIZE 7", "2,5", &format!("{}aba\nabab\n", " ".repeat(77)));
     display("DISPLAY 'ABCDE' AT 0101 WITH SIZE 3 'X'", "1,5", "ABCX\n");
+    // BKCICIADISS011: other codes below 32 show a character, such as a diamond for 7.
+    let out = typed_out(data, "DISPLAY X'07' AT 0101.");
+    assert!(out.contains("not supported: DISPLAY of the control character 7 on the screen"), "{out}");
 }
 
 #[test]
@@ -129,8 +133,11 @@ fn typing() {
     // The next field of a group follows by itself.
     accept("ACCEPT G AT 0101", "'xy12{Enter}'", "A AT 0201 B", "2,5", "xy 12\nxy12\n");
     accept("ACCEPT G AT 0101", "'x{Tab}1{BackTab}z{Enter}'", "A AT 0201 B", "2,5", "z  10\nz 10\n");
-    // With AUTO it ends without Enter.
-    accept("ACCEPT X AT 0101 WITH AUTO", "'wxyz'", "X AT 0201", "2,5", "wxyz\nwxyz\n");
+    // With AUTO it ends without Enter. CRT STATUS is then 1, a character in the Language
+    // Reference (HRLHLHPDF205) and a number in the book of Adis (BKCICIADISS031), so it is refused.
+    check("", data, "ACCEPT X AT 0101 WITH AUTO DISPLAY X AT 0201.", "['wxyz']", &end("2,5", "wxyz\nwxyz\n"));
+    let out = typed(&source(special, data, "ACCEPT X AT 0101 WITH AUTO."), "['wxyz']");
+    assert!(out.ends_with("as the Language Reference gives the character 1 for it and the book of Adis the number 1"), "{out}");
     // Nothing is typed, so nothing is changed.
     accept("MOVE 'A' TO X ACCEPT X AT 0101 WITH UPPER", "'{Enter}'", "X AT 0201", "2,5", "A\nA\n");
     accept("ACCEPT X AT 0101 WITH UPPER", "'xy{Enter}'", "X AT 0201", "2,5", "XYCD\nXYCD\n");
@@ -154,6 +161,9 @@ fn keys() {
     check("CURSOR IS C", data, "ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "  b\n0104\n"));
     // Without a valid place it is left alone.
     check("CURSOR IS C", data, "MOVE 0 TO C ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "b\n0000\n"));
+    // A place in no field: the next field by the Language Reference, the first by the book of Adis.
+    let out = typed(&source("CURSOR IS C", data, "MOVE 0110 TO C ACCEPT X AT 0101."), "[]");
+    assert!(out.ends_with("as the Language Reference puts the cursor in the next field and the book of Adis in the first one"), "{out}");
     let wrong = |keys: &str| typed(&source("", data, "ACCEPT X AT 0101."), keys);
     assert!(wrong("['ab']").ends_with("value 1 of `keys` in the description of the input does not end this ACCEPT"));
     assert!(wrong("['a{Enter}b']").ends_with("value 1 of `keys` in the description of the input goes on after the end of this ACCEPT"));
@@ -249,4 +259,160 @@ fn microsoft() {
     assert_eq!(ms("DISPLAY S MOVE 'WXYZ' TO X ACCEPT S DISPLAY (3, 1) X Y.", "['{Enter}']"), end("3,9", "WXYZ\n\nWXYZQQQQ\n"));
     let errors = lowered(&format!("$SET MS\n{}", source("", data, "ACCEPT (1, 1) N."))).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("ACCEPT of N without UPDATE with MS")), "{errors:?}");
+}
+
+/// A program of the window syntax of ACUCOBOL-GT, which is only for the fixed format (uiwnsy of
+/// Server Express 4.0 SP2): with PREPROCESS"window1", and each line from column 8 on.
+fn windowed(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let source = format!(
+        "      $SET PREPROCESS\"window1\" ENDP\n{}{}{}{}",
+        lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION."),
+        lines(data),
+        lines("PROCEDURE DIVISION."),
+        lines(procedure)
+    );
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// What a run with keys in a description of the input writes, or its error.
+fn run_windowed(data: &str, procedure: &str, keys: &str) -> String {
+    let programs = windowed(data, procedure).unwrap_or_else(|e| panic!("{e:?}\n{procedure}"));
+    let description = Description::parse(&format!("format = 1\nkeys = {keys}\n"), "keys.toml", &std::env::temp_dir()).unwrap();
+    let mut described = Described::new(description);
+    let mut out = Vec::new();
+    let world = World {
+        input: &mut std::io::empty(),
+        out: &mut out,
+        errors: &mut Vec::new(),
+        now: &cobaltite_interp::now,
+        switches: Vec::new(), arguments: Vec::new(),
+        debugging: false,
+        mcs: None,
+        described: Some(&mut described),
+        terminal: None,
+    };
+    if let Err(e) = run_in(&programs, world) {
+        out.extend(format!("error: {e}").bytes());
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// BKUIUIWNSYS003F002 and F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2: a window
+/// is a virtual terminal whose positions count from its corner, ERASE clears it, and POP-UP AREA
+/// keeps what is under it for CLOSE WINDOW.
+#[test]
+fn windows() {
+    let last = |out: String| out.rsplit("--- screen ").next().unwrap().to_string();
+    let stars = "*".repeat(80);
+    let procedure = "DISPLAY ALL '*' AT 0101 WITH SIZE 400\n\
+                     DISPLAY WINDOW LINE 2 COLUMN 3 SIZE 4 LINES 2 ERASE\n\
+                     DISPLAY 'AB' AT 0102\nDISPLAY 'CD' AT 0203\nSTOP RUN.";
+    let rest = "*".repeat(74);
+    let expected = format!("{stars}\n** AB {rest}\n**  CD{rest}\n{stars}\n{stars}\n");
+    assert_eq!(last(run_windowed("", procedure, "[]")), end("3,6", &expected));
+    // Not given, zero or off the screen: the top line and the first column, up to the edges.
+    let procedure = "DISPLAY WINDOW LINE 0 COLUMN 99 LINES 2\nDISPLAY 'A' AT 0280\nSTOP RUN.";
+    assert_eq!(last(run_windowed("", procedure, "[]")), end("2,80", &format!("\n{}A\n", " ".repeat(79))));
+    let data = "01 S PIC X(10).";
+    let procedure = "DISPLAY 'base' AT 0101\n\
+                     DISPLAY WINDOW SIZE 3 LINES 1 ERASE POP-UP AREA S\n\
+                     DISPLAY 'xy' AT 0101\n\
+                     CLOSE WINDOW S\nDISPLAY S AT 0201\nSTOP RUN.";
+    assert_eq!(last(run_windowed(data, procedure, "[]")), end("2,11", "base\n0000000001\n"));
+    // ACCEPT in a window, and DISPLAY SPACES UPON CRT, which clears it to spaces.
+    let data = "01 X PIC X(3) VALUE 'abc'.";
+    let procedure = "DISPLAY ALL '-' AT 0101 WITH SIZE 80\nDISPLAY WINDOW COLUMN 5 SIZE 10 LINES 1\n\
+                     DISPLAY SPACES UPON CRT\nACCEPT X AT 0102\nDISPLAY X AT 0106\nSTOP RUN.";
+    let out = run_windowed(data, procedure, "['z{Enter}']");
+    let dashes = "-".repeat(66);
+    assert!(out.starts_with(&format!("--- screen for ACCEPT 1, cursor at 1,6 ---\n---- abc      {dashes}\n")), "{out}");
+    assert_eq!(last(out), end("1,13", &format!("---- zbc zbc  {dashes}\n")));
+}
+
+#[test]
+fn windows_refused() {
+    let data = "01 S PIC X(10).\n01 T PIC X(10).\n01 A PIC X.";
+    let lowering = |procedure: &str, expected: &str| {
+        let errors = windowed(data, &format!("{procedure}.")).map(|p| p[0].to_string()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    lowering("DISPLAY BOX AT LINE 1 AT COL 1 SIZE 5 LINES 3", "not supported: DISPLAY BOX");
+    lowering("DISPLAY LINE AT LINE 1 AT COL 1 SIZE 5", "not supported: DISPLAY LINE");
+    lowering("DISPLAY WINDOW BOXED", "not supported: BOXED");
+    lowering("DISPLAY WINDOW SHADOW", "not supported: SHADOW");
+    lowering("DISPLAY WINDOW HIGHLIGHT", "not supported: HIGHLIGHT in DISPLAY WINDOW");
+    lowering("DISPLAY WINDOW ERASE ERASE", "is there twice");
+    lowering("DISPLAY WINDOW POP-UP AREA A", "has to be an item of PIC X(10)");
+    lowering("ACCEPT A AT 0101 BEFORE TIME 5 ON EXCEPTION STOP RUN END-ACCEPT", "BEFORE TIME with ON EXCEPTION");
+    let running = |procedure: &str, keys: &str, expected: &str| {
+        let out = run_windowed(data, &format!("{procedure}\nSTOP RUN."), keys);
+        assert!(out.contains(expected), "{out}");
+    };
+    running("DISPLAY WINDOW LINE 2 LINES 25", "[]", "not supported: a window which goes past the edge of the screen");
+    running("DISPLAY WINDOW SIZE 5\nDISPLAY 'A' UPON CRT", "[]", "not supported: ACCEPT or DISPLAY without a position in a window");
+    running("DISPLAY WINDOW LINES 2\nDISPLAY 'A' AT 0301", "[]", "not supported: a place below the last line of a window");
+    running("DISPLAY WINDOW REVERSED\nDISPLAY 'A' AT 0101 WITH FOREGROUND-COLOR 2", "[]", "not supported: colours or REVERSE-VIDEO in a window with REVERSED");
+    running("DISPLAY 'A' AT 0101 WITH BLANK SCREEN\nDISPLAY WINDOW\nDISPLAY 'A' AT 0101 WITH BLANK LINE", "[]", "not supported: clearing a part of the screen");
+    running("DISPLAY WINDOW POP-UP AREA S\nDISPLAY WINDOW POP-UP AREA T\nCLOSE WINDOW S", "[]", "not supported: CLOSE WINDOW of a window which is not the last one");
+    running("DISPLAY WINDOW POP-UP AREA S\nMOVE 'x' TO S\nCLOSE WINDOW S", "[]", "S of CLOSE WINDOW has not what DISPLAY WINDOW with POP-UP AREA put into it");
+    running("ACCEPT A AT 0101 BEFORE TIME 5", "['a{Enter}']", "not supported: BEFORE TIME with keys in a description of the input");
+}
+
+/// BEFORE TIME, in hundredths of a second: the ACCEPT ends when nothing is typed in time, and
+/// the time stops with the first character (BKUIUIWNSYS003F001).
+#[test]
+fn before_time() {
+    struct Clock {
+        keys: std::collections::VecDeque<Key>,
+        limits: Vec<std::time::Duration>,
+        last: Option<Screen>,
+    }
+    impl Terminal for Clock {
+        fn size(&self) -> std::io::Result<(usize, usize)> {
+            Ok((25, 80))
+        }
+        fn show(&mut self, screen: &Screen) -> std::io::Result<()> {
+            self.last = Some(screen.clone());
+            Ok(())
+        }
+        fn bell(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+        fn key(&mut self) -> std::io::Result<Option<Key>> {
+            Ok(self.keys.pop_front())
+        }
+        fn key_within(&mut self, limit: std::time::Duration) -> std::io::Result<Waited> {
+            self.limits.push(limit);
+            Ok(self.keys.pop_front().map_or(Waited::Late, Waited::Key))
+        }
+    }
+    let data = "01 X PIC X(3) VALUE 'abc'.\n01 N PIC 9(3) VALUE 250.";
+    let run = |keys: Vec<Key>| {
+        let programs = windowed(data, "ACCEPT X AT 0101 BEFORE TIME N\nDISPLAY X AT 0201\nSTOP RUN.").unwrap();
+        let mut clock = Clock { keys: keys.into(), limits: Vec::new(), last: None };
+        let mut out = Vec::new();
+        let world = World {
+            input: &mut std::io::empty(),
+            out: &mut out,
+            errors: &mut Vec::new(),
+            now: &cobaltite_interp::now,
+            switches: Vec::new(), arguments: Vec::new(),
+            debugging: false,
+            mcs: None,
+            described: None,
+            terminal: Some(&mut clock),
+        };
+        let result = run_in(&programs, world).map_err(|e| e.to_string());
+        (result, clock.last.map(|s| s.text()).unwrap_or_default(), clock.limits)
+    };
+    let seconds = vec![std::time::Duration::from_millis(2500)];
+    assert_eq!(run(Vec::new()), (Ok(0), "abc\nabc\n".to_string(), seconds.clone()));
+    assert_eq!(run(vec![Key::Character('z'), Key::Enter]), (Ok(0), "zbc\nzbc\n".to_string(), seconds));
+    let (result, _, _) = run(vec![Key::Tab]);
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported: Tab before the time of BEFORE TIME is over")), "{result:?}");
 }

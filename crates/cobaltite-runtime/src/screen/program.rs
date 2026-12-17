@@ -145,15 +145,36 @@ pub struct Form<P: Parts> {
     /// CURSOR
     pub cursor: Option<P::Item>,
     pub comma_is_point: bool,
-    /// Seconds, only for GnuCOBOL.
+    /// Seconds for GnuCOBOL; for Micro Focus the hundredths of a second of BEFORE TIME of the
+    /// window syntax (BKUIUIWNSYS003F001), until something is typed.
     pub timeout: Option<P::Number>,
 }
 
-/// A routine of the runtime system for the screen and the keyboard, which is called
-/// by a number.
+/// A routine of the runtime system for the screen and the keyboard, which is called by a
+/// number, or a statement of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS003F002, F003).
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(bound(serialize = "P::Item: Serialize", deserialize = "P::Item: Deserialize<'de>"))]
+#[serde(bound(serialize = "P::Number: Serialize, P::Item: Serialize", deserialize = "P::Number: Deserialize<'de>, P::Item: Deserialize<'de>"))]
 pub enum ScreenCall<P: Parts> {
     /// X"AF" with the function 1: switches some keys on or off.
     Keys { function: P::Item, group: P::Item },
+    /// DISPLAY WINDOW.
+    Window(Box<Window<P>>),
+    /// CLOSE WINDOW, with the item which POP-UP AREA filled.
+    CloseWindow { area: P::Item },
+}
+
+/// DISPLAY WINDOW: a part of the screen which is then the screen of ACCEPT and DISPLAY with a
+/// position. Without a number the edge of the screen is taken, as with zero.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(bound(serialize = "P::Number: Serialize, P::Item: Serialize", deserialize = "P::Number: Deserialize<'de>, P::Item: Deserialize<'de>"))]
+pub struct Window<P: Parts> {
+    pub line: Option<P::Number>,
+    pub column: Option<P::Number>,
+    /// SIZE
+    pub columns: Option<P::Number>,
+    pub lines: Option<P::Number>,
+    pub erases: bool,
+    pub is_reversed: bool,
+    /// POP-UP AREA
+    pub area: Option<P::Item>,
 }

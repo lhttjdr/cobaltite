@@ -406,7 +406,6 @@ no longer reserved is reported. Left out:
   |---|------|---------|-------|--------|-------------------------|---------|
   | 1 | ACUCOBOL-GT window syntax (`DISPLAY WINDOW`, `LINE`, `BOX`) | `BKUIUIWNSY` (VC) | 10 | 3 | 4 | 5e |
   | 2 | XML extensions | GUID-94C902E2 (VC), and `BKDIDIXMLES002` (8 pages, VC and ED 5.0 to 11.0) | 218 + 8 | 18 | 1 | 5e |
-  | 3 | Extended `ACCEPT` and `DISPLAY` | GUID-D9C822FD (VC) | 59 | 2 | 2 | 5e |
   | 4 | OpenESQL embedded SQL | `HRDBRHESQLOE01` (VC) | 216 | 8 | 136 | e2 |
   | 5 | Compiler directives | `HRCDRHCDIR01` (VC) | 430 | 0 | 371 | mf-rules |
   | 6 | CICS support commands, against [cics.md](cics.md) | GUID-D2DCA8F6 (ED) | 467 | 0 | 142 (tables of options) | e2, after 4 |
@@ -414,6 +413,11 @@ no longer reserved is reported. Left out:
   The book of `EXEC DLI` (GUID-32A6B455, ED) is a single page of explanation with no syntax, so there is
   nothing to compare in it. The pages of DG, MS, RM and BS2000, the syntax extensions of ACUCOBOL-GT and JSON
   are in the Language Reference and were compared with it.
+
+The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
+Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
+`DISPLAY` between them starts from what the first one left, that `FILLER` in a group skips its positions, that an
+`AT` below the screen scrolls one line, and that a `DISPLAY` of a binary item shows its bytes as they are stored.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -433,14 +437,11 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 `COMP-3` with a sign and `COMP-X` first. Each rule which is found goes into
 [MF-run](../crates/cobaltite-rules/rules/MF-run.toml) with the manual and the page it is from.
 
-The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is parsed, and its
-statements are refused when run. Next: execute `DISPLAY WINDOW` with its place, `SIZE`, `LINES`, `ERASE`, `REVERSED`
-and `POP-UP`, `CLOSE WINDOW`, the positions of `ACCEPT` and `DISPLAY` from the corner of the current window, and
-`BEFORE TIME` (hundredths of a second, until typing starts), on the screen of Micro Focus. What the pages leave open
-stays refused: `BOXED`, `SHADOW`, titles, `DISPLAY LINE` and `DISPLAY BOX` (which characters draw them), text past
-the edge of a window, `HIGHLIGHT`, `LOWLIGHT` and the colours of a window (whether they count for the statements in
-it), `WITH COLOR`, and AUTOCLOSE. Also to check when the source is read: the statements and `EXIT PROGRAM` each alone
-on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85 (BKUIUIWNSYS004).
+The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is executed on the screen of
+Micro Focus, but for what the pages leave open (compatibility.md). Still to do: check when the source is read that the
+statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85
+(BKUIUIWNSYS004); search other manuals of ACUCOBOL-GT for the characters of `BOXED`, `SHADOW`, `DISPLAY LINE` and
+`DISPLAY BOX`, and for the colours of a window.
 
 The XML syntax of Micro Focus needs `PREPROCESS(PREXML)` (BKDIDIXMLOS002, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
 `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004): to check, with a mark as `WINDOW1` has. XML

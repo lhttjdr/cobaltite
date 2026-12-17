@@ -29,7 +29,6 @@
            DISPLAY A AT 0701 B.
            ACCEPT G AT 0801.
            DISPLAY A AT 0901 B.
-           ACCEPT X AT 1001 WITH AUTO.
            ACCEPT X AT 1101 WITH UPPER.
            ACCEPT X AT 1201 WITH SECURE.
            MOVE SPACE TO X.

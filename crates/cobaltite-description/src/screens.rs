@@ -5,8 +5,8 @@
 
 use std::io::Write;
 
-use cobaltite_runtime::screen::program::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What};
-use cobaltite_runtime::screen::{shown, Ended, Field, FieldOptions, Form, Key, Paint, Reaction, Screen, Terminal, Verb};
+use cobaltite_runtime::screen::program::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window};
+use cobaltite_runtime::screen::{shown, Area, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::executing::Problem;
@@ -126,6 +126,27 @@ pub struct OnScreen {
     /// the CRT STATUS of the last one.
     inserts: bool,
     escape_key: u16,
+    /// The windows of DISPLAY WINDOW, in the order in which they were made, the one which is
+    /// current, and whether there was one.
+    windows: Vec<WindowState>,
+    current: Option<usize>,
+    had_windows: bool,
+    /// All of the screen while a statement uses the current window, see [`Shared::take_view`].
+    base: Option<Screen>,
+}
+
+/// A window of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy
+/// of Server Express 4.0 SP2): "a virtual terminal screen which occupies some area of your
+/// physical screen".
+struct WindowState {
+    area: Area,
+    marks: Marks,
+    is_reversed: bool,
+    /// The window which was current when it was made.
+    parent: Option<usize>,
+    /// With POP-UP AREA: what was put into the item, and what was under the window.
+    pop_up: Option<(Vec<u8>, Screen)>,
+    is_closed: bool,
 }
 
 /// How many values of `keys` of a description of the input the run took.
@@ -207,10 +228,15 @@ pub trait Screens: Executes {
         if self.has_screens_of_gnucobol() {
             return self.display_for_gnucobol(all);
         }
-        let mut screen = self.take_screen()?;
+        let mut screen = self.take_view()?;
         let mut behind = 0;
         let mut has_bell = false;
         for s in all {
+            // DISPLAY SPACES UPON CRT clears the window (uiwnsy).
+            let clears = matches!(&s.pieces[..], [Piece { what: What::ClearToEnd, .. }]);
+            if !clears {
+                self.has_position_in_window(&s.at)?;
+            }
             let start = self.corner(&s.at, Verb::Display, &mut screen, behind)?;
             let places = self.places(&s.pieces, start, screen.columns())?;
             // Where nothing is shown the next one starts there.
@@ -222,7 +248,7 @@ pub trait Screens: Executes {
             }
             behind = end;
         }
-        self.put_screen(screen)?;
+        self.put_view(screen)?;
         if has_bell { self.bell() } else { Ok(()) }
     }
 
@@ -230,7 +256,18 @@ pub trait Screens: Executes {
         if self.has_screens_of_gnucobol() {
             return self.accept_for_gnucobol(form);
         }
-        let mut screen = self.take_screen()?;
+        self.has_position_in_window(&form.fields.at)?;
+        if form.cursor.is_some() && self.on_screen().current.is_some() {
+            let why = "as the pages do not tell whether its line and column count from the corner of the window";
+            return Err(Problem::Text(format!("not supported: CURSOR for an ACCEPT in a window of the window syntax, {why}")));
+        }
+        // BEFORE TIME: hundredths of a second (BKUIUIWNSYS003F001).
+        let mut limit = match &form.timeout {
+            Some(_) if self.has_described_keys() => return Err(Problem::Text("not supported: BEFORE TIME with keys in a description of the input".into())),
+            Some(e) => Some(std::time::Duration::from_millis(10 * self.not_negative(self.number(e)?, "the time of BEFORE TIME")? as u64)),
+            None => None,
+        };
+        let mut screen = self.take_view()?;
         self.on_screen_mut().accepted += 1;
         let start = self.corner(&form.fields.at, Verb::Accept, &mut screen, 0)?;
         let places = self.places(&form.fields.pieces, start, screen.columns())?;
@@ -260,10 +297,20 @@ pub trait Screens: Executes {
         };
         if let Some((line, column)) = wanted {
             let place = (line - 1) * screen.columns() + column - 1;
+            // The Language Reference puts the cursor in the next field, or else the first one
+            // (HRLHLHPDF205 of Visual COBOL 11.0, lrpdf2 of Server Express 2.0), the book of Adis
+            // at the start of the first field (BKCICIADISS018, uiadis of Object COBOL 4.1).
             if !typing.go_to(place) {
-                // The next one, or else the first.
+                let why = "as the Language Reference puts the cursor in the next field and the book of Adis in the first one";
+                return Err(Problem::Text(format!("not supported: CURSOR at line {line}, column {column}, which is in no field of this ACCEPT, {why}")));
+            }
+            // On a character of a numeric edited field which cannot be typed: "the first available
+            // character to the right. If there is no further data item, the cursor returns to the
+            // first data item on the screen" (BKCICIADISS018, uiadis of Object COBOL 4.1).
+            if typing.cursor() < place {
+                let first = typing.fields.iter().map(|f| f.at).min().unwrap_or(0);
                 let next = typing.fields.iter().map(|f| f.at).filter(|at| *at > place).min();
-                next.map(|at| typing.go_to(at));
+                typing.go_to(next.unwrap_or(first));
             }
         }
         let mut described = self.keys_for_accept()?.map(Vec::into_iter);
@@ -273,13 +320,32 @@ pub trait Screens: Executes {
         let mut is_first = true;
         let ended = loop {
             draw(&typing, &mut screen);
-            self.put_screen(screen)?;
+            self.put_view(screen)?;
             if std::mem::take(&mut is_first) {
                 self.write_screen(&format!("for ACCEPT {}", self.on_screen().accepted))?;
             }
-            let key = self.typed(&mut described)?;
-            screen = self.take_screen()?;
-            match typing.key(key) {
+            // "As soon as the user starts entering data, the timer is canceled"; "If the user does
+            // not enter any data before the timer elapses, then the ACCEPT statement terminates."
+            let timed = limit.take();
+            let key = match timed {
+                None => self.typed(&mut described)?,
+                Some(limit) => match self.terminal().expect("the screen is on it").key_within(limit)? {
+                    Waited::Key(key) => key,
+                    // Nothing was typed, and CRT STATUS and ON EXCEPTION are refused in the IR.
+                    Waited::Late => {
+                        screen = self.take_view()?;
+                        break Ended::Enter;
+                    }
+                    Waited::Over => return Err(Problem::Text("there is nothing more to ACCEPT".into())),
+                },
+            };
+            screen = self.take_view()?;
+            let reaction = typing.key(key);
+            if timed.is_some() && !matches!(key, Key::Character(_)) && !matches!(reaction, Reaction::Ended(_)) {
+                let why = "as the page does not tell whether a key which is no data stops the time";
+                return Err(Problem::Text(format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}")));
+            }
+            match reaction {
                 Reaction::Done => {}
                 Reaction::Refused => self.bell()?,
                 Reaction::Ended(how) => break how,
@@ -301,7 +367,7 @@ pub trait Screens: Executes {
             let text = format!("{line:0half$}{column:0half$}");
             self.put_bytes(place, text.as_bytes())?;
         }
-        self.put_screen(screen)?;
+        self.put_view(screen)?;
         for (field, input) in typing.fields.iter().zip(inputs) {
             let Some(content) = field.changed() else { continue };
             self.put_bytes(&input.place, content)?;
@@ -315,7 +381,13 @@ pub trait Screens: Executes {
             // The last byte is only defined for Enter.
             match ended {
                 Ended::Enter => target.copy_from_slice(&[b'0', b'0', 13]),
-                Ended::Full => target[..2].copy_from_slice(b"01"),
+                // The second byte is "PIC 9 DISPLAY" 1 by the Language Reference (HRLHLHPDF205 of
+                // Visual COBOL 11.0, lrpdf2 of Server Express 2.0), the number 1 in a PIC 9(2) COMP-X
+                // by the book of Adis (BKCICIADISS031, 032).
+                Ended::Full => {
+                    let why = "as the Language Reference gives the character 1 for it and the book of Adis the number 1";
+                    return Err(Problem::Text(format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}")));
+                }
                 Ended::Function(n) => target[..2].copy_from_slice(&[b'1', n]),
             }
             self.put_bytes(status, &target)?;
@@ -324,7 +396,11 @@ pub trait Screens: Executes {
     }
 
     fn call_for_screen(&mut self, call: &ScreenCall<Self::Parts>) -> Done<()> {
-        let ScreenCall::Keys { function, group } = call;
+        let (function, group) = match call {
+            ScreenCall::Keys { function, group } => (function, group),
+            ScreenCall::Window(w) => return self.open_window(w),
+            ScreenCall::CloseWindow { area } => return self.close_window(area),
+        };
         let function = self.bytes(function)?[0];
         let &[setting, section, first, count, ..] = &self.bytes(group)?[..] else { unreachable!("it has four bytes") };
         match (function, section) {
@@ -369,6 +445,121 @@ trait Shared: Executes {
         // What was displayed before is above it.
         self.out().flush()?;
         Ok(Screen::new(lines, columns))
+    }
+
+    /// The screen of ACCEPT and DISPLAY with a position, to be given back by
+    /// [`put_view`](Self::put_view): the current window, or else all of it.
+    fn take_view(&mut self) -> Done<Screen> {
+        let screen = self.take_screen()?;
+        let Some(w) = self.on_screen().current else { return Ok(screen) };
+        let window = &self.on_screen().windows[w];
+        let view = screen.part(window.area, window.marks);
+        self.on_screen_mut().base = Some(screen);
+        Ok(view)
+    }
+
+    fn put_view(&mut self, view: Screen) -> Done<()> {
+        let Some(w) = self.on_screen().current else { return self.put_screen(view) };
+        if view.scrolls() > 0 {
+            let why = "as the pages do not tell whether the window goes up then, or the screen";
+            return Err(Problem::Text(format!("not supported: a place below the last line of a window of the window syntax, {why}")));
+        }
+        let mut screen = self.on_screen_mut().base.take().expect("it was taken with the view");
+        let window = &mut self.on_screen_mut().windows[w];
+        window.marks = view.marks();
+        screen.put_part(window.area, &view);
+        self.put_screen(screen)
+    }
+
+    /// "When using the ACCEPT or DISPLAY statements with this windowing syntax, you must include
+    /// the AT LINE NUMBER syntax ... or items do not appear in the windows" (uiwnsy).
+    fn has_position_in_window(&self, at: &Corner<Self::Parts>) -> Done<()> {
+        match at {
+            Corner::First | Corner::Cursor if self.on_screen().current.is_some() => {
+                let why = "as the pages tell only that its items do not appear in the window";
+                Err(Problem::Text(format!("not supported: ACCEPT or DISPLAY without a position in a window of the window syntax, {why}")))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// DISPLAY WINDOW (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2).
+    fn open_window(&mut self, w: &Window<Self::Parts>) -> Done<()> {
+        let number = |n: &Option<Number<Self>>, what: &str| -> Done<usize> {
+            n.as_ref().map(|e| self.number(e).and_then(|n| self.not_negative(n, what))).transpose().map(|n| n.unwrap_or(0))
+        };
+        let (line, column) = (number(&w.line, "the line")?, number(&w.column, "the column")?);
+        let (columns, lines) = (number(&w.columns, "SIZE")?, number(&w.lines, "LINES")?);
+        let mut screen = self.take_screen()?;
+        // Not given, zero or off the screen: the top line, the first column. SIZE and LINES not
+        // given or zero: up to the edge of the screen.
+        let top = if (1..=screen.lines()).contains(&line) { line - 1 } else { 0 };
+        let left = if (1..=screen.columns()).contains(&column) { column - 1 } else { 0 };
+        let columns = if columns == 0 { screen.columns() - left } else { columns };
+        let lines = if lines == 0 { screen.lines() - top } else { lines };
+        if left + columns > screen.columns() || top + lines > screen.lines() {
+            self.put_screen(screen)?;
+            let why = "as the pages tell only that it \"extends off the screen\"";
+            return Err(Problem::Text(format!("not supported: a window which goes past the edge of the screen, {why}")));
+        }
+        let area = Area { top, left, lines, columns };
+        let parent = self.on_screen().current;
+        let colours = match parent {
+            Some(p) => self.on_screen().windows[p].marks.colours,
+            None => screen.colours(),
+        };
+        // "The REVERSED phrase exchanges the window's foreground and background colors."
+        let colours = if w.is_reversed { (colours.1, colours.0) } else { colours };
+        let marks = Marks { after_accept: 0, after_display: 0, cursor: 0, colours };
+        let number = self.on_screen().windows.len() + 1;
+        let pop_up = match &w.area {
+            // "The save-area data item is filled in with system information."
+            Some(item) => {
+                let id = format!("{number:010}").into_bytes();
+                self.put_bytes(item, &id)?;
+                Some((id, screen.part(area, marks)))
+            }
+            None => None,
+        };
+        // "The REVERSED phrase implies the ERASE phrase"; "Clearing a window sets it to spaces."
+        if w.erases || w.is_reversed {
+            let mut part = screen.part(area, marks);
+            part.clear_to_end(0, &Paint::default());
+            let cursor = screen.cursor;
+            screen.put_part(area, &part);
+            screen.cursor = cursor;
+        }
+        let window = WindowState { area, marks, is_reversed: w.is_reversed, parent, pop_up, is_closed: false };
+        let on = self.on_screen_mut();
+        on.windows.push(window);
+        on.current = Some(on.windows.len() - 1);
+        on.had_windows = true;
+        self.put_screen(screen)
+    }
+
+    /// CLOSE WINDOW (BKUIUIWNSYS003F002): what was under the window is shown again, and the
+    /// window which was current when it was made is current again.
+    fn close_window(&mut self, area: &Item<Self>) -> Done<()> {
+        let id = self.bytes(area)?;
+        let windows = &self.on_screen().windows;
+        let Some(i) = windows.iter().position(|w| !w.is_closed && w.pop_up.as_ref().is_some_and(|(k, _)| *k == id)) else {
+            let name = self.item(area).name;
+            return Err(Problem::Text(format!("{name} of CLOSE WINDOW has not what DISPLAY WINDOW with POP-UP AREA put into it, or its window was closed")));
+        };
+        if windows[i + 1..].iter().any(|w| !w.is_closed) {
+            let why = "as the pages tell which window is then current, but not what is shown then of the windows made after it";
+            return Err(Problem::Text(format!("not supported: CLOSE WINDOW of a window which is not the last one, {why}")));
+        }
+        let mut screen = self.take_screen()?;
+        let on = self.on_screen_mut();
+        let window = &mut on.windows[i];
+        window.is_closed = true;
+        let (_, under) = window.pop_up.take().expect("it was found by it");
+        let cursor = screen.cursor;
+        screen.put_part(window.area, &under);
+        screen.cursor = cursor;
+        on.current = window.parent;
+        self.put_screen(screen)
     }
 
     fn put_screen(&mut self, screen: Screen) -> Done<()> {
@@ -494,6 +685,11 @@ trait Shared: Executes {
 
     /// `is_item`: one of the SCREEN SECTION, which does not take the colours which are there.
     fn paint(&self, c: &Tint<'_, Number<Self>>, screen: &Screen, is_item: bool) -> Done<Paint> {
+        let is_reversed = self.on_screen().current.is_some_and(|w| self.on_screen().windows[w].is_reversed);
+        if is_reversed && (c.foreground.is_some() || c.background.is_some() || c.is_reverse) {
+            let why = "as the page tells only that REVERSED exchanges the colours of the window, and not what becomes of those which are given";
+            return Err(Problem::Text(format!("not supported: colours or REVERSE-VIDEO in a window with REVERSED, {why}")));
+        }
         let colour = |c: &Colour<'_, Number<Self>>| -> Done<(u8, bool)> {
             let (n, is_literal) = match c {
                 Colour::Given(e) => (self.not_negative(self.number(e)?, "the colour")?, self.is_literal(e)),
@@ -606,6 +802,21 @@ trait Shared: Executes {
             return Ok(None);
         }
         let paint = self.paint(&look.colours, screen, matches!(p.spot, Spot::Grid { .. }))?;
+        // "When a window is active, or has been active in the run unit, use of the DISPLAY SPACES
+        // UPON CRT statement clears the window to spaces but leaves attributes unchanged" (uiwnsy).
+        if self.on_screen().had_windows {
+            let clears = look.blank.is_some() || look.erase.is_some() || matches!(p.what, What::ClearToEnd | What::ClearToEndOfLine | What::ClearAll);
+            let is_spaces = matches!(p.what, What::ClearToEnd) && at == 0 && look.blank.is_none() && look.erase.is_none() && paint == Paint::default();
+            if is_spaces {
+                screen.spaces(0);
+                screen.ends_at(Verb::Display, 0);
+                return Ok(Some(0));
+            }
+            if clears {
+                let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
+                return Err(Problem::Text(format!("not supported: clearing a part of the screen when the window syntax was used, {why}")));
+            }
+        }
         match look.blank {
             Some(Blank::Screen) => screen.clear_all(&paint),
             Some(Blank::Line) => screen.clear_line(at, &paint),
@@ -642,6 +853,12 @@ trait Shared: Executes {
                         text.drain(..text.len() - size);
                     }
                     text.resize(size, b' ');
+                }
+                // A control code, below 32, in the data is shown as the character of that code, a diamond
+                // for 7, or in some environments as a space (BKCICIADISS011).
+                if let Some(b) = text.iter().find(|b| **b < b' ') {
+                    let why = "as the book of Adis shows the character of the code, such as a diamond for 7, or in some environments a space";
+                    return Err(Problem::Text(format!("not supported: DISPLAY of the control character {b} on the screen, {why}")));
                 }
                 return Ok(Some(screen.write(Verb::Display, at, &text, &paint)));
             }

@@ -736,7 +736,7 @@ impl Lowerer<'_> {
     }
 
     fn display(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        if self.display_on_screen(s)? || self.display_outside(s, context)? {
+        if self.display_window(s)? || self.display_on_screen(s)? || self.display_outside(s, context)? {
             return Ok(());
         }
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
