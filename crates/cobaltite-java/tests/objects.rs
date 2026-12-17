@@ -157,6 +157,13 @@ fn copies_of_sequenced_collections() {
     check("oo-copies", fixture("oo-copies-mf"));
 }
 
+/// The methods of Collection which the collections inherit (clcoll02 to clcoll0y, clcoll12),
+/// "copy" of a Bag (clbagg04), "atNoGC" (cldyar05) and "grow" of an Array (clseqn0j).
+#[test]
+fn conversions_of_collections() {
+    check("oo-conversions", fixture("oo-conversions-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library
@@ -280,6 +287,29 @@ fn threaded_callback_refused() {
 ";
     let errors = refused(source);
     let why = "not supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+}
+
+/// RecursiveSet, "a private class which is used by the class library to prevent recursive display
+/// of collections" (clrcrs00).
+#[test]
+fn recursive_set_refused() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           RecursiveSet IS CLASS \"recurset\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O OBJECT REFERENCE.
+       01 R PIC 99 COMP-5.
+       PROCEDURE DIVISION.
+           INVOKE RecursiveSet \"includes\" USING O RETURNING R
+           STOP RUN.
+";
+    let errors = refused(source);
+    let why = "not supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00)";
     assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
 }
 
