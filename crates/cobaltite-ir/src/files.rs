@@ -250,12 +250,16 @@ impl Lowerer<'_> {
         if settings.sequential_advancing && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
             organization = Organization::LineAdvancing;
         }
-        // With RM the statuses are "mapped onto their RM equivalents" (lhdrmf01 of Net Express 5.0). The table
-        // of those (fhscod of Server Express 1.0 and 2.0) is for CONVERTSTATUS"rmstat", which needs NOANS85
-        // (fhcnfg), and Visual COBOL and Enterprise Developer give them only with FILETYPE"21"
-        // (HRLHLHDRMF01U923, BKCGCGRMSCS003); neither is supported, and with RM alone it is not told.
+        // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
+        // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
+        // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
+        // on the same page gives them with FILETYPE"21", which DIALECT"RM" sets, and with another dialect only
+        // through COBFSTATCONV or CONVERTSTATUS (HRLHLHDRMF01U923, BKCGCGRMSCS003 of 3.0 to 11.0): RM alone keeps
+        // the statuses there are. The pages of 2.2 and 2.3 (levels 17 and 18) are not here.
         if let (Some(_), Some(clause)) = (settings.rm, select.child_named("fileStatusClause")) {
-            return error(&clause, "not supported: FILE STATUS with RM, as no manual tells which statuses of RM/COBOL it gives");
+            if settings.rules.mf_level().is_some_and(|l| l <= 18) {
+                return error(&clause, "not supported: FILE STATUS with RM up to level 18, which maps the statuses onto those of RM/COBOL without telling which (HRLHLHDRMF01U923 of Enterprise Developer 2.1)");
+            }
         }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
         let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
