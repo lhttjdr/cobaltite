@@ -113,6 +113,7 @@ is from. We take facts from them, never their text.
 | `hitachi/3021-3-605-40.pdf` | The same, for 04-41 and others, 2023 | <https://itpfdoc.hitachi.co.jp/manuals/3021/3021360540/H0360540.PDF> | 2026-12-14 |
 | `hitachi/3020-3-d45-q0.pdf` | The same, for 01-02 to 03-05, 2017 | <https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF> | 2026-12-14 |
 | `hitachi/3021-3-602-40.pdf` | COBOL2002 使用の手引 手引編 (user's guide, in Japanese), 3021-3-602-40, version 04-00: the functions which raise exceptions (21.8.1), the `EXCEPTION-` functions (21.7.1) | <https://itpfdoc.hitachi.co.jp/manuals/3021/3021360240/H0360240.PDF> | 2026-12-17 |
+| `hitachi/3021-3-602-50.pdf` | The same, 3021-3-602-50: no function besides those of -40 | <https://itpfdoc.hitachi.co.jp/manuals/3021/3021360250/H0360250.PDF> | 2026-12-18 |
 | `hitachi/3021-3-602-30.pdf` | The same, 3021-3-602-30 | <https://itpfdoc.hitachi.co.jp/manuals/3021/3021360230/H0360230.PDF> | 2026-12-17 |
 | `gnucobol/gnucobol-manual.pdf` | GnuCOBOL Manual 3.2-dev, October 2022 | below <https://gnucobol.sourceforge.io/> | 2026-12-14 |
 | `gnucobol/opencobol-programmers-guide.pdf` | OpenCOBOL 1.1 Programmer's Guide, first edition, September 2010 | <https://gnucobol.sourceforge.io/guides/OpenCOBOL%20Programmers%20Guide.pdf> | 2026-12-14 |
