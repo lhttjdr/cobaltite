@@ -1,0 +1,36 @@
+id: HRLHLHDSNI01IMG
+page: HRLHLHDSNI01U936 VALUE 句 (Siemens BS2000 COBOL), 書き方 4
+versions: 3.0-11.0
+place: source
+template: $SET BS2000
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 G1.
+template: 05 E1 PIC X(4) OCCURS 9 {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the page has no line of icons; the appendix (HRLHLHDSNI01) is the syntax of Siemens BS2000 COBOL, with DIALECT"BS2000", which none of the dialects of FLAG with icons has
+note: format 4 is only for an entry in the working-storage section with OCCURS or under one (HRLHLHDSNI01U936); the appendix of Siemens BS2000 COBOL is for DIALECT"BS2000" (HRLHLHDSNI01); the test sets BS2000, which that sets, as DIALECT would set FLAG"BS2000" too.
+note: FROM is not underlined; the parentheses around the subscripts are drawn as characters.
+known: VALUE "LIT2" | FLAG"ANS74" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE "LIT2" | FLAG"ANS85" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE "LIT2" | FLAG"COBOL370" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE "LIT2" | FLAG"OS390" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE "LIT2" | FLAG"ENTCOBOL" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE "LIT2" | FLAG"ISO2002" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE IS "LIT2" | FLAG"ANS74" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE IS "LIT2" | FLAG"ANS85" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE IS "LIT2" | FLAG"COBOL370" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE IS "LIT2" | FLAG"OS390" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE IS "LIT2" | FLAG"ENTCOBOL" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+known: VALUE IS "LIT2" | FLAG"ISO2002" flagged | with one literal, and without FROM, a subscript, ARE after VALUE or REPEATED, the phrase is the VALUE of format 1 of every dialect (HRLHLHPDF40R), and no dialect of FLAG reports it; only the rest is of the appendix alone (HRLHLHDSNI01U936)
+---
+{ { VALUE | VALUES } [ [ FROM ] "(" { subscript-1 } ... ")" ] [ IS | ARE ] { literal-2 } ...
+  [ REPEATED { integer-1 TIMES | TO END } ] } ...
