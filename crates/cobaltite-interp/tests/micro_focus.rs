@@ -2624,3 +2624,21 @@ fn directives_up_to_level_12() {
     let uncut = run(&lowered_at(&fixed_lines("", call), "MF:12").unwrap(), &mut out, &mut Vec::new());
     assert!(uncut.is_err() && out.is_empty(), "{out:?}");
 }
+
+/// `::` qualification (9.0) and `DATA ... AT` pointer dereferencing (10.0), Cumulative Changes 12.0,
+/// pp. 37 and 32: refused, by the parser or the analysis, as the page which gives their syntax,
+/// Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its
+/// examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (compatibility.md).
+#[test]
+fn pointer_dereferencing_is_refused() {
+    for procedure in ["MOVE P1::BUFF1 TO S.", "MOVE DATA BUFF1 AT P1 TO S.", "MOVE DATA BUFF1(1:2) AT P1 TO S."] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P1 POINTER.\n01 S PIC X(8).\n\
+             LINKAGE SECTION.\n01 BUFF1 PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        if results.valid {
+            assert!(lowered_source(&source).is_err(), "{procedure}");
+        }
+    }
+}

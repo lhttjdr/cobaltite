@@ -37,6 +37,8 @@ known: FD FN1 IS THREAD-LOCAL . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | THR
 known: FD FN1 IS THREAD-LOCAL . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | THREAD-LOCAL is boxed ANS85 in this drawing but MF in HRLHLHPDF303IMG of the same page, and the standard of 1985 has no THREAD-LOCAL (HRLHLHPDF40O); FLAG follows HRLHLHPDF303IMG
 known: FD FN1 STATIC . 01 RD1 PIC X. | MF:19 flagged | the grammar does not tell the levels apart here: lrpdf301 of 3.0 and 4.0 has no STATIC or VOLATILE in a file description, and no page of 3.0 gives them one (VOLATILE of 3.0 is a comment of the data description entry, HRLHLHPDF402)
 known: FD FN1 VOLATILE . 01 RD1 PIC X. | MF:19 flagged | the same
+known: FD FN1 THREAD-LOCAL . 01 RD1 PIC X. | MF:19 flagged | lrpdf301 of 3.0 and 4.0 has no THREAD-LOCAL, but syntax rule 1 of the THREAD-LOCAL clause of 3.0 and 4.0 allows it in a file description (HRLHLHPDF40O), and level 19 keeps it
+known: FD FN1 IS THREAD-LOCAL . 01 RD1 PIC X. | MF:19 flagged | the same
 ---
 FD file-name-1
   <ANS85: [ [ IS ] EXTERNAL ]>
