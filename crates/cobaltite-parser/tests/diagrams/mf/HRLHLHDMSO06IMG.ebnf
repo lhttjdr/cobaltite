@@ -20,5 +20,11 @@ template: {}.
 template: STOP RUN.
 icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
 note: the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive. WITH-phrase is a WITH and one of the options which the general rules list (AUTO, BELL, UPDATE, ...).
+known: ACCEPT ID1 | FLAG"ANS74" flagged | without position-spec and WITH-phrase the statement is the ACCEPT of every dialect, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U909)
+known: ACCEPT ID1 | FLAG"ANS85" flagged | without position-spec and WITH-phrase the statement is the ACCEPT of every dialect, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U909)
+known: ACCEPT ID1 | FLAG"COBOL370" flagged | without position-spec and WITH-phrase the statement is the ACCEPT of every dialect, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U909)
+known: ACCEPT ID1 | FLAG"OS390" flagged | without position-spec and WITH-phrase the statement is the ACCEPT of every dialect, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U909)
+known: ACCEPT ID1 | FLAG"ENTCOBOL" flagged | without position-spec and WITH-phrase the statement is the ACCEPT of every dialect, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U909)
+known: ACCEPT ID1 | FLAG"ISO2002" flagged | without position-spec and WITH-phrase the statement is the ACCEPT of every dialect, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U909)
 ---
 ACCEPT [ position-spec ] identifier [ WITH-phrase ]

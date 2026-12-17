@@ -63,6 +63,7 @@ known: DELETE 000100 , 000200-000250 | MF:19 accepted | the same
 known: DELETE 000100 , 000200 | MF:19 accepted | the same
 known: DELETE 000100-000150 | MF:19 accepted | the same
 known: DELETE 000100 | MF:19 accepted | the same
+known: DELETE 000100 DISPLAY "A" | MF:19 accepted | the same
 ---
 [ sequence-number ] DELETE { subject-sequence-1 | subject-sequence-range-1 } [ "," { subject-sequence-2 | subject-sequence-range-2 } ] ...
   [ cobol-source-statement ] ...

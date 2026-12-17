@@ -20,6 +20,30 @@ template: {}.
 template: STOP RUN.
 icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
 note: the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+known: DISPLAY ID1 | FLAG"ANS74" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 | FLAG"ANS85" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 | FLAG"COBOL370" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 | FLAG"OS390" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 | FLAG"ENTCOBOL" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 | FLAG"ISO2002" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY "LIT1" | FLAG"ANS74" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY "LIT1" | FLAG"ANS85" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY "LIT1" | FLAG"COBOL370" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY "LIT1" | FLAG"OS390" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY "LIT1" | FLAG"ENTCOBOL" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY "LIT1" | FLAG"ISO2002" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 UPON MN1 | FLAG"ANS74" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 UPON MN1 | FLAG"ANS85" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 UPON MN1 | FLAG"COBOL370" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 UPON MN1 | FLAG"OS390" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 UPON MN1 | FLAG"ENTCOBOL" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 UPON MN1 | FLAG"ISO2002" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 ID1 UPON MN1 | FLAG"ANS74" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 ID1 UPON MN1 | FLAG"ANS85" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 ID1 UPON MN1 | FLAG"COBOL370" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 ID1 UPON MN1 | FLAG"OS390" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 ID1 UPON MN1 | FLAG"ENTCOBOL" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
+known: DISPLAY ID1 ID1 UPON MN1 | FLAG"ISO2002" flagged | without position-spec and ERASE the statement is the DISPLAY of every dialect, UPON too, and no dialect of FLAG reports it; only those are of the chapter alone (HRLHLHDMSO01U910)
 ---
 DISPLAY { [ position-spec ] { identifier | literal | ERASE }
           [ UPON { mnemonic-name } ] } ...
