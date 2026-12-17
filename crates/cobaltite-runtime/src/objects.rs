@@ -588,6 +588,67 @@ pub fn to_nil<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<()
     Ok(())
 }
 
+/// [MF] What a message to the class library leaves to the interpreter or the compiled program:
+/// the classes and objects whose methods execute methods written in COBOL, or keep addresses.
+pub enum Left {
+    /// "new" of Callback, or of entryCallback.
+    Callbacks { is_callback: bool },
+    ExceptionManager,
+    /// A message to a SortedCollection, which can sort with a method written in COBOL.
+    Sorted,
+    /// A message to a Callback or entryCallback.
+    Callback,
+}
+
+/// [MF] A message to a class of the class library, by its name or its class object.
+pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    match class {
+        CHARACTER_ARRAY => to_texts(h, Text::CharacterArray, arguments, name)?,
+        BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
+        DICTIONARY | IDENTITY_DICTIONARY => to_dictionaries(h, class == IDENTITY_DICTIONARY, arguments, name)?,
+        VALUE_SET | IDENTITY_SET => to_sets(h, class == IDENTITY_SET, arguments, name)?,
+        BAG => to_bags(h, arguments, name)?,
+        ARRAY => to_sequences(h, ARRAY, arguments, name)?,
+        ORDERED => to_sequences(h, ORDERED, arguments, name)?,
+        SORTED => to_sequences(h, SORTED, arguments, name)?,
+        ASSOCIATION => to_associations(h, arguments, name)?,
+        CALLBACK | ENTRY_CALLBACK => return Ok(Some(Left::Callbacks { is_callback: class == CALLBACK })),
+        EXCEPTION_MANAGER => return Ok(Some(Left::ExceptionManager)),
+        _ => match library_class(class) {
+            Some(Library::Intrinsic(t)) => to_intrinsic_class(h, t, arguments, name)?,
+            _ => return wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
+        },
+    }
+    Ok(None)
+}
+
+/// [MF] A message to an object of the class library.
+pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    match h.library(object).expect("it is one of the class library") {
+        Library::Characters(..) => to_character_array(h, object, arguments, name)?,
+        Library::Class(c) => {
+            let c = *c;
+            return to_library_class(h, c, arguments, name);
+        }
+        Library::Intrinsic(t) => {
+            let t = *t;
+            to_intrinsic_class(h, t, arguments, name)?
+        }
+        Library::Association { .. } => {
+            return wrong(format!("not supported: the method {name:?} of a clone of Association: of it only the class object is executed, as the template of a Dictionary"));
+        }
+        Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
+        Library::Dictionary { .. } => to_dictionary(h, object, arguments, name)?,
+        Library::Set { .. } => to_set(h, object, arguments, name)?,
+        Library::Bag { .. } => to_bag(h, object, arguments, name)?,
+        Library::Array { .. } => to_array(h, object, arguments, name)?,
+        Library::Ordered { sorted: Some(_), .. } => return Ok(Some(Left::Sorted)),
+        Library::Ordered { sorted: None, .. } => to_ordered(h, object, arguments, name)?,
+        Library::Callback { .. } | Library::EntryCallback { .. } => return Ok(Some(Left::Callback)),
+    }
+    Ok(None)
+}
+
 /// [MF] A message to the class CharacterArray or ByteArray: only those which make one with
 /// characters which the program gives are executed; "new" and "withLength" make one whose
 /// "contents are undefined" (clchar14, clchar1e, clbyar1d, and clbyar13 of the copy of

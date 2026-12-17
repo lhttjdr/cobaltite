@@ -828,14 +828,6 @@ impl<'a> Machine<'a> {
 }
 
 impl<'a> Machine<'a> {
-    /// [MF] A message to the class CharacterArray or ByteArray, see `to_texts` of the class library
-    /// in cobaltite-runtime.
-    fn to_texts(&mut self, text: Text, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_texts(&mut Call { m: self, invoke }, text, arguments, name)?;
-        Ok(invoke.then)
-    }
-
-
     /// [MF] PIC S9(9) COMP-5, see `give_integer` of the class library in cobaltite-runtime.
     fn give_integer(&mut self, method: &str, invoke: &Invoke, value: i32) -> Result1<()> {
         Call { m: self, invoke }.give_integer(method, value)
@@ -860,13 +852,6 @@ impl<'a> Machine<'a> {
     /// `string_of` of the class library in cobaltite-runtime.
     fn string_of(&self, method: &str, text: Text, argument: &Argument) -> Result1<Vec<u8>> {
         string_of(self, method, text, argument)
-    }
-
-    /// [MF] A message to a CharacterArray or ByteArray, see `to_character_array` of the class
-    /// library in cobaltite-runtime.
-    fn to_character_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_character_array(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
     }
 }
 
@@ -942,86 +927,39 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// [MF] A message to a class of the class library, by its name or its class object.
+    /// [MF] A message to a class of the class library, see `to_library_class` of the class
+    /// library in cobaltite-runtime.
     fn to_library_class(&mut self, class: &str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        match class {
-            CHARACTER_ARRAY => self.to_texts(Text::CharacterArray, invoke, arguments, name),
-            BYTE_ARRAY => self.to_texts(Text::ByteArray, invoke, arguments, name),
-            DICTIONARY | IDENTITY_DICTIONARY => self.to_dictionaries(class == IDENTITY_DICTIONARY, invoke, arguments, name),
-            VALUE_SET | IDENTITY_SET => self.to_sets(class == IDENTITY_SET, invoke, arguments, name),
-            BAG => self.to_bags(invoke, arguments, name),
-            ARRAY => self.to_sequences(ARRAY, invoke, arguments, name),
-            ORDERED => self.to_sequences(ORDERED, invoke, arguments, name),
-            SORTED => self.to_sequences(SORTED, invoke, arguments, name),
-            ASSOCIATION => self.to_associations(invoke, arguments, name),
-            CALLBACK | ENTRY_CALLBACK => self.to_callbacks(class == CALLBACK, invoke, arguments, name),
-            EXCEPTION_MANAGER => self.to_exception_manager(invoke, arguments, name),
-            _ => match library_class(class) {
-                Some(Library::Intrinsic(t)) => self.to_intrinsic_class(t, invoke, arguments, name),
-                _ => wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
-            },
-        }
+        let left = to_library_class(&mut Call { m: self, invoke }, class, arguments, name)?;
+        self.to_left(left, None, invoke, arguments, name)
     }
 
-    /// [MF] A message to an object of the class library.
+    /// [MF] A message to an object of the class library, see `to_library` of the class library
+    /// in cobaltite-runtime.
     fn to_library(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        match self.objects[object].library.as_ref().expect("it is one of the class library") {
-            Library::Characters(..) => self.to_character_array(object, invoke, arguments, name),
-            Library::Class(c) => self.to_library_class(c, invoke, arguments, name),
-            Library::Intrinsic(t) => {
-                let t = *t;
-                self.to_intrinsic_class(t, invoke, arguments, name)
-            }
-            Library::Association { .. } => wrong(format!(
-                "not supported: the method {name:?} of a clone of Association: of it only the class object is executed, as the template of a Dictionary"
-            )),
-            Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
-            Library::Dictionary { .. } => self.to_dictionary(object, invoke, arguments, name),
-            Library::Set { .. } => self.to_set(object, invoke, arguments, name),
-            Library::Bag { .. } => self.to_bag(object, invoke, arguments, name),
-            Library::Array { .. } => self.to_array(object, invoke, arguments, name),
-            Library::Ordered { sorted: Some(_), .. } => self.to_sorted(object, invoke, arguments, name),
-            Library::Ordered { sorted: None, .. } => self.to_ordered(object, invoke, arguments, name),
-            Library::Callback { .. } | Library::EntryCallback { .. } => self.to_callback(object, invoke, arguments, name),
+        let left = to_library(&mut Call { m: self, invoke }, object, arguments, name)?;
+        self.to_left(left, Some(object), invoke, arguments, name)
+    }
+
+    /// [MF] What the class library leaves to the interpreter: methods which execute methods
+    /// written in COBOL.
+    fn to_left(&mut self, left: Option<Left>, object: Option<usize>, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        match (left, object) {
+            (None, _) => Ok(invoke.then),
+            (Some(Left::Callbacks { is_callback }), _) => self.to_callbacks(is_callback, invoke, arguments, name),
+            (Some(Left::ExceptionManager), _) => self.to_exception_manager(invoke, arguments, name),
+            (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
+            (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
+            (Some(_), None) => unreachable!("a class of the class library leaves only \"new\" of Callback and the ExceptionManager"),
         }
     }
 
 
-    /// [MF] A message to Dictionary and IdentityDictionary, see `to_dictionaries` of the class library in cobaltite-runtime.
-    fn to_dictionaries(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_dictionaries(&mut Call { m: self, invoke }, identity, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a Dictionary, see `to_dictionary` of the class library in cobaltite-runtime.
-    fn to_dictionary(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_dictionary(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to Bag, see `to_bags` of the class library in cobaltite-runtime.
-    fn to_bags(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_bags(&mut Call { m: self, invoke }, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a Bag, see `to_bag` of the class library in cobaltite-runtime.
-    fn to_bag(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_bag(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to Array, OrderedCollection and SortedCollection, see `to_sequences` of the class library in cobaltite-runtime.
-    fn to_sequences(&mut self, class: &'static str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_sequences(&mut Call { m: self, invoke }, class, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to an Array, see `to_array` of the class library in cobaltite-runtime.
-    fn to_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_array(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
     /// [MF] A message to an OrderedCollection, see `to_ordered` of the class library in cobaltite-runtime.
     fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
@@ -1029,29 +967,9 @@ impl<'a> Machine<'a> {
         Ok(invoke.then)
     }
 
-    /// [MF] A message to ValueSet and IdentitySet, see `to_sets` of the class library in cobaltite-runtime.
-    fn to_sets(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_sets(&mut Call { m: self, invoke }, identity, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a ValueSet or an IdentitySet, see `to_set` of the class library in cobaltite-runtime.
-    fn to_set(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_set(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a class of intrinsic data, see `to_intrinsic_class` of the class library in cobaltite-runtime.
-    fn to_intrinsic_class(&mut self, template: Template, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_intrinsic_class(&mut Call { m: self, invoke }, template, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to Association, see `to_associations` of the class library in cobaltite-runtime.
-    fn to_associations(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_associations(&mut Call { m: self, invoke }, arguments, name)?;
-        Ok(invoke.then)
-    }
 }
 
 impl<'a> Machine<'a> {
