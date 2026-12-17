@@ -1,0 +1,22 @@
+id: HRLHLHPDF922IMG
+page: HRLHLHPDF90D INVOKE 文
+versions: 3.0
+image: 3.0 | lrpdf922
+place: procedure
+template: {}.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF90D
+note: BY and INTO are not underlined.
+note: lrpdf922 underlines OF after ADDRESS and LENGTH, and IS after SIZE, which 4.0 to 11.0 do not.
+known: INVOKE ID1 AS TPL1 "LIT1" | FLAG"ISO2002" flagged | as in the spec of 4.0 to 11.0: the same words as an object view of the standard of 2002, and as arithmetic-expression-1 after BY VALUE, which has no box
+known: INVOKE OB1 "LIT1" USING VALUE 2 | FLAG"ISO2002" flagged | the same
+known: INVOKE OB1 "LIT1" USING ID3 VALUE 2 | FLAG"ISO2002" flagged | the same
+---
+INVOKE { object-identifier-1 | <MF: identifier-1 AS { template-1 | OBJECT }> } { literal-1 | identifier-2 }
+[ USING
+  { [ [ BY ] REFERENCE ] { identifier-3 | OMITTED | ADDRESS OF identifier-4 } ...
+  | [ BY ] CONTENT { identifier-5 | literal-2 | arithmetic-expression-1 | <MF: LENGTH OF identifier-6> } ...
+  | [ BY ] VALUE { identifier-7 | <MF: integer-1 [ SIZE IS integer-2 ]> | arithmetic-expression-1 | <MF: LENGTH OF identifier-8> } ... }
+  [ { [ BY ] REFERENCE { identifier-3 | OMITTED | ADDRESS OF identifier-4 } ...
+    | [ BY ] CONTENT { identifier-5 | literal-2 | arithmetic-expression-1 | <MF: LENGTH OF identifier-6> } ...
+    | [ BY ] VALUE { identifier-7 | <MF: integer-1 [ SIZE IS integer-2 ]> | arithmetic-expression-1 | <MF: LENGTH OF identifier-8> } ... } ] ... ]
+[ { RETURNING | <MF: GIVING> } { <MF: [ INTO ]> identifier-9 | <MF: ADDRESS OF identifier-10> } ]

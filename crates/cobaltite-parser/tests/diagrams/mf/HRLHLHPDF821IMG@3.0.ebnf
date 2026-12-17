@@ -1,0 +1,20 @@
+id: HRLHLHPDF821IMG
+page: HRLHLHPDF80D DISPLAY 文, format 2
+versions: 3.0
+image: 3.0 | lrpdf821
+place: procedure
+template: {}.
+icons: MF XOPEN | the mark of HRLHLHPDF80D before format 2
+note: LINE and COLUMN after AT in either order; AT needs one of them (the bars of the drawing).
+known: DISPLAY SN1 | FLAG"ANS74" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there, with SN1 as identifier-1
+known: DISPLAY SN1 | FLAG"ANS85" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there, with SN1 as identifier-1
+known: DISPLAY SN1 | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there, with SN1 as identifier-1
+known: DISPLAY SN1 | FLAG"OS390" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there, with SN1 as identifier-1
+known: DISPLAY SN1 | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there, with SN1 as identifier-1
+known: DISPLAY SN1 | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there, with SN1 as identifier-1
+note: lrpdf821 has no POSITION.
+---
+DISPLAY screen-name
+[ AT {| LINE NUMBER { identifier-2 | integer-1 } | { COLUMN | <MF: COL> } NUMBER { identifier-3 | integer-2 } |}
+| <MF: AT { identifier-4 | integer-3 }> ]
+[ END-DISPLAY ]
