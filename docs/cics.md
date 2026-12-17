@@ -53,6 +53,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
 | `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
 | `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
+| `templates` | the document templates of `TEMPLATE` of `DOCUMENT CREATE` and `INSERT`, by their names: `GREET = "Hello, &WHO;!"` |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -97,6 +98,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `CANCEL` | ✔ `REQID` of `START` |
 | `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
 | `SPOOLOPEN OUTPUT`, `SPOOLWRITE`, `SPOOLCLOSE` | ✔ not `OUTDESCR`; not `SPOOLOPEN INPUT` and `SPOOLREAD`, which Enterprise Developer does not support either (HRRHCAPIAS1Y, AS28) |
+| `DOCUMENT CREATE`, `INSERT`, `SET`, `RETRIEVE`, `DELETE` | ✔ with templates and symbols; not `DOCSIZE`, the code pages, and `RETRIEVE` without `DATAONLY` (HRRHCAPIAD1C to AD1G) |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
@@ -230,6 +232,18 @@ What this means for the commands of Cobaltite:
   (dfhp4_spoolopenoutput) says CICS deletes it then and SPOOLCLOSE that it keeps it; a second open report, as the pages do not
   say whether that is `SPOLBUSY`; and a `CLASS` other than a letter or a digit, as they do not say which are valid. The
   values of EIBFN are those of Appendix A of the Application Programming Reference of CICS TS for OS/390 (SC33-1688-02).
+- Documents last as long as the task. `DOCTOKEN` counts, as the pages say only that it has 16 bytes. A template takes
+  `#set`, `#echo`, `#include` (at most 32 levels, else `TEMPLATERR`) and `&NAME;`, though not inside an HTML comment; a `#set`
+  gives the value only if the program has not set the symbol, and the last `#set` of the template counts ("Embedded template
+  commands", "Using symbols in document templates", "Symbols in HTML comments", Application Programming Guide of CICS TS 5.3,
+  SC34-7403). Values from `SET` are unescaped, `+` as a space and `%XX` as that byte, and `DELIMITER` cannot be null,
+  shift-out, shift-in, a space, `+`, `:`, `=`, `%` or `\` ("Rules for specifying symbols and symbol lists"). Refused: other
+  template commands such as `#exec`; what `RETRIEVE` gives without `DATAONLY`, whose format neither the API reference of 5.3
+  (SC34-7402-00) and of TS for OS/390 (SC33-1688-02), nor the Application Programming Guide, nor the pages of Enterprise
+  Developer, nor a web search ("DOCUMENT RETRIEVE" DATAONLY format bookmarks) describes; `DOCSIZE`, `HOSTCODEPAGE`,
+  `CLNTCODEPAGE` and `CHARACTERSET`, which need conversions; a symbol list with an invalid name or a symbol without a value, as
+  the pages do not say where the offset in RESP2 of `SYMBOLERR` and `TEMPLATERR` counts from; the bookmark `TOP`; bookmarks
+  which `FROMDOC` would repeat; and `INSERT` over data holding bookmarks. EIBFN is that of the API reference of CICS TS 5.3.
 - `SYSID` of the commands for files, queues, `LINK`, `START` and `CANCEL` has to name the local system, which `SYSID` in
   `cics.assign` gives, as `ASSIGN SYSID` does. Then the command is for this system: "in which case the resource to be accessed
   is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function
@@ -240,8 +254,8 @@ What this means for the commands of Cobaltite:
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
   `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
-  commands such as `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 54 forms are executed here. [todo.md](todo.md) has this.
+  commands such as `WEB`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 59 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 
