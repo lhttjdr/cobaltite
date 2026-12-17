@@ -333,7 +333,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-指令 `COMS85` を付けてコンパイルされたプログラムでは、`communication = "standard"` を追加します。
+レベル 12 まで（`syntax = "MF:12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
 
 `screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
 

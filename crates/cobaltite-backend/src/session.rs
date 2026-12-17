@@ -113,7 +113,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
 /// The rules which the settings ask for.
 pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
     if settings.rules.is_empty() {
-        return Ok(Rules::of(match settings.dialect {
+        let built_in = Rules::of(match settings.dialect {
             Dialect::Ibm => rules::Dialect::Ibm,
             Dialect::Mf => rules::Dialect::MicroFocus,
             Dialect::Fujitsu => rules::Dialect::Fujitsu,
@@ -122,7 +122,16 @@ pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
             Dialect::Hitachi64 => rules::Dialect::Hitachi64,
             Dialect::Gc => rules::Dialect::GnuCobol,
             Dialect::Iso1985 => rules::Dialect::Iso1985,
-        }));
+        });
+        // The version of the syntax is that of the built-in rules too, as `syntax` of a rule file
+        // is: the functions and the communication module of a level of Micro Focus depend on it.
+        let versioned = settings.syntax.split_once(':').is_some_and(|(name, _)| built_in.syntax.as_deref() == Some(name));
+        if !versioned {
+            return Ok(built_in);
+        }
+        let mut with_version = (*built_in).clone();
+        with_version.syntax = Some(settings.syntax.clone());
+        return Ok(Arc::new(with_version));
     }
     // The paths are absolute by now.
     Rules::load(&settings.rules, Path::new("")).map(Arc::new).map_err(|e| ApiError::new(e.to_string()))

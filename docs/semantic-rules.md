@@ -475,7 +475,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-With a program compiled with the directive `COMS85`, add `communication = "standard"`.
+Up to level 12 (`syntax = "MF:12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
 [tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and

@@ -122,6 +122,10 @@ pub struct WordDirectives {
     /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
     /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
     pub copy_names: Option<u8>,
+    /// COMS85: the syntax which the standard of 1985 added to the communication module, which
+    /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
+    /// Server Express 4.0 SP2; cyadir).
+    pub coms85: bool,
 }
 
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
@@ -278,6 +282,7 @@ impl WordDirectives {
         flag_as: None,
         flag_std: None,
         copy_names: None,
+        coms85: false,
     };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
@@ -337,6 +342,8 @@ impl WordDirectives {
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
                 ("NOOSVS", _) => self.osvs = false,
+                ("COMS85", _) => self.coms85 = true,
+                ("NOCOMS85", _) => self.coms85 = false,
                 ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
                 ("NODOSVS", _) => self.dosvs = false,
                 ("VSC2", None) => self.vsc2 = Some(4),
@@ -1594,7 +1601,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("COMS85", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1650,6 +1657,7 @@ impl Term {
                 "OSVS" => d.word_directives.osvs.then_some(0),
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
+                "COMS85" => d.word_directives.coms85.then_some(0),
                 _ => d.word_directives.vsc2,
             };
             let number = |v: &str| v.parse::<u8>().unwrap_or(0);
@@ -1715,6 +1723,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.dosvs {
             set.push("DOSVS".to_string());
+        }
+        if self.coms85 {
+            set.push("COMS85".to_string());
         }
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));

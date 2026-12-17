@@ -427,6 +427,19 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
 }
 
 impl Rules {
+    /// The level of MFLEVEL in `syntax`, as in `MF:12`; none for `MF` alone, which is the last
+    /// level, and for the other dialects.
+    pub fn mf_level(&self) -> Option<u8> {
+        self.syntax.as_deref()?.strip_prefix("MF:")?.parse().ok()
+    }
+
+    /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
+    /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
+    /// later levels do not support it (COBCH1895).
+    pub fn mf_has_communication(&self) -> bool {
+        self.mf_level().is_some_and(|l| l <= 12)
+    }
+
     /// Those of one of the [`Dialect`]s.
     pub fn of(dialect: Dialect) -> Arc<Rules> {
         static ALL: OnceLock<Vec<Arc<Rules>>> = OnceLock::new();

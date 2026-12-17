@@ -1392,7 +1392,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
 /// rules/MF-run.toml.
-fn micro_focus(s: &Setting, _: &Rules) -> Effect {
+fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
     // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08).
     if s.spaced {
@@ -1580,7 +1580,10 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run"),
         ("FDCLEAR", Some("3")) => Refused("as the manual does not tell which files are print files"),
         ("NOFDCLEAR", _) if is_plain => Effect::ClearAfterWrite(false),
-        ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module (COBCH1895)"),
+        // Up to level 12 it adds what the standard of 1985 added to the communication module, which
+        // the grammars mark (atcomm of Server Express 4.0 SP2, cyadir).
+        ("COMS85", _) if is_plain && given.mf_has_communication() => Effect::None,
+        ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module from level 13 on (COBCH1895)"),
         ("NOCOMS85", _) if is_plain => Effect::None,
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         // NORM sets what RM changes back (HRCDRHCDIR5R).
@@ -1943,6 +1946,13 @@ mod tests {
         for wrong in ["DIALECT\"RM\"", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
+        // Up to level 12 COMS85 adds to the communication module (atcomm of Server Express 4.0 SP2).
+        for (syntax, refused) in [("MF:12", false), ("MF:1", false), ("MF:13", true), ("MF", true)] {
+            let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+            rules.syntax = Some(syntax.into());
+            let all = Settings::new(rules.into()).apply(&Line::Set("COMS85 NOCOMS85".into()), Place::BeforeAll);
+            assert_eq!(all.iter().any(|r| r.contains("from level 13 on (COBCH1895)")), refused, "{syntax}: {all:?}");
         }
         // MS, IBM-MS and PC1 set DEFAULTBYTE"0" and ACCEPTREFRESH, which NOMS leaves.
         for text in ["MS", "MS\"2\"", "MS\"1\"", "PC1", "IBM-MS"] {
