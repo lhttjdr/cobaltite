@@ -1,0 +1,18 @@
+id: lr137a
+page: 137 Input-output section
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: file-control-paragraph | SELECT FN1 ASSIGN TO "F1".
+name: i-o-control-paragraph | APPLY WRITE-ONLY ON FN1
+---
+INPUT-OUTPUT SECTION "." FILE-CONTROL "." { file-control-paragraph } ...
+[ I-O-CONTROL "." [ { i-o-control-paragraph } ... "." ] ]

@@ -1158,10 +1158,11 @@ def specialNameStatement =
     | cobolDevice (switchStatus)+
     # What is a switch depends on the compiler, e.g. UPSI-0.
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
-    # [MF] IS may be left out (HRLHLHPDF205), as in the standard of 1985.
-    | %only(MF FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
+    # [MF] IS may be left out (HRLHLHPDF205), as in the standard of 1985. [IBM] So in Enterprise COBOL
+    # (SPECIAL-NAMES paragraph, p. 125 of SC27-8713-03; the same in 4.2 and 5.2).
+    | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
     # Only the names of devices, as any two words would do otherwise.
-    | %only(MF FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
     )
 
   where private def switchStatus =
@@ -1533,7 +1534,7 @@ def selectStatement =
      | recordKeyClause
      | (alternateRecordKeyClause)+
      | fileStatusClause
-     | %only(MF) passwordClause    # [MF] A comment, also for files without keys.
+     | %only(MF IBM) passwordClause    # [MF] A comment, also for files without keys. [IBM] In the sequential and relative entries too (FILE-CONTROL paragraph, formats 1 and 3, pp. 139 and 141 of SC27-8713-03; the same in 4.2 to 6.3).
      | documentTypeClause
      | (checkValidityClause)+
      | sortStatusClause
@@ -1829,7 +1830,10 @@ def ioControlClause =
 end
 
 def rerunClause =
-    %except(ACU ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDOBS) RERUN [ON (literal | fileName)]
+    %except(ACU ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDOBS) RERUN
+    # [IBM] ON can be left out before the assignment-name or file-name (I-O-CONTROL paragraph, p. 154
+    # of SC27-8713-03; the same in 4.2 to 6.3).
+    [ ON (literal | fileName) | %only(IBM) fileName ]
     [ [EVERY]
       ( [END] [OF] (REEL | UNIT) [OF] fileName
       | integer RECORDS [OF] fileName
@@ -7165,8 +7169,10 @@ def jsonEncoding =
     [WITH] ENCODING
     ( (integerLiteral | identifier) [[FROM] CODEPAGE]
     # [IBM] "If FROM CODEPAGE was specified, the CCSID of the CODEPAGE compiler option is assumed"
-    # (JSON GENERATE, p. 373, and JSON PARSE, p. 383, of SC27-8713-03).
-    | %only(IBM) FROM CODEPAGE
+    # (JSON GENERATE, p. 373, and JSON PARSE, p. 383, of SC27-8713-03). [MF] 10.0 took "The ENCODING
+    # phrase of the JSON-GENERATE and JSON-PARSE statements" for compatibility with IBM 6.4
+    # (Cumulative Changes 12.0, p. 32); the pages of 10.0 and 11.0 do not draw it.
+    | %only(IBM MF) FROM CODEPAGE
     )
 end
 
